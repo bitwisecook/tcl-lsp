@@ -959,3 +959,22 @@ The warning-denying `269b88e5` WASI release also built, passed all 27
 unit cases and 12 exit-with-EOF repetitions, and reached the same item
 587 assertion after the warm SpecTcl hook answered the edit.
 [Post-merge WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47390797227/artifacts/15877190236)
+
+## Document database custody follow-on on 4 December 2026
+
+The disk and live document paths acquire the same guards in the same
+order. Session takes the source and project writes under those guards,
+while Documents keeps path admission and derived index publication
+within the same lease.
+
+Session also copies configured provider settings and indexed source
+evidence under the existing configuration, path, database and source
+lock sequence. Documents use the source receipt to check the admitted
+path and retain the inventory. Proposals pass their existing database and
+source-file guards to the session's currency check.
+
+The three Cargo lockfiles lose the Documents-to-Database edge. Locked
+Cargo still counts 464 native, 239 browser and 232 WASI normal transport
+dependencies. The transport retains direct access to the database
+handles. The focused verification covers document publication, proposal
+currency and package lookups, and repeats the full native comparisons.

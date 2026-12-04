@@ -53,8 +53,28 @@ impl std::fmt::Debug for DatabaseRevision {
 }
 
 /// The tracked source handle selected for an analysis input read.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct TrackedSourceReceipt(tcl_lsp_db::SourceFile);
+
+impl From<tcl_lsp_db::SourceFile> for TrackedSourceReceipt {
+    fn from(file: tcl_lsp_db::SourceFile) -> Self {
+        Self(file)
+    }
+}
+
+impl TrackedSourceReceipt {
+    /// Whether this receipt still names the supplied live handle.
+    #[must_use]
+    pub fn matches_file(self, file: tcl_lsp_db::SourceFile) -> bool {
+        self.0 == file
+    }
+
+    /// Recover the handle for host code that already works with database inputs.
+    #[must_use]
+    pub fn into_db_file(self) -> tcl_lsp_db::SourceFile {
+        self.0
+    }
+}
 
 /// Database inputs share one session and retain their original lock boundaries.
 pub struct DbState {

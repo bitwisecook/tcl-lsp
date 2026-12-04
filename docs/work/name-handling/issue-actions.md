@@ -61,6 +61,24 @@ backporting to `rust`. The method-reference reports are plan item 599.
   finds two: `work` misses `[self object] M` and `namespace code {my M}`. The
   class lens on `work` also misses `Browser create ::br2`. Plan item 599.
 
+Reports #2644–#2676 (4 December 2026) were triaged the same way.
+
+- **Fix now:** #2646 (W100 fix with a backslash), #2649 (W126 judges the
+  value), #2653 (8.x literal character counts), #2654 (guards through `&&`
+  and `||`), #2655 (`lreplace` raising before 8.6), #2659 (duplicate W210 on
+  the base name), #2667 (formatter brace around a nameless `$`), #2674
+  (`{*}` literal into a procedure), plus found in triage: W231 gated on the
+  name `lset`, the C substitution scanner using Jim's name rule, and a
+  character-boundary slice in `optimiser/helpers/var_refs.rs`.
+- **Already right on `work`, regression tests due:** #2644, #2647, #2648,
+  #2650, #2651, #2652, #2658, #2660–#2664, #2666, #2671, #2676 (Tcl profiles).
+  #2656 and #2657 are silent only because the call is treated as unseen
+  code (item 637).
+- **Hidden:** #2665, #2668–#2670 (minifier renaming tiers refused; item 625).
+- **Design:** #2645 (item 202), #2654 operand reach (635), #2656 (84),
+  #2657 (35), #2662 adjacent (172), #2673 (636), #2675 (45), the name-rule
+  owner (633). #2672 is deferred engine work (634).
+
 Reports #2594–#2643 (4 December 2026) were triaged against v2.2.6 and `work`
 with tclsh 8.4–9.1. No jimsh was available, so Jim rows rest on the Jim
 source. Triage reports and repros are kept outside the repository; the plan

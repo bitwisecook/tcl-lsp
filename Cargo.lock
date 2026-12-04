@@ -7564,7 +7564,6 @@ dependencies = [
  "tcl-ide-model",
  "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-db",
  "tcl-lsp-session",
  "tcl-model",
  "tcl-registry",
