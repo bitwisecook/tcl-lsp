@@ -28,7 +28,7 @@ use super::{
     ArgWord, ExpressionEvaluation, Lattice, LatticeDriver, LatticeInputs, ScriptRun, binding_of,
     lattice_const_text, lattice_of_outcomes, result_of, split_head,
 };
-use crate::interprocedural::NativeValueRefusal;
+use crate::procedure_summaries::NativeValueRefusal;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
@@ -112,7 +112,7 @@ impl LatticeDriver<'_> {
     pub(super) fn fold_cmd_subst_routes<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
         &self,
         value: &str,
-        original: Option<&crate::interprocedural::OriginalSummaryScript>,
+        original: Option<&crate::procedure_summaries::OriginalSummaryScript>,
         uses: &HashMap<Symbol, Version, S1>,
         values: &HashMap<ValueKey, LatticeValue, S2>,
         ssa: &SsaFunction,
@@ -180,13 +180,13 @@ impl LatticeDriver<'_> {
         script: &str,
         lattice: Lattice<'_, S1, S2>,
         under: (Vec<(PlaceRef, StoreOutcome)>, NestedPolicy),
-        original: Option<&crate::interprocedural::OriginalSummaryScript>,
+        original: Option<&crate::procedure_summaries::OriginalSummaryScript>,
     ) -> Option<ScriptRun> {
         let commands = tcl_source::segment::segment_commands_with_offset_and_config(
             script,
             original.map_or(
                 0,
-                super::super::interprocedural::OriginalSummaryScript::base,
+                crate::procedure_summaries::OriginalSummaryScript::base,
             ),
             tcl_lexer::SourceSegmentationPurpose::NestedScript.config(self.lexer_config),
         );

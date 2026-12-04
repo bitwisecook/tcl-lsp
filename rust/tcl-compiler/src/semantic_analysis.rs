@@ -43,7 +43,6 @@ use crate::executable_ir::{
     OpaqueRegion, SourceCompatibilityDecline, StructuredRegion,
     build_linear_executable_ir_with_metadata_context,
 };
-use crate::mixed_region_plan::{MixedPlanBuildError, MixedRegionPlan};
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::world_state_ssa::{
     ExecutableWorldStateSsa, WorldStateSsaDecline, build_executable_world_state_ssa,
@@ -118,11 +117,6 @@ pub fn resolved_invocation_is_versioned_world_gvn_candidate(
         resolved.result_stability,
         tcl_registry::ResultStability::ReadsVersionedWorld(_)
     ) && resolved_invocation_static_gvn_gates(resolved)
-}
-
-#[cfg(test)]
-pub(crate) const fn test_common_analysis_provenance() -> CommonAnalysisProvenance {
-    CommonAnalysisProvenance { _private: () }
 }
 
 /// Target-neutral semantic facts attached to one
@@ -531,56 +525,36 @@ impl SemanticAnalysisBundle {
         &self.source_metadata
     }
 
-    /// The mixed per-region plan for this bundle, or why no faithful plan was
-    /// available.
+    /// Common-analysis provenance for selecting guarded intrinsics in this
+    /// bundle's executable function: issued only where the explicitly enabled
+    /// guarded-intrinsic pass has an executable function to select over, with
+    /// the Tcl release the bundle's environment names.
     ///
-    /// Built on demand rather than retained.  Interactive analysis constructs a
-    /// bundle for every procedure on every keystroke and never reads this plan,
-    /// whereas its consumers — the WASM pipeline and Explorer — ask for it once
-    /// per compile.  Retaining it would put a whole-function plan build and its
-    /// validation on the per-keystroke path for no consumer.
-    #[must_use]
-    pub fn mixed_plan(&self) -> MixedRegionPlanAvailability {
-        match self.executable.function() {
-            Some(function) => match MixedRegionPlan::build(function) {
-                Ok(plan) => MixedRegionPlanAvailability::Available(plan),
-                Err(decline) => MixedRegionPlanAvailability::Declined(decline),
-            },
-            None => MixedRegionPlanAvailability::ExecutableUnavailable,
-        }
-    }
-
-    /// Return mixed-region evidence after explicitly enabled common semantic
-    /// optimisation passes have run.
-    ///
-    /// The retained bundle remains the conservative, pass-disabled baseline.
     /// Provenance for guard and representation proofs is created only inside
     /// this semantic-analysis boundary.
     #[must_use]
-    pub fn mixed_plan_with_optimisations(
+    pub fn guarded_intrinsic_provenance(
         &self,
         config: SemanticOptimisationConfig,
-    ) -> MixedRegionPlanAvailability {
-        let baseline = self.mixed_plan();
+    ) -> Option<(
+        &ExecutableFunction,
+        Option<tcl_dialect::TclVersion>,
+        CommonAnalysisProvenance,
+    )> {
         if !config.is_enabled(SemanticOptimisationPassId::GuardedIntrinsic) {
-            return baseline;
+            return None;
         }
-        let (function, plan) = match (self.executable.function(), baseline) {
-            (Some(function), MixedRegionPlanAvailability::Available(plan)) => (function, plan),
-            (_, baseline) => return baseline,
-        };
-        let provenance = CommonAnalysisProvenance { _private: () };
+        let function = self.executable.function()?;
         let runtime_version = self
             .metadata_context()
             .or_else(|| self.context.map(SemanticContext::context))
             .and_then(|context| context.environment.point())
             .and_then(tcl_dialect::model::DialectPoint::tcl_version);
-        match plan.select_guarded_boxed_intrinsics(function, runtime_version, &provenance) {
-            Ok(plan) => MixedRegionPlanAvailability::Available(plan),
-            Err(error) => {
-                MixedRegionPlanAvailability::Declined(MixedPlanBuildError::InvalidPlan(error))
-            }
-        }
+        Some((
+            function,
+            runtime_version,
+            CommonAnalysisProvenance { _private: () },
+        ))
     }
 
     /// The dispatch entry contract this unit's world proofs are made under.
@@ -601,29 +575,6 @@ impl SemanticAnalysisBundle {
             executable,
             source_metadata: ConditionalSourceMetadata::unavailable(),
             entry_assumption,
-        }
-    }
-}
-
-/// Availability of the target-neutral mixed per-region execution plan.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum MixedRegionPlanAvailability {
-    /// Every executable region has retained selection and decline evidence.
-    Available(MixedRegionPlan),
-    /// No executable function was available; its precise reason remains in
-    /// [`ExecutableAnalysisAvailability`].
-    ExecutableUnavailable,
-    /// Executable IR existed, but mixed planning declined without guessing.
-    Declined(MixedPlanBuildError),
-}
-
-impl MixedRegionPlanAvailability {
-    /// Return the retained plan when construction succeeded.
-    #[must_use]
-    pub const fn plan(&self) -> Option<&MixedRegionPlan> {
-        match self {
-            Self::Available(plan) => Some(plan),
-            Self::ExecutableUnavailable | Self::Declined(_) => None,
         }
     }
 }

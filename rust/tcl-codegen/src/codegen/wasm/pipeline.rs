@@ -37,11 +37,12 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::executable_ir::{
     ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
 };
-use tcl_compiler::mixed_region_plan::{GuardedSelectionEvidence, InvocationSelection, RegionPlan};
-use tcl_compiler::native_lowering::NativeTierReport;
-use tcl_compiler::semantic_analysis::{
-    ExecutableAnalysisAvailability, MixedRegionPlanAvailability,
+use tcl_compiler::mixed_region_plan::{
+    GuardedSelectionEvidence, InvocationSelection, MixedPlans, MixedRegionPlanAvailability,
+    RegionPlan,
 };
+use tcl_compiler::native_lowering::NativeTierReport;
+use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_compiler::target_contract::{
     LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,

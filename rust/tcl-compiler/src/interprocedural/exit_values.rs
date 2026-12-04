@@ -425,6 +425,11 @@ fn expr_value(
         expr,
         &constants,
         (reading.folds, reading.policy),
-        reading.module,
+        reading.module.map(|(procedures, id)| {
+            (
+                procedures as &dyn crate::procedure_summaries::ProcedureSummaries,
+                id,
+            )
+        }),
     )
 }

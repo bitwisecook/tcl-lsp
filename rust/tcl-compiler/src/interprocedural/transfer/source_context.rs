@@ -24,83 +24,14 @@ use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script,
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{ExecutedScriptWords, SourceOriginLexical};
 use tcl_binding::registry_invocation::{
-    EffectiveCommandWords, InvocationMetadataContext, ResolvedStatementInvocation,
+    InvocationMetadataContext, ResolvedStatementInvocation,
 };
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 
 mod native;
 pub(super) use native::NativeSummaryContext;
-pub(crate) use native::NativeValueRefusal;
-
-/// A selected source call and its same-owner effective operands. Neither the
-/// declaration nor this conditional join establishes Native Normal completion.
-pub(crate) struct ProcedureCall<'a> {
-    pub(crate) id: tcl_binding::command_binding::ir::ProcedureId,
-    pub(crate) procedure: &'a Procedure,
-    pub(crate) arguments: EffectiveCommandWords,
-}
-
-impl ProcedureCall<'_> {
-    pub(crate) fn literal_arguments(&self, module: &Module) -> Option<Vec<Option<String>>> {
-        if self.arguments.words.iter().any(|word| {
-            matches!(
-                word,
-                tcl_source::words::WordExpr::Expand { .. }
-                    | tcl_source::words::WordExpr::Opaque { .. }
-            )
-        }) {
-            return None;
-        }
-        Some(
-            (0..self.arguments.words.len().checked_sub(1)?)
-                .map(|index| {
-                    self.arguments.argument_literal(
-                        index,
-                        module.native_lexer_config().escapes,
-                        module.word_values(),
-                    )
-                })
-                .collect(),
-        )
-    }
-}
-
-/// Original child words retained by the same Module and parent invocation.
-/// This source inventory grants no Native entry or completion authority.
-#[derive(Clone)]
-pub(crate) struct OriginalSummaryScript {
-    text: String,
-    base: u32,
-    commands: Vec<CommandTokens>,
-}
-
-impl OriginalSummaryScript {
-    pub(crate) fn text(&self) -> &str {
-        &self.text
-    }
-    pub(crate) const fn base(&self) -> u32 {
-        self.base
-    }
-    pub(crate) fn command_at(&self, offset: u32) -> Option<&CommandTokens> {
-        let mut found = self.commands.iter().filter(|tokens| {
-            tokens
-                .source_binding()
-                .and_then(|binding| binding.invocation_site())
-                .is_some_and(|site| site.offset == offset)
-        });
-        let first = found.next()?;
-        found.all(|next| next == first).then_some(first)
-    }
-}
-
-/// A complete selected original expression and its existing parent point.
-/// It grants only child source correspondence, never Native completion.
-#[derive(Clone)]
-pub(crate) struct OriginalSummaryExpression {
-    parent: CommandTokens,
-    base: u32,
-}
+use crate::procedure_summaries::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
 
 /// Whether `body` runs any of its commands in another frame: an `uplevel`
 /// body, or a block evaluated in another namespace.
@@ -929,11 +860,11 @@ impl<'a> SourceSummaryContext<'a> {
         }
         let child = first.tokens?;
         self.metadata(&child)?;
-        Some(OriginalSummaryScript {
-            text: script.to_owned(),
-            base: site.span.start().checked_add(1)?,
-            commands: vec![child],
-        })
+        Some(OriginalSummaryScript::new(
+            script.to_owned(),
+            site.span.start().checked_add(1)?,
+            vec![child],
+        ))
     }
 
     pub(super) fn body(
@@ -1008,11 +939,11 @@ impl<'a> SourceSummaryContext<'a> {
                 }
             }
         }
-        Some(OriginalSummaryScript {
-            text: script.to_owned(),
+        Some(OriginalSummaryScript::new(
+            script.to_owned(),
             base,
-            commands: selected?,
-        })
+            selected?,
+        ))
     }
 
     pub(super) fn children(&self, tokens: &CommandTokens) -> Option<Vec<CommandTokens>> {

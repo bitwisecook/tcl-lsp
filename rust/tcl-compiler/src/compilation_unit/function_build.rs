@@ -150,7 +150,11 @@ fn build_full_sccp_artifacts(
         }),
         module: crate::sccp::ModuleRun {
             analysis_body: inputs.analysis_body,
-            ..crate::sccp::ModuleRun::reading(inputs.procedures)
+            ..crate::sccp::ModuleRun::reading(
+                inputs
+                    .procedures
+                    .map(|procedures| procedures as &dyn crate::procedure_summaries::ProcedureSummaries),
+            )
         },
     });
     #[cfg(any(test, debug_assertions))]

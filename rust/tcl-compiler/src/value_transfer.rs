@@ -319,7 +319,7 @@ pub(crate) struct LatticeDriver<'a> {
     /// while it is set answers from it ([`Self::existence_fact`]).
     body_entry: RefCell<Option<Vec<Existence>>>,
     /// The module's procedures, when the run's caller holds them.
-    module: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+    module: Option<&'a (dyn crate::procedure_summaries::ProcedureSummaries + 'a)>,
     /// What a call to a procedure of the module gives the run
     /// ([`crate::sccp::ModuleLevel`]).
     level: crate::sccp::ModuleLevel,
@@ -750,7 +750,7 @@ impl<'a> LatticeDriver<'a> {
         self.reads_exits = run.reads_exits;
         self.context.seeds_revision = run
             .procedures
-            .map_or(0, crate::interprocedural::ModuleProcedures::revision);
+            .map_or(0, |procedures| procedures.revision());
         self
     }
 
@@ -762,7 +762,7 @@ impl<'a> LatticeDriver<'a> {
     }
 
     /// The default `info default` reads for `procedure`'s `parameter`
-    /// ([`crate::interprocedural::ModuleProcedures::parameter_default`]):
+    /// ([`crate::procedure_summaries::ProcedureSummaries::parameter_default`]):
     /// unknown in a run whose caller holds no module view, which records
     /// that it would have read one.
     pub(crate) fn parameter_default_at(
@@ -1040,8 +1040,8 @@ struct LatticeInputs<'a, S1, S2> {
     original: Option<CommandTokens>,
     written_arguments: Vec<Option<usize>>,
     expression_base: Option<u32>,
-    expression_source: RefCell<Option<crate::interprocedural::OriginalSummaryExpression>>,
-    nested_source: RefCell<Option<crate::interprocedural::OriginalSummaryScript>>,
+    expression_source: RefCell<Option<crate::procedure_summaries::OriginalSummaryExpression>>,
+    nested_source: RefCell<Option<crate::procedure_summaries::OriginalSummaryScript>>,
     driver: &'a LatticeDriver<'a>,
     view: ResolvedInvocationView<'a>,
     uses: &'a HashMap<Symbol, Version, S1>,

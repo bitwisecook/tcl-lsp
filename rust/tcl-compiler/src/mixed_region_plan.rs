@@ -48,7 +48,8 @@ use crate::executable_ir::{
     ExecutableInstruction, ExecutableIrValidationError, InvocationResolution,
 };
 use crate::representation_plan::{GuardCondition, GuardIdentity, GuardedPlan, GuardedPlanError};
-use crate::semantic_analysis::CommonAnalysisProvenance;
+use crate::semantic_analysis::{CommonAnalysisProvenance, SemanticAnalysisBundle};
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_source::words::NodeId;
 
 /// A target-neutral execution plan containing independently planned regions.
@@ -1186,4 +1187,84 @@ pub enum MixedPlanValidationError {
     GuardedSlowPathMismatch(NodeId),
     /// A guarded candidate was selected for an unresolved command head.
     GuardedUnresolvedInvocation(NodeId),
+}
+
+/// Availability of the target-neutral mixed per-region execution plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixedRegionPlanAvailability {
+    /// Every executable region has retained selection and decline evidence.
+    Available(MixedRegionPlan),
+    /// No executable function was available; its precise reason remains in
+    /// [`crate::semantic_analysis::ExecutableAnalysisAvailability`].
+    ExecutableUnavailable,
+    /// Executable IR existed, but mixed planning declined without guessing.
+    Declined(MixedPlanBuildError),
+}
+
+impl MixedRegionPlanAvailability {
+    /// Return the retained plan when construction succeeded.
+    #[must_use]
+    pub const fn plan(&self) -> Option<&MixedRegionPlan> {
+        match self {
+            Self::Available(plan) => Some(plan),
+            Self::ExecutableUnavailable | Self::Declined(_) => None,
+        }
+    }
+}
+
+/// The mixed per-region plan of a semantic analysis bundle.
+pub trait MixedPlans {
+    /// The mixed per-region plan for this bundle, or why no faithful plan was
+    /// available.
+    ///
+    /// Built on demand rather than retained.  Interactive analysis constructs a
+    /// bundle for every procedure on every keystroke and never reads this plan,
+    /// whereas its consumers — the WASM pipeline and Explorer — ask for it once
+    /// per compile.  Retaining it would put a whole-function plan build and its
+    /// validation on the per-keystroke path for no consumer.
+    fn mixed_plan(&self) -> MixedRegionPlanAvailability;
+
+    /// Return mixed-region evidence after explicitly enabled common semantic
+    /// optimisation passes have run.
+    ///
+    /// The retained bundle remains the conservative, pass-disabled baseline.
+    /// Provenance for guard and representation proofs comes only from the
+    /// bundle ([`SemanticAnalysisBundle::guarded_intrinsic_provenance`]).
+    fn mixed_plan_with_optimisations(
+        &self,
+        config: SemanticOptimisationConfig,
+    ) -> MixedRegionPlanAvailability;
+}
+
+impl MixedPlans for SemanticAnalysisBundle {
+    fn mixed_plan(&self) -> MixedRegionPlanAvailability {
+        match self.executable().function() {
+            Some(function) => match MixedRegionPlan::build(function) {
+                Ok(plan) => MixedRegionPlanAvailability::Available(plan),
+                Err(decline) => MixedRegionPlanAvailability::Declined(decline),
+            },
+            None => MixedRegionPlanAvailability::ExecutableUnavailable,
+        }
+    }
+
+    fn mixed_plan_with_optimisations(
+        &self,
+        config: SemanticOptimisationConfig,
+    ) -> MixedRegionPlanAvailability {
+        let baseline = self.mixed_plan();
+        let Some((function, runtime_version, provenance)) =
+            self.guarded_intrinsic_provenance(config)
+        else {
+            return baseline;
+        };
+        let MixedRegionPlanAvailability::Available(plan) = baseline else {
+            return baseline;
+        };
+        match plan.select_guarded_boxed_intrinsics(function, runtime_version, &provenance) {
+            Ok(plan) => MixedRegionPlanAvailability::Available(plan),
+            Err(error) => {
+                MixedRegionPlanAvailability::Declined(MixedPlanBuildError::InvalidPlan(error))
+            }
+        }
+    }
 }

@@ -22,6 +22,7 @@
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
 use tcl_compiler::mixed_region_plan::InvocationSelection;
+use tcl_compiler::mixed_region_plan::MixedPlans;
 use tcl_compiler::mixed_region_plan::RegionPlan;
 use tcl_compiler::semantic_analysis::*;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;

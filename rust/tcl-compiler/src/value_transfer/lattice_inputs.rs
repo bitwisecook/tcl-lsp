@@ -469,7 +469,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
                         });
                 let base_offset = original.as_ref().map_or(
                     0,
-                    super::super::interprocedural::OriginalSummaryScript::base,
+                    crate::procedure_summaries::OriginalSummaryScript::base,
                 );
                 let base_offset =
                     usize::try_from(base_offset).map_err(|_| DeclineReason::NotExact)?;

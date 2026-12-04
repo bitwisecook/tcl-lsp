@@ -1082,7 +1082,7 @@ impl AnalysisBody {
 pub(crate) struct ModuleRun<'a> {
     pub(crate) analysis_body: Option<crate::sccp::AnalysisBody>,
     /// The module's procedures, where the caller holds them.
-    pub(crate) procedures: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+    pub(crate) procedures: Option<&'a (dyn crate::procedure_summaries::ProcedureSummaries + 'a)>,
     /// Names the function links to a caller's place which the run treats as
     /// its own locals: a procedure's run for its transfer summary, which
     /// states what it does to the place. A name a trace or a callback script
@@ -1100,7 +1100,7 @@ pub(crate) struct ModuleRun<'a> {
 }
 
 /// What a run takes from a call to a procedure of the module, as the
-/// callee's transfer summary says ([`crate::interprocedural::ModuleProcedures`]).
+/// callee's transfer summary says ([`crate::procedure_summaries::ProcedureSummaries`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ModuleLevel {
     /// The existence the summary states for each place the call names: a
@@ -1128,7 +1128,7 @@ impl<'a> ModuleRun<'a> {
     /// A run that reads the module's procedures where they are given, and
     /// owns no aliased name.
     pub(crate) const fn reading(
-        procedures: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+        procedures: Option<&'a (dyn crate::procedure_summaries::ProcedureSummaries + 'a)>,
     ) -> Self {
         Self {
             procedures,

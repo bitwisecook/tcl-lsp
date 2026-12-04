@@ -71,7 +71,7 @@ impl LatticeDriver<'_> {
             script,
             original.as_ref().map_or(
                 0,
-                super::super::interprocedural::OriginalSummaryScript::base,
+                crate::procedure_summaries::OriginalSummaryScript::base,
             ),
             tcl_lexer::SourceSegmentationPurpose::NestedScript.config(self.lexer_config),
         );
@@ -90,7 +90,7 @@ impl LatticeDriver<'_> {
         script: &str,
         state: &mut EvaluationState,
         from: &LatticeInputs<'_, S1, S2>,
-        original: Option<&crate::interprocedural::OriginalSummaryScript>,
+        original: Option<&crate::procedure_summaries::OriginalSummaryScript>,
     ) -> EvalAnswer {
         let mut result = ExactValueOrUnavailable::exact_text("");
         let mut completion = CompletionOutcome::Normal;
@@ -99,7 +99,7 @@ impl LatticeDriver<'_> {
             // command's name, which a `;` may follow (`break;`).
             let base = original.map_or(
                 0,
-                super::super::interprocedural::OriginalSummaryScript::base,
+                crate::procedure_summaries::OriginalSummaryScript::base,
             );
             let at = usize::try_from(seg.span.start().saturating_sub(base)).unwrap_or(usize::MAX);
             let end = usize::try_from(seg.span.end().saturating_sub(base)).unwrap_or(usize::MAX);

@@ -19,6 +19,7 @@
 //! Re-running a callee's body under what one call gives it: the seeds, the cache key and the value and places its normal exits leave.
 
 use super::ModuleProcedures;
+use crate::procedure_summaries::{PlaceAfter, Rerun, RerunSeeds, RerunStance};
 use super::parameter_roles::{exit_fact, normal_exits};
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
@@ -41,14 +42,6 @@ pub(super) type RerunKey = (
     Vec<Option<Vec<u8>>>,
     Vec<(Option<Vec<u8>>, Existence)>,
     bool,
-);
-
-/// What one call gives a re-run of its callee: each parameter's value, where
-/// exact, and each `Name` link's place — its value, where exact, and its
-/// existence — in [`TransferSummary::links`] order.
-pub(crate) type RerunSeeds<'s> = (
-    &'s [Option<ExactValue>],
-    &'s [(Option<ExactValue>, Existence)],
 );
 
 struct RerunEntrySeeds {
@@ -90,45 +83,6 @@ const MAX_RERUN_DEPTH: usize = 32;
 
 /// How many re-runs one module's procedures make in all.
 const MAX_RERUNS: u32 = 4096;
-
-/// A re-run of a procedure's body under what one call gives it
-/// ([`ModuleProcedures::rerun`]).
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Rerun {
-    /// The value every normal exit returns, where they agree.
-    pub(crate) result: Option<ExactValue>,
-    /// Whether a normal exit is reached: where none is, the call never
-    /// completes normally.
-    pub(crate) completes: bool,
-    /// Whether the run decided that a call so seeded completes at those
-    /// exits: every parameter and every place it was seeded with exact, no
-    /// statement raising beside them and every call it applied decided in
-    /// turn ([`crate::sccp::RunCompletion::is_decided`]).
-    pub(crate) decided: bool,
-    /// Each `Name` link's place where the normal exits leave it, in
-    /// [`TransferSummary::links`] order.
-    pub(crate) places: Vec<PlaceAfter>,
-}
-
-/// One caller place where a re-run's normal exits leave it.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct PlaceAfter {
-    /// Its existence, joined over the exits; `None` where no exit states
-    /// it.
-    pub(crate) existence: Option<Existence>,
-    /// The value every exit leaves in it, where they agree.
-    pub(crate) value: Option<ExactValue>,
-}
-
-/// What a re-run is solved under: its caller's value semantics, and the
-/// registry, mutation facts and trust a fold is gated by.
-#[derive(Clone, Copy)]
-pub(crate) struct RerunStance<'s> {
-    /// The value semantics.
-    pub(crate) policy: tcl_values::expr::FoldPolicy,
-    /// The fold inputs.
-    pub(crate) folds: BuiltinFoldInputs<'s>,
-}
 
 impl<'a> ModuleProcedures<'a> {
     /// A re-run of `callee`'s body with its parameters holding `params` and

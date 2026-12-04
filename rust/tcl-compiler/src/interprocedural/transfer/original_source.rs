@@ -19,7 +19,7 @@
 //! The module's retained original source, read at one function point: call arguments, statement tokens, expressions, substitutions and native operands.
 
 use super::ModuleProcedures;
-use super::source_context::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
+use crate::procedure_summaries::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
 use crate::sccp::FoldTrust;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
@@ -229,7 +229,7 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         tokens: &CommandTokens,
         writes_land: bool,
-    ) -> Option<super::NativeValueRefusal> {
+    ) -> Option<crate::procedure_summaries::NativeValueRefusal> {
         self.native_source
             .as_ref()?
             .value_refusal(tokens, writes_land)

@@ -305,7 +305,7 @@ impl LatticeDriver<'_> {
         &self,
         statement: &Statement,
         inner: &str,
-    ) -> Option<crate::interprocedural::OriginalSummaryScript> {
+    ) -> Option<crate::procedure_summaries::OriginalSummaryScript> {
         let module = self.module?;
         let parent = module.original_statement_tokens(self.body_id?.procedure_id(), statement)?;
         let (_, site) = parent.words().last()?.sole_command_substitution()?;

@@ -254,7 +254,7 @@ struct DetachedExpressionInputs<'a, 'd> {
     /// The module's procedures and the function the expression runs in,
     /// where a re-run's exit reading holds them.
     pub(super) module: Option<(
-        &'a crate::interprocedural::ModuleProcedures<'a>,
+        &'a (dyn crate::procedure_summaries::ProcedureSummaries + 'a),
         &'a tcl_binding::command_binding::ir::ProcedureId,
     )>,
     /// The stance the expression is read under.
@@ -345,7 +345,7 @@ impl AnalysisInputs for DetachedExpressionInputs<'_, '_> {
 /// procedure result needs that independent receipt; this interface declines.
 fn detached_procedure_result(
     _module: (
-        &crate::interprocedural::ModuleProcedures<'_>,
+        &dyn crate::procedure_summaries::ProcedureSummaries,
         &tcl_binding::command_binding::ir::ProcedureId,
     ),
     _script: &str,
@@ -384,7 +384,7 @@ pub(crate) fn evaluate_expression_in_module(
     constants: &HashMap<String, ExactValue>,
     (folds, policy): (BuiltinFoldInputs<'_>, FoldPolicy),
     module: Option<(
-        &crate::interprocedural::ModuleProcedures<'_>,
+        &dyn crate::procedure_summaries::ProcedureSummaries,
         &tcl_binding::command_binding::ir::ProcedureId,
     )>,
 ) -> Option<ExactValue> {

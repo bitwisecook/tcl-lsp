@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 use tcl_compiler::mixed_region_plan::{
     GuardedCandidateDecision, GuardedCandidateDecline, RegionPlan,
 };
-use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
+use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_lexer::LineIndex;
 

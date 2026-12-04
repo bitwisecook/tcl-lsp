@@ -927,39 +927,4 @@ mod tests {
             Err(SuspensionPlanError::InvalidActionOrder)
         );
     }
-
-    #[test]
-    fn guarded_plan_rejects_an_empty_runtime_guard_request() {
-        let provenance = crate::semantic_analysis::test_common_analysis_provenance();
-        let guard = GuardCondition::from_analysis(
-            GuardIdentity::new(1, 7),
-            GuardDomains::EMPTY,
-            &provenance,
-        );
-        assert_eq!(
-            GuardedPlan::from_analysis(guard, "direct", "invoke", &provenance),
-            Err(GuardedPlanError::MissingGuard)
-        );
-    }
-
-    #[test]
-    fn guarded_plan_carries_identity_and_canonical_domain_coverage() {
-        let provenance = crate::semantic_analysis::test_common_analysis_provenance();
-        let identity = GuardIdentity::new(1, 7);
-        let guard = GuardCondition::from_analysis(
-            identity,
-            GuardDomains::one(GuardDomain::Namespace).with(GuardDomain::CommandEnvironment),
-            &provenance,
-        );
-        let plan = GuardedPlan::from_analysis(guard, "direct", "invoke", &provenance).unwrap();
-
-        assert_eq!(plan.guard().expected_identity(), identity);
-        assert!(
-            plan.guard()
-                .domains()
-                .contains(GuardDomain::CommandEnvironment)
-        );
-        assert!(plan.guard().domains().contains(GuardDomain::Namespace));
-        assert!(!plan.guard().domains().contains(GuardDomain::ObjectDispatch));
-    }
 }

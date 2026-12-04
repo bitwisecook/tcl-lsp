@@ -50,10 +50,11 @@ use tcl_syntax::formal_params::{FormalArgumentBinding, FormalParameter};
 
 mod source_context;
 use source_context::{NativeSummaryContext, SourceSummaryContext};
-pub(crate) use source_context::{
-    NativeValueRefusal, OriginalSummaryExpression, OriginalSummaryScript,
-};
 
+use crate::procedure_summaries::{
+    CallTransfer, NativeValueRefusal, OriginalSummaryExpression, OriginalSummaryScript,
+    ProcedureCall, ProcedureSummaries, Rerun, RerunSeeds, RerunStance,
+};
 use crate::sccp::FoldTrust;
 use crate::value_transfer::ExistenceStep;
 use tcl_binding::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
@@ -71,7 +72,6 @@ mod reruns;
 mod summarisation;
 
 use reruns::RerunKey;
-pub(crate) use reruns::{Rerun, RerunStance};
 
 type OuterSourcePlace = SignatureSourceVariableOccurrence;
 
@@ -212,17 +212,6 @@ pub(crate) enum ParamRole {
     Unused,
 }
 
-/// What a call does to the places its `Name` arguments name
-/// ([`ModuleProcedures::call_transfer`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CallTransfer {
-    /// The call never completes normally: the callee's parameters reject
-    /// its word count, or the callee never completes normally.
-    Never,
-    /// Each place, with the step the callee's outcomes on it compose to.
-    Places(Vec<(String, ExistenceStep)>),
-}
-
 /// The completion codes of a procedure whose body runs no `return` with
 /// options: a `break` or `continue` that leaves the body is an error.
 const NORMAL_OR_ERROR: &[CompletionCode] = &[CompletionCode::Ok, CompletionCode::Error];
@@ -327,6 +316,150 @@ pub(crate) struct ModuleProcedures<'a> {
     active: RefCell<Vec<RerunKey>>,
     /// How many re-runs were made.
     spent: Cell<u32>,
+}
+
+impl ProcedureSummaries for ModuleProcedures<'_> {
+    fn revision(&self) -> u64 {
+        ModuleProcedures::revision(self)
+    }
+    fn body_for_cfg(
+        &self,
+        cfg: &tcl_binding::command_binding::cfg::Function,
+    ) -> Option<crate::sccp::AnalysisBody> {
+        ModuleProcedures::body_for_cfg(self, cfg)
+    }
+    fn parameter_default(
+        &self,
+        original: Option<&CommandTokens>,
+        names: (&str, &str),
+        trust: FoldTrust,
+    ) -> ParameterDefault {
+        ModuleProcedures::parameter_default(self, original, names, trust)
+    }
+    fn call_transfer(
+        &self,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
+        words: &[Option<&str>],
+    ) -> Option<CallTransfer> {
+        ModuleProcedures::call_transfer(self, callee, words)
+    }
+    fn outer_steps(
+        &self,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<Vec<(String, ExistenceStep)>> {
+        ModuleProcedures::outer_steps(self, callee)
+    }
+    fn params_of(&self, qname: &tcl_binding::command_binding::ir::ProcedureId) -> Option<&[String]> {
+        ModuleProcedures::params_of(self, qname)
+    }
+    fn links(
+        &self,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<Vec<(usize, String)>> {
+        ModuleProcedures::links(self, callee)
+    }
+    fn parameter_values(
+        &self,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
+        arguments: &[Option<ExactValue>],
+    ) -> Option<Vec<Option<ExactValue>>> {
+        ModuleProcedures::parameter_values(self, callee, arguments)
+    }
+    fn rerun(
+        &self,
+        callee: &tcl_binding::command_binding::ir::ProcedureId,
+        seeds: RerunSeeds<'_>,
+        stance: RerunStance<'_>,
+    ) -> Option<Rc<Rerun>> {
+        ModuleProcedures::rerun(self, callee, seeds, stance)
+    }
+    fn resolve_call_at(&self, tokens: &CommandTokens, trust: FoldTrust) -> Option<ProcedureCall<'_>> {
+        ModuleProcedures::resolve_call_at(self, tokens, trust)
+    }
+    fn original_call_arguments(&self, call: &ProcedureCall<'_>) -> Option<Vec<Option<String>>> {
+        ModuleProcedures::original_call_arguments(self, call)
+    }
+    fn original_statement_tokens(
+        &self,
+        body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
+        statement: &tcl_binding::command_binding::ir::Statement,
+    ) -> Option<CommandTokens> {
+        ModuleProcedures::original_statement_tokens(self, body_id, statement)
+    }
+    fn original_expression(
+        &self,
+        parent: &CommandTokens,
+        expression: &crate::expr_ast::ExprNode,
+        base: Option<u32>,
+    ) -> Option<OriginalSummaryExpression> {
+        ModuleProcedures::original_expression(self, parent, expression, base)
+    }
+    fn original_expression_substitution(
+        &self,
+        expression: &OriginalSummaryExpression,
+        script: &str,
+        start: u32,
+        end: u32,
+    ) -> Option<OriginalSummaryScript> {
+        ModuleProcedures::original_expression_substitution(self, expression, script, start, end)
+    }
+    fn original_substitution(
+        &self,
+        parent: &CommandTokens,
+        site: &tcl_source::words::SourceSite,
+        script: &str,
+    ) -> Option<OriginalSummaryScript> {
+        ModuleProcedures::original_substitution(self, parent, site, script)
+    }
+    fn original_body(
+        &self,
+        parent: &CommandTokens,
+        argument: usize,
+        script: &str,
+    ) -> Option<OriginalSummaryScript> {
+        ModuleProcedures::original_body(self, parent, argument, script)
+    }
+    fn has_original_native_source(&self) -> bool {
+        ModuleProcedures::has_original_native_source(self)
+    }
+    fn original_native_value_refusal(
+        &self,
+        tokens: &CommandTokens,
+        writes_land: bool,
+    ) -> Option<NativeValueRefusal> {
+        ModuleProcedures::original_native_value_refusal(self, tokens, writes_land)
+    }
+    fn visit_original_operation(
+        &self,
+        tokens: &CommandTokens,
+        visit: &mut crate::procedure_summaries::OperationVisitor<'_>,
+    ) -> Option<()> {
+        ModuleProcedures::with_original_operation(self, tokens, |operation, schema| {
+            visit(operation, schema)
+        })
+    }
+    fn visit_original_native_store(
+        &self,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
+        tokens: &CommandTokens,
+        defs: &[(String, tcl_lowering::ssa::ValueKey)],
+        ssa: &SsaFunction,
+        visit: &mut crate::procedure_summaries::OperationVisitor<'_>,
+    ) -> Option<()> {
+        ModuleProcedures::with_original_native_store(self, body, tokens, defs, ssa, |operation, schema| {
+            visit(operation, schema)
+        })
+    }
+    fn visit_original_native_value(
+        &self,
+        tokens: &CommandTokens,
+        writes_land: bool,
+        visit: &mut crate::procedure_summaries::OperationVisitor<'_>,
+    ) -> Option<()> {
+        ModuleProcedures::with_original_native_value(self, tokens, writes_land, |operation, schema| {
+            visit(operation, schema)
+        })
+    }
 }
 
 impl<'a> ModuleProcedures<'a> {

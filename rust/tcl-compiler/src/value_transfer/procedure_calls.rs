@@ -55,7 +55,7 @@ type CallSeeds = (
 /// The re-run a call statement asks of its callee.
 enum CallRerun {
     /// The re-run, where one can be made.
-    Made(Option<std::rc::Rc<crate::interprocedural::Rerun>>),
+    Made(Option<std::rc::Rc<crate::procedure_summaries::Rerun>>),
     /// A word or a place the solver has not reached yet.
     Waiting,
 }
@@ -66,7 +66,7 @@ enum CallRerun {
 /// call. Empty for any other statement, and for a call the summary does not
 /// answer or that never completes normally.
 pub(crate) fn summary_steps(
-    module: &crate::interprocedural::ModuleProcedures<'_>,
+    module: &dyn crate::procedure_summaries::ProcedureSummaries,
     _function: &str,
     statement: &Statement,
     _config: &LexerConfig,
@@ -93,7 +93,7 @@ pub(crate) fn summary_steps(
     };
     let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
     match module.call_transfer(&call.id, &words) {
-        Some(crate::interprocedural::CallTransfer::Places(places)) => places,
+        Some(crate::procedure_summaries::CallTransfer::Places(places)) => places,
         _ => Vec::new(),
     }
 }
@@ -106,7 +106,7 @@ pub(crate) fn summary_steps(
 fn place_answers(
     defs: &[(String, ValueKey)],
     (places, outer): (&PlaceSteps, &PlaceSteps),
-    after: Option<&crate::interprocedural::Rerun>,
+    after: Option<&crate::procedure_summaries::Rerun>,
 ) -> Vec<DefAnswer> {
     defs.iter()
         .map(|(name, key)| {
@@ -198,7 +198,7 @@ fn procedure_raises(binding: &BindingIdentity) -> LiftedAnswer {
 fn place_stores(
     (places, links): (&PlaceSteps, &[(usize, String)]),
     outer: &PlaceSteps,
-    after: Option<&crate::interprocedural::Rerun>,
+    after: Option<&crate::procedure_summaries::Rerun>,
 ) -> Vec<(PlaceRef, StoreOutcome)> {
     let mut stores = Vec::new();
     for (slot, ((name, step), (param, _))) in places.iter().zip(links).enumerate() {
@@ -262,7 +262,7 @@ impl<'a> LatticeDriver<'a> {
     fn procedures_for(
         &self,
         head: &str,
-    ) -> Option<&'a crate::interprocedural::ModuleProcedures<'a>> {
+    ) -> Option<&'a (dyn crate::procedure_summaries::ProcedureSummaries + 'a)> {
         if self.module.is_none() && self.may_name_a_summary(head) {
             self.reads_module.set(true);
         }
@@ -284,8 +284,8 @@ impl<'a> LatticeDriver<'a> {
     }
 
     /// The stance a re-run this run asks for is solved under: its own.
-    fn rerun_stance(&self) -> Option<crate::interprocedural::RerunStance<'a>> {
-        Some(crate::interprocedural::RerunStance {
+    fn rerun_stance(&self) -> Option<crate::procedure_summaries::RerunStance<'a>> {
+        Some(crate::procedure_summaries::RerunStance {
             policy: self.policy,
             folds: self.folds?,
         })
@@ -353,11 +353,11 @@ impl<'a> LatticeDriver<'a> {
             return None;
         };
         let places = match module.call_transfer(callee, &words) {
-            Some(crate::interprocedural::CallTransfer::Never) => {
+            Some(crate::procedure_summaries::CallTransfer::Never) => {
                 return Some(self.never_completes(&defs));
             }
             _ if defs.is_empty() => return None,
-            Some(crate::interprocedural::CallTransfer::Places(places)) => places,
+            Some(crate::procedure_summaries::CallTransfer::Places(places)) => places,
             None => {
                 self.record_undecided();
                 return None;
@@ -418,7 +418,7 @@ impl<'a> LatticeDriver<'a> {
     fn statement_rerun<S: std::hash::BuildHasher>(
         &self,
         (module, callee): (
-            &crate::interprocedural::ModuleProcedures<'a>,
+            &(dyn crate::procedure_summaries::ProcedureSummaries + 'a),
             &tcl_binding::command_binding::ir::ProcedureId,
         ),
         (block, index): (&tcl_lowering::ssa::SsaBlock, usize),
@@ -490,12 +490,12 @@ impl<'a> LatticeDriver<'a> {
     fn rerun_with(
         &self,
         (module, callee): (
-            &crate::interprocedural::ModuleProcedures<'a>,
+            &(dyn crate::procedure_summaries::ProcedureSummaries + 'a),
             &tcl_binding::command_binding::ir::ProcedureId,
         ),
         arguments: &[Option<ExactValue>],
         seeds: &[(Option<ExactValue>, Existence)],
-    ) -> Option<std::rc::Rc<crate::interprocedural::Rerun>> {
+    ) -> Option<std::rc::Rc<crate::procedure_summaries::Rerun>> {
         module
             .parameter_values(callee, arguments)
             .zip(self.rerun_stance())
@@ -566,8 +566,8 @@ impl<'a> LatticeDriver<'a> {
             return declined(DeclineReason::Unsupported);
         };
         let places = match module.call_transfer(callee, &words) {
-            Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-            Some(crate::interprocedural::CallTransfer::Never) if self.raises_end_paths() => {
+            Some(crate::procedure_summaries::CallTransfer::Places(places)) => places,
+            Some(crate::procedure_summaries::CallTransfer::Never) if self.raises_end_paths() => {
                 return raises();
             }
             _ => {
@@ -651,7 +651,7 @@ impl<'a> LatticeDriver<'a> {
     /// results, and otherwise one the source does not give.
     fn procedure_outcome(
         &self,
-        after: Option<&crate::interprocedural::Rerun>,
+        after: Option<&crate::procedure_summaries::Rerun>,
         binding: &BindingIdentity,
     ) -> LiftedAnswer {
         let result = match (after, self.level) {

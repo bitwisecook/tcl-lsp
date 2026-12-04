@@ -20,7 +20,7 @@ use crate::body_identity::fixture_id;
 use tcl_compiler::backend_registry::BackendDeclineReason;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::executable_ir::SourceCompatibilityDecline;
-use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
+use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
 

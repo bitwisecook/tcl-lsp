@@ -116,6 +116,7 @@ pub mod object_types;
 pub use tcl_syntax::naming;
 pub mod optimiser;
 pub mod path_concat;
+pub mod procedure_summaries;
 pub(crate) mod read_schedule;
 pub mod regex_source;
 pub mod rendered_properties;

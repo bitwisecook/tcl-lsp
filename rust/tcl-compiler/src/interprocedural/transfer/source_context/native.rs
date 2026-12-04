@@ -18,6 +18,7 @@
 
 //! Original Native values and stores retain distinct ownership checks.
 
+use crate::procedure_summaries::NativeValueRefusal;
 use super::{
     CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
     OriginalSummaryScript, Statement,
@@ -72,17 +73,6 @@ fn n17_native_outcome<T>(stage: &str, value: Option<T>) -> Option<T> {
 enum NativeTransferPurpose<'a> {
     ExecutionEntry,
     FreshSource(tcl_binding::command_binding::FreshNativeSourceAnalysis<'a>),
-}
-
-/// Why a nested command in value position was refused before its route ran.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum NativeValueRefusal {
-    /// A write role whose store does not land in the ordered state.
-    StatefulNested,
-    /// A read of a place nothing proves.
-    NotExact,
-    /// Anything else the gate refuses.
-    Unsupported,
 }
 
 pub(in crate::interprocedural::transfer) struct NativeSummaryContext<'a> {
@@ -682,11 +672,11 @@ impl<'a> NativeSummaryContext<'a> {
         n17_native_option("substitution.child-metadata", self.metadata(&child))?;
         std::sync::Arc::ptr_eq(origin, &child.source_binding()?.invocation_site()?.source)
             .then_some(())?;
-        Some(OriginalSummaryScript {
-            text: script.to_owned(),
-            base: site.span.start().checked_add(1)?,
-            commands: vec![child],
-        })
+        Some(OriginalSummaryScript::new(
+            script.to_owned(),
+            site.span.start().checked_add(1)?,
+            vec![child],
+        ))
     }
 }
 
