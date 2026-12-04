@@ -1019,6 +1019,12 @@ then reached item 587. The editor run reproduced the two cross-file
 checks in item 588 and the two diagnostics checks in item 592.
 [Browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407229062/artifacts/15883536208)
 
+The WASI release at `413634392` passed all 27 unit cases and 12
+exit-with-EOF repetitions. Both lifecycle module checksums matched
+before and after the run. The supplied hook answered the edited
+buffer, and the protocol run reached the same item 587 failure.
+[WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407229062/artifacts/15883841789)
+
 ## Document-local provider requests on 4 December 2026
 
 At `ecbc505ee`, Documents owns the live revision wait, admitted
