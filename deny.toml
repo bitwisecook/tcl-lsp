@@ -761,8 +761,9 @@ deny = [
     { name = "tcl-spectcl", wrappers = [
         "tcl-cli", "tcl-cli-support", "tcl-compiler-it", "tcl-explorer", "tcl-explorer-wasm",
         "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-server-wasi",
-        "tcl-lsp-server-wasm", "tcl-lsp-workspace", "tcl-mcp", "tcl-spec-studio",
-        "tcl-spec-studio-it", "tcl-spec-studio-wasm", "tcl-spectcl", "tcl-spectcl-it", "xtask"
+        "tcl-lsp-server-wasm", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp",
+        "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spec-studio-wasm", "tcl-spectcl",
+        "tcl-spectcl-it", "xtask"
     ] },
     { name = "tcl-sslictcl", wrappers = [
         "bigip-report-gen-rust", "tcl-bigip", "tcl-ide-sslictcl", "tcl-spectcl-it"

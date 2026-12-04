@@ -123,7 +123,9 @@ release benchmark verification.
 The follow-on moves remove the transport's direct Salsa dependency and its
 remaining exception rows. The root, WASM and WASI lockfiles were updated
 with Cargo. Host lockfile resolution and the Rust and LSP path and
-partition checks passed. The full checks for this revision are pending.
+partition checks passed. `cargo xtask crate-layer --write` regenerated
+`deny.toml` with 357 classified crates, 318 bans and 48 exceptions. The
+full checks for this follow-on revision are pending.
 
 ## Native verification on 4 December 2026
 
@@ -131,6 +133,10 @@ Workspace Clippy with all targets and warnings denied and all 50
 `make xtask-gates` checks passed at `bcb0736c`. The generated crate-layer
 bans cover 357 crates, 318 bans and 62 existing exceptions. The core,
 database and server integration comparison is running at that revision.
+The database suite completed with 164 passes and 47 failures. Failing
+names match both `1a63110b` and `2e1941cd`. Its three pre-existing opt-in
+corpus checks are tracked separately. The first opt-in run hit the
+container memory limit.
 
 The subsequent `work` merge includes the concurrent item 279 compiler
 changes. The checks above ran before that merge. The final server split
