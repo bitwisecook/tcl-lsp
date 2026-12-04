@@ -852,3 +852,18 @@ transport dependencies. Locked Cargo, using each host's manifest, reports:
 | `tcl-lsp-navigation` | 179 | 197 | 183 |
 | `tcl-lsp-commands` | 159 | 182 | 168 |
 | `tcl-lsp-server` | 464 | 239 | 232 |
+
+On 4 December 2026, the hosted item 255 merge at `26b0e1ca` passed
+`make xtask-gates` and reproduced the generated deny policy byte for byte.
+Workspace Clippy reported two functions over the line limit in the
+foundation-owner and registry-axes checks. Revision `3208ef7f` moved the
+analysis owners into a constant and separated the literal-parser scan
+from the payload checks. [Merge gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/job/145199137416)
+· [Verification of the two fixes](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111)
+
+The browser release at `26b0e1ca` stopped at an unused `tcl-analysis`
+logging macro. Revision `269b88e5` gives the macro the same debug-only
+condition as its sole caller. An isolated `wasm32-unknown-unknown`
+compiler check with warnings denied reproduced the error before the
+fix and passed afterward. [Merge browser build](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282934/job/145228534695)
+· [Browser and WASI rerun](https://github.com/bitwisecook/tcl-lsp/actions/runs/47390797227)
