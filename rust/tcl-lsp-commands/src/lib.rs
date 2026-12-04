@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Domain computation for Tcl language server commands over supplied source and analysis.
+//! Routing and domain computation for Tcl language server commands.
 
 pub mod bigip_objects;
 pub mod bigip_rules;
 pub mod catalogue_queries;
 pub mod document_views;
+pub mod routing;
 pub mod xc_translate;
