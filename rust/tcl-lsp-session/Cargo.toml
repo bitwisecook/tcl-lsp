@@ -1,5 +1,6 @@
 [package]
 name = "tcl-lsp-session"
+publish.workspace = true
 description = "State and runtime services shared by the Tcl language server handlers"
 version.workspace = true
 edition.workspace = true

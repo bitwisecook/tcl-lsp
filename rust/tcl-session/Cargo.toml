@@ -1,5 +1,6 @@
 [package]
 name = "tcl-session"
+publish.workspace = true
 description = "Dialect, settings and rename policy shared by Tcl tool sessions"
 version.workspace = true
 edition.workspace = true

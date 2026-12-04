@@ -20,6 +20,7 @@
 
 /// Inputs to [`resolve_dialect`]. The host supplies its own session default.
 #[derive(Debug, Default)]
+#[derive(Clone, Copy)]
 pub struct DialectInputs<'a> {
     /// A dialect already selected explicitly for this document.
     pub document_override: Option<&'a str>,
