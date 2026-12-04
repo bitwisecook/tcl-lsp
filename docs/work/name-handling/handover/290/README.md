@@ -1213,3 +1213,34 @@ the existing longest-folder lookup and global fallback for each field.
 The signature exclusion fallback uses only the global and editor layers.
 The transport still mirrors analyser settings to its database and
 orchestrates editor settings reloads.
+
+## Native comparison at `63684b81c` on 4 December 2026
+
+The pinned native matrix produced the following complete inventories.
+The Core comparison uses the 16 MiB stack retry for `core_units` after
+the ordinary target overflowed (item 598).
+
+| Suite | Passed | Failed | Ignored | Added vs. `1a63110b` | Cleared vs. `1a63110b` | Added vs. `2e1941cd` | Cleared vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Core | 4,230 | 1,017 | 0 | 0 | 0 | 20 | 1 |
+| Database | 164 | 47 | 3 | 0 | 0 | 0 | 0 |
+| Server | 241 | 39 | 0 | 4 | 2 | 3 | 4 |
+
+The four Server additions against `1a63110b` are tracked in items
+593 (source-pair rename), 601 (autoload shadow), 616 (foreign namespace
+references) and 595 (pack synchronisation). Item 640's open-buffer scan
+case passed on this repeat.
+[Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15886926522)
+[Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15885641079)
+[Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15890047404)
+
+The focused protocol run reproduced items 619–621 and two navigation
+observations against the release binaries. With the effective settings,
+pack scan and opened document settled, both `1a63110b` (using the item
+570 import rewrites) and `01330b1e` returned null for recursive linked
+editing and only the top-level incoming classmethod call, with no
+outgoing call. The pinned Tclsh 8.4–9.1 and Jim return 21 for the
+recursive function's input 8. Tclsh 9.0 and 9.1 return `{1 1}` for
+the direct and sibling classmethod invocations. Tclsh 8.6 lacks
+`classmethod`. Tclsh 8.4, Tclsh 8.5 and Jim lack TclOO.
+[Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15890351430)
