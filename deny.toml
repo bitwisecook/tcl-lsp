@@ -353,12 +353,12 @@ deny = [
         "tcl-ide-symbols", "tcl-ide-tokens", "tcl-ide-views", "tcl-ide-workspace", "tcl-ir",
         "tcl-irule-test", "tcl-irules", "tcl-irules-it", "tcl-lowering", "tcl-lsp-commands",
         "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-it",
-        "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-mcp", "tcl-model",
-        "tcl-names", "tcl-native-model", "tcl-pkg-model", "tcl-registry", "tcl-registry-it",
-        "tcl-runtime", "tcl-runtime-api", "tcl-session", "tcl-source", "tcl-spec-studio",
-        "tcl-spec-studio-it", "tcl-spec-studio-wasm", "tcl-spectcl", "tcl-spectcl-it",
-        "tcl-sslictcl", "tcl-syntax", "tcl-value-syntax", "tcl-values", "tcl-vm", "tcl-vm-cli",
-        "tcl-vm-it", "tcl-vm-wasm", "xtask"
+        "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp",
+        "tcl-model", "tcl-names", "tcl-native-model", "tcl-pkg-model", "tcl-registry",
+        "tcl-registry-it", "tcl-runtime", "tcl-runtime-api", "tcl-session", "tcl-source",
+        "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spec-studio-wasm", "tcl-spectcl",
+        "tcl-spectcl-it", "tcl-sslictcl", "tcl-syntax", "tcl-value-syntax", "tcl-values", "tcl-vm",
+        "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm", "xtask"
     ] },
     { name = "tcl-lib-aes", wrappers = ["tcl-catalogue"] },
     { name = "tcl-lib-argparse", wrappers = ["tcl-catalogue", "tcl-registry-it"] },

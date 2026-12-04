@@ -7,6 +7,7 @@ on:
       - .github/workflows/manual-lsp-handler-custody.yml
       - rust/tcl-lsp-diagnostics/src/pack_notices.rs
       - rust/tcl-lsp-documents/src/reads.rs
+      - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-navigation/src/document_ranges.rs
       - rust/tcl-lsp-session/src/folder_settings.rs
       - rust/tcl-lsp-session/src/request_admission.rs
@@ -137,6 +138,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/handler-test/selection-range.log"
           cargo test --locked -p tcl-lsp-server --test e2e navigation_extras \
             2>&1 | tee "$RUNNER_TEMP/handler-test/linked-editing.log"
+          cargo test --locked -p tcl-lsp-server --test e2e structure \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/document-structure.log"
           cargo test --locked -p tcl-lsp-server --lib transport_liveness \
             2>&1 | tee "$RUNNER_TEMP/handler-test/request-admission.log"
       - name: Check pack extension advertisements through the client

@@ -1032,6 +1032,12 @@ The first build reported the shared read's missing `Send + Sync`
 bounds and the moved navigation crate's trait recursion limit.
 `4294c1427` restores those compile requirements.
 
+Navigation also uses the shared document request services and the
+session's tracked queries to handle folding ranges and document
+symbols. It preserves the BIG-IP worker, the declaration outline
+selected by the current registry and the direct fallback when a
+Tcl memo is unavailable.
+
 ## Folder settings and pack diagnostic custody on 4 December 2026
 
 `tcl-session` owns feature defaults, aliases and overlays.
