@@ -345,7 +345,7 @@ Handover: [`handover/255`](../../../work/name-handling/handover/255/README.md).
   - `value_transfer::queries::proven_values` and
     `original_diagnostic_values` read a built unit, so they are the
     compiler's `value_queries` module (unit tier), not part of the crate;
-    they go to `tcl-unit` with item 258 (item 629).
+    they go to `tcl-unit` with item 258 (item 631).
     `written_before` stayed in `value_transfer::queries`.
   - `TypePropagationMetadata::for_function` became the method
     `FunctionUnit::type_propagation_metadata` in the compiler;
@@ -374,13 +374,13 @@ Handover: [`handover/255`](../../../work/name-handling/handover/255/README.md).
   - `mixed_region_plan` stays in the compiler (rank `tcl-native-plan`).
     `semantic_analysis` hands it a provenance token through
     `SemanticAnalysisBundle::guarded_intrinsic_provenance`, and the plan
-    methods are the compiler's extension trait `MixedPlans` (item 630
+    methods are the compiler's extension trait `MixedPlans` (item 632
     moves both with item 256).
 - **Visibility.** 110 declarations were widened to `pub` for the compiler
   and its consumers (75 items, 33 fields, 2 modules), plus the re-export
   lines that carry them; none for a test. Each carries a doc comment
   (`#![deny(missing_docs)]`). There is no `tcl_analysis::api`: consumers
-  name the modules, as for steps 8 and 9 (item 628).
+  name the modules, as for steps 8 and 9 (item 630).
 - **Gates.** `ANALYSIS_TIER_ROOTS`, the layering owners and the analysis and
   grammar source scans name the crate, so `value-transfers` and
   `registry-axes` keep their pins on the moved files; `registry-axes`'

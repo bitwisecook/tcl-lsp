@@ -515,3 +515,11 @@ rebuilds navigation, transport and the server integration host. Item
 594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in
 the [handover](../../work/name-handling/handover/290/README.md).
+
+The transport and documents crates still name `tcl-lsp-db` in production
+for file handles, analysis inputs and publication guards. Session owns the
+tracked database state and is the sole Salsa consumer among the seven.
+The transport retains folder configuration storage, document admission,
+joint cache validation and request scheduling. Moving those shared
+services would let selection ranges and linked editing take their whole
+request sequence from navigation.

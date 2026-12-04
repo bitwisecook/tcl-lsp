@@ -20,7 +20,7 @@ Commits `fc517f7d5e`, `f8166c50d5` and `e7e7f30310` (the back-edges, before the 
   - `compilation_unit::ModuleTraceFacts` is `trace_facts::ModuleTraceFacts`; `optimiser::elimination`'s scope-alias scan (`scan_scope_aliases_with_metadata_context`, `statement_write_trace_targets`) is `scope_aliases`.
   - `mixed_region_plan` stays in the compiler, ranked `tcl-native-plan`. `semantic_analysis` mints its provenance token in `SemanticAnalysisBundle::guarded_intrinsic_provenance`; `mixed_plan` and `mixed_plan_with_optimisations` are the compiler's extension trait `mixed_region_plan::MixedPlans`, and `MixedRegionPlanAvailability` moved there.
 - **Dependencies:** `tcl-lowering`, `tcl-binding`, `tcl-ir`, `tcl-model`, `tcl-values`, `tcl-source`, `tcl-names`, `tcl-expr`, `tcl-dialect`, `tcl-lexer`, `tcl-syntax` (`num-bigint`), `tcl-cmd-core`, `tcl-registry`, `tcl-native-model`, `tcl-core-types`, `tcl-runtime-api`, `rustc-hash`. No dev-dependencies, no edge to `tcl-catalogue`. A `test-support` feature (`tcl-ir/test-support`, `tcl-binding/test-support`) carries `executable_ir::evaluated_region_test_fixture`; `tcl-compiler/test-support` forwards to it, so `tcl-compiler-it` and `tcl-codegen(-it)` reach it without a new feature edge onto `tcl-analysis`.
-- **Visibility.** 110 declarations were widened to `pub` (75 items, 33 fields, 2 modules: `value_transfer::argument_words` and `condition_facts`), plus the re-export lines that carry them, all because `tcl-compiler` or another consumer names them. None was widened for a test. Each carries a doc comment (`#![deny(missing_docs)]`); `implicit_hasher` is allowed on six functions the compiler calls with std-hashed maps. No `tcl_analysis::api` facade (item 628). The list, by file under `rust/tcl-analysis/src`:
+- **Visibility.** 110 declarations were widened to `pub` (75 items, 33 fields, 2 modules: `value_transfer::argument_words` and `condition_facts`), plus the re-export lines that carry them, all because `tcl-compiler` or another consumer names them. None was widened for a test. Each carries a doc comment (`#![deny(missing_docs)]`); `implicit_hasher` is allowed on six functions the compiler calls with std-hashed maps. No `tcl_analysis::api` facade (item 630). The list, by file under `rust/tcl-analysis/src`:
   - `condition_facts.rs`: `ConditionReading`, `registry:`, `config:`, `policy:`, `trusted:`, `existence:`, `condition_read_guards`
   - `dispatch_proof.rs`: `analyse_original_dispatch_stability`, `analyse_reuse_dispatch_stability`
   - `expression_rewrite.rs`: `numeric_string_comparison_equivalence`
@@ -89,8 +89,8 @@ Commits `fc517f7d5e`, `f8166c50d5` and `e7e7f30310` (the back-edges, before the 
 
 ## Leftovers
 
-- **Item 628:** `tcl_analysis::api` and narrowing the 110 widened items.
-- **Item 629:** move `tcl_compiler::value_queries` and `ModuleProcedures`' `ProcedureSummaries` implementation into `tcl-unit` with item 258, and `ProcedureSummaries` onto INT-e's `ProcSummary`.
-- **Item 630:** move `mixed_region_plan` (and the `MixedPlans` extension trait) into `tcl-native-plan` with item 256.
+- **Item 630:** `tcl_analysis::api` and narrowing the 110 widened items.
+- **Item 631:** move `tcl_compiler::value_queries` and `ModuleProcedures`' `ProcedureSummaries` implementation into `tcl-unit` with item 258, and `ProcedureSummaries` onto INT-e's `ProcSummary`.
+- **Item 632:** move `mixed_region_plan` (and the `MixedPlans` extension trait) into `tcl-native-plan` with item 256.
 - Item 499: the twelve `tcl-analysis` modules `test-cleanup` counts as grown (above).
 - Items 556 and 561 (unchanged): the `preview_tickets_e2e` pack-declared member failures.
