@@ -31,6 +31,7 @@ on:
       - rust/tcl-lsp-session/src/source_inputs.rs
       - rust/tcl-lsp-session/src/token_refresh.rs
       - rust/tcl-lsp-session/src/token_state.rs
+      - rust/tcl-lsp-session/src/workspace_evidence.rs
       - rust/tcl-lsp-session/src/workspace_state.rs
       - rust/tcl-lsp-workspace/src/pack_registrations.rs
       - rust/tcl-lsp-workspace/src/pack_configuration.rs
@@ -207,6 +208,20 @@ jobs:
               issue1331_crossfile_diagnostics::a_literal_source_carries_package_require_tk_up -- --exact || status=$?
             exit "$status"
           } 2>&1 | tee "$RUNNER_TEMP/handler-test/package-availability.log"
+      - name: Check cross-file evidence through diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          {
+            status=0
+            cargo test --locked -p tcl-lsp-server --test e2e \
+              diagnostics::constant_conditions::caller_in_a_sourcing_file_with_a_differing_literal_clears_i230 -- --exact || status=$?
+            cargo test --locked -p tcl-lsp-server --test e2e \
+              diagnostics::constant_conditions::callback_from_a_sourced_file_clears_i230_in_the_sourcing_file -- --exact || status=$?
+            cargo test --locked -p tcl-lsp-session --test tracked_locks || status=$?
+            exit "$status"
+          } 2>&1 | tee "$RUNNER_TEMP/handler-test/cross-file-evidence.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

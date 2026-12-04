@@ -20,6 +20,7 @@
 
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::db_state::DatabaseRevision;
+use tcl_lsp_session::workspace_evidence::CrossFileEvidenceSnapshot;
 
 use super::super::{
     AnalyserPathInputs, Arc, Backend, CommandRegistry, ControlFlow, DiagInputs, Digest,
@@ -124,7 +125,7 @@ struct ProposalDocumentCapture {
 }
 
 pub(super) struct ProposalWorkspaceCapture {
-    pub(super) captured: super::super::CrossFileEvidenceSnapshot,
+    pub(super) captured: CrossFileEvidenceSnapshot,
     original_index: core_workspace_index::WorkspaceIndex,
     index_generation: u64,
     pub(super) factory_generation: u64,
@@ -146,7 +147,7 @@ struct ProposalSourceRows {
 struct ProposalSourceRowContext<'a> {
     expected: &'a ProposalDiagnosticExpectation,
     document: &'a ProposalDocumentCapture,
-    pub(super) captured: &'a super::super::CrossFileEvidenceSnapshot,
+    pub(super) captured: &'a CrossFileEvidenceSnapshot,
     token_configurations: &'a [(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)],
     folder_configs: &'a [(Uri, tcl_lsp_db::AnalyserConfig)],
     global_config: tcl_lsp_db::AnalyserConfig,

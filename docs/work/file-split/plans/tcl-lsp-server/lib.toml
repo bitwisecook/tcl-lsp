@@ -114,7 +114,7 @@ items = [
     "const:WORKSPACE_WARM_MAX_CONCURRENCY..const:SCAN_MERGE_BATCH_SIZE",
     "fn:refresh_cross_file_evidence..fn:publish_factory_index_seeds",
     "struct:EvidenceHandles",
-    "struct:CrossFileEvidenceSnapshot..fn:files_with_covered_load_targets",
+    "fn:capture_cross_file_evidence_snapshot..fn:sync_workspace_subclass_methods",
     "struct:WorkspaceScanReadiness..impl:OneShotSignal",
     "fn:run_bounded",
     "impl:Backend::partition_open_watched_paths..impl:Backend::refresh_watched_configuration",

@@ -48,7 +48,7 @@ mod warm;
 mod watched_files;
 
 pub(super) use project_inputs::{
-    CrossFileEvidenceSnapshot, capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
+    capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
 };
 #[cfg(test)]
 pub(super) use source_files::collect_tcl_files;

@@ -741,6 +741,14 @@ Tclsh 8.4 through 9.1 and Jim agree that a package is unavailable before the
 provider script runs and available after it. An unrelated missing package
 leaves that result unchanged.
 
+The LSP session captures the tracked database, source handles and project
+membership under one snapshot. It computes pending cross-file call-site
+evidence under that snapshot, including how literal `source` targets bound
+the project scope. The live worker and proposal provider share the capture.
+The transport retains the rehoming and publication gates and schedules the
+read and the diagnostic refresh. An interrupted read discards its pending
+batch, and publication still requires the captured database revision.
+
 On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
 with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
 The generated rank policy matches the committed file byte for byte.

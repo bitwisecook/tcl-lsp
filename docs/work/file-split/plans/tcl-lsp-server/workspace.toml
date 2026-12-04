@@ -89,11 +89,11 @@ items = [
 
 [[module]]
 name = "project_inputs"
-doc = "Workspace-derived inputs of every project file: call-site evidence, declared commands, source modules and subclass methods."
+doc = "Schedule workspace evidence refreshes and publish project command, source and subclass inputs."
 items = [
     "fn:refresh_cross_file_evidence",
-    "struct:CrossFileEvidenceSnapshot..fn:sync_cross_file_evidence",
-    "fn:sync_workspace_declared_commands..fn:files_with_covered_load_targets",
+    "impl:EvidenceHandles::from_inputs..fn:sync_cross_file_evidence",
+    "fn:sync_workspace_declared_commands..fn:sync_workspace_subclass_methods",
 ]
 
 [[module]]

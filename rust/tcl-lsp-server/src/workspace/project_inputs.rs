@@ -22,9 +22,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_lsp_session::db_state::sync_evaluator_epoch;
-pub(in super::super) use tcl_lsp_session::workspace_evidence::CrossFileEvidenceSnapshot;
 use tcl_lsp_session::workspace_evidence::{
-    CrossFileEvidenceChanges, apply_cross_file_evidence_if_current,
+    CrossFileEvidenceChanges, CrossFileEvidenceSnapshot, apply_cross_file_evidence_if_current,
     compute_pending_cross_file_evidence, refresh_can_change_result,
     replace_workspace_declared_commands, replace_workspace_source_modules,
     replace_workspace_subclass_methods,
