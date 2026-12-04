@@ -219,23 +219,19 @@ impl Backend {
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
         let source = &selected_views.first()?.draft.physical.source;
-        let partial_definition_groups = partial_definition_groups
-            .iter()
-            .map(|group| {
-                views
-                    .iter()
-                    .zip(&inventory)
-                    .filter_map(|(view, row)| group.contains(&view.id).then_some(row))
-                    .collect::<Vec<_>>()
-            })
-            .collect::<Vec<_>>();
+        let partial_definition_groups = partial_definition_groups.iter().map(|group| {
+            views
+                .iter()
+                .zip(&inventory)
+                .filter_map(move |(view, row)| group.contains(&view.id).then_some(row))
+        });
         let locations = tcl_lsp_navigation::source_views::original_source_view_locations(
             uri,
             source,
             position,
             references,
             &inventory,
-            &partial_definition_groups,
+            partial_definition_groups,
         )?;
         Some(std::ops::ControlFlow::Break(Some(locations)))
     }

@@ -29,13 +29,15 @@ use tcl_lsp_session::positions::lift_lsp_range;
 /// Each partial group must contribute an interpretation that owns the cursor.
 /// The host revalidates the captured inventory before publishing these locations.
 #[must_use]
-pub fn original_source_view_locations(
+pub fn original_source_view_locations<'view, 'source: 'view>(
     uri: &Uri,
     source: &str,
     position: Position,
     references: Option<bool>,
-    inventory: &[OriginalSourceViewDocument<'_>],
-    partial_definition_groups: &[Vec<&OriginalSourceViewDocument<'_>>],
+    inventory: &'view [OriginalSourceViewDocument<'source>],
+    partial_definition_groups: impl IntoIterator<
+        Item = impl IntoIterator<Item = &'view OriginalSourceViewDocument<'source>>,
+    >,
 ) -> Option<Vec<Location>> {
     let mut result = Vec::new();
 
@@ -49,8 +51,7 @@ pub fn original_source_view_locations(
         original_source_views::cursor_publications(uri.as_str(), offset, inventory)?;
     for group in partial_definition_groups {
         let selected = group
-            .iter()
-            .copied()
+            .into_iter()
             .filter(|row| selected_publications.contains(row.publication))
             .collect::<Vec<_>>();
         if selected.is_empty()
@@ -63,8 +64,7 @@ pub fn original_source_view_locations(
         }
     }
     for publication in selected_publications {
-        let selected = original_source_views::prepare(&publication, offset, inventory);
-        let selected = selected?;
+        let selected = original_source_views::prepare(&publication, offset, inventory)?;
         if references != Some(false) {
             let target = inventory
                 .iter()

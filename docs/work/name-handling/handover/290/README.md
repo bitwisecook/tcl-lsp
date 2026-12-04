@@ -517,3 +517,9 @@ inventory cache and proposal receipts. The host passes its folder dialect
 projection and closed-file resolver as function pointers. This preserves
 the BIG-IP basename rule and the capture's lock order. Shared inventory
 and refusal types live in the session with their recovery consumer.
+
+Navigation resolves definition and reference locations from captured
+original source views. The transport retains source admission, fallback
+and the final source and index checks before it returns locations. It
+supplies the partial definition groups lazily, preserving the original
+order of checks.
