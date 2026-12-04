@@ -178,7 +178,6 @@ jobs:
     timeout-minutes: 90
     env:
       TCL_LSP_AGENT_INCREMENTAL: "0"
-      OUT: ${{ runner.temp }}/transport-proof
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,6 +189,8 @@ jobs:
           components: clippy
           cache: false
       - name: Regenerate and check the crate layer block
+        env:
+          OUT: ${{ runner.temp }}/transport-proof
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -200,12 +201,16 @@ jobs:
           git diff --exit-code -- deny.toml
       - name: Run all xtask gates
         if: always()
+        env:
+          OUT: ${{ runner.temp }}/transport-proof
         run: |
           set -euo pipefail
           source scripts/dev/agent-build-env.sh
           make xtask-gates 2>&1 | tee "$OUT/xtask-gates.log"
       - name: Check workspace Clippy
         if: always()
+        env:
+          OUT: ${{ runner.temp }}/transport-proof
         run: |
           set -euo pipefail
           source scripts/dev/agent-build-env.sh
