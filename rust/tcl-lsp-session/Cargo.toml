@@ -1,0 +1,32 @@
+[package]
+name = "tcl-lsp-session"
+description = "State and runtime services shared by the Tcl language server handlers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-compiler = { path = "../tcl-compiler" }
+tokio = { version = "1", default-features = false, features = ["sync"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+gloo-timers = { version = "0.4", features = ["futures"] }
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(all(target_family = "wasm", target_os = "wasi"))'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio = { version = "1", default-features = false, features = ["macros"] }
+
+[lints]
+workspace = true

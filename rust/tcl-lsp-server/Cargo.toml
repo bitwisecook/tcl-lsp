@@ -68,6 +68,7 @@ tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
+tcl-lsp-session = { path = "../tcl-lsp-session" }
 # Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +
 # JSON serialisation the `tcl explore` CLI uses).
 tcl-explorer = { path = "../tcl-explorer" }
@@ -146,9 +147,6 @@ tower-lsp-server = { version = "0.23", default-features = false, features = ["ru
 # `io-std` and `rt-multi-thread` are hard compile errors on wasm32; `sync` and
 # `macros` are all the browser arm needs, and both are runtime-free.
 tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
-wasm-bindgen-futures = "0.4"
-gloo-timers = { version = "0.4", features = ["futures"] }
-js-sys = "0.3"
 
 # WASI (wasm32-wasip1). No threads either, but there *is* an OS: a real
 # monotonic clock and a `poll_oneoff` the Tokio timer driver waits on, so
