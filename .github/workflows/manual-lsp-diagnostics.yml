@@ -12,18 +12,6 @@ on:
       - scripts/dev/manual-lsp-rpc-capture.cjs
       - scripts/dev/manual-native-lsp-responses.py
       - rust/tcl-explorer/src/serialise.rs
-      - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
-      - rust/tcl-lsp-documents/src/disk_publication.rs
-      - rust/tcl-lsp-documents/src/live_source_publication.rs
-      - rust/tcl-lsp-documents/src/provider_source.rs
-      - rust/tcl-lsp-navigation/src/logical_calls.rs
-      - rust/tcl-lsp-server/src/spec_packs/reload.rs
-      - rust/tcl-lsp-commands/src/source_transforms.rs
-      - rust/tcl-lsp-*/src/code_actions.rs
-      - rust/tcl-lsp-session/src/analyser_inputs.rs
-      - rust/tcl-lsp-server/src/analysis/analysers.rs
-      - rust/tcl-lsp-server-wasm/test/e2e.mjs
-      - rust/tcl-analysis/src/lib.rs
   workflow_dispatch:
 
 permissions:
