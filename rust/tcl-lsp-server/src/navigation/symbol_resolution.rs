@@ -26,6 +26,7 @@ use tower_lsp_server::ls_types::{Position, Uri};
 use crate::diagnostics::{settle_call_against_workspace, workspace_reporting_context};
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use tcl_lsp_session::positions::line_col_to_byte_offset;
+use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
 
 use crate::Backend;
 
@@ -217,8 +218,7 @@ impl Backend {
             let index = self.session.workspace.workspace_index.read().await;
             // Pack-aware: a call site settled against the workspace index must
             // see the same command universe hover and diagnostics do.
-            let registry =
-                crate::registry_for_dialect(&self.session.packs, &analysis.dialect).await;
+            let registry = registry_for_dialect(&self.session.packs, &analysis.dialect).await;
             if workspace_reporting_context(analysis, &registry).is_none() {
                 return Ok(WorkspaceSymbolSelection::Miss);
             }
