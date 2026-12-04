@@ -1210,8 +1210,10 @@ fn list_tcl_files(store: &dyn SourceStore, dir: &Path) -> Vec<PathBuf> {
     files
 }
 
+mod autoload;
 mod modules;
 mod original_names;
+pub use autoload::{OriginalAutoloadRequest, original_autoload_request_at};
 pub use original_names::index_loader::{
     IndexFilenameNoContribution as OriginalIndexFilenameNoContribution,
     OriginalIndexFilenameInvalidLayout, OriginalIndexFilenameSurvey,

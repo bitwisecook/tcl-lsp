@@ -21,10 +21,8 @@
 pub use tcl_ide_model::positions::{LspRange, span_to_range};
 pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col};
 
-mod command_heads;
 mod variables;
 
-pub use command_heads::{OriginalAutoloadRequest, original_autoload_request_at};
 pub use tcl_ide_names::call_resolution::{
     CallResolution, ProgramExports, command_head_and_namespace_at, forced_import_shadows_call,
     indirection_pending_at, program_forced_import_abstains,
@@ -42,6 +40,9 @@ pub(crate) use tcl_ide_names::method_receivers::{
 pub(crate) use tcl_ide_names::object_dispatch::object_member_state_at;
 pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
 pub use tcl_ide_nav::definition::{definition, definition_with};
+pub use tcl_ide_workspace::package_resolver::{
+    OriginalAutoloadRequest, original_autoload_request_at,
+};
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
     lookup_var_in_scope_chain, lookup_var_read_at, parameter_list_position_at, scope_body_spans_at,

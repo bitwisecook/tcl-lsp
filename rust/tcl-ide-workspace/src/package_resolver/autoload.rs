@@ -18,7 +18,7 @@
 
 //! Package-resolver adapter for original autoload requests.
 
-use crate::package_resolver::PackageResolver;
+use super::{LoaderIndexAnalysis, PackageResolver};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_names::call_resolution::{OriginalAutoloadHead, original_autoload_head_at};
 
@@ -35,7 +35,10 @@ impl OriginalAutoloadRequest {
 
     /// Files selected by genuine `auto_index` entries and the retained caller scope.
     #[must_use]
-    pub fn files(&self, resolver: &PackageResolver) -> Vec<std::path::PathBuf> {
+    pub fn files<Host: LoaderIndexAnalysis>(
+        &self,
+        resolver: &PackageResolver<Host>,
+    ) -> Vec<std::path::PathBuf> {
         let (name, invocation) = self.0.command_input();
         resolver.resolve_original_auto_command(name, invocation)
     }
