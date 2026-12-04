@@ -19,22 +19,22 @@
 //! Method words captured into callbacks: stored selectors, command prefixes and list-built self dispatch.
 
 use super::member_references::collect_member_bodies;
-use super::next_dispatch::span_contains_offset;
 use super::self_dispatch_scan::{MyMethodScan, scan_method_sites_by_kind};
 use super::strip_var_decoration;
-use crate::dispatch_regions::{
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::next_dispatch::span_contains_offset;
 
 /// Readonly stored selectors under a genuine original method-body issuer.
 /// Source roles retain conditional declaration advice, independently of capture
 /// results, a live receiver, callback entry and replacement permission.
-pub(crate) fn authored_callback_reference_spans(
+pub(super) fn authored_callback_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
-    target: &crate::method_symbol::OriginalMethodCandidate,
+    target: &tcl_ide_names::method_symbol::OriginalMethodCandidate,
 ) -> Vec<tcl_lexer::Span> {
     use tcl_registry::definer::DefinitionMemberNamePurpose;
 
@@ -73,7 +73,7 @@ pub(crate) fn authored_callback_reference_spans(
         stored_callbacks: &[],
     };
     let mut spans = Vec::new();
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -196,7 +196,8 @@ fn authored_callback_body_owner<'a>(
 
 /// Resolve a method operand only through its actual receiver entry.
 /// Stored prefix syntax alone cannot grant a captured receiver allocation.
-pub(crate) fn list_built_self_method_target_at_cursor(
+#[must_use]
+pub fn list_built_self_method_target_at_cursor(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -206,7 +207,8 @@ pub(crate) fn list_built_self_method_target_at_cursor(
     if !analysis.allows_lexical_declaration_advice() {
         return None;
     }
-    let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
+    let selected =
+        tcl_ide_names::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
     let side = if selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class
     {
         tcl_model::class_members::MemberSide::ClassObject
@@ -246,7 +248,8 @@ pub fn callback_prefix_method_receiver_at_cursor(
 
 /// A syntactically possible captured selector without an actual entry receipt.
 /// This is a whole-rename hazard only, never a reference or replacement span.
-pub(crate) fn unproved_callback_method_selector(
+#[must_use]
+pub fn unproved_callback_method_selector(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
@@ -262,8 +265,12 @@ pub(crate) fn unproved_callback_method_selector(
                 scan_method_sites_by_kind(source, analysis, &[body], method, None, true, true)
             {
                 if command_prefix_target_at_cursor(source, analysis, body, span.start()).is_some()
-                    && crate::receiver_identity::method_at_cursor(analysis, source, span.start())
-                        .is_none()
+                    && tcl_ide_names::receiver_identity::method_at_cursor(
+                        analysis,
+                        source,
+                        span.start(),
+                    )
+                    .is_none()
                 {
                     return Some(span);
                 }
@@ -651,8 +658,9 @@ fn command_prefix_targets_from_word(
         return Vec::new();
     };
     let context = input.context_registry();
-    let regions =
-        crate::executable_regions::command_substitution_regions(ctx.source, ctx.config, *word_tok);
+    let regions = tcl_ide_model::executable_regions::command_substitution_regions(
+        ctx.source, ctx.config, *word_tok,
+    );
     let [(inner_start, inner_end)] = regions.as_slice() else {
         return Vec::new();
     };
@@ -925,8 +933,9 @@ pub(super) fn original_self_receiver_word(ctx: MyMethodScan<'_>, head: tcl_lexer
         return false;
     };
     let context = input.context_registry();
-    let regions =
-        crate::executable_regions::command_substitution_regions(ctx.source, ctx.config, head);
+    let regions = tcl_ide_model::executable_regions::command_substitution_regions(
+        ctx.source, ctx.config, head,
+    );
     let [(start, end)] = regions.as_slice() else {
         return false;
     };

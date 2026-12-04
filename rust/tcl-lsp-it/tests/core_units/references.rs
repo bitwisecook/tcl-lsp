@@ -1016,7 +1016,7 @@ fn document_highlights_surfaces_var_reads_from_arg_positions() {
 }
 
 #[test]
-fn document_highlights_var_records_write_at_definition() {
+fn document_highlights_distinguishes_variable_reads_and_writes() {
     super::install_surfaces();
     let src = "set x 1\nputs $x\n";
     let analysis = analyse(src);
@@ -1025,22 +1025,20 @@ fn document_highlights_var_records_write_at_definition() {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         1,
-        7,
+        6,
         &analysis,
     );
-    // The defining `set x` span should be tagged Write.
-    let writes: Vec<_> = highlights
-        .iter()
-        .filter(|(_, k)| *k == HighlightKind::Write)
-        .collect();
     assert!(
-        !writes.is_empty(),
-        "expected at least one Write for `set x 1`; got {highlights:?}",
-    );
-    // The Write should be on line 0 (the `set` line).
-    assert!(
-        writes.iter().any(|(r, _)| r.start_line == 0),
+        highlights
+            .iter()
+            .any(|(range, kind)| range.start_line == 0 && *kind == HighlightKind::Write),
         "expected Write on line 0; got {highlights:?}",
+    );
+    assert!(
+        highlights
+            .iter()
+            .any(|(range, kind)| range.start_line == 1 && *kind == HighlightKind::Read),
+        "expected Read on line 1; got {highlights:?}",
     );
 }
 

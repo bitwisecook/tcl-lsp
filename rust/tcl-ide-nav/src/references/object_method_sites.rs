@@ -18,13 +18,13 @@
 
 //! External `$obj method` and class-command call sites, matched through their receivers.
 
-use crate::definition::class_definition_grammar;
-use crate::dispatch_regions::{
+use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, frame_shifted_dispatch_regions, nested_dispatch_regions,
     strip_outer_braces,
 };
-use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::workspace_classes::class_definition_grammar;
 
 /// The external `$obj method` / bare `objcmd method` call sites for `method`
 /// on instances of `class_q` **within `source`**, independent of whether
@@ -44,7 +44,7 @@ use tcl_compiler::analyser::AnalysisResult;
 /// `class_q` to derive this from (unlike the same-document path, whose
 /// [`method_references_for_class`] derives it from `analysis.all_classes`
 /// directly), so the caller supplies it from the workspace index's
-/// [`WorkspaceMethod`](crate::workspace_index::WorkspaceMethod) `kind`
+/// [`WorkspaceMethod`](tcl_ide_names::workspace_records::WorkspaceMethod) `kind`
 /// instead.  Empty when `method` is not a classmethod, or the caller has no
 /// workspace index.
 #[must_use]
@@ -72,13 +72,15 @@ pub fn obj_method_call_sites(
 /// The shared original class-call owner supplies factory/name lineage and full
 /// context; this query grants neither Native receiver identity nor dispatch.
 /// Captured selector prefixes cannot donate a written call-site range.
-pub(crate) fn logical_class_command_method_sites(
+#[must_use]
+pub fn logical_class_command_method_sites(
     source: &str,
     analysis: &AnalysisResult,
     receiver: &tcl_compiler::analyser::ClassDef,
     method: &str,
 ) -> Vec<tcl_lexer::Span> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return Vec::new();
     };
@@ -143,7 +145,7 @@ fn original_obj_method_call_sites(
         tcl_compiler::command_binding::SourceMethodReceiver::Instance
     };
     let mut sites = Vec::new();
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -153,7 +155,7 @@ fn original_obj_method_call_sites(
             });
             if !self_dispatch
                 && let Some(selected) =
-                    crate::receiver_identity::method_at_command(analysis, source, command)
+                    tcl_ide_names::receiver_identity::method_at_command(analysis, source, command)
                 && selected.receiver() == receiver
                 && selected.class().qualified_name == class_q
                 && selected.method().name == method
@@ -181,7 +183,7 @@ fn original_obj_method_call_sites(
 /// an itcl class proc really is an ordinary command, so the analyser has
 /// already indexed every call to it, including those nested inside `[...]`
 /// substitutions and control-flow bodies.  Each candidate is then resolved
-/// with [`crate::definition::itcl_class_proc_target`], which applies Tcl's
+/// with [`tcl_ide_names::itcl_class_procs::itcl_class_proc_target`], which applies Tcl's
 /// own current-namespace-then-global rule to the call's *lexical* namespace
 /// — so `Factory::make` written inside `namespace eval ::app` reaches
 /// `::app::Factory`, and the same text written at the top level (where only
@@ -193,7 +195,8 @@ pub(super) fn itcl_class_proc_call_sites(
     class_q: &str,
     member: &str,
 ) -> Vec<tcl_lexer::Span> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return Vec::new();
     };
@@ -218,17 +221,21 @@ pub(super) fn itcl_class_proc_call_sites(
             }
             let value = tcl_syntax::word_rules::original_static_word_unicode_value(&word)?;
             let written = std::str::from_utf8(&value).ok()?;
-            let namespace = crate::definition::namespace_context_at(
+            let namespace = tcl_ide_names::call_resolution::namespace_context_at(
                 &analysis.global_scope,
                 word.span().start(),
                 &analysis.namespace_overrides,
             );
             let (target_class, target_member) =
-                crate::definition::itcl_class_proc_target(analysis, &namespace, written)?;
+                tcl_ide_names::itcl_class_procs::itcl_class_proc_target(
+                    analysis, &namespace, written,
+                )?;
             if target_class != class_q || target_member != member {
                 return None;
             }
-            crate::original_name_edit::original_plain_source_command_tail(source, analysis, &word)
+            tcl_ide_names::original_name_edit::original_plain_source_command_tail(
+                source, analysis, &word,
+            )
         })
         .collect()
 }
@@ -295,7 +302,7 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
     is_classmethod: bool,
     extra_cmd_names: &[String],
 ) -> Vec<tcl_lexer::Span> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
     if !analysis.allows_lexical_declaration_advice() {
@@ -399,7 +406,7 @@ impl CommandReceivers {
 
     pub(super) fn matches(
         &self,
-        selected: &crate::receiver_identity::RetainedReceiverMethod<'_>,
+        selected: &tcl_ide_names::receiver_identity::RetainedReceiverMethod<'_>,
     ) -> bool {
         use tcl_compiler::command_binding::SourceMethodReceiver;
         let expected = match selected.receiver() {
@@ -508,7 +515,7 @@ pub(super) fn scan_obj_method_region(
             let h_end = head.span.end() as usize;
             if h_start < source.len() && h_end <= source.len() {
                 let receiver_matches =
-                    crate::receiver_identity::method_at_command(ctx.analysis, source, cmd)
+                    tcl_ide_names::receiver_identity::method_at_command(ctx.analysis, source, cmd)
                         .is_some_and(|selected| {
                             selected.editable_selector().is_some()
                                 && (ctx.var_receivers_in_scope

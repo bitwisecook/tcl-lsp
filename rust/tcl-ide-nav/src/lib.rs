@@ -23,9 +23,7 @@ pub mod definition;
 pub mod document_links;
 pub mod implementation;
 pub mod linked_editing_range;
-#[path = "references/member_metadata.rs"]
-mod member_metadata;
-pub use member_metadata::{member_reference_inventory, member_reference_spans};
 pub mod method_definition;
+pub mod references;
 pub mod type_definition;
 pub mod type_hierarchy;

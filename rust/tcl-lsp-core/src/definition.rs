@@ -30,12 +30,10 @@ pub use tcl_ide_names::call_resolution::{
     indirection_pending_at, program_forced_import_abstains,
 };
 pub(crate) use tcl_ide_names::call_resolution::{
-    command_indirection, ensemble_called_procedure, ensemble_subcommand_target,
-    forced_import_shadows, import_chain_target, innermost_namespace_at, namespace_context_at,
-    offset_is_command_head, resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
+    ensemble_called_procedure, namespace_context_at, offset_is_command_head, resolve_called_proc,
+    resolve_class_target_at, resolve_proc_target_at,
 };
 pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
-pub(crate) use tcl_ide_names::itcl_class_procs::itcl_class_proc_target;
 pub use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 pub(crate) use tcl_ide_names::method_receivers::{
     MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
@@ -43,7 +41,6 @@ pub(crate) use tcl_ide_names::method_receivers::{
 };
 pub(crate) use tcl_ide_names::object_dispatch::object_member_state_at;
 pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
-pub(crate) use tcl_ide_names::workspace_classes::class_definition_grammar;
 pub use tcl_ide_nav::definition::{definition, definition_with};
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,

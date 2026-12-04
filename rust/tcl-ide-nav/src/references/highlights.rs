@@ -20,10 +20,17 @@
 
 use super::call_sites::{class_reference_spans, proc_reference_spans};
 use super::member_references::{find_class_member_references, method_references_for_declaration};
-use super::{RefCtx, span_to_range};
-use crate::definition::LspRange;
+use super::{
+    ReadonlyReferenceReport, RefCtx, readonly_local_reference_report, readonly_reference_report,
+};
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
+use tcl_ide_model::{original_context, source_structure};
+use tcl_ide_names::{
+    call_resolution, declarations, method_symbol, namespace_symbol, receiver_identity,
+    variable_queries, variable_symbol,
+};
 use tcl_lexer::LineIndex;
 
 /// Read / write kind for a document-highlight span.
@@ -52,14 +59,14 @@ fn class_highlights(
     line: u32,
     character: u32,
     word: &str,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
 ) -> Option<Vec<(LspRange, HighlightKind)>> {
-    let cursor_off = crate::definition::byte_offset_at(line_index, source, line, character);
+    let cursor_off = byte_offset_at(line_index, source, line, character);
     // Declaration-span hit, else the namespace-aware candidate resolution —
     // never a namespace-blind `c.name == word` first-hit scan (the
     // wrong-symbol drift class).
     let (qname, class_def) =
-        crate::definition::resolve_class_target_at(analysis, source, resolution, cursor_off, word)?;
+        call_resolution::resolve_class_target_at(analysis, source, resolution, cursor_off, word)?;
     // Non-variable symbols (procs / classes / methods) highlight as `Text` for
     // both declaration and uses — only variables carry the Write/Read
     // distinction.
@@ -96,14 +103,14 @@ pub fn document_highlights(
         line,
         character,
         analysis,
-        crate::definition::CallResolution::document_only(),
+        call_resolution::CallResolution::document_only(),
     )
 }
 
 /// Convert already selected variable declaration/read spans into highlight
 /// ranges. This is a pure report conversion: source identity and selection are
 /// enforced by the caller before it supplies these spans.
-pub(super) fn variable_occurrence_highlights(
+fn variable_occurrence_highlights(
     source: &str,
     line_index: &LineIndex,
     sites: impl IntoIterator<Item = (tcl_lexer::Span, bool)>,
@@ -139,17 +146,17 @@ pub fn document_highlights_in_program(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
 ) -> Vec<(LspRange, HighlightKind)> {
-    if crate::original_context::CurrentSourceContext::capture(source, analysis).is_none() {
+    if original_context::CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
     let line_index = LineIndex::new(source);
     if let std::ops::ControlFlow::Break(selected) =
-        crate::variable_symbol::select(source, analysis, line, character)
+        variable_symbol::select(source, analysis, line, character)
     {
         return selected.map_or_else(Vec::new, |occurrence| {
-            let sites = crate::variable_symbol::occurrences(analysis, occurrence.symbol())
+            let sites = variable_symbol::occurrences(analysis, occurrence.symbol())
                 .map(|site| (site.span(), site.is_declaration()))
                 .collect::<Vec<_>>();
             // A read the document never declares anywhere resolves to no
@@ -161,48 +168,38 @@ pub fn document_highlights_in_program(
         });
     }
 
-    let byte_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let byte_offset = byte_offset_at(&line_index, source, line, character);
     if let std::ops::ControlFlow::Break(selected) =
-        crate::namespace_symbol::select_at_offset(source, analysis, byte_offset)
+        namespace_symbol::select_at_offset(source, analysis, byte_offset)
     {
         return selected.map_or_else(Vec::new, |symbol| {
             original_text_highlights(
                 source,
                 &line_index,
-                crate::namespace_symbol::original_namespace_spans(analysis, &symbol, true),
+                namespace_symbol::original_namespace_spans(analysis, &symbol, true),
             )
         });
     }
     if let std::ops::ControlFlow::Break(selected) =
-        crate::method_symbol::local_candidate(source, analysis, line, character)
+        method_symbol::local_candidate(source, analysis, line, character)
     {
         return selected.map_or_else(Vec::new, |candidate| {
             original_text_highlights(
                 source,
                 &line_index,
-                crate::method_symbol::readonly_local_reference_report(
-                    source, analysis, &candidate, true,
-                )
-                .map_or_else(
-                    Vec::new,
-                    crate::original_declaration::ReadonlyReferenceReport::into_spans,
-                ),
+                readonly_local_reference_report(source, analysis, &candidate, true, None)
+                    .map_or_else(Vec::new, ReadonlyReferenceReport::into_spans),
             )
         });
     }
     if let std::ops::ControlFlow::Break(selected) =
-        crate::original_declaration::select("", source, analysis, line, character)
+        declarations::select("", source, analysis, line, character)
     {
         return selected.map_or_else(Vec::new, |identity| {
-            let spans = crate::original_declaration::readonly_reference_report(
-                &identity, source, analysis, true,
-            )
-            .map_or_else(
-                Vec::new,
-                crate::original_declaration::ReadonlyReferenceReport::into_spans,
-            )
-            .into_iter()
-            .chain(std::iter::once(identity.span()));
+            let spans = readonly_reference_report(&identity, source, analysis, true, None)
+                .map_or_else(Vec::new, ReadonlyReferenceReport::into_spans)
+                .into_iter()
+                .chain(std::iter::once(identity.span()));
             original_text_highlights(source, &line_index, spans)
         });
     }
@@ -241,13 +238,11 @@ fn lexical_document_highlights(
     {
         return highlights;
     }
-    if crate::receiver_identity::definition_reference_at_cursor(analysis, source, byte_offset)
-        .is_some()
-    {
+    if receiver_identity::definition_reference_at_cursor(analysis, source, byte_offset).is_some() {
         return Vec::new();
     }
     // Shared `$ref` gate — see `substituting_var_at_position`.
-    if let Some(var_name) = crate::definition::substituting_var_at_position(
+    if let Some(var_name) = variable_queries::substituting_var_at_position(
         source,
         analysis,
         line,
@@ -255,16 +250,13 @@ fn lexical_document_highlights(
         byte_offset,
     ) {
         let Some(var_def) =
-            crate::definition::lookup_var_read_at(analysis, source, byte_offset, &var_name)
+            variable_queries::lookup_var_read_at(analysis, source, byte_offset, &var_name)
         else {
             return Vec::new();
         };
-        let Some(references) = tcl_ide_names::variable_symbol::linked_var_reference_spans(
-            source,
-            analysis,
-            var_def,
-            byte_offset,
-        ) else {
+        let Some(references) =
+            variable_symbol::linked_var_reference_spans(source, analysis, var_def, byte_offset)
+        else {
             return Vec::new();
         };
         let mut out = Vec::with_capacity(1 + references.len());
@@ -279,8 +271,7 @@ fn lexical_document_highlights(
         return dedup_kinded(out);
     }
 
-    let Some(word) =
-        crate::source_structure::original_cursor_word_value(source, analysis, byte_offset)
+    let Some(word) = source_structure::original_cursor_word_value(source, analysis, byte_offset)
     else {
         return Vec::new();
     };
@@ -292,10 +283,10 @@ fn lexical_document_highlights(
     }
 
     {
-        let cursor_off = crate::definition::byte_offset_at(line_index, source, line, character);
-        if let Some((qname, proc_def)) = crate::definition::resolve_proc_target_at(
-            analysis, source, cursor_off, &word, resolution,
-        ) {
+        let cursor_off = byte_offset_at(line_index, source, line, character);
+        if let Some((qname, proc_def)) =
+            call_resolution::resolve_proc_target_at(analysis, source, cursor_off, &word, resolution)
+        {
             let mut out = Vec::new();
             out.push((
                 span_to_range(source, line_index, proc_def.name_span),
@@ -311,7 +302,7 @@ fn lexical_document_highlights(
     // Class-member highlights — re-segment sibling method
     // bodies via `find_class_member_references` and mark the
     // declaration as Write, every call site as Text.
-    let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    let cursor_offset = byte_offset_at(line_index, source, line, character);
     if let Some((decl_span, call_spans)) =
         find_class_member_references(source, dialect, &word, analysis, cursor_offset)
     {
@@ -356,7 +347,7 @@ fn selected_method_highlights(
     line_index: &LineIndex,
     byte_offset: u32,
 ) -> Option<Vec<(LspRange, HighlightKind)>> {
-    let selected = crate::receiver_identity::method_at_cursor(analysis, source, byte_offset)?;
+    let selected = receiver_identity::method_at_cursor(analysis, source, byte_offset)?;
     let (declaration, references) = method_references_for_declaration(
         source,
         dialect,
@@ -414,7 +405,7 @@ fn dedup_kinded(mut entries: Vec<(LspRange, HighlightKind)>) -> Vec<(LspRange, H
     entries
 }
 
-pub(super) fn priority(kind: HighlightKind) -> u8 {
+fn priority(kind: HighlightKind) -> u8 {
     match kind {
         HighlightKind::Write => 2,
         HighlightKind::Read => 1,
