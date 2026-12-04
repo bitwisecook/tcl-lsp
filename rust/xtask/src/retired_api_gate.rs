@@ -565,6 +565,7 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_codegen::compile_service"),
     anywhere("tcl_codegen::inlining"),
     anywhere("codegen::wasm::SemanticOptimisation"),
+    anywhere("codegen::helpers::"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -1035,6 +1036,7 @@ mod tests {
             "use tcl_codegen::compile_service::BytecodeCompileService;",
             "let ir = tcl_codegen::inlining::inline_module(ir, facts);",
             "use tcl_codegen::codegen::wasm::SemanticOptimisationPassId;",
+            "let word = tcl_codegen::codegen::helpers::tcl_list_element(source);",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }

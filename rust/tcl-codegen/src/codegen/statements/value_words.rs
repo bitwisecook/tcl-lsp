@@ -19,12 +19,12 @@
 //! Values in word position: interpolation, retained templates and expressions, and whole-word command substitutions.
 
 use super::super::cmd_subst::{is_pure_cmd_subst_with_config, parse_cmd_parts_with_config};
-use super::super::helpers::{SubstPart, parse_subst_template};
 use super::super::values::split_array_ref;
 use super::super::{CodegenCtx, Op, Operand};
 use super::has_escaped_subst_marker;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::whole_word_command_tokens;
+use tcl_native_plan::codegen_helpers::{SubstPart, parse_subst_template};
 use tcl_source::words::WordExpr;
 
 impl CodegenCtx<'_> {

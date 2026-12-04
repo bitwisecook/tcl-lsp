@@ -115,7 +115,7 @@ impl ReleaseWord<'_> {
 /// `{{a b}}` errors at runtime instead of being miscompiled as two vars, and a
 /// spaced name like `{{a b} v}` keeps its runtime semantics.
 fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
-    let elems = super::helpers::split_list_simple(vars_text);
+    let elems = tcl_native_plan::codegen_helpers::split_list_simple(vars_text);
     let [a, b] = <[String; 2]>::try_from(elems).ok()?;
     for v in [&a, &b] {
         if v.is_empty() || is_qualified(v) || v.contains('(') || v.chars().any(char::is_whitespace)

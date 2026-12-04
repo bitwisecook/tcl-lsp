@@ -479,7 +479,9 @@ impl BytecodeCompileService {
         if !std::ptr::eq(module.profile, carried) {
             // The module states the world of the profile it carries.
             module.profile = carried;
-            module.manifest = Some(Arc::new(tcl_codegen::codegen::emitter::module_manifest(&module)));
+            module.manifest = Some(Arc::new(tcl_codegen::codegen::emitter::module_manifest(
+                &module,
+            )));
         }
         validate_native_function(&module.top_level)?;
         Ok(module)

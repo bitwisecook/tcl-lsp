@@ -102,8 +102,8 @@ use std::process::Command;
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::codegen::wasm::{WasmCodegenPlan, WasmCompileOptions, compile_wasm};
-use tcl_model::semantic_optimisation::{SemanticOptimisationPassId};
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
 

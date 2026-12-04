@@ -78,8 +78,8 @@ pub fn compile(
     ctx.ingress_lexer_config = Some(config);
     ctx.source_string_protocol = snapshot.source_string_protocol;
     ctx.compiled_variable_protocol = snapshot.compiled_variable_protocol;
-    ctx.invocation_dialect = tcl_binding::command_binding::native_entry_options(snapshot)
-    .logical_invocation_dialect();
+    ctx.invocation_dialect =
+        tcl_binding::command_binding::native_entry_options(snapshot).logical_invocation_dialect();
     ctx.dialect = Some(profile);
     ctx.expr_grammar = Some(config.grammar_over(profile.grammar));
     ctx.escapes = config.escapes;
