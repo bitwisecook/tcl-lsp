@@ -221,3 +221,9 @@ base and the `353ff6a9f` candidate. The baseline build stops at the
 The outcome is the same when the benchmark accepts Cargo build warnings.
 No request latency comparison is available for those revisions.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296526071)
+
+The 925-case conformance partition at `ebb828fc8` completed with 480
+passes and 445 failures. Its failing names match all three preceding
+split proof revisions. Against `2e1941cd`, the same four cases remain
+tracked in items 566–567. The subsequent diagnostic pipeline target
+reported one new failing name against `bcb0736c`, recorded in item 591.
