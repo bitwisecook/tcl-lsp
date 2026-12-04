@@ -58,7 +58,7 @@ pub struct TokenState {
     pub semantic_tokens_refresh_asked: EnrichedRefreshAsked,
 
     /// Set while a debounced `workspace/semanticTokens/refresh` fire is
-    /// scheduled (see `SemanticTokensRefreshCtx::request_refresh_coalesced`).
+    /// scheduled (see [`crate::token_refresh::SemanticTokensRefreshCtx::request_refresh_coalesced`]).
     /// The refresh carries no data — a client that receives it simply
     /// re-pulls current tokens for every document it has open — so any
     /// number of enriched results landing while a fire is already scheduled
@@ -75,6 +75,6 @@ pub struct TokenState {
     /// *notification*; this bounds the **work**, which is what holds a document
     /// copy and a queued blocking job.  Shared by the `range` and `full` timeout
     /// paths, since both settle into the same workspace-scoped refresh — see
-    /// `ConvergenceGuard`.
+    /// [`crate::token_refresh::ConvergenceGuard`].
     pub semantic_tokens_convergence: ConvergenceInFlight,
 }

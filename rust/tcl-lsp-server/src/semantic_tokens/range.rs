@@ -21,11 +21,9 @@
 use super::super::diagnostics::is_apl_source;
 use super::super::dialects::{IAPPS_DIALECT, IRULES_DIALECT};
 use super::super::{Backend, DocumentState};
-use super::refresh::{ConvergenceGuard, SemanticTokensRefreshReason, refresh_if_coalesced};
 use super::{
-    RangeConvergencePending, SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokensRefreshCtx,
-    rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
-    take_force_semantic_tokens_coarse,
+    RangeConvergencePending, SEMANTIC_TOKENS_FAST_PATH_BUDGET, rearm_semantic_tokens_test_seam,
+    semantic_tokens_test_seam_enabled, take_force_semantic_tokens_coarse,
 };
 use crate::semantic_tokens::IRULES_TOKENS;
 use ls_types::{MessageType, Range, Uri};
@@ -36,6 +34,9 @@ use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
 use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::db_state::retained_source_unit;
+use tcl_lsp_session::token_refresh::{
+    ConvergenceGuard, SemanticTokensRefreshReason, refresh_if_coalesced,
+};
 use tcl_registry::CommandRegistry;
 
 /// The document-side inputs `spawn_range_convergence` needs to recompute the
@@ -247,13 +248,8 @@ impl Backend {
         let mut guard = guard;
         // `uri` here is the log-line string; the claim carries the typed URI the
         // repeat-ask bound is keyed by.
-        let claim_uri = guard.uri.clone();
-        let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.session.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
-        };
+        let claim_uri = guard.uri().clone();
+        let refresh_ctx = self.session.tokens.refresh_context(&self.session.client);
         crate::rt::spawn(async move {
             // Reuse a result that already landed within the budget; otherwise await
             // the still-running read. A `None` slot means the handle was never
@@ -326,8 +322,7 @@ impl Backend {
             // would stay coarse until an unrelated re-request.  The refresh is
             // workspace-scoped, so one covers every one of them.
             let refreshed = refresh_if_coalesced(&refresh_ctx, &mut guard, refreshed);
-            log_range_convergence_settled(refresh_ctx.client.as_ref(), &uri, refreshed, outcome)
-                .await;
+            log_range_convergence_settled(refresh_ctx.client(), &uri, refreshed, outcome).await;
         });
     }
 
@@ -335,13 +330,10 @@ impl Backend {
         &self,
         reason: SemanticTokensRefreshReason,
     ) {
-        SemanticTokensRefreshCtx {
-            client: self.session.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
-        }
-        .request_refresh_coalesced(reason);
+        self.session
+            .tokens
+            .refresh_context(&self.session.client)
+            .request_refresh_coalesced(reason);
     }
 
     pub(in super::super) fn retry_cancelled_range(&self, outcome: RangeSettleOutcome) -> bool {

@@ -105,11 +105,11 @@ cold viewport does not stay coarse until the next scroll or edit.
 **Refresh coalescing.** `workspace/semanticTokens/refresh` carries no URI — it
 asks the client to re-pull tokens for every open document — so many documents
 finishing near-simultaneously (restoring several tabs) each firing their own
-refresh is waste. `SemanticTokensRefreshCtx` collapses them with
-`SEMANTIC_TOKENS_REFRESH_DEBOUNCE` (50 ms, matching the diagnostics debounce):
-the first continuation to flip a shared `refresh_pending` flag owns one debounced
-fire and any continuation arriving within the window rides along. Lossless,
-because the fire is workspace-scoped regardless of which document triggered it.
+refresh is waste. The session's [refresh scheduler](../../../rust/tcl-lsp-session/src/token_refresh.rs)
+coalesces asks within a 50 ms window. The first ask to add a pending reason
+starts the timer. Later asks join that fire, whose marker lists every pending
+reason. The scheduler takes the reason set before sending the workspace-wide
+request, so an ask during the RPC can schedule another fire.
 
 ### Diagnostics
 
