@@ -529,7 +529,19 @@ document source and project updates, and package provider database
 capture and currency. Documents keep path admission and index
 publication through that API. Session is the sole Salsa consumer among
 the seven.
-The transport retains folder configuration storage, document admission,
-joint cache validation and request scheduling. Moving those shared
-services would let selection ranges and linked editing take their whole
-request sequence from navigation.
+
+On 4 December 2026 the shared session took feature toggle policy. The
+LSP session took live global and folder settings, their diagnostic
+layers and request work permits. Documents now waits for and reads the
+admitted source snapshot. Navigation runs selection range and linked
+editing requests over the host's settings, snapshot and analysis
+services.
+
+Diagnostics owns the standing SpecTcl notice layer and validates the
+loader, live buffer and registry before merging notices with a report.
+The transport still stages pack reloads and retains the locks needed
+for the publication transaction. It also retains document admission,
+joint cache validation and much of the request and worker scheduling.
+The source census at `17c0ff9a0` counts 51,087 lines across server Rust
+paths without `test` in their names and 115 paths with inherent
+`Backend` methods. [Handler handover](../../work/name-handling/handover/290/README.md)

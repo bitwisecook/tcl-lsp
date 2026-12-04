@@ -993,9 +993,12 @@ walker ledger dropped the stale `resolve_super_name` row. Item 639
 tracks the remaining `owner-resolution` failure in the compiler.
 Workspace Clippy found an orphaned doc comment and four missing
 `#[must_use]` attributes in the concurrent value-transfer move.
-`edec13866` fixes those five warnings and the workspace rerun is
-pending.
-[Gate archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15880821404)
+`edec13866` fixes those five warnings. At `49aba2910`, local and
+hosted gate reruns both passed 49 of 50 checks. Only item 639 remains.
+Clippy next reported the default map hasher in the session's retained
+provider check. `6c09920ec` generalises that check over the hasher.
+[Initial gate archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15880821404)
+· [Gate rerun archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47409500265/artifacts/15881093447)
 
 The hosted Database suite at `413634392` passed 164 cases, failed 47
 and reported the three inherited opt-ins. The 47 failing names are
@@ -1018,6 +1021,29 @@ and analysis for that snapshot. Selection ranges keep one result per
 requested position, including a zero-width result for an empty chain.
 Linked editing keeps the original command rename admission check.
 The native verification covers both requests and transport admission.
+
+## Folder settings and pack diagnostic custody on 4 December 2026
+
+`tcl-session` owns feature defaults, aliases and overlays.
+`tcl-lsp-session` owns the LSP settings state, parses folder settings
+and resolves the effective feature switches. Folder settings retain
+their current order and diagnostic configuration retains its three
+unmerged layers. The transport still applies editor and workspace
+changes and invalidates cached analyser inputs after the update.
+
+Diagnostics owns the standing SpecTcl notice batch, its rendering
+and source checks. A reload keeps its existing loader receipt and
+the report still checks the installed registry, then retains the
+publication guard through enqueue. Two integration cases exercise
+the former range assertions through this publication boundary with
+UTF-16, CRLF and lone CR input.
+
+At `17c0ff9a0`, the three locked dependency views still count 464
+native, 239 browser and 232 WASI dependencies after the three normal
+handler edges. The folder grammar ledger follows the moved code.
+The transport still owns source admission and several shared
+transactions. The non-test-named server Rust paths total 51,087
+lines, with 115 paths containing inherent `Backend` methods.
 
 ## Local release measurements on 4 December 2026
 
