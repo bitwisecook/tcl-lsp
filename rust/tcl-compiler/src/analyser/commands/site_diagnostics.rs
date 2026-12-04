@@ -260,8 +260,20 @@ impl Analyser {
             Vec::new,
             super::super::bounds_checks::original_index_diagnostics,
         );
+        // W231 belongs to the builtin `lset` the call resolves to, not to
+        // whatever command the written name selects.
+        let resolves_to_lset = original
+            .and_then(|original| {
+                original.with_schema(|schema| {
+                    schema.semantics.operation
+                        == tcl_registry::SemanticOperationId::Intrinsic(
+                            tcl_registry::IntrinsicId::ListSet,
+                        )
+                })
+            })
+            .unwrap_or(false);
         let lset_diags = super::super::bounds_checks::lset_index_diagnostics(
-            cmd_name,
+            resolves_to_lset,
             args,
             arg_tokens,
             &self.source,

@@ -766,3 +766,33 @@ fn w100_suggests_scan_for_a_hexadecimal_conversion_2507() {
         "{w100:?}"
     );
 }
+
+/// Bracing a quoted expression keeps its meaning only when the braces see
+/// the same text: they stop backslash substitution, and an unbalanced brace
+/// ends the word early. `if "\$x == 1"` prints `yes` under tclsh 8.5–9.1,
+/// `if {\$x == 1}` raises `invalid character "\"` (#2646).
+#[test]
+fn w100_offers_no_brace_fix_that_changes_the_expression_2646() {
+    crate::install_surfaces();
+    let w100_fixes = |src: &str| -> Vec<Vec<String>> {
+        tcl_compiler::analyser::Analyser::new()
+            .analyse(src, "tcl8.6")
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W100)
+            .map(|d| d.fixes.iter().map(|fix| fix.new_text.clone()).collect())
+            .collect()
+    };
+    assert_eq!(
+        w100_fixes("set x 1\nif \"$x == 1\" {puts yes}\n"),
+        [vec!["{$x == 1}".to_owned()]]
+    );
+    for src in [
+        "set x 1\nif \"\\$x == 1\" {puts yes}\n",
+        "set x a\nif \"\\$x eq \\\"a\\\"\" {puts yes}\n",
+        "set x a\nif \"$x eq {\" {puts yes}\n",
+    ] {
+        let fixes = w100_fixes(src);
+        assert!(fixes.iter().all(Vec::is_empty), "{src}: {fixes:?}");
+    }
+}

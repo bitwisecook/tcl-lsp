@@ -373,7 +373,7 @@ pub fn lreplace_for<O: NativeIndexOps>(
                 index::resolve_value(ops, last, len)?,
             ),
         };
-        if release.is_some_and(|release| release < TclVersion::V8_6)
+        if release.is_some_and(TclVersion::lreplace_first_past_end_raises)
             && len > 0
             && usize::try_from(first.max(0)).is_ok_and(|first| first >= len)
         {

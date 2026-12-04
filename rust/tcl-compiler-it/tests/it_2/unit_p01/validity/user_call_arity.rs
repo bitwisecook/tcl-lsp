@@ -736,3 +736,29 @@ namespace eval ::ns {
         "must resolve against ::ns::inner::p (2 args), not ::inner::p (0 args)"
     );
 }
+
+/// A literal `{*}` list supplies its elements as words, so a procedure call
+/// counts them as a builtin call does; tclsh 8.5–9.1 raise `wrong # args`
+/// for each reported call (#2674). A computed expansion stays uncounted.
+#[test]
+fn literal_expansion_counts_toward_procedure_arity_2674() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (call, expected) in [
+            ("p {*}{a}", vec!["E002"]),
+            ("p {*}{a b c}", vec!["E003"]),
+            ("p {*}{}", vec!["E002"]),
+            ("p {*}\"a b c\"", vec!["E003"]),
+            ("p {*}a", vec!["E002"]),
+            ("p {*}{a b}", vec![]),
+            ("p x {*}{y}", vec![]),
+            ("p {*}[list a]", vec![]),
+            ("q {*}{a b c}", vec![]),
+        ] {
+            let src = format!("proc p {{a b}} {{}}\nproc q args {{}}\n{call}\n");
+            assert_eq!(arity_codes(&src, dialect), expected, "{dialect}: {call}");
+        }
+        let formal = "proc p {a b} {}\nproc r {l} {p {*}$l}\n";
+        assert!(arity_codes(formal, dialect).is_empty(), "{dialect}");
+    }
+}

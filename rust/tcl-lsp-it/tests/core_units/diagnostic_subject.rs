@@ -556,7 +556,7 @@ fn original_index_transport_preserves_captured_operand_purpose_without_message_n
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let source = "interp alias {} at {} string range {λé} 9; at 12";
+    let source = "set λé 1; interp alias {} at {} string range {ab} 9; at 12";
     let result = tcl_compiler::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, "tcl");

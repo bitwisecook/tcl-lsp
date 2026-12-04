@@ -52,9 +52,6 @@ pub use execution_regions::stock_body_provider_loader;
 pub use source_body_syntax::{
     SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
 };
-// `pub(crate)` for one item: `structured::parse_switch_options`, which the
-// dispatch chain's lowering asks where a `switch`'s options end, and whether
-// `--` closed them, rather than carrying a second copy of that rule.
 pub mod structured;
 
 mod body_cache;
