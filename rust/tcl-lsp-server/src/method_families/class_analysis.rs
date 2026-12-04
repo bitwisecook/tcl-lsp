@@ -160,7 +160,7 @@ impl Backend {
         };
         let resource = self.resource_analyser_inputs(Some(uri)).await;
         let (workspace_classes, workspace_bare_word_classes) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             (
                 index.all_class_qnames(),
                 index.bare_word_construction_class_qnames(),

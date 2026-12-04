@@ -237,7 +237,7 @@ impl Backend {
         for _ in 0..3 {
             let source_epoch = self.diag_inputs_epoch();
             let source_generation = self.live_publication_uri_generation(uri);
-            let factory_generation = *self.class_factory_generation.read().await;
+            let factory_generation = *self.session.workspace.class_factory_generation.read().await;
             let sidecar = self
                 .fresh_analysis_cache
                 .lock()
@@ -267,7 +267,7 @@ impl Backend {
                 let resolver_revision = resolver.revision();
                 let candidates = request.files(&resolver);
                 drop(resolver);
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 let providers = candidates
                     .iter()
                     .filter_map(canonical_file_uri)
@@ -359,14 +359,14 @@ impl Backend {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_current(&observation.sidecar);
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let providers_changed = observation
             .providers
             .iter()
             .any(|(uri, revision)| index.document_revision(uri) != *revision);
         drop(index);
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let resolver_revision = self.package_resolver.read().await.revision();
         Ok(request != observation.request
             || inputs_epoch != observation.inputs_epoch
@@ -503,7 +503,7 @@ impl Backend {
         );
         let rehoming_guard = self.rehomed_index_guard().await?;
         let targets = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index.class_relation_targets_at(uri.as_str(), source, analysis, cursor)
         };
         drop(rehoming_guard);
@@ -530,7 +530,7 @@ impl Backend {
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), uri.as_str())
                     .filter(|(_, occurrence)| occurrence.is_declaration())
@@ -558,7 +558,7 @@ impl Backend {
         // reconcile before asking, exactly as the proc/class tier does.
         let rehoming_guard = self.rehomed_index_guard().await?;
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .variable_definitions_qualified(&cell, uri.as_str())
                 .into_iter()
@@ -674,7 +674,7 @@ impl Backend {
             return Ok(Vec::new());
         }
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut targets: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
                 let classes = index.class_definitions_qualified(qualified, "");
@@ -794,7 +794,7 @@ impl Backend {
             return Ok(Vec::new());
         }
         let (owner, span, revision, input) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let Some((owner, span)) = package_declaration_site(&index, lookup, &providers) else {
                 return Ok(Vec::new());
             };
@@ -850,7 +850,7 @@ impl Backend {
         }];
         self.with_current_declaration_sources(caller, targets, epoch, |uri, document, _, span| {
             let resolver = self.package_resolver.try_read().ok()?;
-            let index = self.workspace_index.try_read().ok()?;
+            let index = self.session.workspace.workspace_index.try_read().ok()?;
             if resolver.revision() != resolver_revision
                 || index.document_revision(uri.as_str()) != revision
                 || index.diagnostic_source_context(uri.as_str()) != Some(&context)

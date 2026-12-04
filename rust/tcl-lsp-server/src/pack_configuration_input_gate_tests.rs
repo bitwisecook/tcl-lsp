@@ -35,10 +35,21 @@ async fn original_folder_and_trust_setters_wait_for_the_report_input_owner() {
     let mut folders = Box::pin(backend.apply_workspace_folders(&params));
     let mut context = std::task::Context::from_waker(std::task::Waker::noop());
     assert!(folders.as_mut().poll(&mut context).is_pending());
-    assert!(backend.workspace_folders.lock().await.is_empty());
+    assert!(
+        backend
+            .session
+            .workspace
+            .workspace_folders
+            .lock()
+            .await
+            .is_empty()
+    );
     drop(inputs);
     folders.await;
-    assert_eq!(*backend.workspace_folders.lock().await, vec![folder]);
+    assert_eq!(
+        *backend.session.workspace.workspace_folders.lock().await,
+        vec![folder]
+    );
     let params = InitializeParams {
         initialization_options: Some(serde_json::json!({"workspaceTrust": "untrusted"})),
         ..InitializeParams::default()

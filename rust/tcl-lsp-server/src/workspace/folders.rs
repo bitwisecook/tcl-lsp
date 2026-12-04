@@ -35,7 +35,12 @@ impl Backend {
     /// symbols, cross-doc references / rename / call-
     /// hierarchy).
     pub async fn workspace_folder_urls(&self) -> Vec<Uri> {
-        self.workspace_folders.lock().await.clone()
+        self.session
+            .workspace
+            .workspace_folders
+            .lock()
+            .await
+            .clone()
     }
 
     /// Copy the workspace folders the
@@ -48,9 +53,9 @@ impl Backend {
         let _inputs = self.session.database.analyser_inputs_gate.write().await;
         if let Some(folders) = &params.workspace_folders {
             let urls: Vec<Uri> = folders.iter().map(|f| f.uri.clone()).collect();
-            *self.workspace_folders.lock().await = urls;
+            *self.session.workspace.workspace_folders.lock().await = urls;
         } else if let Some(root) = &params.root_uri {
-            *self.workspace_folders.lock().await = vec![root.clone()];
+            *self.session.workspace.workspace_folders.lock().await = vec![root.clone()];
         }
     }
 
@@ -101,6 +106,8 @@ impl Backend {
         loop {
             let rehoming_guard = self.rehoming_gate.lock().await;
             let candidates: Vec<Uri> = self
+                .session
+                .workspace
                 .workspace_index
                 .read()
                 .await

@@ -498,7 +498,7 @@ impl Backend {
             .await?;
         if !analysis.allows_lexical_declaration_advice() {
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -572,7 +572,7 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -652,7 +652,7 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {

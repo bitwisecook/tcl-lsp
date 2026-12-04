@@ -100,7 +100,7 @@ impl Backend {
         // Either way, no request released by `drop(turn)` can acquire an index
         // read ahead of this stale-slot retirement, including when different
         // executor workers run concurrently.
-        let mut index_write = std::pin::pin!(self.workspace_index.write());
+        let mut index_write = std::pin::pin!(self.session.workspace.workspace_index.write());
         let mut index_guard = None;
         std::future::poll_fn(|cx| {
             if let Poll::Ready(guard) = index_write.as_mut().poll(cx) {

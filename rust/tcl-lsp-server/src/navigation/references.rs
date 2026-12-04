@@ -115,7 +115,7 @@ impl Backend {
         // every view**, so a `::x::helper` caller and a `::y::helper`
         // caller both surface from the one physical declaration.
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut t: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
                 // References follow command name-links: a call reaching the
@@ -566,7 +566,7 @@ impl Backend {
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), "")
                     .filter(|(_, occurrence)| include_declaration || !occurrence.is_declaration())
@@ -592,7 +592,7 @@ impl Backend {
         };
         let rehoming_guard = self.rehomed_index_guard().await?;
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let declarations: Vec<(String, tcl_lexer::Span)> = index
                 .variable_definitions_qualified(&cell, "")
                 .into_iter()

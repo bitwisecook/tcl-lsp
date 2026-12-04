@@ -462,7 +462,8 @@ mod tests {
         }
 
         let backend = Arc::new(crate::tests::test_backend());
-        *backend.workspace_folders.lock().await = vec!["file:///workspace".parse().unwrap()];
+        *backend.session.workspace.workspace_folders.lock().await =
+            vec!["file:///workspace".parse().unwrap()];
         let started = Arc::new(Semaphore::new(0));
         let mut service = DeferredConcurrency::new(
             ScanService {
@@ -491,7 +492,11 @@ mod tests {
         let cancelled = waiters.pop().unwrap();
         cancelled.abort();
         assert!(cancelled.await.unwrap_err().is_cancelled());
-        backend.workspace_scan_ready.mark_complete();
+        backend
+            .session
+            .workspace
+            .workspace_scan_ready
+            .mark_complete();
         for waiter in waiters {
             tokio::time::timeout(Duration::from_secs(5), waiter)
                 .await

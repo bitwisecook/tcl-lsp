@@ -211,7 +211,7 @@ impl Backend {
                     .documents
                     .lock("open_but_unindexed_symbols")
                     .await;
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 Self::capture_open_workspace_symbol_snapshot(&docs, &index, query, limit)
             };
 
@@ -289,7 +289,7 @@ impl Backend {
             // picker. After the small bound, omit unstable closed documents
             // rather than ever map a stale byte span through mismatched text.
             let unstable: HashSet<String> = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 closed_revisions
                     .iter()
                     .filter(|(uri, revision)| index.document_revision(uri) != Some(**revision))
@@ -383,7 +383,7 @@ impl Backend {
     ) -> DocumentSourceResult<ControlFlow<Option<WorkspaceSymbolResponse>>> {
         let limit = core_workspace_symbols::MAX_WORKSPACE_SYMBOL_RESULTS;
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         // Open buffers the index does not currently hold, filled in from their
         // own analysis.  `did_open` drops a document's index entry (its
         // on-disk records stop being authoritative the moment a buffer exists)

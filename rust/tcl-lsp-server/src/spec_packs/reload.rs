@@ -266,6 +266,8 @@ impl Backend {
     pub(in super::super) async fn spec_pack_discovery(&self) -> tcl_spectcl::DiscoveryOptions {
         let workspace_trust = *self.workspace_trust.lock().await;
         let workspace_roots: Vec<PathBuf> = self
+            .session
+            .workspace
             .workspace_folders
             .lock()
             .await

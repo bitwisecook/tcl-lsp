@@ -145,7 +145,8 @@ impl Backend {
         loop {
             let analyser_inputs_guard = self.session.database.analyser_inputs_gate.read().await;
             let rehoming_guard = self.rehoming_gate.lock().await;
-            let class_factory_generation = self.class_factory_generation.read().await;
+            let class_factory_generation =
+                self.session.workspace.class_factory_generation.read().await;
             if self.diag_inputs_epoch() != seed.analyser_inputs_epoch
                 || *class_factory_generation != seed.class_factory_generation
             {
@@ -164,7 +165,7 @@ impl Backend {
             if !current(&*self.session.documents.lock(sites.currency).await) {
                 return Ok(false);
             }
-            let mut index = self.workspace_index.write().await;
+            let mut index = self.session.workspace.workspace_index.write().await;
             if self.live_publication_uri_generation(uri) != uri_generation {
                 return Ok(false);
             }
@@ -174,7 +175,12 @@ impl Backend {
                 || index.replace_document_with_revision(uri.as_str(), &seed.analysis),
             )?;
             drop(index);
-            self.rehomed_source_seeds.lock().await.remove(uri.as_str());
+            self.session
+                .workspace
+                .rehomed_source_seeds
+                .lock()
+                .await
+                .remove(uri.as_str());
             let mut documents = self.session.documents.lock(sites.complete).await;
             let committed = if current(&documents) {
                 // The provider mapping is authenticated with the document commit.
@@ -195,7 +201,9 @@ impl Backend {
             };
             drop(documents);
             if !matches!(committed, Ok(true)) {
-                self.workspace_index
+                self.session
+                    .workspace
+                    .workspace_index
                     .write()
                     .await
                     .remove_document_if_revision(uri.as_str(), index_revision);

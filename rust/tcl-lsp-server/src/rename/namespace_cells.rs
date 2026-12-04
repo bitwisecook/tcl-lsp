@@ -121,7 +121,7 @@ impl Backend {
         let new_cell = tcl_syntax::naming::qualify(holder, new_name);
         let candidates: Vec<String> = {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             // Collision gate: renaming onto a namespace that already exists
             // merges two namespaces into one, silently moving every name in
             // this one into a namespace that already has its own contents.
@@ -201,7 +201,7 @@ impl Backend {
             })?;
         let candidates = {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let local_facts = core_namespace_symbol::original_namespace_facts(analysis, &proposed);
             let occupied = index
                 .original_namespace_occurrences(&proposed, "")
@@ -298,7 +298,7 @@ impl Backend {
             .ok_or_else(|| refuse("the replacement must remain one unqualified variable root"))?;
         let candidates = if symbol.is_namespace() {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if proposed != *symbol
                 && let Some(reason) = occupied_variable_reason(&index, symbol, &proposed)
             {

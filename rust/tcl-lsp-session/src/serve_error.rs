@@ -45,6 +45,7 @@ pub type ServeResult<T> = Result<T, ServeError>;
 
 impl ServeError {
     /// Reject a request whose arguments do not fit the handler's contract.
+    #[must_use]
     pub fn invalid_params(message: impl Into<Cow<'static, str>>) -> Self {
         Self {
             code: ServeErrorCode::InvalidParams,

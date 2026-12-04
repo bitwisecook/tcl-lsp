@@ -76,6 +76,8 @@ impl Backend {
             retired = "source-view settlement retired";
         }
         let uri = self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await

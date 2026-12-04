@@ -206,7 +206,7 @@ impl Backend {
             *guard = max;
             changed
         };
-        changed && self.workspace_scan_ready.is_complete()
+        changed && self.session.workspace.workspace_scan_ready.is_complete()
     }
 
     /// The interpreter's **starting** `package prefer` mode — the base

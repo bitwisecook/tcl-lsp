@@ -186,7 +186,7 @@ impl Backend {
             admission.check_for(uri, self.session.store.as_ref())?;
             let mut driver = self.fresh_analysis_driver(admission).await;
             if let Ok(input) = driver.analyser.prepare_analysis_input(&dialect) {
-                let generation = self.class_factory_generation.read().await;
+                let generation = self.session.workspace.class_factory_generation.read().await;
                 if epoch == driver.analyser_inputs_epoch
                     && self.diag_inputs_epoch() == driver.analyser_inputs_epoch
                     && *generation == driver.class_factory_generation
@@ -412,7 +412,7 @@ impl Backend {
         &self,
         seed: &FreshAnalysisSeed,
     ) -> bool {
-        let generation = self.class_factory_generation.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         self.diag_inputs_epoch() == seed.analyser_inputs_epoch
             && *generation == seed.class_factory_generation
     }

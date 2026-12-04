@@ -66,105 +66,6 @@ pub(super) const WORKSPACE_ANALYSIS_MAX_CONCURRENCY: usize = 16;
 /// boundary.
 const SCAN_MERGE_BATCH_SIZE: usize = 200;
 
-/// One-shot readiness signal for the first [`Backend::scan_workspace_folders`]
-/// pass.
-///
-/// [`crate::BackendState::workspace_scan_gate`] lets a request wait out a scan that is
-/// *already running*, which is enough for a handler reached long after
-/// startup.  It is not enough at startup: `initialized` pulls the client
-/// config and registers file watchers — two client round-trips — **before** it
-/// starts the scan, and a request that lands in that window acquires a free
-/// gate and answers against an empty index — the first `workspace/symbol`
-/// query of a session returns nothing while the second, moments later, returns
-/// the same file's symbols.  This signal is what a
-/// cross-file handler waits on instead: it is only released once a scan has
-/// actually completed, so "the scan has not begun yet" and "the scan is in
-/// flight" both wait.
-#[derive(Debug, Default)]
-pub(in super::super) struct WorkspaceScanReadiness {
-    pub(in super::super) complete: OneShotSignal,
-    /// 0 while pending, 1 after a completed scan, 2 after startup failed.
-    pub(in super::super) outcome: std::sync::atomic::AtomicU8,
-    pub(in super::super) shutdown: OneShotSignal,
-}
-
-impl WorkspaceScanReadiness {
-    /// Record that a scan pass has finished and wake every waiter.
-    pub(in super::super) fn mark_complete(&self) {
-        self.outcome.store(1, std::sync::atomic::Ordering::Release);
-        self.complete.raise();
-    }
-
-    pub(in super::super) fn is_complete(&self) -> bool {
-        self.outcome.load(std::sync::atomic::Ordering::Acquire) == 1
-    }
-
-    fn mark_failed(&self) {
-        if self
-            .outcome
-            .compare_exchange(
-                0,
-                2,
-                std::sync::atomic::Ordering::AcqRel,
-                std::sync::atomic::Ordering::Acquire,
-            )
-            .is_ok()
-        {
-            self.complete.raise();
-        }
-    }
-
-    /// Wait until the initial scan succeeds or startup fails.
-    pub(in super::super) async fn wait(&self) -> bool {
-        self.complete.wait().await;
-        self.is_complete()
-    }
-}
-
-/// Wake startup waiters if `initialized` returns early or is cancelled.
-pub(in super::super) struct WorkspaceStartupGuard<'a>(
-    pub(in super::super) &'a WorkspaceScanReadiness,
-);
-
-impl Drop for WorkspaceStartupGuard<'_> {
-    fn drop(&mut self) {
-        self.0.mark_failed();
-    }
-}
-
-/// A flag raised once, which tasks can wait for.
-#[derive(Debug, Default)]
-pub(in super::super) struct OneShotSignal {
-    raised: std::sync::atomic::AtomicBool,
-    notify: tokio::sync::Notify,
-}
-
-impl OneShotSignal {
-    pub(in super::super) fn raise(&self) {
-        self.raised
-            .store(true, std::sync::atomic::Ordering::Release);
-        self.notify.notify_waiters();
-    }
-
-    fn is_raised(&self) -> bool {
-        self.raised.load(std::sync::atomic::Ordering::Acquire)
-    }
-
-    pub(in super::super) async fn wait(&self) {
-        loop {
-            let raised = self.notify.notified();
-            tokio::pin!(raised);
-            // Register before re-reading, so a raise landing between the
-            // check and the await cannot be missed.
-            raised.as_mut().enable();
-            if self.is_raised() {
-                return;
-            }
-            raised.await;
-        }
-    }
-}
-
 impl Backend {
     /// Wait for the workspace index to reflect a completed folder
     /// scan before answering a workspace-wide query.
@@ -179,27 +80,28 @@ impl Backend {
     /// A session with no workspace folders has no scan worth waiting for, so
     /// it returns immediately rather than burning the budget.
     pub(in super::super) async fn wait_for_workspace_scan(&self) -> jsonrpc::Result<()> {
-        if !self.workspace_scan_ready.is_complete() && self.workspace_folder_urls().await.is_empty()
+        if !self.session.workspace.workspace_scan_ready.is_complete()
+            && self.workspace_folder_urls().await.is_empty()
         {
             return Ok(());
         }
         crate::transport_liveness::await_outside_request_admission(async {
             tokio::select! {
                 biased;
-                () = self.workspace_scan_ready.shutdown.wait() => Err(jsonrpc::Error {
+                () = self.session.workspace.workspace_scan_ready.wait_for_shutdown() => Err(jsonrpc::Error {
                     code: jsonrpc::ErrorCode::InternalError,
                     message: "Workspace scan stopped during shutdown".into(),
                     data: None,
                 }),
                 result = async {
-                    if !self.workspace_scan_ready.wait().await {
+                    if !self.session.workspace.workspace_scan_ready.wait().await {
                         return Err(jsonrpc::Error {
                             code: jsonrpc::ErrorCode::InternalError,
                             message: "Workspace startup scan failed".into(),
                             data: None,
                         });
                     }
-                    drop(self.workspace_scan_gate.lock().await);
+                    drop(self.session.workspace.workspace_scan_gate.lock().await);
                     Ok(())
                 } => result,
             }
@@ -212,9 +114,11 @@ impl Backend {
         // an in-flight scan instead of racing it — see the field doc on
         // `workspace_scan_gate`.
         workspace_scan_trace!("scan.gate.wait");
-        let _scan_guard = self.workspace_scan_gate.lock().await;
+        let _scan_guard = self.session.workspace.workspace_scan_gate.lock().await;
         workspace_scan_trace!("scan.gate.acquired");
-        self.workspace_index
+        self.session
+            .workspace
+            .workspace_index
             .write()
             .await
             .invalidate_source_inventory_scan();
@@ -264,7 +168,8 @@ impl Backend {
         let document_dialect_overrides = self.document_dialect_override_snapshot().await;
         let folder_dialects = self.folder_dialect_overrides().await;
         let default_dialect = self.session_dialect().await;
-        let scan_class_factory_generation = *self.class_factory_generation.read().await;
+        let scan_class_factory_generation =
+            *self.session.workspace.class_factory_generation.read().await;
         drop(analyser_inputs_guard);
         scan_complete &= package_inputs_current;
 
@@ -440,13 +345,14 @@ impl Backend {
         expected_analyser_inputs_epoch: u64,
         expected_class_factory_generation: u64,
     ) -> bool {
-        let mut index = self.workspace_index.write().await;
+        let mut index = self.session.workspace.workspace_index.write().await;
         let Ok(analyser_inputs_guard) = self.session.database.analyser_inputs_gate.try_read()
         else {
             index.set_source_inventory_snapshot_with_scan_status(provider, observations, false);
             return false;
         };
-        let Ok(class_factory_guard) = self.class_factory_generation.try_read() else {
+        let Ok(class_factory_guard) = self.session.workspace.class_factory_generation.try_read()
+        else {
             index.set_source_inventory_snapshot_with_scan_status(provider, observations, false);
             return false;
         };
@@ -479,7 +385,8 @@ impl Backend {
         if self.diag_inputs_epoch() != expected_analyser_inputs_epoch {
             return false;
         }
-        let Ok(class_factory_guard) = self.class_factory_generation.try_read() else {
+        let Ok(class_factory_guard) = self.session.workspace.class_factory_generation.try_read()
+        else {
             return false;
         };
         if *class_factory_guard != expected_class_factory_generation {
@@ -517,6 +424,8 @@ impl Backend {
                 current
             })
             && self
+                .session
+                .workspace
                 .class_factory_generation
                 .try_read()
                 .is_ok_and(|generation| *generation == scan_class_factory_generation)
@@ -663,6 +572,8 @@ impl Backend {
         &self,
     ) -> DocumentSourceResult<(Vec<String>, Vec<DocumentPathAdmission>)> {
         let stale_library_uris = self
+            .session
+            .workspace
             .autoloaded_library_uris
             .lock()
             .await
@@ -682,9 +593,9 @@ impl Backend {
             .collect::<DocumentSourceResult<Vec<_>>>()?;
         if !stale_library_uris.is_empty() {
             let _rehoming_guard = self.rehoming_gate.lock().await;
-            let mut index = self.workspace_index.write().await;
-            let mut seeds = self.rehomed_source_seeds.lock().await;
-            let mut autoloaded = self.autoloaded_library_uris.lock().await;
+            let mut index = self.session.workspace.workspace_index.write().await;
+            let mut seeds = self.session.workspace.rehomed_source_seeds.lock().await;
+            let mut autoloaded = self.session.workspace.autoloaded_library_uris.lock().await;
             let retained = admissions.iter().collect::<Vec<_>>();
             DocumentPathAdmission::with_current(&retained, self.session.store.as_ref(), || {
                 for uri in &stale_library_uris {
@@ -708,11 +619,11 @@ impl Backend {
             db_files: Arc::clone(&self.session.database.db_files),
             db_project_members: Arc::clone(&self.session.database.db_project_members),
             db_project: Arc::clone(&self.session.database.db_project),
-            workspace_index: Arc::clone(&self.workspace_index),
+            workspace_index: Arc::clone(&self.session.workspace.workspace_index),
             documents: Arc::clone(&self.session.documents),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
-            class_factory_generation: Arc::clone(&self.class_factory_generation),
+            class_factory_generation: Arc::clone(&self.session.workspace.class_factory_generation),
         }
     }
 
@@ -770,10 +681,10 @@ impl Backend {
     ) {
         // The first published package database and workspace index are
         // diagnostics inputs: reports computed before them are stale.
-        if !self.workspace_scan_ready.is_complete() {
+        if !self.session.workspace.workspace_scan_ready.is_complete() {
             self.invalidate_diag_inputs();
         }
-        self.workspace_scan_ready.mark_complete();
+        self.session.workspace.workspace_scan_ready.mark_complete();
         workspace_scan_trace!(
             "scan.ready elapsed_ms={}",
             scan_started.elapsed().as_millis()

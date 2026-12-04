@@ -123,7 +123,7 @@ impl Backend {
         ) {
             return None;
         }
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let config = self.session.database.resolved_db_config(uri).await;
         let FactoryHoverSources {
             file,
@@ -383,7 +383,7 @@ impl Backend {
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), uri.as_str())
                     .filter_map(|(owner, occurrence)| {
@@ -430,7 +430,7 @@ impl Backend {
         };
         let rehoming_guard = self.rehomed_index_guard().await?;
         let target_uris: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .variable_definitions_qualified(&cell, uri.as_str())
                 .into_iter()
@@ -460,7 +460,7 @@ impl Backend {
         qualified: &str,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         let target_uris: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .proc_definitions_qualified(qualified, "")
                 .into_iter()

@@ -36,6 +36,7 @@ pub mod serve_error;
 pub mod token_state;
 pub mod tracked_locks;
 pub mod vfs;
+pub mod workspace_state;
 
 use std::sync::Arc;
 
@@ -45,6 +46,7 @@ use document_store::DocumentStore;
 use edit_order::EditOrder;
 use token_state::TokenState;
 use vfs::SourceStore;
+use workspace_state::WorkspaceState;
 
 /// Live document, client and database services for one editor connection.
 pub struct Session<D> {
@@ -60,6 +62,8 @@ pub struct Session<D> {
     pub database: DbState,
     /// Semantic token results, convergence claims and editor refresh state.
     pub tokens: TokenState,
+    /// Project indexing and scan readiness.
+    pub workspace: WorkspaceState,
 }
 
 impl<D> Session<D> {
@@ -69,6 +73,7 @@ impl<D> Session<D> {
         client: Arc<dyn ClientSink>,
         store: Arc<dyn SourceStore>,
         database: DbState,
+        workspace_index: tcl_ide_workspace::workspace_index::WorkspaceIndex,
     ) -> Self {
         Self {
             client,
@@ -77,6 +82,7 @@ impl<D> Session<D> {
             edit_order: EditOrder::default(),
             database,
             tokens: TokenState::default(),
+            workspace: WorkspaceState::new(workspace_index),
         }
     }
 }

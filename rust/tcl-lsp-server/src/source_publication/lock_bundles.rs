@@ -67,10 +67,14 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::Project)?;
         let index = self
+            .session
+            .workspace
             .workspace_index
             .try_write()
             .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
         let seeds = self
+            .session
+            .workspace
             .rehomed_source_seeds
             .try_lock()
             .map_err(|_| LivePublicationWait::RehomedSourceSeeds)?;
@@ -173,6 +177,8 @@ impl Backend {
     ) -> Result<OpenPublicationLocks<'_>, LivePublicationWait> {
         let source = self.try_live_source_locks()?;
         let index = self
+            .session
+            .workspace
             .workspace_index
             .try_write()
             .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
@@ -231,6 +237,8 @@ impl Backend {
         &self,
     ) -> Result<ClosePublicationLocks<'_>, LivePublicationWait> {
         let index = self
+            .session
+            .workspace
             .workspace_index
             .try_write()
             .map_err(|_| LivePublicationWait::WorkspaceIndex)?;

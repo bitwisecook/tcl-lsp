@@ -35,9 +35,9 @@ use crate::{
 /// otherwise leaves one map uncleared behind a rename or a folder removal while
 /// every other retirement path clears it.
 struct PerUriCaches<'a> {
-    /// [`crate::BackendState::autoloaded_library_uris`] — keyed by `uri.as_str()`.
+    /// [`tcl_lsp_session::workspace_state::WorkspaceState::autoloaded_library_uris`] — keyed by `uri.as_str()`.
     pub(in super::super) autoloaded_library_uris: &'a Arc<Mutex<HashSet<String>>>,
-    /// [`crate::BackendState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
+    /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
     pub(in super::super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
     /// [`crate::TokenState::last_semantic_tokens`].
     pub(in super::super) last_semantic_tokens: &'a SemanticTokensCache,
@@ -153,10 +153,18 @@ impl Backend {
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
         let BackendState {
             // The group.
-            autoloaded_library_uris,
-            rehomed_source_seeds,
             session:
                 crate::Session {
+                    workspace:
+                        tcl_lsp_session::workspace_state::WorkspaceState {
+                            autoloaded_library_uris,
+                            rehomed_source_seeds,
+                            workspace_index: _,
+                            workspace_folders: _,
+                            workspace_scan_gate: _,
+                            workspace_scan_ready: _,
+                            class_factory_generation: _,
+                        },
                     tokens:
                         crate::TokenState {
                             last_semantic_tokens,
@@ -187,7 +195,6 @@ impl Backend {
             workspace_class_analyses,
             // Per-URI, owned by a dedicated path (see the doc comment).
             diag_slots: _,
-            workspace_index: _,
             original_declaration_registry: _,
             source_path_admissions: _,
             pull_diag_cache: _,
@@ -203,7 +210,6 @@ impl Backend {
             // snapshot tracks the pack set, not any document's lifetime.
             pack_source_extensions: _,
             // Keyed by folder URI.
-            workspace_folders: _,
             folder_dialects: _,
             folder_configs: _,
             // Not keyed by a URI.
@@ -221,8 +227,6 @@ impl Backend {
             policy_layers: _,
             package_resolver: _,
             recovery_names: _,
-            workspace_scan_gate: _,
-            workspace_scan_ready: _,
             rehoming_gate: _,
             original_source_view_build_gate: _,
             original_source_views: _,
@@ -260,7 +264,6 @@ impl Backend {
             client_supports_relative_watch_patterns: _,
             conditional_variable_rename_supported: _,
             environment_notice: _,
-            class_factory_generation: _,
             warm_task: _,
             watched_file_change_gate: _,
             disk_publication_gate: _,

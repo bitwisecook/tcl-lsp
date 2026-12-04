@@ -49,6 +49,7 @@ pub struct ClientError {
 }
 
 impl ClientError {
+    #[must_use]
     pub const fn new(
         code: i64,
         description: &'static str,

@@ -221,7 +221,7 @@ impl Backend {
         // handle in and take the read lock inside the blocking
         // closure: the heavy walk holds a shared read lock, letting
         // other readers proceed concurrently while only writers wait.
-        let workspace_index = Arc::clone(&self.workspace_index);
+        let workspace_index = Arc::clone(&self.session.workspace.workspace_index);
         // Pure-CPU work; spawn_blocking off the LSP event loop.
         let items = crate::rt::spawn_blocking(move || {
             let workspace = workspace_index.blocking_read();
@@ -317,7 +317,7 @@ impl Backend {
         // a value an ancestor document assigns resolves exactly as the same
         // line resolves for navigation.
         let imported = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index.imported_path_constants_for(uri.as_str())
         };
         // Pure-CPU segmentation on a worker so a parser panic is contained

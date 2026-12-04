@@ -41,33 +41,39 @@ impl ls_types::notification::Notification for SpecPacksReloaded {
     const METHOD: &'static str = "tcl-lsp/specPacksReloaded";
 }
 
-impl From<jsonrpc::Error> for ClientError {
-    fn from(error: jsonrpc::Error) -> Self {
-        Self::new(
-            error.code.code(),
-            error.code.description(),
-            error.message,
-            error.data,
-        )
-    }
+fn client_error(error: jsonrpc::Error) -> ClientError {
+    ClientError::new(
+        error.code.code(),
+        error.code.description(),
+        error.message,
+        error.data,
+    )
 }
 
-impl ClientSink for Client {
+/// Adapt Tower's client socket to the session's outbound interface.
+pub(crate) struct TowerClientSink(pub(crate) Client);
+
+impl ClientSink for TowerClientSink {
     fn publish_diagnostics(
         &self,
         uri: Uri,
         diagnostics: Vec<Diagnostic>,
         version: Option<i32>,
     ) -> ClientFuture<'_, ()> {
-        Box::pin(Client::publish_diagnostics(self, uri, diagnostics, version))
+        Box::pin(Client::publish_diagnostics(
+            &self.0,
+            uri,
+            diagnostics,
+            version,
+        ))
     }
 
     fn log_message(&self, level: MessageType, text: String) -> ClientFuture<'_, ()> {
-        Box::pin(Client::log_message(self, level, text))
+        Box::pin(Client::log_message(&self.0, level, text))
     }
 
     fn show_message(&self, level: MessageType, text: String) -> ClientFuture<'_, ()> {
-        Box::pin(Client::show_message(self, level, text))
+        Box::pin(Client::show_message(&self.0, level, text))
     }
 
     fn spec_packs_reloaded(
@@ -76,23 +82,26 @@ impl ClientSink for Client {
         pack_file_extensions: Vec<Value>,
     ) -> ClientFuture<'_, ()> {
         Box::pin(async move {
-            self.send_notification::<SpecPacksReloaded>(serde_json::json!({
-                "changed": changed,
-                "pack_file_extensions": pack_file_extensions,
-            }))
-            .await;
+            self.0
+                .send_notification::<SpecPacksReloaded>(serde_json::json!({
+                    "changed": changed,
+                    "pack_file_extensions": pack_file_extensions,
+                }))
+                .await;
         })
     }
 
     fn refresh(&self, kind: Refresh) -> ClientFuture<'_, ClientResult<()>> {
         Box::pin(async move {
             let reply = match kind {
-                Refresh::SemanticTokens => self.semantic_tokens_refresh().await,
-                Refresh::FoldingRanges => self.send_request::<FoldingRangeRefreshRequest>(()).await,
-                Refresh::CodeLens => self.code_lens_refresh().await,
-                Refresh::Diagnostics => self.workspace_diagnostic_refresh().await,
+                Refresh::SemanticTokens => self.0.semantic_tokens_refresh().await,
+                Refresh::FoldingRanges => {
+                    self.0.send_request::<FoldingRangeRefreshRequest>(()).await
+                }
+                Refresh::CodeLens => self.0.code_lens_refresh().await,
+                Refresh::Diagnostics => self.0.workspace_diagnostic_refresh().await,
             };
-            reply.map_err(ClientError::from)
+            reply.map_err(client_error)
         })
     }
 
@@ -101,17 +110,17 @@ impl ClientSink for Client {
         items: Vec<ConfigurationItem>,
     ) -> ClientFuture<'_, ClientResult<Vec<Value>>> {
         Box::pin(async move {
-            Client::configuration(self, items)
+            Client::configuration(&self.0, items)
                 .await
-                .map_err(ClientError::from)
+                .map_err(client_error)
         })
     }
 
     fn register_capability(&self, items: Vec<Registration>) -> ClientFuture<'_, ClientResult<()>> {
         Box::pin(async move {
-            Client::register_capability(self, items)
+            Client::register_capability(&self.0, items)
                 .await
-                .map_err(ClientError::from)
+                .map_err(client_error)
         })
     }
 
@@ -120,9 +129,9 @@ impl ClientSink for Client {
         items: Vec<Unregistration>,
     ) -> ClientFuture<'_, ClientResult<()>> {
         Box::pin(async move {
-            Client::unregister_capability(self, items)
+            Client::unregister_capability(&self.0, items)
                 .await
-                .map_err(ClientError::from)
+                .map_err(client_error)
         })
     }
 
@@ -133,26 +142,26 @@ impl ClientSink for Client {
         actions: Option<Vec<MessageActionItem>>,
     ) -> ClientFuture<'_, ClientResult<Option<MessageActionItem>>> {
         Box::pin(async move {
-            Client::show_message_request(self, level, text, actions)
+            Client::show_message_request(&self.0, level, text, actions)
                 .await
-                .map_err(ClientError::from)
+                .map_err(client_error)
         })
     }
 
     fn show_document(&self, params: ShowDocumentParams) -> ClientFuture<'_, ClientResult<bool>> {
         Box::pin(async move {
-            Client::show_document(self, params)
+            Client::show_document(&self.0, params)
                 .await
-                .map_err(ClientError::from)
+                .map_err(client_error)
         })
     }
 
     fn apply_edit(&self, edit: WorkspaceEdit) -> ClientFuture<'_, ClientResult<bool>> {
         Box::pin(async move {
-            Client::apply_edit(self, edit)
+            Client::apply_edit(&self.0, edit)
                 .await
                 .map(|reply| reply.applied)
-                .map_err(ClientError::from)
+                .map_err(client_error)
         })
     }
 }
@@ -190,7 +199,7 @@ mod tests {
     async fn timed_out_registration_leaves_the_socket_ready_for_the_next_request() {
         let mut client = None;
         let (mut service, socket) = LspService::new(|transport| {
-            client = Some(transport);
+            client = Some(super::TowerClientSink(transport));
             Server
         });
         let sink: &dyn ClientSink = client.as_ref().unwrap();

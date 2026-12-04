@@ -43,7 +43,13 @@ async fn db_remove_source_retires_input_for_reuse() {
     backend.db_remove_source(&uri).await;
 
     assert!(
-        !backend.database.db_files.lock().await.contains_key(&uri),
+        !backend
+            .session
+            .database
+            .db_files
+            .lock()
+            .await
+            .contains_key(&uri),
         "a removed source must leave the live file set",
     );
     {
@@ -81,7 +87,13 @@ async fn db_remove_source_retires_input_for_reuse() {
         "re-creating a removed URI must revive its retired input",
     );
     assert!(
-        backend.database.db_tombstones.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .db_tombstones
+            .lock()
+            .await
+            .is_empty(),
         "a revived input must leave the tombstone map",
     );
     // The revived handle carries the new text and is the project's only file.

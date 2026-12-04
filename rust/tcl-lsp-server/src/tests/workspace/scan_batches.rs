@@ -34,7 +34,12 @@ async fn captured_workspace_scan_inputs(backend: &Backend) -> CapturedWorkspaceS
     let document_overrides = backend.document_dialect_override_snapshot().await;
     let folder_dialects = backend.folder_dialect_overrides().await;
     let default_dialect = backend.session_dialect().await;
-    let class_factory_generation = *backend.class_factory_generation.read().await;
+    let class_factory_generation = *backend
+        .session
+        .workspace
+        .class_factory_generation
+        .read()
+        .await;
     drop(analyser_inputs_guard);
     (
         epoch,
@@ -104,6 +109,8 @@ async fn workspace_scan_omits_closed_row_after_document_override_changes() {
     assert!(!inputs_current, "A's epoch must not be relabelled as B");
     assert!(
         !backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -116,12 +123,19 @@ async fn workspace_scan_omits_closed_row_after_document_override_changes() {
                 Vec::new(),
                 true,
                 stale_epoch,
-                *backend.class_factory_generation.read().await,
+                *backend
+                    .session
+                    .workspace
+                    .class_factory_generation
+                    .read()
+                    .await,
             )
             .await
     );
     assert_eq!(
         backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -182,7 +196,12 @@ async fn workspace_scan_rejects_rows_after_factory_generation_changes() {
     let captured_epoch = inputs.0;
     let captured_factory_generation = inputs.1;
     {
-        let mut generation = backend.class_factory_generation.write().await;
+        let mut generation = backend
+            .session
+            .workspace
+            .class_factory_generation
+            .write()
+            .await;
         *generation = generation.saturating_add(1);
     }
 
@@ -208,6 +227,8 @@ async fn workspace_scan_rejects_rows_after_factory_generation_changes() {
     );
     assert_eq!(
         backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -317,6 +338,8 @@ async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
     );
     assert!(
         backend
+            .session
+            .workspace
             .workspace_index
             .read()
             .await

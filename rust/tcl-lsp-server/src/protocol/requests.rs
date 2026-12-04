@@ -20,7 +20,7 @@
 
 use crate::{
     Backend, InitializeParams, InitializeResult, InitializedParams, MessageType, ReloadTrigger,
-    ServerInfo, WorkspaceStartupGuard, build_server_capabilities, client_lacks_utf16_support,
+    ServerInfo, build_server_capabilities, client_lacks_utf16_support,
     client_supports_conditional_rename, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
     client_supports_show_document, jsonrpc, negotiate_position_encoding,
@@ -92,7 +92,7 @@ impl Backend {
     }
 
     pub(crate) async fn serve_initialized(&self, _: InitializedParams) {
-        let _startup_guard = WorkspaceStartupGuard(&self.workspace_scan_ready);
+        let _startup_guard = self.session.workspace.workspace_scan_ready.startup_guard();
         self.session
             .client
             .log_message(MessageType::INFO, "tcl-lsp-server initialised".to_owned())
@@ -185,7 +185,7 @@ impl Backend {
     }
 
     pub(crate) async fn serve_shutdown(&self) -> jsonrpc::Result<()> {
-        self.workspace_scan_ready.shutdown.raise();
+        self.session.workspace.workspace_scan_ready.shutdown();
         let retired = self.studio_sources.lock().await.close();
         if retired {
             self.reload_spec_packs(ReloadTrigger::StudioSource).await?;

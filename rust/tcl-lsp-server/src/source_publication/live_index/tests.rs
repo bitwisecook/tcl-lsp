@@ -70,7 +70,7 @@ async fn a_seed_queued_on_the_map_is_polled_while_the_currency_check_waits_1657(
         Some(()),
     );
     assert!(
-        crate::rt::timeout(short, backend.documents.lock("test_after"))
+        crate::rt::timeout(short, backend.session.documents.lock("test_after"))
             .await
             .is_ok(),
         "the map is free once the seed has finished",

@@ -89,7 +89,7 @@ impl Backend {
         u64,
         Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) {
-        let generation = self.class_factory_generation.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         let db = self.session.database.db.lock().await;
         let files = self.session.database.db_files.lock().await;
         (*generation, Self::published_class_factories(&db, &files))
@@ -127,6 +127,11 @@ impl Backend {
     pub(super) async fn export_snapshot(
         &self,
     ) -> Arc<core_workspace_index::NamespaceExportSnapshot> {
-        self.workspace_index.read().await.export_snapshot()
+        self.session
+            .workspace
+            .workspace_index
+            .read()
+            .await
+            .export_snapshot()
     }
 }

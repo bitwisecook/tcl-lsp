@@ -95,7 +95,7 @@ impl Backend {
         position: Position,
     ) -> DocumentSourceResult<ControlFlow<Vec<tower_lsp_server::ls_types::TypeHierarchyItem>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(current) = self.read_document(selected).await? else {
             return Ok(ControlFlow::Break(Vec::new()));
         };
@@ -154,7 +154,7 @@ impl Backend {
             return Ok(ControlFlow::Break(Vec::new()));
         };
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let documents = self.original_declaration_documents(&item.uri).await?;
         let mut retained = Vec::with_capacity(documents.len());
         for (uri, source, _) in documents {
@@ -224,7 +224,7 @@ impl Backend {
         position: Position,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<Location>>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(current) = self.read_document(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };

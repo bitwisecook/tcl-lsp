@@ -264,7 +264,7 @@ impl Backend {
         }
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let admission = doc.path_admission.clone().ok_or_else(stale_transform)?;
         admission.check_for(uri, self.session.store.as_ref())?;
         let input = self
@@ -303,7 +303,7 @@ impl Backend {
         mut publish: impl FnMut() -> Option<T>,
     ) -> DocumentSourceResult<Option<T>> {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         let config = self.session.database.resolved_db_config(&source.uri).await;
         let policy = self.resolved_policy_layers(&source.uri).await;
         let current = self

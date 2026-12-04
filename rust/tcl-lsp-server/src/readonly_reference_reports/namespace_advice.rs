@@ -41,7 +41,7 @@ impl Backend {
         advice: &tcl_ide_workspace::workspace_index::ConditionalNamespaceImportAdvice,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<String>>>> {
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let mut documents = Vec::new();
         for source in advice.documents() {
             let Some(text) = source.source() else {
@@ -59,13 +59,13 @@ impl Backend {
             documents.push(document);
         }
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         let open = self
             .session
             .documents
             .lock("namespace_advice_final_snapshot")
             .await;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let Ok(db) = self.session.database.db.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };

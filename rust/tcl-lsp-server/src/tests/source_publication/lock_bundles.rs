@@ -83,6 +83,7 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
     crate::rt::sleep(std::time::Duration::from_millis(25)).await;
     assert!(
         backend
+            .session
             .database
             .db
             .snapshots

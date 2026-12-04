@@ -45,6 +45,7 @@ async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
     );
     assert!(
         backend
+            .session
             .tokens
             .last_semantic_tokens
             .lock()
@@ -70,6 +71,7 @@ async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
     );
     assert_eq!(
         backend
+            .session
             .tokens
             .last_semantic_tokens
             .lock()
@@ -90,6 +92,7 @@ async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
     );
     assert_eq!(
         backend
+            .session
             .tokens
             .last_semantic_tokens
             .lock()
@@ -263,6 +266,7 @@ async fn a_pack_reload_refresh_is_not_attributed_to_convergence() {
     backend.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
     assert_eq!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Acquire),
@@ -280,6 +284,7 @@ async fn cancelled_range_enrichment_schedules_retry_1854() {
     assert!(backend.retry_cancelled_range(RangeSettleOutcome::Cancelled));
     assert_eq!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Acquire),
@@ -323,6 +328,7 @@ async fn semantic_tokens_refresh_ctx_dedupes_concurrent_refreshes() {
     ctx.deliver_if_changed(&uri, &[1, 2, 3]).await;
     assert_ne!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Relaxed),
@@ -341,6 +347,7 @@ async fn semantic_tokens_refresh_ctx_dedupes_concurrent_refreshes() {
     ctx.deliver_if_changed(&uri, &[4, 5, 6]).await;
     assert_ne!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Relaxed),
@@ -354,6 +361,7 @@ async fn semantic_tokens_refresh_ctx_dedupes_concurrent_refreshes() {
     crate::rt::sleep(SEMANTIC_TOKENS_REFRESH_DEBOUNCE * 2).await;
     assert_eq!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Relaxed),
@@ -424,6 +432,7 @@ async fn coalesced_claim_refreshes_even_when_the_holder_found_no_difference() {
     );
     assert_eq!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Acquire),
@@ -444,6 +453,7 @@ async fn coalesced_claim_refreshes_even_when_the_holder_found_no_difference() {
     );
     assert_eq!(
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_pending
             .load(std::sync::atomic::Ordering::Acquire),

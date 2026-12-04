@@ -278,7 +278,7 @@ impl Backend {
             let Ok(source) = std::str::from_utf8(bytes) else {
                 return Ok(None);
             };
-            if !matches!(self.store.read_to_string(&notice.path), Ok(current) if current == source)
+            if !matches!(self.session.store.read_to_string(&notice.path), Ok(current) if current == source)
             {
                 return Ok(None);
             }
@@ -294,7 +294,7 @@ impl Backend {
             if admission
                 .check_current(self.session.store.as_ref())
                 .is_err()
-                || !matches!(self.store.read_to_string(&notice.path), Ok(current) if current.as_str() == source.as_ref())
+                || !matches!(self.session.store.read_to_string(&notice.path), Ok(current) if current.as_str() == source.as_ref())
             {
                 return Ok(None);
             }

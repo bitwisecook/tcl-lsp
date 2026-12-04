@@ -341,7 +341,7 @@ impl Backend {
     ) -> jsonrpc::Result<CurrentDiagnostics> {
         // Workspace refinements (W120/W123 against the package database and
         // source graph) are unsettled until the startup scan has published.
-        if !self.workspace_scan_ready.is_complete() {
+        if !self.session.workspace.workspace_scan_ready.is_complete() {
             return Ok(CurrentDiagnostics::Unavailable {
                 reason: DiagnosticUnavailable::Pending,
             });

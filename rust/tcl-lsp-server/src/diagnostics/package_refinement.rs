@@ -75,7 +75,7 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> SourceInheritance {
         let (entry_points, folder_root) = self.w120_inheritance_config(uri).await;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         compute_source_inheritance(
             &index,
             uri,

@@ -122,7 +122,7 @@ impl Backend {
         }
         // Join actual configured-index discovery, as the ordinary library
         // request does, before retaining its resolver generation.
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         let (files, request_files, revision) = {
             let resolver = self.package_resolver.read().await;
             let mut files = Vec::new();

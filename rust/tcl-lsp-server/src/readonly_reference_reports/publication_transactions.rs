@@ -230,7 +230,7 @@ impl Backend {
     ) -> DocumentSourceResult<ReadonlyTransaction<T>> {
         let (inputs_epoch, factory_generation) = epochs;
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         let open = self
             .session
             .documents
@@ -322,7 +322,7 @@ impl Backend {
         >,
     > {
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let mut analysed = Vec::new();
         for path in files {
             let Some(target_uri) = super::super::canonical_file_uri(path) else {
@@ -416,9 +416,19 @@ impl Backend {
             },
             |_, ()| {
                 let _rehoming = self.rehoming_gate.try_lock().ok()?;
-                let mut index = self.workspace_index.try_write().ok()?;
-                let mut seeds = self.rehomed_source_seeds.try_lock().ok()?;
-                let mut autoloaded = self.autoloaded_library_uris.try_lock().ok()?;
+                let mut index = self.session.workspace.workspace_index.try_write().ok()?;
+                let mut seeds = self
+                    .session
+                    .workspace
+                    .rehomed_source_seeds
+                    .try_lock()
+                    .ok()?;
+                let mut autoloaded = self
+                    .session
+                    .workspace
+                    .autoloaded_library_uris
+                    .try_lock()
+                    .ok()?;
                 for (uri, _, analysis) in analysed {
                     index.replace_document(uri.as_str(), analysis.analysis());
                     seeds.remove(uri.as_str());

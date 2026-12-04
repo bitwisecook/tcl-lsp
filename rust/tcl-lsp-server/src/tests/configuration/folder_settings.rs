@@ -108,7 +108,7 @@ fn iruleslx_paths_resolve_against_the_folder_root() {
 async fn a_folder_matching_the_session_shares_its_analyser_handle() {
     let backend = test_backend();
     let folder = Uri::from_str("file:///proj-shared").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder.clone()];
+    *backend.session.workspace.workspace_folders.lock().await = vec![folder.clone()];
     let session_skip = backend.disabled_diagnostics.lock().await.clone();
     backend
         .apply_folder_configs(vec![(
@@ -120,7 +120,13 @@ async fn a_folder_matching_the_session_shares_its_analyser_handle() {
         )])
         .await;
     assert!(
-        backend.database.folder_db_configs.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .folder_db_configs
+            .lock()
+            .await
+            .is_empty(),
         "a folder resolving to the session's inputs shares its handle",
     );
 
@@ -240,7 +246,7 @@ async fn a_secondary_root_does_not_inherit_the_primary_project_file() {
 async fn folder_db_config_handle_is_retired_and_revived() {
     let backend = test_backend();
     let folder = Uri::from_str("file:///proj-a").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder.clone()];
+    *backend.session.workspace.workspace_folders.lock().await = vec![folder.clone()];
     let overriding = || FolderConfig {
         disabled_diagnostics: Some(std::iter::once("W100".to_owned()).collect()),
         ..FolderConfig::default()
@@ -265,7 +271,13 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), FolderConfig::default())])
         .await;
     assert!(
-        backend.database.folder_db_configs.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .folder_db_configs
+            .lock()
+            .await
+            .is_empty(),
         "a folder with no overrides must not keep a live handle",
     );
     {
@@ -306,6 +318,7 @@ async fn folder_db_config_handle_is_retired_and_revived() {
     );
     assert!(
         backend
+            .session
             .database
             .folder_db_config_tombstones
             .lock()
@@ -355,7 +368,8 @@ async fn per_folder_config_overrides_global_settings() {
     let folder_b = Uri::from_str("file:///proj-b").unwrap();
     let inside = Uri::from_str("file:///proj-a/sub/file.tcl").unwrap();
     let outside = Uri::from_str("file:///proj-b/file.tcl").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder_a.clone(), folder_b.clone()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![folder_a.clone(), folder_b.clone()];
 
     // proj-a turns hover off and disables W100; the global state keeps both
     // on / empty.
@@ -396,6 +410,7 @@ async fn per_folder_config_overrides_global_settings() {
     // handle, so the suppression also reaches the cached analysis.
     assert!(
         backend
+            .session
             .database
             .folder_db_configs
             .lock()
@@ -491,7 +506,8 @@ async fn per_folder_extra_commands_and_patterns_are_isolated() {
     let folder_b = Uri::from_str("file:///proj-b").unwrap();
     let inside = Uri::from_str("file:///proj-a/sub/file.tcl").unwrap();
     let outside = Uri::from_str("file:///proj-b/file.tcl").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder_a.clone(), folder_b.clone()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![folder_a.clone(), folder_b.clone()];
 
     // Global sets one extra command; proj-a overrides with its own.
     *backend.extra_commands.lock().await = vec!["globalcmd".to_owned()];
@@ -544,6 +560,7 @@ async fn per_folder_extra_commands_and_patterns_are_isolated() {
     // proj-a gets a salsa handle (it overrides analyser-config inputs).
     assert!(
         backend
+            .session
             .database
             .folder_db_configs
             .lock()

@@ -17,6 +17,7 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-session = { path = "../tcl-session" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-source-store = { path = "../tcl-source-store" }

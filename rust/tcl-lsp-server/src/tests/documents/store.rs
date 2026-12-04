@@ -35,7 +35,7 @@ use super::*;
 async fn the_open_document_map_names_its_holder() {
     let backend = test_backend();
     assert!(
-        backend.documents.contention().held_by.is_none(),
+        backend.session.documents.contention().held_by.is_none(),
         "a free map must report no holder, or a stall line would accuse a \
              call site that has already finished",
     );
@@ -64,7 +64,7 @@ async fn the_open_document_map_names_its_holder() {
     }
 
     assert!(
-        backend.documents.contention().held_by.is_none(),
+        backend.session.documents.contention().held_by.is_none(),
         "dropping the guard must clear the holder; a tag that outlived its \
              guard would blame the previous holder for the next wedge",
     );
@@ -73,7 +73,13 @@ async fn the_open_document_map_names_its_holder() {
     {
         let _held = backend.session.documents.lock("a-second-site").await;
         assert_eq!(
-            backend.documents.contention().held_by.expect("held").site,
+            backend
+                .session
+                .documents
+                .contention()
+                .held_by
+                .expect("held")
+                .site,
             "a-second-site",
             "each acquisition must overwrite the tag",
         );

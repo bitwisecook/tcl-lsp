@@ -199,7 +199,7 @@ impl Backend {
         }
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
-        let factory_generation = self.class_factory_generation.read().await;
+        let factory_generation = self.session.workspace.class_factory_generation.read().await;
         let mut current = Vec::with_capacity(expected.len());
         let mut configurations = Vec::with_capacity(expected.len());
         for (source, admission) in expected.iter().zip(&admissions) {
@@ -494,7 +494,7 @@ impl Backend {
         };
         let _workspace_source_index = if workspace_sources.iter().any(|sources| !sources.is_empty())
         {
-            let Ok(index) = self.workspace_index.try_read() else {
+            let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             if workspace_sources

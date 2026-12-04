@@ -87,7 +87,7 @@ pub(super) fn test_backend() -> Backend {
 /// after the fact.
 fn test_backend_over(db: tcl_lsp_db::TclDatabase) -> Backend {
     let (service, _socket) = tower_lsp_server::LspService::new(|client| {
-        let client: Arc<dyn ClientSink> = Arc::new(client);
+        let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));
         let db_config = default_analyser_config(&db);
         Backend::from_state(test_backend_state_over(
@@ -111,6 +111,7 @@ fn test_backend_state_over(
             client,
             Arc::new(vfs::NativeStore),
             DbState::new(db, db_config),
+            new_workspace_index(),
         ),
         diagnostic_publisher,
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
@@ -122,23 +123,17 @@ fn test_backend_state_over(
         session_dialect_override: Arc::new(Mutex::new(None)),
         document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
         config_reload: Mutex::new(ConfigReloadSlot::default()),
-        workspace_folders: Mutex::new(Vec::new()),
         folder_dialects: Arc::new(Mutex::new(Vec::new())),
         folder_configs: Arc::new(Mutex::new(Vec::new())),
         non_ascii_mode: Mutex::new(NonAsciiMode::Default),
         disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
         diagnostics_exclude: Mutex::new(Vec::new()),
         policy_layers: Mutex::new(PolicyLayers::default()),
-        workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
         original_declaration_registry: Mutex::new(
             tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
         package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
         recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-        workspace_scan_gate: tokio::sync::Mutex::new(()),
-        workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
-        autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
-        rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
         rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_views: Arc::new(std::sync::Mutex::new(
@@ -191,7 +186,6 @@ fn test_backend_state_over(
             None,
         )),
         workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
-        class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
         warm_task: std::sync::Mutex::new(None),
         watched_file_change_gate: Arc::new(Mutex::new(())),
         disk_publication_gate: Mutex::new(()),
@@ -259,11 +253,15 @@ fn unique_scratch_dir(tag: &str) -> ScratchDir {
 /// on whichever member a given retirement path happens to miss.
 async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
     backend
+        .session
+        .workspace
         .autoloaded_library_uris
         .lock()
         .await
         .insert(uri.as_str().to_owned());
     backend
+        .session
+        .workspace
         .rehomed_source_seeds
         .lock()
         .await
@@ -298,11 +296,15 @@ async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
 async fn per_uri_cache_hits(backend: &Backend, uri: &Uri) -> [bool; 5] {
     [
         backend
+            .session
+            .workspace
             .autoloaded_library_uris
             .lock()
             .await
             .contains(uri.as_str()),
         backend
+            .session
+            .workspace
             .rehomed_source_seeds
             .lock()
             .await

@@ -38,7 +38,7 @@ impl Backend {
         let removed: Vec<Uri> = params.event.removed.iter().map(|f| f.uri.clone()).collect();
         {
             let _inputs = self.session.database.analyser_inputs_gate.write().await;
-            let mut folders = self.workspace_folders.lock().await;
+            let mut folders = self.session.workspace.workspace_folders.lock().await;
             for uri in &removed {
                 folders.retain(|f| f != uri);
             }
@@ -377,7 +377,7 @@ impl Backend {
         // The roster schedules work only. Refresh each document from its
         // genuine current analysis, then derive proposals from that same owner.
         let (candidates, mut generation) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut candidates: Vec<_> = index.sources().map(|row| row.uri.clone()).collect();
             candidates.sort();
             candidates.dedup();
@@ -394,7 +394,7 @@ impl Backend {
             }
         }
         let raw_edits: Vec<core_file_ops::RenameEdit> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if index.generation() != generation {
                 return Ok(None);
             }

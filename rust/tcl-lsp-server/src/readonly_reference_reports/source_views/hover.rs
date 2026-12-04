@@ -137,7 +137,7 @@ impl Backend {
         position: tower_lsp_server::ls_types::Position,
     ) -> DocumentSourceResult<Option<tcl_ide_assist::hover::Hover>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(snapshot) = self.read_document(uri).await? else {
             return Ok(None);
         };

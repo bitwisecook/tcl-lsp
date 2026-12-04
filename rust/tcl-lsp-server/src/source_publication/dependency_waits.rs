@@ -244,12 +244,18 @@ impl Backend {
             // bounded sleep in the caller is its fair retry point.
             LivePublicationWait::SalsaSnapshots => {}
             LivePublicationWait::WorkspaceIndex => {
-                self.join_live_publication_queue(self.workspace_index.write(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.session.workspace.workspace_index.write(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::RehomedSourceSeeds => {
-                self.join_live_publication_queue(self.rehomed_source_seeds.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.session.workspace.rehomed_source_seeds.lock(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::DiagnosticsSlots => {
                 self.join_live_publication_queue(self.diag_slots.lock(), generation)
@@ -309,7 +315,9 @@ impl Backend {
             LivePublicationWait::SalsaSnapshots => {
                 crate::rt::sleep(std::time::Duration::from_millis(1)).await;
             }
-            LivePublicationWait::WorkspaceIndex => drop(self.workspace_index.write().await),
+            LivePublicationWait::WorkspaceIndex => {
+                drop(self.session.workspace.workspace_index.write().await)
+            }
             LivePublicationWait::DiagnosticsSlots => drop(self.diag_slots.lock().await),
             LivePublicationWait::SemanticTokens => {
                 drop(self.session.tokens.last_semantic_tokens.lock().await);
@@ -327,7 +335,7 @@ impl Backend {
                 drop(self.workspace_class_analyses.lock().await);
             }
             LivePublicationWait::RehomedSourceSeeds => {
-                drop(self.rehomed_source_seeds.lock().await);
+                drop(self.session.workspace.rehomed_source_seeds.lock().await);
             }
             LivePublicationWait::Documents => drop(self.session.documents.lock(site).await),
         }

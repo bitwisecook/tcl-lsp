@@ -42,7 +42,7 @@ use tower_lsp_server::jsonrpc::{Request, Response};
 
 use crate::uri_norm::normalise_uris_in_params;
 
-mod client;
+pub(crate) mod client;
 pub(crate) mod error;
 
 /// Put every URI in an incoming message into the one canonical form, before it

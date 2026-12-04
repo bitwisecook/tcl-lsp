@@ -259,7 +259,7 @@ impl Backend {
                         // settled, nothing to converge to.
                         self.rearm_enriched_refresh(uri).await;
                         log_full_convergence_settled(
-                            self.client.as_ref(),
+                            self.session.client.as_ref(),
                             uri,
                             false,
                             FullSettleOutcome::ServedEnriched,
@@ -280,7 +280,7 @@ impl Backend {
                     // marker an observer waiting for the convergence decision would
                     // wait for something that is never coming.
                     log_full_convergence_settled(
-                        self.client.as_ref(),
+                        self.session.client.as_ref(),
                         uri,
                         false,
                         FullSettleOutcome::Cancelled,

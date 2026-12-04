@@ -196,7 +196,7 @@ impl Backend {
         let Ok(table) = self.original_source_views.try_lock() else {
             return OriginalSourceViewAttempt::RetryCapture;
         };
-        let Ok(index) = self.workspace_index.try_read() else {
+        let Ok(index) = self.session.workspace.workspace_index.try_read() else {
             return OriginalSourceViewAttempt::RetryCapture;
         };
         let indexed = index.original_source_views(&hit.uri);

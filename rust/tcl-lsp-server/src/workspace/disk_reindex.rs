@@ -117,6 +117,8 @@ impl Backend {
                     .is_none_or(|expected_generation| {
                         expected_generation == document.seed.class_factory_generation
                             && self
+                                .session
+                                .workspace
                                 .class_factory_generation
                                 .try_read()
                                 .is_ok_and(|generation| *generation == expected_generation)
@@ -216,7 +218,8 @@ impl Backend {
 
     async fn closed_disk_scan_inputs(&self) -> ScanAnalysisInputs {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let class_factory_generation = *self.class_factory_generation.read().await;
+        let class_factory_generation =
+            *self.session.workspace.class_factory_generation.read().await;
         ScanAnalysisInputs {
             analyser_inputs_epoch: self.diag_inputs_epoch(),
             class_factory_generation,

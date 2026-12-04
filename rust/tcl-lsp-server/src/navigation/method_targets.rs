@@ -57,7 +57,7 @@ impl Backend {
             ControlFlow::Break(Some(query)) => query,
         };
         let _rehoming = self.rehomed_index_guard().await?;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         Ok(tcl_ide_names::method_symbol::candidate(
             &*index,
             uri.as_str(),
@@ -87,7 +87,7 @@ impl Backend {
         };
         let candidate = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if index.source_analysis_input(caller.0.as_str()) != Some(input) {
                 return Ok(ControlFlow::Break(None));
             }
@@ -215,7 +215,7 @@ impl Backend {
             return Ok(None);
         };
         admission.check_for(&source.uri, self.session.store.as_ref())?;
-        let Ok(index) = self.workspace_index.try_read() else {
+        let Ok(index) = self.session.workspace.workspace_index.try_read() else {
             return Ok(None);
         };
         if index.source_analysis_input(source.uri.as_str()) != Some(input) {

@@ -300,7 +300,7 @@ impl Backend {
             describe_documents_waiters(&self.session.documents.waiters(), after.held_by.is_some());
         // The fourth reading: a map holder parked on the workspace index is
         // only explained by who holds the index against it.
-        let index = self.workspace_index.contention();
+        let index = self.session.workspace.workspace_index.contention();
         let db = self.session.database.db.contention();
         let db_files = self.session.database.db_files.contention();
         self.session

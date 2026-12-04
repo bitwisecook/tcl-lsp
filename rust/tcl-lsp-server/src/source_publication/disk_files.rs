@@ -180,18 +180,19 @@ impl Backend {
                 } else {
                     None
                 };
-            let _class_factory_guard =
-                if let Some(expected_generation) = expected_class_factory_generation {
-                    let Ok(guard) = self.class_factory_generation.try_read() else {
-                        return Ok(Self::unavailable_disk_publication(rehoming_guard));
-                    };
-                    if *guard != expected_generation {
-                        return Ok(Self::unavailable_disk_publication(rehoming_guard));
-                    }
-                    Some(guard)
-                } else {
-                    None
+            let _class_factory_guard = if let Some(expected_generation) =
+                expected_class_factory_generation
+            {
+                let Ok(guard) = self.session.workspace.class_factory_generation.try_read() else {
+                    return Ok(Self::unavailable_disk_publication(rehoming_guard));
                 };
+                if *guard != expected_generation {
+                    return Ok(Self::unavailable_disk_publication(rehoming_guard));
+                }
+                Some(guard)
+            } else {
+                None
+            };
 
             if replacements.is_empty() && removals.is_empty() && index_only_removals.is_empty() {
                 let outcome = if had_replacements {

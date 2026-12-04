@@ -193,7 +193,7 @@ impl Backend {
                 // Keep view/table ownership before the existing index guard,
                 // through one combined provider lease and response projection.
                 let view_guards = self.workspace_symbol_view_guards(views)?;
-                let Ok(index) = self.workspace_index.try_read() else {
+                let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                     diagnostic.record("lease.index_busy", &[]);
                     return None;
                 };

@@ -492,7 +492,7 @@ impl Backend {
         let Ok(mut table) = self.original_source_views.try_lock() else {
             return false;
         };
-        let Ok(mut index) = self.workspace_index.try_write() else {
+        let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
             return false;
         };
         // A legacy index replacement has already revoked membership: saved
@@ -520,7 +520,13 @@ impl Backend {
     pub(super) async fn original_source_root_work(
         &self,
     ) -> DocumentSourceResult<Option<OriginalSourceRootWork>> {
-        let uris = self.workspace_index.read().await.document_uris();
+        let uris = self
+            .session
+            .workspace
+            .workspace_index
+            .read()
+            .await
+            .document_uris();
         let mut work = OriginalSourceRootWork {
             candidates: Vec::new(),
             pending: HashSet::new(),
@@ -655,7 +661,7 @@ impl Backend {
             |_, ()| {
                 let _publication = self.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
-                let index = self.workspace_index.try_read().ok()?;
+                let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if let Some(view) = &candidate.published {
                     (table.contains_actual(view)
                         && view.is_indexed(&index)

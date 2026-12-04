@@ -437,8 +437,8 @@ use workspace::tcl_source_glob;
 use workspace::{
     CLASS_FACTORY_SYNC_ROUNDS, CrossFileEvidenceSnapshot, EvidenceHandles,
     LibraryPublicationSource, RehomingDocumentSnapshot, WORKSPACE_SCAN_FILE_CAP,
-    WatchedFileChanges, WorkspaceScanReadiness, WorkspaceStartupGuard,
-    capture_cross_file_evidence_snapshot, new_workspace_index, partition_watched_file_changes,
+    WatchedFileChanges, capture_cross_file_evidence_snapshot, new_workspace_index,
+    partition_watched_file_changes,
 };
 #[cfg(test)]
 use workspace::{
@@ -552,13 +552,6 @@ pub struct BackendState {
     /// Coalescing state for `workspace/didChangeConfiguration` — see
     /// [`Backend::coalesced_config_reload`].
     config_reload: Mutex<ConfigReloadSlot>,
-    /// Workspace folder roots received from `initialize` /
-    /// `workspace/didChangeWorkspaceFolders`.  Stored as
-    /// `Uri` (typically `file://...` directories).
-    /// The folder list
-    /// supports cross-document features (workspace symbols
-    /// already walks every cached document).
-    workspace_folders: Mutex<Vec<Uri>>,
     /// Optional per-folder dialect override map keyed on the
     /// folder URL prefix (typically `file://...`).  Populated
     /// from the `initializationOptions.folderDialects` JSON
@@ -593,11 +586,6 @@ pub struct BackendState {
     /// that a document's diagnostic policy is built from when its folder has
     /// no layers of its own ([`FolderConfig::policy_layers`]).
     policy_layers: Mutex<PolicyLayers>,
-    /// Cross-document proc / class definition index, maintained
-    /// incrementally as documents open / change / close.  Lets
-    /// completion enumerate procs from sibling files.
-    /// `Arc` so the detached diagnostics task can update it off the event loop.
-    workspace_index: Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
         Mutex<tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry>,
@@ -613,37 +601,6 @@ pub struct BackendState {
     /// input, typed requirements/preferences and each captured provider's source,
     /// configuration or unavailable status. Recognition grants no binding.
     recovery_names: Arc<Mutex<RecoveryNameCache>>,
-    /// Held for the duration of every `scan_workspace_folders` call (the
-    /// blocking tree walk + analysis that rebuilds `package_resolver`).
-    /// `ensure_autoload_indexed` acquires (and immediately releases) this
-    /// before consulting `package_resolver`, so a request that lands while a
-    /// scan is in flight waits for that scan rather than reading a
-    /// possibly-still-empty resolver — otherwise a rename / go-to-definition
-    /// fired shortly after startup (or a workspace-folder / config change)
-    /// could race the scan and silently find nothing, even though the same
-    /// request moments later would have resolved correctly.
-    workspace_scan_gate: tokio::sync::Mutex<()>,
-    /// Released once the first `scan_workspace_folders` pass has completed —
-    /// the "the scan has not started yet" half of the startup race
-    /// `workspace_scan_gate` alone cannot cover.  See
-    /// [`WorkspaceScanReadiness`].
-    workspace_scan_ready: Arc<WorkspaceScanReadiness>,
-    /// Library files the autoload tier has merged into the workspace
-    /// index on demand, so references / rename keep reaching them.  Cleared
-    /// (and their index entries dropped) whenever the package database is
-    /// rebuilt, so a `libraryPaths` change cannot leave stale library
-    /// definitions behind.
-    autoloaded_library_uris: Arc<Mutex<HashSet<String>>>,
-    /// Per-document source-site namespace seeds currently merged into the
-    /// index (`uri → sorted seeds`; `"::"` = the standalone view).  `source`
-    /// evaluates a file in the caller's namespace, so a document sourced from
-    /// `namespace eval ::x` is indexed under a `::x`-seeded analysis; this
-    /// map records what is applied so [`Backend::refresh_source_rehoming`]
-    /// only re-analyses on change, and so declaration-side queries can map a
-    /// standalone name to its re-homed twin.
-    ///
-    /// URI retirement clears these retained namespace-seed records.
-    rehomed_source_seeds: Arc<Mutex<HashMap<String, Vec<String>>>>,
     /// Serialises [`Backend::refresh_source_rehoming`] passes.
     ///
     /// A dozen request handlers (references, definition, hover, rename, …)
@@ -908,11 +865,6 @@ pub struct BackendState {
     /// however the document or the index changed; the URI key just keeps the
     /// map small and evictable on `did_close`.
     workspace_class_analyses: Arc<Mutex<HashMap<Uri, WorkspaceClassAnalysis>>>,
-    /// Oracle currency shared with every project-wide class-factory publisher.
-    /// A standalone analysis carries this generation and holds a read guard
-    /// through its index commit, so an older oracle can never overwrite facts
-    /// published after the analysis started.
-    class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
     /// Abort handle for the most recent [`Backend::spawn_workspace_warm`] task, so
     /// a fresh warm (from `initialize` / folder-add / config-change) supersedes any
     /// still-running one. Without it, overlapping warms each hold their own
@@ -1031,10 +983,15 @@ impl Backend {
     #[must_use]
     #[allow(clippy::too_many_lines)] // one initialiser per BackendState field
     pub fn with_store(client: Client, store: Arc<dyn vfs::SourceStore>) -> Self {
-        let client: Arc<dyn ClientSink> = Arc::new(client);
+        let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let initial = BackendInitialState::new(&client, store.as_ref());
         Self::from_state(BackendState {
-            session: Session::new(client, store, DbState::new(initial.db, initial.db_config)),
+            session: Session::new(
+                client,
+                store,
+                DbState::new(initial.db, initial.db_config),
+                new_workspace_index(),
+            ),
             diagnostic_publisher: initial.diagnostic_publisher,
             document_transforms: std::sync::Mutex::new(
                 document_transform::TransformLedger::default(),
@@ -1047,23 +1004,17 @@ impl Backend {
             session_dialect_override: Arc::new(Mutex::new(None)),
             document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
             config_reload: Mutex::new(ConfigReloadSlot::default()),
-            workspace_folders: Mutex::new(Vec::new()),
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),
             policy_layers: Mutex::new(PolicyLayers::default()),
-            workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
             original_declaration_registry: Mutex::new(
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
             package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
             recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            workspace_scan_gate: tokio::sync::Mutex::new(()),
-            workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
-            autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
-            rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_views: Arc::new(std::sync::Mutex::new(
@@ -1107,7 +1058,6 @@ impl Backend {
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
             environment_notice: initial.environment_notice,
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
-            class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
             warm_task: std::sync::Mutex::new(None),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),

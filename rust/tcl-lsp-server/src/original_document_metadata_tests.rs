@@ -57,8 +57,8 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         backend.try_live_source_locks(),
         Err(LivePublicationWait::FolderConfigs)
     ));
-    assert!(backend.database.db.try_lock().is_ok());
-    assert!(backend.database.db_files.try_lock().is_ok());
+    assert!(backend.session.database.db.try_lock().is_ok());
+    assert!(backend.session.database.db_files.try_lock().is_ok());
     let snapshot = backend
         .session
         .database

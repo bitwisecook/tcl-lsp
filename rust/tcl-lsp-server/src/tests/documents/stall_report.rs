@@ -53,7 +53,7 @@ async fn a_barrier_that_has_caught_up_is_not_reported_as_a_stall() {
         target
     };
     assert!(
-        backend.edit_order.served() >= target,
+        backend.session.edit_order.served() >= target,
         "the barrier must have caught up, or this test proves nothing",
     );
 
@@ -184,7 +184,7 @@ async fn a_barrier_that_catches_up_during_the_sample_window_is_not_reported() {
 async fn the_stall_report_names_the_workspace_index_holder() {
     let backend = Arc::new(test_backend());
     let uri = Uri::from_str("file:///w/index-holder.tcl").unwrap();
-    let index = backend.workspace_index.write().await;
+    let index = backend.session.workspace.workspace_index.write().await;
     index.retag("test: holding the index");
 
     let ticket = backend.session.edit_order.take_ticket("didClose", &uri);
@@ -204,7 +204,7 @@ async fn the_stall_report_names_the_workspace_index_holder() {
         u64::MAX,
         "a genuinely held turn is reported",
     );
-    let clause = backend.workspace_index.contention();
+    let clause = backend.session.workspace.workspace_index.contention();
     assert!(
         clause.contains("held for write by") && clause.contains("`test: holding the index`"),
         "the clause the report embeds names the holder: {clause}",

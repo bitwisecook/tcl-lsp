@@ -36,7 +36,7 @@ async fn reading_a_closed_on_disk_file_does_not_retain_it() {
     let backend = test_backend();
     let uri = canonical_file_uri(&path).expect("fixture path has a representable file URI");
 
-    assert!(backend.documents.lock("test").await.is_empty());
+    assert!(backend.session.documents.lock("test").await.is_empty());
     let snap = backend
         .read_document(&uri)
         .await
@@ -44,7 +44,7 @@ async fn reading_a_closed_on_disk_file_does_not_retain_it() {
         .expect("disk fallback");
     assert_eq!(&*snap.text, "proc onDisk {} { return 1 }\n");
     assert!(
-        backend.documents.lock("test").await.is_empty(),
+        backend.session.documents.lock("test").await.is_empty(),
         "a disk read must not become a permanent open-document entry"
     );
     // Reading again is a fresh read, not a retained snapshot.

@@ -320,7 +320,7 @@ impl Backend {
             .iter()
             .any(|(_, _, location)| !matches!(location, ReadonlyDeclarationLocation::Original(_)))
         {
-            let Ok(index) = self.workspace_index.try_read() else {
+            let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                 return Ok(Vec::new());
             };
             if retained

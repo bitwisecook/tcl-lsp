@@ -211,7 +211,7 @@ impl Backend {
         {
             return Ok(());
         }
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         if index.source_inventory_scan_complete() == Some(false)
             && index.source_inventory_observations_match(provider, &observations)
         {
@@ -227,7 +227,7 @@ impl Backend {
     }
 
     pub(super) async fn capture_workspace_source_plan(&self) -> WorkspaceSourcePlanToken {
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         WorkspaceSourcePlanToken {
             index_generation: index.generation(),
             inventory_revision: index.source_inventory_revision(),
@@ -244,7 +244,7 @@ impl Backend {
         // Hold the active-root owner through the index/store comparison so a
         // folder change cannot occur between reading the root set and
         // validating the exact index snapshot.
-        let folders = self.workspace_folders.lock().await;
+        let folders = self.session.workspace.workspace_folders.lock().await;
         let Some(mut current_roots) = folders
             .iter()
             .map(|folder| folder.document_path().map(std::borrow::Cow::into_owned))
@@ -254,7 +254,7 @@ impl Backend {
         };
         current_roots.sort();
         current_roots.dedup();
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let mut indexed_roots = index.source_inventory_roots();
         indexed_roots.sort();
         indexed_roots.dedup();

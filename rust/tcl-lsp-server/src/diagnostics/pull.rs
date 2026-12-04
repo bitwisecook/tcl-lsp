@@ -157,7 +157,7 @@ impl Backend {
         let settled_calls = if analysis.unresolved_command_sites.is_empty() && !has_math_w123 {
             CrossFileCalls::default()
         } else {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let registry = self.registry_for_dialect(inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };

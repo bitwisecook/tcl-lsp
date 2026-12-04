@@ -94,7 +94,7 @@ impl Backend {
             return Ok(None);
         };
 
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         let (mut files, mut resolver_revision) =
             self.logical_library_files_for_headers(coordinates).await;
         if files.is_empty() {
@@ -149,7 +149,7 @@ impl Backend {
         if current_request != request {
             return Ok(None);
         }
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         Ok(Some((
             index
                 .logical_command_candidates(&request, uri.as_str())
@@ -199,7 +199,7 @@ impl Backend {
         if requirements.is_empty() {
             return (Vec::new(), self.package_resolver.read().await.revision());
         }
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         // This document's own `auto_path` mutations, folded in first: the
         // workspace scan already did this for every file it read from disk,
         // but an **open** document is deliberately skipped by that scan (its
@@ -234,6 +234,8 @@ impl Backend {
         // first" is a static fact, so a `package prefer latest` in the entry
         // file really is in force here.
         let inherited_prefer = if self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -342,9 +344,9 @@ impl Backend {
             {
                 return false;
             }
-            let Ok(mut index) = self.workspace_index.try_write() else {
+            let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
                 drop(documents);
-                drop(self.workspace_index.write().await);
+                drop(self.session.workspace.workspace_index.write().await);
                 continue;
             };
             for (source, analysis) in analysed {
@@ -363,8 +365,8 @@ impl Backend {
             }
             drop(index);
             drop(documents);
-            let mut seeds = self.rehomed_source_seeds.lock().await;
-            let mut autoloaded = self.autoloaded_library_uris.lock().await;
+            let mut seeds = self.session.workspace.rehomed_source_seeds.lock().await;
+            let mut autoloaded = self.session.workspace.autoloaded_library_uris.lock().await;
             for (source, _) in analysed {
                 seeds.remove(source.uri.as_str());
                 autoloaded.insert(source.uri.as_str().to_owned());
@@ -389,7 +391,7 @@ impl Backend {
             return Ok(false);
         };
         let epoch = self.diag_inputs_epoch();
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         let mut files = request.files(&*self.package_resolver.read().await);
         let (required, _) = self
             .required_library_files(uri, source, analysis, request.head_offset())
