@@ -150,6 +150,7 @@ pub struct IlxPluginSpec {
 }
 
 /// Apply this folder's overrides to the session analyser inputs.
+#[must_use]
 pub fn folder_analyser_config(
     config: &FolderConfig,
     global: &AnalyserConfigValues,

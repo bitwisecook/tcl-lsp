@@ -37,7 +37,7 @@ use crate::path_admission::{
 ///
 /// # Errors
 /// Returns the path admission failure if the retained source no longer owns the URI.
-pub async fn read_open_document<D: Clone>(
+pub async fn read_open_document<D: Clone + Send + Sync>(
     documents: &DocumentStore<DocumentState<D>>,
     publication: &LivePublication,
     store: &dyn SourceStore,
