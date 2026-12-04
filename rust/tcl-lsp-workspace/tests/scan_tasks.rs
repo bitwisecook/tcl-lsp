@@ -18,6 +18,7 @@
 
 #![cfg(not(target_family = "wasm"))]
 
+use std::num::NonZeroUsize;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
@@ -55,7 +56,7 @@ impl Drop for RetainedOutput {
 async fn completed_scan_outputs_are_drained_before_refilling_the_window() {
     let live = Arc::new(AtomicUsize::new(0));
     let dropped = Arc::new(Notify::new());
-    let mut window = WorkspaceScanTaskWindow::new(2);
+    let mut window = WorkspaceScanTaskWindow::new(NonZeroUsize::new(2).unwrap());
     let mut pending = (0..9).peekable();
     let mut observed = Vec::new();
     loop {
@@ -96,7 +97,7 @@ async fn completed_scan_outputs_are_drained_before_refilling_the_window() {
 async fn dropped_scan_window_releases_pending_and_completed_outputs() {
     let live = Arc::new(AtomicUsize::new(0));
     let dropped = Arc::new(Notify::new());
-    let mut window = WorkspaceScanTaskWindow::new(2);
+    let mut window = WorkspaceScanTaskWindow::new(NonZeroUsize::new(2).unwrap());
     let complete = RetainedOutput::new(1, &live, &dropped);
     let (completed, completion) = oneshot::channel();
     window.spawn(async move {
@@ -126,7 +127,7 @@ async fn dropped_scan_window_releases_pending_and_completed_outputs() {
 
 #[tokio::test]
 async fn scan_window_preserves_worker_failure_and_other_outputs() {
-    let mut window = WorkspaceScanTaskWindow::new(2);
+    let mut window = WorkspaceScanTaskWindow::new(NonZeroUsize::new(2).unwrap());
     window.spawn(async { panic!("actual worker failure") });
     window.spawn(async { 7usize });
     let mut failures = 0;

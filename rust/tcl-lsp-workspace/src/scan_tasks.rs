@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::future::Future;
+use std::num::NonZeroUsize;
 
 use tcl_lsp_session::rt::{JoinError, JoinSet};
 
@@ -24,14 +25,13 @@ use tcl_lsp_session::rt::{JoinError, JoinSet};
 /// Completed results can retain complete analyses until collected.
 pub struct WorkspaceScanTaskWindow<T> {
     tasks: JoinSet<T>,
-    capacity: usize,
+    capacity: NonZeroUsize,
 }
 
 impl<T: Send + 'static> WorkspaceScanTaskWindow<T> {
     /// Create an empty window with a positive capacity.
     #[must_use]
-    pub fn new(capacity: usize) -> Self {
-        assert!(capacity > 0);
+    pub fn new(capacity: NonZeroUsize) -> Self {
         Self {
             tasks: JoinSet::new(),
             capacity,
@@ -41,15 +41,15 @@ impl<T: Send + 'static> WorkspaceScanTaskWindow<T> {
     /// Whether another worker can be submitted without draining a result.
     #[must_use]
     pub fn has_capacity(&self) -> bool {
-        self.tasks.len() < self.capacity
+        self.tasks.len() < self.capacity.get()
     }
 
-    /// Start a worker, panicking if the window is already full.
+    /// Start a worker after checking that the window has capacity.
     pub fn spawn<F>(&mut self, task: F)
     where
         F: Future<Output = T> + Send + 'static,
     {
-        assert!(
+        debug_assert!(
             self.has_capacity(),
             "scan window must drain before refilling"
         );

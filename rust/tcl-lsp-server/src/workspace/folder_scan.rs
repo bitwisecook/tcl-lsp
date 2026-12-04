@@ -19,6 +19,7 @@
 //! The on-disk scan of the workspace folders into the index and the project, and the signal that its first pass has finished.
 
 use std::collections::HashSet;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -405,7 +406,9 @@ impl Backend {
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
         let permits = Arc::new(Semaphore::new(concurrency));
-        let tasks = WorkspaceScanTaskWindow::new(concurrency);
+        let tasks = WorkspaceScanTaskWindow::new(
+            NonZeroUsize::new(concurrency).unwrap_or(NonZeroUsize::MIN),
+        );
         (permits, tasks)
     }
 
