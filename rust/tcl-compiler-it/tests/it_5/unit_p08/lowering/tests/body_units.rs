@@ -42,7 +42,7 @@ fn crlf_namespace_eval_body_unit_spans_its_written_region() {
         .body_units
         .values()
         .filter(|unit| {
-            unit.body_kind == tcl_compiler::command_binding::ir::ProcedureBodyKind::NamespaceScript
+            unit.body_kind == tcl_binding::command_binding::ir::ProcedureBodyKind::NamespaceScript
         })
         .map(|unit| unit.span)
         .collect::<Vec<_>>();

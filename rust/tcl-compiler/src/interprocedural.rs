@@ -28,7 +28,7 @@ use std::collections::{HashMap, HashSet};
 pub use tcl_registry::Arity;
 use tcl_registry::value_transfer::{ExactValue, NumericValue};
 
-use crate::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_model::side_effects::EffectRegion;
 
 mod completion;
@@ -105,7 +105,7 @@ const MAX_INTERPROCEDURAL_WALK_DEPTH: tcl_core_types::RecursionLimit =
 /// A proc/method's declared arity from its bare parameter-name list, as
 /// recorded at the IR layer (`Vec<String>`, no default-value info — that
 /// lives only in the analyser's richer `ParamDef`; see
-/// [`crate::signature_scan::arity::arity_of`] for the default-aware
+/// [`tcl_binding::signature_scan::arity::arity_of`] for the default-aware
 /// computation used by the arity diagnostics).  Still correctly
 /// unbounded when the last parameter is literally `args`, matching
 /// [`crate::taint_interproc`]'s identical, already-correct formula for
@@ -349,7 +349,7 @@ pub struct MethodSummary {
     pub class_name: String,
     /// Method kind: `"method"` / `"classmethod"` / `"constructor"` /
     /// `"destructor"`.
-    pub method_kind: crate::command_binding::ir::MethodKind,
+    pub method_kind: tcl_binding::command_binding::ir::MethodKind,
     /// Instance variables the method reads.
     pub reads_instance_vars: HashSet<String>,
     /// Instance variables the method writes.
@@ -366,7 +366,7 @@ pub struct InterproceduralAnalysis {
     /// Procedure summaries keyed by their issued Module body IDs.
     pub procedures: HashMap<ProcedureId, ProcSummary>,
     /// Method summaries keyed by their issued Module body IDs.
-    pub methods: HashMap<crate::command_binding::ir::ProcedureId, MethodSummary>,
+    pub methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, MethodSummary>,
     /// Conditional object/widget class candidates from original top-level
     /// source setup, keyed by procedure. Eager calls see earlier source
     /// factories; callback-only procedure advice sees direct authored setup.
@@ -378,7 +378,7 @@ pub struct InterproceduralAnalysis {
     /// Original Module interpretation accompanying the receiver candidates.
     /// This supplies source correspondence, never a current object allocation.
     pub global_instance_class_owner:
-        Option<std::sync::Arc<crate::command_binding::RetainedSourceModuleBindings>>,
+        Option<std::sync::Arc<tcl_binding::command_binding::RetainedSourceModuleBindings>>,
     /// Global/namespace variables made externally controlled by a procedure's
     /// registry-declared instance-option configuration, closed transitively
     /// over the internal call graph.
@@ -478,11 +478,11 @@ static EMPTY_OBJECT_TYPES: std::sync::LazyLock<HashMap<String, HashSet<String>>>
 ///   side-effects and the transitive closure's.
 #[must_use]
 pub fn build_interprocedural_analysis(
-    ir_module: &crate::command_binding::ir::Module,
+    ir_module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
 ) -> InterproceduralAnalysis {
     build_interprocedural_analysis_inner(
@@ -506,7 +506,7 @@ pub(crate) fn build_interprocedural_analysis_for_unit(
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
 ) -> InterproceduralAnalysis {
     build_interprocedural_analysis_inner(
         &cu.ir_module,
@@ -531,7 +531,7 @@ pub(crate) fn build_interprocedural_analysis_for_unit(
 /// the procedures' analyses a seedless run needs where the caller has them.
 #[derive(Clone, Copy)]
 struct ModuleUnits<'a> {
-    cfg: &'a crate::command_binding::cfg::CfgModule,
+    cfg: &'a tcl_binding::command_binding::cfg::CfgModule,
     seedless: Option<SeedlessUnits<'a>>,
 }
 
@@ -541,19 +541,21 @@ struct ModuleUnits<'a> {
 struct SeedlessUnits<'a> {
     /// The unit itself, whose procedures a seedless run's calls reach.
     unit: &'a crate::compilation_unit::CompilationUnit,
-    procedures:
-        &'a HashMap<crate::command_binding::ir::ProcedureId, crate::compilation_unit::FunctionUnit>,
-    mutations: &'a crate::command_binding::ModuleCommandMutations,
+    procedures: &'a HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        crate::compilation_unit::FunctionUnit,
+    >,
+    mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// The transfer summaries the unit's build computed.
     transfers: &'a TransferSummaries,
 }
 
 fn build_interprocedural_analysis_inner(
-    ir_module: &crate::command_binding::ir::Module,
+    ir_module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     units: Option<ModuleUnits<'_>>,
 ) -> InterproceduralAnalysis {
@@ -693,7 +695,7 @@ struct ProcFixpoints<'a> {
 
 #[derive(Clone, Copy)]
 struct SummaryBodyInputs<'a> {
-    bodies: &'a HashMap<ProcedureId, &'a crate::command_binding::ir::Procedure>,
+    bodies: &'a HashMap<ProcedureId, &'a tcl_binding::command_binding::ir::Procedure>,
     known: &'a HashSet<ProcedureId>,
     unit: Option<&'a crate::compilation_unit::CompilationUnit>,
 }
@@ -702,19 +704,19 @@ struct SummaryBodyInputs<'a> {
 /// signature.
 #[derive(Clone, Copy)]
 struct ProcScan<'a> {
-    proc: &'a crate::command_binding::ir::Procedure,
+    proc: &'a tcl_binding::command_binding::ir::Procedure,
     unit: Option<&'a crate::compilation_unit::CompilationUnit>,
     known: &'a HashSet<ProcedureId>,
     registry: tcl_registry::facts::FactView<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: &'a HashMap<String, HashSet<String>>,
-    identities: &'a crate::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
     /// The document's own command declarations (`# tcl-lsp: stub`), unioned
     /// with the catalogue through [`ScanCtx::surface`].
     declared: Option<&'a tcl_registry::model::DeclaredSurface>,
     source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    source_procedures: &'a crate::command_binding::ir::ProcedureInventory,
-    source_module: &'a crate::command_binding::ir::Module,
+    source_procedures: &'a tcl_binding::command_binding::ir::ProcedureInventory,
+    source_module: &'a tcl_binding::command_binding::ir::Module,
 }
 
 /// Per-procedure scratch facts consumed by the summary-building
@@ -744,7 +746,7 @@ struct LocalFacts {
     /// Conditional source incidence only; never participates in Native alias,
     /// effects, purity, successful caller templates or physical cell summaries.
     source_parameter_aliases:
-        HashMap<String, crate::registry_invocation::OriginalAuthoredFormalAliasObservation>,
+        HashMap<String, tcl_binding::registry_invocation::OriginalAuthoredFormalAliasObservation>,
     /// Local variable names this proc aliased into global /
     /// enclosing-namespace scope via `global` / `variable` / `upvar
     /// #0`. A later bare `set g` / `incr g` / `append g` to one of
@@ -840,7 +842,7 @@ struct ScanCtx<'a> {
     object_types: &'a HashMap<String, HashSet<String>>,
     /// The original realm supplies positioned bindings and entered-child
     /// inventories. Raw legacy IR has no original site or Native lookup grant.
-    identities: &'a crate::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
     /// The document's own command declarations (`# tcl-lsp: stub` blocks and
     /// `<dialect>.tcl.stubs` sidecars). A stub states the same kind of fact a
     /// `CommandSpec` does, so its argument roles reach this scan through the
@@ -852,9 +854,9 @@ struct ScanCtx<'a> {
     /// from exact source carriers; raw text must not regain declined semantics.
     positioned_substitutions: bool,
     source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    source_procedures: &'a crate::command_binding::ir::ProcedureInventory,
-    source_module: &'a crate::command_binding::ir::Module,
-    current_tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
+    source_procedures: &'a tcl_binding::command_binding::ir::ProcedureInventory,
+    source_module: &'a tcl_binding::command_binding::ir::Module,
+    current_tokens: Option<&'a tcl_binding::command_binding::ir::CommandTokens>,
     parameter_body: Option<ProcedureId>,
 }
 

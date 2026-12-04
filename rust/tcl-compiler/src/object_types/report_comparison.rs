@@ -20,11 +20,11 @@
 
 use super::{ObjectFactOwner, ObjectHandleFacts, ObjectScopeReceiver, OwnerSpan};
 use crate::analyser::AnalysisResult;
-use crate::command_binding::ModuleDefinitionScripts;
-use crate::command_binding::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ModuleDefinitionScripts;
+use tcl_binding::command_binding::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::{BodyFrameId, Knowledge, ProcedureModuleId};
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -210,9 +210,9 @@ impl ObjectReportSource {
 
 #[cfg(test)]
 fn trace_declaration_cardinality(
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     id: ProcedureId,
-    procedure: &crate::command_binding::ir::Procedure,
+    procedure: &tcl_binding::command_binding::ir::Procedure,
     total: usize,
 ) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_REPORT_DECLARATIONS").is_none() {
@@ -266,7 +266,7 @@ fn trace_declaration_cardinality(
 }
 
 fn retain_body_coordinates(
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     image: &SourceImage,
     registry: FactView<'_>,
     coordinates: &mut HashSet<BodyCoordinate>,

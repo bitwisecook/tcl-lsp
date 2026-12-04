@@ -772,7 +772,7 @@ fn rename_lexical_tiers(
             (
                 &selected.class().qualified_name,
                 &selected.method().name,
-                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
             ),
             new_name,
             analysis,
@@ -915,7 +915,7 @@ fn rename_definition_operand(
                     &selected.class().qualified_name,
                     &selected.method().name,
                     selected.receiver()
-                        == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                        == tcl_binding::command_binding::SourceMethodReceiver::Class,
                 ),
                 new_name,
                 analysis,

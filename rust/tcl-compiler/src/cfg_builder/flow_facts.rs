@@ -19,9 +19,9 @@
 //! Definite-assignment and completion facts over un-lowered IR scripts, shared with SSA for opaque `switch`.
 
 use super::{CfgCommandClasses, MAX_LOWER_DEPTH};
-use crate::command_binding::ir::{Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 // Definite-assignment ("flow facts") over un-lowered IR scripts
@@ -85,7 +85,7 @@ fn normal() -> Completion {
 pub(super) fn exact_statement_completion(
     stmt: &Statement,
     registry: FactView<'_>,
-    resolve: &dyn Fn(&str) -> Option<crate::ir_helpers::ResolvedEmbeddedHead>,
+    resolve: &dyn Fn(&str) -> Option<tcl_binding::ir_helpers::ResolvedEmbeddedHead>,
     query: Option<tcl_dialect::model::SurfaceQuery<'_>>,
 ) -> Option<tcl_registry::registry::ExactInvocationCompletion> {
     let (Statement::Call {
@@ -111,8 +111,14 @@ pub(super) fn exact_statement_completion(
     });
     let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     let literal = |word: &tcl_source::words::WordExpr| {
-        match crate::registry_invocation::effective_invocation_word(word, config.escapes, rules) {
-            crate::registry_invocation::EffectiveInvocationWord::Literal(value) => Some(value),
+        match tcl_binding::registry_invocation::effective_invocation_word(
+            word,
+            config.escapes,
+            rules,
+        ) {
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+                Some(value)
+            }
             _ => None,
         }
     };
@@ -128,7 +134,7 @@ pub(super) fn exact_statement_completion(
         if !target.registry_backed {
             return None;
         }
-        let effective = crate::registry_invocation::effective_command_words(tokens)?;
+        let effective = tcl_binding::registry_invocation::effective_command_words(tokens)?;
         let values = effective
             .words
             .iter()
@@ -161,7 +167,7 @@ pub(super) fn exact_statement_completion(
 }
 
 pub(super) fn structural_write_roots(stmt: &Statement) -> Option<Vec<String>> {
-    let projection = crate::ir_helpers::structural_variable_write_projection(stmt);
+    let projection = tcl_binding::ir_helpers::structural_variable_write_projection(stmt);
     if projection.opaque_variable_frame {
         return None;
     }

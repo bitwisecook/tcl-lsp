@@ -29,8 +29,8 @@ use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::facts::FactView;
 
 use serde::{Deserialize, Serialize};
+use tcl_binding::registry_invocation::segmented_command_arguments;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::segmented_command_arguments;
 use tcl_lexer::{NativeWord, Span};
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::hover::OptionSpec;
@@ -346,7 +346,7 @@ struct TkSourceCommand<'a> {
     command: &'a SegmentedCommand,
     original_words: Option<Vec<NativeWord>>,
     registry_words:
-        Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords>,
+        Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
 }
 
 impl<'a> TkSourceCommand<'a> {
@@ -356,12 +356,12 @@ impl<'a> TkSourceCommand<'a> {
                 return None;
             }
             let image = analysis.retained_command_realm()?.original_source_image()?;
-            let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::from_image(image),
                 current.config(),
                 command,
             );
-            tcl_compiler::registry_invocation::original_native_compiler_words(
+            tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 tokens.words(),
                 command.argv.first()?.span.start(),
@@ -369,7 +369,7 @@ impl<'a> TkSourceCommand<'a> {
             )
         });
         let registry_words = original_words.as_ref().and_then(|_| {
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
                 source, analysis, command,
             )
         });
@@ -399,7 +399,7 @@ pub fn analyse_tk_ui_with_analysis(source: &str, retained: &AnalysisResult) -> T
     let Some(input) = retained.resolved_input.as_ref() else {
         return unavailable_tk_context();
     };
-    if tcl_compiler::command_binding::body_report::current_analysis(source, retained).is_none() {
+    if tcl_binding::command_binding::body_report::current_analysis(source, retained).is_none() {
         return unavailable_tk_context();
     }
     let context = input.context_registry();
@@ -647,12 +647,12 @@ fn tk_source_head(
     analysis: &AnalysisResult,
     command: &TkSourceCommand<'_>,
 ) -> Option<String> {
-    if let Some(words) = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    if let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, command,
     ) {
         if words.origins().len() != command.argv.len()
             || words.origins().iter().enumerate().skip(1).any(|(ordinal, origin)| {
-                !matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == ordinal)
+                !matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == ordinal)
             }) {
             return None;
         }
@@ -678,11 +678,9 @@ fn source_requires_tk(source: &str, analysis: &AnalysisResult) -> bool {
             return false;
         }
         let command = TkSourceCommand::capture(source, analysis, command);
-        let Some(words) =
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
-                source, analysis, &command,
-            )
-        else {
+        let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
+            source, analysis, &command,
+        ) else {
             return false;
         };
         if tk_source_head(source, analysis, &command).is_none()
@@ -961,7 +959,7 @@ fn collect_registry_lifecycle_effect(
     let releases_geometry = spec.traits.contains(Traits::FIRE_AND_FORGET_TEARDOWN)
         && spec.required_package == Some("Tk");
     let possible_command_table_change =
-        tcl_compiler::alias::command_table_transitions(registry, resolved_head, command.args())
+        tcl_model::alias::command_table_transitions(registry, resolved_head, command.args())
             .touches_command_bindings();
     let selected = command
         .registry_words
@@ -1050,7 +1048,7 @@ struct SourceLifecycleEffects {
 }
 
 fn source_lifecycle_effects(
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     source_analysis: &AnalysisResult,
 ) -> Option<SourceLifecycleEffects> {
     let input = source_analysis.resolved_input.as_ref()?;
@@ -1133,14 +1131,14 @@ fn source_lifecycle_effects(
 }
 
 fn source_lifecycle_operand(
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     subject: &tcl_registry::TransitionSubject,
 ) -> Option<(String, TkSourceSpan)> {
     source_lifecycle_word(words, subject.argument_index()?)
 }
 
 fn source_lifecycle_word(
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     ordinal: usize,
 ) -> Option<(String, TkSourceSpan)> {
     let word = words.original_argument_word(ordinal)?;

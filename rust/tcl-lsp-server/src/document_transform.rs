@@ -120,7 +120,7 @@ impl TransformWorkerSource {
         analysis: &AnalysisResult,
         purpose: TransformWorkerPurpose,
     ) -> Option<Self> {
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         Some(Self {
             source: Arc::from(source),
             input: analysis.resolved_input.clone()?,

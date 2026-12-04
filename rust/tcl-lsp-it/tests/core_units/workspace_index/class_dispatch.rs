@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::command_binding::ir::MethodKind;
+use tcl_binding::command_binding::ir::MethodKind;
 use tcl_ide_workspace::workspace_index::MethodAccess;
 use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind;
 

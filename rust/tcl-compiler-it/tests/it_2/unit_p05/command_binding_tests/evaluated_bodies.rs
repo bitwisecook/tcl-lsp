@@ -267,7 +267,7 @@ fn constructed_namespaced_tcloo_method_uses_runtime_receiver_namespace() {
             .get(&fixture_id(&cu.ir_module.methods, "::n::C::mutate"))
             .expect("authored fixture body")
             .execution_namespace,
-        tcl_compiler::command_binding::ir::ExecutionNamespace::RuntimeSelected
+        tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
     );
     assert!(
         mutations(source).has_runtime_selected_frames(),

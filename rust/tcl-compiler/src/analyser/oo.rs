@@ -20,7 +20,7 @@
 //!
 //! Walks the body of an ``oo::class create Name { ... }`` or
 //! ``oo::define Name { ... }`` block (and a snit type's or an itcl class's)
-//! and populates the [`super::types::ClassDef`] fields: the full field set
+//! and populates the [`tcl_binding::declarations::ClassDef`] fields: the full field set
 //! (``constructors``, ``destructor``, ``variables``,
 //! ``properties``, ``filters``, ``exports``, ``unexports``) plus
 //! [`Analyser::extract_unknown_proc_info`] — the W123 gating
@@ -62,8 +62,8 @@ use tcl_syntax::word_rules::WordValueRules;
 use super::diagnostics::helpers::has_substitution;
 #[cfg(test)]
 use super::state::Analyser;
-use super::types::{ClassDef, MethodDef};
-use crate::command_binding::ir::MethodKind;
+use tcl_binding::command_binding::ir::MethodKind;
+use tcl_binding::declarations::{ClassDef, MethodDef};
 use tcl_model::class_members::MemberSide;
 #[cfg(test)]
 use tcl_model::class_members::{DefinitionAbort, DefinitionAbortKind};

@@ -132,7 +132,7 @@ impl Analyser {
             recovery_known_commands: super::super::utils::RecoveryKnownCommands::default(),
             deep_param_traits: false,
             declared_commands: None,
-            head_identities: crate::realm::CommandBindingRealm::default(),
+            head_identities: tcl_binding::realm::CommandBindingRealm::default(),
             line_offsets: None,
             cached_line_index: tcl_lexer::LineIndex::new(""),
             cached_line_index_source_len: 0,
@@ -399,7 +399,7 @@ impl Analyser {
     #[must_use]
     pub fn with_source_analysis_entry(
         mut self,
-        entry: std::sync::Arc<crate::command_binding::SourceAnalysisEntry>,
+        entry: std::sync::Arc<tcl_binding::command_binding::SourceAnalysisEntry>,
     ) -> Self {
         self.source_analysis_entry = Some(entry);
         self

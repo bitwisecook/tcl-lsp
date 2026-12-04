@@ -21,10 +21,10 @@
 
 use std::sync::Arc;
 
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_produced_command_prefix_words;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_produced_command_prefix_words;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn builder(source: &str, analysis: &AnalysisResult) -> tcl_source::segment::SegmentedCommand {
@@ -62,7 +62,7 @@ fn authored_prefix_data_keeps_builder_point_without_a_deferred_parent() {
     // naming.source.original-authored-command-prefix-data
     // docs/design/analysis/name-resolution-proofs/source-original-authored-command-prefix-data.md
     // Software source/data correspondence; no result object or future dispatch.
-    use tcl_compiler::registry_invocation::source_structure::source_authored_command_prefix;
+    use tcl_binding::registry_invocation::source_structure::source_authored_command_prefix;
     crate::install_surfaces();
     let source = "set cb [list upvar #0 originalName localName]; after idle $cb";
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -90,13 +90,13 @@ fn authored_prefix_data_keeps_builder_point_without_a_deferred_parent() {
     assert_eq!(prefix.original_argument(2).unwrap().bytes(), b"localName");
     assert_eq!(
         prefix.argument_origin(2),
-        Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(4))
+        Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(4))
     );
     assert!(prefix.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::AuthoredCommandPrefixApplicability
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::AuthoredCommandPrefixApplicability
     ));
     assert!(!prefix.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::ProducedCommandPrefixApplicability
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::ProducedCommandPrefixApplicability
     ));
     assert!(source_produced_command_prefix_words(source, &analysis, &segment).is_none());
     assert_eq!(
@@ -116,7 +116,7 @@ fn authored_prefix_data_keeps_builder_point_without_a_deferred_parent() {
 fn authored_prefix_keeps_alias_origins_and_known_target_barriers() {
     // naming.source.original-authored-command-prefix-data
     // docs/design/analysis/name-resolution-proofs/source-original-authored-command-prefix-data.md
-    use tcl_compiler::registry_invocation::source_structure::source_authored_command_prefix;
+    use tcl_binding::registry_invocation::source_structure::source_authored_command_prefix;
     crate::install_surfaces();
     let source =
         "interp alias {} sourceList {} list upvar #0 originalName; set cb [sourceList localName]";
@@ -148,11 +148,11 @@ fn authored_prefix_keeps_alias_origins_and_known_target_barriers() {
     );
     assert_eq!(
         prefix.argument_origin(0),
-        Some(tcl_compiler::registry_invocation::InvocationWordOrigin::BindingPrefix(1))
+        Some(tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(1))
     );
     assert_eq!(
         prefix.argument_origin(2),
-        Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(1))
+        Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(1))
     );
     assert_eq!(prefix.original_argument(2).unwrap().bytes(), b"localName");
     assert_ne!(prefix.producer().lineage(), []);
@@ -204,7 +204,7 @@ fn original_produced_prefix_keeps_logical_context_capture_and_terminal_refusals(
     );
     assert!(matches!(
         words.origins()[1],
-        tcl_compiler::registry_invocation::InvocationWordOrigin::BindingPrefix(_)
+        tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_)
     ));
     for source in [
         "set data [list apply {{x} {puts $x}} 5]",

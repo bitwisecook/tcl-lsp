@@ -24,7 +24,7 @@ mod src_scope {
     pub use tcl_core_types::DiagCode;
 }
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 
 /// A selected `apply` lambda is a script role, not an empty leaf: a handler
@@ -297,7 +297,7 @@ fn supplied_with_history(
         },
         unknown_history
             .then(|| {
-                tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)
+                tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)
             })
             .as_ref(),
         &input,

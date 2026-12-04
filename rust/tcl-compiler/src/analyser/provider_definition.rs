@@ -22,9 +22,9 @@ use super::{
     Analyser,
     original_definer::ClassDefinerCall,
     scope::{scope_at, scope_at_mut},
-    types::ClassDef,
 };
-use crate::signature_scan::original_name::SourceOriginalNameOccurrence;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence;
 use tcl_lexer::Token;
 use tcl_model::class_def::MetaclassProvenance;
 use tcl_registry::{ArgRole, definer::DefinitionBodyGrammar};
@@ -51,7 +51,7 @@ impl Analyser {
         let generation = self.analysis_context();
         let namespace = scope_at(&self.result.global_scope, call.scope_path)
             .and_then(|scope| scope.naming_scope.as_ref());
-        let metadata = crate::registry_invocation::original_conditional_registry_metadata(
+        let metadata = tcl_binding::registry_invocation::original_conditional_registry_metadata(
             &generation,
             &tokens,
             head,
@@ -115,7 +115,7 @@ impl Analyser {
         (name.name_input().original_word() == metadata.original_words().get(name_at + 1)?)
             .then_some(())?;
         let source_name =
-            crate::signature_scan::scope::SignatureSourceCommand::provider_advice_from_key(
+            tcl_binding::signature_scan::scope::SignatureSourceCommand::provider_advice_from_key(
                 &self.declaration_namespace_scope(call.scope_path)?,
                 name.name_input(),
             )?;

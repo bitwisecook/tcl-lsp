@@ -18,7 +18,7 @@
 
 //! Typed variable-symbol maps for IDE consumers.
 
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
 
 /// A storage map for immutable typed variable-symbol equality. Source caches
 /// stay in values; their hash is only a bucket selector and never an identity.

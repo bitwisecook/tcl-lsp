@@ -14,6 +14,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-binding = { path = "../tcl-binding" }
 rustc-hash = { workspace = true }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }

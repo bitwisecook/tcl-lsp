@@ -19,15 +19,15 @@
 //! Moved from `tcl-compiler/src/deferred_writes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir::{DeferredWrites, Module};
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::{DeferredWrites, Module};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 fn writes(source: &str) -> DeferredWrites {
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
-    let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+    let profile = tcl_model::environment_ingress::resolve_environment("tcl").unit_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
@@ -52,7 +52,7 @@ fn names(source: &str) -> Vec<String> {
 #[test]
 fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_model::environment_ingress::resolve_environment("tcl8.6");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
@@ -79,7 +79,7 @@ fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
 #[test]
 fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl8.4");
+    let environment = tcl_model::environment_ingress::resolve_environment("tcl8.4");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
@@ -111,7 +111,7 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
 #[test]
 fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_model::environment_ingress::resolve_environment("tcl8.6");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
@@ -169,9 +169,9 @@ fn lambda_deferred_writes_retain_module_metadata_and_refuse_withdrawn_input() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
-    let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
+    let profile = tcl_model::environment_ingress::resolve_environment("tcl").unit_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
@@ -192,7 +192,7 @@ fn supplied_module(
     source: &str,
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> Module {
-    let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
+    let profile = tcl_model::environment_ingress::resolve_environment("tcl").unit_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
@@ -217,7 +217,7 @@ fn deferred_source_installers_keep_original_horizons_and_literal_names() {
     // Conditional source names only; the retained world is the installer's,
     // not an observation of the command table when a future callback runs.
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let module = supplied_module(
         "after 1 {set before VALUE}; proc set args {}; after 1 {set hidden VALUE}",
         &context,

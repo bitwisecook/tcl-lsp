@@ -83,7 +83,7 @@ pub struct LogicalImplementationAdvice {
 #[derive(Debug, Clone)]
 enum LogicalImplementationRoot {
     Class(Box<crate::type_hierarchy::LogicalHierarchyClass>),
-    Member(Box<tcl_compiler::analyser::types::LogicalSourceMemberDeclaration>),
+    Member(Box<tcl_binding::declarations::LogicalSourceMemberDeclaration>),
 }
 impl LogicalImplementationAdvice {
     /// Revalidate the independent current document and selected source root.
@@ -329,7 +329,7 @@ pub fn method_implementations_in_inventory(
             }
             vec![root]
         } else {
-            let Some(order) = tcl_compiler::command_binding::class_metadata::
+            let Some(order) = tcl_binding::command_binding::class_metadata::
                 original_instance_metadata_order_for_inventory(records, root, occupied)
             else { continue; };
             order

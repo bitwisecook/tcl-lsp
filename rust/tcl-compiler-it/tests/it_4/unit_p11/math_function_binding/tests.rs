@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::math_function_binding::*;
+use tcl_binding::math_function_binding::*;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::origin::SourceOriginId;
 
@@ -78,17 +78,17 @@ fn executable_math_requires_actual_closed_operand_effects() {
             ("proc f {input} {expr {sqrt($input)}}", false, true),
         ] {
             let inventory =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     tcl_lexer::LexerConfig::for_profile(registry.profile()),
                     registry.facts(),
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                             selected_profile,
                         )),
                         native_entry: hosted.then_some(&entry),
                         native_compilation:
-                            tcl_compiler::environment_ingress::authoring_native_compilation(),
+                            tcl_model::environment_ingress::authoring_native_compilation(),
                         ..Default::default()
                     },
                 );

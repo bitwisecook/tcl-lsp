@@ -33,23 +33,23 @@ mod structured_hooks;
 mod trace_facts;
 
 use crate::body_identity::{fixture_id, fixture_id_if_present};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 fn fixture_method<'a>(
-    methods: &'a tcl_compiler::command_binding::ir::MethodInventory,
+    methods: &'a tcl_binding::command_binding::ir::MethodInventory,
     label: &str,
-) -> Option<&'a tcl_compiler::command_binding::ir::MethodDef> {
+) -> Option<&'a tcl_binding::command_binding::ir::MethodDef> {
     methods.unique_display(label).map(|(_, method)| method)
 }
 
 /// An opaque invocation retains its original evaluated argv without licensing
 /// native instructions, a known normal store, or an invented entered body.
 pub(super) fn assert_runtime_opaque_call(
-    statement: &tcl_compiler::command_binding::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     registry: &tcl_registry::CommandRegistry,
     expected_head: &str,
 ) {
-    let tcl_compiler::command_binding::ir::Statement::Call {
+    let tcl_binding::command_binding::ir::Statement::Call {
         command,
         args,
         tokens: Some(tokens),
@@ -64,7 +64,7 @@ pub(super) fn assert_runtime_opaque_call(
         tokens.facts.source_binding.is_some(),
         "missing dispatch receipt"
     );
-    assert!(tcl_compiler::registry_invocation::proved_native_inline_operation(tokens).is_none());
+    assert!(tcl_binding::registry_invocation::proved_native_inline_operation(tokens).is_none());
     if let Some(region) = tokens.evaluated_body() {
         assert!(
             region.possible_bodies.is_some(),
@@ -72,22 +72,22 @@ pub(super) fn assert_runtime_opaque_call(
         );
         assert_eq!(
             region.selection,
-            tcl_compiler::execution_region::RegionSelection::MaySkip
+            tcl_binding::execution_region::RegionSelection::MaySkip
         );
         assert_eq!(
             region.residual_effects,
-            tcl_compiler::execution_region::WrapperEffectProjection::OpaqueResidual
+            tcl_binding::execution_region::WrapperEffectProjection::OpaqueResidual
         );
     }
     let context = &tokens.source_binding().unwrap().variable_context;
     let mutations =
-        tcl_compiler::place_bridge::statement_mutation_places(statement, context, registry.facts());
+        tcl_binding::place_bridge::statement_mutation_places(statement, context, registry.facts());
     assert!(
         mutations
             .iter()
             .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
             || tokens.evaluated_body().is_some()
-            || tcl_compiler::registry_invocation::normal_transfer_invocation(
+            || tcl_binding::registry_invocation::normal_transfer_invocation(
                 registry.facts(),
                 None,
                 tokens

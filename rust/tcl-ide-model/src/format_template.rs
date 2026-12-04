@@ -20,9 +20,8 @@
 
 pub struct FormatOperand {
     pub original: crate::original_invocation::OriginalOperandSource,
-    logical: Option<
-        std::sync::Arc<tcl_compiler::command_binding::OriginalSourceCommandTransitionAdvice>,
-    >,
+    logical:
+        Option<std::sync::Arc<tcl_binding::command_binding::OriginalSourceCommandTransitionAdvice>>,
 }
 
 enum FormatTemplateMapping {

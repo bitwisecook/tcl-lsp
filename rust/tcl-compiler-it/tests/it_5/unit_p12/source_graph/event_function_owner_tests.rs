@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir::Module;
-use tcl_compiler::command_binding::ir::Procedure;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Procedure;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::source_graph::*;
@@ -358,7 +358,7 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
         .body_units
         .get_mut(ordinary_id)
         .unwrap()
-        .body_kind = tcl_compiler::command_binding::ir::ProcedureBodyKind::Named;
+        .body_kind = tcl_binding::command_binding::ir::ProcedureBodyKind::Named;
     assert_wrong_kind(&wrong_kind, ordinary_id, &ordinary, &context);
     assert!(hosted_procedure_body_for_function(&unit.ir_module, id, &ordinary, facts).is_none());
     assert_foreign_registry_body(&unit, ordinary_id, &ordinary);

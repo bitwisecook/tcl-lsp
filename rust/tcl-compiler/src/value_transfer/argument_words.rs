@@ -19,16 +19,14 @@
 //! An invocation's arguments as source words: operand sources, call and case-list words, and the resolver's view over them.
 
 use super::ArgWord;
-use crate::command_binding::ir::CommandTokens;
 use std::borrow::Cow;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::source_word_plans::word_of;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{AnalysisInputs, CaseArms, FactDomain, FactView};
 use tcl_registry::{InvocationWord, InvocationWordKind, SemanticOperationId};
 use tcl_syntax::word_rules::WordValueRules;
-
-pub(crate) use crate::command_binding::source_word_plans::view_of;
-pub(super) use crate::command_binding::source_word_plans::word_of;
 
 /// The commands a typed statement stands for: every registry command whose
 /// lowering `hook` produces it, shortest spelling first so the head a
@@ -297,7 +295,10 @@ pub(super) fn switch_arguments<'t>(
 /// site there names the same one — the canonical command a
 /// `Statement::Switch`, which keeps no resolved name of its own, was lowered
 /// for.
-pub(super) fn binding_at(cfg: &crate::command_binding::cfg::Function, span: Span) -> Option<&str> {
+pub(super) fn binding_at(
+    cfg: &tcl_binding::command_binding::cfg::Function,
+    span: Span,
+) -> Option<&str> {
     let mut identities = cfg
         .command_binding_sites
         .iter()

@@ -108,7 +108,7 @@ pub fn may_have_foreign_factory_hover(
     let Some(input) = analysis.resolved_input.as_ref() else {
         return false;
     };
-    if tcl_compiler::command_binding::body_report::current_analysis(source, analysis).is_none() {
+    if tcl_binding::command_binding::body_report::current_analysis(source, analysis).is_none() {
         return false;
     }
     let index = tcl_lexer::LineIndex::new(source);
@@ -136,13 +136,13 @@ pub fn conditional_foreign_factory_hover(
     caller_document: u64,
     headers: &[(
         u64,
-        tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
+        tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
     )],
 ) -> Option<Hover> {
     let index = tcl_lexer::LineIndex::new(source);
     let offset = byte_offset_at(&index, source, line, character);
     let mut results = Vec::new();
-    for body in tcl_compiler::registry_invocation::source_structure::original_foreign_factory_bodies(
+    for body in tcl_binding::registry_invocation::source_structure::original_foreign_factory_bodies(
         source,
         analysis,
         caller_document,
@@ -693,7 +693,7 @@ fn hover_impl(
     // remaining path: inside an expression a `NAME(` word is a function-call
     // production, not a command lookup, so nothing else may claim it.  See
     // `math_function_hover`.
-    if tcl_compiler::command_binding::logical_math_function_at(analysis, source, cursor_offset)
+    if tcl_binding::command_binding::logical_math_function_at(analysis, source, cursor_offset)
         .is_some()
         || (analysis.allows_lexical_declaration_advice()
             && expr_context::mathfunc_call_at(analysis, cursor_offset).is_some())

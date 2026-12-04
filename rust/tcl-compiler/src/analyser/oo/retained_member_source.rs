@@ -19,8 +19,8 @@
 //! The original source operands kept for a member: its name, visibility, relation words, formal parameters and provider class.
 
 use super::super::state::Analyser;
-use super::super::types::ClassDef;
 use super::{MemberStatement, member_side};
+use tcl_binding::declarations::ClassDef;
 use tcl_lexer::{Span, Token};
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{DefinitionBodyGrammar, MemberEffect, MemberRefKind, MemberSpec};
@@ -29,7 +29,7 @@ impl Analyser {
     pub(in super::super) fn original_provider_class_name(
         &self,
         span: Span,
-    ) -> Option<crate::signature_scan::original_name::SourceOriginalNameOccurrence> {
+    ) -> Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence> {
         let policy = self.declaration_name_policy()?;
         self.head_identities
             .original_source_name_at_span(span, self.file_lexer_config(), self.word_rules(), policy)
@@ -48,7 +48,7 @@ impl Analyser {
 
     pub(in super::super) fn retain_original_provider_class(
         &mut self,
-        original: Option<&crate::signature_scan::original_name::SourceOriginalNameOccurrence>,
+        original: Option<&tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence>,
         class: &ClassDef,
     ) {
         if self.selected_logical_declaration_advice()
@@ -61,18 +61,19 @@ impl Analyser {
                 .and_then(|realm| realm.original_source_image())
                 .filter(|image| image.bytes() == self.source.as_bytes())
                 .cloned()
-            && let Some(declaration) = super::super::types::LogicalSourceClassDeclaration::capture(
-                image,
-                self.resolved_analysis_input(),
-                class,
-            )
+            && let Some(declaration) =
+                tcl_binding::declarations::LogicalSourceClassDeclaration::capture(
+                    image,
+                    self.resolved_analysis_input(),
+                    class,
+                )
         {
             self.result.logical_class_declarations.push(declaration);
         }
         if let Some(original) = original
             && let Some(name) = class.source_name.clone()
             && let Some(metadata) =
-                crate::signature_scan::original_name::SourceDeclarationMetadata::new(
+                tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::new(
                     original,
                     name,
                     class.clone(),
@@ -88,11 +89,12 @@ impl Analyser {
             self.file_lexer_config(),
             class.name_span,
         ) {
-            let record = crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata::new(
-                original,
-                tcl_syntax::naming::VendorSourceNamePurpose::SourceName,
-                class.clone(),
-            );
+            let record =
+                tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata::new(
+                    original,
+                    tcl_syntax::naming::VendorSourceNamePurpose::SourceName,
+                    class.clone(),
+                );
             if !self.result.original_vendor_class_metadata.contains(&record) {
                 self.result.original_vendor_class_metadata.push(record);
             }
@@ -395,7 +397,7 @@ impl Analyser {
         };
         for written in names.iter().filter(|name| texts[1..].contains(name)) {
             let lookup = self.declaration_name_policy().and_then(|policy| {
-                crate::signature_scan::scope::SignatureSourceLookup::new(
+                tcl_binding::signature_scan::scope::SignatureSourceLookup::new(
                     policy,
                     self.declaration_namespace_scope(scope_path)?,
                     written.clone(),

@@ -95,7 +95,7 @@ pub(super) fn docstring_actions(
 fn original_literal_procedure_body(
     source: &str,
     analysis: &AnalysisResult,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
 ) -> Option<tcl_lexer::Span> {
     let config = analysis.body_lexer_config?;
     let image = tcl_lexer::SourceImage::document(source);

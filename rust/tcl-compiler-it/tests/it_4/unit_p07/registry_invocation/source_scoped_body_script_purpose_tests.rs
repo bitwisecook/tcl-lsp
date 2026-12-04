@@ -28,7 +28,7 @@ use tcl_lexer::Span; // p07-parent-use
 // p07-parent-use
 use tcl_registry::ArgRole; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::registry_invocation::*;
 use tcl_registry::Arity;
 use tcl_registry::CommandRegistry;
 use tcl_registry::CommandSpec;
@@ -51,7 +51,7 @@ fn original_definition_parent(
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
     let command =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, &analysis, &command,
     )
     .unwrap();
@@ -75,7 +75,7 @@ fn definition_child_at(
     .find(|command| command.name() == head)
     .unwrap();
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
-    tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, &command,
     )
     .unwrap()
@@ -265,7 +265,7 @@ fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata(
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let parent = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let parent = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, &analysis, &command,
         )
         .unwrap()
@@ -331,7 +331,7 @@ fn original_definition_parent_declines_structural_foreign_and_uncontained_source
         analysis.body_lexer_config.unwrap(),
     )
     .remove(1);
-    let outside = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let outside = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, &analysis, &command,
     )
     .unwrap()
@@ -730,7 +730,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, &analysis, &command,
         )
         .unwrap();
@@ -764,7 +764,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, &analysis, &command,
         )
         .unwrap();
@@ -812,7 +812,7 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
         let body = words.original_lambda_body_geometry(&context);
         assert_eq!(
             words.source_script_bodies(&context),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
         );
         match expected {
             Some(expected) => {
@@ -862,7 +862,7 @@ fn original_member_references_retain_whole_words_parent_vocabulary_and_scope() {
         assert_eq!(wrapped[0].original_word(), &commands[1][2]);
         assert_eq!(
             region.references(commands[2]).unwrap(),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberReference; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceDefinitionMemberReference; 0]
         );
         assert!(region.references(&commands[0][..2]).is_none());
         let other = source.replace("m space", "n space");

@@ -61,7 +61,7 @@ pub(super) struct CommandFlow {
 pub(super) enum RegistryWordsSlot {
     Pending,
     Resolved(
-        Box<Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords>>,
+        Box<Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>>,
     ),
 }
 
@@ -69,9 +69,9 @@ impl RegistryWordsSlot {
     pub(super) fn get(
         &mut self,
         resolve: impl FnOnce() -> Option<
-            tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+            tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         >,
-    ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         if matches!(self, Self::Pending) {
             *self = Self::Resolved(Box::new(resolve()));
         }
@@ -84,9 +84,9 @@ impl RegistryWordsSlot {
     pub(super) fn take(
         &mut self,
         resolve: impl FnOnce() -> Option<
-            tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+            tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         >,
-    ) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         match std::mem::replace(self, Self::Pending) {
             Self::Resolved(words) => *words,
             Self::Pending => resolve(),
@@ -107,10 +107,9 @@ impl SequenceCapture<'_> {
     fn validated<'w>(
         &self,
         words: Option<
-            &'w tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+            &'w tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         >,
-    ) -> Option<&'w tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords>
-    {
+    ) -> Option<&'w tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         words.filter(|words| {
             words.matches_source(self.image, self.input.lexer_config())
                 && words.matches_registry(self.input.borrowed_context_registry().commands().facts())
@@ -121,7 +120,7 @@ impl SequenceCapture<'_> {
     /// The command's Registry control facts, selected once per command.
     pub(super) fn flow(
         &self,
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     ) -> CommandFlow {
         use tcl_registry::script_body_flow::{ScriptBodyFlow, script_body_flow_for_invocation};
         words
@@ -168,7 +167,7 @@ impl SequenceCapture<'_> {
     /// complete roles; the written token and the whole native word are both
     /// covered.
     pub(super) fn script_operands(
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     ) -> Option<Vec<tcl_lexer::Span>> {
         let mut spans = Vec::new();
         for &(argument, role) in words.roles()? {
@@ -196,7 +195,7 @@ impl SequenceCapture<'_> {
     fn entered_bodies(
         &self,
         command: &tcl_source::segment::SegmentedCommand,
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         flow: CommandFlow,
     ) -> Vec<tcl_lexer::Span> {
         let at = command.span.start();
@@ -212,7 +211,7 @@ impl SequenceCapture<'_> {
         words
             .source_script_bodies(self.input.borrowed_context_registry())
             .iter()
-            .map(tcl_compiler::registry_invocation::OriginalSourceScriptBody::content_span)
+            .map(tcl_binding::registry_invocation::OriginalSourceScriptBody::content_span)
             .filter(|content| {
                 self.analysis
                     .original_definition_body_span(content.start())
@@ -225,7 +224,7 @@ impl SequenceCapture<'_> {
     /// does not retain as a region, which could hold an early exit. Deferred
     /// bodies run later and are no exit of the document.
     fn may_run_unretained_script(
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         flow: CommandFlow,
         regions: &[SequenceRegion],
     ) -> bool {
@@ -257,7 +256,7 @@ impl SequenceCapture<'_> {
     /// `return -code return` and end the document's normal completion.
     fn may_complete_early(
         &self,
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         flow: CommandFlow,
         regions: &[SequenceRegion],
     ) -> bool {
@@ -335,23 +334,23 @@ impl SequenceCapture<'_> {
     }
 
     pub(super) fn selected(
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     ) -> bool {
         matches!(
             words.source(),
-            tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Selected
+            tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Selected
         )
     }
 
     /// Bodies a deferring command stores for a later invocation.
     fn deferred_bodies(
         &self,
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     ) -> Vec<tcl_lexer::Span> {
         words
             .source_script_bodies(self.input.borrowed_context_registry())
             .iter()
-            .map(tcl_compiler::registry_invocation::OriginalSourceScriptBody::content_span)
+            .map(tcl_binding::registry_invocation::OriginalSourceScriptBody::content_span)
             .collect()
     }
 
@@ -423,7 +422,7 @@ impl DocumentSequence {
                 open.push(command.span);
             }
             let words = capture.validated(slots[index].get(|| {
-                tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     source, analysis, command,
                 )
             }));
@@ -520,7 +519,7 @@ impl DocumentSequence {
         &mut self,
         completes_early: bool,
         current: Option<usize>,
-        words: Option<&tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords>,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
         flow: Option<CommandFlow>,
         straight_ancestor: Option<tcl_lexer::Span>,
         at: u32,
@@ -549,7 +548,7 @@ impl DocumentSequence {
         capture: &SequenceCapture<'_>,
         region: usize,
         command: &tcl_source::segment::SegmentedCommand,
-        words: Option<&tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords>,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
         flow: Option<CommandFlow>,
     ) {
         let selected = words

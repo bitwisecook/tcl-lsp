@@ -21,9 +21,9 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 fn analyse(
     source: &str,
@@ -315,7 +315,7 @@ fn ordinary_and_audited_provider_inputs_close_only_their_current_native_methods(
                     "llength",
                     u32::try_from(source.find("llength").unwrap()).unwrap(),
                 );
-                let place = tcl_compiler::var_resolve::resolve_literal_access(
+                let place = tcl_binding::var_resolve::resolve_literal_access(
                     "input",
                     &call.variable_context,
                     false,

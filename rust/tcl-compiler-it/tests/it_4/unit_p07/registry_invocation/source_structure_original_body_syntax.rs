@@ -24,7 +24,7 @@
 use std::sync::Arc;
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn minifier_analysis(source: &str) -> AnalysisResult {

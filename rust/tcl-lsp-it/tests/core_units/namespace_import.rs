@@ -33,7 +33,7 @@ fn original_export_fold_preserves_counted_identity_and_clear_at_import_time() {
     assert_eq!(declarations.len(), 2);
     let events = analysis.original_namespace_exports().collect::<Vec<_>>();
     assert_eq!(events.len(), 3);
-    let ask = |at, declaration: &tcl_compiler::signature_scan::scope::SignatureSourceCommand| {
+    let ask = |at, declaration: &tcl_binding::signature_scan::scope::SignatureSourceCommand| {
         exported_original_at_import_site(
             events.iter().map(|event| {
                 (

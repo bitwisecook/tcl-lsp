@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
@@ -279,7 +279,7 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     );
     assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(fixture_id_if_present(&unit.procedures, "::aliaser").is_some());
-    let explicit = tcl_compiler::command_binding::SourceAnalysisEntry::default();
+    let explicit = tcl_binding::command_binding::SourceAnalysisEntry::default();
     let unknown = CompilationUnit::build_with_analysis_input(
         "proc aliaser {} {global ::n::shared; set shared 1}",
         options,
@@ -377,7 +377,7 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     let unknown_supplied = CompilationUnit::build_with_analysis_input(
         source,
         options,
-        Some(&tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)),
+        Some(&tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)),
         &input,
     );
     assert_eq!(
@@ -388,7 +388,7 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
             .len(),
         1
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         ..Default::default()
     };
@@ -516,7 +516,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
         // an entry is a fresh rule load where the dialect admits the
         // authored F5 naming simulation; elsewhere history stays unknown.
         if let Some(fresh) =
-            tcl_compiler::command_binding::SourceAnalysisEntry::for_fresh_hosted_source(&input)
+            tcl_binding::command_binding::SourceAnalysisEntry::for_fresh_hosted_source(&input)
                 .filter(|fresh| !fresh.unknown_entry)
         {
             assert!(!entry.unknown_entry);
@@ -562,9 +562,9 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
     );
     let (_runtime_owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         native_entry: Some(Arc::new(captured)),
@@ -675,7 +675,7 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
         .retained_source_tokens_for_statement(&module.top_level.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             context.commands().facts(),
             None,
             header

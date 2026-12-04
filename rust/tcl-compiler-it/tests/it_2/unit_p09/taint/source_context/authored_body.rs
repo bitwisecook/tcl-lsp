@@ -18,7 +18,7 @@
 
 mod controls {
     use self::src_scope::*;
-    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
         pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 

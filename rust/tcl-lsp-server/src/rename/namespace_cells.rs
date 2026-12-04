@@ -279,7 +279,7 @@ impl Backend {
         uri: &Uri,
         doc: &DocumentState,
         analysis: &AnalysisResult,
-        symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
         new_name: &str,
     ) -> Result<std::collections::HashMap<Uri, Vec<TextEdit>>, core_rename_safety::RenameRefusal>
     {
@@ -373,7 +373,7 @@ impl Backend {
 fn computed_name_refusal(
     source: &str,
     analysis: &AnalysisResult,
-    symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) -> Option<core_rename_safety::RenameRefusal> {
     let cell = symbol.checked_c_namespace_key()?;
     core_rename_safety::namespace_variable_rename_hazard(
@@ -387,8 +387,8 @@ fn computed_name_refusal(
 
 fn occupied_variable_reason(
     index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
-    symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
-    proposed: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    proposed: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) -> Option<String> {
     let occupied = index
         .original_variable_occurrences(proposed, "")

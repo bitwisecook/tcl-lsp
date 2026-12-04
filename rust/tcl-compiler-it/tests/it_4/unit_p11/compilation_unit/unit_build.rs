@@ -124,7 +124,7 @@ fn prepared_binding_mutation_projection_matches_compatibility_scan() {
     );
     assert_eq!(
         cu.command_mutations,
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts()),
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts()),
     );
 }
 

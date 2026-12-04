@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/native_integer_proof.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_cmd_core::partial_value::Interval;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::common_aot_plan::CommonAotEnvironment;
 use tcl_compiler::common_aot_plan::CommonAotProofPlan;
 use tcl_compiler::common_aot_plan::DirectProcDecision;
@@ -41,14 +41,14 @@ fn native_unit(
 ) -> crate::unit_support::native_entry::RetainedNativeUnit {
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(dialect);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(dialect)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
             ..Default::default()
         },
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::static_context_for_profile(dialect)
@@ -207,7 +207,7 @@ fn def_use_physical_queries_use_the_actual_native_function_inventory() {
         .filter(|(_, block)| {
             matches!(
                 block.terminator,
-                Some(tcl_compiler::command_binding::cfg::Terminator::Return { .. })
+                Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
             )
         })
         .map(|(id, _)| *id)
@@ -276,7 +276,7 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
 fn assert_captured_writer_uses_original_point_tokens(
     caller: &tcl_compiler::compilation_unit::FunctionUnit,
     view: SsaSourceView<'_>,
-    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     argument: usize,
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
@@ -718,7 +718,7 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
             .any(|statement| {
                 statement.statement.tokens().is_some_and(|tokens| {
                     tokens.synthetic
-                        == Some(tcl_compiler::command_binding::ir::SyntheticMarker::RegistryBarrier)
+                        == Some(tcl_binding::command_binding::ir::SyntheticMarker::RegistryBarrier)
                 })
             })
     );

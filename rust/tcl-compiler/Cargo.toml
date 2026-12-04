@@ -28,6 +28,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
@@ -64,7 +65,7 @@ num-traits = "0.2"
 # tests supply compiler inputs, including `tcl-codegen`'s emitter tests.
 # Test bodies live in the owning crate's unit tests or external test crates.
 # Never a production dependency.
-test-support = ["tcl-ir/test-support"]
+test-support = ["tcl-ir/test-support", "tcl-binding/test-support"]
 
 [lints]
 workspace = true

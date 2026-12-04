@@ -112,7 +112,7 @@ impl CodegenCtx<'_> {
         &mut self,
         start: usize,
         spelling: &str,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) {
         let Some(inner) = spelling
             .strip_prefix('[')

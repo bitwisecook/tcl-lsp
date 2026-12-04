@@ -22,24 +22,24 @@ use super::super::helpers::spans::original_quoted_word_rewrite_span;
 use super::super::{Optimisation, PassContext};
 use super::proc_folds::{try_o101_expr_arg_fold, try_o103_proc_fold};
 use super::render_propagation_word;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
 
 pub(crate) fn retained_substitution_calls(
     tokens: &CommandTokens,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-) -> Option<Vec<crate::word_subst::LiftedCall>> {
+) -> Option<Vec<tcl_binding::word_subst::LiftedCall>> {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     if module.source_metadata_input.is_none()
         && module.source_entry().metadata_context.is_standalone()
     {
-        return crate::word_subst::checked_lifted_calls(
+        return tcl_binding::word_subst::checked_lifted_calls(
             tokens,
             tokens.native_lexer_config(module.lexer_config.nested()),
         );
@@ -53,8 +53,8 @@ pub(crate) fn retained_substitution_calls(
         return None;
     }
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
-    crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
+    tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens,
         module.lexer_config.nested(),
         registry,
@@ -63,9 +63,9 @@ pub(crate) fn retained_substitution_calls(
 }
 
 pub(crate) fn retained_call_at(
-    calls: &[crate::word_subst::LiftedCall],
+    calls: &[tcl_binding::word_subst::LiftedCall],
     start: u32,
-) -> Option<&crate::word_subst::LiftedCall> {
+) -> Option<&tcl_binding::word_subst::LiftedCall> {
     let mut matching = calls.iter().filter(|call| call.span.start() == start);
     let call = matching.next()?;
     matching.next().is_none().then_some(call)
@@ -86,12 +86,12 @@ pub(super) fn module_script_encoding(
 }
 
 pub(super) fn fold_retained_builtin(
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-    call: &crate::word_subst::LiftedCall,
-    calls: &[crate::word_subst::LiftedCall],
+    call: &tcl_binding::word_subst::LiftedCall,
+    calls: &[tcl_binding::word_subst::LiftedCall],
     defining_class: Option<&str>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     (dialect, constants, script_encoding): (
         Option<&'static tcl_dialect::DialectProfile>,
         Option<&std::collections::HashMap<String, String>>,
@@ -109,7 +109,7 @@ pub(super) fn fold_retained_builtin(
         namespace_context: call
             .tokens
             .as_ref()
-            .and_then(crate::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
         version: None,
         defining_class,
         trusts: &|_| false,
@@ -125,24 +125,25 @@ pub(super) fn fold_retained_builtin(
 }
 
 fn retained_expr_invocation(
-    module: &crate::command_binding::ir::Module,
-    call: &crate::word_subst::LiftedCall,
+    module: &tcl_binding::command_binding::ir::Module,
+    call: &tcl_binding::word_subst::LiftedCall,
     registry: FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let metadata = metadata?;
     let tokens = call.tokens.as_ref()?;
-    let invocation = crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        tokens,
-    )?;
+    let invocation =
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            tokens,
+        )?;
     (invocation.facts.operation
         == tcl_registry::SemanticOperationId::StructuredLowering(
             tcl_registry::hooks::LoweringHookId::Expr,
         )
         && !module.has_dynamic_trace
-        && !crate::registry_invocation::source_fold_has_execution_trace(
+        && !tcl_binding::registry_invocation::source_fold_has_execution_trace(
             registry,
             metadata,
             tokens,
@@ -154,14 +155,14 @@ fn retained_expr_invocation(
 
 pub(super) fn retained_o115(
     ctx: &PassContext<'_>,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     _tokens: &CommandTokens,
-    call: &crate::word_subst::LiftedCall,
+    call: &tcl_binding::word_subst::LiftedCall,
     word: &str,
     registry: FactView<'_>,
 ) -> Option<String> {
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module);
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module);
     let invocation = retained_expr_invocation(module, call, registry, metadata)?;
     if !ctx
         .command_mutations
@@ -194,8 +195,10 @@ pub(super) fn visit_call_cmd_subst_folds(
     let Some(registry) = ctx.registry else {
         return;
     };
-    let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    );
     let Some(calls) = retained_substitution_calls(tokens, &cu.ir_module, registry) else {
         return;
     };
@@ -210,7 +213,7 @@ pub(super) fn visit_call_cmd_subst_folds(
         if let Some(collapsed) = retained_o115(ctx, &cu.ir_module, tokens, call, spelling, registry)
         {
             let wrapper =
-                crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                     registry, metadata, tokens,
                 )
                 .filter(|invocation| {
@@ -275,16 +278,16 @@ pub(super) fn visit_call_cmd_subst_folds(
 
 fn builtin_fold_rewrite(
     ctx: &PassContext<'_>,
-    call: &crate::word_subst::LiftedCall,
+    call: &tcl_binding::word_subst::LiftedCall,
     value: &str,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<Optimisation> {
     let registry = ctx.registry?;
     let code = call
         .tokens
         .as_ref()
         .and_then(|tokens| {
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
         })
@@ -345,9 +348,9 @@ pub(super) fn is_whole_word_cmd_subst(inside: &str) -> bool {
 }
 
 fn outermost_calls_in(
-    calls: &[crate::word_subst::LiftedCall],
+    calls: &[tcl_binding::word_subst::LiftedCall],
     span: tcl_lexer::Span,
-) -> Vec<&crate::word_subst::LiftedCall> {
+) -> Vec<&tcl_binding::word_subst::LiftedCall> {
     let contained: Vec<_> = calls
         .iter()
         .filter(|call| call.span.start() >= span.start() && call.span.end() <= span.end())
@@ -387,8 +390,10 @@ pub(super) fn visit_string_interpolation_cmd_subs(
     let Some(registry) = ctx.registry else {
         return;
     };
-    let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    );
     let Some(calls) = retained_substitution_calls(tokens, &cu.ir_module, registry) else {
         return;
     };

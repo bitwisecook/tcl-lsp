@@ -23,10 +23,10 @@ fn assert_foreign_factory_method_source_parent(
     analysis: &AnalysisResult,
     headers: &[(
         u64,
-        tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
+        tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
     )],
 ) {
-    use tcl_compiler::registry_invocation::source_structure::original_foreign_factory_bodies;
+    use tcl_binding::registry_invocation::source_structure::original_foreign_factory_bodies;
     let bodies = original_foreign_factory_bodies(source, analysis, 2, headers);
     let [body] = bodies.as_slice() else {
         panic!("unique foreign body");
@@ -43,8 +43,8 @@ fn assert_foreign_factory_method_source_parent(
 
 #[test]
 fn foreign_factory_method_hover_keeps_the_source_parent() {
+    use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
     super::super::install_surfaces();
     let library =
         Analyser::new().analyse("oo::class create Meta {superclass ::oo::class}", "tcl9.0");
@@ -138,8 +138,8 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
 
 #[test]
 fn foreign_factory_hover_uses_the_manufacturer_selected_body_ordinal() {
+    use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
     super::super::install_surfaces();
     let producer = concat!(
         "oo::class create Meta {superclass oo::class; ",

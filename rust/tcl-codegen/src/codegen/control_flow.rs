@@ -21,14 +21,14 @@
 //! Extends [`CodegenCtx`] with methods for emitting `beginCatch4`/`endCatch`
 //! bytecodes for `catch` and `try` commands.
 
-use tcl_compiler::command_binding::ExecutedScriptWords;
+use tcl_binding::command_binding::ExecutedScriptWords;
 use tcl_lexer::Span;
 
 use tcl_compiler::expr_ast::{BinOp, ExprNode};
 
 use super::values::is_qualified;
 use super::{CodegenCtx, Op};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 mod catch_command;
 mod dict_commands;
@@ -240,7 +240,7 @@ impl CodegenCtx<'_> {
         let previous_context = self.native_compilation;
         self.inline_body_source_base = self.authored_inline_body_base(body, operand);
         let context = self.invocation_tokens.as_deref().and_then(|tokens| {
-            tcl_compiler::registry_invocation::proved_native_inline_body_context(
+            tcl_binding::registry_invocation::proved_native_inline_body_context(
                 self.registry,
                 tokens,
                 previous_context,
@@ -250,7 +250,7 @@ impl CodegenCtx<'_> {
         if let Some(context) = context {
             self.native_compilation = context;
         } else if self.invocation_tokens.as_deref().is_some_and(|tokens| {
-            tcl_compiler::registry_invocation::proved_native_admitted_inline_operation(tokens)
+            tcl_binding::registry_invocation::proved_native_admitted_inline_operation(tokens)
                 .is_some()
         }) {
             self.refuse_native_dependency();
@@ -267,7 +267,7 @@ impl CodegenCtx<'_> {
         &self,
         command: &str,
         relative_offset: u32,
-    ) -> Option<tcl_compiler::command_binding::ir::CommandTokens> {
+    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
         let offset = self
             .inline_body_source_base
             .and_then(|base| base.checked_add(relative_offset));
@@ -285,7 +285,7 @@ impl CodegenCtx<'_> {
                 && !segment.is_partial
             {
                 let source = tcl_lexer::SourceMap::new(command).with_base(offset, 0, 0);
-                let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+                let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                     &source, config, segment,
                 );
                 if let Some(parent) = self.invocation_tokens.as_deref() {
@@ -301,7 +301,7 @@ impl CodegenCtx<'_> {
             .is_some_and(|parent| parent.facts.source_binding.is_some())
         {
             tokens.facts.source_binding =
-                Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+                Some(tcl_binding::command_binding::SourceInvocationBinding::unknown());
         }
         Some(tokens)
     }

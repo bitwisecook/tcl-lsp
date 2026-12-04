@@ -26,7 +26,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::{Analyser, ClassDef, build_class_hierarchy};
+use tcl_binding::declarations::ClassDef;
+use tcl_compiler::analyser::{Analyser, build_class_hierarchy};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_ide_names::method_symbol;
 use tcl_ide_tokens::legend_token_types;

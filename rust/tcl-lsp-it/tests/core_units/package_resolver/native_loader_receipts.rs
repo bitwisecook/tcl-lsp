@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::path::Path;
-use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
+use tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext;
 use tcl_ide_workspace::package_resolver::{
     OriginalIndexFilenameSurvey, survey_original_index_filename,
 };

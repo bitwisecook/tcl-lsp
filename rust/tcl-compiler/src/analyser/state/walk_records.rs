@@ -277,7 +277,7 @@ pub struct CmdCommandSite {
     /// Text of the bracketed command substitution (no brackets).
     pub cmd_text: String,
     /// Original nested invocation carriers stamped by the source owner.
-    pub commands: Vec<crate::command_binding::ir::CommandTokens>,
+    pub commands: Vec<tcl_binding::command_binding::ir::CommandTokens>,
     /// Optional method name.
     pub method_name: Option<String>,
     /// Content span of the method-name word (delimiters trimmed), when

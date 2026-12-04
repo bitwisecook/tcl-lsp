@@ -18,7 +18,7 @@
 
 //! Registry-driven extraction of iRules event handlers and effective priorities.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, Traits};
 

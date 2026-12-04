@@ -19,10 +19,10 @@
 //! Flattening `for`, `while` and `foreach` into header, body and step blocks.
 
 use super::super::CfgBuilder;
-use crate::command_binding::cfg::{LoopNode, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir_helpers::expr_has_command;
+use tcl_binding::command_binding::cfg::{LoopNode, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::ir_helpers::expr_has_command;
 use tcl_lexer::Span;
 
 /// Per-word token metadata for the synthetic loop-header call
@@ -159,12 +159,12 @@ fn foreach_condition() -> ExprNode {
 fn foreach_header_tokens(
     fe_cmd: &str,
     span: Span,
-    iterators: &[crate::command_binding::ir::ForeachIterator],
+    iterators: &[tcl_binding::command_binding::ir::ForeachIterator],
     list_args: &[String],
-    original: Option<&crate::command_binding::ir::CommandTokens>,
+    original: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     compound: bool,
     input_representation: Option<tcl_registry::TclType>,
-) -> crate::command_binding::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let mut argv_kinds = vec![tcl_lexer::TokenType::Esc];
     argv_kinds.extend(iterators.iter().map(|it| {
         if it.list_braced {
@@ -175,7 +175,7 @@ fn foreach_header_tokens(
     }));
     let mut argv_texts = vec![fe_cmd.to_owned()];
     argv_texts.extend(list_args.iter().cloned());
-    let mut tokens = crate::command_binding::ir::CommandTokens::from_lossy_parts(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_lossy_parts(
         vec![span; iterators.len() + 1],
         argv_texts,
         argv_kinds,
@@ -196,7 +196,8 @@ fn foreach_header_tokens(
             .facts
             .variable_accesses
             .clone_from(&original.facts.variable_accesses);
-        if let Some(effective) = crate::registry_invocation::effective_command_words(original) {
+        if let Some(effective) = tcl_binding::registry_invocation::effective_command_words(original)
+        {
             let (first, stride) = if compound { (3, 1) } else { (2, 2) };
             for index in 0..iterators.len() {
                 if let Some(word) = effective.words.get(first + index * stride) {
@@ -206,8 +207,9 @@ fn foreach_header_tokens(
             }
         }
     }
-    tokens.synthetic =
-        Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(input_representation));
+    tokens.synthetic = Some(
+        tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(input_representation),
+    );
     tokens
 }
 
@@ -292,7 +294,7 @@ impl CfgBuilder<'_> {
         let end_id = self.bid(&end_block);
         self.condition_owners.insert(
             *condition_span,
-            crate::command_binding::cfg::ConditionOwner {
+            tcl_binding::command_binding::cfg::ConditionOwner {
                 command: stmt.span(),
                 skips_constant_dead_script: matches!(stmt, Statement::While { .. }),
             },
@@ -448,7 +450,7 @@ impl CfgBuilder<'_> {
         let end_id = self.bid(&end_block);
         self.condition_owners.insert(
             *condition_span,
-            crate::command_binding::cfg::ConditionOwner {
+            tcl_binding::command_binding::cfg::ConditionOwner {
                 command: stmt.span(),
                 skips_constant_dead_script: matches!(stmt, Statement::While { .. }),
             },
@@ -482,7 +484,7 @@ impl CfgBuilder<'_> {
     fn push_iteration_arguments(
         &mut self,
         span: Span,
-        raw_tokens: Option<&crate::command_binding::ir::CommandTokens>,
+        raw_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         block_name: &str,
     ) {
         if self.faithful_exceptions
@@ -490,7 +492,7 @@ impl CfgBuilder<'_> {
         {
             let mut arguments = original.clone();
             arguments.synthetic =
-                Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments);
+                Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments);
             self.push_statement(
                 block_name,
                 Statement::Call {
@@ -684,7 +686,7 @@ impl CfgBuilder<'_> {
 
 /// The blocks a `foreach` lowering opens before its body and closes after it.
 struct ForeachLoopFrame {
-    owner: Option<crate::command_binding::ir::CommandBindingSite>,
+    owner: Option<tcl_binding::command_binding::ir::CommandBindingSite>,
     header: String,
     body_block: String,
     end_block: String,

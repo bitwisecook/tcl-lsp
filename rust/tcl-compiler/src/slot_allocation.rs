@@ -51,8 +51,8 @@
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::cfg::{self, BlockId, Terminator};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol};
+use tcl_binding::command_binding::cfg::{self, BlockId, Terminator};
 use tcl_names::place;
 use tcl_names::place::PlaceKind;
 
@@ -90,7 +90,8 @@ fn terminator_read_symbols(
             Terminator::Branch { condition, .. } => !condition.command_texts().is_empty(),
             Terminator::Return { value, expr, .. } => {
                 value.as_ref().is_some_and(|value| {
-                    !crate::var_refs::command_subst_texts_with_config(value, config).is_empty()
+                    !tcl_binding::var_refs::command_subst_texts_with_config(value, config)
+                        .is_empty()
                 }) || expr
                     .as_ref()
                     .is_some_and(|expr| !expr.command_texts().is_empty())
@@ -116,14 +117,14 @@ fn terminator_read_symbols(
         return symbols;
     };
     let mut symbols = HashSet::new();
-    for read in crate::place_bridge::terminator_read_places_at(term, id, points, registry) {
+    for read in tcl_binding::place_bridge::terminator_read_places_at(term, id, points, registry) {
         for read in std::iter::once(read.clone()).chain(place::places_read_to_form(&read)) {
             if read.kind == PlaceKind::Unknown {
                 return all_symbols();
             }
-            let Some(key) = crate::var_resolve::canonical_binding_value_key(&read) else {
+            let Some(key) = tcl_binding::var_resolve::canonical_binding_value_key(&read) else {
                 if matches!(read.kind, PlaceKind::ArrayElem | PlaceKind::ArrayWhole) {
-                    let root = crate::var_resolve::cell_key(&read);
+                    let root = tcl_binding::var_resolve::cell_key(&read);
                     symbols.extend(all_symbols().into_iter().filter(|symbol| {
                         ssa.cell_key(*symbol)
                             .is_none_or(|key| key.root() == root.root())
@@ -372,10 +373,10 @@ pub(crate) fn unproved_store_live_names(
             && stmt.statement.is_executable_invocation()
             && matches!(
                 stmt.statement,
-                crate::command_binding::ir::Statement::AssignConst { .. }
-                    | crate::command_binding::ir::Statement::AssignValue { .. }
-                    | crate::command_binding::ir::Statement::AssignExpr { .. }
-                    | crate::command_binding::ir::Statement::Incr { .. }
+                tcl_binding::command_binding::ir::Statement::AssignConst { .. }
+                    | tcl_binding::command_binding::ir::Statement::AssignValue { .. }
+                    | tcl_binding::command_binding::ir::Statement::AssignExpr { .. }
+                    | tcl_binding::command_binding::ir::Statement::Incr { .. }
             )
     })
 }
@@ -437,8 +438,10 @@ pub(crate) fn unavailable_metadata_terminator_live_names(
         .iter()
         .filter_map(|(&block, data)| {
             let terminator = data.terminator.as_ref()?;
-            if crate::dynamic_names::terminator_barrier_for_cfg(terminator, cfg, registry, config)
-                .is_clear()
+            if tcl_binding::dynamic_names::terminator_barrier_for_cfg(
+                terminator, cfg, registry, config,
+            )
+            .is_clear()
             {
                 return None;
             }

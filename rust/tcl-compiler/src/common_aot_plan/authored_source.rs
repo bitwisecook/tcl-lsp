@@ -19,12 +19,12 @@
 //! Readonly original schemas and storage templates under authored simulation.
 
 use super::ProcedureIdentity;
-use crate::command_binding::ir::{CommandTokens, Module, Statement, TopLevelKind};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::registry_invocation::original_structured_invocation_with_metadata_context;
 use crate::types::TypeLattice;
-use crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots;
+use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Statement, TopLevelKind};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context;
 use tcl_core_types::NameBytes;
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
@@ -168,8 +168,10 @@ impl OriginalAuthoredProgramSourcePlan {
             .retained_source_bindings
             .as_deref()
             .is_some_and(|owner| owner.matches_module(module, registry))
-            || crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
-                .is_none()
+            || tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+                registry, module,
+            )
+            .is_none()
         {
             return Err(Decline::SourceOwnerUnavailable);
         }
@@ -255,8 +257,8 @@ impl OriginalAuthoredProgramSourcePlan {
 }
 
 fn procedure_identity(
-    id: crate::command_binding::ir::ProcedureId,
-    procedure: &crate::command_binding::ir::Procedure,
+    id: tcl_binding::command_binding::ir::ProcedureId,
+    procedure: &tcl_binding::command_binding::ir::Procedure,
 ) -> ProcedureIdentity {
     ProcedureIdentity {
         id,
@@ -380,7 +382,7 @@ fn original_nested_procedures(
         .source_binding()?
         .original_invocation_metadata_for_module(tokens, module, registry)?;
     let config = metadata.source_analysis_input()?.lexer_config();
-    let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+    let calls = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens, config, registry, metadata,
     )?;
     let mut procedures = Vec::new();
@@ -394,9 +396,10 @@ fn original_nested_procedures(
         {
             continue;
         }
-        let targets = crate::registry_invocation::original_authored_procedure_calls_for_module(
-            child, module, registry,
-        )?;
+        let targets =
+            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
+                child, module, registry,
+            )?;
         for target in targets {
             if !target.accepts_arguments() {
                 return None;

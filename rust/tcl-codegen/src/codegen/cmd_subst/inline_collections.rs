@@ -20,8 +20,8 @@
 
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm, end_relative_imm};
 use super::parse_cmd_parts_with_config;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_cmd_core::index::{Encoded, IndexCompiler};
-use tcl_compiler::command_binding::ir::CommandTokens;
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_source::words::WordExpr;
 
@@ -199,7 +199,7 @@ impl CodegenCtx<'_> {
     /// Emit only retained original operands of the selected list-index operation.
     pub(super) fn emit_inline_lindex(&mut self, tokens: Option<&CommandTokens>) -> bool {
         let Some(invocation) = tokens.and_then(|tokens| {
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 tokens,
@@ -326,7 +326,7 @@ impl CodegenCtx<'_> {
         if sub == "exists" && rest.len() == 1 {
             let tokens = self.invocation_tokens.clone();
             let source_word = tokens.as_deref().and_then(|tokens| {
-                tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+                tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                     self.registry,
                     None,
                     tokens,

@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/command_presence.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 //
 //
 //
@@ -44,12 +44,12 @@ fn fixed_function_advice_requires_the_original_closed_native_table() {
                 &source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 owner.commands().facts(),
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     unknown_entry,
                     ..Default::default()
                 },
@@ -102,10 +102,10 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
     let input = logical_source_input();
     let context = input.context_registry();
     let dialect = tcl_native_model::InvocationDialect::of_profile(input.unit_profile());
-    let options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let options = tcl_binding::command_binding::SourceAnalysisOptions {
         logical_source_input: Some(&input),
         invocation_dialect: Some(dialect),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let source = "missing";
@@ -122,11 +122,11 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
         SourceCommandSlotPresence::absent()
     );
     for options in [
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             logical_source_input: None,
             ..options
         },
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             execution_name_policy: Some(tcl_syntax::naming::ExecutionNamePolicy::NativeRecipe(
                 tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6),
             )),
@@ -169,12 +169,12 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
     // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
     let input = logical_source_input();
     let context = input.context_registry();
-    let options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let options = tcl_binding::command_binding::SourceAnalysisOptions {
         logical_source_input: Some(&input),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
             input.unit_profile(),
         )),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let source = "missing";
@@ -182,7 +182,7 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
         source,
         input.lexer_config(),
         context.commands().facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             unknown_entry: true,
             ..options
         },
@@ -200,7 +200,7 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
         input.lexer_config(),
     );
     let hosted_context = hosted.context_registry();
-    let hosted_options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let hosted_options = tcl_binding::command_binding::SourceAnalysisOptions {
         logical_source_input: Some(&hosted),
         ..options
     };
@@ -250,10 +250,9 @@ fn math_slot_advice_uses_the_reached_post_operand_world() {
             source,
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         );

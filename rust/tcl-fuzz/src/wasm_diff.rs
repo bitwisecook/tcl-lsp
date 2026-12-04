@@ -50,12 +50,12 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
+use tcl_binding::native_compilation_admission::{
+    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
+};
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_codegen::compile_service::BytecodeCompileService;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::native_compilation_admission::{
-    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
-};
 use tcl_vm::{Code, Vm};
 
 mod host_abi;

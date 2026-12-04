@@ -114,7 +114,7 @@ pub(crate) struct ConditionReading<'a> {
     /// command, which a `string is` test asks of `string`.
     pub(crate) trusted: &'a dyn Fn(&str) -> bool,
     /// Actual CFG metadata and original expression geometry for existence calls.
-    pub(crate) existence: crate::existence_query::QueryReading<'a>,
+    pub(crate) existence: tcl_binding::existence_query::QueryReading<'a>,
 }
 
 /// The `Selection` transfer of a branch condition over its tree: per edge,
@@ -177,7 +177,7 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
                 let mut facts = query_facts(&query.var, query.kind);
                 if let Some(context) = context {
                     for fact in facts.on_true.iter_mut().chain(&mut facts.on_false) {
-                        let place = crate::var_resolve::resolve_literal_place(
+                        let place = tcl_binding::var_resolve::resolve_literal_place(
                             &fact.place,
                             &context,
                             false,
@@ -187,7 +187,8 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
                             && !place.observed
                             && !context.implicit_read_changes_value(&place, reading.registry)
                         {
-                            fact.original_cell = crate::var_resolve::canonical_place_key(&place);
+                            fact.original_cell =
+                                tcl_binding::var_resolve::canonical_place_key(&place);
                         }
                     }
                 }
@@ -310,13 +311,16 @@ fn changes_no_place(node: &ExprNode, reading: ConditionReading<'_>) -> bool {
 /// on the true edge. `array exists` of a whole place binds it as an array
 /// on the true edge and states nothing on the false edge, where the place
 /// may be a scalar or absent; of an element it states nothing.
-fn query_facts(name: &str, kind: crate::existence_query::ExistenceKind) -> EdgeFacts {
-    use crate::existence_query::ExistenceKind;
+fn query_facts(name: &str, kind: tcl_binding::existence_query::ExistenceKind) -> EdgeFacts {
+    use tcl_binding::existence_query::ExistenceKind;
     use tcl_registry::value_transfer::BindingKind;
     let computed = name.contains('$') || name.contains('[');
     let base = crate::sccp::place_base(name);
     match kind {
-        _ if computed => match (kind, crate::existence_query::computed_element_base(name)) {
+        _ if computed => match (
+            kind,
+            tcl_binding::existence_query::computed_element_base(name),
+        ) {
             (ExistenceKind::AnyVariable, Some(base)) => {
                 EdgeFacts::when_true(vec![PlaceFact::existence(
                     base,
@@ -519,7 +523,7 @@ fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<Plac
     if !reading.existence.is_standalone() {
         let tokens = reading.existence.original_command(node)?;
         let invocation =
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 reading.registry,
                 reading.existence.metadata_context(),
                 &tokens,
@@ -536,7 +540,7 @@ fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<Plac
                 .effective
                 .origins
                 .get(value_index.checked_add(1)?),
-            Some(crate::registry_invocation::InvocationWordOrigin::Written(_))
+            Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(_))
         ) {
             return None;
         }
@@ -569,7 +573,7 @@ fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<Plac
         return None;
     };
     let inner = text.strip_prefix('[')?.strip_suffix(']')?;
-    let commands = crate::ir_helpers::tokenise_command_words(inner, reading.config);
+    let commands = tcl_binding::ir_helpers::tokenise_command_words(inner, reading.config);
     let [words] = commands.as_slice() else {
         return None;
     };
@@ -582,7 +586,7 @@ fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<Plac
     let place = variable_name(&value.raw, reading.config)?;
     let mut texts: Vec<&str> = options
         .iter()
-        .map(crate::ir_helpers::CommandWord::literal)
+        .map(tcl_binding::ir_helpers::CommandWord::literal)
         .collect::<Option<_>>()?;
     texts.push(&value.text);
     let operation = reading

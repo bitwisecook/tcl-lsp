@@ -18,8 +18,8 @@
 
 //! Readonly source references to one declaration, and the report of how completely they were covered.
 
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 use tcl_ide_names::declarations::{
     OriginalDeclarationDocument, invocation_targets_declaration,
@@ -38,7 +38,7 @@ fn class_relation_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Vec<Span> {
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+    use tcl_binding::declarations::OriginalSourceClassRelationKind;
     let Some(target) = identity.class_metadata(analysis) else {
         return Vec::new();
     };

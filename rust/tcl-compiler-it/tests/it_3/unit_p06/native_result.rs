@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/native_result.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 //
 //
 //
@@ -35,7 +35,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
             )),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         },
     )
@@ -100,8 +100,7 @@ fn original_root_entry_retains_selected_frame_and_withdraws_after_unknown_observ
             SourceAnalysisOptions {
                 native_entry: Some(&entry),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         )
@@ -137,7 +136,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..SourceAnalysisOptions::default()
                 },
             )
@@ -153,7 +152,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
         )
         .pop()
         .unwrap();
-        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             &segment,
@@ -178,7 +177,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
             )
             .pop()
             .unwrap();
-            let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 &segment,

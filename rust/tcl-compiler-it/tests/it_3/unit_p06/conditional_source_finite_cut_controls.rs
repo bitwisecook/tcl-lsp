@@ -24,11 +24,10 @@ fn a_genuine_point_cannot_replace_a_withdrawn_finite_plan() {
     crate::install_surfaces();
     let source = "source child.tcl";
     let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            source, &parent, 0,
-        )
-        .unwrap();
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        source, &parent, 0,
+    )
+    .unwrap();
     let point = load.source_point_entry(&parent).unwrap();
     assert!(point.matches_parent_analysis(&parent));
 }

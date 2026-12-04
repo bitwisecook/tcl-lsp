@@ -20,10 +20,10 @@
 
 use super::{W307Ctx, W307FunctionRange};
 use crate::analyser::state::Analyser;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::DiagnosticVersion;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::BodyFrameId;
 
 pub(super) fn w307_function_ranges(
@@ -99,7 +99,7 @@ impl Analyser {
             .declaration_formal_call_values(
                 offset,
                 registry.facts(),
-                &crate::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+                &tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                     self.result.resolved_input.as_ref(),
                 ),
             )
@@ -390,7 +390,7 @@ fn harvest_array_element_set_constants(
                     continue;
                 };
                 for assignment in
-                    crate::registry_invocation::advisory_value_assignments_with_metadata_context(
+                    tcl_binding::registry_invocation::advisory_value_assignments_with_metadata_context(
                         registry,
                         Some(metadata),
                         tokens,
@@ -399,8 +399,8 @@ fn harvest_array_element_set_constants(
                     if tcl_syntax::naming::split_element_ref(&assignment.name).is_none() {
                         continue;
                     }
-                    if let crate::registry_invocation::EffectiveInvocationWord::Literal(value) =
-                        crate::registry_invocation::effective_invocation_word(
+                    if let tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) =
+                        tcl_binding::registry_invocation::effective_invocation_word(
                             &assignment.value,
                             fu.source_lexer_config().escapes,
                             rules,
@@ -435,7 +435,7 @@ pub(super) fn harvest_array_set_constants(
                     continue;
                 };
                 let Some(invocation) =
-                    crate::registry_invocation::original_callback_invocation_with_metadata_context(
+                    tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
                         context.commands().facts(),
                         metadata,
                         tokens,
@@ -735,7 +735,7 @@ fn w307_precise_cmd_values(
 /// No represented SSA use, executed lookup or physical read is created.
 fn declaration_head_value_version(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     offset: u32,
     name: &str,

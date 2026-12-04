@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 
 fn analyse(source: &str, engine: &str) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find(engine).unwrap();
@@ -70,7 +70,7 @@ fn same_actual_source_template_and_append_close_only_string_effects() {
             u32::try_from(source.rfind("string length").unwrap()).unwrap(),
         );
         let context = &point.variable_context;
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "greeting",
             context,
             false,
@@ -106,7 +106,7 @@ fn unknown_component_and_observers_cannot_launder_a_string_result_receipt() {
             u32::try_from(source.rfind("string length").unwrap()).unwrap(),
         );
         let context = &point.variable_context;
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "greeting",
             context,
             false,

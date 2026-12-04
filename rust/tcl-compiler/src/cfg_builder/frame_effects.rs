@@ -32,9 +32,9 @@ use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
 use super::OriginalProcedureSummaryOwners;
 use super::global_write_info::{self, GlobalWriteInfo};
 use super::upvar_info::{self, UpvarInfo};
-use crate::command_binding::ir::{Module, ProcedureId};
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::command_binding::{ModuleCommandBindings, ResolvedFrameBodySelection};
+use tcl_binding::command_binding::ir::{Module, ProcedureId};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::{ModuleCommandBindings, ResolvedFrameBodySelection};
 
 pub(crate) mod escape;
 

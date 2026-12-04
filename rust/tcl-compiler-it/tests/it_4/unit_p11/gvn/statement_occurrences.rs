@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::collections::HashMap;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::gvn::*;
 use tcl_compiler::ssa::SsaStatement;
 use tcl_lexer::Span;

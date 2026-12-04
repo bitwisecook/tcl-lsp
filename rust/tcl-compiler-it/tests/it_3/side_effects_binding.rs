@@ -22,7 +22,7 @@
 //!   * `tcl_compiler::side_effects` (`classify_side_effects`, `SideEffect`,
 //!     `CommandSideEffects`, and the `StorageType` / `StorageScope` /
 //!     `ConnectionSide` / `SideEffectTarget` vocabulary).
-//!   * `tcl_compiler::command_binding` (`analyse_command_binding`, the
+//!   * `tcl_binding::command_binding` (`analyse_command_binding`, the
 //!     `BindingKind` lattice, and the whole-module
 //!     `scan_module_command_mutations` summary).
 //!
@@ -62,8 +62,8 @@
 use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::{
     Binding, analyse_command_binding, scan_module_command_mutations,
 };
 use tcl_compiler::compilation_unit::CompilationUnit;
@@ -958,8 +958,8 @@ fn build_top(src: &str) -> CompilationUnit {
 /// order for these straight-line scripts, so the last non-empty block in RPO
 /// with its full statement count is the "end" point.
 fn end_point(
-    cfg: &tcl_compiler::command_binding::cfg::Function,
-) -> (tcl_compiler::command_binding::cfg::BlockId, usize) {
+    cfg: &tcl_binding::command_binding::cfg::Function,
+) -> (tcl_binding::command_binding::cfg::BlockId, usize) {
     let mut last = None;
     for bid in cfg.reverse_postorder() {
         if let Some(blk) = cfg.blocks.get(&bid)
@@ -986,7 +986,7 @@ fn stmt_command(stmt: &Statement) -> &str {
 
 /// Source-surface command spelling of a statement — never the resolved
 /// canonical name. `Statement::canonical_command_or_source()` now also
-/// resolves through a static `rename` (`tcl_compiler::alias::detect_rename`),
+/// resolves through a static `rename` (`tcl_model::alias::detect_rename`),
 /// not just `interp alias`, so a test that locates a statement *by its
 /// literal source text* (e.g. "the bare `b` call after `rename a b`") must
 /// not use it — `canonical_command_or_source()` would return `"a"` there,
@@ -1001,8 +1001,8 @@ fn stmt_source_command(stmt: &Statement) -> &str {
 /// Binding of `query` at the first statement whose command (canonical-or-source)
 /// equals `canonical`.
 fn binding_at_command(
-    cb: &tcl_compiler::command_binding::CommandBinding<'_>,
-    cfg: &tcl_compiler::command_binding::cfg::Function,
+    cb: &tcl_binding::command_binding::CommandBinding<'_>,
+    cfg: &tcl_binding::command_binding::cfg::Function,
     canonical: &str,
     query: &str,
 ) -> Binding {
@@ -1021,7 +1021,7 @@ fn binding_at_command(
 /// Index of the first statement in the entry block whose *source-surface*
 /// command equals `name` (not the alias/rename-resolved canonical name —
 /// see [`stmt_source_command`]).
-fn stmt_idx_in_entry(cfg: &tcl_compiler::command_binding::cfg::Function, name: &str) -> usize {
+fn stmt_idx_in_entry(cfg: &tcl_binding::command_binding::cfg::Function, name: &str) -> usize {
     let blk = cfg.blocks.get(&cfg.entry).expect("entry block");
     blk.statements
         .iter()

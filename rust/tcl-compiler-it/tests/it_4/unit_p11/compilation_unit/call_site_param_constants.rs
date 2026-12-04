@@ -110,7 +110,7 @@ fn wildcard_namespace_import_preserves_actual_identity_and_open_callers() {
     crate::install_surfaces();
     let reg = registry();
     let cu = CompilationUnit::build_for(WILDCARD_IMPORT_SRC, reg.facts(), false);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         WILDCARD_IMPORT_SRC,
         tcl_lexer::LexerConfig::default(),
         reg.facts(),
@@ -152,7 +152,7 @@ fn wildcard_import_without_export_does_not_manufacture_a_caller() {
     crate::install_surfaces();
     let reg = registry();
     let source = WILDCARD_IMPORT_SRC.replace("namespace export helper", "");
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         &source,
         tcl_lexer::LexerConfig::default(),
         reg.facts(),
@@ -624,7 +624,7 @@ fn knows_condition_mentioning(fu: &FunctionUnit, needle: &str) -> bool {
             .any(|branch| branch.condition.contains(needle));
     };
     fu.cfg.blocks.iter().any(|(id, block)| {
-        let Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
+        let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
             condition,
             true_target,
             false_target,
@@ -1145,11 +1145,11 @@ mod cross_file {
 
     /// Cross-file evidence a host builds from `other`, resolved
     /// against the procedures `LIB` declares.
-    fn library_entry() -> tcl_compiler::command_binding::SourceAnalysisEntry {
+    fn library_entry() -> tcl_binding::command_binding::SourceAnalysisEntry {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
-        tcl_compiler::command_binding::SourceAnalysisEntry {
+        tcl_binding::command_binding::SourceAnalysisEntry {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             trusted_source_modules: vec![tcl_model::input::TrustedSourceModuleLoader::new(
                 tcl_dialect::model::Family::Tcl,
                 "lib.tcl".into(),
@@ -1157,7 +1157,7 @@ mod cross_file {
                 "workspace/library/revision-one".into(),
                 &Arc::from(LIB),
             )],
-            ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+            ..tcl_binding::command_binding::SourceAnalysisEntry::default()
         }
     }
 
@@ -1175,7 +1175,7 @@ mod cross_file {
             &loaded
         };
         let context = Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(profile)
+            tcl_model::environment_ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -1209,7 +1209,7 @@ mod cross_file {
     ) -> CompilationUnit {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
         let context = Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(profile)
+            tcl_model::environment_ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         CompilationUnit::build_with_context_registry(

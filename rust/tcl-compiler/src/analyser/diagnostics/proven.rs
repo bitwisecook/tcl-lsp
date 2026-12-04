@@ -43,15 +43,15 @@ use tcl_lexer::{Span, Token, TokenType};
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Diagnostic;
-use crate::command_binding::ModuleInvocationSource;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::value_transfer::{
     OriginalDiagnosticValues, ProvenReadFacts, StatementId, SubstitutionHost,
     proven_return_word_value_with_facts, proven_substituted_word_value_with_facts,
     proven_word_value_with_facts, return_command_tokens, substitution_calls,
 };
-use crate::variable_bindings::FunctionSourceTokens;
-use crate::word_subst::LiftedCall;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_binding::word_subst::LiftedCall;
 
 /// The codes the pass may report, each at a proven word.
 const PROVEN_CODES: [DiagCode; 10] = [
@@ -149,8 +149,8 @@ struct WordIndex<'u> {
     /// Each reached `return` terminator's block and words
     /// ([`return_command_tokens`]), with its absolute span.
     returns: Vec<(
-        crate::command_binding::cfg::BlockId,
-        crate::command_binding::ir::CommandTokens,
+        tcl_binding::command_binding::cfg::BlockId,
+        tcl_binding::command_binding::ir::CommandTokens,
         Span,
     )>,
 }
@@ -192,7 +192,7 @@ impl<'u> WordIndex<'u> {
         }
 
         let Some(module_metadata) =
-            crate::registry_invocation::InvocationMetadataContext::for_module(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                 registry.facts(),
                 &cu.ir_module,
             )
@@ -216,7 +216,7 @@ impl<'u> WordIndex<'u> {
             if cu
                 .ir_module
                 .original_invocation_source_purpose(registry.facts(), metadata)
-                == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+                == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
             {
                 let Some(values) = OriginalDiagnosticValues::for_module_function(
                     &cu.ir_module,
@@ -251,7 +251,7 @@ impl<'u> WordIndex<'u> {
     fn add_function_blocks(
         &mut self,
         fu: &'u FunctionUnit,
-        blocks: Vec<crate::command_binding::cfg::BlockId>,
+        blocks: Vec<tcl_binding::command_binding::cfg::BlockId>,
         holds: &impl Fn(Option<Span>) -> bool,
         source: &str,
         (config, surface): (
@@ -267,7 +267,7 @@ impl<'u> WordIndex<'u> {
                 let id = StatementId { block, index: at };
                 if matches!(
                     statement,
-                    crate::command_binding::ir::Statement::Call { .. }
+                    tcl_binding::command_binding::ir::Statement::Call { .. }
                 ) && let Some(tokens) = fu.cfg.source_tokens_at(block, at)
                     && tokens.synthetic.is_none()
                 {
@@ -282,8 +282,8 @@ impl<'u> WordIndex<'u> {
             }
             let span = match &cfg_block.terminator {
                 Some(
-                    crate::command_binding::cfg::Terminator::Return { span, .. }
-                    | crate::command_binding::cfg::Terminator::Branch { span, .. },
+                    tcl_binding::command_binding::cfg::Terminator::Return { span, .. }
+                    | tcl_binding::command_binding::cfg::Terminator::Branch { span, .. },
                 ) => span.map(|span| fu.abs_span(span)),
                 _ => None,
             };
@@ -303,7 +303,7 @@ impl<'u> WordIndex<'u> {
     fn add_return(
         &mut self,
         fu: &'u FunctionUnit,
-        block: crate::command_binding::cfg::BlockId,
+        block: tcl_binding::command_binding::cfg::BlockId,
         source: &str,
         config: tcl_lexer::LexerConfig,
     ) {

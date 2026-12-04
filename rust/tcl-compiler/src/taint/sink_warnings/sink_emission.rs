@@ -121,7 +121,7 @@ pub(in super::super) fn sink_arg_span(call: &SinkCall<'_>, name: &str, fallback:
     let Some(tokens) = call.tokens else {
         return fallback;
     };
-    let effective = crate::registry_invocation::effective_command_words(tokens);
+    let effective = tcl_binding::registry_invocation::effective_command_words(tokens);
     for (i, arg) in call.args.iter().enumerate() {
         if arg_var_names_with_config(arg, call.source.config).may_contain(name)
             && let Some(written) = effective

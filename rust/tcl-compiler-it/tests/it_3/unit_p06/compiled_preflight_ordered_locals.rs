@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;

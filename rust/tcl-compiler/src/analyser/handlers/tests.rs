@@ -47,7 +47,7 @@ fn span(start: u32, end: u32) -> Span {
 
 // Explicit standalone word-shape controls use the shared lexer owner.
 fn elements(text: &str) -> Option<Vec<String>> {
-    let (head, args) = crate::value_shapes::parse_command_substitution_with_config(
+    let (head, args) = tcl_binding::word_subst::parse_command_substitution_with_config(
         text,
         tcl_lexer::LexerConfig::default(),
     )?;

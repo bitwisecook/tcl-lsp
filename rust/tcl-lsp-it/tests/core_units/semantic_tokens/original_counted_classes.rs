@@ -127,7 +127,7 @@ fn counted_empty_classes_colour_only_current_authenticated_heads() {
     let foreign = Analyser::new().analyse(source, "jim");
     assert_eq!(
         foreign.original_counted_class_metadata,
-        [] as [tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
+        [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
             tcl_compiler::analyser::types::OriginalCountedClass,
         >; 0]
     );

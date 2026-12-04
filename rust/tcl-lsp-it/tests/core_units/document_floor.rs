@@ -32,7 +32,7 @@ fn original_package_advice_keeps_actual_context_and_original_requirement_units()
     assert!(analysis.package_requires[0].original_name.is_some());
     assert_ne!(
         analysis.package_requires[0].original_requirements,
-        [] as [std::option::Option<tcl_compiler::signature_scan::scope::SignatureSourceNameInput>;
+        [] as [std::option::Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput>;
             0]
     );
     assert_eq!(

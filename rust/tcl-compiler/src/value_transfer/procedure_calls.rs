@@ -22,14 +22,15 @@ use super::argument_words::OperandSource;
 use super::lattice_inputs::{Words, const_to_exact, exact_to_lattice};
 use super::{
     ArgWord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs, ScriptRun,
-    binding_of, bound_to, literal_words, named_defs, place_named, record_binding, waiting,
+    binding_of, bound_to, literal_words, named_defs, record_binding, waiting,
 };
-use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::sccp::{DefValues, FoldTrust, RaisedDefs};
 use crate::ssa::{SsaFunction, ValueKey};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::source_word_plans::place_named;
 use tcl_lexer::LexerConfig;
 use tcl_registry::InvocationWordKind;
 use tcl_registry::value_transfer::{
@@ -418,7 +419,7 @@ impl<'a> LatticeDriver<'a> {
         &self,
         (module, callee): (
             &crate::interprocedural::ModuleProcedures<'a>,
-            &crate::command_binding::ir::ProcedureId,
+            &tcl_binding::command_binding::ir::ProcedureId,
         ),
         (block, index): (&crate::ssa::SsaBlock, usize),
         (cooked, places): (&[ArgWord<'_>], &PlaceSteps),
@@ -490,7 +491,7 @@ impl<'a> LatticeDriver<'a> {
         &self,
         (module, callee): (
             &crate::interprocedural::ModuleProcedures<'a>,
-            &crate::command_binding::ir::ProcedureId,
+            &tcl_binding::command_binding::ir::ProcedureId,
         ),
         arguments: &[Option<ExactValue>],
         seeds: &[(Option<ExactValue>, Existence)],
@@ -726,7 +727,7 @@ impl<'a> LatticeDriver<'a> {
 }
 
 pub(super) fn effective_procedure_arguments(
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     literals: Vec<Option<String>>,
 ) -> Vec<ArgWord<'_>> {
     effective

@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashSet;
-use tcl_compiler::command_binding::cfg;
+use tcl_binding::command_binding::cfg;
 use tcl_compiler::slot_allocation::*;
 use tcl_compiler::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;

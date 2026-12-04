@@ -18,13 +18,9 @@
 
 //! Exact slot inputs for source rewrites and retained native frame layouts.
 
-pub(crate) use crate::command_binding::argument_slots::original_procedure_topology;
-pub use crate::command_binding::argument_slots::{
-    OriginalDeclaredProcedureArgumentSlots, OriginalScalarArgumentSlots,
-    original_procedure_argument_slots,
-};
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::NameBytes;
 use tcl_names::variable::{VariableCellKey, VariableExecutionFrame};
 
@@ -35,7 +31,7 @@ pub(crate) trait DeclaredArgumentIncomingRead {
     /// compiler protocol does not supply an existing local-cache index.
     fn incoming_source_read(
         &self,
-        access: &crate::command_binding::SourceVariableAccess,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
         ordinal: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::ssa::SsaIncomingSlotRead>;
@@ -44,7 +40,7 @@ pub(crate) trait DeclaredArgumentIncomingRead {
 impl DeclaredArgumentIncomingRead for OriginalDeclaredProcedureArgumentSlots {
     fn incoming_source_read(
         &self,
-        access: &crate::command_binding::SourceVariableAccess,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
         ordinal: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::ssa::SsaIncomingSlotRead> {
@@ -53,7 +49,7 @@ impl DeclaredArgumentIncomingRead for OriginalDeclaredProcedureArgumentSlots {
             || access.source.span.end() > self.declaration_span().end()
             || access.context_alternatives().is_empty()
             || access.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
         {
             return None;
         }
@@ -100,7 +96,7 @@ impl OriginalNativeFrameSlot {
         let entry = module.source_entry().native_entry.as_ref()?;
         let layout = entry.compiled_local_layout.as_ref()?;
         let protocol = entry.compiled_variable_protocol?;
-        if module.top_level_kind != crate::command_binding::ir::TopLevelKind::Script
+        if module.top_level_kind != tcl_binding::command_binding::ir::TopLevelKind::Script
             || entry.frame != NativeCompilationFrame::Procedure
             || layout.owner != entry.interpreter
             || layout.token == 0
@@ -109,7 +105,7 @@ impl OriginalNativeFrameSlot {
         {
             return None;
         }
-        let frame = crate::command_binding::source_analysis_frame(
+        let frame = tcl_binding::command_binding::source_analysis_frame(
             Some(entry),
             &module.top_level_namespace,
             module.top_level_kind,
@@ -173,7 +169,7 @@ impl OriginalNativeFrameSlot {
     #[must_use]
     pub(crate) fn matches_current_activation(
         &self,
-        context: &crate::var_resolve::ResolveContext,
+        context: &tcl_binding::var_resolve::ResolveContext,
     ) -> bool {
         let VariableExecutionFrame::Procedure { identity, .. } = self.frame.layout() else {
             return false;
@@ -184,7 +180,7 @@ impl OriginalNativeFrameSlot {
         let Some(policy) = self.entry.execution_name_policy() else {
             return false;
         };
-        context.frame_kind == crate::var_resolve::VariableFrameKind::Local
+        context.frame_kind == tcl_binding::var_resolve::VariableFrameKind::Local
             && context.activation.as_ref() == Some(identity)
             && context.selected_frame.is_none()
             && context.namespace_identity.as_ref() == Some(namespace)

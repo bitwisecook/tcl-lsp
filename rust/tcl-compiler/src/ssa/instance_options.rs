@@ -18,10 +18,10 @@
 
 //! Definitions and writes of instance configuration options linked to variables, mirrored onto the global root frame.
 
-use crate::command_binding::cfg;
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Retain linked-input definitions from a registry-selected instance class.
@@ -42,7 +42,7 @@ pub(crate) fn linked_option_definition_name(
     tokens: &CommandTokens,
     index: usize,
     global: bool,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<String> {
     let binding = tokens.source_binding()?;
@@ -54,7 +54,8 @@ pub(crate) fn linked_option_definition_name(
     if value.is_empty() {
         return None;
     }
-    let variable = (purpose != crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+    let variable = (purpose
+        != tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
         .then(|| key.policy().recipe().combined_variable_input(value));
     // Logical words retain Unicode values; they are not a Native string pool.
     let root = variable.as_ref().map_or_else(
@@ -107,14 +108,14 @@ fn selected_source_option_writes(
 
 pub(crate) fn original_command_option_writes(
     tokens: &CommandTokens,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     tokens
         .source_binding()?
         .original_source_advice_purpose(tokens, metadata, registry)?;
     let advice =
-        crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             registry,
             Some(metadata),
             tokens,
@@ -127,10 +128,11 @@ pub(crate) fn original_command_option_writes(
         let writes = writes
             .into_iter()
             .filter_map(|(effective_argument, scope)| {
-                let crate::registry_invocation::InvocationWordOrigin::Written(written) = shape
-                    .effective
-                    .origins
-                    .get(effective_argument.checked_add(1)?)?
+                let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
+                    shape
+                        .effective
+                        .origins
+                        .get(effective_argument.checked_add(1)?)?
                 else {
                     return None;
                 };
@@ -157,7 +159,7 @@ pub(crate) fn original_command_option_writes(
 /// variable-write consumers keep using `original_command_option_writes`.
 pub(crate) fn original_command_taint_option_writes(
     tokens: &CommandTokens,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     fn selected(
@@ -197,7 +199,7 @@ pub(crate) fn original_command_taint_option_writes(
         .source_binding()?
         .original_source_advice_purpose(tokens, metadata, registry)?;
     let advice =
-        crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             registry,
             Some(metadata),
             tokens,
@@ -209,10 +211,11 @@ pub(crate) fn original_command_taint_option_writes(
         let writes = writes
             .into_iter()
             .filter_map(|(effective_argument, scope)| {
-                let crate::registry_invocation::InvocationWordOrigin::Written(written) = shape
-                    .effective
-                    .origins
-                    .get(effective_argument.checked_add(1)?)?
+                let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
+                    shape
+                        .effective
+                        .origins
+                        .get(effective_argument.checked_add(1)?)?
                 else {
                     return None;
                 };
@@ -236,7 +239,7 @@ pub(crate) fn original_command_taint_option_writes(
 
 pub(crate) fn original_instance_option_writes(
     tokens: &CommandTokens,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     let source = tokens
@@ -308,7 +311,7 @@ pub(crate) fn original_instance_option_writes(
 
 pub(super) fn original_global_root_frame(
     tokens: &CommandTokens,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     registry: FactView<'_>,
 ) -> Option<()> {
     let binding = tokens.source_binding()?;
@@ -325,7 +328,7 @@ pub(super) fn mirror_top_level_global_option_defs(
     func: &mut cfg::Function,
     registry: FactView<'_>,
 ) -> bool {
-    let Some(crate::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
+    let Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
         func.facts.metadata_context.metadata_context(registry)
     else {
         return false;
@@ -389,7 +392,7 @@ pub(crate) fn enrich_instance_option_defs_with_initial(
     registry: FactView<'_>,
     _initial: &crate::taint::InstanceClassState,
 ) -> HashSet<String> {
-    let Some(crate::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
+    let Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
         func.facts.metadata_context.metadata_context(registry)
     else {
         return HashSet::new();

@@ -50,7 +50,7 @@
 //!   *value* is used as a variable name through an `upvar`, and whether the
 //!   callee writes through the alias or only reads it.  This is what
 //!   distinguishes a creating call site from a referencing one.
-//! * [`ProcDef::caller_frame_params`](tcl_compiler::analyser::ProcDef::caller_frame_params)
+//! * [`ProcDef::caller_frame_params`](tcl_binding::declarations::ProcDef::caller_frame_params)
 //!   — the alias lands in the **immediate caller's** frame.  The traits carry
 //!   no frame level at all, and only `upvar 1` (or an omitted level) reaches
 //!   the caller: `upvar 0` aliases the callee's *own* frame, `upvar #0` the
@@ -79,7 +79,7 @@
 //! spells that name nowhere at the call site, so
 //! there is no argument word to key on.  The analyser records those names
 //! per proc on
-//! [`ProcDef::caller_frame_literals`](tcl_compiler::analyser::ProcDef::caller_frame_literals),
+//! [`ProcDef::caller_frame_literals`](tcl_binding::declarations::ProcDef::caller_frame_literals),
 //! and [`caller_frame_bindings`] answers for them with the *call-head word*
 //! as the binding span — the point where the variable comes to exist in
 //! this frame.  A fully-qualified target (`upvar ::tk::FocusGrab($i) data`)
@@ -251,7 +251,7 @@ fn enclosing_frame_region(
 /// a caller-frame variable — the cheap pre-filter for
 /// [`caller_frame_bindings`]'s source scan.
 fn document_has_call_by_name_proc(analysis: &AnalysisResult) -> bool {
-    let relevant = |proc_def: &tcl_compiler::analyser::ProcDef| {
+    let relevant = |proc_def: &tcl_binding::declarations::ProcDef| {
         !proc_def.caller_frame_params.is_empty() || !proc_def.caller_frame_literals.is_empty()
     };
     if analysis.allows_lexical_declaration_advice() {
@@ -354,7 +354,7 @@ struct BindingScan<'a> {
     /// The document's proven command-identity facts, built once per scan and
     /// handed to every trait scan below so a rebound head resolves here the
     /// same way it does everywhere else.
-    identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
     name: &'a str,
     read_offset: u32,
 }
@@ -428,7 +428,7 @@ fn bindings_from_call(
         return;
     };
     let registry = ctx.registry;
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(ctx.source),
         ctx.config,
         cmd,
@@ -437,7 +437,7 @@ fn bindings_from_call(
         ctx.identities
             .caller_frame_invocation_template_at(&tokens, ctx.read_offset, registry)
     else {
-        let declared = tcl_compiler::command_binding::original_declared_self_method_template(
+        let declared = tcl_binding::command_binding::original_declared_self_method_template(
             ctx.analysis,
             ctx.source,
             cmd,
@@ -546,7 +546,7 @@ fn bindings_from_call(
 fn bindings_from_self_dispatch(
     ctx: &BindingScan<'_>,
     cmd: &tcl_source::segment::SegmentedCommand,
-    template: &tcl_compiler::command_binding::SourceCallerFrameInvocationTemplate,
+    template: &tcl_binding::command_binding::SourceCallerFrameInvocationTemplate,
     out: &mut Vec<CallerFrameBinding>,
 ) {
     let Some(entry) = template.method() else {
@@ -574,7 +574,7 @@ fn bindings_from_self_dispatch(
 fn bindings_from_declared_self_dispatch(
     ctx: &BindingScan<'_>,
     cmd: &tcl_source::segment::SegmentedCommand,
-    template: &tcl_compiler::command_binding::OriginalDeclaredSelfMethodTemplate,
+    template: &tcl_binding::command_binding::OriginalDeclaredSelfMethodTemplate,
     out: &mut Vec<CallerFrameBinding>,
 ) {
     // naming.tcloo.original-declared-self-method-caller-template
@@ -744,7 +744,7 @@ fn original_caller_read_spans(
     bindings: &[CallerFrameBinding],
     name: &str,
 ) -> Vec<Span> {
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
     let (Some(config), Some(registry), Some(realm)) = (
         analysis.body_lexer_config,
         analysis.resolved_registry(),
@@ -766,7 +766,7 @@ fn original_caller_read_spans(
             })
         })
         .map(|command| {
-            tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 config,
                 command,

@@ -97,7 +97,7 @@ pub(super) fn original_sink_argument<'a>(
     if let Some(effective) = call.effective {
         let effective_index = call.argument_offset.checked_add(index)?.checked_add(1)?;
         match effective.origins.get(effective_index)? {
-            crate::registry_invocation::InvocationWordOrigin::Written(_) => {
+            tcl_binding::registry_invocation::InvocationWordOrigin::Written(_) => {
                 effective.words.get(effective_index)
             }
             _ => None,
@@ -108,20 +108,20 @@ pub(super) fn original_sink_argument<'a>(
 }
 
 pub(in super::super) enum SourceWarningMetadata {
-    Authored(Box<crate::registry_invocation::AuthoredSourceTaintInvocation>),
-    Hosted(Box<crate::registry_invocation::OriginalConditionalVendorRegistryMetadata>),
-    Native(Box<crate::registry_invocation::NativeSourceTaintInvocation>),
-    Original(Box<crate::registry_invocation::OriginalSourceTaintReadOperands>),
+    Authored(Box<tcl_binding::registry_invocation::AuthoredSourceTaintInvocation>),
+    Hosted(Box<tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata>),
+    Native(Box<tcl_binding::registry_invocation::NativeSourceTaintInvocation>),
+    Original(Box<tcl_binding::registry_invocation::OriginalSourceTaintReadOperands>),
     WithOriginalReads {
         invocation: Box<SourceWarningMetadata>,
-        reads: Box<crate::registry_invocation::OriginalSourceTaintReadOperands>,
+        reads: Box<tcl_binding::registry_invocation::OriginalSourceTaintReadOperands>,
     },
 }
 
 impl SourceWarningMetadata {
     pub(super) fn original_reads(
         &self,
-    ) -> Option<&crate::registry_invocation::OriginalSourceTaintReadOperands> {
+    ) -> Option<&tcl_binding::registry_invocation::OriginalSourceTaintReadOperands> {
         match self {
             Self::Original(reads) | Self::WithOriginalReads { reads, .. } => Some(reads),
             Self::Authored(_) | Self::Hosted(_) | Self::Native(_) => None,
@@ -159,13 +159,13 @@ impl<'a> SourceWarningRead<'a> {
             return OriginalReadTaintProjection::Refused;
         }
         let reads = match operands.read_sites(original, name) {
-            crate::registry_invocation::OriginalSourceReadSites::Unowned => {
+            tcl_binding::registry_invocation::OriginalSourceReadSites::Unowned => {
                 return OriginalReadTaintProjection::Unowned;
             }
-            crate::registry_invocation::OriginalSourceReadSites::Unknown => {
+            tcl_binding::registry_invocation::OriginalSourceReadSites::Unknown => {
                 return OriginalReadTaintProjection::Value(TaintLattice::tainted());
             }
-            crate::registry_invocation::OriginalSourceReadSites::Known(reads) => reads,
+            tcl_binding::registry_invocation::OriginalSourceReadSites::Known(reads) => reads,
         };
         if reads.is_empty() {
             return OriginalReadTaintProjection::NoRead;
@@ -203,9 +203,9 @@ impl<'a> SourceWarningRead<'a> {
                 return false;
             }
             match operands.read_sites(original, name) {
-                crate::registry_invocation::OriginalSourceReadSites::Unowned => {}
-                crate::registry_invocation::OriginalSourceReadSites::Unknown => return true,
-                crate::registry_invocation::OriginalSourceReadSites::Known(reads) => {
+                tcl_binding::registry_invocation::OriginalSourceReadSites::Unowned => {}
+                tcl_binding::registry_invocation::OriginalSourceReadSites::Unknown => return true,
+                tcl_binding::registry_invocation::OriginalSourceReadSites::Known(reads) => {
                     return !reads.is_empty();
                 }
             }

@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 
 /// Whether the clause body's `set y 1` inherits an unknown earlier mutation.
 fn body_inherits_unknown_mutation(source: &str) -> bool {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
@@ -45,7 +45,7 @@ fn body_inherits_unknown_mutation(source: &str) -> bool {
         panic!("original transition advice: {source}")
     };
     advice.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
     )
 }
 

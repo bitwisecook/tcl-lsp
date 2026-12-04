@@ -44,11 +44,11 @@
 use tcl_registry::facts::FactView;
 
 use crate::analyser::state::Analyser;
-use crate::command_binding::ir::Statement;
 use crate::compilation_unit::FunctionUnit;
 use crate::def_use::DefKind;
-use crate::ir_helpers::expr_has_command;
-use crate::place_bridge::{
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::ir_helpers::expr_has_command;
+use tcl_binding::place_bridge::{
     build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
 };
 use tcl_model::analyses::DeadStore;
@@ -144,7 +144,7 @@ pub fn liveness_dead_stores(fu: &FunctionUnit, registry: FactView<'_>) -> Vec<De
         if places.len() != 1 || !is_reportable_local(&places[0]) {
             continue;
         }
-        if crate::place_bridge::write_observed_by_unknown_access(
+        if tcl_binding::place_bridge::write_observed_by_unknown_access(
             &fu.cfg, block_id, idx, &places[0], points, registry,
         ) {
             continue;

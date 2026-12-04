@@ -19,23 +19,21 @@
 //! Original member metadata from the definition walk's complete source words.
 //! This is a source inventory, independent of handler execution and native MRO.
 
-use super::{
-    state::Analyser,
-    types::{
-        ClassDef, MethodDef, OriginalSourceClassRelation, OriginalSourceClassRelationEffect,
-        OriginalSourceClassRelationKind, OriginalSourceMemberDeclaration,
-        OriginalSourceMemberEffect, OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata,
-        OriginalSourcePropertyMetadata, OriginalSourceSpecialMemberMetadata,
-    },
+use super::state::Analyser;
+use std::sync::Arc;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::declarations::{
+    ClassDef, MethodDef, OriginalSourceClassRelation, OriginalSourceClassRelationEffect,
+    OriginalSourceClassRelationKind, OriginalSourceMemberDeclaration, OriginalSourceMemberEffect,
+    OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata,
+    OriginalSourceSpecialMemberMetadata,
 };
-use crate::command_binding::ir::CommandTokens;
-use crate::signature_scan::original_name::{
+use tcl_binding::signature_scan::original_name::{
     OriginalSourceNamePurpose, SourceOriginalNameOccurrence,
 };
-use crate::signature_scan::scope::{
+use tcl_binding::signature_scan::scope::{
     SignatureSourceLookup, SignatureSourceNameInput, SignatureSourceNameValue,
 };
-use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, SourceMap, Token};
 use tcl_model::class_members::{MemberSide, PropertyDef};
 use tcl_model::receipts::ClassLedger as _;
@@ -51,7 +49,7 @@ use tcl_registry::{
 };
 
 fn counted_body_schema_matches(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
     grammar: &'static DefinitionBodyGrammar,
 ) -> bool {
@@ -82,8 +80,8 @@ impl Analyser {
     /// Initial body syntax only; no installed or complete class membership.
     pub(super) fn counted_initial_body_methods(
         &self,
-        declaration: &crate::command_binding::OriginalSourceClassDeclaration,
-        body: &crate::registry_invocation::OriginalSourceScriptBody,
+        declaration: &tcl_binding::command_binding::OriginalSourceClassDeclaration,
+        body: &tcl_binding::registry_invocation::OriginalSourceScriptBody,
         scope_path: &[usize],
     ) -> Option<Vec<super::types::OriginalCountedBodyMethod>> {
         let input = self.resolved_analysis_input();
@@ -120,12 +118,13 @@ impl Analyser {
         (declaration.name_input().native_input()? == name).then_some(())?;
         let original_key = name.original_word_key()?;
         let caller_scope = self.declaration_namespace_scope(scope_path)?;
-        let publication = crate::signature_scan::scope::SignatureSourceCommand::object_from_key(
-            &caller_scope,
-            original_key,
-        )?;
+        let publication =
+            tcl_binding::signature_scan::scope::SignatureSourceCommand::object_from_key(
+                &caller_scope,
+                original_key,
+            )?;
         (publication.slot() == declaration.source_slot()).then_some(())?;
-        let words = crate::registry_invocation::source_structure::source_registry_words_at(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             &self.source,
             &self.result,
             factory.site().offset,
@@ -191,7 +190,7 @@ impl Analyser {
     /// the reporting map never selects the declaration or donates a class token.
     pub(super) fn retain_original_source_class_update(
         &mut self,
-        source_class: &crate::command_binding::OriginalSourceClassDeclaration,
+        source_class: &tcl_binding::command_binding::OriginalSourceClassDeclaration,
         class: &ClassDef,
     ) -> bool {
         let Some(original) = source_class.source_class(&self.result) else {
@@ -206,11 +205,13 @@ impl Analyser {
         {
             return false;
         }
-        let Some(updated) = crate::signature_scan::original_name::SourceDeclarationMetadata::new(
-            original.original_occurrence(),
-            original.name().clone(),
-            class.clone(),
-        ) else {
+        let Some(updated) =
+            tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::new(
+                original.original_occurrence(),
+                original.name().clone(),
+                class.clone(),
+            )
+        else {
             return false;
         };
         let index = self
@@ -230,9 +231,9 @@ impl Analyser {
     /// its readonly list child never becomes a whole-word method naming token.
     pub(super) fn retain_original_two_word_source_member(
         &self,
-        reference: &crate::command_binding::OriginalSourceClassReference,
-        procedure: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-            super::types::ProcDef,
+        reference: &tcl_binding::command_binding::OriginalSourceClassReference,
+        procedure: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
         member: &SignatureSourceNameInput,
         class: &mut ClassDef,
@@ -248,9 +249,9 @@ impl Analyser {
 
     fn original_two_word_source_member(
         &self,
-        reference: &crate::command_binding::OriginalSourceClassReference,
-        procedure: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-            super::types::ProcDef,
+        reference: &tcl_binding::command_binding::OriginalSourceClassReference,
+        procedure: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
         member: &SignatureSourceNameInput,
         class: &ClassDef,
@@ -315,9 +316,9 @@ impl Analyser {
 
     pub(super) fn original_authored_jim_procedure_member(
         &self,
-        reference: &crate::command_binding::OriginalAuthoredJimProcedureMember,
-        procedure: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-            super::types::ProcDef,
+        reference: &tcl_binding::command_binding::OriginalAuthoredJimProcedureMember,
+        procedure: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
         member: &SignatureSourceNameInput,
         class: &ClassDef,
@@ -395,7 +396,7 @@ impl Analyser {
     pub(super) fn retain_original_class_configuration_metadata_with_source(
         &mut self,
         target_span: tcl_lexer::Span,
-        source_class: Option<&crate::command_binding::OriginalSourceClassDeclaration>,
+        source_class: Option<&tcl_binding::command_binding::OriginalSourceClassDeclaration>,
     ) {
         if let Some(configuration) = self.original_object_configuration_metadata(target_span) {
             self.result
@@ -423,7 +424,7 @@ impl Analyser {
                 class.original_properties.withdraw(MemberSide::Instance);
                 class.original_properties.withdraw(MemberSide::ClassObject);
                 if let Some(withdrawn) =
-                    crate::signature_scan::original_name::SourceDeclarationMetadata::new(
+                    tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::new(
                         declaration.original_occurrence(),
                         declaration.name().clone(),
                         class,
@@ -457,7 +458,7 @@ impl Analyser {
                     .original_properties
                     .absorb(configuration.properties(), true);
                 if let Some(updated) =
-                    crate::signature_scan::original_name::SourceDeclarationMetadata::new(
+                    tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::new(
                         declaration.original_occurrence(),
                         declaration.name().clone(),
                         class,
@@ -475,7 +476,7 @@ impl Analyser {
     fn original_class_configuration_metadata(
         &self,
         target_span: tcl_lexer::Span,
-    ) -> Option<super::types::OriginalSourceClassConfiguration> {
+    ) -> Option<tcl_binding::declarations::OriginalSourceClassConfiguration> {
         let registry = self.registry.as_deref()?;
         let bindings = self.head_identities.source_bindings_ref();
         let target = bindings.original_class_configuration_target_at_span(
@@ -495,16 +496,18 @@ impl Analyser {
             side,
         )?;
         Some(
-            super::types::OriginalSourceClassConfiguration::new(target, members, relations)
-                .with_properties(properties)
-                .with_special_members(special_members),
+            tcl_binding::declarations::OriginalSourceClassConfiguration::new(
+                target, members, relations,
+            )
+            .with_properties(properties)
+            .with_special_members(special_members),
         )
     }
 
     fn original_object_configuration_metadata(
         &self,
         target_span: tcl_lexer::Span,
-    ) -> Option<super::types::OriginalSourceObjectConfiguration> {
+    ) -> Option<tcl_binding::declarations::OriginalSourceObjectConfiguration> {
         let registry = self.registry.as_deref()?;
         let bindings = self.head_identities.source_bindings_ref();
         let target = bindings.original_object_configuration_target(
@@ -520,9 +523,11 @@ impl Analyser {
             MemberSide::ClassObject,
         )?;
         Some(
-            super::types::OriginalSourceObjectConfiguration::new(target, members, relations)
-                .with_properties(properties)
-                .with_special_members(special_members),
+            tcl_binding::declarations::OriginalSourceObjectConfiguration::new(
+                target, members, relations,
+            )
+            .with_properties(properties)
+            .with_special_members(special_members),
         )
     }
 
@@ -534,10 +539,10 @@ impl Analyser {
         caller_scope: Option<SignatureNamespaceScope>,
         side: MemberSide,
     ) -> Option<(
-        super::types::OriginalSourceMemberLedger,
-        super::types::OriginalSourceClassRelationLedger,
-        super::types::OriginalSourcePropertyLedger,
-        super::types::OriginalSourceSpecialMemberLedger,
+        tcl_binding::declarations::OriginalSourceMemberLedger,
+        tcl_binding::declarations::OriginalSourceClassRelationLedger,
+        tcl_binding::declarations::OriginalSourcePropertyLedger,
+        tcl_binding::declarations::OriginalSourceSpecialMemberLedger,
     )> {
         let registry = self.registry.as_deref()?;
         let policy = self.declaration_name_policy()?;
@@ -551,7 +556,7 @@ impl Analyser {
             .invocation_at_source("", allocation_site.offset);
         let (command, tokens) = binding.original_recorded_command()?;
         let origin = &allocation_site.source;
-        let native = crate::registry_invocation::original_native_compiler_words(
+        let native = tcl_binding::registry_invocation::original_native_compiler_words(
             origin.source_image(),
             tokens.words(),
             allocation_site.offset,
@@ -652,7 +657,7 @@ impl Analyser {
         }
         let config = self.file_lexer_config();
         let tokens = CommandTokens::from_segmented(&SourceMap::from_image(image), config, command);
-        let Some(native) = crate::registry_invocation::original_native_compiler_words(
+        let Some(native) = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             tokens.words(),
             command.span.start(),
@@ -881,15 +886,15 @@ struct Producer<'a> {
     resolved_input: tcl_model::input::ResolvedAnalysisInput,
     source_dialect: Option<tcl_native_model::InvocationDialect>,
     caller_scope: Option<SignatureNamespaceScope>,
-    bindings: &'a crate::command_binding::SourceCommandBindings,
+    bindings: &'a tcl_binding::command_binding::SourceCommandBindings,
     readonly_names: Vec<(tcl_lexer::Span, SignatureSourceNameInput)>,
-    source_installer: Option<Arc<crate::command_binding::OriginalCatalogueSourceCandidate>>,
+    source_installer: Option<Arc<tcl_binding::command_binding::OriginalCatalogueSourceCandidate>>,
     registry: Option<tcl_registry::facts::FactView<'a>>,
-    class_relation_body: Option<&'a crate::registry_invocation::OriginalSourceScriptBody>,
+    class_relation_body: Option<&'a tcl_binding::registry_invocation::OriginalSourceScriptBody>,
 }
 
 struct LiteralInstaller {
-    installer: Arc<crate::command_binding::OriginalCatalogueSourceCandidate>,
+    installer: Arc<tcl_binding::command_binding::OriginalCatalogueSourceCandidate>,
     variable: SignatureSourceNameValue,
     names: Vec<SignatureSourceNameValue>,
     body: SignatureSourceNameKey,
@@ -1095,7 +1100,7 @@ impl Producer<'_> {
                 command,
             );
             checkpoint = "worker-vector";
-            let native = crate::registry_invocation::original_native_compiler_words(
+            let native = tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 command_tokens.words(),
                 command.span.start(),
@@ -1547,8 +1552,8 @@ impl Producer<'_> {
         &self,
         parameters: Option<&tcl_lexer::NativeWord>,
         computed: bool,
-    ) -> crate::signature_scan::formal_count::SourceFormalCount {
-        use crate::signature_scan::formal_count::SourceFormalCount;
+    ) -> tcl_binding::signature_scan::formal_count::SourceFormalCount {
+        use tcl_binding::signature_scan::formal_count::SourceFormalCount;
         if computed {
             return SourceFormalCount::Unknown;
         }
@@ -1627,9 +1632,10 @@ impl Producer<'_> {
                 body_span: arg_tokens.get(name_index)?.span,
                 params: Vec::new(),
                 params_computed: false,
-                formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
-                    tcl_dialect::ParameterGrammar::Tcl,
-                ),
+                formal_count:
+                    tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
+                        tcl_dialect::ParameterGrammar::Tcl,
+                    ),
                 kind: member.keyword.to_owned(),
                 visibility: if exported { "public" } else { "unexported" }.to_owned(),
                 is_self_method: side == MemberSide::ClassObject,
@@ -1726,7 +1732,7 @@ impl Producer<'_> {
                 body.lexer_config(),
                 &command,
             );
-            let native = crate::registry_invocation::original_native_compiler_words(
+            let native = tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 tokens.words(),
                 command.span.start(),
@@ -1772,7 +1778,7 @@ impl Producer<'_> {
                 config,
                 &command,
             );
-            let native = crate::registry_invocation::original_native_compiler_words(
+            let native = tcl_binding::registry_invocation::original_native_compiler_words(
                 self.origin.source_image(),
                 tokens.words(),
                 command.span.start(),
@@ -1854,7 +1860,7 @@ impl Producer<'_> {
 }
 
 fn original_two_word_role_word(
-    advice: &crate::command_binding::OriginalSourceCommandTransitionAdvice,
+    advice: &tcl_binding::command_binding::OriginalSourceCommandTransitionAdvice,
     role: ArgRole,
 ) -> Option<NativeWord> {
     let mut ordinals = advice

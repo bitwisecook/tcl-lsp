@@ -30,7 +30,7 @@ pub struct WorkspaceOriginalSourceView {
     publication: OriginalSourceViewPublication,
     source: Arc<str>,
     analysis: Arc<AnalysisResult>,
-    region: Option<tcl_compiler::command_binding::OriginalSourceConditionalRegion>,
+    region: Option<tcl_binding::command_binding::OriginalSourceConditionalRegion>,
 }
 
 impl WorkspaceOriginalSourceView {
@@ -56,7 +56,7 @@ impl WorkspaceOriginalSourceView {
         publication: OriginalSourceViewPublication,
         source: Arc<str>,
         analysis: Arc<AnalysisResult>,
-        region: tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+        region: tcl_binding::command_binding::OriginalSourceConditionalRegion,
     ) -> Option<Self> {
         let row = Self {
             publication,
@@ -74,7 +74,7 @@ impl WorkspaceOriginalSourceView {
     fn matches_analysis_scope(
         source: &str,
         analysis: &AnalysisResult,
-        region: Option<&tcl_compiler::command_binding::OriginalSourceConditionalRegion>,
+        region: Option<&tcl_binding::command_binding::OriginalSourceConditionalRegion>,
     ) -> bool {
         let Some(input) = analysis.resolved_input.as_ref() else {
             return false;
@@ -105,9 +105,7 @@ impl WorkspaceOriginalSourceView {
 
     /// Exact partial purpose retained with this publication, if any.
     #[must_use]
-    pub fn region(
-        &self,
-    ) -> Option<&tcl_compiler::command_binding::OriginalSourceConditionalRegion> {
+    pub fn region(&self) -> Option<&tcl_binding::command_binding::OriginalSourceConditionalRegion> {
         self.region.as_ref()
     }
 
@@ -127,7 +125,7 @@ impl WorkspaceOriginalSourceView {
         uri: &str,
         source: &str,
         analysis: &AnalysisResult,
-        region: Option<&tcl_compiler::command_binding::OriginalSourceConditionalRegion>,
+        region: Option<&tcl_binding::command_binding::OriginalSourceConditionalRegion>,
     ) -> Option<Vec<super::WorkspaceSource>> {
         Self::matches_analysis_scope(source, analysis, region).then_some(())?;
         let mut rows = super::DocumentRecords::default();

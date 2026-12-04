@@ -512,7 +512,7 @@ pub fn export_patterns_for_purpose<'e, P>(
 pub fn exported_original_at_import_site<'e>(
     events: impl Iterator<
         Item = (
-            &'e tcl_compiler::signature_scan::original_name::SourceNamespaceExport,
+            &'e tcl_binding::signature_scan::original_name::SourceNamespaceExport,
             RunPoint<'e>,
         ),
     >,
@@ -536,7 +536,7 @@ pub fn exported_original_at_import_site<'e>(
 pub fn exported_original_for_purpose<'e>(
     events: impl Iterator<
         Item = (
-            &'e tcl_compiler::signature_scan::original_name::SourceNamespaceExport,
+            &'e tcl_binding::signature_scan::original_name::SourceNamespaceExport,
             RunPoint<'e>,
         ),
     >,

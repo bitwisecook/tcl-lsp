@@ -21,11 +21,12 @@
 //! Original-source class and method names for IDE features.
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
-use tcl_compiler::analyser::{AnalysisResult, ClassDef};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::OriginalSourceMethodMetadata;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 
@@ -34,7 +35,7 @@ use tcl_model::class_members::MemberSide;
 pub fn counted_class_for_invocation<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
 ) -> Option<&'a SourceDeclarationMetadata<tcl_compiler::analyser::types::OriginalCountedClass>> {
     let input = invocation.original_name_input.as_ref()?;
     let config = analysis.body_lexer_config?;
@@ -67,7 +68,7 @@ pub fn counted_class_for_invocation<'a>(
         return None;
     }
     let definition = reference.definition()?;
-    if definition.kind() != tcl_compiler::command_binding::SourceCommandDefinitionKind::Class
+    if definition.kind() != tcl_binding::command_binding::SourceCommandDefinitionKind::Class
         || !matches!(definition.allocation().site.source.kind(),
             tcl_names::origin::SourceOriginKind::Authored(bytes) if bytes.as_ref() == source.as_bytes())
     {
@@ -134,7 +135,7 @@ pub fn positioned_class_at<'a>(
     (!conflict).then_some(())?;
     let segment = selected?;
     let realm = analysis.retained_command_realm()?;
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         current.config(),
         &segment,
@@ -151,7 +152,7 @@ pub fn positioned_class_at<'a>(
         && reference.matches_original_invocation_site(site))
     .then_some(())?;
     let definition = reference.definition()?;
-    (definition.kind() == tcl_compiler::command_binding::SourceCommandDefinitionKind::Class
+    (definition.kind() == tcl_binding::command_binding::SourceCommandDefinitionKind::Class
         && matches!(definition.allocation().site.source.kind(),
             tcl_names::origin::SourceOriginKind::Authored(bytes) if bytes.as_ref() == source.as_bytes()))
         .then_some(())?;
@@ -170,10 +171,10 @@ pub fn relation_word_at<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     cursor: u32,
-) -> Option<&'a tcl_compiler::analyser::types::OriginalSourceClassRelation> {
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind as Kind;
+) -> Option<&'a tcl_binding::declarations::OriginalSourceClassRelation> {
+    use tcl_binding::declarations::OriginalSourceClassRelationKind as Kind;
     let (image, config) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     analysis
         .original_class_declarations()
         .flat_map(|record| record.metadata().original_relations.effects())
@@ -212,7 +213,7 @@ pub fn command_head_names_class(
     let Some(realm) = analysis.retained_command_realm() else {
         return false;
     };
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
@@ -227,8 +228,8 @@ pub fn command_head_names_class(
     if site.source.source_image() != &image {
         return false;
     }
-    let declared = |definition: &tcl_compiler::command_binding::SourceCommandDefinition| {
-        definition.kind() == tcl_compiler::command_binding::SourceCommandDefinitionKind::Class
+    let declared = |definition: &tcl_binding::command_binding::SourceCommandDefinition| {
+        definition.kind() == tcl_binding::command_binding::SourceCommandDefinitionKind::Class
             && matches!(definition.allocation().site.source.kind(),
                 tcl_names::origin::SourceOriginKind::Authored(bytes) if bytes.as_ref() == source.as_bytes())
             && analysis
@@ -241,7 +242,7 @@ pub fn command_head_names_class(
         .original_command_reference(&tokens)
         .filter(|reference| reference.matches_original_invocation_site(site))
         .is_some_and(|reference| reference.definition().is_some_and(declared))
-        || tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        || tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source,
             analysis,
             site.offset,
@@ -281,7 +282,7 @@ pub fn class_for_invocation<'a>(
         let Some(definition) = reference.definition() else {
             return ControlFlow::Break(None);
         };
-        if definition.kind() != tcl_compiler::command_binding::SourceCommandDefinitionKind::Class {
+        if definition.kind() != tcl_binding::command_binding::SourceCommandDefinitionKind::Class {
             return ControlFlow::Break(None);
         }
         if !matches!(definition.allocation().site.source.kind(),
@@ -298,7 +299,7 @@ pub fn class_for_invocation<'a>(
     // Call-site source applicability is independent of the final inventory.
     // A later move cannot change an earlier call, and a missing receipt cannot
     // recover a known terminal class through its canonical declaration label.
-    let selected = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+    let selected = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
         source,
         analysis,
         lookup.site().offset,
@@ -447,7 +448,7 @@ pub fn class_completion_context<'a>(
         return ControlFlow::Continue(());
     }
     if let Some(call) =
-        tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source,
             analysis,
             invocation.range.start(),
@@ -508,8 +509,7 @@ pub fn method_selector_replacement(
             tcl_syntax::word_rules::WordValueRules::from_config(&config),
             policy,
         )?;
-        let input =
-            tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
+        let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
         let edits = crate::original_name_edit::original_name_input_edits(
             &image,
             &[(input, tcl_core_types::NameBytes::from(wanted))],
@@ -541,7 +541,7 @@ pub use instance_completion::{instance_completion_source, instance_method_comple
 
 /// Current own-table route, with canonical source metadata retained separately.
 pub struct OwnObjectMethodCandidate<'a> {
-    input: tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     metadata: &'a OriginalSourceMethodMetadata,
     exported: bool,
 }
@@ -549,7 +549,7 @@ pub struct OwnObjectMethodCandidate<'a> {
 impl<'a> OwnObjectMethodCandidate<'a> {
     /// Original selector input from the receiver's own table.
     #[must_use]
-    pub fn input(&self) -> &tcl_compiler::signature_scan::scope::SignatureSourceNameInput {
+    pub fn input(&self) -> &tcl_binding::signature_scan::scope::SignatureSourceNameInput {
         &self.input
     }
 
@@ -610,8 +610,8 @@ pub fn own_object_completion_methods<'a>(
     };
     let mut candidates = Vec::new();
     for entry in entries.values() {
-        let (tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
-        | tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)) =
+        let (tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
+        | tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)) =
             entry.original_name_input()
         else {
             return ControlFlow::Break(None);
@@ -637,8 +637,8 @@ pub fn own_object_completion_methods<'a>(
 #[must_use]
 pub fn method_word(method: &OriginalSourceMethodMetadata) -> Option<String> {
     let input = method.original_name_input();
-    let (tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
-    | tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)) = input
+    let (tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
+    | tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)) = input
     else {
         return None;
     };

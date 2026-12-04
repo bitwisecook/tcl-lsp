@@ -25,7 +25,6 @@ use super::{
     CompilationUnit, FunctionUnit, OriginalTaintCallback, OriginalTaintCascadeCallback,
     TaintCascadeCallback,
 };
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::ssa::ValueKey;
 use crate::taint::{
@@ -34,6 +33,7 @@ use crate::taint::{
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 impl FunctionUnit {
@@ -92,7 +92,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn original_interproc_taints_for_body(
         &self,
-        body: Option<crate::command_binding::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         registry: FactView<'_>,
         analysis: &InterproceduralAnalysis,
     ) -> Option<HashMap<ValueKey, TaintLattice>> {
@@ -144,7 +144,7 @@ impl CompilationUnit {
         // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
         // cb` instance-method callback becomes a call-graph / reachability edge.
         let Some(identities) =
-            crate::realm::document_realm_bindings_for_module(&self.ir_module, registry)
+            tcl_binding::realm::document_realm_bindings_for_module(&self.ir_module, registry)
         else {
             self.interproc = None;
             return self;
@@ -292,7 +292,7 @@ impl CompilationUnit {
         let mut original_callbacks = true;
 
         let Some(identities) =
-            crate::realm::document_realm_bindings_for_module(&self.ir_module, registry)
+            tcl_binding::realm::document_realm_bindings_for_module(&self.ir_module, registry)
         else {
             self.interproc = None;
             return self;
@@ -331,7 +331,7 @@ impl CompilationUnit {
         // miss) before mutating, so the immutable `&self.procedures` borrow the
         // fallback needs doesn't overlap the write-back.
         let mut new_taints: Vec<(
-            crate::command_binding::ir::ProcedureId,
+            tcl_binding::command_binding::ir::ProcedureId,
             Arc<HashMap<ValueKey, TaintLattice>>,
         )> = Vec::with_capacity(self.procedures.len() + self.body_units.len());
         for (qname, fu) in self.procedures.iter().chain(self.body_units.iter()) {

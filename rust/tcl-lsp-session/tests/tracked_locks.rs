@@ -59,7 +59,7 @@ async fn salsa_store_contention_names_holder_and_waiter_1849() {
 
 #[test]
 fn a_cancelled_clone_unwinds_at_the_next_compiler_checkpoint() {
-    use tcl_compiler::analysis_control::{AnalysisCheckpoint, checkpoint};
+    use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
     let db = tcl_lsp_db::TclDatabase::default();
     let reached = std::sync::atomic::AtomicBool::new(false);
     assert_eq!(

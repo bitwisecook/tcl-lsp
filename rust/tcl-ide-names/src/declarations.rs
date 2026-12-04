@@ -18,9 +18,10 @@
 
 //! Matches between authored names and their retained source declarations.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef};
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::SignatureSourceCommand;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::SourceImage;
 
@@ -35,7 +36,7 @@ use tcl_compiler::source_graph::reference_matches_declaration;
 pub fn invocation_targets_declaration<T>(
     source: &str,
     analysis: &AnalysisResult,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
@@ -60,7 +61,7 @@ pub fn math_function_targets_declaration_in<T>(
     analysis: &AnalysisResult,
     declaration_source: &str,
     declaration_analysis: &AnalysisResult,
-    occurrence: &tcl_compiler::command_binding::OriginalMathFunctionOccurrence,
+    occurrence: &tcl_binding::command_binding::OriginalMathFunctionOccurrence,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
@@ -97,7 +98,7 @@ pub fn math_function_targets_declaration_in<T>(
 #[must_use]
 pub fn literal_name_matches_publication(
     name: &str,
-    publication: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+    publication: &tcl_binding::signature_scan::scope::SignatureSourceCommand,
 ) -> Option<bool> {
     literal_name_matches_slot(name, publication.slot(), publication.policy())
 }
@@ -137,9 +138,7 @@ pub fn literal_name_matches_slot(
 
 /// Present the original native name supplied by its method declaration.
 #[must_use]
-pub fn method_label(
-    method: &tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
-) -> String {
+pub fn method_label(method: &tcl_binding::declarations::OriginalSourceMethodMetadata) -> String {
     tcl_syntax::native_string::resident_name_label(method.original_name_input().bytes())
 }
 

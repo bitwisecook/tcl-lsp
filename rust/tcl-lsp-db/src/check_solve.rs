@@ -106,8 +106,8 @@ pub struct SummaryDepsKey<'db> {
 pub(super) fn summary_deps_key<'db>(
     db: &'db dyn TclDb,
     capsule: tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule,
-    summaries: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, ReturnTaintSummary>,
-    known: &HashSet<tcl_compiler::command_binding::ir::ProcedureId>,
+    summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ReturnTaintSummary>,
+    known: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     dialect: &str,
 ) -> SummaryDepsKey<'db> {
     let inputs =
@@ -247,7 +247,7 @@ fn solve_checks_for_unit<'db>(
     dialect: &str,
     registry: &CommandRegistry,
     cu: CompilationUnit,
-    lattice_keys: &HashMap<tcl_compiler::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
+    lattice_keys: &HashMap<tcl_binding::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
     dialect_opt: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Arc<CheckSolve> {
     let retained = Arc::new(cu);

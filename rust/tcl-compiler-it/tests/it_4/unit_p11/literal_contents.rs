@@ -19,12 +19,12 @@
 //! Moved from `tcl-compiler/src/literal_contents.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::literal_contents::*;
-use tcl_compiler::var_resolve::BindingIdentity;
-use tcl_compiler::var_resolve::ContentsPresence;
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::VariableProofRelocation;
-use tcl_compiler::var_resolve::resolve_literal_place;
+use tcl_binding::literal_contents::*;
+use tcl_binding::var_resolve::BindingIdentity;
+use tcl_binding::var_resolve::ContentsPresence;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::VariableProofRelocation;
+use tcl_binding::var_resolve::resolve_literal_place;
 use tcl_names::place::CellGeneration;
 use tcl_registry::CommandRegistry;
 
@@ -108,7 +108,7 @@ fn different_activation_and_retired_receiver_cannot_share_text_evidence() {
     state.define_literal("pattern", "old", registry.facts());
     let old = resolve_literal_place("pattern", &state, false, registry.facts());
     state.generations.insert(
-        tcl_compiler::var_resolve::cell_key(&old),
+        tcl_binding::var_resolve::cell_key(&old),
         CellGeneration::After(99),
     );
     state.define_literal("pattern", "new", registry.facts());

@@ -19,10 +19,10 @@
 //! The phi-from-undef trace: which SSA versions can be undefined, with the startup bindings and call steps it reads.
 
 use super::existence_guards::{ExistenceGuard, block_dominated_by};
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::model::SurfaceQuery;
 
 /// Read-only context threaded unchanged through [`phi_can_undef`]'s recursion:
@@ -532,7 +532,7 @@ pub(in super::super) fn call_steps(
             };
             if tokens.source_binding().and_then(|binding| {
                 binding.original_invocation_source_purpose(tokens, metadata, registry)
-            }) != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            }) != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
             {
                 continue;
             }

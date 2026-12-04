@@ -137,9 +137,8 @@ pub struct WorkspaceTokenFacts<'a> {
     pub classes: Option<&'a ClassHierarchy>,
     /// Original project class/factory/instance display cards. Present means
     /// user-class roles require this typed owner, including after refusal.
-    pub project_classes: Option<
-        &'a [tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards],
-    >,
+    pub project_classes:
+        Option<&'a [tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards]>,
     /// The workspace-merged (or local) inferred proc parameter roles.
     pub proc_roles: Option<&'a VarNameArgRoles>,
     /// The workspace-merged (or local) `CLASS create NAME` bareword

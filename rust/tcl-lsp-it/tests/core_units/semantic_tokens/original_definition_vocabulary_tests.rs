@@ -63,7 +63,7 @@ fn conditional_named_instance_reports_cannot_enter_legacy_label_classification()
         "tcl",
     );
     let cards =
-        tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards::capture(
+        tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards::capture(
             &library,
         )
         .unwrap();

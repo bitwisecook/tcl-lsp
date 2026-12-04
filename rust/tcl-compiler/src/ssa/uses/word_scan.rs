@@ -20,126 +20,17 @@
 
 use super::super::{SsaInvocationContext, UseClass};
 use super::ClassifiedUses;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::ir_helpers::structural_body_indices;
+use tcl_binding::var_refs::VarReferenceScanner;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 // Variable-use extraction
 //
 // These functions determine which variables an IR statement reads.
-
-/// Return `true` when argument at `arg_index` is a braced literal
-/// (single-token STR word).
-///
-/// When token info is unavailable, returns `false` so unknown
-/// arguments are still scanned as ordinary inputs. We only exclude
-/// bodies when we can positively identify them as single-token
-/// braced literals.
-fn is_braced_arg(tokens: Option<&CommandTokens>, arg_index: usize) -> bool {
-    let Some(tokens) = tokens else {
-        return false;
-    };
-    // tokens.argv includes the command name at index 0; args are 1-based.
-    let tok_index = arg_index + 1;
-    if tok_index >= tokens.single_token_word.len() {
-        return false;
-    }
-    if !tokens.single_token_word[tok_index] {
-        return false;
-    }
-    // A single-token word from a VAR or CMD token is not braced.
-    if let Some(text) = tokens.argv_texts.get(tok_index) {
-        !text.starts_with("${") && !text.starts_with('[')
-    } else {
-        true
-    }
-}
-
-/// Return BODY arg indices that should be excluded from local statement uses.
-///
-/// We only exclude handler-style bodies that are lowered/analysed separately.
-/// Dynamic evaluation commands like `eval` still need their args treated as
-/// ordinary dataflow inputs (for taint and read-before-set tracking).
-pub(crate) fn structural_body_indices(
-    command: &str,
-    args: &[String],
-    tokens: Option<&CommandTokens>,
-    registry: FactView<'_>,
-) -> HashSet<usize> {
-    use tcl_registry::{ArgRole, BodyKind};
-
-    // A foreign-dialect builtin disabled in the active dialect — known in some
-    // dialect but absent from the active registry's `by_name` (the analyser
-    // loads only the active dialect, so an iRules `when` / `log` / `session`
-    // misses under plain Tcl) — is an unknown would-be user command here. Tcl
-    // never substitutes inside its braced arguments, so every braced arg is
-    // opaque *data*, not analysable script/expr; scanning it would read its
-    // `$vars` and emit spurious findings (W210). Skip them. A command
-    // unknown in *every* dialect (`get` miss *and* not known-in-any) — a real
-    // user proc / TclOO body / recovery artefact — is NOT skipped: its braced
-    // body still recurses.
-    if registry.get(command).is_none() && registry.known_in_any_dialect(command) {
-        return (0..args.len())
-            .filter(|&idx| is_braced_arg(tokens, idx))
-            .collect();
-    }
-
-    // The registry-declared `body_kind` on each spec /
-    // subcommand tells us whether body args run in the caller's
-    // frame (`Plain`) or in a separate definition / dispatch context
-    // (`Structural`).  Only `Structural` body args belong in this
-    // skip set — `if`, `while`, `for`, `foreach`, `catch`, `try`,
-    // … bodies share the caller's frame and SSA must scan them as
-    // part of the enclosing block's data flow.
-    // An `ArgRole::LambdaLiteral` word is a whole anonymous procedure —
-    // `{params body ?ns?}` — and C Tcl runs it in a **fresh frame**, so no
-    // name written inside it is a read (or write) in the frame the call is
-    // written in.  tclsh 9.0.4 / 8.6.14, identical:
-    //
-    //   set x 7; apply {{} {puts $x}}   ;# can't read "x": no such variable
-    //
-    // The lambda's own body is analysed on its own, in that frame, with its
-    // parameter list bound (`lowering::lower_apply` registers it as a body
-    // unit) — so scanning the literal here both mis-frames the read and
-    // duplicates it, drawing a false `W210` on the lambda's own parameters
-    // Unconditional, not gated on `body_kind`: the role is
-    // itself the "fresh frame" statement.  A *dynamic* lambda (`apply
-    // $lambda`) is not braced, so `is_braced_arg` keeps it a genuine read.
-    let lambda_words: HashSet<usize> = {
-        let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-        registry
-            .arg_indices_for_role(command, &arg_strs, ArgRole::LambdaLiteral)
-            .into_iter()
-            .filter(|&idx| idx < args.len() && is_braced_arg(tokens, idx))
-            .collect()
-    };
-
-    if let Some(spec) = registry.get(command) {
-        let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-        // Subcommand body_kind (if the call dispatches to a sub).
-        let sub_body_kind = if spec.subcommands.is_empty() {
-            None
-        } else {
-            args.first()
-                .and_then(|first| spec.resolve_subcommand(first))
-                .map(|sub| sub.body_kind)
-        };
-        let body_kind = sub_body_kind.unwrap_or(spec.body_kind);
-        if body_kind == BodyKind::Structural {
-            let candidates = registry.arg_indices_for_role(command, &arg_strs, ArgRole::Body);
-            return candidates
-                .into_iter()
-                .filter(|&idx| idx < args.len() && is_braced_arg(tokens, idx))
-                .chain(lambda_words)
-                .collect();
-        }
-    }
-
-    lambda_words
-}
 
 /// Scan a `Call` / `Barrier` head word plus its non-body argument words into
 /// `vars_found`. `Body`-role args (loop / `if` / `catch` scripts) are skipped —
@@ -159,12 +50,12 @@ pub(super) fn scan_command_words(
     let lookup = canonical_command.unwrap_or(command);
     let resolution = tokens.and_then(|tokens| selection.resolve(tokens));
     let facts = match resolution.as_ref() {
-        Some(crate::registry_invocation::RegistryInvocationResolution::Resolved(facts)) => {
+        Some(tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(facts)) => {
             Some(facts.as_ref())
         }
         _ => None,
     };
-    let effective = tokens.and_then(crate::registry_invocation::effective_command_words);
+    let effective = tokens.and_then(tcl_binding::registry_invocation::effective_command_words);
     let mut body_indices = HashSet::new();
     let mut name_role_braced = HashSet::new();
     let mut in_frame_braced = HashSet::new();
@@ -322,7 +213,7 @@ pub(super) fn scan_nested_substitution_words(
     }
     if tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some()) {
         for evaluation in
-            crate::word_subst::entered_expression_evaluations(tokens, config, registry)
+            tcl_binding::word_subst::entered_expression_evaluations(tokens, config, registry)
         {
             let config = config.with_grammar(evaluation.grammar());
             let names = if scanner.element_qualified() {
@@ -335,7 +226,7 @@ pub(super) fn scan_nested_substitution_words(
             substituted.extend(names);
         }
     }
-    for lifted in crate::word_subst::lifted_calls(tokens, config) {
+    for lifted in tcl_binding::word_subst::lifted_calls(tokens, config) {
         if let Some(child) = lifted.tokens.as_ref()
             && child.facts.source_binding.is_some()
         {
@@ -408,12 +299,13 @@ pub(in super::super) fn scan_selected_expression_roles(
         };
         substituted.extend(names);
     }
-    if binding.runtime_reachability() != crate::command_binding::SourceRuntimeReachability::Reached
+    if binding.runtime_reachability()
+        != tcl_binding::command_binding::SourceRuntimeReachability::Reached
     {
         return;
     }
     let Some(invocation) =
-        crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
             registry,
             Some(metadata),
             tokens,
@@ -531,10 +423,10 @@ pub(in super::super) fn braced_word_class(site: &BracedWordSite<'_>) -> UseClass
 /// in an opaque residual cannot prove that a read belongs to that body.
 pub(in super::super) fn braced_word_owns_name(site: &BracedWordSite<'_>) -> bool {
     if site.selection.standalone {
-        return crate::script_binds::script_binds_name(
+        return tcl_binding::script_binds::script_binds_name(
             site.word,
             site.name,
-            crate::script_binds::Ownership::Bindings,
+            tcl_binding::script_binds::Ownership::Bindings,
             site.selection.registry,
             site.config,
         );
@@ -542,12 +434,12 @@ pub(in super::super) fn braced_word_owns_name(site: &BracedWordSite<'_>) -> bool
     let Some(tokens) = site.tokens else {
         return false;
     };
-    let Some(ownership) = crate::script_binds::original_literal_body_ownership(
+    let Some(ownership) = tcl_binding::script_binds::original_literal_body_ownership(
         site.selection.registry,
         site.selection.token_metadata(tokens),
         tokens,
         site.written_argument,
-        crate::script_binds::Ownership::Bindings,
+        tcl_binding::script_binds::Ownership::Bindings,
     ) else {
         return false;
     };

@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
 use tcl_model::input::ResolvedAnalysisInput;
 

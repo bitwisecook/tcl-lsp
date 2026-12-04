@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
 
@@ -47,13 +47,13 @@ fn tokens(
     source: &str,
     config: tcl_lexer::LexerConfig,
     offset: u32,
-) -> tcl_compiler::command_binding::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let segment = segments
         .iter()
         .find(|segment| segment.span.start() == offset)
         .unwrap();
-    tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
@@ -497,7 +497,7 @@ fn original_effective_head_keeps_computed_and_expanded_producers() {
         assert_eq!(container.ordinals(), &[0]);
         assert_eq!(
             container.parent_word().span(),
-            tcl_compiler::registry_invocation::original_native_compiler_words(
+            tcl_binding::registry_invocation::original_native_compiler_words(
                 &tcl_lexer::SourceImage::document(source),
                 original.words(),
                 0,

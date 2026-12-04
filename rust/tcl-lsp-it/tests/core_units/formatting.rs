@@ -1731,7 +1731,7 @@ fn param_list_backslash_newline_preserves_arity() {
         "two parameters were fused into one defaulted parameter:\n{out}"
     );
     // The parsed signature agrees: two params, neither defaulted.
-    let params = tcl_compiler::signature_scan::params::parse_param_list(
+    let params = tcl_binding::signature_scan::params::parse_param_list(
         "a b",
         tcl_syntax::word_rules::WordValueRules::TCL,
     );
@@ -1747,7 +1747,7 @@ fn param_list_escaped_space_stays_one_parameter() {
         out.starts_with("proc f {{a b} c} {"),
         "escaped-space spec lost its element identity:\n{out}"
     );
-    let params = tcl_compiler::signature_scan::params::parse_param_list(
+    let params = tcl_binding::signature_scan::params::parse_param_list(
         "{a b} c",
         tcl_syntax::word_rules::WordValueRules::TCL,
     );

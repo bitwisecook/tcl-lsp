@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::registry_invocation::{
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::registry_invocation::{
     original_authored_quiet_store_for_source_coverage,
     original_authored_result_completion_for_source_coverage,
 };
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, original_command_rename_edits,
 };
@@ -88,8 +88,8 @@ fn authored_result_completion_coverage_retains_nested_call_without_normal_grant(
     assert_eq!(
         receipt.invocation().effective.origins,
         [
-            tcl_compiler::registry_invocation::InvocationWordOrigin::ResolvedHead,
-            tcl_compiler::registry_invocation::InvocationWordOrigin::Written(1),
+            tcl_binding::registry_invocation::InvocationWordOrigin::ResolvedHead,
+            tcl_binding::registry_invocation::InvocationWordOrigin::Written(1),
         ]
     );
     assert_eq!(receipt.argument_regions().len(), 1);
@@ -98,7 +98,7 @@ fn authored_result_completion_coverage_retains_nested_call_without_normal_grant(
     let foreign = Analyser::new().analyse(source, "tcl8.6");
     assert!(!receipt.is_for_analysis(&foreign));
     assert!(
-        tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_result_completion_for_source_coverage(
             source, &foreign, &tokens,
         )
         .is_none()
@@ -106,13 +106,13 @@ fn authored_result_completion_coverage_retains_nested_call_without_normal_grant(
     let mut stale = analysis.clone();
     stale.resolved_input = Analyser::new().analyse(source, "tcl9.0").resolved_input;
     assert!(
-        tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_result_completion_for_source_coverage(
             source, &stale, &tokens,
         )
         .is_none()
     );
     assert!(
-        tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_result_completion_for_source_coverage(
             "proc host_caller {} {return OTHER}",
             &analysis,
             &tokens,
@@ -207,13 +207,13 @@ fn quiet_store_coverage_requires_actual_points_and_refuses_traced_foreign_source
     ));
     let foreign = Analyser::new().analyse(source, "tcl8.6");
     assert!(
-        tcl_compiler::registry_invocation::original_authored_quiet_store_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_quiet_store_for_source_coverage(
             source, &foreign, &tokens
         )
         .is_none()
     );
     assert!(
-        tcl_compiler::registry_invocation::original_authored_quiet_store_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_quiet_store_for_source_coverage(
             "set host_marker OTHER",
             &analysis,
             &tokens
@@ -223,7 +223,7 @@ fn quiet_store_coverage_requires_actual_points_and_refuses_traced_foreign_source
     let mut wrong_input = analysis.clone();
     wrong_input.resolved_input = Analyser::new().analyse(source, "tcl9.0").resolved_input;
     assert!(
-        tcl_compiler::registry_invocation::original_authored_quiet_store_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_quiet_store_for_source_coverage(
             source,
             &wrong_input,
             &tokens

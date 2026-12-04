@@ -19,8 +19,8 @@
 //! The return shape of a procedure: classifying each `return`, whether a body always or may return, and the summary fields derived from them.
 
 use super::{ConstantReturn, MAX_INTERPROCEDURAL_WALK_DEPTH, ReturnKind};
-use crate::command_binding::ir::ProcedureId;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
@@ -189,7 +189,7 @@ pub(super) fn walk_collect_param_refs(
 /// so an unresolved deep answer costs only a missed constant-return fold,
 /// never a miscompile.
 pub(super) fn script_always_returns(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     depth: u32,
 ) -> bool {
     if MAX_INTERPROCEDURAL_WALK_DEPTH.exceeded(depth) {
@@ -202,10 +202,10 @@ pub(super) fn script_always_returns(
 }
 
 pub(super) fn stmt_always_returns(
-    stmt: &crate::command_binding::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     depth: u32,
 ) -> bool {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     match stmt {
         Statement::Return { .. } => true,
         Statement::If {
@@ -233,12 +233,12 @@ pub(super) fn stmt_always_returns(
 /// is the nesting level of the script holding `stmt`; past
 /// [`MAX_INTERPROCEDURAL_WALK_DEPTH`] it answers that it may.
 pub(crate) fn statement_may_return(
-    stmt: &crate::command_binding::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     registry: tcl_registry::facts::FactView<'_>,
     depth: u32,
 ) -> bool {
-    use crate::command_binding::ir::Statement;
-    let runs = |script: &crate::command_binding::ir::Script| {
+    use tcl_binding::command_binding::ir::Statement;
+    let runs = |script: &tcl_binding::command_binding::ir::Script| {
         script_may_return(script, registry, depth + 1)
     };
     match stmt {
@@ -290,7 +290,7 @@ pub(crate) fn statement_may_return(
 /// [`statement_may_return`] over every statement of `script`, nested
 /// `depth` levels deep.
 fn script_may_return(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     registry: tcl_registry::facts::FactView<'_>,
     depth: u32,
 ) -> bool {

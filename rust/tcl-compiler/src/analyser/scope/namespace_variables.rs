@@ -321,7 +321,7 @@ pub fn qualified_name_for_var_decl(root: &Scope, def_span: tcl_lexer::Span) -> O
 
 impl Analyser {
     /// Record a **namespace-qualified** variable occurrence (see
-    /// [`super::super::types::QualifiedVarRef`]) so the workspace index can build a
+    /// [`tcl_binding::declarations::QualifiedVarRef`]) so the workspace index can build a
     /// cross-document variable reference set.
     ///
     /// `base_name` is the already-normalised name as written (array index
@@ -345,13 +345,15 @@ impl Analyser {
         substitution: bool,
         declaration: bool,
     ) {
-        use crate::signature_scan::variable_symbol::{
+        use tcl_binding::signature_scan::variable_symbol::{
             OriginalVariableSymbolPurpose, OriginalVariableSymbolReceiver,
         };
         let original_name_input = self.original_qualified_variable_input(span, substitution);
-        if let Some(crate::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
-            root,
-        )) = &original_name_input
+        if let Some(
+            tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
+                root,
+            ),
+        ) = &original_name_input
             && !self.result.original_variable_roots.contains(root)
         {
             self.result.original_variable_roots.push(root.clone());
@@ -449,7 +451,7 @@ impl Analyser {
         &mut self,
         qualified: String,
         span: Span,
-        original_name_input: Option<crate::signature_scan::scope::SignatureSourceNameInput>,
+        original_name_input: Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
         original_namespace: Option<tcl_names::namespace::SignatureNamespaceScope>,
     ) {
         if let Some(last) = self
@@ -468,7 +470,7 @@ impl Analyser {
         }
         self.result
             .qualified_var_refs
-            .push(super::super::types::QualifiedVarRef {
+            .push(tcl_binding::declarations::QualifiedVarRef {
                 qualified_name: qualified,
                 span,
                 original_name_input,
@@ -476,7 +478,7 @@ impl Analyser {
             });
     }
 
-    /// Post-walk pass: attach each recorded [`super::super::types::QualifiedVarRef`]
+    /// Post-walk pass: attach each recorded [`tcl_binding::declarations::QualifiedVarRef`]
     /// to the [`VarDef`] of the cell it names, when this document declares
     /// that cell.
     ///

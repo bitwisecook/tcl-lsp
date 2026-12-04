@@ -181,7 +181,7 @@ fn renamed_expr_return_value_not_folded() {
         .with_interprocedural(reg.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O101),

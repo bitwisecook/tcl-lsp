@@ -357,11 +357,11 @@ pub(in super::super) fn global_heads_name_one_command(left: &str, right: &str) -
 /// identity to sources, sinks, argument roles, and nested bodies.
 fn ambient_command_setup<H: std::hash::BuildHasher>(
     cu: &crate::compilation_unit::CompilationUnit,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
     at: u32,
     shadowed_builtins: &HashSet<String, H>,
     registry: FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     standalone: bool,
 ) -> Result<String, UnavailableTaintReplayReason> {
     if identities.is_empty() && shadowed_builtins.is_empty() {
@@ -401,15 +401,15 @@ fn ambient_command_setup<H: std::hash::BuildHasher>(
             continue;
         }
         match identities.binding_at(&head, at) {
-            crate::realm::RealmBindingFact::Unchanged => {}
-            crate::realm::RealmBindingFact::Rebound => {
+            tcl_binding::realm::RealmBindingFact::Unchanged => {}
+            tcl_binding::realm::RealmBindingFact::Rebound => {
                 rebindings.push((head, format!("::proc {quoted_head} args {{}}\n")));
             }
             // Tcl refuses an alias onto itself and deletes the command, so a
             // head that still names its own target needs no ambient alias.
-            crate::realm::RealmBindingFact::Command(target)
+            tcl_binding::realm::RealmBindingFact::Command(target)
                 if global_heads_name_one_command(target, &head) => {}
-            crate::realm::RealmBindingFact::Command(target) => {
+            tcl_binding::realm::RealmBindingFact::Command(target) => {
                 let quoted_target = tcl_syntax::list::list_element(target);
                 let _ = writeln!(
                     aliases,
@@ -441,7 +441,7 @@ pub(in super::super) struct ScaffoldConstructors<'r> {
 impl<'r> ScaffoldConstructors<'r> {
     pub(in super::super) fn required(
         registry: FactView<'r>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
         standalone: bool,
         needs_procedure: bool,
         needs_alias: bool,
@@ -515,7 +515,7 @@ impl<'r> ScaffoldConstructors<'r> {
     pub(in super::super) fn rebinding_priority(
         &self,
         registry: FactView<'_>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
         head: &str,
     ) -> u8 {
         let query = metadata.map(|actual| actual.context().authoring_query());

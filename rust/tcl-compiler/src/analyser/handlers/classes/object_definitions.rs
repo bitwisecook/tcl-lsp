@@ -79,11 +79,13 @@ impl Analyser {
         if args.is_empty() {
             return false;
         }
-        let Some(words) = crate::registry_invocation::source_structure::source_registry_words_at(
-            &self.source,
-            &self.result,
-            cmd_tok.span.start(),
-        ) else {
+        let Some(words) =
+            tcl_binding::registry_invocation::source_structure::source_registry_words_at(
+                &self.source,
+                &self.result,
+                cmd_tok.span.start(),
+            )
+        else {
             return true;
         };
         let context = self.analysis_context();
@@ -222,7 +224,7 @@ impl Analyser {
             || "::@objdefine@".to_string(),
             |name| format!("::@objdefine@::{name}"),
         );
-        let mut object_class = super::super::super::types::ClassDef {
+        let mut object_class = tcl_binding::declarations::ClassDef {
             name: obj_name.clone().unwrap_or_default(),
             qualified_name: synthetic,
             ..Default::default()
@@ -315,17 +317,18 @@ impl Analyser {
         else {
             return (None, None);
         };
-        let operand = crate::registry_invocation::original_source_receiver_name_operand(&word);
+        let operand =
+            tcl_binding::registry_invocation::original_source_receiver_name_operand(&word);
         let written = match operand {
-            Some(crate::registry_invocation::SourceReceiverNameOperand::Literal(value)) => {
+            Some(tcl_binding::registry_invocation::SourceReceiverNameOperand::Literal(value)) => {
                 if self.selected_logical_declaration_advice() && value.as_bytes().contains(&0) {
                     return (None, None);
                 }
                 return (Some(value), None);
             }
-            Some(crate::registry_invocation::SourceReceiverNameOperand::ScalarVariable(name)) => {
-                name
-            }
+            Some(tcl_binding::registry_invocation::SourceReceiverNameOperand::ScalarVariable(
+                name,
+            )) => name,
             None => return (None, None),
         };
         if self.selected_logical_declaration_advice() && written.as_bytes().contains(&0) {
@@ -351,7 +354,7 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
         scope_path: &[usize],
-        object_class: &mut super::super::super::types::ClassDef,
+        object_class: &mut tcl_binding::declarations::ClassDef,
         layout: SelectedObjdefineBodyLayout,
     ) {
         let Some(grammar) = layout.grammar else {
@@ -427,7 +430,7 @@ impl Analyser {
         keys: &[String],
         frame: Option<(u32, u32)>,
         objdefine_offset: u32,
-        object_class: &super::super::super::types::ClassDef,
+        object_class: &tcl_binding::declarations::ClassDef,
     ) {
         let block_conditional = self.conditional_depth > 0;
         let source = self.logical_object_member_source_input();
@@ -445,7 +448,7 @@ impl Analyser {
             let key_seed = self
                 .objdefine_binding_state(key, frame)
                 .map_or_default(|st| st.methods.clone());
-            let mut new_methods: Vec<super::super::super::types::MethodDef> = object_class
+            let mut new_methods: Vec<tcl_binding::declarations::MethodDef> = object_class
                 .methods
                 .values()
                 .filter(|m| key_seed.get(&m.name) != Some(*m))
@@ -626,7 +629,7 @@ impl Analyser {
     fn record_object_methods(
         &mut self,
         key: String,
-        methods: &[super::super::super::types::MethodDef],
+        methods: &[tcl_binding::declarations::MethodDef],
         objdefine_offset: u32,
     ) {
         let recorded = self.result.object_methods.entry(key).or_default();
@@ -637,7 +640,7 @@ impl Analyser {
             {
                 continue;
             }
-            recorded.push(super::super::super::types::ObjectMethodDef {
+            recorded.push(tcl_binding::declarations::ObjectMethodDef {
                 def: def.clone(),
                 objdefine_offset,
             });

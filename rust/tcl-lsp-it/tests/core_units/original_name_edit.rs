@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_ide_names::original_name_edit::original_name_input_edits;
 use tcl_lexer::{SourceImage, Span};
 use tcl_registry::native_compiler_words::NativeCompilerWords;
@@ -29,11 +29,11 @@ fn static_expanded_container_preserves_marker_and_baked_cardinality() {
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },
@@ -95,11 +95,11 @@ fn computed_source_text_requires_an_original_value_producer() {
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
     let registry = tcl_registry::CommandRegistry::build_default();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },

@@ -78,7 +78,7 @@ impl Analyser {
             let metadata = self
                 .original_static_source_name_at_span(head_word.source().span)
                 .and_then(|head| {
-                    crate::registry_invocation::original_conditional_registry_metadata(
+                    tcl_binding::registry_invocation::original_conditional_registry_metadata(
                         &self.analysis_context(),
                         &tokens,
                         head,
@@ -101,7 +101,7 @@ impl Analyser {
                 }
             }
         }
-        for body in crate::registry_invocation::original_source_scoped_bodies(
+        for body in tcl_binding::registry_invocation::original_source_scoped_bodies(
             &self.analysis_context(),
             &tokens,
             self.original_static_source_name_at_span(head_word.source().span),
@@ -130,13 +130,13 @@ impl Analyser {
             .head_identities
             .original_declaration_assistance(&tokens, registry.facts());
         let source_aliases =
-            crate::registry_invocation::source_structure::original_registry_words_for_tokens(
+            tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
                 &self.source,
                 &self.result,
                 &tokens,
             )
             .and_then(|words| {
-                crate::registry_invocation::OriginalSourceVariableAliasOperands::capture(
+                tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands::capture(
                     words,
                     &generation,
                 )
@@ -150,7 +150,7 @@ impl Analyser {
             );
         }
         let writes = if self.selected_logical_declaration_advice() {
-            crate::registry_invocation::logical_source_variable_write_advice(
+            tcl_binding::registry_invocation::logical_source_variable_write_advice(
                 &self.source,
                 &self.result,
                 &tokens,
@@ -168,9 +168,11 @@ impl Analyser {
                     )
                 })
                 .and_then(|original| self.original_vendor_variable_metadata(original))
-                .and_then(|shape| crate::registry_invocation::vendor_variable_write_advice(&shape))
+                .and_then(|shape| {
+                    tcl_binding::registry_invocation::vendor_variable_write_advice(&shape)
+                })
         } else {
-            crate::registry_invocation::original_variable_write_advice(
+            tcl_binding::registry_invocation::original_variable_write_advice(
                 registry.facts(),
                 self.analysis_context().as_ref(),
                 &tokens,
@@ -209,9 +211,9 @@ impl Analyser {
 
     fn retain_original_variable_aliases(
         &mut self,
-        source_aliases: crate::registry_invocation::OriginalSourceVariableAliasOperands,
+        source_aliases: tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands,
         invocation_offset: u32,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         scope_path: &[usize],
     ) {
         let input = self.resolved_analysis_input();
@@ -260,7 +262,7 @@ impl Analyser {
                 continue;
             };
             let purpose =
-                crate::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
+                tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
                     &input,
                     self.source_analysis_entry.as_deref(),
                     target_input.policy(),
@@ -307,7 +309,7 @@ impl Analyser {
         invocation_offset: u32,
         argument_tokens: &[Token],
         scope_path: &[usize],
-        assistance: crate::registry_invocation::OriginalDeclarationAssistance,
+        assistance: tcl_binding::registry_invocation::OriginalDeclarationAssistance,
     ) {
         for &argument in &assistance.variable_name_obligations {
             if let Some(token) = argument_tokens.get(argument)
@@ -355,7 +357,7 @@ impl Analyser {
 
     fn record_conditional_variable_receivers(
         &mut self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         argument_tokens: &[Token],
         scope_path: &[usize],
         missing_receiver: bool,
@@ -370,7 +372,7 @@ impl Analyser {
                 .first()
                 .and_then(|head| self.original_static_source_name_at_span(head.source().span))
                 .and_then(|head| {
-                    crate::registry_invocation::original_conditional_registry_metadata(
+                    tcl_binding::registry_invocation::original_conditional_registry_metadata(
                         &self.analysis_context(),
                         tokens,
                         head,
@@ -431,7 +433,7 @@ impl Analyser {
     }
 
     /// Record each [`tcl_registry::arg_role::ArgRole::NamespaceName`]
-    /// argument as a [`NamespaceRef`](super::super::types::NamespaceRef): a word
+    /// argument as a [`NamespaceRef`](tcl_binding::declarations::NamespaceRef): a word
     /// naming a namespace, which navigation must reach.
     ///
     /// A **relative** name roots against the call site's own
@@ -524,7 +526,7 @@ impl Analyser {
                 }
             }
             self.result.namespace_refs.push(
-                super::super::types::NamespaceRef::from_original(
+                tcl_binding::declarations::NamespaceRef::from_original(
                     source_context,
                     self.declaration_name_policy(),
                     name,
@@ -549,11 +551,11 @@ impl Analyser {
         invocation_offset: u32,
         scope_path: &[usize],
     ) -> (
-        Option<crate::signature_scan::scope::SignatureSourceNameInput>,
+        Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
         Option<tcl_names::namespace::SignatureNamespaceScope>,
     ) {
-        use crate::signature_scan::original_name::OriginalSourceNamePurpose;
-        use crate::signature_scan::scope::SignatureSourceNameInput;
+        use tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose;
+        use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
         use tcl_names::word::SignatureSourceNameKey;
 
         if !self.selected_logical_declaration_advice() {
@@ -605,14 +607,14 @@ impl Analyser {
     }
 
     /// Record each computed variable-name argument as a
-    /// [`DynamicVariableNameSite`](super::super::types::DynamicVariableNameSite):
+    /// [`DynamicVariableNameSite`](tcl_binding::declarations::DynamicVariableNameSite):
     /// the word's span plus the name it provably evaluates to, when the
     /// constant lattice dominates the site.
     ///
     /// Which argument of which command names a variable is the registry's
     /// answer ([`tcl_registry::ArgRole::VarWrite`] /
     /// [`tcl_registry::ArgRole::VarRead`]); whether the word is computed is
-    /// [`crate::dynamic_names::names_a_dynamic_variable`]'s.  No command name
+    /// [`tcl_binding::dynamic_names::names_a_dynamic_variable`]'s.  No command name
     /// is matched here.
     ///
     /// A **brace-quoted** word is skipped: `set {$n} 1` names the variable
@@ -651,7 +653,7 @@ impl Analyser {
                     continue;
                 };
                 if tok.kind == TokenType::Str
-                    || !crate::dynamic_names::names_a_dynamic_variable(word)
+                    || !tcl_binding::dynamic_names::names_a_dynamic_variable(word)
                 {
                     continue;
                 }
@@ -668,7 +670,7 @@ impl Analyser {
                 let is_single = arg_single.get(idx).copied().unwrap_or(false);
                 let resolved = self.resolve_dynamic_word(word, Some(*tok), is_single, scope_path);
                 self.result.dynamic_variable_names.push(
-                    super::super::types::DynamicVariableNameSite {
+                    tcl_binding::declarations::DynamicVariableNameSite {
                         span: tok.span,
                         resolved,
                         writes,

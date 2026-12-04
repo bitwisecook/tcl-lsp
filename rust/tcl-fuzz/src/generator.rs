@@ -918,7 +918,7 @@ impl Gen {
     /// variable-held template.
     ///
     /// The compiler's SSA / dataflow treats these as whole-name-space
-    /// barriers (`tcl_compiler::dynamic_names`), which gates the
+    /// barriers (`tcl_binding::dynamic_names`), which gates the
     /// constant-branch fold and dead-store elimination feeding this backend's
     /// input IR — so the differential needs the shapes present to catch a VM
     /// that resolves a computed name differently from C Tcl.

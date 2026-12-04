@@ -31,12 +31,12 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
 
-use crate::command_binding::ModuleInvocationSource;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir::Script;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
@@ -47,7 +47,7 @@ pub(crate) struct CompletionWalk<'w> {
     module: &'w Module,
     registry: FactView<'w>,
     registry_commands: bool,
-    pub(crate) calls: Vec<(crate::command_binding::ir::ProcedureId, usize)>,
+    pub(crate) calls: Vec<(tcl_binding::command_binding::ir::ProcedureId, usize)>,
     pub(crate) reads: Vec<String>,
 }
 
@@ -64,10 +64,10 @@ impl<'w> CompletionWalk<'w> {
             .matches_module(module, registry)
             || module.original_invocation_source_purpose(
                 registry,
-                crate::registry_invocation::InvocationMetadataContext::for_module(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                     registry, module,
                 )?,
-            ) != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            ) != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
         {
             return None;
         }
@@ -150,12 +150,14 @@ impl<'w> CompletionWalk<'w> {
         else {
             return false;
         };
-        let Some(children) = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
-            parent,
-            self.module.native_lexer_config(),
-            self.registry,
-            metadata,
-        ) else {
+        let Some(children) =
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
+                parent,
+                self.module.native_lexer_config(),
+                self.registry,
+                metadata,
+            )
+        else {
             return false;
         };
         children
@@ -173,11 +175,13 @@ impl<'w> CompletionWalk<'w> {
     }
 
     fn select(&mut self, tokens: &CommandTokens) -> bool {
-        if let Some(calls) = crate::registry_invocation::original_logical_procedure_calls_for_module(
-            tokens,
-            self.module,
-            self.registry,
-        ) {
+        if let Some(calls) =
+            tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+                tokens,
+                self.module,
+                self.registry,
+            )
+        {
             if calls.iter().any(|call| !call.accepts_arguments()) {
                 return false;
             }
@@ -200,11 +204,11 @@ impl<'w> CompletionWalk<'w> {
     fn invocation(
         &self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
         let metadata = tokens
             .source_binding()?
             .original_invocation_metadata_for_module(tokens, self.module, self.registry)?;
-        crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             self.registry,
             metadata,
             tokens,
@@ -220,18 +224,18 @@ pub(super) fn procedures_complete(
     module: &Module,
     registry: FactView<'_>,
     defined: &dyn Fn(
-        &crate::command_binding::ir::ProcedureId,
-        &crate::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::ProcedureId,
     ) -> bool,
-) -> HashMap<crate::command_binding::ir::ProcedureId, bool> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, bool> {
     let calls: HashMap<
-        crate::command_binding::ir::ProcedureId,
-        Vec<(crate::command_binding::ir::ProcedureId, usize)>,
+        tcl_binding::command_binding::ir::ProcedureId,
+        Vec<(tcl_binding::command_binding::ir::ProcedureId, usize)>,
     > = module
         .procedures
         .iter()
         .filter_map(|(id, procedure)| {
-            let bound = crate::registry_invocation::original_procedure_scalar_bindings(
+            let bound = tcl_binding::registry_invocation::original_procedure_scalar_bindings(
                 module, procedure, registry,
             )?;
             if !module.traced_commands.is_empty()
@@ -248,7 +252,7 @@ pub(super) fn procedures_complete(
                 .then_some((*id, scan.walk.calls))
         })
         .collect();
-    let mut completes: HashSet<crate::command_binding::ir::ProcedureId> = HashSet::new();
+    let mut completes: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
     loop {
         let before = completes.len();
         for (&qname, callees) in &calls {
@@ -267,7 +271,7 @@ pub(super) fn procedures_complete(
                         .procedures
                         .get(callee)
                         .and_then(|procedure| {
-                            crate::registry_invocation::original_procedure_formal_count_shape(
+                            tcl_binding::registry_invocation::original_procedure_formal_count_shape(
                                 module, procedure, registry,
                             )
                         })

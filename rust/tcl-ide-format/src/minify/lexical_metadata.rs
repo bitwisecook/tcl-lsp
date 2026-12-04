@@ -31,13 +31,13 @@ pub(super) fn with_command_schema<T>(
 ) -> Option<T> {
     // naming.minifier.complete-logical-metadata
     // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-    let words = tcl_compiler::registry_invocation::source_structure::original_logical_registry_words_for_command(
+    let words = tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_command(
         env.identities, env.input, command,
     )?;
     // The present lexical editing loops address complete written ordinals.
     // Captured alias prefixes require their own effective-origin mapping.
     if words.origins().iter().enumerate().any(|(ordinal, origin)| {
-        origin != &tcl_compiler::registry_invocation::InvocationWordOrigin::Written(ordinal)
+        origin != &tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal)
     }) {
         return None;
     }
@@ -53,15 +53,15 @@ pub(super) fn with_editable_command_schema<T>(
 ) -> Option<T> {
     // naming.minifier.complete-logical-metadata
     // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-    let words = tcl_compiler::registry_invocation::source_structure::original_logical_registry_words_for_command(
+    let words = tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_command(
         env.identities, env.input, command,
     )?;
-    let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
+    let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
         return None;
     };
     if advice.logical_source_input() != Some(env.input)
         || advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
         )
         || !advice.uncertain_operations().is_empty()
     {
@@ -76,8 +76,8 @@ pub(super) fn with_editable_command_schema<T>(
 pub(super) fn parameter_name_sources(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    procedure: &tcl_compiler::analyser::ProcDef,
-) -> Option<Vec<tcl_compiler::signature_scan::formal_parameters::OriginalSourceFormalName>> {
+    procedure: &tcl_binding::declarations::ProcDef,
+) -> Option<Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName>> {
     let input = analysis.resolved_input.as_ref()?;
     let config = analysis.body_lexer_config?;
     let image = SourceImage::document(source);
@@ -193,7 +193,7 @@ pub(super) fn command_census<'a>(source: &str, env: MinifyEnv<'a>) -> Option<Com
     let mut original_vectors_complete = true;
     for command in selected {
         let Some(original) = command.argv.first().and_then(|head| {
-            tcl_compiler::registry_invocation::source_structure::original_logical_source_words_at(
+            tcl_binding::registry_invocation::source_structure::original_logical_source_words_at(
                 source,
                 analysis,
                 head.span.start(),

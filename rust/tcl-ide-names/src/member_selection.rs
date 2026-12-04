@@ -43,7 +43,7 @@ pub enum MemberSel {
 /// no collision at all).  `None` when `word` matches nothing in `class_def`.
 #[must_use]
 pub fn resolve_member_span(
-    class_def: &tcl_compiler::analyser::types::ClassDef,
+    class_def: &tcl_binding::declarations::ClassDef,
     word: &str,
     cursor_offset: u32,
 ) -> Option<(MemberSel, tcl_lexer::Span)> {

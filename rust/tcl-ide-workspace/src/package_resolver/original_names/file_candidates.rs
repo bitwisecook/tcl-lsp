@@ -20,11 +20,11 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::InvocationWordOrigin;
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::InvocationWordOrigin;
+use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, ExecutableText, LexerConfig, NativeWord, SourceImage};
 use tcl_registry::model::ContextRegistry;
 
@@ -164,7 +164,7 @@ impl<'a> FileCandidateScanner<'a> {
                 words
                     .source_script_bodies_for(
                         &self.context,
-                        tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+                        tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
                     )
                     .into_iter()
                     .filter(|body| {

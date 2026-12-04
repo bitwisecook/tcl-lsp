@@ -91,7 +91,7 @@
 //!
 //! The workspace namespace-variable tier renames `$::ns::v` across every
 //! document.  A document that computes a variable name
-//! ([`tcl_compiler::dynamic_names::source_name_word_is_dynamic`]) in a
+//! ([`tcl_binding::dynamic_names::source_name_word_is_dynamic`]) in a
 //! registry-declared variable-name argument position
 //! ([`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`])
 //! may be naming the very cell being renamed, with no word to rewrite — so
@@ -394,7 +394,7 @@ fn computed_method_selector(
         receiver_identity::uneditable_method_selector(analysis, source, |selected| {
             selected.method().name == target.method
                 && (selected.receiver()
-                    == tcl_compiler::command_binding::SourceMethodReceiver::Class)
+                    == tcl_binding::command_binding::SourceMethodReceiver::Class)
                     == target.is_classmethod
                 && target.family.iter().any(|class| {
                     analysis.all_classes.get(class).is_some_and(|class| {
@@ -705,7 +705,7 @@ fn dispatch_hazard(
         }
         let computed_member = matches!(member.kind, TokenType::Var | TokenType::Cmd);
         if head.kind == TokenType::Var {
-            let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            let original_words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 config,
                 cmd,
@@ -864,7 +864,7 @@ fn walk_self_dispatch(
                         return;
                     }
                     let Some(words) =
-                        tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                        tcl_binding::registry_invocation::source_structure::source_registry_words(
                             source, analysis, cmd,
                         )
                     else {
@@ -880,7 +880,7 @@ fn walk_self_dispatch(
                                 return None;
                             }
                             let ordinal = schema.semantics.argument_offset;
-                            let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(
+                            let tcl_binding::registry_invocation::InvocationWordOrigin::Written(
                                 written,
                             ) = words.origins().get(ordinal.checked_add(1)?)?
                             else {
@@ -957,7 +957,7 @@ fn slice(source: &str, span: Span) -> Option<&str> {
 /// answer ([`tcl_registry::ArgRole::VarWrite`] /
 /// [`tcl_registry::ArgRole::VarRead`], and [`tcl_registry::ArgRole::VarCell`]
 /// for the cell an `upvar` links); whether a word is computed is
-/// [`tcl_compiler::dynamic_names::source_name_word_is_dynamic`]'s. No command
+/// [`tcl_binding::dynamic_names::source_name_word_is_dynamic`]'s. No command
 /// name is matched here.
 ///
 /// # Per-site provenance
@@ -967,7 +967,7 @@ fn slice(source: &str, span: Span) -> Option<&str> {
 /// a spelling of this cell.  A word's written text already bounds that set,
 /// because a substitution can evaluate to anything but the literal characters
 /// around it cannot change, so
-/// [`tcl_compiler::dynamic_names::source_name_pattern_can_spell`] treats the
+/// [`tcl_binding::dynamic_names::source_name_pattern_can_spell`] treats the
 /// word as a pattern and the cell's spellings as the candidates, only for
 /// current supplied Logical authored-C input and selected name roles. `set
 /// ::other::$n 1` beside a rename of `::ns::v` does not refuse; `variable
@@ -1012,20 +1012,20 @@ pub fn namespace_variable_rename_hazard(
         ));
     };
     let metadata = analysis.resolved_input.as_ref().and_then(|input| {
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             context.commands().facts(),
             input,
             config,
             analysis.resolved_profile(),
         )
     });
-    let purpose = tcl_compiler::dynamic_names::SourceNamePatternPurpose::VariableRoot;
+    let purpose = tcl_binding::dynamic_names::SourceNamePatternPurpose::VariableRoot;
     let mut hazard: Option<(Span, bool)> = None;
     let mut visit = |cmd: &SegmentedCommand| {
         if hazard.is_some() {
             return;
         }
-        let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, analysis, cmd,
         );
         let roles = words.as_ref().and_then(|words| {
@@ -1071,10 +1071,10 @@ pub fn namespace_variable_rename_hazard(
                 None => true,
             };
             if !unknown
-                && (tcl_compiler::dynamic_names::source_name_word_is_dynamic(
+                && (tcl_binding::dynamic_names::source_name_word_is_dynamic(
                     word, purpose, metadata,
                 ) == Some(false)
-                    || tcl_compiler::dynamic_names::source_name_pattern_can_spell(
+                    || tcl_binding::dynamic_names::source_name_pattern_can_spell(
                         word, cell, purpose, metadata,
                     ) == Some(false))
             {
@@ -1175,7 +1175,7 @@ fn site_resolution_rules_out(
         return false;
     };
     let metadata = analysis.resolved_input.as_ref().and_then(|input| {
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             current.registry(),
             input,
             current.config(),
@@ -1185,10 +1185,10 @@ fn site_resolution_rules_out(
     analysis.dynamic_variable_names.iter().any(|site| {
         site.span == span
             && site.resolved.as_deref().is_some_and(|resolved| {
-                tcl_compiler::dynamic_names::source_name_pattern_can_spell(
+                tcl_binding::dynamic_names::source_name_pattern_can_spell(
                     resolved,
                     cell,
-                    tcl_compiler::dynamic_names::SourceNamePatternPurpose::VariableRoot,
+                    tcl_binding::dynamic_names::SourceNamePatternPurpose::VariableRoot,
                     metadata,
                 ) == Some(false)
             })

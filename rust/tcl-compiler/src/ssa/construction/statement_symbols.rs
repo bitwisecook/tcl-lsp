@@ -23,12 +23,12 @@ use super::super::source_view::original_written_source_variable_name;
 use super::super::{Symbol, UseClass};
 use super::phi_placement::authored_scalar_source_variable;
 use super::{RenameWalk, SsaVariableIdentity};
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_resolve::{ResolveContext, canonical_variable_key};
-use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_resolve::{ResolveContext, canonical_variable_key};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
@@ -42,16 +42,18 @@ fn definition_source_name(
         Statement::AssignConst { name_braced, .. }
         | Statement::AssignValue { name_braced, .. }
         | Statement::AssignExpr { name_braced, .. }
-        | Statement::Incr { name_braced, .. } => crate::var_resolve::canonical_binding_value_key(
-            &crate::var_resolve::resolve_target_access(
-                name,
-                *name_braced,
-                after,
-                registry,
-                tcl_registry::TraceOperation::Write,
-            ),
-        ),
-        _ => crate::var_resolve::canonical_literal_variable_key(name, after, registry),
+        | Statement::Incr { name_braced, .. } => {
+            tcl_binding::var_resolve::canonical_binding_value_key(
+                &tcl_binding::var_resolve::resolve_target_access(
+                    name,
+                    *name_braced,
+                    after,
+                    registry,
+                    tcl_registry::TraceOperation::Write,
+                ),
+            )
+        }
+        _ => tcl_binding::var_resolve::canonical_literal_variable_key(name, after, registry),
     }
 }
 
@@ -73,10 +75,11 @@ fn original_structural_definition_key_at(
     ) {
         return None;
     }
-    let places = crate::place_bridge::def_places_at(statement, block, index, points, registry);
+    let places =
+        tcl_binding::place_bridge::def_places_at(statement, block, index, points, registry);
     let mut keys = places
         .iter()
-        .map(crate::var_resolve::canonical_binding_value_key);
+        .map(tcl_binding::var_resolve::canonical_binding_value_key);
     let key = keys.next()??;
     keys.all(|other| other.as_ref() == Some(&key))
         .then_some(key)
@@ -156,7 +159,7 @@ impl RenameWalk<'_> {
             .points
             .conditional_logical_scalar_store_at(point.0, point.1, registry)
             && let Some(place) = store.definition_place(registry)
-            && let Some(bound) = crate::var_resolve::canonical_binding_value_key(&place)
+            && let Some(bound) = tcl_binding::var_resolve::canonical_binding_value_key(&place)
         {
             let name = store.source_name().to_owned();
             let symbol = self.interner.intern(&bound);
@@ -196,10 +199,9 @@ impl RenameWalk<'_> {
         registry: FactView<'_>,
         source_symbols: &mut HashMap<String, Symbol>,
     ) {
-        if let Some(input) = self
-            .metadata
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
-            && let Some(tokens) = self.points.source_tokens_at(point.0, point.1)
+        if let Some(input) = self.metadata.and_then(
+            tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
+        ) && let Some(tokens) = self.points.source_tokens_at(point.0, point.1)
             && let Some(binding) = tokens.source_binding()
         {
             let words = if binding.has_original_logical_source_advice() {
@@ -276,7 +278,7 @@ impl RenameWalk<'_> {
                     !binding.has_original_logical_source_advice()
                         && !binding.has_original_native_source_command()
                 }) {
-                crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
                     registry, metadata, tokens, None,
                 )
                 .is_some_and(|invocation| {
@@ -289,8 +291,10 @@ impl RenameWalk<'_> {
                     })
                 })
             } else {
-                crate::registry_invocation::original_assignment_name_operand(registry, tokens, name)
-                    .is_some()
+                tcl_binding::registry_invocation::original_assignment_name_operand(
+                    registry, tokens, name,
+                )
+                .is_some()
             };
             if original_name
                 && let Some(bound) = original_structural_definition_key_at(
@@ -320,17 +324,15 @@ impl RenameWalk<'_> {
         registry: FactView<'_>,
         source_symbols: &mut HashMap<String, Symbol>,
     ) {
-        if let Some(invocation) =
-            self.points
-                .source_tokens_at(point.0, point.1)
-                .and_then(|tokens| {
-                    crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-                        registry,
-                        self.metadata,
-                        tokens,
-                    )
-                })
-        {
+        if let Some(invocation) = self.points.source_tokens_at(point.0, point.1).and_then(
+            |tokens| {
+                tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                    registry,
+                    self.metadata,
+                    tokens,
+                )
+            },
+        ) {
             for (argument, _) in invocation.variable_roles() {
                 let Some(name) = invocation.argument_literal(argument) else {
                     continue;
@@ -339,7 +341,8 @@ impl RenameWalk<'_> {
                 else {
                     continue;
                 };
-                if let Some(bound) = crate::var_resolve::canonical_binding_value_key(&target) {
+                if let Some(bound) = tcl_binding::var_resolve::canonical_binding_value_key(&target)
+                {
                     let symbol = self.interner.intern(&bound);
                     if source_symbols
                         .insert(name.clone(), symbol)

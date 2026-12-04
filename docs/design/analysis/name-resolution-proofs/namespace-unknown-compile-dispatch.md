@@ -32,7 +32,7 @@ Source namespace unknown lookup and compiler/dispatch separation.
 
 ## Evidence and reconfirmation
 
-The [original source](../../../../rust/tcl-compiler/tests/data/native_namespace_unknown_lookup/probe.tcl) and [capture manifest](../../../../rust/tcl-compiler/tests/data/native_namespace_unknown_lookup/manifest.json) retain the source and provider fingerprints. Peer observation files contain the complete recorded outputs. These are retained observations; no new capture is asserted by this page.
+The [original source](../../../../rust/tcl-binding/tests/data/native_namespace_unknown_lookup/probe.tcl) and [capture manifest](../../../../rust/tcl-binding/tests/data/native_namespace_unknown_lookup/manifest.json) retain the source and provider fingerprints. Peer observation files contain the complete recorded outputs. These are retained observations; no new capture is asserted by this page.
 
 Reconfirmation requires the exact provider release, retained source program and observer window. Use the exact source, provider versions and hashed build/observer purposes recorded in the manifest. Physical probes need matching native internal headers and libraries; no generic shell command reproduces them. Retained observations are not a fresh reconfirmation; failed or missing providers supply no passing assertion.
 

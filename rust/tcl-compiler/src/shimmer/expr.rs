@@ -38,12 +38,12 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -134,7 +134,7 @@ pub(crate) fn find_expr_shimmers_with_context(
                 // `puts [expr {$d % 2}]`. The lowerer turns a *statement* `expr`
                 // into the node above but leaves a nested one as opaque
                 // argument text,
-                // so it is lifted and parsed here (see [`crate::word_subst`]).
+                // so it is lifted and parsed here (see [`tcl_binding::word_subst`]).
                 // Operands retain the nested expression's original source base
                 // and each read's actual place/version snapshot.
                 //
@@ -294,11 +294,11 @@ struct ExprShimmerCtx<'a> {
     commit: &'a super::commit::CommitWalker<'a>,
     stmt_span: Span,
     /// Absolute source offset of the expression text's first byte, when it
-    /// is a verbatim source slice (see [`crate::command_binding::ir::IfClause::condition_base`]).
+    /// is a verbatim source slice (see [`tcl_binding::command_binding::ir::IfClause::condition_base`]).
     /// Maps AST leaf offsets to absolute operand spans; `None` falls back to
     /// anchoring at `stmt_span`.
     expr_base: Option<u32>,
-    executed_source: Option<&'a crate::command_binding::ExecutedExpressionSource>,
+    executed_source: Option<&'a tcl_binding::command_binding::ExecutedExpressionSource>,
     in_loop: bool,
     seen: &'a mut HashSet<(Span, String)>,
     out: &'a mut Vec<ShimmerWarning>,

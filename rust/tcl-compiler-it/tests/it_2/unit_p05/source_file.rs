@@ -21,9 +21,9 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_dialect::model::Family;
 use tcl_model::input::TrustedSourceModuleLoader;
 

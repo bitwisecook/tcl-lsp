@@ -20,7 +20,7 @@
 
 use super::CfgBuilder;
 use super::flow_facts::structural_write_roots;
-use crate::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue, eval_tcl_expr_with_policy};
 
 // Guaranteed-iteration loops
@@ -160,7 +160,7 @@ impl CfgBuilder<'_> {
         let mut env = Env::new();
         for s in &init.statements {
             if let Statement::AssignConst { value, .. } = s {
-                let projection = crate::ir_helpers::structural_variable_write_projection(s);
+                let projection = tcl_binding::ir_helpers::structural_variable_write_projection(s);
                 if projection.opaque_variable_frame {
                     env.clear();
                 } else {

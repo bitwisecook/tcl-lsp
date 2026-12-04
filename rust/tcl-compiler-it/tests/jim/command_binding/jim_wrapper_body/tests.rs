@@ -51,7 +51,7 @@ fn jim_wrapper_body_keeps_a_distinct_opaque_future_world() {
     let future = futures[0].invocation_at(offset).unwrap();
     assert_eq!(
         future.selected_slot_diagnostic_presence(),
-        tcl_compiler::command_binding::SourceCommandSlotPresence::unavailable()
+        tcl_binding::command_binding::SourceCommandSlotPresence::unavailable()
     );
 }
 

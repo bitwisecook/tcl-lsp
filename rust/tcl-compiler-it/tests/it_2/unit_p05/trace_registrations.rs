@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/trace_registrations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::trace_registrations::*;
+use tcl_binding::command_binding::trace_registrations::*;
 use tcl_registry::Traits;
 
 #[test]

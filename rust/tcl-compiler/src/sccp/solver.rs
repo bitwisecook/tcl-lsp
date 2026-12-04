@@ -23,11 +23,11 @@ use super::{
     BranchFold, BuiltinFoldInputs, EdgeRefinement, EnumeratedLoop, ModuleRun, SccpResult,
     TraceInputs, cfg_order, compute_predecessors,
 };
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::value_transfer::Existence;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::LatticeValue;
@@ -57,18 +57,18 @@ pub(super) use statements::typed_element_write_base;
 /// What a run must assume of the whole function when only the blocks an
 /// `executable` filter admits can run: the names it keeps overdefined
 /// ([`escaping_names`]) and whether a computed name may write or destroy any
-/// place ([`crate::dynamic_names::dynamic_name_barrier_in`]).
+/// place ([`tcl_binding::dynamic_names::dynamic_name_barrier_in`]).
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct RunHazards {
     escaping: HashSet<String>,
     computed_writes: bool,
-    caller_frame: crate::dynamic_names::DynamicNameBarrier,
+    caller_frame: tcl_binding::dynamic_names::DynamicNameBarrier,
 }
 
 impl RunHazards {
     pub(super) fn of(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> bool) -> Self {
         let trace = inputs.trace.with_callback_writes_as_traces();
-        let names = crate::dynamic_names::dynamic_name_barrier_in(
+        let names = tcl_binding::dynamic_names::dynamic_name_barrier_in(
             inputs.cfg,
             trace.registry,
             solve_lexer_config(trace),
@@ -108,7 +108,7 @@ impl RunHazards {
 /// does not hold is another function's, which may run.
 pub(super) fn callback_writes_any(
     cfg: &CfgFunction,
-    deferred: &crate::command_binding::ir::DeferredWrites,
+    deferred: &tcl_binding::command_binding::ir::DeferredWrites,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> bool {
     if !deferred.any || deferred.any_sites.is_empty() {
@@ -249,7 +249,7 @@ fn solve_lexer_config(trace: TraceInputs<'_>) -> tcl_lexer::LexerConfig {
     trace.existence.map_or_else(
         || {
             trace.source_metadata_input.map_or_else(
-                || crate::dynamic_names::lexer_config_for(trace.registry),
+                || tcl_binding::dynamic_names::lexer_config_for(trace.registry),
                 tcl_model::input::ResolvedAnalysisInput::lexer_config,
             )
         },
@@ -500,7 +500,7 @@ struct RegionShape {
     /// exception edge that is no region entry.
     throwing: HashSet<BlockId>,
     /// The region entries, by the block that holds the body's first command.
-    pub(super) entries: HashMap<BlockId, Vec<crate::command_binding::cfg::RegionEntry>>,
+    pub(super) entries: HashMap<BlockId, Vec<tcl_binding::command_binding::cfg::RegionEntry>>,
     /// The region entries' edges.
     entry_edges: HashSet<(BlockId, BlockId)>,
 }
@@ -518,7 +518,7 @@ impl RegionShape {
             .filter(|edge| !entry_edges.contains(edge))
             .map(|&(from, _)| from)
             .collect();
-        let mut entries: HashMap<BlockId, Vec<crate::command_binding::cfg::RegionEntry>> =
+        let mut entries: HashMap<BlockId, Vec<tcl_binding::command_binding::cfg::RegionEntry>> =
             HashMap::new();
         for entry in &cfg.region_entries {
             entries.entry(entry.first).or_default().push(*entry);
@@ -590,7 +590,7 @@ pub(super) struct Clobber {
 
 impl Clobber {
     /// The clobber a statement's computed-name facts state.
-    fn of_names(barrier: crate::dynamic_names::DynamicNameBarrier) -> Self {
+    fn of_names(barrier: tcl_binding::dynamic_names::DynamicNameBarrier) -> Self {
         Self {
             writes: barrier.writes,
             destroys: barrier.destroys,
@@ -735,7 +735,7 @@ pub(super) struct StatementInputs<'a> {
 /// none of.
 #[derive(Clone, Copy)]
 pub(super) struct CatchBodies<'a> {
-    bodies: &'a HashMap<tcl_lexer::Span, crate::command_binding::ir::Script>,
+    bodies: &'a HashMap<tcl_lexer::Span, tcl_binding::command_binding::ir::Script>,
     external: &'a dyn Fn(&str) -> bool,
 }
 

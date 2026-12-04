@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::source_graph::*;
@@ -144,7 +144,7 @@ fn logical_declaration_body_refuses_foreign_or_changed_source_owners() {
             }
             5 => {
                 changed.body_units.get_mut(&id).unwrap().body_kind =
-                    tcl_compiler::command_binding::ir::ProcedureBodyKind::Named;
+                    tcl_binding::command_binding::ir::ProcedureBodyKind::Named;
             }
             6 => {
                 changed.body_units.get_mut(&id).unwrap().name = "foreign".into();

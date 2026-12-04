@@ -26,11 +26,11 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::math_function_binding::ExpressionMathBindings;
 use tcl_values::expr::FoldPolicy;
 #[cfg(test)]
 use tcl_values::lattice::MAX_CONSTSET_SIZE;
@@ -94,9 +94,10 @@ pub struct ExpressionAnalysis {
     /// even an effect-free prepared tree cannot license deleting its producer.
     pub evaluation: tcl_values::expr::FoldEvaluation,
     /// Exact reached handlers consumed by the value calculation.
-    pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
+    pub required_math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
     /// Whole-expression entry proof, even when every function call was skipped.
-    pub required_expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    pub required_expression_preparations:
+        Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
 }
 
 impl SccpResult {
@@ -362,8 +363,8 @@ struct OwnedValueFactInputs {
     extra_escaping: HashSet<String>,
     traced_variables: BTreeSet<String>,
     has_dynamic_variable_trace: bool,
-    deferred_writes: crate::command_binding::ir::DeferredWrites,
-    mutations: Option<crate::command_binding::ModuleCommandMutations>,
+    deferred_writes: tcl_binding::command_binding::ir::DeferredWrites,
+    mutations: Option<tcl_binding::command_binding::ModuleCommandMutations>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     defining_class: Option<String>,
     registry_engine: bool,
@@ -399,7 +400,7 @@ impl SemanticValueProjection {
         let key = registry.snapshot().semantic_key();
         input.source_metadata_input.as_ref() == Some(source)
             && input.registry.semantic_key() == key
-            && crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            && tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                 registry, source,
             )
             .is_some()
@@ -549,8 +550,9 @@ struct MathDependencies {
     loops: std::cell::RefCell<
         HashMap<ExpressionEvaluationPoint, crate::static_loops::StaticLoopAnalysis>,
     >,
-    invocations: std::cell::RefCell<Vec<crate::command_binding::SourceMathInvocation>>,
-    preparations: std::cell::RefCell<Vec<crate::command_binding::SourceExpressionPreparation>>,
+    invocations: std::cell::RefCell<Vec<tcl_binding::command_binding::SourceMathInvocation>>,
+    preparations:
+        std::cell::RefCell<Vec<tcl_binding::command_binding::SourceExpressionPreparation>>,
 }
 
 #[derive(Clone, Copy)]

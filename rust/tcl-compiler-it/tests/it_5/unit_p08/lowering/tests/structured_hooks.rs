@@ -195,7 +195,7 @@ fn logical_structure_does_not_grant_native_compilation() {
         );
     };
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
             None,
             tokens

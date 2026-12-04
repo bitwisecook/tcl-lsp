@@ -18,7 +18,7 @@
 
 mod tests {
     use self::src_scope::*;
-    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
         pub use std::collections::HashMap;
 
@@ -216,7 +216,7 @@ mod tests {
         };
         assert_eq!(warnings(&standalone).len(), 1);
         standalone.ir_module.facts.source_entry.metadata_context =
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
         assert_eq!(
             warnings(&standalone),
             [] as [tcl_compiler::taint::TaintWarning; 0]

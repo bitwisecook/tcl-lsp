@@ -20,11 +20,12 @@
 
 use std::ops::ControlFlow;
 
-use tcl_compiler::analyser::{AnalysisResult, ProcDef};
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::{
     OriginalMathFunctionOccurrence, SourceCommandDefinitionKind, SourceCommandReference,
 };
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
 use tcl_registry::CommandSpec;
 

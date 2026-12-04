@@ -101,7 +101,7 @@ pub(super) fn proc_hover_at(
                     .then(|| Hover::markdown(proc_hover_text(declaration.metadata())));
             }
         }
-        let call = tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
+        let call = tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
             source,
             analysis,
             cursor_offset,
@@ -164,7 +164,7 @@ pub(super) fn lenient_declared_procedure_hover(
     }
     let procedure = analysis
         .original_procedure_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata)
         .filter(|procedure| {
             procedure.name == word
                 && !tcl_registry::mathfunc::is_in_mathfunc_namespace(&procedure.qualified_name)
@@ -190,7 +190,7 @@ pub(super) fn alias_hover_at(
     word: &str,
 ) -> std::ops::ControlFlow<Option<String>> {
     use std::ops::ControlFlow::{Break, Continue};
-    use tcl_compiler::command_binding::SourceCommandReferenceBinding;
+    use tcl_binding::command_binding::SourceCommandReferenceBinding;
     use tcl_names::command::BindingKind;
     let Some(invocation) = invocation_head_at(analysis, cursor) else {
         return Continue(());

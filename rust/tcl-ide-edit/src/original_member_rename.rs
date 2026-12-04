@@ -24,10 +24,10 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::types::{OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata};
-use tcl_compiler::command_binding::OriginalClassInstanceMethodRoster;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::command_binding::OriginalClassInstanceMethodRoster;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::declarations::{OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata};
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 use tcl_ide_model::source_structure::SourceSyntaxStructure;
@@ -157,7 +157,7 @@ fn native_classmethod_row(method: &OriginalSourceMethodMetadata) -> bool {
 }
 
 fn registry_coverage(
-    selected: &tcl_compiler::registry_invocation::ResolvedStatementInvocation,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
 ) -> Result<(), OriginalMemberRenameRefusal> {
     crate::original_command_rename::reject_link_obligations(selected).map_err(|refusal| {
         if refusal == crate::original_command_rename::OriginalCommandRenameRefusal::UneditableLinks
@@ -277,8 +277,8 @@ pub(crate) fn declared_member_body(
     Ok(None)
 }
 
-type ClassRecord = tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-    tcl_compiler::analyser::ClassDef,
+type ClassRecord = tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+    tcl_binding::declarations::ClassDef,
 >;
 
 /// One closed source relation component of the owner document and every
@@ -295,7 +295,7 @@ struct MemberFamily<'b> {
 }
 
 impl MemberFamily<'_> {
-    fn index_of(&self, class: &tcl_compiler::analyser::ClassDef) -> Option<usize> {
+    fn index_of(&self, class: &tcl_binding::declarations::ClassDef) -> Option<usize> {
         let mut found = self
             .records
             .iter()
@@ -376,15 +376,15 @@ fn member_family<'b>(
     class: &ClassRecord,
     method: &OriginalSourceMethodMetadata,
 ) -> Result<MemberFamily<'b>, OriginalMemberRenameRefusal> {
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
-    use tcl_compiler::command_binding::class_metadata::{
+    use tcl_binding::command_binding::class_metadata::{
         original_direct_metadata_relations_for_records,
         original_instance_metadata_order_for_inventory,
     };
+    use tcl_binding::declarations::OriginalSourceClassRelationKind;
     let records = analysis.original_class_declarations().collect::<Vec<_>>();
     let occupied = analysis
         .original_procedure_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::name)
         .collect::<Vec<_>>();
     let mut roots = records
         .iter()
@@ -479,7 +479,7 @@ type PendingRegion = (usize, usize, u32, Option<usize>);
 struct MemberRenameScan<'a, 'b> {
     document: OriginalDeclarationDocument<'a>,
     family: &'b MemberFamily<'b>,
-    definitions: &'b [Option<tcl_compiler::command_binding::SourceCommandDefinition>],
+    definitions: &'b [Option<tcl_binding::command_binding::SourceCommandDefinition>],
     syntax: &'b SourceSyntaxStructure,
     method: &'b OriginalSourceMethodMetadata,
     wanted: &'b [u8],
@@ -503,10 +503,10 @@ impl MemberRenameScan<'_, '_> {
             ..
         } = *self;
         let receiver_admitted = selected.receiver()
-            == tcl_compiler::command_binding::SourceMethodReceiver::Instance
+            == tcl_binding::command_binding::SourceMethodReceiver::Instance
             || (self.classmethod
                 && selected.receiver()
-                    == tcl_compiler::command_binding::SourceMethodReceiver::Class);
+                    == tcl_binding::command_binding::SourceMethodReceiver::Class);
         let (Some(class), Some(receiver_class)) = (
             family.index_of(selected.class()),
             family.index_of(selected.receiver_class()),
@@ -563,9 +563,9 @@ impl MemberRenameScan<'_, '_> {
     /// when every receiver that can run the body reaches the family.
     fn declared_self_dispatch(
         &self,
-        binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         (tokens, words): (
-            &tcl_compiler::command_binding::ir::CommandTokens,
+            &tcl_binding::command_binding::ir::CommandTokens,
             &[tcl_lexer::NativeWord],
         ),
         owner: Option<usize>,
@@ -630,8 +630,7 @@ impl MemberRenameScan<'_, '_> {
         if !declared.is_empty()
             && !first.is_some_and(|row| {
                 declared.iter().all(|entry| {
-                    entry.receiver()
-                        == tcl_compiler::command_binding::SourceMethodReceiver::Instance
+                    entry.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Instance
                         && entry.declaration() == row.declaration().site()
                         && entry.name_source().span == row.metadata().name_span
                 })
@@ -1353,8 +1352,8 @@ fn document_edits(
 /// withholds the edit rather than risk leaving a subclass call behind.
 fn inherits_from(
     documents: &[OriginalDeclarationDocument<'_>],
-    class: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    class: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
 ) -> bool {
     let tail = tcl_syntax::naming::key_tail(&class.metadata().qualified_name);
@@ -1377,7 +1376,7 @@ fn inherits_from(
 fn class_definition(
     document: OriginalDeclarationDocument<'_>,
     class: &ClassRecord,
-) -> Option<tcl_compiler::command_binding::SourceCommandDefinition> {
+) -> Option<tcl_binding::command_binding::SourceCommandDefinition> {
     let world = document.analysis.original_completed_command_world()?;
     world
         .declaration_at(class.name().slot(), class.name().policy())

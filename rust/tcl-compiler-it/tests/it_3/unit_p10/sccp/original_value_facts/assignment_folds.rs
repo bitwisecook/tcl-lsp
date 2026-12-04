@@ -19,7 +19,7 @@
 //! Folding an assigned value word: literals, variable references, pure command substitutions and quoted or braced `expr`.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_values::expr::FoldPolicy;
 
 #[test]
@@ -106,7 +106,7 @@ fn quoted_expr_with_numeric_var_retains_known_contents() {
                 .native_compilation_admission
                 .is_some()
         );
-        let show = |binding: &tcl_compiler::command_binding::SourceInvocationBinding| {
+        let show = |binding: &tcl_binding::command_binding::SourceInvocationBinding| {
             format!(
                 "targets={:?} unknown={} absent={} residual={:?} handler={:?} bindings={} traces={} argv={:?} compiled={:?}",
                 binding

@@ -110,7 +110,7 @@ fn reaching_path_assignment<'a>(
         .min_by_key(|statement| statement.statement.span().len())?;
     let version = usage.uses.get(&symbol)?;
     let definition = statements().find(|statement| statement.defs.get(&symbol) == Some(version))?;
-    let crate::command_binding::ir::Statement::AssignValue { value, span, .. } =
+    let tcl_binding::command_binding::ir::Statement::AssignValue { value, span, .. } =
         &definition.statement
     else {
         return None;
@@ -368,9 +368,10 @@ impl Analyser {
         offset: u32,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
-        let Some((head, args)) =
-            crate::value_shapes::parse_command_substitution_with_config(word, self.lexer_config())
-        else {
+        let Some((head, args)) = tcl_binding::word_subst::parse_command_substitution_with_config(
+            word,
+            self.lexer_config(),
+        ) else {
             return false;
         };
         let Some(head_offset) = word

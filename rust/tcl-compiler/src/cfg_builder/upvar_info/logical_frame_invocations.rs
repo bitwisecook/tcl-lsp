@@ -24,14 +24,14 @@ use super::frame_commands::widen_beyond_caller;
 use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{LogicalFrameScan, UpvarBindings, UpvarInfo};
 use crate::cfg_builder::LogicalFrameSourceBody;
-use crate::command_binding::ResolvedFrameBodySelection;
-use crate::command_binding::ir::{Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ResolvedFrameBodySelection;
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
 pub(super) fn record_logical_frame_invocation(
-    invocation: &crate::registry_invocation::OriginalLogicalFrameInvocation,
+    invocation: &tcl_binding::registry_invocation::OriginalLogicalFrameInvocation,
     context: LogicalFrameScan<'_>,
     info: &mut UpvarInfo,
 ) {
@@ -64,7 +64,7 @@ pub(super) fn record_logical_frame_invocation(
 }
 
 fn record_logical_alias_pairs(
-    invocation: &crate::registry_invocation::OriginalLogicalFrameInvocation,
+    invocation: &tcl_binding::registry_invocation::OriginalLogicalFrameInvocation,
     selection: (FrameLevel, usize),
     context: LogicalFrameScan<'_>,
     info: &mut UpvarInfo,
@@ -124,7 +124,7 @@ fn record_logical_alias_pairs(
 }
 
 fn record_logical_frame_script(
-    invocation: &crate::registry_invocation::OriginalLogicalFrameInvocation,
+    invocation: &tcl_binding::registry_invocation::OriginalLogicalFrameInvocation,
     layout: FrameArgLayout,
     selection: (FrameLevel, usize),
     context: LogicalFrameScan<'_>,
@@ -167,7 +167,7 @@ fn record_logical_frame_script(
         }
         return;
     };
-    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(context.depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(context.depth) {
         info.caller_frame_opaque_writes = true;
         info.caller_frame_opaque_reads = true;
         return;
@@ -212,7 +212,7 @@ pub(super) fn record_logical_frame_statement(
         .and_then(|tokens| {
             let metadata = tokens.source_binding()?
                 .original_invocation_metadata_for_module(tokens, bindings.module, registry)?;
-            let invocation = crate::registry_invocation::original_logical_frame_invocation_with_metadata_context(
+            let invocation = tcl_binding::registry_invocation::original_logical_frame_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )?;
             Some((tokens, invocation))

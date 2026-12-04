@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::native_compilation_admission::*;
+use tcl_binding::native_compilation_admission::*;
 
 #[test]
 fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
@@ -43,7 +43,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
             .is_none()
     );
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,

@@ -80,7 +80,7 @@ impl Analyser {
             local_tok.span,
             target_tok.span,
             namespace,
-            crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
+            tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
         );
         if let Some(report) = self.alias_target_report(&alias.target, args, scope_path) {
             self.set_var_link_report(local, scope_path, report, target_tok.span);
@@ -114,7 +114,7 @@ impl Analyser {
             self.original_variable_namespace_at(scope_path)?
         };
         let purpose =
-            crate::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
+            tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
                 &input,
                 self.source_analysis_entry.as_deref(),
                 self.declaration_name_policy()?,
@@ -271,83 +271,10 @@ impl Analyser {
                         target_span: tok.span,
                         local_span: tok.span,
                         original_target_namespace: self.original_variable_root_namespace(),
-                        original_target_receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
+                        original_target_receiver: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
                     },
                 );
             }
-        }
-    }
-
-    /// Handle a `variable` declaration: alternating `name ?value?`
-    /// pairs; only the names get bindings. The optional value words
-    /// are skipped (the IR pass handles their assignment if the value
-    /// form actually fires).
-    ///
-    /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::Variable`].
-    #[cfg(test)]
-    pub fn handle_variable_command(
-        &mut self,
-        args: &[String],
-        arg_tokens: &[Token],
-        scope_path: &[usize],
-    ) {
-        // `variable name ?value? name ?value? ...`
-        // Each `name` aliases the cell `<current-namespace>::<name>`; every
-        // `variable name` across that namespace's procs, plus the namespace
-        // -level declaration, shares that target and so unifies.
-        let ns = self.command_resolution_namespace(scope_path);
-        let mut i = 0;
-        while i < args.len() {
-            // A dynamic name (`variable $dyn` / `variable [f]`) is computed at
-            // runtime — its literal text is not the variable's name, so it is
-            // not a static declaration.  Skip it rather than record the
-            // substitution text as a variable.
-            if let Some(tok) = arg_tokens.get(i)
-                && !crate::naming::is_dynamic_word(&args[i])
-            {
-                // Mirror `global` above: the *unqualified tail* is the local
-                // alias name, but the target keeps the FULL qualified path so a
-                // relative `variable child::v` aliases `<ns>::child::v` (and an
-                // absolute `variable ::x::v` aliases `::x::v`), never the
-                // tail-collapsed `<ns>::v`.  Keying the link on the tail is what
-                // lets a later `$v` reference share the target and unify.
-                let Some(local) = self.declaration_local_alias(
-                    &args[i],
-                    i,
-                    tcl_registry::state_transition::VariableAliasNamePurpose::NamespaceVariable,
-                ) else {
-                    i += if i + 1 < args.len() { 2 } else { 1 };
-                    continue;
-                };
-                self.define_var(&local, *tok, scope_path, false, None);
-                let Some(target) = self.declaration_alias_target(&ns, &args[i]) else {
-                    i += if i + 1 < args.len() { 2 } else { 1 };
-                    continue;
-                };
-                // As with `global`, the declaration word names the cell.
-                self.set_var_link_target(
-                    &local,
-                    scope_path,
-                    super::super::scope::VariableLinkTarget {
-                        target,
-                        target_span: tok.span,
-                        local_span: tok.span,
-                        original_target_namespace: self.original_variable_namespace_at(scope_path),
-                        original_target_receiver: if self.head_identities.source_bindings_ref().original_variable_uses_global_frame_at_span(tok.span, self.file_lexer_config())
-                        && self.original_variable_namespace_at(scope_path).is_some_and(|namespace| match namespace {
-                            tcl_names::namespace::SignatureNamespaceScope::C(path) => path.is_root(),
-                            tcl_names::namespace::SignatureNamespaceScope::Jim(object) => object.is_empty(),
-                            tcl_names::namespace::SignatureNamespaceScope::Symbolic(_) => false,
-                        })
-                    {
-                        crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceVariableWithoutLink
-                    } else {
-                        crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias
-                    },
-                    },
-                );
-            }
-            i += if i + 1 < args.len() { 2 } else { 1 };
         }
     }
 
@@ -487,7 +414,7 @@ impl Analyser {
                             target_span: other_tok.span,
                             local_span: arg_tokens[i].span,
                             original_target_namespace: original_namespace,
-                            original_target_receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
+                            original_target_receiver: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
                         },
                     );
                     // The fixed cell itself gets a definition at the

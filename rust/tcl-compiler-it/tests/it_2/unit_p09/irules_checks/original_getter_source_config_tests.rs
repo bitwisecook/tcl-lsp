@@ -24,7 +24,7 @@ mod src_scope {
     pub use tcl_core_types::DiagCode;
 }
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_model::input::ResolvedAnalysisInput;
 

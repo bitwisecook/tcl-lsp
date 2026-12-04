@@ -40,7 +40,8 @@
 //! original callers and assertions. Their reporting fields cannot construct a
 //! production Logical CALL identity or cast to Native source authority.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef};
+use tcl_binding::declarations::{ClassDef, MethodDef, ProcDef};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::executable_regions;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_invocation;
@@ -345,7 +346,7 @@ fn segment_body_calls(
 enum LogicalMethodProcedureSelection<'a> {
     Unavailable,
     Vacant {
-        candidates: Option<Box<tcl_compiler::command_binding::OriginalLogicalCommandCandidates>>,
+        candidates: Option<Box<tcl_binding::command_binding::OriginalLogicalCommandCandidates>>,
     },
     Occupied {
         procedure: Option<&'a ProcDef>,
@@ -367,20 +368,20 @@ fn logical_method_procedure_at<'a>(
         return LogicalMethodProcedureSelection::Unavailable;
     }
     let ordinary =
-        tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+        tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
             source, analysis, offset,
         );
     let absolute = if ordinary.is_none() {
-        tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(source, analysis, offset)
+        tcl_binding::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(source, analysis, offset)
     } else {
         None
     };
     if ordinary
         .as_ref()
-        .is_some_and(tcl_compiler::command_binding::OriginalLogicalCommandCandidates::has_lookup_operand_effects)
+        .is_some_and(tcl_binding::command_binding::OriginalLogicalCommandCandidates::has_lookup_operand_effects)
         || absolute
             .as_ref()
-            .is_some_and(tcl_compiler::command_binding::OriginalLogicalAbsoluteCommandCandidate::has_lookup_operand_effects)
+            .is_some_and(tcl_binding::command_binding::OriginalLogicalAbsoluteCommandCandidate::has_lookup_operand_effects)
     {
         return LogicalMethodProcedureSelection::Unavailable;
     }
@@ -406,11 +407,11 @@ fn logical_method_procedure_at<'a>(
                 .all_procs
                 .values()
                 .chain(analysis.original_procedure_declarations().map(
-                tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata,
-            ))
+                    tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata,
+                ))
         {
             if analysis.logical_source_procedure_declaration(procedure)
-                .and_then(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::source_candidate_coordinate)
+                .and_then(tcl_binding::declarations::LogicalSourceProcedureDeclaration::source_candidate_coordinate)
                 .as_ref() != Some(coordinate)
             {
                 continue;
@@ -428,7 +429,7 @@ fn logical_method_procedure_at<'a>(
         }
         if analysis.all_classes.values().any(|class| {
             analysis.logical_source_class_declaration(class)
-                .and_then(tcl_compiler::analyser::types::LogicalSourceClassDeclaration::source_candidate_coordinate)
+                .and_then(tcl_binding::declarations::LogicalSourceClassDeclaration::source_candidate_coordinate)
                 == Some(coordinate)
         }) {
             occupied = true;
@@ -541,7 +542,7 @@ fn enclosing_member(
 /// rename.
 fn invocation_targets(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     proc_def: &ProcDef,
     qname: &str,
     source: &str,
@@ -594,7 +595,7 @@ pub struct UnresolvedOutgoingCall {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogicalOutgoingCallOccurrence {
     /// Missing body/name/path ownership remains unavailable.
-    pub candidates: Option<tcl_compiler::command_binding::OriginalLogicalCommandCandidates>,
+    pub candidates: Option<tcl_binding::command_binding::OriginalLogicalCommandCandidates>,
     /// Actual occurrence range, independently of other same-head calls.
     pub range: LspRange,
 }
@@ -643,7 +644,7 @@ fn unresolved_source_procedure_calls(
     let mut by_head: std::collections::BTreeMap<String, UnresolvedOutgoingCall> =
         std::collections::BTreeMap::new();
     for command in
-        tcl_compiler::registry_invocation::source_structure::source_native_procedure_body_commands(
+        tcl_binding::registry_invocation::source_structure::source_native_procedure_body_commands(
             source, analysis,
         )
         .into_iter()
@@ -658,7 +659,7 @@ fn unresolved_source_procedure_calls(
         let Some(head) = command.original_words().first() else {
             continue;
         };
-        if tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        if tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             source,
             analysis,
             head.span().start(),
@@ -750,7 +751,7 @@ pub fn unresolved_outgoing_calls_in_program(
                     from_ranges: Vec::new(),
                 });
             entry.logical_occurrences.push(LogicalOutgoingCallOccurrence {
-                candidates: tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(source, analysis, inv.range.start()),
+                candidates: tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(source, analysis, inv.range.start()),
                 range,
             });
             entry.from_ranges.push(range);

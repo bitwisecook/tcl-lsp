@@ -63,10 +63,10 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
+use tcl_binding::command_binding::cfg::{CfgModule, Function, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::cfg_builder::{build_cfg, build_cfg_codegen};
 use tcl_compiler::cfg_layout::{EdgeKind, assign_lanes, build_cfg_edges, ordered_block_names};
-use tcl_compiler::command_binding::cfg::{CfgModule, Function, Terminator};
-use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
@@ -855,17 +855,17 @@ fn a_try_handler_walk_reads_timing_not_keywords() {
         handler_shape,
         [
             (
-                tcl_compiler::command_binding::ir::HandlerMatch::CompletionCode,
+                tcl_binding::command_binding::ir::HandlerMatch::CompletionCode,
                 "ok",
                 true
             ),
             (
-                tcl_compiler::command_binding::ir::HandlerMatch::ErrorCodePrefix,
+                tcl_binding::command_binding::ir::HandlerMatch::ErrorCodePrefix,
                 "POSIX ENOENT",
                 false
             ),
             (
-                tcl_compiler::command_binding::ir::HandlerMatch::CompletionCode,
+                tcl_binding::command_binding::ir::HandlerMatch::CompletionCode,
                 "error",
                 false
             ),

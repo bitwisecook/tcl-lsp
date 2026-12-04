@@ -268,9 +268,10 @@ impl Analyser {
                 )
                 .iter()
                 .map(|command| {
-                    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
-                        &map, config, command,
-                    );
+                    let mut tokens =
+                        tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                            &map, config, command,
+                        );
                     bindings.stamp_original_tokens(&mut tokens);
                     tokens
                 })
@@ -375,7 +376,7 @@ impl Analyser {
         let site = site(super::super::state::DispatchReceiver::InstanceCommand);
         if let Some(pending) = self.pending_bareword_dispatch_sites.as_mut() {
             pending.push(site);
-        } else if crate::registry_invocation::source_structure::source_class_instance_words_at(
+        } else if tcl_binding::registry_invocation::source_structure::source_class_instance_words_at(
             &self.source,
             &self.result,
             site.cmd_span.start(),

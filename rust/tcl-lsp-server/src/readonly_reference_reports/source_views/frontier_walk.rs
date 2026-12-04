@@ -27,7 +27,7 @@ use super::{
     SourceViewWork,
 };
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     OriginalProjectSourceCurrentCut, OriginalProjectSourceFrontier as SourceFrontier,
 };
 use tower_lsp_server::ls_types::Uri;
@@ -367,7 +367,7 @@ impl Backend {
             return Ok(OriginalSourceViewAttempt::Unavailable);
         };
         let Some(
-            tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceFrontier::CurrentCut(cut),
+            tcl_binding::registry_invocation::source_structure::OriginalProjectSourceFrontier::CurrentCut(cut),
         ) = edge.original_source_frontier.as_deref() else {
             return Ok(OriginalSourceViewAttempt::Unavailable);
         };
@@ -603,7 +603,7 @@ impl Backend {
         &self,
         parent: Arc<PublishedOriginalSourceView>,
         child: Arc<PublishedOriginalSourceView>,
-        load: Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>,
+        load: Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>,
         state: &mut OriginalSourceViewWorkState,
     ) -> DocumentSourceResult<OriginalSourceViewAttempt<()>> {
         let Some(completed_child) = state.finished.get(&child.id) else {

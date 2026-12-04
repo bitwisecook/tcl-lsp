@@ -33,13 +33,13 @@ use super::{
     ArrayElems, RenameFrame, RenameOutputs, RenamePhase, RenameWalk, SsaVariableIdentity,
     SsaVisibleIdentities, SsaVisibleVersions, StatementSourceMayMaps, VarInterner,
 };
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::var_refs::{VarReferenceScanner, VarScanOptions};
-use crate::var_resolve::{ResolveContext, canonical_variable_key};
-use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
+use tcl_binding::var_resolve::{ResolveContext, canonical_variable_key};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
@@ -60,7 +60,7 @@ impl<'a> RenameWalk<'a> {
         func: &cfg::Function,
         config: tcl_lexer::LexerConfig,
         points: PointResolveContexts,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
         standalone_owner: bool,
     ) -> Self {
         let mut out = RenameOutputs::default();
@@ -301,9 +301,9 @@ impl<'a> RenameWalk<'a> {
         let unnamed = |places: &[tcl_names::place::Place]| {
             places
                 .iter()
-                .any(|place| crate::var_resolve::canonical_binding_value_key(place).is_none())
+                .any(|place| tcl_binding::var_resolve::canonical_binding_value_key(place).is_none())
         };
-        let written = unnamed(&crate::place_bridge::def_places_at(
+        let written = unnamed(&tcl_binding::place_bridge::def_places_at(
             stmt,
             point.0,
             point.1,
@@ -311,7 +311,7 @@ impl<'a> RenameWalk<'a> {
             registry,
         ));
         let destroyed = unnamed(
-            &crate::place_bridge::statement_destruction_places_with_continuation_with_metadata_context(
+            &tcl_binding::place_bridge::statement_destruction_places_with_continuation_with_metadata_context(
                 stmt,
                 before,
                 after,
@@ -405,7 +405,7 @@ impl<'a> RenameWalk<'a> {
             && self.retain_summary_store(stmt, point, registry, &mut direct_defs);
         let links = self.summary_link_effects(stmt, point, registry, (&direct_defs, fallback));
         direct_defs.extend(links.defined.iter().cloned());
-        let mut destructions = crate::place_bridge::ssa_destruction_keys(
+        let mut destructions = tcl_binding::place_bridge::ssa_destruction_keys(
             stmt,
             context,
             self.points.after_statement(point.0, point.1),
@@ -550,7 +550,9 @@ impl<'a> RenameWalk<'a> {
     ) {
         if self
             .metadata
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
+            .and_then(
+                tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
+            )
             .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
             && matches!(stmt, Statement::Call { tokens, foreach_groups: None, .. } if tokens.as_ref().is_none_or(|tokens| tokens.synthetic.is_none()))
         {

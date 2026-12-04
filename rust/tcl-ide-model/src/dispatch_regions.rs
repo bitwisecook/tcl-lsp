@@ -106,14 +106,14 @@ pub fn nested_dispatch_regions(
             crate::executable_regions::command_substitution_regions(source, config, *token)
         })
         .collect::<Vec<_>>();
-    if let Some(words) = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    if let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, cmd,
     ) && words.with_source_schema(&context, |schema| {
         schema.semantics.body_kind == tcl_registry::BodyKind::Plain
     }) == Some(true)
     {
         regions.extend(words.source_script_bodies_for(&context,
-            tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation)
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation)
             .into_iter().map(|body| {
                 let span = body.content_span();
                 (span.start() as usize, span.end() as usize)
@@ -137,7 +137,7 @@ pub fn frame_shifted_dispatch_regions(
     else {
         return Vec::new();
     };
-    let Some(words) = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, cmd,
     ) else {
         return Vec::new();
@@ -148,7 +148,7 @@ pub fn frame_shifted_dispatch_regions(
     }) == Some(true)
     {
         regions.extend(words.source_script_bodies_for(&context,
-            tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation)
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation)
             .into_iter().map(|body| {
                 let span = body.content_span();
                 (span.start() as usize, span.end() as usize)
@@ -170,7 +170,7 @@ pub fn frame_shifted_dispatch_regions(
         else {
             continue;
         };
-        if let Some(body) = tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+        if let Some(body) = tcl_binding::lambda_literal::split_original_lambda_literal(word)
             .and_then(|fields| fields.braced_body())
         {
             regions.push((body.start() as usize, body.end() as usize));

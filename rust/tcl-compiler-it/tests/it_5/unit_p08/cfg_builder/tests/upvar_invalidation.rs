@@ -190,7 +190,7 @@ fn substituted_upvar_actual_is_opaque_not_a_literal_def() {
     );
     assert_eq!(
         cfg.top_level.facts.caller_frame_barrier,
-        tcl_compiler::dynamic_names::DynamicNameBarrier {
+        tcl_binding::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
             reads: false,
@@ -227,7 +227,7 @@ fn expanded_upvar_actual_is_opaque_not_a_literal_def() {
     );
     assert_eq!(
         cfg.top_level.facts.caller_frame_barrier,
-        tcl_compiler::dynamic_names::DynamicNameBarrier {
+        tcl_binding::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
             reads: false,
@@ -252,7 +252,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
     assert_eq!(defs, vec!["n".to_owned()]);
     assert_eq!(
         cfg.top_level.facts.caller_frame_barrier,
-        tcl_compiler::dynamic_names::DynamicNameBarrier::default()
+        tcl_binding::dynamic_names::DynamicNameBarrier::default()
     );
     let module = lower_module(
         "proc setter {{name a(1)}} { upvar 1 $name x; set x 1 }\n\
@@ -261,7 +261,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
     let cfg = build_cfg(&module, false);
     assert_eq!(
         cfg.top_level.facts.caller_frame_barrier,
-        tcl_compiler::dynamic_names::DynamicNameBarrier {
+        tcl_binding::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
             reads: false,
@@ -279,7 +279,7 @@ fn computed_or_expanded_direct_head_is_not_misidentified_as_a_static_callee() {
         let cfg = build_cfg(&module, false);
         assert_eq!(
             cfg.top_level.facts.caller_frame_barrier,
-            tcl_compiler::dynamic_names::DynamicNameBarrier::default(),
+            tcl_binding::dynamic_names::DynamicNameBarrier::default(),
             "call={call}"
         );
     }

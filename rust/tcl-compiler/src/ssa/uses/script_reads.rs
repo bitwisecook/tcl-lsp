@@ -21,9 +21,9 @@
 use super::super::SsaInvocationContext;
 use super::super::defs::collapsed_extra_defs;
 use super::{ClassifiedUses, expr_vars_for, uses_of_classified_in_context};
-use crate::command_binding::ir::Statement;
-use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_refs::VarReferenceScanner;
 
 /// Reads of a non-lowered (`-glob`/`-regexp`, or `-exact` with a fall-through
 /// arm) `switch` kept opaque in a CFG block: the subject word, every arm
@@ -37,8 +37,8 @@ use std::collections::{BTreeSet, HashSet};
 /// read-before-set skips it while liveness still honours it.
 pub(super) fn switch_reads(
     subject: &str,
-    arms: &[crate::command_binding::ir::SwitchArm],
-    default_body: Option<&crate::command_binding::ir::Script>,
+    arms: &[tcl_binding::command_binding::ir::SwitchArm],
+    default_body: Option<&tcl_binding::command_binding::ir::Script>,
     patterns_braced: bool,
     scanner: &mut VarReferenceScanner,
     selection: SsaInvocationContext<'_>,
@@ -76,12 +76,12 @@ pub(super) fn switch_reads(
 /// outer reads). The def set is completed with the `for`-init/next and
 /// if/while/for condition command-sub defs that `defs_from_ir_script` omits.
 pub(in super::super) fn free_reads_in_script(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     scanner: &mut VarReferenceScanner,
     selection: SsaInvocationContext<'_>,
 ) -> ClassifiedUses {
     let registry = selection.registry;
-    let mut defs: HashSet<String> = crate::ir_helpers::defs_from_ir_script(script)
+    let mut defs: HashSet<String> = tcl_binding::ir_helpers::defs_from_ir_script(script)
         .into_iter()
         .collect();
     if selection.standalone {
@@ -94,7 +94,7 @@ pub(in super::super) fn free_reads_in_script(
 
 /// Recursively collect classified variable reads from an un-lowered IR script.
 fn reads_in_script(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     scanner: &mut VarReferenceScanner,
     selection: SsaInvocationContext<'_>,
 ) -> ClassifiedUses {

@@ -79,7 +79,7 @@ fn logical_autoload_head_uses_the_retained_source_namespace_and_refuses_stale_he
 #[test]
 fn retained_loaded_indirect_definition_does_not_use_a_local_qname_decoy() {
     use std::sync::Arc;
-    use tcl_compiler::command_binding::SourceAnalysisEntry;
+    use tcl_binding::command_binding::SourceAnalysisEntry;
     use tcl_model::input::TrustedSourceModuleLoader;
     use tcl_names::origin::SourceOriginKind;
     crate::install_surfaces();
@@ -165,7 +165,7 @@ fn indirect_alias_wrapper_does_not_borrow_a_displaced_class_definition() {
                         call.resolved_qualified_name.as_deref(),
                         call.resolved_command_reference
                             .as_ref()
-                            .and_then(tcl_compiler::command_binding::SourceCommandReference::slot),
+                            .and_then(tcl_binding::command_binding::SourceCommandReference::slot),
                     ))
                     .collect::<Vec<_>>()
             )
@@ -174,7 +174,7 @@ fn indirect_alias_wrapper_does_not_borrow_a_displaced_class_definition() {
     assert!(reference.linked_definition().is_none());
     assert!(matches!(
         reference.binding(),
-        tcl_compiler::command_binding::SourceCommandReferenceBinding::Direct {
+        tcl_binding::command_binding::SourceCommandReferenceBinding::Direct {
             kind: tcl_names::command::BindingKind::Alias,
             ..
         }

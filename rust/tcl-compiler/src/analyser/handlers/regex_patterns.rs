@@ -48,7 +48,7 @@ impl Analyser {
         )
         .into_iter()
         .next()?;
-        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &source_map,
             self.file_lexer_config(),
             &segmented,
@@ -57,7 +57,7 @@ impl Analyser {
             .source_bindings_ref()
             .stamp_original_tokens(&mut tokens);
         if self.result.allows_lexical_declaration_advice() {
-            let words = crate::registry_invocation::source_structure::source_registry_words(
+            let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
                 &self.source,
                 &self.result,
                 &segmented,
@@ -72,7 +72,7 @@ impl Analyser {
             if selected.next().is_some() {
                 return None;
             }
-            let crate::registry_invocation::InvocationWordOrigin::Written(written) = words
+            let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) = words
                 .origins()
                 .get(usize::from(pattern.index).checked_add(1)?)?
             else {
@@ -81,7 +81,7 @@ impl Analyser {
             return written.checked_sub(1);
         }
         if tokens.facts.source_binding.is_some() {
-            return crate::registry_invocation::normal_representation_invocation_in_context(
+            return tcl_binding::registry_invocation::normal_representation_invocation_in_context(
                 &context, &tokens,
             )?
             .pattern_source_argument_index(context.commands().facts());
@@ -162,7 +162,7 @@ impl Analyser {
                     // Record the use site (the `$var` token).
                     self.result
                         .regex_patterns
-                        .push(super::super::types::RegexPattern {
+                        .push(tcl_binding::declarations::RegexPattern {
                             range: tok.span,
                             pattern: pattern.clone(),
                             command: command.to_string(),
@@ -172,7 +172,7 @@ impl Analyser {
                     // highlight the literal.
                     self.result
                         .regex_patterns
-                        .push(super::super::types::RegexPattern {
+                        .push(tcl_binding::declarations::RegexPattern {
                             range: def_span,
                             pattern,
                             command: command.to_string(),
@@ -183,7 +183,7 @@ impl Analyser {
             _ => {
                 self.result
                     .regex_patterns
-                    .push(super::super::types::RegexPattern {
+                    .push(tcl_binding::declarations::RegexPattern {
                         range: tok.span,
                         pattern: text.to_string(),
                         command: command.to_string(),

@@ -20,10 +20,10 @@
 
 use super::argument_words::call_arguments;
 use super::{ExistenceStep, LatticeDriver};
-use crate::command_binding::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_registry::value_transfer::{
     BindingKind, CompletionOutcome, DeclineReason, DependencyEvidence, DomainFact, ExactValue,
     ExactValueOrUnavailable, Existence, FactView, InvocationOutcome, LiftedAnswer, PlaceRef,
@@ -206,7 +206,7 @@ impl LatticeDriver<'_> {
     /// a literal element does. Any other computed name decides nothing.
     pub(super) fn existence_answer(
         &self,
-        kind: crate::existence_query::ExistenceKind,
+        kind: tcl_binding::existence_query::ExistenceKind,
         (words, texts): (&[InvocationWord<'_>], &[&str]),
         (ssa, prior): (&SsaFunction, &[(PlaceRef, StoreOutcome)]),
     ) -> LiftedAnswer {
@@ -216,7 +216,7 @@ impl LatticeDriver<'_> {
                 self.existence_of(kind, base, base != *name, (ssa, prior))
             }
             ([_, InvocationWord::Dynamic], [_, text]) => {
-                crate::existence_query::computed_element_base(text)
+                tcl_binding::existence_query::computed_element_base(text)
                     .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
                         self.existence_of(kind, base, true, (ssa, prior))
                     })
@@ -239,12 +239,12 @@ impl LatticeDriver<'_> {
     /// or unset.
     fn existence_of(
         &self,
-        kind: crate::existence_query::ExistenceKind,
+        kind: tcl_binding::existence_query::ExistenceKind,
         base: &str,
         element: bool,
         (ssa, prior): (&SsaFunction, &[(PlaceRef, StoreOutcome)]),
     ) -> LiftedAnswer {
-        use crate::existence_query::ExistenceKind;
+        use tcl_binding::existence_query::ExistenceKind;
         // An evaluation that has already written the place, or its array,
         // has moved it off the rung's point: the query decides nothing.
         if !matches!(written_in(prior, base), WrittenPlace::Untouched) {

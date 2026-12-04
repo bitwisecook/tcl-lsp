@@ -40,15 +40,15 @@ fn analysis_result_default_is_empty() {
     assert_eq!(r.diagnostics, [] as [crate::analyser::types::Diagnostic; 0]);
     assert_eq!(
         r.command_invocations,
-        [] as [crate::signature_scan::types::SignatureCommandInvocation; 0]
+        [] as [tcl_binding::signature_scan::types::SignatureCommandInvocation; 0]
     );
     assert_eq!(
         r.package_requires,
-        [] as [crate::signature_scan::types::SignaturePackageRequire; 0]
+        [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
     );
     assert_eq!(
         r.source_targets,
-        [] as [crate::signature_scan::types::SignatureSource; 0]
+        [] as [tcl_binding::signature_scan::types::SignatureSource; 0]
     );
     assert_eq!(r.command_aliases.len(), 0);
     assert_eq!(

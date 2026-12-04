@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
 fn child(
     source: &str,

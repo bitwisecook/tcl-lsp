@@ -69,13 +69,13 @@ pub fn configured_command_words(
             .get(token.span.as_range())?
             .get(usize::from(token.content_offset)..)?;
     }
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
     );
     tokens.original_words_match_argv_text().then_some(())?;
-    tcl_compiler::registry_invocation::original_native_compiler_words(
+    tcl_binding::registry_invocation::original_native_compiler_words(
         &tcl_lexer::SourceImage::document(source),
         tokens.words(),
         command.argv.first()?.span.start(),
@@ -202,7 +202,7 @@ struct WalkCtx<'a> {
     registry: FactView<'a>,
     config: LexerConfig,
     source_owner: Option<
-        &'a tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
+        &'a tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext,
     >,
     line_index: &'a LineIndex,
 }
@@ -246,7 +246,7 @@ struct FindCtx<'a> {
     registry: FactView<'a>,
     config: LexerConfig,
     source_owner: Option<
-        &'a tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
+        &'a tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext,
     >,
 }
 
@@ -306,7 +306,7 @@ fn standalone_source_registry_context(
     source: &str,
     registry: FactView<'_>,
     config: LexerConfig,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext> {
     let profile = registry.profile()?;
     let context = tcl_registry::model::ingress::static_context_for_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
@@ -337,7 +337,7 @@ fn body_words(
 fn body_words_with_owner(
     source: &str,
     cmd: &SegmentedCommand,
-    owner: &tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
+    owner: &tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext,
 ) -> Vec<BodyWord> {
     let Some(words) = owner.words(cmd) else {
         return Vec::new();
@@ -370,7 +370,7 @@ fn body_words_with_registry_schema(
     registry: FactView<'_>,
     config: LexerConfig,
 ) -> Vec<BodyWord> {
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         cmd,
@@ -392,7 +392,7 @@ fn body_words_with_registry_schema(
         .words()
         .iter()
         .skip(1)
-        .map(tcl_compiler::registry_invocation::invocation_word)
+        .map(tcl_binding::registry_invocation::invocation_word)
         .collect::<Vec<_>>();
     let Some(roles) = registry.arg_role_assignments_words(
         &head,
@@ -424,7 +424,7 @@ fn push_role_body_word(out: &mut Vec<BodyWord>, word: &tcl_lexer::NativeWord, ro
         };
         push_body_word(out, content.start(), content.end());
     } else if role == ArgRole::LambdaLiteral {
-        let Some(body) = tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+        let Some(body) = tcl_binding::lambda_literal::split_original_lambda_literal(word)
             .and_then(|elements| elements.braced_body())
         else {
             return;

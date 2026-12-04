@@ -118,7 +118,7 @@ fn checked_file_source_roles_for_config(
     db: &dyn TclDb,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Option<Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles>>
+) -> Option<Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles>>
 {
     file_project_source_facts(db, file, config)?.roles.clone()
 }

@@ -20,14 +20,14 @@
 
 use super::direct_calls::DirectProcDecision;
 use super::{AotMetadataSelection, CallCandidate, DirectCallSiteId, call_sites, function_units};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::registry_invocation::{
+use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use std::collections::BTreeMap;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
     resolve_command_tokens_with_metadata_context,
 };
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use std::collections::BTreeMap;
 use tcl_names::command::BindingKind;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, SemanticOperationId, Traits};
@@ -40,7 +40,7 @@ use tcl_registry::{DispatchDependencies, SemanticOperationId, Traits};
 #[must_use]
 pub fn semantic_operation_binding_is_trusted(
     registry: tcl_registry::facts::FactView<'_>,
-    mutations: &crate::command_binding::ModuleCommandMutations,
+    mutations: &tcl_binding::command_binding::ModuleCommandMutations,
     operation: SemanticOperationId,
 ) -> bool {
     let mut commands = registry
@@ -145,7 +145,7 @@ pub(super) fn collect_semantic_calls(
     registry: tcl_registry::facts::FactView<'_>,
     selection: AotMetadataSelection,
     config: SemanticOptimisationConfig,
-    mutations: &crate::command_binding::ModuleCommandMutations,
+    mutations: &tcl_binding::command_binding::ModuleCommandMutations,
     direct_calls: &BTreeMap<DirectCallSiteId, DirectProcDecision>,
 ) -> BTreeMap<DirectCallSiteId, SemanticCallDecision> {
     let mut decisions = BTreeMap::new();
@@ -179,7 +179,7 @@ struct SemanticCallInputs<'a> {
     pub(super) context: Option<SemanticContext>,
     pub(super) metadata: Option<InvocationMetadataContext<'a>>,
     pub(super) site: &'a CallCandidate<'a>,
-    pub(super) mutations: &'a crate::command_binding::ModuleCommandMutations,
+    pub(super) mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     pub(super) direct_calls: &'a BTreeMap<DirectCallSiteId, DirectProcDecision>,
     pub(super) enabled: bool,
 }
@@ -212,7 +212,7 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
         .is_none()
     {
         let kind = binding
-            .and_then(crate::command_binding::SourceInvocationBinding::called_slot_kind)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::called_slot_kind)
             .unwrap_or(BindingKind::Unknown);
         return decline(SemanticCallDecline::BindingNotOriginal { kind });
     }
@@ -222,7 +222,7 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
     if input.unit.ir_module.has_dynamic_trace {
         return decline(SemanticCallDecline::DynamicExecutionTrace);
     }
-    if crate::registry_invocation::original_invocation_has_execution_trace(
+    if tcl_binding::registry_invocation::original_invocation_has_execution_trace(
         input.registry,
         input.metadata.expect("selected metadata prerequisite"),
         tokens,
@@ -234,7 +234,7 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
     let mut arguments = Vec::with_capacity(input.site.args.len());
     for (index, argument) in input.site.args.iter().enumerate() {
         let outer_argument = u32::try_from(index).unwrap_or(u32::MAX);
-        if crate::value_shapes::parse_command_substitution_with_config(
+        if tcl_binding::word_subst::parse_command_substitution_with_config(
             argument,
             input.function.source_lexer_config(),
         )

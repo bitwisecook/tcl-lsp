@@ -35,15 +35,15 @@
 fn analyse(
     source: &str,
     version: tcl_dialect::TclVersion,
-) -> tcl_compiler::command_binding::SourceCommandBindings {
+) -> tcl_binding::command_binding::SourceCommandBindings {
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
-    tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },
@@ -66,7 +66,7 @@ fn original_alias_creation_closes_only_fresh_quiet_actual_transfers() {
             let bindings = analyse(source, version);
             let world = bindings.original_completed_command_world().expect(source);
             assert!(world.declarations().any(|entry| entry.kind()
-                == tcl_compiler::command_binding::OriginalCommandPublicationKind::Alias));
+                == tcl_binding::command_binding::OriginalCommandPublicationKind::Alias));
         }
         for source in [
             "interp alias {} loop {} loop",

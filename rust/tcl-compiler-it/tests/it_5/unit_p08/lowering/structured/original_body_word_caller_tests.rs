@@ -19,8 +19,8 @@
 //! Moved from `rust/tcl-compiler/src/lowering/structured/original_body_word_caller_tests.rs` (item 264a, package P08).
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir::{CommandTokens, Statement};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_registry::model::ContextRegistry;
 
@@ -45,14 +45,14 @@ fn original_unit(
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert_eq!(native.execution_point, environment.point());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         native_entry: Some(Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_analysis_input(
@@ -102,7 +102,7 @@ fn original_structured_body_caller_keeps_parent_ordinal_and_namespace() {
                 assert!(body.namespace_context.is_some());
                 assert_ne!(
                     body.statements,
-                    [] as [tcl_compiler::command_binding::ir::Statement; 0]
+                    [] as [tcl_binding::command_binding::ir::Statement; 0]
                 );
                 assert!(body.statements.iter().all(|statement| !matches!(
                     statement, Statement::Barrier { reason, .. }

@@ -21,8 +21,8 @@
 //! factory descriptor supplies the methods under the document's availability
 //! floor; nothing here feeds rename, references or edits.
 
+use tcl_binding::command_binding::OriginalSourceRegisteredInstanceWords;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::OriginalSourceRegisteredInstanceWords;
 use tcl_registry::facts::FactView;
 use tcl_registry::{CommandSpec, SubCommand};
 
@@ -32,7 +32,7 @@ pub fn words_at(
     analysis: &AnalysisResult,
     head: u32,
 ) -> Option<OriginalSourceRegisteredInstanceWords> {
-    tcl_compiler::registry_invocation::source_structure::source_registered_instance_words_at(
+    tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at(
         source, analysis, head,
     )
 }

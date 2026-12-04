@@ -51,12 +51,13 @@
 use crate::ssa::DiagnosticVersion;
 use std::collections::HashSet;
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
 use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
 #[cfg(test)]
 use crate::expr_parser::parse_expr_for_profile;
 use crate::types::{TclType, TypeKind, TypeLattice};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::expr_has_command_subst;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 mod constant_folding;
@@ -154,13 +155,13 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     for (&block, body) in &fu.cfg.blocks {
         for (index, statement) in body.statements.iter().enumerate() {
             let (expression, base) = match statement {
-                crate::command_binding::ir::Statement::AssignExpr {
+                tcl_binding::command_binding::ir::Statement::AssignExpr {
                     expr, expr_base, ..
                 }
-                | crate::command_binding::ir::Statement::ExprEval {
+                | tcl_binding::command_binding::ir::Statement::ExprEval {
                     expr, expr_base, ..
                 }
-                | crate::command_binding::ir::Statement::Return {
+                | tcl_binding::command_binding::ir::Statement::Return {
                     expr: Some(expr),
                     expr_base,
                     ..
@@ -176,12 +177,12 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             );
         }
         let (expression, base) = match body.terminator.as_ref() {
-            Some(crate::command_binding::cfg::Terminator::Branch {
+            Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base,
                 ..
             }) => (condition, *condition_base),
-            Some(crate::command_binding::cfg::Terminator::Return {
+            Some(tcl_binding::command_binding::cfg::Terminator::Return {
                 expr: Some(expr),
                 expr_base,
                 ..
@@ -262,13 +263,13 @@ pub fn operand_types_with_original_advice(
                 continue;
             };
             let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
-            let mut calls = crate::word_subst::lifted_calls(Some(tokens), config);
+            let mut calls = tcl_binding::word_subst::lifted_calls(Some(tokens), config);
             let Some(child) = calls.pop().and_then(|call| call.tokens) else {
                 continue;
             };
-            let Some(advice) =
-                crate::registry_invocation::original_expression_operand_advice(registry, &child)
-            else {
+            let Some(advice) = tcl_binding::registry_invocation::original_expression_operand_advice(
+                registry, &child,
+            ) else {
                 continue;
             };
             let mut typed = std::collections::HashMap::<String, (bool, bool)>::new();
@@ -487,8 +488,6 @@ fn make_int_literal(value: i64) -> ExprNode {
         end: 0 as ExprOffset,
     }
 }
-
-pub use crate::word_subst::expr_has_command_subst;
 
 #[cfg(test)]
 mod tests;

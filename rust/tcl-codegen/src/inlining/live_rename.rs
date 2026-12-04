@@ -27,9 +27,9 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir::Script;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_source::words::WordExpr;
 

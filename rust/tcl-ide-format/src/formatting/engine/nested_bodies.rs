@@ -141,7 +141,7 @@ fn lambda_body_source_offset(source: &str, source_offset: u32, token: Token) -> 
     // bare/quoted element can contract escapes, but the element's source start
     // still keeps outer binding facts on the correct side of the containing
     // command.
-    tcl_compiler::lambda_literal::split_lambda_literal(source, token)
+    tcl_binding::lambda_literal::split_lambda_literal(source, token)
         .and_then(|elements| elements.body)
         .map_or_else(
             || token_content_source_offset(source_offset, token),
@@ -190,7 +190,7 @@ fn original_formatted_lambda_body(
     body_text: &str,
 ) -> Option<tcl_lexer::Span> {
     arg.original_word.as_ref().and_then(|word| {
-        tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+        tcl_binding::lambda_literal::split_original_lambda_literal(word)
             .and_then(|elements| elements.braced_body())
             .filter(|span| {
                 word.image()
@@ -216,7 +216,7 @@ pub(super) fn format_lambda_body_argument(
     body_text: &str,
 ) -> (
     String,
-    Option<std::sync::Arc<tcl_compiler::command_binding::OriginalConditionalLambdaFormattingBody>>,
+    Option<std::sync::Arc<tcl_binding::command_binding::OriginalConditionalLambdaFormattingBody>>,
 ) {
     let (command, arg_index) = selected;
     let (source, source_offset, tok, inner_level) = position;
@@ -263,7 +263,7 @@ pub(super) fn format_lambda_body_argument(
             if let Some(current) = &identities.conditional_phase {
                 current.child(parent, &identities.input)
             } else {
-                tcl_compiler::command_binding::OriginalConditionalLambdaFormattingBody::capture(
+                tcl_binding::command_binding::OriginalConditionalLambdaFormattingBody::capture(
                     &identities.realm,
                     &identities.input,
                     parent,

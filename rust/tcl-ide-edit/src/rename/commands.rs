@@ -123,11 +123,11 @@ pub(super) fn rename_named_command(
 /// share.
 #[must_use]
 fn ensemble_map_dispatch_word(
-    ensemble_dispatch: Option<tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance>,
+    ensemble_dispatch: Option<tcl_binding::signature_scan::types::EnsembleSubcommandProvenance>,
 ) -> bool {
     matches!(
         ensemble_dispatch,
-        Some(tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance::Map)
+        Some(tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Map)
     )
 }
 

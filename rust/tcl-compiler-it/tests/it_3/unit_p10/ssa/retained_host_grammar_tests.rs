@@ -67,7 +67,7 @@ fn public_ssa_reborrows_the_supplied_host_grammar_for_return_reads() {
     );
     assert!(cfg.blocks.values().any(|block| matches!(
         &block.terminator,
-        Some(tcl_compiler::command_binding::cfg::Terminator::Return { value: Some(value), .. }) if value == "$($::value)"
+        Some(tcl_binding::command_binding::cfg::Terminator::Return { value: Some(value), .. }) if value == "$($::value)"
     )));
     let explicit = build_ssa_with_config(cfg, registry.facts(), config);
     assert!(cfg.blocks.keys().any(|&block| {

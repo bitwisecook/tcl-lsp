@@ -18,9 +18,9 @@
 
 //! Atomic source edits for independently selected original variable symbols.
 
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
 use tcl_core_types::NameBytes;
 use tcl_lexer::{LineIndex, SourceImage};
 
@@ -248,7 +248,7 @@ fn reanalysed_variable_rename_edits(
 
 fn variable_root_name_edit(
     image: &SourceImage,
-    root: &tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot,
+    root: &tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot,
     symbol: &SignatureSourceVariableSymbol,
     new_tail: &str,
     wanted: &[u8],
@@ -315,7 +315,7 @@ fn global_fallback_name_holder(
     analysis: &AnalysisResult,
     proposed: &SignatureSourceVariableSymbol,
 ) -> bool {
-    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
     let SignatureSourceVariableSlot::C { simple: wanted, .. } = proposed.slot() else {
         return false;
     };
@@ -333,7 +333,7 @@ fn global_fallback_name_holder(
 fn variable_rename_wanted_input<'a>(
     source: &str,
     analysis: &AnalysisResult,
-    occurrence: &'a tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    occurrence: &'a tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     tail: &[u8],
 ) -> Result<(&'a SignatureSourceNameInput, Vec<u8>), RenameRefusal> {
     let refuse = |reason: &str| RenameRefusal {
@@ -362,7 +362,7 @@ fn variable_rename_wanted_input<'a>(
 
 fn variable_root_tail_extent<'a>(
     image: &'a SourceImage,
-    root: &tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot,
+    root: &tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot,
     symbol: &SignatureSourceVariableSymbol,
 ) -> Result<(&'a [u8], std::ops::Range<usize>), RenameRefusal> {
     let refuse = |reason: &str| RenameRefusal {
@@ -423,8 +423,8 @@ fn variable_name_text_edit(
 }
 
 fn variable_occurrence_changed(
-    original: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
-    proposed: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    original: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    proposed: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     expected: &[u8],
     edits: &[tcl_ide_names::original_name_edit::OriginalNameSourceEdit],
 ) -> bool {
@@ -450,7 +450,7 @@ fn variable_occurrence_changed(
 struct ReanalysedVariableRenameIntent {
     image: SourceImage,
     input: ResolvedAnalysisInput,
-    original: Vec<tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
+    original: Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
     after: String,
     generated: AnalysisResult,
     edits: Vec<tcl_ide_names::original_name_edit::OriginalNameSourceEdit>,
@@ -559,7 +559,7 @@ impl ReanalysedVariableRenameIntent {
             .original_variable_symbols
             .iter()
             .collect::<Vec<_>>();
-        let order = |row: &&tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| (row.span().start(), row.span().end(), row.is_declaration());
+        let order = |row: &&tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| (row.span().start(), row.span().end(), row.is_declaration());
         before.sort_by_key(order);
         next.sort_by_key(order);
         (before.len() == next.len()).then_some(())?;
@@ -700,7 +700,7 @@ fn same_source_scope(
     new: &SignatureSourceVariableSymbol,
     edits: &[tcl_ide_names::original_name_edit::OriginalNameSourceEdit],
 ) -> bool {
-    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
     match (old.slot(), new.slot()) {
         (
             SignatureSourceVariableSlot::C { namespace: old, .. },
@@ -716,8 +716,8 @@ fn same_source_scope(
 }
 
 fn same_source_frame(
-    old: &tcl_compiler::command_binding::SourceOriginalVariableFrame,
-    new: &tcl_compiler::command_binding::SourceOriginalVariableFrame,
+    old: &tcl_binding::command_binding::SourceOriginalVariableFrame,
+    new: &tcl_binding::command_binding::SourceOriginalVariableFrame,
     edits: &[tcl_ide_names::original_name_edit::OriginalNameSourceEdit],
 ) -> bool {
     let Some(old_end) = u32::try_from(old.source().text.bytes().len())

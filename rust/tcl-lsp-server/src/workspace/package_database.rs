@@ -157,9 +157,8 @@ pub(in super::super) fn document_module_paths(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<(tcl_dialect::TclVersion, Vec<PathBuf>)> {
-    use tcl_compiler::{
-        auto_path_eval, registry_invocation::source_structure::source_registry_words,
-    };
+    use tcl_binding::registry_invocation::source_structure::source_registry_words;
+    use tcl_compiler::auto_path_eval;
     use tcl_registry::hooks::AnalyserHookId;
 
     let file = uri.document_path()?;

@@ -116,7 +116,7 @@ fn fresh_document_input(
         );
     }
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
         &input,
         config,

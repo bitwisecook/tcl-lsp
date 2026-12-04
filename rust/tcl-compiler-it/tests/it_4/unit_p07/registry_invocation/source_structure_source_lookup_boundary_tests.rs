@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 
 #[test]
 fn original_source_lookup_facet_is_independent_of_advisory_body_roles() {
@@ -52,7 +52,7 @@ fn original_source_lookup_facet_is_independent_of_advisory_body_roles() {
         if source.contains("[rename") {
             assert!(matches!(
                 words.arguments()[0],
-                tcl_compiler::registry_invocation::EffectiveInvocationWord::Dynamic
+                tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic
             ));
         }
         assert_eq!(

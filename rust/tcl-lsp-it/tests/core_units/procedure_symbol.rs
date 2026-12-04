@@ -33,7 +33,7 @@ fn logical_procedure_catalogue_keeps_every_original_header_and_source_coordinate
     );
     assert_eq!(
         for_literal_name(source, &analysis, "b::p").unwrap(),
-        [] as [&tcl_compiler::analyser::ProcDef; 0]
+        [] as [&tcl_binding::declarations::ProcDef; 0]
     );
     analysis.all_procs.clear();
     analysis.superseded_procs.clear();
@@ -123,7 +123,7 @@ fn original_procedure_tool_queries_keep_declarations_and_refuse_scope_guesses() 
         );
         assert_eq!(
             for_literal_name(source, &analysis, "duplicate").unwrap(),
-            [] as [&tcl_compiler::analyser::ProcDef; 0]
+            [] as [&tcl_binding::declarations::ProcDef; 0]
         );
         let chosen = for_literal_name(source, &analysis, "z::duplicate").unwrap();
         assert_eq!(chosen.len(), 1, "{dialect}");
@@ -148,7 +148,7 @@ fn original_procedure_tool_literal_values_use_the_selected_native_ingress() {
         }
         assert_eq!(
             for_literal_name(source, &analysis, "literalA").unwrap(),
-            [] as [&tcl_compiler::analyser::ProcDef; 0]
+            [] as [&tcl_binding::declarations::ProcDef; 0]
         );
     }
 }

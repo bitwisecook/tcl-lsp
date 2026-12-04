@@ -18,9 +18,9 @@
 
 //! `next` and `nextto` call sites: method super-dispatch and constructor and destructor chains.
 
+use tcl_binding::declarations::OriginalSourceSpecialMemberMetadata;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::OriginalSourceSpecialMemberMetadata;
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
@@ -145,7 +145,7 @@ pub fn constructor_next_chain_references(
 pub fn original_special_next_chain_spans(
     source: &str,
     analysis: &AnalysisResult,
-    class: &SourceDeclarationMetadata<tcl_compiler::analyser::ClassDef>,
+    class: &SourceDeclarationMetadata<tcl_binding::declarations::ClassDef>,
     special: &OriginalSourceSpecialMemberMetadata,
 ) -> Vec<tcl_lexer::Span> {
     use tcl_compiler::analyser::class_hierarchy::{SourceMemberKind, class_member_def};
@@ -215,7 +215,7 @@ pub fn original_special_next_chain_spans(
 /// The last original lifecycle declaration of `special`'s kind and side in
 /// `record`: the one a `next` / `nextto` chain can reach.
 fn effective_special_member<'a>(
-    record: &'a SourceDeclarationMetadata<tcl_compiler::analyser::ClassDef>,
+    record: &'a SourceDeclarationMetadata<tcl_binding::declarations::ClassDef>,
     special: &OriginalSourceSpecialMemberMetadata,
 ) -> Option<&'a OriginalSourceSpecialMemberMetadata> {
     record
@@ -373,7 +373,7 @@ fn scan_next_dispatch_region_with_target(
     for cmd in &commands {
         if let Some(head) = cmd.argv.first()
             && let Some(words) =
-                tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     source, analysis, cmd,
                 )
             && let Some(target) = words

@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
-fn module(source: &str) -> tcl_compiler::command_binding::ir::Module {
+fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let profile = tcl_dialect::DialectProfile::irules();
@@ -63,8 +63,8 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
     let statement = module.top_level.statements.first().unwrap();
     assert!(matches!(
         statement,
-        tcl_compiler::command_binding::ir::Statement::Call { .. }
-            | tcl_compiler::command_binding::ir::Statement::Barrier { .. }
+        tcl_binding::command_binding::ir::Statement::Call { .. }
+            | tcl_binding::command_binding::ir::Statement::Barrier { .. }
     ));
     let tokens = module
         .top_level
@@ -76,7 +76,7 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         ["when", "HTTP_REQUEST", "if {1} {pool route}"]
     );
     assert!(
-        tcl_compiler::registry_invocation::original_native_compiler_words(
+        tcl_binding::registry_invocation::original_native_compiler_words(
             &module.source,
             tokens.words(),
             0,
@@ -88,7 +88,7 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         procedure.body.statements.iter().all(|statement| {
             !matches!(
                 statement,
-                tcl_compiler::command_binding::ir::Statement::If { .. }
+                tcl_binding::command_binding::ir::Statement::If { .. }
             )
         })
     }));
@@ -96,7 +96,7 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         unit.body.statements.iter().all(|statement| {
             !matches!(
                 statement,
-                tcl_compiler::command_binding::ir::Statement::If { .. }
+                tcl_binding::command_binding::ir::Statement::If { .. }
             )
         })
     }));
@@ -118,7 +118,7 @@ fn hosted_source_control_grammar_refuses_shadowed_heads_and_dynamic_bodies() {
             .1;
         assert!(procedure.body.statements.iter().all(|statement| !matches!(
             statement,
-            tcl_compiler::command_binding::ir::Statement::If { .. }
+            tcl_binding::command_binding::ir::Statement::If { .. }
         )));
     }
 }

@@ -20,16 +20,16 @@
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::alias::CommandAliasMap;
-pub(crate) use tcl_compiler::command_binding::ir::Statement;
+pub(crate) use tcl_binding::command_binding::ir::Statement;
 pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
 pub(crate) use tcl_compiler::lowering_hooks::{
     ArgTokenKind, LoweringCommand, extract_proved_expr_arg,
 };
+pub(crate) use tcl_model::alias::CommandAliasMap;
 pub(crate) use tcl_runtime_api::CommandBindingIdentity;
 
 mod tests {
-    use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+    use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
     use crate::body_identity::{fixture_id, fixture_id_if_present};
 
@@ -47,7 +47,7 @@ mod tests {
     fn native_return_module(
         source: &str,
     ) -> crate::unit_support::native_entry::RetainedNativeFixture<
-        tcl_compiler::command_binding::ir::Module,
+        tcl_binding::command_binding::ir::Module,
     > {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
@@ -55,7 +55,7 @@ mod tests {
             crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
             tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
-        lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+        lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -235,7 +235,7 @@ mod tests {
                 .body;
             assert_eq!(
                 body.facts.implicit_math_invocations,
-                [] as [tcl_compiler::command_binding::SourceMathInvocation; 0]
+                [] as [tcl_binding::command_binding::SourceMathInvocation; 0]
             );
             // Reached preparation precedes the missing-variable failure; it
             // supplies neither a normal result nor admission of the Return.

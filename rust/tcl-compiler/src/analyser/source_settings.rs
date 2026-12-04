@@ -99,7 +99,7 @@ impl super::AnalysisResult {
         source: &str,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&OriginalAnalyserSourceSettings> {
-        crate::command_binding::body_report::current_analysis(source, self)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         let realm = self.retained_command_realm()?;
         if !realm.matches_resolved_analysis_input(input)
@@ -152,7 +152,7 @@ impl Analyser {
     /// is not the point's exact parent analysis.
     pub fn configure_for_source_point(
         &mut self,
-        point: &crate::command_binding::OriginalSourcePointEntry,
+        point: &tcl_binding::command_binding::OriginalSourcePointEntry,
         parent: &super::AnalysisResult,
     ) -> bool {
         if !point.matches_parent_analysis(parent) {

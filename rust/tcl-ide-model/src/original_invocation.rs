@@ -53,22 +53,22 @@ pub fn schema_argument_roles(
 #[derive(Clone)]
 pub struct OriginalOperandSource {
     pub span: tcl_lexer::Span,
-    pub input: Option<tcl_compiler::signature_scan::scope::SignatureSourceNameInput>,
+    pub input: Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
     pub word: Option<tcl_lexer::NativeWord>,
 }
 
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-pub use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+pub use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 
 pub struct OriginalRegistryWords {
     pub command: String,
     pub dialect: Option<tcl_native_model::InvocationDialect>,
-    pub arguments: Vec<tcl_compiler::registry_invocation::EffectiveInvocationWord>,
+    pub arguments: Vec<tcl_binding::registry_invocation::EffectiveInvocationWord>,
     pub operands: Vec<Option<OriginalOperandSource>>,
-    pub origins: Vec<tcl_compiler::registry_invocation::InvocationWordOrigin>,
+    pub origins: Vec<tcl_binding::registry_invocation::InvocationWordOrigin>,
     pub roles: Option<Vec<(usize, tcl_registry::ArgRole)>>,
     pub source: OriginalRegistrySource,
-    structure: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    structure: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
 }
 
 impl OriginalRegistryWords {
@@ -76,17 +76,17 @@ impl OriginalRegistryWords {
     #[must_use]
     pub fn head_source(
         &self,
-    ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalOperandSource> {
+    ) -> Option<&tcl_binding::registry_invocation::source_structure::OriginalOperandSource> {
         self.structure.head_source()
     }
 
     pub fn decoded_lambda_formatting_body(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        realm: &tcl_compiler::realm::CommandBindingRealm,
+        realm: &tcl_binding::realm::CommandBindingRealm,
         parent: &tcl_lexer::NativeWord,
-    ) -> Option<tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody> {
-        tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody::capture(
+    ) -> Option<tcl_binding::lambda_literal::OriginalDecodedLambdaFormattingBody> {
+        tcl_binding::lambda_literal::OriginalDecodedLambdaFormattingBody::capture(
             &self.structure,
             input,
             realm,
@@ -108,10 +108,10 @@ impl OriginalRegistryWords {
     pub fn source_script_bodies(
         &self,
         context: &tcl_registry::model::ContextRegistry,
-    ) -> Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody> {
+    ) -> Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody> {
         self.source_script_bodies_for(
             context,
-            tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::Syntax,
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::Syntax,
         )
     }
 
@@ -120,8 +120,8 @@ impl OriginalRegistryWords {
     pub fn source_script_bodies_for(
         &self,
         context: &tcl_registry::model::ContextRegistry,
-        purpose: tcl_compiler::registry_invocation::OriginalSourceScriptPurpose,
-    ) -> Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody> {
+        purpose: tcl_binding::registry_invocation::OriginalSourceScriptPurpose,
+    ) -> Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody> {
         self.structure.source_script_bodies_for(context, purpose)
     }
 
@@ -129,7 +129,7 @@ impl OriginalRegistryWords {
     pub(crate) fn source_expression_script_bodies(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-    ) -> Option<Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody>> {
+    ) -> Option<Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody>> {
         self.structure.source_expression_script_bodies(input)
     }
 
@@ -143,7 +143,7 @@ impl OriginalRegistryWords {
     /// children require their independent original extent; a captured prefix
     /// cannot acquire the cursor's source position.
     pub fn active_argument_at(&self, written: usize, cursor: u32) -> Option<u32> {
-        use tcl_compiler::registry_invocation::InvocationWordOrigin;
+        use tcl_binding::registry_invocation::InvocationWordOrigin;
         let mut selected = None;
         for (ordinal, origin) in self.origins.iter().enumerate().skip(1) {
             let matches = match origin {
@@ -174,14 +174,14 @@ impl OriginalRegistryWords {
 /// prefix geometry used by Registry advice. This issues only a cursor ordinal.
 #[must_use]
 pub fn effective_argument_at(
-    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
-    effective: &tcl_compiler::registry_invocation::EffectiveCommandWords,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     written: usize,
     cursor: u32,
 ) -> Option<u32> {
-    use tcl_compiler::registry_invocation::InvocationWordOrigin;
+    use tcl_binding::registry_invocation::InvocationWordOrigin;
     let binding = tokens.source_binding()?;
-    let arguments = tcl_compiler::registry_invocation::frozen_argument_words(tokens, effective);
+    let arguments = tcl_binding::registry_invocation::frozen_argument_words(tokens, effective);
     let words = arguments
         .iter()
         .map(|word| word.as_registry_word())
@@ -217,7 +217,7 @@ pub fn effective_argument_at(
 }
 
 pub(crate) fn from_source_words(
-    words: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
 ) -> OriginalRegistryWords {
     OriginalRegistryWords {
         command: words.command().to_owned(),
@@ -234,8 +234,8 @@ pub(crate) fn from_source_words(
                         .filter(|input| {
                             matches!(
                                 input,
-                                tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
-                                    | tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)
+                                tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
+                                    | tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_)
                             )
                         })
                         .cloned(),
@@ -257,7 +257,7 @@ pub(crate) fn selected_registry_words(
     segment: &tcl_source::segment::SegmentedCommand,
     registry: FactView<'_>,
 ) -> Option<OriginalRegistryWords> {
-    tcl_compiler::registry_invocation::source_structure::selected_registry_words(
+    tcl_binding::registry_invocation::source_structure::selected_registry_words(
         source, analysis, segment, registry,
     )
     .map(from_source_words)
@@ -265,7 +265,7 @@ pub(crate) fn selected_registry_words(
 
 /// Same shared argv projection in a retained decoded-lambda source phase.
 pub fn decoded_lambda_registry_words(
-    phase: &tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody,
+    phase: &tcl_binding::lambda_literal::OriginalDecodedLambdaFormattingBody,
     segment: &tcl_source::segment::SegmentedCommand,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalRegistryWords> {
@@ -273,7 +273,7 @@ pub fn decoded_lambda_registry_words(
 }
 
 pub fn conditional_lambda_registry_words(
-    phase: &tcl_compiler::command_binding::OriginalConditionalLambdaFormattingBody,
+    phase: &tcl_binding::command_binding::OriginalConditionalLambdaFormattingBody,
     segment: &tcl_source::segment::SegmentedCommand,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalRegistryWords> {
@@ -286,7 +286,7 @@ pub fn source_registry_words(
     analysis: &AnalysisResult,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
-    tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, segment,
     )
     .map(from_source_words)
@@ -297,9 +297,9 @@ pub fn source_registry_words_in_definition_body(
     source: &str,
     analysis: &AnalysisResult,
     segment: &tcl_source::segment::SegmentedCommand,
-    parent: &tcl_compiler::registry_invocation::OriginalSourceScriptBody,
+    parent: &tcl_binding::registry_invocation::OriginalSourceScriptBody,
 ) -> Option<OriginalRegistryWords> {
-    tcl_compiler::registry_invocation::source_structure::source_registry_words_in_definition_body(
+    tcl_binding::registry_invocation::source_structure::source_registry_words_in_definition_body(
         source, analysis, segment, parent,
     )
     .map(from_source_words)
@@ -312,7 +312,7 @@ pub fn source_produced_command_prefix_words(
     analysis: &AnalysisResult,
     producer: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalRegistryWords> {
-    tcl_compiler::registry_invocation::source_structure::source_produced_command_prefix_words(
+    tcl_binding::registry_invocation::source_structure::source_produced_command_prefix_words(
         source, analysis, producer,
     )
     .map(from_source_words)
@@ -324,10 +324,10 @@ pub fn selected_vendor_registry_words_at(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<(
-    tcl_compiler::registry_invocation::OriginalConditionalVendorRegistryMetadata,
+    tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata,
     tcl_source::segment::SegmentedCommand,
 )> {
-    tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+    tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
         source, analysis, cursor,
     )
 }
@@ -399,7 +399,7 @@ pub fn source_compilation_unit(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
     let (_image, config) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if registry.snapshot().semantic_key()
         != input
@@ -415,7 +415,7 @@ pub fn source_compilation_unit(
         None,
         input.unit_profile().name,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry,
         input,
         config,

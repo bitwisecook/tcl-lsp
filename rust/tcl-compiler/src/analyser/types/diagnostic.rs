@@ -170,7 +170,7 @@ impl Diagnostic {
     #[must_use]
     pub fn command_availability(
         &self,
-    ) -> Option<&crate::registry_invocation::OriginalSourceCommandAvailability> {
+    ) -> Option<&tcl_binding::registry_invocation::OriginalSourceCommandAvailability> {
         match self.subject()? {
             super::super::DiagnosticSubject::CommandAvailability(subject) => Some(subject),
             _ => None,

@@ -107,22 +107,22 @@ fn original_analysis_declared_body_roles_keep_syntax_separate_from_timing() {
     let config = analysis.body_lexer_config.unwrap();
     let command =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let words = tcl_compiler::registry_invocation::source_structure::source_declared_command_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_declared_command_words(
         source, &analysis, &command,
     )
     .unwrap();
     assert_eq!(
         words
             .source_script_bodies_for(
-                tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::Syntax
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::Syntax
             )
             .len(),
         1
     );
     assert_eq!(
         words.source_script_bodies_for(
-            tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation
         ),
-        [] as [tcl_compiler::registry_invocation::OriginalDeclaredSourceScriptBody; 0]
+        [] as [tcl_binding::registry_invocation::OriginalDeclaredSourceScriptBody; 0]
     );
 }

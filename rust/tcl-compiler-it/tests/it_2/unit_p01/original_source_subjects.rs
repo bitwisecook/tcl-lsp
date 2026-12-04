@@ -164,7 +164,7 @@ fn w123_retains_original_missing_word_and_position_independently_of_message() {
 fn w123_retains_original_math_function_context_without_command_head_authority() {
     // naming.diagnostic.original-math-function-subject
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-math-function-subject.md
-    use tcl_compiler::command_binding::SourceCommandSlotPresence;
+    use tcl_binding::command_binding::SourceCommandSlotPresence;
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
     crate::install_surfaces();
     let source = "expr {Pi()}";

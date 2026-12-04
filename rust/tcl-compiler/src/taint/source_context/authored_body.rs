@@ -18,11 +18,11 @@
 
 //! Current authored-body syntax for conditional taint diagnostics only.
 
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::registry_invocation::OriginalAuthoredSourceBodyScope;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::OriginalAuthoredSourceBodyScope;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
@@ -144,7 +144,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     }
     pub(super) fn formals(
         self,
-    ) -> Option<crate::registry_invocation::AuthoredProcedureFormalTopology> {
+    ) -> Option<tcl_binding::registry_invocation::AuthoredProcedureFormalTopology> {
         let body = self.function.body_id?;
         let module = &self.unit.ir_module;
         module
@@ -158,9 +158,9 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-    ) -> Option<crate::registry_invocation::AuthoredSourceTaintInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::AuthoredSourceTaintInvocation> {
         let scope = self.scope_for_tokens(tokens, registry)?;
-        crate::registry_invocation::AuthoredSourceTaintInvocation::capture_authored_body(
+        tcl_binding::registry_invocation::AuthoredSourceTaintInvocation::capture_authored_body(
             tokens, scope, registry,
         )
     }

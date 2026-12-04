@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/dictionary_bindings.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::dictionary_bindings::*;
-use tcl_compiler::var_resolve::ContentsPresence;
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::VariableProofRelocation;
-use tcl_compiler::var_resolve::resolve_literal_access;
+use tcl_binding::dictionary_bindings::*;
+use tcl_binding::var_resolve::ContentsPresence;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::VariableProofRelocation;
+use tcl_binding::var_resolve::resolve_literal_access;
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
 use tcl_registry::completion::CompletionCode;
@@ -77,7 +77,7 @@ fn update_entry_and_live_writeback_share_physical_binding_owner() {
     );
     state.define_literal("d", "extra KEPT key CHANGED", registry.facts());
     state.define_literal("other", "NEW", registry.facts());
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "v", 15, registry.facts());
+    tcl_binding::variable_bindings::destroy_literal_binding(&mut state, "v", 15, registry.facts());
     let other = resolve_literal_access(
         "other",
         &state,
@@ -126,7 +126,7 @@ fn with_keeps_original_keys_and_skips_removed_dictionary() {
         DictionaryScopeFinish::Written(_)
     ));
     assert_eq!(state.literal_value("d", registry.facts()), Some("x NEW"));
-    tcl_compiler::variable_bindings::destroy_literal_binding(&mut state, "d", 30, registry.facts());
+    tcl_binding::variable_bindings::destroy_literal_binding(&mut state, "d", 30, registry.facts());
     assert_eq!(
         finish_dictionary_scope(
             &mut state,

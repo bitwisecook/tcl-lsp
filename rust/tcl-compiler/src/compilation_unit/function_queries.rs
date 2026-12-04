@@ -23,7 +23,10 @@ use std::sync::Arc;
 use tcl_registry::value_transfer::{AnalysisTier, DeclineReason, DomainFact, FactView};
 
 impl FunctionUnit {
-    pub(crate) fn with_body_id(mut self, id: crate::command_binding::ir::ProcedureId) -> Self {
+    pub(crate) fn with_body_id(
+        mut self,
+        id: tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Self {
         self.body_id = Some(id);
         self
     }
@@ -45,12 +48,14 @@ impl FunctionUnit {
     pub fn invocation_metadata_context<'a>(
         &'a self,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
         let input = self.source_metadata_input()?;
         if self.source_config.normalized() != input.lexer_config().normalized() {
             return None;
         }
-        crate::registry_invocation::InvocationMetadataContext::for_analysis_input(registry, input)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            registry, input,
+        )
     }
 
     /// Borrow source metadata only when this function and module retain the
@@ -61,11 +66,12 @@ impl FunctionUnit {
     pub fn invocation_metadata_context_for_module<'a>(
         &'a self,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::command_binding::ir::Module,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
-        let module_input =
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
-                .source_analysis_input()?;
+        module: &tcl_binding::command_binding::ir::Module,
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
+        let module_input = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            registry, module,
+        )?
+        .source_analysis_input()?;
         let input = self.source_metadata_input()?;
         if !std::ptr::eq(
             input.borrowed_context_registry(),
@@ -227,7 +233,7 @@ impl FunctionUnit {
         &self,
         span: tcl_lexer::Span,
     ) -> Option<(crate::value_transfer::StatementId, usize)> {
-        let mut blocks: Vec<crate::command_binding::cfg::BlockId> =
+        let mut blocks: Vec<tcl_binding::command_binding::cfg::BlockId> =
             self.sccp.executable_blocks.iter().copied().collect();
         blocks.sort_unstable();
         blocks.into_iter().find_map(|block| {
@@ -236,7 +242,7 @@ impl FunctionUnit {
                 .iter()
                 .enumerate()
                 .find_map(|(index, statement)| {
-                    let crate::command_binding::ir::Statement::Call {
+                    let tcl_binding::command_binding::ir::Statement::Call {
                         tokens: Some(tokens),
                         ..
                     } = statement
@@ -262,7 +268,7 @@ impl FunctionUnit {
     }
 }
 
-impl crate::command_binding::OriginalFunctionMetadataOwner for FunctionUnit {
+impl tcl_binding::command_binding::OriginalFunctionMetadataOwner for FunctionUnit {
     fn source_metadata_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         Self::source_metadata_input(self)
     }

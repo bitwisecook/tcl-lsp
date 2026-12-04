@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
-use tcl_compiler::var_refs::*;
+use tcl_binding::var_refs::*;
 use tcl_lexer::LexerConfig;
 use tcl_registry::{ArgRole, CommandRegistry};
 
@@ -53,7 +53,7 @@ fn a_source_replacement_does_not_inherit_builtin_variable_read_roles() {
     .unwrap();
     assert_eq!(
         original_variable_name_role_words(source, &analysis, &command),
-        [] as [tcl_compiler::var_refs::NameRoleWord; 0]
+        [] as [tcl_binding::var_refs::NameRoleWord; 0]
     );
 }
 
@@ -384,6 +384,6 @@ fn source_name_roles_preserve_literal_sigils_and_empty_names() {
     );
     assert_eq!(
         original_variable_name_role_words("set changed VALUE\n", &analysis, &commands[1]),
-        [] as [tcl_compiler::var_refs::NameRoleWord; 0]
+        [] as [tcl_binding::var_refs::NameRoleWord; 0]
     );
 }

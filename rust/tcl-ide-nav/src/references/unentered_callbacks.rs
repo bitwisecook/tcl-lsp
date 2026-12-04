@@ -33,7 +33,7 @@ pub(super) fn unentered_callback_reference_spans(
     analysis: &AnalysisResult,
     target: &tcl_ide_names::method_symbol::OriginalMethodCandidate,
 ) -> Vec<tcl_lexer::Span> {
-    use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
+    use tcl_binding::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
     use tcl_model::class_members::MemberSide;
     use tcl_registry::definer::DefinitionMemberNamePurpose;
 
@@ -57,7 +57,7 @@ pub(super) fn unentered_callback_reference_spans(
     };
     let occupied = analysis
         .original_procedure_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::name)
         .collect::<Vec<_>>();
     let declares = |index: usize| {
         records[index]

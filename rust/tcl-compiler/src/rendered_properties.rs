@@ -48,15 +48,16 @@ use bitflags::bitflags;
 
 use tcl_registry::Traits;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir::CommandBindingSites;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::registry_invocation::{InvocationMetadataContext, NormalRepresentationInvocation};
 use crate::sccp::{SccpResult, cfg_order};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
-use crate::value_shapes::{parse_command_substitution_with_config, whole_word_scalar_var_name};
+use crate::value_shapes::whole_word_scalar_var_name;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::CommandBindingSites;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{InvocationMetadataContext, NormalRepresentationInvocation};
+use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
@@ -306,7 +307,7 @@ impl SourceRenderedContext<'_> {
         tokens
             .source_binding()?
             .original_source_advice_purpose(tokens, metadata, self.registry)?;
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             self.registry,
             Some(metadata),
             tokens,
@@ -351,7 +352,8 @@ impl SourceRenderedContext<'_> {
                 // Captured alias-prefix objects cannot donate positioned nested
                 // source. The original effective-word owner supplies this mapping.
                 normal.effective_words().written_argument(1)?;
-                let mut child = crate::word_subst::whole_word_command_tokens(word, self.config?)?;
+                let mut child =
+                    tcl_binding::word_subst::whole_word_command_tokens(word, self.config?)?;
                 child.inherit_nested_bindings(tokens);
                 let child = self.normal(&child)?;
                 rendered_command_properties(&child, uses, props, true)

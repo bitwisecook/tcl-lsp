@@ -21,9 +21,9 @@
 use super::super::construction::represented_contents_origins;
 use super::super::{SsaReadReference, Symbol, ValueKey, Version};
 use super::SsaSourceView;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_resolve::{ContentsOrigin, canonical_variable_key};
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_resolve::{ContentsOrigin, canonical_variable_key};
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
@@ -71,7 +71,8 @@ impl<'a> SsaSourceView<'a> {
             };
             // Only closed, quiet, entirely literal Set source steps survive.
             // Any read/callback/unknown/array/multi-name/synthetic step stops.
-            if write.access != crate::registry_invocation::AuthoredSourceVariableAccess::Write {
+            if write.access != tcl_binding::registry_invocation::AuthoredSourceVariableAccess::Write
+            {
                 return Some(false);
             }
             let statement = body.statements.get(prior)?;
@@ -206,39 +207,39 @@ impl<'a> SsaSourceView<'a> {
         };
         let captured = binding.normal_variable_continuation();
         let after = captured.unwrap_or_else(|| points.after_statement(block, index));
-        crate::place_bridge::def_places_at(&statement.statement, block, index, points, registry)
+        tcl_binding::place_bridge::def_places_at(&statement.statement, block, index, points, registry)
             .iter()
             .any(|place| {
                 if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_VARIABLE_TRANSFER").is_some() {
                     eprintln!("ORIGINAL_STORE_CONTENTS site={} captured={} cell_matches={} dynamic={} presence={:?} generation_current={} source_matches={} offset_matches={}",
                         site.offset, captured.is_some(),
-                        crate::var_resolve::canonical_binding_value_key(place).as_ref() == Some(key),
+                        tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref() == Some(key),
                         place.dynamic, if captured.is_some() { after.captured_contents_presence(place) } else { after.contents_presence(place) },
                         place.cell.as_ref().is_some_and(|cell| cell.generation != tcl_names::place::CellGeneration::Unknown
-                            && after.generations.get(&crate::var_resolve::cell_key(place)).copied().unwrap_or_default() == cell.generation),
+                            && after.generations.get(&tcl_binding::var_resolve::cell_key(place)).copied().unwrap_or_default() == cell.generation),
                         after.contents_have_source(place, &site.source),
-                        after.contents_origin(place) == crate::var_resolve::ContentsOrigin::WrittenAt(site.offset));
+                        after.contents_origin(place) == tcl_binding::var_resolve::ContentsOrigin::WrittenAt(site.offset));
                 }
-                crate::var_resolve::canonical_binding_value_key(place).as_ref()
+                tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref()
                     == Some(key)
                     && !place.dynamic
                     && if captured.is_some() {
                         after.captured_contents_presence(place)
                     } else {
                         after.contents_presence(place)
-                    } == crate::var_resolve::ContentsPresence::Defined
+                    } == tcl_binding::var_resolve::ContentsPresence::Defined
                     && place.cell.as_ref().is_some_and(|cell| {
                         !matches!(cell.generation, tcl_names::place::CellGeneration::Unknown)
                             && after
                                 .generations
-                                .get(&crate::var_resolve::cell_key(place))
+                                .get(&tcl_binding::var_resolve::cell_key(place))
                                 .copied()
                                 .unwrap_or(tcl_names::place::CellGeneration::Incoming)
                                 == cell.generation
                     })
                     && after.contents_have_source(place, &site.source)
                     && after.contents_origin(place)
-                        == crate::var_resolve::ContentsOrigin::WrittenAt(site.offset)
+                        == tcl_binding::var_resolve::ContentsOrigin::WrittenAt(site.offset)
             })
     }
 
@@ -259,7 +260,7 @@ impl<'a> SsaSourceView<'a> {
         let points = self.ssa.point_contexts.as_ref()?;
         let store = points.conditional_logical_scalar_store_at(block, index, registry)?;
         let place = store.definition_place(registry)?;
-        (crate::var_resolve::canonical_binding_value_key(&place).as_ref() == Some(key))
+        (tcl_binding::var_resolve::canonical_binding_value_key(&place).as_ref() == Some(key))
             .then(|| store.value().map(str::to_owned))
             .flatten()
     }
@@ -289,14 +290,14 @@ impl<'a> SsaSourceView<'a> {
             block.statements.get(index)?;
         }
         let context = points.context_before(block_id, index)?;
-        let place = crate::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             name,
             context,
             false,
             registry,
             tcl_registry::TraceOperation::Read,
         );
-        let canonical = crate::var_resolve::canonical_binding_value_key(&place)?;
+        let canonical = tcl_binding::var_resolve::canonical_binding_value_key(&place)?;
         let symbol = self.ssa.cell_to_symbol.get(&canonical).copied()?;
         let candidate = if index == usize::MAX {
             block.exit_versions.get(&symbol).copied().unwrap_or(0)
@@ -324,7 +325,8 @@ impl<'a> SsaSourceView<'a> {
             origins.get(&(symbol, candidate)).cloned()
         };
         let version = (!place.observed
-            && context.contents_presence(&place) == crate::var_resolve::ContentsPresence::Defined
+            && context.contents_presence(&place)
+                == tcl_binding::var_resolve::ContentsPresence::Defined
             && !context.store_would_error(&place)
             && origin != ContentsOrigin::Unknown
             && represented.as_ref() == Some(&origin))

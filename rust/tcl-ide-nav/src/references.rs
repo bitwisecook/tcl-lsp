@@ -61,8 +61,8 @@
 //! query, entered worker or edit permission.
 
 use rustc_hash::FxHashSet;
+use tcl_binding::command_binding::ir::MethodKind;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::ir::MethodKind;
 use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
 use tcl_ide_model::{original_context, source_structure};
 use tcl_ide_names::{
@@ -333,7 +333,7 @@ fn lexical_references(ctx: &RefCtx<'_>) -> Vec<LspRange> {
             analysis,
             selected.class(),
             selected.method(),
-            selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+            selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
         );
         let mut out = Vec::new();
         if include_declaration {
@@ -692,7 +692,7 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
         let image = tcl_lexer::SourceImage::document(source);
         let mut classes = Vec::new();
         for candidate in
-            tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates(
                 source, analysis,
             )?
         {
@@ -702,7 +702,7 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
             if head.span().start() <= cursor
                 && cursor < head.span().end()
                 && let Some(call) =
-                    tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+                    tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                         source,
                         analysis,
                         head.span().start(),
@@ -713,7 +713,7 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
             }
         }
         for reference in
-            tcl_compiler::registry_invocation::source_structure::source_logical_name_references(
+            tcl_binding::registry_invocation::source_structure::source_logical_name_references(
                 source, analysis,
             )?
         {
@@ -725,7 +725,7 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
             }
         }
         for callback in
-            tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
                 source, analysis,
             )?
         {
@@ -885,7 +885,7 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let cursor = byte_offset_at(&line_index_local, source, line, character);
     if let Some(selected) = receiver_identity::method_at_cursor(analysis, source, cursor) {
         let is_classmethod =
-            selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class;
+            selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class;
         let (decl_span, call_spans) = method_references_for_declaration(
             source,
             dialect,
@@ -927,7 +927,7 @@ fn classmethod_call_site_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     } = *ctx;
     let cursor = byte_offset_at(line_index, source, line, character);
     let selected = receiver_identity::method_at_cursor(analysis, source, cursor)?;
-    if selected.receiver() != tcl_compiler::command_binding::SourceMethodReceiver::Class {
+    if selected.receiver() != tcl_binding::command_binding::SourceMethodReceiver::Class {
         return None;
     }
     let (decl_span, call_spans) = method_references_for_declaration(

@@ -180,7 +180,7 @@ async fn publish_factory_index_seeds(
             let source_current = match &row.input {
                 Ok(input) => {
                     row.analysis.resolved_input.as_ref() == Some(input.as_ref())
-                        && tcl_compiler::command_binding::body_report::current_analysis(
+                        && tcl_binding::command_binding::body_report::current_analysis(
                             &row.text,
                             &row.analysis,
                         )

@@ -194,11 +194,11 @@ struct DeclScan<'a> {
     visible: &'a [Span],
     registry: FactView<'a>,
     /// The document's statically proven command-identity facts
-    /// ([`tcl_compiler::realm`]): which registry command each head
+    /// ([`tcl_binding::realm`]): which registry command each head
     /// spelling really names at each point in the file.  A head whose binding
     /// was provably taken over resolves to nothing, so no scope-alias grammar
     /// and no body recursion is applied to it.
-    identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
     /// The cursor's byte offset. The analyser's scope tree does not model an
     /// `apply` lambda body as its own scope (it has no `proc`/`namespace
     /// eval`-style boundary), so `visible` never reflects it; recursing into
@@ -247,13 +247,11 @@ fn collect_declarations_from_commands(
         let Some(input) = scan.analysis.resolved_input.as_ref() else {
             continue;
         };
-        let Some(words) =
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
-                source,
-                scan.analysis,
-                cmd,
-            )
-        else {
+        let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
+            source,
+            scan.analysis,
+            cmd,
+        ) else {
             continue;
         };
         // Current source selection and availability precede the shared
@@ -266,7 +264,7 @@ fn collect_declarations_from_commands(
         }
         // The retained original declaration frame selects unanimous grammar
         // and maps effective alias arguments to their written source tokens.
-        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             cmd,
@@ -418,7 +416,7 @@ fn original_lambda_body_at(
         return None;
     }
     let word = plan.commands.first()?.words.get(argument.checked_add(1)?)?;
-    tcl_compiler::lambda_literal::split_original_lambda_literal(word)?.braced_body()
+    tcl_binding::lambda_literal::split_original_lambda_literal(word)?.braced_body()
 }
 
 /// Record the visible declaration-name token spans for a single
@@ -427,7 +425,7 @@ fn original_lambda_body_at(
 /// per-form argument grammar come from the shared original declaration
 /// assistance, including alias prefixes and selected member positions.
 fn record_declaration_tokens(
-    declarations: &[tcl_compiler::registry_invocation::DeclarationArgument],
+    declarations: &[tcl_binding::registry_invocation::DeclarationArgument],
     arg_tokens: &[tcl_lexer::Token],
     related: &[Span],
     visible: &[Span],

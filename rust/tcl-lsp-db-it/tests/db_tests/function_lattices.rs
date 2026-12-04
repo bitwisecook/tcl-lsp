@@ -36,7 +36,7 @@ fn tcl84_user_throw_call_falls_through_in_the_document_unit() {
         block.statements.iter().any(|statement| {
             matches!(
                 statement,
-                tcl_compiler::command_binding::ir::Statement::AssignConst { name, .. }
+                tcl_binding::command_binding::ir::Statement::AssignConst { name, .. }
                     if name == "after_throw"
             )
         })
@@ -77,7 +77,7 @@ fn irules_event_body_keeps_its_source_frame_and_never_claims_execution() {
         .expect("first event body statement");
     assert_eq!(
         point.frame_kind,
-        tcl_compiler::var_resolve::VariableFrameKind::Local
+        tcl_binding::var_resolve::VariableFrameKind::Local
     );
     assert_eq!(
         point.hosted_execution_context,

@@ -19,8 +19,8 @@
 //! Which argument words of a procedure call name a variable or a command.
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_binding::declarations::ProcDef;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::ProcDef;
 use tcl_model::procedure::ProcArgTrait;
 
 /// Extra "this argument names a written variable" positions for commands the
@@ -56,14 +56,14 @@ pub struct VarNameArgRoles {
     pub(super) ambiguous: RoleAmbiguity,
     pub(super) original: Vec<OriginalProcArgRoles>,
     pub(super) project_source:
-        Vec<tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles>,
+        Vec<tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles>,
 }
 
 /// Retained byte publication and declaration identity for inferred assistance.
 /// These roles establish no actual variable binding or compiler preparation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct OriginalProcArgRoles {
-    pub(super) name: tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+    pub(super) name: tcl_binding::signature_scan::scope::SignatureSourceCommand,
     pub(super) site: Option<tcl_names::command::CommandAllocationSite>,
     pub(super) write: Vec<u32>,
     pub(super) read: Vec<u32>,
@@ -72,7 +72,7 @@ pub(super) struct OriginalProcArgRoles {
 
 impl OriginalProcArgRoles {
     pub(super) fn new(
-        name: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        name: &tcl_binding::signature_scan::scope::SignatureSourceCommand,
         site: Option<&tcl_names::command::CommandAllocationSite>,
         proc_def: &ProcDef,
     ) -> Self {
@@ -104,7 +104,7 @@ impl VarNameArgRoles {
     #[must_use]
     pub fn from_project_source_roles(
         providers: Vec<
-            tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles,
+            tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles,
         >,
     ) -> Self {
         Self {
@@ -118,7 +118,7 @@ impl VarNameArgRoles {
     #[must_use]
     pub fn project_source_roles(
         &self,
-    ) -> &[tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles] {
+    ) -> &[tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles] {
         &self.project_source
     }
 
@@ -143,7 +143,7 @@ impl VarNameArgRoles {
     #[must_use]
     pub fn from_original_declarations<'a>(
         declarations: impl IntoIterator<
-            Item = &'a tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
+            Item = &'a tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
                 ProcDef,
             >,
         >,
@@ -278,7 +278,7 @@ impl VarNameArgRoles {
             return None;
         }
         if let Some(reference) = &invocation.resolved_command_reference {
-            use tcl_compiler::command_binding::SourceCommandReferenceBinding;
+            use tcl_binding::command_binding::SourceCommandReferenceBinding;
             use tcl_names::command::BindingKind;
             let kind = match reference.binding() {
                 SourceCommandReferenceBinding::Direct { kind, .. }

@@ -19,14 +19,14 @@
 //! Conditional warnings retain source metadata independently of execution.
 
 use super::{TaintColour, TaintLattice, TaintSourceContext, TaintWarning};
-use crate::command_binding::ir::CommandBindingSites;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::registry_invocation::{EffectiveCommandWords, EffectiveInvocationWord};
 use crate::ssa::{SsaSourceView, ValueKey};
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::CommandBindingSites;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{EffectiveCommandWords, EffectiveInvocationWord};
 use tcl_registry::facts::FactView;
 use tcl_registry::resolved_invocation::AuthoredSourceDestructivePathArguments;
 use tcl_source::words::SourceSite;
@@ -61,7 +61,7 @@ fn source_warning_invocation(
         ))
     };
     if let Some(assistance) =
-        crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             registry,
             Some(metadata),
             tokens,
@@ -81,7 +81,8 @@ fn source_warning_invocation(
     }
     // Hosted names retain their own original vector, rather than borrowing a
     // Native handler or a Logical candidate from the written command label.
-    let hosted = crate::registry_invocation::hosted_source_taint_invocation(registry, tokens)?;
+    let hosted =
+        tcl_binding::registry_invocation::hosted_source_taint_invocation(registry, tokens)?;
     let shape = hosted.metadata.shape();
     let (constraints, paths) = shape.with_source_schema(registry, metadata, schema)?;
     Some(SourceWarningInvocation {
@@ -107,7 +108,7 @@ impl SourceWarningInvocation {
     }
 
     fn literal(&self, word: &WordExpr) -> EffectiveInvocationWord {
-        crate::registry_invocation::effective_invocation_word(
+        tcl_binding::registry_invocation::effective_invocation_word(
             word,
             self.config.escapes,
             tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
@@ -122,7 +123,7 @@ impl SourceWarningInvocation {
 fn original_tokens<'a>(
     function: &'a FunctionUnit,
     view: SsaSourceView<'a>,
-    statement: &'a crate::command_binding::ir::Statement,
+    statement: &'a tcl_binding::command_binding::ir::Statement,
 ) -> Option<&'a CommandTokens> {
     let retained = CommandBindingSites::unanimous_statement_source_tokens(
         function.cfg.command_binding_sites.iter(),

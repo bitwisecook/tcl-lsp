@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/own_object_configuration.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 fn analyse(source: &str, dialect: &str) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find(dialect).unwrap();
@@ -28,7 +28,7 @@ fn analyse(source: &str, dialect: &str) -> SourceCommandBindings {
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,

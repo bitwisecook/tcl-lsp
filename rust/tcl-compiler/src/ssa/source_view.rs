@@ -19,9 +19,9 @@
 //! `SsaSourceView`: the positioned queries over a built function (definitions, reaching bindings, reads and their contents) and the original-source selectors at a unit.
 
 use super::{SsaFunction, Symbol};
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::CommandTokens;
 use std::collections::HashMap;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::CommandTokens;
 
 mod analysis_definitions;
 mod definitions;
@@ -54,8 +54,8 @@ pub use word_reads::{SsaReadContents, SsaReadPresenceAlternatives};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalSourceSsaDefinitionName {
     pub(super) span: tcl_lexer::Span,
-    input: crate::signature_scan::scope::SignatureSourceNameInput,
-    pub(super) body: crate::command_binding::ir::ProcedureId,
+    input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
+    pub(super) body: tcl_binding::command_binding::ir::ProcedureId,
 }
 
 impl OriginalSourceSsaDefinitionName {
@@ -66,12 +66,14 @@ impl OriginalSourceSsaDefinitionName {
     }
     /// Genuine original operand under the retained Native source policy.
     #[must_use]
-    pub fn original_name_input(&self) -> &crate::signature_scan::scope::SignatureSourceNameInput {
+    pub fn original_name_input(
+        &self,
+    ) -> &tcl_binding::signature_scan::scope::SignatureSourceNameInput {
         &self.input
     }
     /// Current issued body whose conditional source owns this occurrence.
     #[must_use]
-    pub const fn body_id(&self) -> crate::command_binding::ir::ProcedureId {
+    pub const fn body_id(&self) -> tcl_binding::command_binding::ir::ProcedureId {
         self.body
     }
 }

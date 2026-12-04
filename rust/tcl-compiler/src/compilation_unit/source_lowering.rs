@@ -24,11 +24,11 @@ use super::{OriginalLoweringCaches, UnitBuildOptions};
 use crate::cfg_builder::{
     PreparedCfgContext, build_cfg_with_registry_and_context, prepare_cfg_context_bundle,
 };
-use crate::command_binding::cfg::CfgModule;
-use crate::command_binding::ir::Module as IrModule;
 use crate::unit_scope::{build_extra_call_site_scan_contexts, collect_call_site_constants};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::CfgModule;
+use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_registry::facts::FactView;
 
 pub(super) type SourceSyntaxInputs<'a, 'b, 'c, 'd, 'e> = (
@@ -42,7 +42,7 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
     source: &str,
     options: UnitBuildOptions<'_>,
     caches: OriginalLoweringCaches<'_>,
-    source_entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+    source_entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
     context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
     input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     (standalone, source_settings): (
@@ -52,7 +52,7 @@ pub(super) fn lower_and_build_cfg_with_original_caches(
 ) -> (
     IrModule,
     CfgModule,
-    HashMap<crate::command_binding::ir::ProcedureId, HashSet<String>>,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     PreparedCfgContext,
 ) {
     let registry = options.registry;
@@ -150,7 +150,7 @@ pub(super) fn module_source_metadata_input<'a>(
     module: &'a IrModule,
     registry: FactView<'_>,
 ) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
-    crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
         .source_analysis_input()
 }
 
@@ -182,7 +182,7 @@ pub(super) fn resolve_unit_scope(
     // can fold a param every caller passes the same literal for
     // (interprocedural constant propagation).
     let mut call_sites = if let Some(identities) =
-        crate::realm::document_realm_bindings_for_module(ir_module, registry)
+        tcl_binding::realm::document_realm_bindings_for_module(ir_module, registry)
     {
         collect_call_site_constants(
             cfg_module,
@@ -230,12 +230,12 @@ pub(super) fn prepared_command_trust(
     registry: FactView<'_>,
     prepared: &PreparedCfgContext,
 ) -> (
-    crate::command_binding::ModuleCommandMutations,
-    crate::command_binding::ProcBindingTrustProjection,
+    tcl_binding::command_binding::ModuleCommandMutations,
+    tcl_binding::command_binding::ProcBindingTrustProjection,
 ) {
     let bindings = &prepared.context.3;
     (
-        crate::command_binding::scan_module_command_mutations_with_bindings(
+        tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
             ir_module, registry, bindings,
         ),
         bindings.proc_binding_trust_projection(),

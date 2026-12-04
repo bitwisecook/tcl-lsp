@@ -123,7 +123,7 @@ pub(super) fn install_original_target_fixture(entry: &mut NativeCompilationEntry
 pub(super) fn source_module(
     source: &[u8],
     entry: &NativeCompilationEntry,
-) -> tcl_compiler::command_binding::ir::Module {
+) -> tcl_binding::command_binding::ir::Module {
     let image = SourceImage::native(source);
     let config = LexerConfig::from_grammar(entry.lexer_grammar.unwrap());
     let tokens = Lexer::with_source_image(&image, config)
@@ -132,7 +132,7 @@ pub(super) fn source_module(
     let statements = group_commands_bytes(&tokens, image.bytes(), config)
         .into_iter()
         .map(
-            |group| tcl_compiler::command_binding::ir::Statement::NativeCall {
+            |group| tcl_binding::command_binding::ir::Statement::NativeCall {
                 span: group.span,
                 words: group
                     .words
@@ -144,7 +144,7 @@ pub(super) fn source_module(
             },
         )
         .collect();
-    let mut module = tcl_compiler::command_binding::ir::Module {
+    let mut module = tcl_binding::command_binding::ir::Module {
         source: image,
         native_namespace: Some(
             entry
@@ -155,7 +155,7 @@ pub(super) fn source_module(
                 .path
                 .clone(),
         ),
-        ..tcl_compiler::command_binding::ir::Module::default()
+        ..tcl_binding::command_binding::ir::Module::default()
     };
     module.top_level.statements = statements;
     module

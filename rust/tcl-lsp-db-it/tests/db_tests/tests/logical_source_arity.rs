@@ -67,13 +67,13 @@ fn logical_callback_source_unknown_mutations_keep_unresolved_alternatives() {
     let project = Project::new(&db, vec![provider, caller]);
     let analysis = Analyser::new().analyse(source, "tcl");
     let callbacks =
-        tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(
+        tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
             source, &analysis,
         )
         .unwrap();
     assert_eq!(callbacks.len(), 1);
     assert!(callbacks[0].registration().obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
     ));
     let diagnostics =
         project_callback_diagnostics_for_analysis(&db, project, source, &analysis, |_| false);
@@ -121,7 +121,11 @@ fn logical_callback_project_headers_preserve_selected_source_occupants() {
         let caller = SourceFile::new(&db, source.to_owned(), "tcl".to_owned(), None);
         let project = Project::new(&db, vec![provider, caller]);
         let analysis = Analyser::new().analyse(source, "tcl");
-        let callbacks = tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(source, &analysis).unwrap();
+        let callbacks =
+            tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
+                source, &analysis,
+            )
+            .unwrap();
         assert_eq!(callbacks.len(), 1, "{source}");
         assert!(
             callbacks[0].external_header_coordinates().is_none(),

@@ -28,8 +28,8 @@
 use std::collections::HashSet;
 
 use std::ops::ControlFlow;
+use tcl_binding::declarations::ClassDef;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::ClassDef;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::LineIndex;
 
@@ -254,7 +254,7 @@ pub(crate) fn logical_class_at(
                 }
                 relation_operand = true;
                 if let Some(
-                    tcl_compiler::command_binding::LogicalSourceClassRelationTarget::Source(target),
+                    tcl_binding::command_binding::LogicalSourceClassRelationTarget::Source(target),
                 ) = operand.target(analysis, class)
                 {
                     let mut identity =
@@ -283,13 +283,11 @@ pub(crate) fn logical_class_at(
     let declaration_name = analysis.all_classes.values().any(|class| {
         analysis
             .logical_source_class_declaration(class)
-            .and_then(
-                tcl_compiler::analyser::types::LogicalSourceClassDeclaration::original_name_word,
-            )
+            .and_then(tcl_binding::declarations::LogicalSourceClassDeclaration::original_name_word)
             .is_some_and(contains)
     });
     let constructor_head = analysis.command_invocations.iter().any(|invocation| {
-        tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source,
             analysis,
             invocation.range.start(),
@@ -368,7 +366,7 @@ fn original_item_for(
     uri: &str,
     source: &str,
     analysis: &AnalysisResult,
-    record: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<ClassDef>,
+    record: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<ClassDef>,
 ) -> Option<TypeHierarchyItem> {
     let identity = OriginalDeclarationIdentity::for_class(uri, source, analysis, record)?;
     let index = LineIndex::new_lsp(source);
@@ -414,8 +412,8 @@ pub fn related_from_inventory(
     documents: &[OriginalHierarchyDocument<'_>],
     subtypes: bool,
 ) -> Vec<TypeHierarchyItem> {
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
-    use tcl_compiler::command_binding::class_metadata::original_direct_metadata_relations_for_records;
+    use tcl_binding::command_binding::class_metadata::original_direct_metadata_relations_for_records;
+    use tcl_binding::declarations::OriginalSourceClassRelationKind;
     if identity.role() != tcl_ide_model::source_declaration::OriginalDeclarationRole::Class {
         return Vec::new();
     }
@@ -482,14 +480,14 @@ pub struct LogicalHierarchyClass {
     uri: String,
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    declaration: tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
+    declaration: tcl_binding::declarations::LogicalSourceClassDeclaration,
     selection: Option<LogicalHierarchyOperandSelection>,
     inherited_applicability: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct LogicalHierarchyOperandSelection {
-    receiver: tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
-    operand: tcl_compiler::command_binding::LogicalSourceClassRelationCandidates,
+    receiver: tcl_binding::declarations::LogicalSourceClassDeclaration,
+    operand: tcl_binding::command_binding::LogicalSourceClassRelationCandidates,
 }
 impl LogicalHierarchyClass {
     /// Capture the class declaration for a current document owner.
@@ -552,7 +550,7 @@ impl LogicalHierarchyClass {
             });
             let receiver = receivers.next()?;
             receivers.next().is_none().then_some(())?;
-            let tcl_compiler::command_binding::LogicalSourceClassRelationTarget::Source(target) =
+            let tcl_binding::command_binding::LogicalSourceClassRelationTarget::Source(target) =
                 selection.operand.target(analysis, receiver)?
             else {
                 return None;
@@ -649,7 +647,7 @@ impl<'a> LogicalHierarchyInventory<'a> {
     }
 
     fn direct(&self, index: usize) -> Option<(Vec<usize>, bool)> {
-        use tcl_compiler::command_binding::LogicalSourceClassRelationTarget;
+        use tcl_binding::command_binding::LogicalSourceClassRelationTarget;
         let &(class, document) = self.classes.get(index)?;
         let statements = document
             .analysis

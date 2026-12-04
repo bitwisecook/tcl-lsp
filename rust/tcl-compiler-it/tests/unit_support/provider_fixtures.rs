@@ -20,7 +20,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use tcl_compiler::command_binding::{SourceAnalysisEntry, TrustedPackageLoader};
+use tcl_binding::command_binding::{SourceAnalysisEntry, TrustedPackageLoader};
 use tcl_registry::CommandRegistry;
 
 mod itcl;
@@ -142,7 +142,7 @@ pub fn entry(registry: &CommandRegistry, providers: &[Provider]) -> Arc<SourceAn
     Arc::from(SourceAnalysisEntry {
         trusted_package_loaders: loaders,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..SourceAnalysisEntry::default()
     })
 }
@@ -160,7 +160,7 @@ pub fn analyse(
     let context = input.context_registry();
     let mut selected = (*entry(context.commands(), providers)).clone();
     selected.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &input,
         ));
     analyser
@@ -171,7 +171,7 @@ pub fn analyse(
 
 pub type OriginalNativeModuleFixture = super::native_entry::RetainedNativeFixture<(
     Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::command_binding::ir::Module,
+    tcl_binding::command_binding::ir::Module,
 )>;
 
 /// Retain a genuine interpreter registration/frame entry and its exact source
@@ -211,11 +211,11 @@ pub fn original_native_module(source: &str, dialect: &str) -> OriginalNativeModu
     }
     let entry = SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         native_entry: Some(Arc::new(capture.as_entry().clone())),
         ..SourceAnalysisEntry::default()
     };

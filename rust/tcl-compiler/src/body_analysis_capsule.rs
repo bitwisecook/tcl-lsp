@@ -18,15 +18,15 @@
 
 //! Retained compilation owners for per-body analysis and source edits.
 
-use crate::command_binding::ir;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_binding::command_binding::ir;
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::ir::{Procedure, ProcedureId};
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::optimiser::Optimisation;
+use tcl_binding::command_binding::ir::{Procedure, ProcedureId};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 mod readonly_authored_coverage;
 
@@ -62,7 +62,7 @@ struct ClosedBodyProjection {
     summary: Option<crate::interprocedural::ProcSummary>,
     instance_classes: Option<crate::taint::InstanceClassState>,
     tainted_global_writes: Option<std::collections::HashSet<String>>,
-    analytical: Option<crate::command_binding::AnalyticalBodyCorrespondence>,
+    analytical: Option<tcl_binding::command_binding::AnalyticalBodyCorrespondence>,
     module_facts: BodyModuleFacts,
     original_semantic_facts: crate::semantic_analysis::SemanticAnalysisBundle,
 }
@@ -118,7 +118,7 @@ fn validate_body_request_input(
 
 fn original_neutral_declaration(
     procedure: &ir::Procedure,
-    native_card: Option<&crate::command_binding::OriginalNativeProcedureBody>,
+    native_card: Option<&tcl_binding::command_binding::OriginalNativeProcedureBody>,
 ) -> Option<NeutralDeclaration> {
     Some(NeutralDeclaration {
         publication: if native_card.is_some() {
@@ -145,7 +145,7 @@ fn original_neutral_declaration(
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct NeutralDeclaration {
-    publication: Option<crate::signature_scan::scope::SignatureSourceCommand>,
+    publication: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     native_source_slot: Option<(
         tcl_syntax::naming::NamePolicyProtocol,
         tcl_core_types::ByteCommandSlot,
@@ -162,7 +162,7 @@ struct NeutralDeclaration {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct BodyModuleFacts {
-    mutations: crate::command_binding::ModuleCommandMutations,
+    mutations: tcl_binding::command_binding::ModuleCommandMutations,
     redefined: std::collections::HashSet<String>,
     namespace_imports: Vec<(String, String)>,
     namespace_exports: Vec<(String, String)>,
@@ -401,21 +401,21 @@ fn native_closed_projection(
     };
     let mut original = procedure.body.clone();
     tcl_ir::rebase::rebase_script(&mut original, -i64::from(procedure.span.start()));
-    let bindings = crate::command_binding::ModuleCommandBindings::analyse(module, registry);
+    let bindings = tcl_binding::command_binding::ModuleCommandBindings::analyse(module, registry);
     let function = unit.procedures.get(&body_id)?;
-    let scope = crate::command_binding::BodyProofScope {
+    let scope = tcl_binding::command_binding::BodyProofScope {
         source: &unit.source,
         body_source: &declaration.body_text,
         original_body_offset: procedure.span.start(),
         executable_body_offset: procedure.body_offset,
-        metadata: crate::registry_invocation::InvocationMetadataInput::SuppliedSource(
+        metadata: tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(
             function.source_metadata_input(),
         ),
         config: function.source_lexer_config(),
     };
     let scope = if module.source_entry().metadata_context.is_standalone() {
-        crate::command_binding::BodyProofScope {
-            metadata: crate::registry_invocation::InvocationMetadataInput::Standalone,
+        tcl_binding::command_binding::BodyProofScope {
+            metadata: tcl_binding::registry_invocation::InvocationMetadataInput::Standalone,
             ..scope
         }
     } else {
@@ -429,7 +429,7 @@ fn native_closed_projection(
     );
     let mut normalized = normalized
         .relocated_variable_proofs(&template.variable_relocation)?
-        .restored_source_proofs(&crate::command_binding::BodySourceProofs::from_body(
+        .restored_source_proofs(&tcl_binding::command_binding::BodySourceProofs::from_body(
             &template.body,
         ))?;
     // The checked original declaration and injective body relocation own this
@@ -545,7 +545,7 @@ fn closed_source_declaration(
     module: &ir::Module,
     procedure: &Procedure,
     body_id: ProcedureId,
-    native_card: Option<&crate::command_binding::OriginalNativeProcedureBody>,
+    native_card: Option<&tcl_binding::command_binding::OriginalNativeProcedureBody>,
     authored: bool,
 ) -> Option<NeutralDeclaration> {
     let publication = if let Some(card) = native_card {
@@ -682,18 +682,18 @@ fn analytical_closed_projection(
     closed_function_metadata(function, module, registry, authored_card.is_some())?;
     let mut body = procedure.body.clone();
     tcl_ir::rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
-    let bindings = crate::command_binding::ModuleCommandBindings::analyse(module, registry);
-    let scope = crate::command_binding::BodyProofScope {
+    let bindings = tcl_binding::command_binding::ModuleCommandBindings::analyse(module, registry);
+    let scope = tcl_binding::command_binding::BodyProofScope {
         source: &unit.source,
         body_source: &declaration.body_text,
         original_body_offset: procedure.span.start(),
         executable_body_offset: procedure.body_offset,
         metadata: if authored_card.is_some() {
-            crate::registry_invocation::InvocationMetadataInput::Retained(
+            tcl_binding::registry_invocation::InvocationMetadataInput::Retained(
                 &module.source_entry().metadata_context,
             )
         } else {
-            crate::registry_invocation::InvocationMetadataInput::SuppliedSource(
+            tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(
                 function.source_metadata_input(),
             )
         },
@@ -714,7 +714,7 @@ fn analytical_closed_projection(
         -i64::from(procedure.span.start()),
     );
     let normalized = normalized.relocated_variable_proofs(&correspondence.relocation)?;
-    let proofs = crate::command_binding::BodySourceProofs::from_body(&correspondence.body);
+    let proofs = tcl_binding::command_binding::BodySourceProofs::from_body(&correspondence.body);
     let mut normalized = if readonly_source {
         normalized.restored_readonly_source_proofs(&proofs)?
     } else {
@@ -756,7 +756,7 @@ pub struct BodyLatticeInputs {
     pub(crate) original_worker_recipe:
         Option<Arc<crate::compilation_unit::original_lattice_worker::OriginalLatticeWorkerRecipe>>,
     body: ir::Script,
-    bindings: Option<crate::command_binding::ModuleCommandBindings>,
+    bindings: Option<tcl_binding::command_binding::ModuleCommandBindings>,
     certificate: Option<Arc<BodyLatticeCertificate>>,
 }
 
@@ -764,10 +764,10 @@ pub struct BodyLatticeInputs {
 struct BodyLatticeCertificate {
     issuer: tcl_core_types::ProcedureIdIssuer,
     body: ProcedureId,
-    retained_source: Arc<crate::command_binding::RetainedSourceModuleBindings>,
+    retained_source: Arc<tcl_binding::command_binding::RetainedSourceModuleBindings>,
     procedure: Procedure,
     declaration: NeutralDeclaration,
-    correspondence: crate::command_binding::AnalyticalBodyCorrespondence,
+    correspondence: tcl_binding::command_binding::AnalyticalBodyCorrespondence,
 }
 
 impl PartialEq for BodyLatticeCertificate {
@@ -873,12 +873,12 @@ impl BodyLatticeInputs {
             return Some(Self::from(request.body.clone()));
         }
         let declaration = original_neutral_declaration(procedure, native_card.map(Arc::as_ref))?;
-        let scope = crate::command_binding::BodyProofScope {
+        let scope = tcl_binding::command_binding::BodyProofScope {
             source: request.source,
             body_source: &declaration.body_text,
             original_body_offset: request.original_body_offset,
             executable_body_offset: request.executable_body_offset,
-            metadata: crate::registry_invocation::InvocationMetadataInput::SuppliedSource(
+            metadata: tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(
                 request.source_metadata_input,
             ),
             config: request.lexer_config,
@@ -962,12 +962,12 @@ impl BodyLatticeInputs {
             body_text: procedure.body_source.clone()?,
             kind: procedure.body_kind,
         };
-        let scope = crate::command_binding::BodyProofScope {
+        let scope = tcl_binding::command_binding::BodyProofScope {
             source: request.source,
             body_source: &declaration.body_text,
             original_body_offset: request.original_body_offset,
             executable_body_offset: request.executable_body_offset,
-            metadata: crate::registry_invocation::InvocationMetadataInput::Retained(
+            metadata: tcl_binding::registry_invocation::InvocationMetadataInput::Retained(
                 &module.source_entry().metadata_context,
             ),
             config: request.lexer_config,
@@ -1065,8 +1065,9 @@ impl BodyLatticeInputs {
             return None;
         }
         let normalized = cached.relocated_variable_proofs(&previous.correspondence.relocation)?;
-        let previous_proofs =
-            crate::command_binding::BodySourceProofs::from_body(&previous.correspondence.body);
+        let previous_proofs = tcl_binding::command_binding::BodySourceProofs::from_body(
+            &previous.correspondence.body,
+        );
         let normalized = if previous.declaration.native_source_slot.is_some()
             || previous.declaration.authored_source_slot.is_some()
         {
@@ -1076,7 +1077,7 @@ impl BodyLatticeInputs {
         };
         let rebound =
             normalized.relocated_variable_proofs(&current.correspondence.relocation.inverse()?)?;
-        let current_proofs = crate::command_binding::BodySourceProofs::from_body(&self.body);
+        let current_proofs = tcl_binding::command_binding::BodySourceProofs::from_body(&self.body);
         let mut rebound = if current.declaration.native_source_slot.is_some()
             || current.declaration.authored_source_slot.is_some()
         {
@@ -1129,12 +1130,12 @@ impl Hash for BodyLatticeInputs {
 /// Complete command state retained separately from its checked source correspondence.
 #[derive(Debug, Clone)]
 pub struct BodyLatticeCommandBindings {
-    bindings: crate::command_binding::ModuleCommandBindings,
+    bindings: tcl_binding::command_binding::ModuleCommandBindings,
     certificate: Option<Arc<BodyLatticeCertificate>>,
 }
 
-impl From<crate::command_binding::ModuleCommandBindings> for BodyLatticeCommandBindings {
-    fn from(bindings: crate::command_binding::ModuleCommandBindings) -> Self {
+impl From<tcl_binding::command_binding::ModuleCommandBindings> for BodyLatticeCommandBindings {
+    fn from(bindings: tcl_binding::command_binding::ModuleCommandBindings) -> Self {
         Self {
             bindings,
             certificate: None,
@@ -1145,7 +1146,7 @@ impl BodyLatticeCommandBindings {
     /// Genuine command state used to construct the cached lattice.
     /// Original command state retained for this lattice input.
     #[must_use]
-    pub fn bindings(&self) -> &crate::command_binding::ModuleCommandBindings {
+    pub fn bindings(&self) -> &tcl_binding::command_binding::ModuleCommandBindings {
         &self.bindings
     }
 }

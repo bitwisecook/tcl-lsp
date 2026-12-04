@@ -23,8 +23,8 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_binding::registry_invocation::source_structure::source_command_publication_at;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_command_publication_at;
 
 #[test]
 fn source_publications_keep_original_factory_alias_and_refuse_shadowed_labels() {

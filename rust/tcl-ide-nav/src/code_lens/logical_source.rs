@@ -149,7 +149,7 @@ pub fn logical_source_lenses(
 #[derive(Debug, Clone)]
 struct ClassOccurrence {
     uri: String,
-    call: tcl_compiler::command_binding::OriginalSourceConstructorCall,
+    call: tcl_binding::command_binding::OriginalSourceConstructorCall,
 }
 
 /// Partial positive readonly occurrences and their original source evidence.
@@ -194,7 +194,7 @@ impl LogicalLensReferenceAdvice {
             let Some(head) = occurrence.call.original_words().first() else {
                 return false;
             };
-            tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                 document.source,
                 document.analysis,
                 head.span().start(),
@@ -250,7 +250,7 @@ pub fn logical_lens_reference_advice(
                     continue;
                 };
                 let Some(call) =
-                    tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+                    tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                         document.source,
                         document.analysis,
                         head.span().start(),

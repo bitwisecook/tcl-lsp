@@ -19,7 +19,7 @@
 //! `build_ssa` end to end: linear code, diamonds, loops, setter reads, the complexity guard and destruction predecessors.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 // build_ssa tests
 
@@ -294,7 +294,7 @@ fn aliased_set_preserves_aliased_nested_expr_read_in_call_ir_for_ssa() {
         crate::unit_support::native_entry::captured_native_entry(profile);
     let lower = |source: &str| {
         let mut lowerer = tcl_compiler::lowering::Lowerer::new(reg.facts());
-        lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+        lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -363,13 +363,13 @@ fn setter_source_reads_use_selected_child_expression_owners() {
         ] {
             let mut lowerer = tcl_compiler::lowering::Lowerer::new(registry.facts());
             lowerer.set_source_analysis_options(
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     native_entry: Some(&entry),
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Default::default()
                 },
             );

@@ -132,7 +132,7 @@ const MAX_GUARD_NESTING_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::
 #[derive(Debug, Clone)]
 pub struct SourceTargetCondition {
     receipt: std::sync::Arc<
-        tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexTargetGuard,
+        tcl_binding::registry_invocation::source_structure::OriginalPackageIndexTargetGuard,
     >,
     expect: bool,
 }
@@ -145,7 +145,7 @@ impl Eq for SourceTargetCondition {}
 #[derive(Debug, Clone)]
 struct SourceAdvertisement(
     std::sync::Arc<
-        tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
+        tcl_binding::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
     >,
 );
 impl PartialEq for SourceAdvertisement {
@@ -312,7 +312,7 @@ impl Conditions {
     fn with_advertisement(
         &self,
         receipt: std::sync::Arc<
-            tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
+            tcl_binding::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
         >,
     ) -> Self {
         let mut out = self.clone();

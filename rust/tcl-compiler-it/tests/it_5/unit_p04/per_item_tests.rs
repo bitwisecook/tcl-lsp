@@ -86,7 +86,7 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
     // Incremental and full consumers share the genuine registration-horizon
     // issuer. Empty bodies keep this control on the incremental fast path;
     // no isolated fragment can donate a target or suppress a known barrier.
-    use tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
+    use tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for (source, local, barrier) in [

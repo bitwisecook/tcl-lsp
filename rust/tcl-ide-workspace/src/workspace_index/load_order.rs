@@ -357,7 +357,7 @@ impl WorkspaceIndex {
     ///
     /// Plus the gates the `source` half already applies in spirit: a
     /// **conditional** require *or provide* may never run (the shim idiom
-    /// [`tcl_compiler::analyser::types::PackageProvide::conditional`]
+    /// [`tcl_binding::declarations::PackageProvide::conditional`]
     /// documents); a **non-literal** package name
     /// (`package require $pkg`) names nothing statically; and a document that
     /// requires the package it itself provides is a self-edge, which

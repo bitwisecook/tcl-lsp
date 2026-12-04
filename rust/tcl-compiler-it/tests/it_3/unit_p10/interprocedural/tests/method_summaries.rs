@@ -37,7 +37,7 @@ fn pure_getter_method_is_summarised_pure() {
     assert_eq!(m.class_name, "::C");
     assert_eq!(
         m.method_kind,
-        tcl_compiler::command_binding::ir::MethodKind::Method
+        tcl_binding::command_binding::ir::MethodKind::Method
     );
 }
 

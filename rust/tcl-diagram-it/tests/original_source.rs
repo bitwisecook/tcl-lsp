@@ -269,7 +269,7 @@ fn original_diagram_actions_keep_source_schema_separate_from_display_labels() {
         analysis.global_scope.classes.clear();
         let at = u32::try_from(source.find("pool /Common/first").unwrap()).unwrap();
         let (metadata, segment) =
-            tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+            tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
                 source, &analysis, at,
             )
             .expect("the exact retained pool source vector owns its conditional card");

@@ -24,11 +24,11 @@ use super::super::representation::Representation;
 use super::super::{NativeLoweringDecline, StatementOutcome};
 use super::Lowerer;
 use super::words::variable_place;
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::executable_ir::LoweredOperation;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::Code as CompletionCode;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
@@ -61,12 +61,13 @@ impl Lowerer<'_> {
             let (command, _) = tokens.source_binding()?.original_recorded_command()?;
             (command.span == operation.source.span).then_some(())?;
             (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
-            let value = crate::registry_invocation::original_literal_argument_data_for_module(
-                self.input.registry,
-                self.input.module,
-                tokens,
-                0,
-            )?;
+            let value =
+                tcl_binding::registry_invocation::original_literal_argument_data_for_module(
+                    self.input.registry,
+                    self.input.module,
+                    tokens,
+                    0,
+                )?;
             return name_data_place(&value);
         }
         self.source_absent_model().then_some(())?;
@@ -78,7 +79,7 @@ impl Lowerer<'_> {
         operation: &'b LoweredOperation,
         argument: usize,
         expected: &str,
-    ) -> Option<crate::registry_invocation::OriginalSourceArgument<'b>> {
+    ) -> Option<tcl_binding::registry_invocation::OriginalSourceArgument<'b>> {
         let tokens = operation.original_tokens.as_deref()?;
         (operation.source.provenance == tcl_source::words::Provenance::Source).then_some(())?;
         let (command, _) = tokens.source_binding()?.original_recorded_command()?;
@@ -89,7 +90,7 @@ impl Lowerer<'_> {
             .map(String::as_str)
             == Some(expected))
         .then_some(())?;
-        crate::registry_invocation::original_source_argument_for_module(
+        tcl_binding::registry_invocation::original_source_argument_for_module(
             self.input.registry,
             self.input.module,
             tokens,

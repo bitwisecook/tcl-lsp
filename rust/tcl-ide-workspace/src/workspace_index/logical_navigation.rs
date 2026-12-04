@@ -37,7 +37,7 @@ pub struct LogicalWorkspaceCommandCandidate {
     pub(super) name_span: Span,
     /// Optional descriptive signature summary.
     detail: Option<String>,
-    procedure: Option<tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>,
+    procedure: Option<tcl_binding::declarations::LogicalSourceProcedureDeclaration>,
     location: tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation,
 }
 
@@ -53,7 +53,7 @@ impl LogicalWorkspaceCommandCandidate {
     #[must_use]
     pub fn procedure_declaration(
         &self,
-    ) -> Option<&tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration> {
+    ) -> Option<&tcl_binding::declarations::LogicalSourceProcedureDeclaration> {
         self.procedure.as_ref()
     }
 
@@ -342,7 +342,7 @@ impl WorkspaceIndex {
         uri: &str,
         source: &str,
         analysis: &AnalysisResult,
-        occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+        occurrence: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     ) -> Option<tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation> {
         let input = analysis.resolved_input.as_ref()?;
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
@@ -491,9 +491,9 @@ impl WorkspaceIndex {
     fn logical_self_relation_classes(
         &self,
         analysis: &AnalysisResult,
-        request: &tcl_compiler::analyser::types::LogicalSourceSelfSelector,
-        receiver: &tcl_compiler::analyser::ClassDef,
-    ) -> Option<Vec<tcl_compiler::analyser::types::LogicalSourceClassDeclaration>> {
+        request: &tcl_binding::declarations::LogicalSourceSelfSelector,
+        receiver: &tcl_binding::declarations::ClassDef,
+    ) -> Option<Vec<tcl_binding::declarations::LogicalSourceClassDeclaration>> {
         let input = analysis.resolved_input.as_ref()?;
         let mut supers = Vec::new();
         let mut mixins = Vec::new();
@@ -506,12 +506,12 @@ impl WorkspaceIndex {
             let mut selected = Vec::new();
             for operand in statement.operands() {
                 match operand.target(analysis, receiver)? {
-                    tcl_compiler::command_binding::LogicalSourceClassRelationTarget::Source(
+                    tcl_binding::command_binding::LogicalSourceClassRelationTarget::Source(
                         class,
                     ) => {
                         selected.push(analysis.logical_source_class_declaration(class)?.clone());
                     }
-                    tcl_compiler::command_binding::LogicalSourceClassRelationTarget::External(
+                    tcl_binding::command_binding::LogicalSourceClassRelationTarget::External(
                         coordinates,
                     ) => {
                         for document in &self.docs {
@@ -532,7 +532,7 @@ impl WorkspaceIndex {
                             }
                         }
                     }
-                    tcl_compiler::command_binding::LogicalSourceClassRelationTarget::Registry => {}
+                    tcl_binding::command_binding::LogicalSourceClassRelationTarget::Registry => {}
                 }
             }
             statement.apply_values(current, &selected);
@@ -637,7 +637,7 @@ impl WorkspaceIndex {
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
         (context.image().bytes() == source.as_bytes()).then_some(())?;
         let candidates =
-            tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates(
                 source, analysis,
             )?;
         let mut selectors = candidates
@@ -659,7 +659,7 @@ impl WorkspaceIndex {
     fn logical_class_member_targets(
         &self,
         call: &WorkspaceLogicalCommandCall,
-        selector: &tcl_compiler::command_binding::LogicalExternalClassMemberSelector,
+        selector: &tcl_binding::command_binding::LogicalExternalClassMemberSelector,
     ) -> Option<WorkspaceLogicalClassMemberTargets> {
         (call.is_retained_in(self) && selector.matches_call(call.candidates())).then_some(())?;
         let coordinates = call.candidates().external_header_coordinates()?;
@@ -745,7 +745,7 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
+            &tcl_binding::declarations::LogicalSourceProcedureDeclaration,
         ),
     > {
         self.docs.iter().flat_map(|document| {
@@ -769,13 +769,13 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_math_source_candidates(
         &self,
-        occurrence: &tcl_compiler::command_binding::OriginalLogicalMathFunctionOccurrence,
+        occurrence: &tcl_binding::command_binding::OriginalLogicalMathFunctionOccurrence,
         caller_analysis: &tcl_compiler::analyser::AnalysisResult,
         exclude_uri: &str,
     ) -> Option<
         Vec<(
             String,
-            tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
+            tcl_binding::declarations::LogicalSourceProcedureDeclaration,
         )>,
     > {
         Some(
@@ -795,13 +795,13 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_math_source_cards(
         &self,
-        occurrence: &tcl_compiler::command_binding::OriginalLogicalMathFunctionOccurrence,
+        occurrence: &tcl_binding::command_binding::OriginalLogicalMathFunctionOccurrence,
         caller_analysis: &tcl_compiler::analyser::AnalysisResult,
         exclude_uri: &str,
     ) -> Option<Vec<LogicalWorkspaceCommandCandidate>> {
         let image = occurrence.original_word().image();
         let source = image.try_text().ok()?;
-        if tcl_compiler::command_binding::logical_math_function_at(
+        if tcl_binding::command_binding::logical_math_function_at(
             caller_analysis,
             source,
             occurrence.span().start(),
@@ -839,7 +839,7 @@ impl WorkspaceIndex {
     fn logical_procedure_candidate(
         &self,
         uri: &str,
-        declaration: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
+        declaration: &tcl_binding::declarations::LogicalSourceProcedureDeclaration,
     ) -> Option<LogicalWorkspaceCommandCandidate> {
         let document = self.docs.get(*self.slots.get(uri)?)?;
         let context = document.diagnostic_source.as_ref()?;
@@ -870,7 +870,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_command_candidates(
         &self,
-        request: &tcl_compiler::command_binding::OriginalLogicalCommandCandidates,
+        request: &tcl_binding::command_binding::OriginalLogicalCommandCandidates,
         exclude_uri: &str,
     ) -> Vec<LogicalWorkspaceCommandCandidate> {
         let Some(coordinates) = request.external_header_coordinates() else {
@@ -929,7 +929,7 @@ impl WorkspaceIndex {
 
     fn logical_request_matches_document_input(
         &self,
-        request: &tcl_compiler::command_binding::OriginalLogicalCommandCandidates,
+        request: &tcl_binding::command_binding::OriginalLogicalCommandCandidates,
         uri: &str,
     ) -> bool {
         let Some(input) = self

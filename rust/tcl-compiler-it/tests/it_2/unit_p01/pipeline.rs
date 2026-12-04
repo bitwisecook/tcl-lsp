@@ -102,7 +102,7 @@ impl MemoDiagnosticWorkerCache {
                 .original_source_procedure()
                 .filter(|procedure| {
                     procedure.body_kind
-                        == tcl_compiler::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                 })
                 .map(|_| request.body_id),
             plain_command_dispatch: request.plain_command_dispatch,

@@ -484,7 +484,7 @@ pub fn retained_namespace_for_report(
 /// Select exact geometry across retained rows, including report collisions.
 #[must_use]
 pub fn retained_namespace_from_refs<'a>(
-    references: impl IntoIterator<Item = &'a tcl_compiler::analyser::types::NamespaceRef>,
+    references: impl IntoIterator<Item = &'a tcl_binding::declarations::NamespaceRef>,
     cell: &str,
 ) -> Option<(
     tcl_names::namespace::SignatureNamespaceScope,
@@ -631,7 +631,7 @@ pub fn namespace_strictly_contains(parent: &str, child: &str) -> bool {
 #[must_use]
 pub fn namespace_implicit_parent_span_in(
     source: &str,
-    reference: &tcl_compiler::analyser::types::NamespaceRef,
+    reference: &tcl_binding::declarations::NamespaceRef,
     wanted: &tcl_names::namespace::SignatureNamespaceScope,
 ) -> Option<Span> {
     if reference.source_namespace.as_ref() == Some(wanted) {

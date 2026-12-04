@@ -20,15 +20,16 @@
 
 use super::ProcTaintSummary;
 use super::summary_inference::return_ctx;
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::ProcedureId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ssa::{Symbol, ValueKey};
 use crate::taint::{LocalInstanceClasses, TaintCtx, TaintLattice, TaintSourceContext, word_taint};
-use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_binding::{command_binding, registry_invocation, word_subst};
 use tcl_lexer::SourceMap;
 use tcl_registry::facts::FactView;
 
@@ -38,22 +39,22 @@ struct CallFlowInputs<'a> {
     pub(super) ctx: TaintCtx<'a>,
     pub(super) taints: &'a HashMap<ValueKey, TaintLattice>,
     pub(super) source: TaintSourceContext<'a>,
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a command_binding::ir::Module,
     registry: FactView<'a>,
-    known: &'a HashSet<crate::command_binding::ir::ProcedureId>,
-    summaries: &'a HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
+    known: &'a HashSet<command_binding::ir::ProcedureId>,
+    summaries: &'a HashMap<command_binding::ir::ProcedureId, ProcTaintSummary>,
 }
 
 fn collect_call_flows_for_tokens(
     inputs: &CallFlowInputs<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &command_binding::ir::CommandTokens,
     uses: &HashMap<Symbol, u32>,
     position: u32,
-    flows: &mut Vec<(crate::command_binding::ir::ProcedureId, Vec<TaintLattice>)>,
+    flows: &mut Vec<(command_binding::ir::ProcedureId, Vec<TaintLattice>)>,
 ) {
     let mut invocations = vec![tokens.clone()];
     let lifted = inputs.source.metadata_context().and_then(|metadata| {
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             inputs.source.lexer_config(),
             inputs.registry,
@@ -67,14 +68,12 @@ fn collect_call_flows_for_tokens(
         let Some(head) = original_head(&invocation) else {
             continue;
         };
-        let Some(calls) =
-            crate::registry_invocation::original_source_procedure_calls_for_word_for_module(
-                &invocation,
-                &head,
-                inputs.module,
-                inputs.registry,
-            )
-        else {
+        let Some(calls) = registry_invocation::original_source_procedure_calls_for_word_for_module(
+            &invocation,
+            &head,
+            inputs.module,
+            inputs.registry,
+        ) else {
             continue;
         };
         for call in calls {
@@ -103,42 +102,44 @@ fn collect_call_flows_for_tokens(
                 .iter()
                 .skip(1)
                 .enumerate()
-                .map(|(argument, _word)| match effective.origins.get(argument + 1) {
-                    Some(crate::registry_invocation::InvocationWordOrigin::Written(index)) => {
-                        let Some(original) = invocation.words().get(*index) else {
-                            return TaintLattice::tainted();
-                        };
-                        if matches!(
-                            original,
-                            tcl_source::words::WordExpr::Literal { .. }
-                                | tcl_source::words::WordExpr::BracedLiteral { .. }
-                        ) {
-                            return TaintLattice::clean();
+                .map(
+                    |(argument, _word)| match effective.origins.get(argument + 1) {
+                        Some(registry_invocation::InvocationWordOrigin::Written(index)) => {
+                            let Some(original) = invocation.words().get(*index) else {
+                                return TaintLattice::tainted();
+                            };
+                            if matches!(
+                                original,
+                                tcl_source::words::WordExpr::Literal { .. }
+                                    | tcl_source::words::WordExpr::BracedLiteral { .. }
+                            ) {
+                                return TaintLattice::clean();
+                            }
+                            let argument_context = TaintCtx {
+                                source_tokens: Some(&invocation),
+                                source_word: Some(original),
+                                word_offset: Some(original.source().span.start()),
+                                ..inputs.ctx.at(position)
+                            };
+                            word_taint(
+                                &original.legacy_text(),
+                                uses,
+                                inputs.taints,
+                                argument_context,
+                            )
                         }
-                        let argument_context = TaintCtx {
-                            source_tokens: Some(&invocation),
-                            source_word: Some(original),
-                            word_offset: Some(original.source().span.start()),
-                            ..inputs.ctx.at(position)
-                        };
-                        word_taint(
-                            &original.legacy_text(),
-                            uses,
-                            inputs.taints,
-                            argument_context,
-                        )
-                    }
-                    Some(crate::registry_invocation::InvocationWordOrigin::BindingPrefix(index)) => {
-                        match effective.binding_prefix.get(*index) {
-                            Some(
-                                crate::registry_invocation::EffectiveInvocationWord::Literal(_)
-                                | crate::registry_invocation::EffectiveInvocationWord::ByteLiteral(_),
-                            ) => TaintLattice::clean(),
-                            _ => TaintLattice::tainted(),
+                        Some(registry_invocation::InvocationWordOrigin::BindingPrefix(index)) => {
+                            match effective.binding_prefix.get(*index) {
+                                Some(
+                                    registry_invocation::EffectiveInvocationWord::Literal(_)
+                                    | registry_invocation::EffectiveInvocationWord::ByteLiteral(_),
+                                ) => TaintLattice::clean(),
+                                _ => TaintLattice::tainted(),
+                            }
                         }
-                    }
-                    _ => TaintLattice::tainted(),
-                })
+                        _ => TaintLattice::tainted(),
+                    },
+                )
                 .collect();
             flows.push((call.id(), arguments));
         }
@@ -154,9 +155,9 @@ pub(super) fn resolve_call_flows(
     registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'_>,
-    known: &HashSet<crate::command_binding::ir::ProcedureId>,
-    summaries: &HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
-) -> Vec<(crate::command_binding::ir::ProcedureId, Vec<TaintLattice>)> {
+    known: &HashSet<command_binding::ir::ProcedureId>,
+    summaries: &HashMap<command_binding::ir::ProcedureId, ProcTaintSummary>,
+) -> Vec<(command_binding::ir::ProcedureId, Vec<TaintLattice>)> {
     let ctx = return_ctx(
         fu,
         registry,
@@ -219,11 +220,11 @@ pub(super) fn resolve_call_flows(
     flows
 }
 
-pub(super) fn original_head(tokens: &crate::command_binding::ir::CommandTokens) -> Option<String> {
+pub(super) fn original_head(tokens: &command_binding::ir::CommandTokens) -> Option<String> {
     let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
-    let words = crate::registry_invocation::original_native_compiler_words(
+    let words = registry_invocation::original_native_compiler_words(
         site.source.source_image(),
         tokens.words(),
         site.offset,
@@ -249,10 +250,10 @@ pub(super) fn original_head(tokens: &crate::command_binding::ir::CommandTokens) 
 #[allow(clippy::implicit_hasher)]
 pub fn resolved_callees(
     cu: &CompilationUnit,
-    body_id: Option<crate::command_binding::ir::ProcedureId>,
-    known: &HashSet<crate::command_binding::ir::ProcedureId>,
+    body_id: Option<command_binding::ir::ProcedureId>,
+    known: &HashSet<command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
-) -> Vec<crate::command_binding::ir::ProcedureId> {
+) -> Vec<command_binding::ir::ProcedureId> {
     let fu = cu.function_for_body(body_id);
     let Some(fu) = fu else {
         return known.iter().copied().collect();
@@ -266,9 +267,9 @@ pub fn resolved_callees(
         for (index, statement) in block.statements.iter().enumerate() {
             let invokes_head = matches!(
                 statement,
-                crate::command_binding::ir::Statement::Call { .. }
-                    | crate::command_binding::ir::Statement::Barrier { .. }
-                    | crate::command_binding::ir::Statement::NativeCall { .. }
+                command_binding::ir::Statement::Call { .. }
+                    | command_binding::ir::Statement::Barrier { .. }
+                    | command_binding::ir::Statement::NativeCall { .. }
             );
             let Some(tokens) = fu.cfg.source_input_tokens_at(*block_id, index) else {
                 if invokes_head {
@@ -278,18 +279,32 @@ pub fn resolved_callees(
             };
             if invokes_head {
                 if let Some(head) = original_head(tokens) {
-                    if let Some(dependencies) = crate::registry_invocation::original_procedure_may_dependencies_for_word_for_module(tokens, &head, &cu.ir_module, registry) {
-                    out.extend(dependencies.bodies.into_iter().filter(|id| known.contains(id)));
-                    if dependencies.unknown_alternatives { out.extend(known.iter().copied()); }
-                } else {
-                    out.extend(known.iter().copied());
-                }
+                    if let Some(dependencies) =
+                        registry_invocation::original_procedure_may_dependencies_for_word_for_module(
+                            tokens,
+                            &head,
+                            &cu.ir_module,
+                            registry,
+                        )
+                    {
+                        out.extend(
+                            dependencies
+                                .bodies
+                                .into_iter()
+                                .filter(|id| known.contains(id)),
+                        );
+                        if dependencies.unknown_alternatives {
+                            out.extend(known.iter().copied());
+                        }
+                    } else {
+                        out.extend(known.iter().copied());
+                    }
                 } else {
                     out.extend(known.iter().copied());
                 }
             }
             let lifted = source.metadata_context().and_then(|metadata| {
-                crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+                word_subst::checked_original_lifted_calls_with_metadata_context(
                     tokens,
                     source.lexer_config(),
                     registry,
@@ -303,7 +318,7 @@ pub fn resolved_callees(
                         continue;
                     };
                     let selected = original_head(&child)
-                        .and_then(|head| crate::registry_invocation::original_procedure_may_dependencies_for_word_for_module(&child, &head, &cu.ir_module, registry));
+                        .and_then(|head| registry_invocation::original_procedure_may_dependencies_for_word_for_module(&child, &head, &cu.ir_module, registry));
                     if let Some(dependencies) = selected {
                         out.extend(
                             dependencies
@@ -349,11 +364,7 @@ fn original_substitution_body<'a>(
     cu: &'a CompilationUnit,
     body_id: ProcedureId,
     registry: FactView<'_>,
-) -> Option<(
-    &'a str,
-    usize,
-    &'a crate::command_binding::SourceCommandBindings,
-)> {
+) -> Option<(&'a str, usize, &'a command_binding::SourceCommandBindings)> {
     let module = &cu.ir_module;
     let procedure = cu.original_procedure_for_body(body_id)?;
     let retained = module.facts.retained_source_bindings.as_deref()?;
@@ -439,11 +450,11 @@ pub fn command_subst_callees(
             }
             let map = SourceMap::new(inner).with_base(offset, 0, 0);
             let mut tokens =
-                crate::command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
+                command_binding::ir::CommandTokens::from_segmented(&map, config, segment);
             bindings.stamp_original_tokens(&mut tokens);
             if substitution {
                 let ids = original_head(&tokens).and_then(|head| {
-                    crate::registry_invocation::original_procedure_may_dependencies_for_word_for_module(
+                    registry_invocation::original_procedure_may_dependencies_for_word_for_module(
                         &tokens, &head, module, registry,
                     )
                 });
@@ -457,7 +468,7 @@ pub fn command_subst_callees(
                     dependencies.extend(known.iter().copied());
                 }
             }
-            if let Some(regions) = crate::word_subst::original_source_dependency_regions(
+            if let Some(regions) = word_subst::original_source_dependency_regions(
                 &tokens,
                 &command.words,
                 registry,

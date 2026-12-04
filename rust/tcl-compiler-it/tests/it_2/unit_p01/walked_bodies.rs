@@ -548,7 +548,7 @@ fn tcltest_aliases_preserve_the_reported_setup_body_cleanup_reads() {
                     "{profile}/captured={captured}/{aliased}\n{undefined:?}"
                 );
                 let words =
-                    tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+                    tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                         &aliased, &analysis, offset,
                     )
                     .expect("actual package-selected original alias source");
@@ -556,7 +556,7 @@ fn tcltest_aliases_preserve_the_reported_setup_body_cleanup_reads() {
                 for argument in 0..captured_count {
                     assert_eq!(
                         words.origins()[argument + 1],
-                        tcl_compiler::registry_invocation::InvocationWordOrigin::BindingPrefix(
+                        tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(
                             argument
                         )
                     );
@@ -573,7 +573,7 @@ fn tcltest_aliases_preserve_the_reported_setup_body_cleanup_reads() {
                     body_count += 1;
                     assert_eq!(
                         words.origins()[argument + 1],
-                        tcl_compiler::registry_invocation::InvocationWordOrigin::Written(
+                        tcl_binding::registry_invocation::InvocationWordOrigin::Written(
                             argument + 1 - captured_count
                         )
                     );
@@ -624,7 +624,7 @@ fn tcltest_aliases_keep_genuine_undefined_reads_and_result_data_opaque() {
             );
             let call_offset = u32::try_from(source.rfind("report_test ").unwrap()).unwrap();
             assert!(
-                tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+                tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                     &source,
                     &selected,
                     call_offset,
@@ -634,7 +634,7 @@ fn tcltest_aliases_keep_genuine_undefined_reads_and_result_data_opaque() {
             let mut missing = selected.clone();
             missing.resolved_input = None;
             assert!(
-                tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+                tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                     &source,
                     &missing,
                     call_offset,
@@ -642,7 +642,7 @@ fn tcltest_aliases_keep_genuine_undefined_reads_and_result_data_opaque() {
                 .is_none()
             );
             assert!(
-                tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+                tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                     &(source.clone() + "# changed image\n"),
                     &selected,
                     call_offset,

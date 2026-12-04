@@ -30,15 +30,15 @@ fn original_named_namespace_helper_retains_counted_operand_input() {
         let registry = generation.commands();
         let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
         let source = r"namespace export p\uD800";
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
-                    ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                    ..tcl_model::environment_ingress::authoring_native_compilation()
                 },
                 ..Default::default()
             },

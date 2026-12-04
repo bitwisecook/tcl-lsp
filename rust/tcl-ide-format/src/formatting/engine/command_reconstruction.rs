@@ -26,7 +26,7 @@ use super::word_source::{
     original_lambda_parameters_match, reconstruct_arg, render_param_list_arg,
 };
 use super::{ArgKind, CommandArg, ParsedCommand};
-use tcl_compiler::lambda_literal::{
+use tcl_binding::lambda_literal::{
     DecodedLambdaLiteral, split_original_lambda_literal_decoded,
     split_original_lambda_literal_lexical_decoded,
 };
@@ -127,7 +127,7 @@ fn append_body_no_space(
 /// panic).
 ///
 /// The parameter-list and namespace elements are decoded (backslash escapes
-/// collapsed for a bare/quoted element — [`tcl_compiler::lambda_literal::split_lambda_literal_decoded`])
+/// collapsed for a bare/quoted element — [`tcl_binding::lambda_literal::split_lambda_literal_decoded`])
 /// before use, not pasted through as raw source spelling: a non-literal
 /// element's escapes would otherwise survive reformatting and change what it
 /// means. The namespace is re-quoted with
@@ -347,7 +347,7 @@ pub(super) fn keyword_rewrites_for(
                 super::super::keywords::rewrites_for_selected_invocation(selected, config)
                     .into_iter()
                     .filter_map(|rewrite| {
-                        let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(
+                        let tcl_binding::registry_invocation::InvocationWordOrigin::Written(
                             written,
                         ) = source.origins.get(rewrite.index.checked_add(1)?)?
                         else {

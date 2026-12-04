@@ -19,7 +19,7 @@
 //! The statements that bind a spliced body's parameters: positional words, declared defaults and verbatim-splice safety.
 
 use std::collections::HashMap;
-use tcl_compiler::command_binding::ir::{CommandTokens, Procedure, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -246,7 +246,7 @@ pub(super) fn parse_params_with_defaults(
     param_str: &str,
     rules: WordValueRules,
 ) -> Option<Vec<(String, Option<String>)>> {
-    tcl_compiler::signature_scan::params::parse_param_list_strict_in(
+    tcl_binding::signature_scan::params::parse_param_list_strict_in(
         param_str,
         rules,
         tcl_dialect::ParameterGrammar::Tcl,

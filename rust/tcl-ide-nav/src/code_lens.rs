@@ -42,8 +42,8 @@
 //! Every clickable resolved lens uses the same location set for its title and
 //! reference command. [`reference_count_title`] renders the count only.
 
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};

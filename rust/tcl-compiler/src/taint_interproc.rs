@@ -38,20 +38,20 @@
 //! (`compiler_checks::run_all_checks`, the `dataflow` view) read in place of
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
-use crate::command_binding::ir;
 use std::collections::{HashMap, HashSet, VecDeque};
+use tcl_binding::command_binding::ir;
 use tcl_registry::facts::FactView;
 
 use tcl_registry::Arity;
 
-use crate::command_binding::ir::ProcedureId;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ssa::ValueKey;
 use crate::taint::{
     LocalInstanceClasses, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
     instance_classes_for_function,
 };
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 mod call_flows;
 mod summary_fixpoint;
@@ -188,7 +188,7 @@ pub struct ProcTaintSummary {
     /// Original selected formal topology, when the Module issuer reborrowed it.
     /// This is syntax/binding structure only; it grants no activation.
     pub source_formals:
-        Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
+        Option<tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
     /// Production summaries require source formals; absent topology is unknown.
     pub source_formals_required: bool,
 }
@@ -222,7 +222,7 @@ impl ProcTaintSummary {
         qname: &str,
         params: &[String],
         source_formals: Option<
-            crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+            tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
         >,
     ) -> Self {
         let Some(formals) = source_formals
@@ -242,7 +242,7 @@ impl ProcTaintSummary {
         qname: &str,
         params: &[String],
         source_formals: Option<
-            crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+            tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
         >,
     ) -> Self {
         let tainted = TaintLattice::tainted();
@@ -273,11 +273,11 @@ impl ProcTaintSummary {
 
 fn formal_names_match(
     report_names: &[String],
-    formals: &crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+    formals: &tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
 ) -> bool {
     let mut seen = HashSet::new();
     match formals {
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
             formals,
         ) => {
             report_names.len() == formals.parameters().len()
@@ -289,7 +289,7 @@ fn formal_names_match(
                             && seen.insert(formal.name.as_slice().to_vec())
                     })
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
             formals,
         ) => {
             report_names.len() == formals.parameters().len()
@@ -301,7 +301,7 @@ fn formal_names_match(
                             && seen.insert(formal.name.as_bytes().to_vec())
                     })
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
             formals,
         ) => {
             report_names.len() == formals.parameters().len()
@@ -316,7 +316,7 @@ fn formal_names_match(
 }
 
 fn source_formal_arity(
-    formals: &crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+    formals: &tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
 ) -> Option<Arity> {
     let shape = formals.argument_count_shape();
     let min = u16::try_from(shape.minimum).ok()?;
@@ -330,7 +330,7 @@ fn source_formal_arity(
 }
 
 fn authored_formal_argument_taints(
-    formals: &crate::registry_invocation::AuthoredProcedureFormalTopology,
+    formals: &tcl_binding::registry_invocation::AuthoredProcedureFormalTopology,
     arguments: &[TaintLattice],
 ) -> Option<Vec<(String, TaintLattice)>> {
     use tcl_syntax::formal_params::FormalByteArgumentBinding as Binding;
@@ -375,7 +375,7 @@ fn source_formal_argument_taints(
     }
     let mut bound = vec![TaintLattice::clean(); formals.len()];
     match formals {
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
             formals,
         ) => {
             for binding in formals.bindings(args.len()).ok()? {
@@ -407,7 +407,7 @@ fn source_formal_argument_taints(
                 }
             }
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
             formals,
         ) => {
             let shape = formals.argument_count_shape();
@@ -435,7 +435,7 @@ fn source_formal_argument_taints(
                 return None;
             }
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
             formals,
         ) => {
             return authored_formal_argument_taints(formals, args);
@@ -522,7 +522,8 @@ struct ProcSummaryInputs<'a> {
     registry: FactView<'a>,
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
-    source_formals: Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
+    source_formals:
+        Option<tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
     known: &'a HashSet<ir::ProcedureId>,
     summaries: &'a HashMap<ir::ProcedureId, ProcTaintSummary>,
 }

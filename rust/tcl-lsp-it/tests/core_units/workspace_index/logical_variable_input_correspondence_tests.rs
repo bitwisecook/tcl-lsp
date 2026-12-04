@@ -41,7 +41,7 @@ fn same_variable_geometry_cannot_join_a_different_complete_input() {
         .analyse(source, "tcl");
     assert_ne!(
         foreign.original_variable_symbols,
-        [] as [tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
+        [] as [tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
     );
     let occurrence = caller_analysis
         .original_variable_symbols

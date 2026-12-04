@@ -19,7 +19,7 @@
 //! Function and unit reports: retained source owners, sink candidates, replay availability and deterministic order.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_owners() {
@@ -66,7 +66,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
         .unwrap();
     assert_eq!(
         procedure.body_kind,
-        tcl_compiler::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+        tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
     );
     assert!(!unit.ir_module.procedures.contains_key(body));
     assert!(unit.ir_module.source_entry().native_entry.is_none());
@@ -200,10 +200,10 @@ fn public_module_warning_projection_requires_matching_source_owners() {
     let registry = context.commands();
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
@@ -224,7 +224,7 @@ fn public_module_warning_projection_requires_matching_source_owners() {
         let traces = tcl_compiler::compilation_unit::ModuleTraceFacts {
             traced_variables: &unit.ir_module.traced_variables,
             has_dynamic_variable_trace: unit.ir_module.has_dynamic_variable_trace,
-            deferred_writes: &tcl_compiler::command_binding::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
         };
         find_taint_warnings_for_module_function(
             &unit.top_level,

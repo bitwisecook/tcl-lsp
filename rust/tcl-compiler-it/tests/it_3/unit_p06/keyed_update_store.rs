@@ -33,11 +33,11 @@ fn captured_dictionary_updates_preserve_only_closed_nested_values() {
         let source = format!(
             "set ops {{x old nested {{y old}}}}; {prefix}dict set ops x NEW; dict set ops nested y UPDATED; set value [dict get $ops nested y]; list READY"
         );
-        let analysed = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let analysed = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,

@@ -35,8 +35,10 @@ impl Lowerer<'_> {
         {
             return None;
         }
-        let card =
-            crate::registry_invocation::original_authored_procedure_body(tokens, self.registry)?;
+        let card = tcl_binding::registry_invocation::original_authored_procedure_body(
+            tokens,
+            self.registry,
+        )?;
         let span = card.body_span();
         let text = card
             .site()
@@ -76,7 +78,7 @@ impl Lowerer<'_> {
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: card.parameter_names().map(str::to_owned).collect(),
             params_raw: card.parameters_text().to_owned(),
             span: seg.span,

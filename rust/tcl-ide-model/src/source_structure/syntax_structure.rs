@@ -46,8 +46,8 @@ pub struct SourceSyntaxRegion {
 pub struct SourceSyntaxDefinitionMember<'a> {
     pub(super) words: &'a [NativeWord],
     pub(super) bodies:
-        Vec<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
-    pub(super) region: &'a tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion,
+        Vec<tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
+    pub(super) region: &'a tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion,
 }
 
 /// Missing correspondence within an otherwise genuine member source query.
@@ -72,7 +72,7 @@ impl SourceSyntaxDefinitionMember<'_> {
     #[must_use]
     pub fn script_bodies(
         &self,
-    ) -> &[tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody] {
+    ) -> &[tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody] {
         &self.bodies
     }
 
@@ -80,7 +80,7 @@ impl SourceSyntaxDefinitionMember<'_> {
     #[must_use]
     pub const fn region(
         &self,
-    ) -> &tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion {
+    ) -> &tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion {
         self.region
     }
 }
@@ -110,7 +110,7 @@ impl SourceSyntaxStructure {
         analysis: &AnalysisResult,
     ) -> Option<Vec<SegmentedCommand>> {
         let (_, config) =
-            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+            tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         Some(SourceStructure::capture(source, Some(analysis), config)?.commands)
     }
 
@@ -157,7 +157,7 @@ impl SourceSyntaxStructure {
     ) -> Result<Option<SourceSyntaxDefinitionMember<'_>>, SourceSyntaxMemberUnavailable> {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberDisposition as D;
+        use tcl_binding::registry_invocation::OriginalSourceDefinitionMemberDisposition as D;
         let region = self
             .structure
             .scripts

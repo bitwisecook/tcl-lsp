@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/captured_cell.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::captured_cell::*;
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::RootContentsKind;
-use tcl_compiler::var_resolve::VariableFrameKind;
-use tcl_compiler::var_resolve::resolve_literal_access;
+use tcl_binding::captured_cell::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::RootContentsKind;
+use tcl_binding::var_resolve::VariableFrameKind;
+use tcl_binding::var_resolve::resolve_literal_access;
 use tcl_names::place::CellOwner;
 use tcl_registry::TraceOperation;
 
@@ -36,7 +36,7 @@ fn context() -> (
         .clone();
     let mut context = frame_context(
         VariableFrameKind::Global,
-        tcl_compiler::var_resolve::BindingIdentity::Bound,
+        tcl_binding::var_resolve::BindingIdentity::Bound,
         Some(tcl_native_model::InvocationDialect::of_profile(
             tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
         )),
@@ -57,7 +57,7 @@ fn element_contents_reset_keeps_the_captured_cell_but_root_retirement_is_permane
         TraceOperation::Read,
     );
     let id = context.captured_cells.capture(&element).unwrap();
-    tcl_compiler::variable_bindings::destroy_literal_binding(
+    tcl_binding::variable_bindings::destroy_literal_binding(
         &mut context,
         "a(k)",
         1,
@@ -69,12 +69,7 @@ fn element_contents_reset_keeps_the_captured_cell_but_root_retirement_is_permane
     );
     context.define_literal("a(k)", "100", registry.facts());
     assert!(context.captured_cell_receiver(id).is_some());
-    tcl_compiler::variable_bindings::destroy_literal_binding(
-        &mut context,
-        "a",
-        2,
-        registry.facts(),
-    );
+    tcl_binding::variable_bindings::destroy_literal_binding(&mut context, "a", 2, registry.facts());
     assert_eq!(
         context.captured_cells.state(id),
         CapturedCellState::Retired(CapturedCellRetirement::Array)
@@ -123,13 +118,8 @@ fn selected_frame_restoration_keeps_child_lifetime_receipts() {
             namespace: "::".to_owned(),
             identity: "callback".to_owned(),
         });
-    tcl_compiler::variable_bindings::destroy_literal_binding(
-        &mut child,
-        "::a",
-        9,
-        registry.facts(),
-    );
-    let restored = tcl_compiler::var_resolve::restore_execution_frame(&parent, &child);
+    tcl_binding::variable_bindings::destroy_literal_binding(&mut child, "::a", 9, registry.facts());
+    let restored = tcl_binding::var_resolve::restore_execution_frame(&parent, &child);
     assert_eq!(
         restored.captured_cells.state(id),
         CapturedCellState::Retired(CapturedCellRetirement::Array)
@@ -296,7 +286,7 @@ fn repeated_active_frame_families_do_not_attest_one_physical_receiver() {
     crate::install_surfaces();
     let (_, registry) = context();
     let mut first = ResolveContext::for_function("::recursive");
-    first.binding_identity = tcl_compiler::var_resolve::BindingIdentity::Bound;
+    first.binding_identity = tcl_binding::var_resolve::BindingIdentity::Bound;
     first.define_literal("x", "1", registry.facts());
     let receiver =
         resolve_literal_access("x", &first, false, registry.facts(), TraceOperation::Read);
@@ -320,8 +310,8 @@ fn repeated_active_frame_families_do_not_attest_one_physical_receiver() {
 /// A frame's policies over the default context: the public fields the
 /// crate's private `ResolveContext::for_frame` sets.
 fn frame_context(
-    frame_kind: tcl_compiler::var_resolve::VariableFrameKind,
-    binding_identity: tcl_compiler::var_resolve::BindingIdentity,
+    frame_kind: tcl_binding::var_resolve::VariableFrameKind,
+    binding_identity: tcl_binding::var_resolve::BindingIdentity,
     invocation_dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> ResolveContext {
     let mut context = ResolveContext::default();

@@ -52,7 +52,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use tcl_lexer::Span;
 
-use crate::signature_scan::formal_count::SourceFormalCount;
+use tcl_binding::signature_scan::formal_count::SourceFormalCount;
 use tcl_model::procedure::ParamDef;
 use tcl_model::procedure::SourceFormalCountProjection;
 
@@ -107,7 +107,7 @@ impl ItemId {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceDeclarationSignature {
     kind: ItemKind,
-    name: crate::signature_scan::scope::SignatureSourceCommand,
+    name: tcl_binding::signature_scan::scope::SignatureSourceCommand,
     declaration_offset: u32,
     name_span: Span,
     params: Vec<ParamDef>,
@@ -120,8 +120,8 @@ impl SourceDeclarationSignature {
     /// The header grants neither installed identity nor entered arguments.
     #[must_use]
     pub fn from_original_procedure(
-        record: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-            super::types::ProcDef,
+        record: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     ) -> Self {
         let metadata = record.metadata();
@@ -137,8 +137,8 @@ impl SourceDeclarationSignature {
     }
 
     fn class(
-        record: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-            super::types::ClassDef,
+        record: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ClassDef,
         >,
     ) -> Self {
         Self {
@@ -159,7 +159,7 @@ impl SourceDeclarationSignature {
     }
     /// Retained selected publication bytes and complete policy.
     #[must_use]
-    pub fn name(&self) -> &crate::signature_scan::scope::SignatureSourceCommand {
+    pub fn name(&self) -> &tcl_binding::signature_scan::scope::SignatureSourceCommand {
         &self.name
     }
     /// Original declaration offset, without an identity or edit grant.
@@ -201,7 +201,7 @@ pub struct ItemSig {
     /// Authentic body-free source header; advisory UI records have none.
     pub original_declaration: Option<SourceDeclarationSignature>,
     /// Retained authored command geometry; report keys supply no native identity.
-    pub source_name: Option<crate::signature_scan::scope::SignatureSourceCommand>,
+    pub source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Independently checked Logical declaration coordinate for conditional
     /// source candidates. This is neither a publication nor an installed target.
     pub logical_source_coordinate: Option<tcl_core_types::ByteCommandSlot>,
@@ -215,7 +215,7 @@ pub struct ItemSig {
     /// Empty *and* [`Self::params_computed`] set means "unknown", not "none".
     pub params: Vec<ParamDef>,
     /// The declaration's parameter-list word was **computed**, so its formals
-    /// are unmodelled ([`crate::analyser::ProcDef::params_computed`]).
+    /// are unmodelled ([`tcl_binding::declarations::ProcDef::params_computed`]).
     ///
     /// Carried on the signature — not just on the analyser record — because
     /// the *cross-file* arity table is built from `ItemSig` alone. Without it,
@@ -353,7 +353,7 @@ impl ItemTree {
             );
             items.push(Item {
                 sig: ItemSig {
-                    logical_source_coordinate: logical.and_then(super::types::LogicalSourceProcedureDeclaration::source_candidate_coordinate),
+                    logical_source_coordinate: logical.and_then(tcl_binding::declarations::LogicalSourceProcedureDeclaration::source_candidate_coordinate),
                     original_declaration,
                     source_name: proc.source_name.clone(),
                     id: ItemId::new(ItemKind::Proc, qualified.clone()),
@@ -441,7 +441,7 @@ impl ItemTree {
             items.push(Item {
                 sig: ItemSig {
                     logical_source_coordinate: result.logical_source_class_declaration(class)
-                        .and_then(super::types::LogicalSourceClassDeclaration::source_candidate_coordinate).cloned(),
+                        .and_then(tcl_binding::declarations::LogicalSourceClassDeclaration::source_candidate_coordinate).cloned(),
                     source_name: original_declaration
                         .as_ref()
                         .map(|header| header.name().clone()),
@@ -556,7 +556,7 @@ struct FlatMethod {
 
 /// Flatten a class's methods into stable-keyed [`FlatMethod`]s. Constructors
 /// are ordinal-keyed because `oo::configurable` allows several.
-fn result_methods(class: &super::types::ClassDef) -> Vec<FlatMethod> {
+fn result_methods(class: &tcl_binding::declarations::ClassDef) -> Vec<FlatMethod> {
     let cq = &class.qualified_name;
     let mut out = Vec::new();
     for (name, m) in &class.methods {

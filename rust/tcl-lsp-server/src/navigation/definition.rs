@@ -878,7 +878,7 @@ impl Backend {
 
 fn package_declaration_site<'a>(
     index: &'a core_workspace_index::WorkspaceIndex,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
     providers: &HashSet<String>,
 ) -> Option<(&'a str, tcl_lexer::Span)> {
     let procedures =

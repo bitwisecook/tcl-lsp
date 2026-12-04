@@ -22,7 +22,7 @@
 //! validation handles are retained as installed commands with unknown hooks;
 //! only the inspected ordinary procedures receive absent compiler stamps.
 
-use tcl_compiler::command_binding::{TrustedCommandLookup, TrustedPackageLoader};
+use tcl_binding::command_binding::{TrustedCommandLookup, TrustedPackageLoader};
 use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
 
 const COMMANDS: &[&str] = &[

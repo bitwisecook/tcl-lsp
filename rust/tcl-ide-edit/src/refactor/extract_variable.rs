@@ -27,7 +27,7 @@ use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 
 use super::{RefactorEdit, Refactoring};
 use crate::ActionKind;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Extract `[selection.0, selection.1)` using the retained full source grammar
 /// and Registry. Native naming proposals supply only name availability and
@@ -123,8 +123,8 @@ pub fn extract_variable(
         .retained_command_realm()?
         .binding_at(setter, command_start)
     {
-        tcl_compiler::realm::RealmBindingFact::Unchanged => {}
-        tcl_compiler::realm::RealmBindingFact::Command(name)
+        tcl_binding::realm::RealmBindingFact::Unchanged => {}
+        tcl_binding::realm::RealmBindingFact::Command(name)
             if registry
                 .get(name)
                 .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Set)) => {}
@@ -215,7 +215,7 @@ fn check_variable_extraction(
 struct LogicalVariableExtractionRecipe {
     image: SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    invocation: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    invocation: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     selected: tcl_lexer::NativeWord,
     name: String,
     setter: String,
@@ -285,8 +285,8 @@ impl LogicalVariableExtractionRecipe {
             .retained_command_realm()?
             .binding_at(setter, command_start)
         {
-            tcl_compiler::realm::RealmBindingFact::Unchanged => {}
-            tcl_compiler::realm::RealmBindingFact::Command(selected)
+            tcl_binding::realm::RealmBindingFact::Unchanged => {}
+            tcl_binding::realm::RealmBindingFact::Command(selected)
                 if current
                     .registry()
                     .get(selected)
@@ -327,7 +327,7 @@ impl LogicalVariableExtractionRecipe {
                 let observers = tcl_registry::Traits::INTROSPECTS_BY_NAME
                     | tcl_registry::Traits::CURRENT_FRAME_INTROSPECTION
                     | tcl_registry::Traits::TARGETS_VARIABLE_BY_NAME
-                    | tcl_compiler::command_binding::trace_registrations::TRACE_REGISTRATION_TRAITS
+                    | tcl_binding::command_binding::trace_registrations::TRACE_REGISTRATION_TRAITS
                     | tcl_registry::Traits::CREATES_SCOPE_ALIAS
                     | tcl_registry::Traits::DYNAMIC_EVAL_BODY;
                 if traits.is_none_or(|traits| traits.intersects(observers)) {
@@ -388,7 +388,7 @@ fn unique_logical_command<'a>(
     analysis: &AnalysisResult,
     hook: LoweringHookId,
 ) -> Option<&'a str> {
-    let context = tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    let context = tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry,
         analysis.resolved_input.as_ref()?,
         analysis.body_lexer_config?,
@@ -447,7 +447,7 @@ fn original_assignment_candidate(
     let config = analysis.body_lexer_config.ok_or_else(unavailable)?;
     let registry = analysis.resolved_registry().ok_or_else(unavailable)?;
     let input = analysis.resolved_input.as_ref().ok_or_else(unavailable)?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry,
         input,
         config,

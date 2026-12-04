@@ -20,11 +20,11 @@
 
 #![allow(unused_imports)]
 pub(crate) use std::collections::{BTreeSet, HashMap};
-pub(crate) use tcl_compiler::cfg_builder::global_write_info::*;
-pub(crate) use tcl_compiler::command_binding::ModuleCommandBindings;
-pub(crate) use tcl_compiler::command_binding::ir::{Module, Script, Statement};
-pub(crate) use tcl_compiler::registry_invocation::{
+pub(crate) use tcl_binding::command_binding::ModuleCommandBindings;
+pub(crate) use tcl_binding::command_binding::ir::{Module, Script, Statement};
+pub(crate) use tcl_binding::registry_invocation::{
     InvocationMetadataContext, InvocationMetadataInput,
 };
+pub(crate) use tcl_compiler::cfg_builder::global_write_info::*;
 
 mod tests;

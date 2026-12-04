@@ -20,12 +20,12 @@
 //! do not establish live cells, successful reads or executed alias links.
 
 use super::{CompletionEdit, CompletionItem, CompletionKind};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::SourceOriginalVariableFrame;
-use tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot;
-use tcl_compiler::signature_scan::variable_symbol::{
+use tcl_binding::command_binding::SourceOriginalVariableFrame;
+use tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot;
+use tcl_binding::signature_scan::variable_symbol::{
     OriginalVariableSymbolReceiver, SignatureSourceVariableOccurrence, SignatureSourceVariableSlot,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
@@ -227,8 +227,8 @@ fn reference_candidates(
 // This receipt holds the applicability-bearing registry owner alongside the
 // original body occurrence and field; it is only projected as conditional UI.
 struct ConditionalLoopListField {
-    command: tcl_compiler::command_binding::OriginalNativeProcedureBodyCommand,
-    words: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    command: tcl_binding::command_binding::OriginalNativeProcedureBodyCommand,
+    words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     argument: usize,
     ordinal: usize,
     field: tcl_syntax::word_rules::OriginalSourceListElement,
@@ -300,7 +300,7 @@ fn collect_loop_list_fields(
     config: LexerConfig,
     frame: &SourceOriginalVariableFrame,
 ) -> Vec<ConditionalLoopListField> {
-    use tcl_compiler::registry_invocation::{InvocationWordOrigin, source_structure};
+    use tcl_binding::registry_invocation::{InvocationWordOrigin, source_structure};
     let Some(commands) = source_structure::source_native_procedure_body_commands(source, analysis)
     else {
         return Vec::new();
@@ -409,7 +409,7 @@ fn vendor_reference_candidates(
             continue;
         }
         let Some(spelling) =
-            tcl_compiler::signature_scan::vendor_variable::vendor_variable_source_reference(advice)
+            tcl_binding::signature_scan::vendor_variable::vendor_variable_source_reference(advice)
         else {
             continue;
         };
@@ -694,7 +694,7 @@ fn element_name(occurrence: &SignatureSourceVariableOccurrence) -> Option<Vec<u8
             .element()
             .map(|element| element.selected().to_vec()),
         OriginalVariableSymbolReceiver::LexicalRoot => {
-            let tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
+            let tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
                 root,
             ) = occurrence.original_name_input()
             else {

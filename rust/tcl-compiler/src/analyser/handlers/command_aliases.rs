@@ -19,9 +19,10 @@
 //! Commands reachable under another name: `interp alias` and `rename`.
 
 use super::super::state::Analyser;
-use crate::alias::{command_table_transitions, is_current_interpreter};
-use crate::signature_scan::types::SignatureCommandAlias;
+use tcl_binding::signature_scan;
+use tcl_binding::signature_scan::types::SignatureCommandAlias;
 use tcl_lexer::Token;
+use tcl_model::alias::{command_table_transitions, is_current_interpreter};
 use tcl_native_model::InvocationDialect;
 
 impl Analyser {
@@ -130,11 +131,11 @@ impl Analyser {
                         InvocationDialect::of_profile(profile).authored_name_policy()
                     })
                     .and_then(|policy| {
-                        crate::signature_scan::scope::SignatureSourceCommand::alias_at_root(
+                        signature_scan::scope::SignatureSourceCommand::alias_at_root(
                             policy, alias_name,
                         )
                     }),
-                crate::signature_scan::types::SignatureCommandAliasTarget::WrittenGlobal(
+                signature_scan::types::SignatureCommandAliasTarget::WrittenGlobal(
                     target_cmd.to_owned(),
                 ),
                 prepended,
@@ -166,14 +167,13 @@ impl Analyser {
                 self.resolve_alias_domain_prefix(target_path, arg_tokens.get(3).copied())
             && !(src_prefix.is_empty() && target_prefix.is_empty())
         {
-            let qualified =
-                crate::signature_scan::types::SignatureCommandAliasTarget::in_interpreter(
-                    &src_prefix,
-                    alias_name,
-                )
-                .constructed_key()
-                .into_owned();
-            let target = crate::signature_scan::types::SignatureCommandAliasTarget::in_interpreter(
+            let qualified = signature_scan::types::SignatureCommandAliasTarget::in_interpreter(
+                &src_prefix,
+                alias_name,
+            )
+            .constructed_key()
+            .into_owned();
+            let target = signature_scan::types::SignatureCommandAliasTarget::in_interpreter(
                 &target_prefix,
                 target_cmd,
             );
@@ -187,8 +187,8 @@ impl Analyser {
     fn record_interp_alias(
         &mut self,
         qualified: String,
-        source_name: Option<crate::signature_scan::scope::SignatureSourceCommand>,
-        target_cmd: crate::signature_scan::types::SignatureCommandAliasTarget,
+        source_name: Option<signature_scan::scope::SignatureSourceCommand>,
+        target_cmd: signature_scan::types::SignatureCommandAliasTarget,
         prepended: Vec<String>,
         offset: u32,
     ) {
@@ -283,7 +283,7 @@ impl Analyser {
                 old.clone(),
                 None,
                 false,
-                crate::signature_scan::types::SignatureCommandLookup::ConsumedName {
+                signature_scan::types::SignatureCommandLookup::ConsumedName {
                     invocation_offset: offset,
                 },
             );

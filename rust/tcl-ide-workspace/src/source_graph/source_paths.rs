@@ -44,7 +44,7 @@ pub fn resolve_source_target(parent_file: &Path, raw_path: &str) -> PathBuf {
 #[must_use]
 pub fn conditional_project_source_target(
     document: &Path,
-    load: &tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad,
+    load: &tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad,
 ) -> Option<PathBuf> {
     let literal = load.literal_path()?;
     if literal.is_empty()

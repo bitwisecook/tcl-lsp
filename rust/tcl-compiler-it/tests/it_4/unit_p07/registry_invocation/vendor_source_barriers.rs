@@ -32,16 +32,16 @@
 fn candidate(
     source: &str,
     marker: &str,
-) -> Option<tcl_compiler::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
+) -> Option<tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
     candidate_in(source, marker, "f5-irules")
 }
 fn candidate_in(
     source: &str,
     marker: &str,
     environment: &str,
-) -> Option<tcl_compiler::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
+) -> Option<tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, environment);
-    tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+    tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
         source,
         &analysis,
         u32::try_from(source.rfind(marker).unwrap()).unwrap(),

@@ -21,7 +21,7 @@
 //! A handful of commands mutate the interpreter's *command table* itself —
 //! they define, move, or alias command names.  Consumers that model
 //! command-name bindings (the flow-sensitive lattice in
-//! `tcl_compiler::command_binding`, the lowerer's alias table, the
+//! `tcl_binding::command_binding`, the lowerer's alias table, the
 //! analyser's rename / alias records) need to know *which* calls do this
 //! and *what they did*.
 //!

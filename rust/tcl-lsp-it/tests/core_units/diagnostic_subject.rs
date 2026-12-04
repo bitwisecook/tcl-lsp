@@ -76,7 +76,7 @@ fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
     assert!(obligations.contains(&serde_json::json!("originalCallbackTargetApplicability")));
     assert!(obligations.contains(&serde_json::json!("writtenTransitionApplicability")));
     assert!(selection.original().obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::WrittenTransitionApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::WrittenTransitionApplicability
         ));
     assert!(DiagnosticSubjectData::from_value(&data, "E003").is_some());
     let mut changed = diagnostic;

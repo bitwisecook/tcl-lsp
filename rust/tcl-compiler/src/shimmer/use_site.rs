@@ -40,20 +40,18 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir::Statement;
 use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_values::lattice::LatticeValue;
 
-use super::hints::{
-    ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion,
-    is_numeric_compatible,
-};
+use super::hints::{ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion};
 use super::span::def_range_map;
 use super::{ShimmerWarning, type_name};
+use tcl_model::commit_state::is_numeric_compatible;
 
 macro_rules! sh21_trace {
     ($($argument:tt)*) => {
@@ -265,7 +263,7 @@ impl LoopFacts {
     ///   `use_targets` short of the two distinct targets `effective_in_loop`
     ///   needs, downgrading a genuinely per-iteration conversion to a one-time
     ///   one. `use_site::check_lifted_calls` and `commit::push_lifted_reads`
-    ///   consult the same [`crate::word_subst::lifted_calls`] owner, and so
+    ///   consult the same [`tcl_binding::word_subst::lifted_calls`] owner, and so
     ///   does this.
     /// - **Braced words are inert.** A `Statement::Call`'s `args` are
     ///   *de-braced*, so `lindex {$x} 0` would look like a live `$x` here even
@@ -293,7 +291,7 @@ impl LoopFacts {
             }
             _ => return,
         };
-        for lifted in crate::word_subst::lifted_calls(tokens, context.config()) {
+        for lifted in tcl_binding::word_subst::lifted_calls(tokens, context.config()) {
             if let Some(tokens) = &lifted.tokens
                 && let Some(invocation) = context.invocation(tokens)
             {
@@ -307,7 +305,7 @@ impl LoopFacts {
     /// argument positions in `inert`.
     fn record_invocation(
         &mut self,
-        invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+        invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
         inert: &[usize],
         source: crate::ssa::SsaSourceView<'_>,
         registry: FactView<'_>,
@@ -365,7 +363,7 @@ struct InvocationSite<'a> {
     /// Source spelling, for the warning's `command` field and message.
     command: &'a str,
     /// Argument words.
-    invocation: &'a crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &'a tcl_binding::registry_invocation::NormalRepresentationInvocation,
     /// Effective argument expressions retain each individual reference site.
     words: &'a [tcl_source::words::WordExpr],
     /// Per-argument absolute spans, index-aligned with `args`, when
@@ -707,18 +705,18 @@ fn emit_use_site_warning(
 /// Check every `[cmd …]` nested in `tokens`' words as its own invocation.
 ///
 /// Reads the segmenter's structured
-/// [`word_exprs`](crate::command_binding::ir::CommandTokens::word_exprs) rather than the flat
+/// [`word_exprs`](tcl_binding::command_binding::ir::CommandTokens::word_exprs) rather than the flat
 /// argument text, because the two are indistinguishable there: `puts [lindex $x 0]`
 /// and `puts {[lindex $x 0]}` both arrive as the argument text `[lindex $x 0]`,
 /// and only the braced one is a literal Tcl never runs. See
-/// [`crate::word_subst`].
+/// [`tcl_binding::word_subst`].
 fn check_lifted_calls(
     ctx: &mut UseSiteCtx<'_>,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     fallback_span: Span,
 ) {
     let config = ctx.context.config();
-    for lifted in crate::word_subst::lifted_calls(tokens, config) {
+    for lifted in tcl_binding::word_subst::lifted_calls(tokens, config) {
         let Some(tokens) = &lifted.tokens else {
             continue;
         };

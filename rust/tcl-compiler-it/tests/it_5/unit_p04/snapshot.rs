@@ -29,12 +29,12 @@ fn restoring_an_empty_snapshot_withdraws_the_previous_temporal_world() {
     restored.analyse("proc decoy {} {}", "tcl9.0");
     assert_ne!(
         restored.head_identities,
-        tcl_compiler::realm::CommandBindingRealm::default()
+        tcl_binding::realm::CommandBindingRealm::default()
     );
     restored.restore(empty);
     assert_eq!(
         restored.head_identities,
-        tcl_compiler::realm::CommandBindingRealm::default()
+        tcl_binding::realm::CommandBindingRealm::default()
     );
     assert!(restored.result.retained_command_realm().is_none());
 }

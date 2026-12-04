@@ -22,10 +22,10 @@ use super::definition_taint::var_taint;
 use super::sink_warnings::static_word_expr_value;
 use super::substitution_taint::{retained_taint_substitution, substitution_word_taint};
 use super::{TaintColour, TaintCtx, TaintLattice, TaintProvenance};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{Symbol, ValueKey};
-use crate::value_shapes::parse_command_substitution_with_config;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_lexer::{Lexer, SourceMap, Span, TokenType, backslash_subst_in};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
@@ -107,7 +107,7 @@ fn word_taint_step(word: &str, ctx: TaintCtx<'_>) -> WordTaintStep {
     // its compatibility text cannot invent a whole-word substitution.
     if let Some(source_word) = ctx.source_word {
         if let Some(nested) =
-            crate::word_subst::whole_word_command_tokens(source_word, ctx.lexer_config())
+            tcl_binding::word_subst::whole_word_command_tokens(source_word, ctx.lexer_config())
         {
             let Some(command) = nested.argv_texts.first() else {
                 return WordTaintStep::Done(TaintLattice::tainted());

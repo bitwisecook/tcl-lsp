@@ -20,7 +20,7 @@
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
-use tcl_compiler::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::unit_scope::*;
@@ -38,7 +38,7 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
         .profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let context = std::sync::Arc::new(
-        tcl_compiler::environment_ingress::context_for_profile(profile)
+        tcl_model::environment_ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
@@ -56,11 +56,11 @@ fn known(names: &[&str]) -> HashSet<String> {
     names.iter().map(|n| (*n).to_owned()).collect()
 }
 
-fn source_loader_entry(text: &str) -> tcl_compiler::command_binding::SourceAnalysisEntry {
+fn source_loader_entry(text: &str) -> tcl_binding::command_binding::SourceAnalysisEntry {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
-    tcl_compiler::command_binding::SourceAnalysisEntry {
+    tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         trusted_source_modules: vec![tcl_model::input::TrustedSourceModuleLoader::new(
             tcl_dialect::model::Family::Tcl,
             "library.tcl".into(),
@@ -68,19 +68,19 @@ fn source_loader_entry(text: &str) -> tcl_compiler::command_binding::SourceAnaly
             "workspace/library/revision-one".into(),
             &std::sync::Arc::from(text),
         )],
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     }
 }
 
 fn scan_loaded_caller(
     source: &str,
-    entry: &tcl_compiler::command_binding::SourceAnalysisEntry,
+    entry: &tcl_binding::command_binding::SourceAnalysisEntry,
 ) -> CallSiteEvidence {
     let registry = CommandRegistry::build_default();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
     let known = HashSet::from(["::helper".to_owned()]);
     let context = std::sync::Arc::new(
-        tcl_compiler::environment_ingress::context_for_profile(profile)
+        tcl_model::environment_ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -106,7 +106,7 @@ fn evidence_for_dialect(
         dialect,
         dialect,
         std::sync::Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(dialect)
+            tcl_model::environment_ingress::context_for_profile(dialect)
                 .with_command_store(reg.snapshot().shared_registry()),
         ),
         config,
@@ -192,10 +192,10 @@ fn native_argument_caller_unit(
     let profile = environment.unit_profile();
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(

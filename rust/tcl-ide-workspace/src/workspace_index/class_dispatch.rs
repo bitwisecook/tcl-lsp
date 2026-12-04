@@ -21,7 +21,7 @@
 use super::{MethodAccess, WorkspaceMethod};
 use super::{WorkspaceClass, WorkspaceIndex};
 use std::collections::HashSet;
-use tcl_compiler::command_binding::ir::MethodKind;
+use tcl_binding::command_binding::ir::MethodKind;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 

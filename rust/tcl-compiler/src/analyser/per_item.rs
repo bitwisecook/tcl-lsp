@@ -238,7 +238,7 @@ pub struct DeferredBody {
     /// Canonical/sorted so it keys `tcl-lsp-db`'s `ItemBodyKey`: a rename
     /// appearing (or disappearing) anywhere in the file re-keys exactly the
     /// bodies whose folds it could affect.
-    pub command_trust: Option<std::sync::Arc<crate::command_binding::CommandTrustSnapshot>>,
+    pub command_trust: Option<std::sync::Arc<tcl_binding::command_binding::CommandTrustSnapshot>>,
     /// The ensemble `subcommand → resolved target` maps visible to this body
     /// — the entries of
     /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whose
@@ -342,7 +342,7 @@ impl Analyser {
         // Evaluated one gate at a time (rather than as one `||` chain) so the
         // telemetry can name which fired — these are checked in cheapest-first
         // order, so the split costs nothing.
-        let environment = crate::environment_ingress::resolve_environment(dialect);
+        let environment = tcl_model::environment_ingress::resolve_environment(dialect);
         let profile = environment.analyser_profile();
         let completeness = tcl_lexer::script_image_is_complete(
             &tcl_lexer::SourceImage::document(source),

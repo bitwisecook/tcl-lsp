@@ -19,8 +19,8 @@
 //! The generic invocation of a substituted command: the entered command head, its words and `{*}` expansion.
 
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_bytecode::EnteredCommandSite;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 impl CodegenCtx<'_> {
     /// Literal command whose registry-described bytecode specialisation this
@@ -50,12 +50,12 @@ impl CodegenCtx<'_> {
             (compiled.target.command.clone(), compiled.guard)
         } else {
             let tokens = self.invocation_tokens.as_deref()?;
-            let dialect = tcl_compiler::environment_ingress::authoring_invocation_dialect(
+            let dialect = tcl_model::environment_ingress::authoring_invocation_dialect(
                 self.registry,
                 self.dialect,
                 self.lexer_config(),
             );
-            let (facts, selection) = tcl_compiler::registry_invocation::native_compilation_syntax(
+            let (facts, selection) = tcl_binding::registry_invocation::native_compilation_syntax(
                 self.registry,
                 tokens,
                 dialect,
@@ -66,7 +66,7 @@ impl CodegenCtx<'_> {
             };
             (facts.canonical_command, guard)
         };
-        let guard = tcl_compiler::registry_invocation::native_command_binding_guard(guard);
+        let guard = tcl_binding::registry_invocation::native_command_binding_guard(guard);
         let binding = self
             .command_binding_identity(command, identity)
             .with_guard(guard);

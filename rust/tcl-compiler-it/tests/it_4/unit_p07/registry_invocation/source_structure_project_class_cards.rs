@@ -28,9 +28,9 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_binding::registry_invocation::source_structure::*;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::object_types::original_project_receiver_class_in_unit;
-use tcl_compiler::registry_invocation::source_structure::*;
 
 fn receiver(
     source: &str,
@@ -429,7 +429,7 @@ fn project_class_cards_require_selected_constructor_shape_and_compatible_inputs(
 
 #[test]
 fn project_constructor_body_coverage_retains_actual_explicit_source_attempt() {
-    use tcl_compiler::command_binding::OriginalSourceConstructorBodyDisposition as D;
+    use tcl_binding::command_binding::OriginalSourceConstructorBodyDisposition as D;
     crate::install_surfaces();
     for dialect in ["tcl", "tcl8.6", "tcl9.0"] {
         let library_source = "oo::class create C {constructor {} { }; method ping {} {}}";
@@ -546,7 +546,7 @@ fn project_constructor_body_coverage_preserves_missing_mro_and_effect_barriers()
         let source = "oo::class create C {constructor {} { }; method ping {} {}}";
         let analysis = Analyser::new().analyse(source, dialect);
         let class =
-            tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 source, &analysis, 0,
             )
             .expect(dialect);

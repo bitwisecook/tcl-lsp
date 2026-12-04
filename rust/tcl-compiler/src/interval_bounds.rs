@@ -43,19 +43,19 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_syntax::expr::ast::ExprNode;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::intervals::{
     Interval, build_guard_index, compute_intervals_with, refine_interval_for_value,
-};
-use crate::registry_invocation::{
-    InvocationMetadataContext, resolved_statement_invocation_with_metadata_context,
-    resolved_tokens_invocation_with_metadata_context,
 };
 use crate::sccp::SccpResult;
 use crate::ssa::{Phi, SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::TypeLattice;
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
+    InvocationMetadataContext, resolved_statement_invocation_with_metadata_context,
+    resolved_tokens_invocation_with_metadata_context,
+};
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
@@ -133,7 +133,7 @@ fn lset_length_change(
 ) -> Option<i64> {
     let stmt = definition.statement;
     let Some(invocation) =
-        crate::registry_invocation::normal_statement_representation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_statement_representation_with_metadata_context(
             proofs.semantics.registry,
             proofs.semantics.context,
             &stmt.statement,
@@ -147,18 +147,18 @@ fn lset_length_change(
             return None;
         }
         let access =
-            crate::registry_invocation::conditional_index_access_advice_with_metadata_context(
+            tcl_binding::registry_invocation::conditional_index_access_advice_with_metadata_context(
                 proofs.semantics.registry,
                 proofs.semantics.context,
                 definition.source.source_tokens()?,
             )?;
-        return (access.kind == crate::registry_invocation::NormalIndexAccessKind::ListWrite
+        return (access.kind == tcl_binding::registry_invocation::NormalIndexAccessKind::ListWrite
             && access.list_set_bounds == Some(tcl_dialect::ListSetBounds::ExistingElement)
             && !access.index.is_empty())
         .then_some(0);
     };
     let access = invocation.index_access()?;
-    if access.kind != crate::registry_invocation::NormalIndexAccessKind::ListWrite {
+    if access.kind != tcl_binding::registry_invocation::NormalIndexAccessKind::ListWrite {
         return None;
     }
     let index = access.index_literal;
@@ -350,7 +350,7 @@ fn list_command_length(stmt: &Statement, semantics: BoundsSemantics<'_>) -> Opti
         stmt,
     )?;
     let word = outer.effective.words.get(2)?;
-    let mut nested = crate::word_subst::whole_word_command_tokens(
+    let mut nested = tcl_binding::word_subst::whole_word_command_tokens(
         word,
         tcl_lexer::LexerConfig::from_grammar(semantics.grammar),
     )?;
@@ -411,7 +411,7 @@ fn list_length_map(ssa: &SsaFunction, semantics: BoundsSemantics<'_>) -> HashMap
 fn normal_stored_literal(statement: &Statement, semantics: BoundsSemantics<'_>) -> Option<String> {
     let tokens = statement.tokens()?;
     let binding = tokens.source_binding()?;
-    crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+    tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
         semantics.registry,
         semantics.context,
         tokens,
@@ -513,9 +513,9 @@ fn classify(
 
 /// Select bounds operands from the live implementation's semantic identity.
 fn invocation_candidate(
-    invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
 ) -> Option<Candidate> {
-    use crate::registry_invocation::NormalIndexAccessKind as Kind;
+    use tcl_binding::registry_invocation::NormalIndexAccessKind as Kind;
     let access = invocation.index_access()?;
     let (command, is_lset) = match access.kind {
         Kind::ListRead => (LINDEX, false),
@@ -642,7 +642,7 @@ fn statement_candidates(
 ) -> Vec<Candidate> {
     let mut out = Vec::new();
     if let Some(invocation) =
-        crate::registry_invocation::normal_statement_representation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_statement_representation_with_metadata_context(
             semantics.registry,
             semantics.context,
             stmt,
@@ -653,14 +653,14 @@ fn statement_candidates(
     }
     if out.is_empty()
         && let Some(access) = stmt.tokens().and_then(|tokens| {
-            crate::registry_invocation::conditional_index_access_advice_with_metadata_context(
+            tcl_binding::registry_invocation::conditional_index_access_advice_with_metadata_context(
                 semantics.registry,
                 semantics.context,
                 tokens,
             )
         })
     {
-        use crate::registry_invocation::NormalIndexAccessKind as Kind;
+        use tcl_binding::registry_invocation::NormalIndexAccessKind as Kind;
         let (command, is_lset) = match access.kind {
             Kind::ListRead => (LINDEX, false),
             Kind::ListWrite => (LSET, true),
@@ -677,13 +677,13 @@ fn statement_candidates(
             conditional_handler: true,
         });
     }
-    for nested in crate::word_subst::lifted_calls(
+    for nested in tcl_binding::word_subst::lifted_calls(
         source.source_tokens().or_else(|| stmt.tokens()),
         tcl_lexer::LexerConfig::from_grammar(semantics.grammar),
     ) {
         if let Some(tokens) = nested.tokens.as_ref()
             && let Some(invocation) =
-                crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
                     semantics.registry,
                     semantics.context,
                     tokens,
@@ -910,7 +910,7 @@ fn conditional_index_layout_exists(ssa: &SsaFunction, semantics: BoundsSemantics
             SsaSourceView::at_statement(ssa, block, index)
                 .source_tokens()
                 .is_some_and(|tokens| {
-                    crate::registry_invocation::conditional_index_access_advice_with_metadata_context(
+                    tcl_binding::registry_invocation::conditional_index_access_advice_with_metadata_context(
                         semantics.registry,
                         semantics.context,
                         tokens,
@@ -929,12 +929,13 @@ fn declaration_lset_input(
 ) -> Option<ValueKey> {
     let view = SsaSourceView::at_statement(ssa, block, index);
     let tokens = view.source_tokens()?;
-    let access = crate::registry_invocation::conditional_index_access_advice_with_metadata_context(
-        semantics.registry,
-        semantics.context,
-        tokens,
-    )?;
-    if access.kind != crate::registry_invocation::NormalIndexAccessKind::ListWrite {
+    let access =
+        tcl_binding::registry_invocation::conditional_index_access_advice_with_metadata_context(
+            semantics.registry,
+            semantics.context,
+            tokens,
+        )?;
+    if access.kind != tcl_binding::registry_invocation::NormalIndexAccessKind::ListWrite {
         return None;
     }
     tokens
@@ -978,7 +979,7 @@ struct BoundsCtx<'a, T> {
 /// The single index-access call site `process` evaluates: the versions
 /// reaching it and where in the block it sits.
 struct CandidateSite<'a> {
-    bn: crate::command_binding::cfg::BlockId,
+    bn: tcl_binding::command_binding::cfg::BlockId,
     span: Span,
     entry_versions: &'a HashMap<Symbol, Version>,
     block_stmts: &'a [crate::ssa::SsaStatement],
@@ -1220,9 +1221,9 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
     /// versions are the block's exit versions; anchor on the terminator.
     fn process_terminator(
         &self,
-        block: &crate::command_binding::cfg::Block,
+        block: &tcl_binding::command_binding::cfg::Block,
         sb: &crate::ssa::SsaBlock,
-        bn: crate::command_binding::cfg::BlockId,
+        bn: tcl_binding::command_binding::cfg::BlockId,
         findings: &mut Vec<BoundsFinding>,
     ) {
         let exit_site = |span: Span, operand_versions| CandidateSite {
@@ -1236,7 +1237,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         if let Some(tokens) = SsaSourceView::at_terminator(self.ssa, bn).source_tokens()
             && let Some(span) = block.terminator.as_ref().and_then(Terminator::span)
         {
-            let lifted = crate::word_subst::lifted_calls(
+            let lifted = tcl_binding::word_subst::lifted_calls(
                 Some(tokens),
                 tcl_lexer::LexerConfig::from_grammar(self.grammar),
             );
@@ -1261,7 +1262,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
             for nested in lifted {
                 if let Some(tokens) = nested.tokens.as_ref()
                     && let Some(invocation) =
-                        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+                        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
                             self.semantics.registry,
                             self.semantics.context,
                             tokens,
@@ -1434,7 +1435,7 @@ fn entered_division_operands<S>(
 ) -> Vec<(
     BlockId,
     usize,
-    crate::word_subst::EnteredExpressionEvaluation,
+    tcl_binding::word_subst::EnteredExpressionEvaluation,
 )>
 where
     S: std::hash::BuildHasher,
@@ -1466,7 +1467,7 @@ where
                 } else {
                     SsaSourceView::at_statement(ssa, block, index)
                 };
-                for evaluation in crate::word_subst::entered_expression_evaluations(
+                for evaluation in tcl_binding::word_subst::entered_expression_evaluations(
                     view.source_tokens(),
                     tcl_lexer::LexerConfig::from_grammar(grammar),
                     registry,

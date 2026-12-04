@@ -19,14 +19,14 @@
 //! Sealed conditional call source selections and possible-positive publication.
 
 use super::{CallHierarchyItem, LogicalMethodProcedureSelection, logical_method_procedure_at};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::types::{
-    LogicalSourceMemberDeclaration, LogicalSourceProcedureDeclaration,
-};
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::{
     OriginalDeclaredSourceBodyFrame, OriginalLogicalAbsoluteCommandCandidate,
     OriginalLogicalCommandCandidates,
 };
+use tcl_binding::declarations::{
+    LogicalSourceMemberDeclaration, LogicalSourceProcedureDeclaration,
+};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
@@ -99,7 +99,7 @@ impl LogicalCallIdentity {
         match &self.selected {
             Selection::Document(request) => request.original_document_source_origin().is_some()
                 && request.original_head().is_some_and(|head| {
-                    tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(source, analysis, head.span().start()).as_ref() == Some(request.as_ref())
+                    tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(source, analysis, head.span().start()).as_ref() == Some(request.as_ref())
                 }),
             Selection::Procedure(header) => {
                 let mut current = analysis.logical_source_procedure_declarations().filter(|candidate| *candidate == header.as_ref());
@@ -276,7 +276,7 @@ struct Snapshot {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Evidence {
     Procedure {
-        retained: Option<Box<tcl_compiler::command_binding::OriginalLogicalProcedureCall>>,
+        retained: Option<Box<tcl_binding::command_binding::OriginalLogicalProcedureCall>>,
         ordinary: Option<Box<OriginalLogicalCommandCandidates>>,
         absolute: Option<Box<OriginalLogicalAbsoluteCommandCandidate>>,
         head: NativeWord,
@@ -315,14 +315,14 @@ impl Evidence {
             } => {
                 if let Some(retained) = retained {
                     return retained.original_words().first() == Some(head)
-                        && tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+                        && tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                             consumer.source, consumer.analysis, head.span().start()
                         ).as_ref() == Some(retained.as_ref())
                         && retained.declaration(consumer.analysis).is_some();
                 }
-                let current = tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(consumer.source, consumer.analysis, head.span().start());
+                let current = tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(consumer.source, consumer.analysis, head.span().start());
                 let current_absolute = if current.is_none() {
-                    tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(consumer.source, consumer.analysis, head.span().start())
+                    tcl_binding::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(consumer.source, consumer.analysis, head.span().start())
                 } else {
                     None
                 };
@@ -567,16 +567,16 @@ impl<'a> Inventory<'a> {
         }
         // Reborrow the actual member catalogue's full original declaration
         // vector; source body membership is independent of receiver-frame entry.
-        let member_body = tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+        let member_body = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             document.source, document.analysis, offset,
         ).and_then(|words| {
             match words.source() {
-                tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) =>
+                tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) =>
                     advice.original_definition_member_source_body().cloned(),
                 _ => None,
             }
         }).or_else(|| {
-            tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(
                 document.source, document.analysis, offset,
             ).and_then(|candidate| candidate.original_member_source_body().cloned())
         });
@@ -619,7 +619,7 @@ impl<'a> Inventory<'a> {
         offset: u32,
     ) -> (Vec<LogicalCallIdentity>, bool) {
         if let Some(call) =
-            tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                 document.source,
                 document.analysis,
                 offset,
@@ -706,9 +706,9 @@ impl<'a> Inventory<'a> {
         command_span: Span,
     ) -> Option<(Vec<LogicalCallIdentity>, Evidence, Span, bool)> {
         let head = words.first()?;
-        let ordinary = tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(document.source, document.analysis, head.span().start());
+        let ordinary = tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(document.source, document.analysis, head.span().start());
         let absolute = if ordinary.is_none() {
-            tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(document.source, document.analysis, head.span().start())
+            tcl_binding::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(document.source, document.analysis, head.span().start())
         } else {
             None
         };
@@ -760,7 +760,7 @@ impl<'a> Inventory<'a> {
         Some((
             targets,
             Evidence::Procedure {
-                retained: tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+                retained: tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                     document.source, document.analysis, head.span().start(),
                 ).map(Box::new),
                 ordinary: ordinary.map(Box::new),
@@ -810,7 +810,7 @@ impl<'a> Inventory<'a> {
                     .is_some_and(|current| current.same_declaration(caller));
             }
         };
-        let ordinary = tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(document.source, document.analysis, head.span().start());
+        let ordinary = tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(document.source, document.analysis, head.span().start());
         self.caller(document, head.span().start(), ordinary.as_ref())
             .is_some_and(|current| current.same_declaration(caller))
     }
@@ -858,7 +858,7 @@ impl<'a> Inventory<'a> {
                 if targets.is_empty() {
                     continue;
                 }
-                let ordinary = tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(document.source, document.analysis, head.span().start());
+                let ordinary = tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(document.source, document.analysis, head.span().start());
                 let Some(caller) = self.caller(document, head.span().start(), ordinary.as_ref())
                 else {
                     self.incomplete = true;
@@ -906,7 +906,7 @@ fn class_member(
     document: OriginalDeclarationDocument<'_>,
     offset: u32,
 ) -> Option<(LogicalSourceMemberDeclaration, NativeWord)> {
-    let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+    let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
         document.source,
         document.analysis,
         offset,

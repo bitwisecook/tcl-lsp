@@ -211,7 +211,7 @@ pub(super) fn normalise_param_list(text: &str, rules: WordValueRules) -> String 
 /// Render only exact Unicode views of the actual native formal-list elements.
 /// An opaque child cannot be repaired by a Unicode list decoder.
 pub(super) fn native_param_list_source(
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
 ) -> Option<String> {
     // Implementation contract: naming.editor.original-native-formal-list-formatting
     // docs/design/analysis/name-resolution-proofs/original-native-formal-list-formatting.md
@@ -228,7 +228,7 @@ pub(super) fn native_param_list_source(
 fn original_static_spelling_value(
     spelling: &str,
     word: &tcl_lexer::NativeWord,
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     config: &FormatterConfig,
 ) -> Option<Vec<u8>> {
     // Implementation contract: naming.editor.original-native-formal-list-formatting
@@ -282,7 +282,7 @@ fn original_static_spelling_value(
 }
 
 fn original_list_values_match(
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     proposed_value: &[u8],
 ) -> Option<()> {
     // Implementation contract: naming.editor.original-native-formal-list-formatting
@@ -301,7 +301,7 @@ fn original_list_values_match(
 
 pub(super) fn normalise_original_param_list(
     word: &tcl_lexer::NativeWord,
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     config: &FormatterConfig,
 ) -> Option<String> {
     // Implementation contract: naming.editor.original-native-formal-list-formatting
@@ -335,7 +335,7 @@ pub(super) fn render_param_list_arg(
 pub(super) fn original_lambda_parameters_match(
     spelling: &str,
     word: &tcl_lexer::NativeWord,
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     config: &FormatterConfig,
 ) -> Option<()> {
     // Implementation contract: naming.editor.original-native-formal-list-formatting
@@ -353,7 +353,7 @@ pub(super) fn original_lambda_parameters_match(
     original_list_values_match(original.first()?, proposed.first()?.as_ref())?;
     (original
         .get(2)
-        .map(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::bytes)
+        .map(tcl_binding::signature_scan::scope::SignatureSourceNameInput::bytes)
         == proposed.get(2).map(std::convert::AsRef::as_ref))
     .then_some(())
 }

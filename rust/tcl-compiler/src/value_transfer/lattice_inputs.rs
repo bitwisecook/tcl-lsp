@@ -19,10 +19,11 @@
 //! `LatticeInputs`: the analyser's inputs over the SCCP lattice at one statement, and the lattice-to-exact conversions.
 
 use super::argument_words::OperandSource;
-use super::{LatticeInputs, place_named, record_binding};
+use super::{LatticeInputs, record_binding};
 use crate::expr_ast::ExprNode;
 use crate::ssa::ValueKey;
 use std::cell::RefCell;
+use tcl_binding::command_binding::source_word_plans::{place_named, word_parts};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, BindingIdentity, BindingKind, BodyRegion, CompletionOutcome,
@@ -35,8 +36,6 @@ use tcl_registry::{ArgRole, FrameLevel, InvocationWordKind, ResolvedInvocation};
 use tcl_values::expr::{FoldPolicy, TclValue, format_tcl_value_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 use tcl_values::references::variable_name;
-
-pub(super) use crate::command_binding::source_word_plans::word_parts;
 
 /// The lattice's answer for one SSA value as a fact view.
 fn lattice_to_fact(value: &LatticeValue, identity: Option<ValueIdentity>) -> FactView {

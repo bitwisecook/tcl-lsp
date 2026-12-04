@@ -79,13 +79,13 @@ use helpers::{
 
 use super::state::Analyser;
 use super::types::Severity;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Normal-reachable blocks used by diagnostic consumers. An unavailable
 /// projection preserves the existing all-blocks analysis fallback.
 fn semantic_diagnostic_blocks(
     function_unit: &crate::compilation_unit::FunctionUnit,
-) -> HashSet<crate::command_binding::cfg::BlockId> {
+) -> HashSet<tcl_binding::command_binding::cfg::BlockId> {
     let facts = function_unit.diagnostic_value_facts();
     if facts.executable_blocks().is_empty() {
         function_unit.ssa.blocks.keys().copied().collect()
@@ -151,20 +151,20 @@ struct UnitCommandResolver<'a> {
     procedures: HashSet<tcl_names::command::CommandAllocationSite>,
     logical_definitions: Option<HashSet<String>>,
     logical_input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    logical_realm: Option<std::sync::Arc<crate::realm::CommandBindingRealm>>,
+    logical_realm: Option<std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
     /// The walk's realm, for the lookup state at a site with no execution
     /// proof, where the Logical declaration path is not in use.
-    realm: Option<std::sync::Arc<crate::realm::CommandBindingRealm>>,
+    realm: Option<std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
 }
 
 impl UnitCommandResolver<'_> {
-    fn resolves(&self, statement: &crate::command_binding::ir::Statement) -> bool {
+    fn resolves(&self, statement: &tcl_binding::command_binding::ir::Statement) -> bool {
         let binding = statement
             .tokens()
             .and_then(|tokens| tokens.source_binding());
-        if let Some(target) = binding
-            .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target)
-        {
+        if let Some(target) = binding.and_then(
+            tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
+        ) {
             return self.target_resolves(target);
         }
         // A site with no execution proof (one the walk reached only
@@ -205,7 +205,7 @@ impl UnitCommandResolver<'_> {
             return false;
         };
         if binding.original_invocation_source_purpose(tokens, metadata, self.registry)
-            != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
             || metadata.context() != self.generation.context()
         {
             return false;
@@ -242,7 +242,7 @@ impl UnitCommandResolver<'_> {
                 .is_some_and(|definitions| definitions.contains(&target.command))
     }
 
-    fn target_resolves(&self, target: &crate::command_binding::SourceCommandTarget) -> bool {
+    fn target_resolves(&self, target: &tcl_binding::command_binding::SourceCommandTarget) -> bool {
         if target.registry_backed {
             return target.registry_identity().is_some_and(|identity| {
                 self.generation
@@ -260,10 +260,10 @@ impl UnitCommandResolver<'_> {
 
     fn projected_site_target(
         &self,
-        statement: &crate::command_binding::ir::Statement,
-        binding: Option<&crate::command_binding::SourceInvocationBinding>,
-    ) -> Option<crate::command_binding::SourceCommandTarget> {
-        let crate::command_binding::ir::Statement::Call { command, .. } = statement else {
+        statement: &tcl_binding::command_binding::ir::Statement,
+        binding: Option<&tcl_binding::command_binding::SourceInvocationBinding>,
+    ) -> Option<tcl_binding::command_binding::SourceCommandTarget> {
+        let tcl_binding::command_binding::ir::Statement::Call { command, .. } = statement else {
             return None;
         };
         let site = binding?.invocation_site()?;
@@ -340,10 +340,10 @@ pub enum BodyFrame<'a> {
     TopLevel,
     /// A named procedure, an `apply` lambda body, or a `namespace eval` body:
     /// a fresh frame whose bound-at-entry names are its formal parameters.
-    Procedure(&'a crate::command_binding::ir::Procedure),
+    Procedure(&'a tcl_binding::command_binding::ir::Procedure),
     /// A `TclOO` method body: its own parameters *plus* the class's instance
     /// variables, which the runtime links into the frame at entry.
-    Method(&'a crate::command_binding::ir::MethodDef),
+    Method(&'a tcl_binding::command_binding::ir::MethodDef),
 }
 
 struct FunctionDiagnosticSetup<'a> {
@@ -351,14 +351,14 @@ struct FunctionDiagnosticSetup<'a> {
     scope_aliases: HashSet<String>,
     global_aliases: HashSet<String>,
     textually_referenced: HashSet<String>,
-    ir_proc: Option<&'a crate::command_binding::ir::Procedure>,
+    ir_proc: Option<&'a tcl_binding::command_binding::ir::Procedure>,
     initial_global: bool,
 }
 
 /// Source protection sets selected by this exact retained event body.
 fn when_proc_cross_event_names(
     cu: &crate::compilation_unit::CompilationUnit,
-    body_id: &crate::command_binding::ir::ProcedureId,
+    body_id: &tcl_binding::command_binding::ir::ProcedureId,
 ) -> (HashSet<String>, HashSet<String>) {
     let Some(scope) = cu.connection_scope.as_ref() else {
         return (HashSet::new(), HashSet::new());
@@ -378,12 +378,12 @@ impl<'a> BodyFrame<'a> {
         matches!(self, Self::TopLevel)
     }
 
-    /// The [`crate::command_binding::ir::Procedure`] backing this frame, or `None` when the
+    /// The [`tcl_binding::command_binding::ir::Procedure`] backing this frame, or `None` when the
     /// body is not a procedure-shaped one.  The parameter-specific emitters
     /// (W214 unused-parameter, and the W210 read-before-set parameter
     /// suppression) key off this.
     #[must_use]
-    fn procedure(self) -> Option<&'a crate::command_binding::ir::Procedure> {
+    fn procedure(self) -> Option<&'a tcl_binding::command_binding::ir::Procedure> {
         match self {
             Self::Procedure(p) => Some(p),
             Self::TopLevel | Self::Method(_) => None,
@@ -422,7 +422,7 @@ impl Analyser {
                 .resolved_input
                 .as_ref()
                 .is_some_and(|current| current != &input)
-            || crate::registry_invocation::InvocationMetadataContext::for_source_input(
+            || tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
                 registry.facts(),
                 &input,
                 self.file_lexer_config(),
@@ -613,8 +613,10 @@ impl Analyser {
         // per-function `scan_scope_aliases` only sees a function's own traces;
         // fold the module-wide traced globals into every function's
         // suppression context (which already covers both W211 and W220).
-        let trace_context =
-            crate::registry_invocation::retained_module_metadata_context(registry, &cu.ir_module);
+        let trace_context = tcl_binding::registry_invocation::retained_module_metadata_context(
+            registry,
+            &cu.ir_module,
+        );
         let mut traced_globals =
             crate::optimiser::elimination::scan_module_traced_globals_with_metadata_context(
                 cu,
@@ -764,7 +766,7 @@ impl Analyser {
             self.emit_channel_diagnostics(fu);
             self.emit_irules_cell_diagnostics(
                 fu,
-                event.map(crate::command_binding::ir::SourceIrulesEventBody::event),
+                event.map(tcl_binding::command_binding::ir::SourceIrulesEventBody::event),
                 registry,
             );
             if let Some(event) = event
@@ -940,7 +942,7 @@ impl Analyser {
     fn emit_original_native_declaration_reads(
         &mut self,
         function: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::command_binding::ir::Procedure,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
         known_bound: &HashSet<String>,
         module: &crate::interprocedural::ModuleProcedures<'_>,
         cu: &crate::compilation_unit::CompilationUnit,
@@ -996,12 +998,12 @@ impl Analyser {
     /// identical: `set x 7; apply {{} {puts $x}}` →
     /// `can't read "x": no such variable`).  The enclosing frame's scan skips
     /// the lambda literal entirely
-    /// ([`crate::ssa::structural_body_indices`]), so this loop is what keeps
+    /// ([`tcl_binding::ir_helpers::structural_body_indices`]), so this loop is what keeps
     /// the *body's* own genuine unbound reads visible — without it, moving the
     /// literal out of the caller's frame would trade a false positive on the
     /// lambda's parameters for a false negative on its body.
     ///
-    /// Restricted to [`crate::command_binding::ir::Module::lambda_body_units`]: a
+    /// Restricted to [`tcl_binding::command_binding::ir::Module::lambda_body_units`]: a
     /// `namespace eval` body unit shares its namespace's variables with every
     /// other body that opens it, so it has no closed-frame guarantee to read
     /// this family against.
@@ -1449,7 +1451,7 @@ mod tests;
 /// facts reach: a call in a block that never runs binds nothing.
 fn executable_opaque_callee_name_args(
     function: &crate::compilation_unit::FunctionUnit,
-    resolvable: &dyn Fn(&crate::command_binding::ir::Statement) -> bool,
+    resolvable: &dyn Fn(&tcl_binding::command_binding::ir::Statement) -> bool,
 ) -> HashSet<String> {
     let executable = function.diagnostic_value_facts().executable_blocks();
     crate::interprocedural::collect_executable_opaque_callee_name_args(

@@ -19,10 +19,10 @@
 //! What a resolved callee does to the frame of its call: registry write roles, `upvar` summaries and outer-scope writes.
 
 use super::{CfgBuilder, ResolvedUpvarEffects, statement_has_literal_head, summary_candidates};
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashSet;
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 impl CfgBuilder<'_> {
     /// Registry-owned variable writes projected in the function's actual
@@ -73,7 +73,7 @@ impl CfgBuilder<'_> {
         let Some(calls) = calls else {
             combined.has_unresolvable_target = true;
             combined.opaque_arguments = true;
-            combined.frame_barrier = crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
+            combined.frame_barrier = tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
             return combined;
         };
         if self.widen_oo_dispatch
@@ -99,7 +99,7 @@ impl CfgBuilder<'_> {
             combined.frame_barrier =
                 combined
                     .frame_barrier
-                    .union(crate::dynamic_names::DynamicNameBarrier {
+                    .union(tcl_binding::dynamic_names::DynamicNameBarrier {
                         writes: true,
                         destroys: false,
                         reads: false,
@@ -111,7 +111,7 @@ impl CfgBuilder<'_> {
                 .iter()
                 .skip(1)
                 .map(|word| {
-                    crate::registry_invocation::effective_invocation_word(
+                    tcl_binding::registry_invocation::effective_invocation_word(
                         word,
                         self.config.escapes,
                         tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
@@ -120,7 +120,7 @@ impl CfgBuilder<'_> {
                 .collect::<Vec<_>>();
             let arguments = facts
                 .iter()
-                .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+                .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
                 .collect::<Vec<_>>();
             self.extend_upvar_effects(
                 &mut combined,
@@ -137,7 +137,7 @@ impl CfgBuilder<'_> {
     fn extend_upvar_effects(
         &self,
         combined: &mut ResolvedUpvarEffects,
-        id: crate::command_binding::ir::ProcedureId,
+        id: tcl_binding::command_binding::ir::ProcedureId,
         arguments: tcl_registry::InvocationArguments<'_>,
     ) {
         let (Some(info), Some(params)) = (self.upvar_procs.get(&id), self.proc_params.get(&id))
@@ -146,7 +146,7 @@ impl CfgBuilder<'_> {
             combined.opaque_arguments = true;
             combined.frame_barrier = combined
                 .frame_barrier
-                .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
+                .union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
             return;
         };
         let effects = info.caller_side_effects(arguments, params);
@@ -202,7 +202,7 @@ impl CfgBuilder<'_> {
     /// it cannot place — reaches names no `defs` list can enumerate.
     /// Recorded flow-insensitively on the function, in the same lattice and
     /// the same abstention direction as the dynamic-name barrier
-    /// ([`crate::dynamic_names`]).
+    /// ([`tcl_binding::dynamic_names`]).
     /// Whether the call `tokens` reaches only a document-declared command
     /// whose declaration states it runs in its own frame or in none.
     fn declares_no_caller_frame(&self, tokens: &CommandTokens) -> bool {
@@ -228,7 +228,7 @@ impl CfgBuilder<'_> {
 
     pub(super) fn upvar_effects_from_commands(
         &self,
-        commands: &[Vec<crate::ir_helpers::CommandWord>],
+        commands: &[Vec<tcl_binding::ir_helpers::CommandWord>],
         tokens: Option<&CommandTokens>,
     ) -> ResolvedUpvarEffects {
         let mut combined = ResolvedUpvarEffects::default();
@@ -240,7 +240,7 @@ impl CfgBuilder<'_> {
                 .children(tokens, self.registry)
         }) else {
             combined.opaque_arguments = true;
-            combined.frame_barrier = crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
+            combined.frame_barrier = tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
             return combined;
         };
         for child in &children {
@@ -278,7 +278,7 @@ impl CfgBuilder<'_> {
                 continue;
             };
             if child.source_binding().is_some_and(
-                super::super::command_binding::SourceInvocationBinding::targets_only_source_procedures,
+                tcl_binding::command_binding::SourceInvocationBinding::targets_only_source_procedures,
             ) {
                 summarised.insert(head);
             } else {
@@ -291,7 +291,7 @@ impl CfgBuilder<'_> {
 
     pub(super) fn global_write_defs_from_commands(
         &self,
-        commands: &[Vec<crate::ir_helpers::CommandWord>],
+        commands: &[Vec<tcl_binding::ir_helpers::CommandWord>],
         tokens: Option<&CommandTokens>,
     ) -> (Vec<String>, bool) {
         if commands.is_empty() && tokens.is_none() {

@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::SourceInvocationBinding;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocationSite;
 
 fn namespace_analysis(
@@ -44,7 +44,7 @@ fn namespace_analysis(
         &frame,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: entry
                 .as_ref()
                 .map(crate::unit_support::native_entry::CapturedNativeEntry::as_entry),
@@ -245,7 +245,7 @@ fn original_each_invocation_keeps_inline_generic_and_rejected_visits() {
                     .next()
                     .unwrap();
             let map = tcl_lexer::SourceMap::new(source);
-            let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &map, config, &segment,
             );
             tokens.facts.source_binding = Some(inventory.invocation_at_source("foreach", 0));
@@ -272,7 +272,7 @@ fn original_each_invocation_keeps_inline_generic_and_rejected_visits() {
             );
             changed = tokens.clone();
             changed.synthetic =
-                Some(tcl_compiler::command_binding::ir::SyntheticMarker::EmptyClause);
+                Some(tcl_binding::command_binding::ir::SyntheticMarker::EmptyClause);
             assert!(
                 binding.original_structured_compilation(&changed).is_none(),
                 "{name}: synthetic vector"
@@ -310,7 +310,7 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -324,7 +324,7 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     };
     assert!(
         matches!(
-            tcl_compiler::registry_invocation::native_compilation_syntax(
+            tcl_binding::registry_invocation::native_compilation_syntax(
                 registry.facts(),
                 &tokens,
                 dialect,
@@ -350,7 +350,7 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     truncated.word_exprs.truncate(3);
     truncated.argv_texts.truncate(3);
     assert_eq!(
-        tcl_compiler::registry_invocation::native_compilation_syntax(
+        tcl_binding::registry_invocation::native_compilation_syntax(
             registry.facts(),
             &truncated,
             dialect,
@@ -368,7 +368,7 @@ fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     };
     *text = "x {set replacement 9}".to_owned();
     assert_eq!(
-        tcl_compiler::registry_invocation::native_compilation_syntax(
+        tcl_binding::registry_invocation::native_compilation_syntax(
             registry.facts(),
             &changed,
             dialect,
@@ -389,7 +389,7 @@ fn original_variable_join_with_unknown_withdraws_compiler_word_owner() {
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,
@@ -417,7 +417,7 @@ fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -433,7 +433,7 @@ fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
     };
     assert!(
         matches!(
-            tcl_compiler::registry_invocation::native_compilation_syntax(
+            tcl_binding::registry_invocation::native_compilation_syntax(
                 registry.facts(),
                 &tokens,
                 dialect,
@@ -460,7 +460,7 @@ fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
     truncated.argv_texts.truncate(3);
     assert!(binding.original_compiler_source(&truncated).is_none());
     assert_eq!(
-        tcl_compiler::registry_invocation::native_compilation_syntax(
+        tcl_binding::registry_invocation::native_compilation_syntax(
             registry.facts(),
             &truncated,
             dialect,

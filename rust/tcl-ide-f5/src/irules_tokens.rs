@@ -99,7 +99,7 @@ fn irules_top_level_declaration_heads(
     source: &str,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
-    identities: &tcl_compiler::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
 ) -> FxHashSet<u32> {
     let mut heads: FxHashSet<u32> =
         tcl_registry::events::top_level_when_handler_candidates_with_registry_and_head_resolver(

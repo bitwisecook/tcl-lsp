@@ -44,11 +44,12 @@ pub(in super::super) fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
         None if source.allows_nominal_metadata() => None,
         None => return,
     };
-    let normal = crate::registry_invocation::normal_representation_invocation_with_metadata_context(
-        registry,
-        metadata,
-        source_tokens,
-    );
+    let normal =
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
+            registry,
+            metadata,
+            source_tokens,
+        );
     let selected = match normal.as_ref() {
         Some(normal) => normal
             .possible_pattern_source_argument_indices(registry)
@@ -87,10 +88,11 @@ pub(in super::super) fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
 /// advice for this diagnostic, with no handler target or dispatch.
 fn hosted_pattern_argument_indices(
     registry: FactView<'_>,
-    context: crate::registry_invocation::InvocationMetadataContext<'_>,
+    context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<(Vec<usize>, String)> {
-    let hosted = crate::registry_invocation::hosted_source_taint_invocation(registry, tokens)?;
+    let hosted =
+        tcl_binding::registry_invocation::hosted_source_taint_invocation(registry, tokens)?;
     let shape = hosted.metadata.shape();
     if shape
         .original_words()
@@ -101,7 +103,7 @@ fn hosted_pattern_argument_indices(
     }
     let command = shape.command().to_owned();
     let input = context.source_analysis_input()?;
-    let words = crate::registry_invocation::source_structure::original_vendor_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::original_vendor_registry_words(
         input.borrowed_context_registry(),
         tokens,
         hosted.metadata,
@@ -109,7 +111,7 @@ fn hosted_pattern_argument_indices(
     let arguments = words
         .arguments()
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
         .collect::<Vec<_>>();
     let indices = registry.possible_pattern_argument_indices_words(
         &command,
@@ -197,7 +199,7 @@ pub(super) fn summarised_pattern_taint<S: std::hash::BuildHasher>(
     word: &str,
 ) -> Option<TaintLattice> {
     let summaries = env.source.procedure_summaries()?;
-    let known: HashSet<crate::command_binding::ir::ProcedureId> =
+    let known: HashSet<tcl_binding::command_binding::ir::ProcedureId> =
         summaries.keys().copied().collect();
     let ctx = TaintCtx {
         registry,

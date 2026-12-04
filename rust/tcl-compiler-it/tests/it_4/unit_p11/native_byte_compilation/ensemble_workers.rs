@@ -82,7 +82,7 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
         ),
     ] {
         let module = source_module(source, &entry);
-        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
             &module.top_level.statements[0]
         else {
             panic!("original native words")
@@ -118,7 +118,7 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
         }
     }
     let module = source_module(b"info errorstack $interp", &entry);
-    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
         &module.top_level.statements[0]
     else {
         panic!("original native words")
@@ -203,7 +203,7 @@ fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
         entry.commands.extend([public, worker.clone()]);
         install_original_target_fixture(&mut entry);
         let module = source_module(b"ensemble member $variable [side] 5", &entry);
-        let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
             &module.top_level.statements[0]
         else {
             panic!("original source")
@@ -289,7 +289,7 @@ fn empty_string_map_identity_requires_original_worker_and_source() {
     entry.commands.extend([public, worker.clone()]);
     install_original_target_fixture(&mut entry);
     let module = source_module(b"ensemble member {{} x} $subject", &entry);
-    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
         &module.top_level.statements[0]
     else {
         panic!("original source")
@@ -317,7 +317,7 @@ fn empty_string_map_identity_requires_original_worker_and_source() {
         Some(&worker)
     );
     let foreign = source_module(b"ensemble member {{} x} $other", &entry);
-    let tcl_compiler::command_binding::ir::Statement::NativeCall {
+    let tcl_binding::command_binding::ir::Statement::NativeCall {
         words: foreign_words,
         ..
     } = &foreign.top_level.statements[0]
@@ -383,7 +383,7 @@ fn string_map_dynamic_fallback_retains_worker_and_ordered_original_operands() {
     entry.commands.extend([public, worker.clone()]);
     install_original_target_fixture(&mut entry);
     let module = source_module(b"ensemble member $mapping [side]", &entry);
-    let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
         &module.top_level.statements[0]
     else {
         panic!("original source")
@@ -475,7 +475,7 @@ fn configured_byte_worker_uses_its_installed_named_compiler() {
             (b"ensemble member a b".as_slice(), false),
         ] {
             let module = source_module(source, &entry);
-            let tcl_compiler::command_binding::ir::Statement::NativeCall { words, .. } =
+            let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
                 &module.top_level.statements[0]
             else {
                 panic!("original native words")

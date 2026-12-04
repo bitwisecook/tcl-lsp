@@ -71,7 +71,7 @@ fn original_namespace_producer_preserves_alias_written_origins_and_known_shadowi
     let result = Analyser::new().analyse(shadowed, "tcl8.6");
     assert_eq!(
         result.namespace_refs,
-        [] as [tcl_compiler::analyser::types::NamespaceRef; 0]
+        [] as [tcl_binding::declarations::NamespaceRef; 0]
     );
 }
 
@@ -93,6 +93,6 @@ fn original_dynamic_variable_producer_preserves_alias_written_origins_and_known_
     let result = Analyser::new().analyse(shadowed, "tcl8.6");
     assert_eq!(
         result.dynamic_variable_names,
-        [] as [tcl_compiler::analyser::types::DynamicVariableNameSite; 0]
+        [] as [tcl_binding::declarations::DynamicVariableNameSite; 0]
     );
 }

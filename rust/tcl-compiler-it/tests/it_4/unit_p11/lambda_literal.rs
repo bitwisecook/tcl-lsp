@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/lambda_literal.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::lambda_literal::*;
+use tcl_binding::lambda_literal::*;
 #[test]
 fn decoded_lambda_roles_use_the_retained_materialised_body_origin() {
     crate::install_surfaces();
@@ -36,7 +36,7 @@ fn decoded_lambda_roles_use_the_retained_materialised_body_origin() {
         input.lexer_config(),
     )
     .remove(0);
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, &analysis, &command,
     )
     .unwrap();

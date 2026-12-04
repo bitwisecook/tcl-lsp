@@ -22,11 +22,11 @@ mod source_coverage;
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::{ClassDef, ProcDef};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::{OriginalCommandLookup, SourceCommandReference};
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::{OriginalCommandLookup, SourceCommandReference};
+use tcl_binding::declarations::{ClassDef, ProcDef};
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
 use tcl_compiler::source_graph::reference_matches_declaration;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_ide_model::dispatch_regions;
@@ -46,13 +46,13 @@ fn structure_for_rename_coverage(
     walk: &FrameWalk<'_>,
     source: &str,
     command: &tcl_source::segment::SegmentedCommand,
-) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let observe = structure_coverage_trace_enabled();
-    let trace = observe.then(tcl_compiler::registry_invocation::begin_host_structure_trace);
+    let trace = observe.then(tcl_binding::registry_invocation::begin_host_structure_trace);
     let context = walk.metadata_context();
     let metadata = context.is_some();
     let selected = context.and_then(|context| {
-        tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
             walk.registry_facts(),
             context,
             &walk.tokens(source, command),
@@ -262,12 +262,12 @@ pub struct OriginalConditionalCommandWorld<'a> {
     /// Current physical root URI owned and rechecked by the host.
     pub uri: &'a str,
     /// Exact compiler-issued whole-root continuation, independently joined below.
-    pub outcome: &'a tcl_compiler::command_binding::OriginalSourceConditionalOutcome,
+    pub outcome: &'a tcl_binding::command_binding::OriginalSourceConditionalOutcome,
 }
 
 enum RenameCollisionWorld<'a, 'borrow> {
-    Ordinary(tcl_compiler::command_binding::OriginalCompletedCommandWorld),
-    ClosedCut(&'borrow tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>),
+    Ordinary(tcl_binding::command_binding::OriginalCompletedCommandWorld),
+    ClosedCut(&'borrow tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>),
 }
 
 impl RenameCollisionWorld<'_, '_> {
@@ -299,7 +299,7 @@ fn collision_world<'a, 'borrow>(
     document: &OriginalDeclarationDocument<'a>,
     conditional: &[OriginalConditionalCommandWorld<'a>],
     selected_cut: Option<
-        &'borrow tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>,
+        &'borrow tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>,
     >,
 ) -> Option<RenameCollisionWorld<'a, 'borrow>> {
     if let Some(world) = document.analysis.original_completed_command_world() {
@@ -322,7 +322,7 @@ fn collision_world<'a, 'borrow>(
 fn occupied_with_cut<'a>(
     documents: &[OriginalDeclarationDocument<'a>],
     conditional: &[OriginalConditionalCommandWorld<'a>],
-    selected_cut: Option<&tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>>,
+    selected_cut: Option<&tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>>,
     slot: &ByteCommandSlot,
     policy: NamePolicyProtocol,
 ) -> Result<bool, OriginalCommandRenameRefusal> {
@@ -352,7 +352,7 @@ fn destination_matches(
 fn destination_matches_with_cut<'a>(
     documents: &[OriginalDeclarationDocument<'a>],
     conditional: &[OriginalConditionalCommandWorld<'a>],
-    selected_cut: Option<&tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>>,
+    selected_cut: Option<&tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>>,
     lookup: &OriginalCommandLookup,
     destination: &ByteCommandSlot,
     tail: &[u8],
@@ -387,15 +387,15 @@ fn destination_matches_with_cut<'a>(
 
 #[derive(Clone, Copy)]
 enum CommandLinkCoverage<'borrow, 'analysis> {
-    Registry(&'borrow tcl_compiler::registry_invocation::ResolvedStatementInvocation),
+    Registry(&'borrow tcl_binding::registry_invocation::ResolvedStatementInvocation),
     SourceLoad {
-        receipt: &'borrow tcl_compiler::registry_invocation::OriginalConditionalSourceLoadCoverage<
+        receipt: &'borrow tcl_binding::registry_invocation::OriginalConditionalSourceLoadCoverage<
             'analysis,
         >,
         analysis: &'borrow tcl_compiler::analyser::AnalysisResult,
     },
     QuietScalarStore {
-        receipt: &'borrow tcl_compiler::registry_invocation::OriginalQuietScalarStoreSourceCoverage<
+        receipt: &'borrow tcl_binding::registry_invocation::OriginalQuietScalarStoreSourceCoverage<
             'analysis,
         >,
         analysis: &'borrow tcl_compiler::analyser::AnalysisResult,
@@ -403,7 +403,7 @@ enum CommandLinkCoverage<'borrow, 'analysis> {
 }
 
 pub(crate) fn reject_link_obligations(
-    selected: &tcl_compiler::registry_invocation::ResolvedStatementInvocation,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
 ) -> Result<(), OriginalCommandRenameRefusal> {
     reject_command_link_coverage(CommandLinkCoverage::Registry(selected))
 }
@@ -446,7 +446,7 @@ fn reject_command_link_coverage(
             // The completed command world closes over the same generic
             // invocation, so its link inventory is the same empty one.
             CommandLinkCoverage::Registry(_)
-                if tcl_compiler::command_binding::undeclared_transitions_leave_command_world_closed(
+                if tcl_binding::command_binding::undeclared_transitions_leave_command_world_closed(
                     &selected.facts,
                 ) =>
             {
@@ -704,7 +704,7 @@ impl ReceiverNames<'_> {
 
     fn reject_publication(
         self,
-        selected: &tcl_compiler::registry_invocation::ResolvedStatementInvocation,
+        selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
         command_offset: u32,
     ) -> Result<(), OriginalCommandRenameRefusal> {
         use tcl_registry::{CommandBindingTransition, StateTransition};
@@ -753,7 +753,7 @@ impl ReceiverNames<'_> {
 fn head_lookup<'a>(
     document: OriginalDeclarationDocument<'_>,
     context: &source_coverage::RequestContext<'a, '_>,
-    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     input: &SignatureSourceNameInput,
     command_offset: u32,
 ) -> Result<(OriginalCommandLookup, Option<ReceiverNames<'a>>), OriginalCommandRenameRefusal> {
@@ -1131,7 +1131,7 @@ fn ensemble_word_requests(
     for invocation in &document.analysis.command_invocations {
         if !invocation.matches_by_receipt()
             || invocation.ensemble_dispatch
-                == Some(tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance::Map)
+                == Some(tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Map)
         {
             continue;
         }
@@ -1220,8 +1220,8 @@ fn original_command_rename_units_with_conditional_worlds(
 fn selected_publication<'a>(
     owner: OriginalDeclarationDocument<'a>,
     declaration: &Declaration<'_>,
-    selected_cut: Option<&tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>>,
-) -> Result<tcl_compiler::command_binding::OriginalCommandPublication, OriginalCommandRenameRefusal>
+    selected_cut: Option<&tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>>,
+) -> Result<tcl_binding::command_binding::OriginalCommandPublication, OriginalCommandRenameRefusal>
 {
     let policy = declaration.name().policy();
     match selected_cut.filter(|cut| cut.is_for_analysis(owner.analysis)) {
@@ -1248,7 +1248,7 @@ fn original_command_rename_units_with_source_coverage<'a>(
     tail: &[u8],
     conditional: &[OriginalConditionalCommandWorld<'a>],
     coverage: Option<&source_coverage::SourceCoverage<'a>>,
-    selected_cut: Option<&tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>>,
+    selected_cut: Option<&tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>>,
 ) -> Result<Vec<WorkspaceTextEdit>, OriginalCommandRenameRefusal> {
     let mut uris = HashSet::new();
     validate_rename_document_owners(documents, conditional, selected_cut, &mut uris)?;
@@ -1559,7 +1559,7 @@ fn ensemble_dispatch_reference<'a>(
         .iter()
         .find(|invocation| {
             invocation.lookup
-                == tcl_compiler::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
+                == tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
                     invocation_offset: command_offset,
                 }
         })
@@ -1798,7 +1798,7 @@ fn reject_nonliteral_source_procedure_words(
 fn validate_rename_document_owners<'a>(
     documents: &[OriginalDeclarationDocument<'a>],
     conditional: &[OriginalConditionalCommandWorld<'a>],
-    selected_cut: Option<&tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>>,
+    selected_cut: Option<&tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>>,
     uris: &mut HashSet<&'a str>,
 ) -> Result<(), OriginalCommandRenameRefusal> {
     for (ordinal, document) in documents.iter().enumerate() {
@@ -1874,7 +1874,7 @@ fn reject_readonly_math_references(
 /// holds those names only in the words [`ensemble_word_requests`] edits or
 /// refuses for; its own `-command` word is a definition like `proc`'s.
 fn literal_ensemble_names_are_covered(
-    selected: &tcl_compiler::registry_invocation::ResolvedStatementInvocation,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
 ) -> bool {
     use tcl_registry::{EnsembleDispatchTarget, NamespaceTransition, StateTransition};
     let Some(transitions) = selected.facts.state_transitions.declared() else {
@@ -1911,7 +1911,7 @@ fn literal_ensemble_names_are_covered(
 }
 
 fn reject_selected_command_link_coverage(
-    selected: &tcl_compiler::registry_invocation::ResolvedStatementInvocation,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     command_offset: u32,
 ) -> Result<(), OriginalCommandRenameRefusal> {
     if literal_ensemble_names_are_covered(selected) {

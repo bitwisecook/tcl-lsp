@@ -19,8 +19,8 @@
 //! Scope-alias commands and what an aliased store still proves about a variable's type.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::var_scoping::is_scope_alias_call;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_scoping::is_scope_alias_call;
 
 #[test]
 fn scope_alias_commands_detected() {

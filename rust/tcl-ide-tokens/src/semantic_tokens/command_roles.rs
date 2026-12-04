@@ -56,7 +56,7 @@ pub(super) fn unrecorded_command_spec(
     ctx: ScriptCtx<'_>,
     seg: &tcl_source::segment::SegmentedCommand,
 ) -> Option<&'static tcl_registry::CommandSpec> {
-    use tcl_compiler::realm::RealmBindingFact;
+    use tcl_binding::realm::RealmBindingFact;
     let head = seg.argv.first()?;
     (head.kind == TokenType::Esc && seg.single_token_word.first() == Some(&true)).then_some(())?;
     let text = seg.texts.first()?;
@@ -102,7 +102,7 @@ pub(super) fn command_role_overrides(
     seg: &tcl_source::segment::SegmentedCommand,
     original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     member_bodies: Option<
-        &[tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody],
+        &[tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody],
     >,
 ) -> FxHashMap<u32, ArgOverride> {
     let mut overrides = original.map_or_else(FxHashMap::default, |words| {
@@ -352,22 +352,33 @@ pub(super) fn insert_original_proc_role_overrides(
     };
     if let Some(index) = ctx.proc_roles
         && !index.project_source.is_empty()
-        && let Some(prototype) = tcl_compiler::registry_invocation::source_structure::original_project_procedure_arguments(
-            ctx.full_source, analysis, seg, &index.project_source,
-        )
+        && let Some(prototype) =
+            tcl_binding::registry_invocation::source_structure::original_project_procedure_arguments(
+                ctx.full_source,
+                analysis,
+                seg,
+                &index.project_source,
+            )
         && analysis.resolved_input.as_ref().is_some_and(|input| {
             prototype.matches_source(&tcl_lexer::SourceImage::document(ctx.full_source), input)
         })
     {
         let metadata = prototype.declaration().metadata();
         return insert_original_procedure_argument_role_geometry(
-            seg, prototype.bindings(), prototype.arguments(), prototype.operands(),
-            [&proc_var_write_indices(metadata), &proc_var_read_indices(metadata), &proc_command_indices(metadata)],
+            seg,
+            prototype.bindings(),
+            prototype.arguments(),
+            prototype.operands(),
+            [
+                &proc_var_write_indices(metadata),
+                &proc_var_read_indices(metadata),
+                &proc_command_indices(metadata),
+            ],
             overrides,
         );
     }
     if ctx.lexical {
-        let Some(prototype) = tcl_compiler::registry_invocation::source_structure::original_logical_procedure_arguments(ctx.full_source, analysis, seg) else {
+        let Some(prototype) = tcl_binding::registry_invocation::source_structure::original_logical_procedure_arguments(ctx.full_source, analysis, seg) else {
             return Vec::new();
         };
         if !prototype.matches_source(
@@ -393,7 +404,7 @@ pub(super) fn insert_original_proc_role_overrides(
         );
     }
     let Some(prototype) =
-        tcl_compiler::registry_invocation::source_structure::original_procedure_arguments(
+        tcl_binding::registry_invocation::source_structure::original_procedure_arguments(
             ctx.full_source,
             analysis,
             seg,
@@ -438,9 +449,9 @@ pub(super) fn insert_original_proc_role_overrides(
 fn insert_original_procedure_argument_role_geometry(
     seg: &tcl_source::segment::SegmentedCommand,
     bindings: &[tcl_syntax::formal_params::FormalByteArgumentBinding],
-    arguments: &[tcl_compiler::registry_invocation::EffectiveInvocationWord],
+    arguments: &[tcl_binding::registry_invocation::EffectiveInvocationWord],
     operands: &[Option<
-        tcl_compiler::registry_invocation::source_structure::OriginalOperandSource,
+        tcl_binding::registry_invocation::source_structure::OriginalOperandSource,
     >],
     roles: [&[u32]; 3],
     overrides: &mut FxHashMap<u32, ArgOverride>,

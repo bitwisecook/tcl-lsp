@@ -36,10 +36,10 @@ pub(super) struct OriginalChannelArgument {
 pub(super) fn channel_arguments(
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     context: Arc<tcl_registry::model::ContextRegistry>,
 ) -> Vec<OriginalChannelArgument> {
-    use crate::registry_invocation::source_structure::{
+    use tcl_binding::registry_invocation::source_structure::{
         original_declared_words_for_tokens, original_registry_words_for_tokens,
     };
     if let Some(original) = original_registry_words_for_tokens(source, analysis, tokens)

@@ -47,7 +47,7 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
         std::sync::Arc::clone(&context),
         config,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("actual complete Logical source input");
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,

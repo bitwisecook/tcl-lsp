@@ -30,13 +30,13 @@ use crate::cfg_builder::global_write_info::{
     GlobalWriteInfo, detect_global_write_procs_with_registry,
     own_frame_global_writes_with_metadata_context,
 };
-use crate::command_binding::ModuleCommandBindings;
-use crate::command_binding::ir::{
+use tcl_binding::command_binding::ModuleCommandBindings;
+use tcl_binding::command_binding::ir::{
     CommandTokens, DeferredWrites, ExecutionNamespace, Module, Script, Statement,
 };
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::ir_helpers::{CommandWord, VariableWriteEffects, tokenise_command_words};
-use crate::registry_invocation::{
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::ir_helpers::{CommandWord, VariableWriteEffects, tokenise_command_words};
+use tcl_binding::registry_invocation::{
     InvocationMetadataContext, original_callback_invocation_with_metadata_context,
 };
 
@@ -77,7 +77,7 @@ pub(super) fn scan_module(module: &Module, registry: FactView<'_>) -> DeferredWr
 struct SourceScan<'a> {
     module: &'a Module,
     registry: FactView<'a>,
-    procedures: OnceCell<HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>>,
+    procedures: OnceCell<HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>>,
     original_frame_declarations:
         OnceCell<std::collections::HashSet<&'a tcl_names::command::CommandAllocationSite>>,
     out: DeferredWrites,
@@ -235,7 +235,7 @@ impl SourceScan<'_> {
     fn declared_plain_call_writes_caller_vars(
         &self,
         tokens: &CommandTokens,
-        binding: &crate::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
     ) -> Option<bool> {
         let head = tokens.argv_texts.first()?;
         let effect = *self
@@ -293,7 +293,7 @@ impl SourceScan<'_> {
                 selected_values(
                     schema,
                     source_purpose
-                        == crate::command_binding::OriginalInvocationSourcePurpose::Logical,
+                        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
                     schema.semantics.procedure_definition.is_some()
                         && self.retains_original_frame_definition(tokens),
                 )
@@ -343,19 +343,20 @@ impl SourceScan<'_> {
             return;
         }
         if include_names {
-            let effects = crate::ir_helpers::script_value_name_ownership_with_metadata_context(
-                text,
-                self.registry,
-                initial,
-                &context.namespace,
-                context.metadata,
-                context.config,
-                crate::script_binds::Ownership::Bindings,
-            );
+            let effects =
+                tcl_binding::ir_helpers::script_value_name_ownership_with_metadata_context(
+                    text,
+                    self.registry,
+                    initial,
+                    &context.namespace,
+                    context.metadata,
+                    context.config,
+                    tcl_binding::script_binds::Ownership::Bindings,
+                );
             self.include(&effects);
             // What the callback reads, through the same footprint walk: a
             // store it observes is no dead store where it is registered.
-            let reads = crate::ir_helpers::script_value_possible_writes_with_metadata_context(
+            let reads = tcl_binding::ir_helpers::script_value_possible_writes_with_metadata_context(
                 text,
                 self.registry,
                 initial,
@@ -365,10 +366,10 @@ impl SourceScan<'_> {
             );
             self.out.reads_any |= reads.opaque;
             for name in &reads.read_names {
-                crate::command_binding::trace_registrations::record_possible_write_name(
+                tcl_binding::command_binding::trace_registrations::record_possible_write_name(
                     &mut self.out.reads,
                     name,
-                    crate::command_binding::trace_registrations::WriteNamePolicy::DeferredGlobal,
+                    tcl_binding::command_binding::trace_registrations::WriteNamePolicy::DeferredGlobal,
                 );
             }
         }
@@ -394,7 +395,8 @@ impl SourceScan<'_> {
         depth: u32,
     ) {
         for word in words.iter().filter(|word| word.substituted) {
-            for text in crate::var_refs::command_subst_texts_with_config(&word.raw, context.config)
+            for text in
+                tcl_binding::var_refs::command_subst_texts_with_config(&word.raw, context.config)
             {
                 self.value_script(&text, state, context, false, depth + 1);
             }
@@ -438,7 +440,7 @@ impl SourceScan<'_> {
                 selected_values(
                     &schema,
                     source_purpose
-                        == crate::command_binding::OriginalInvocationSourcePurpose::Logical,
+                        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
                     false,
                 )
             }) {

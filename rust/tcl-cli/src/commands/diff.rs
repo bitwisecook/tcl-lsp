@@ -134,7 +134,7 @@ fn resolve_subcommand(
     {
         return None;
     }
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, cmd,
     )?;
     words.with_source_schema(input.borrowed_context_registry(), |schema| {
@@ -752,7 +752,7 @@ mod tests {
             "genuine Logical source procedure missing"
         );
         assert_eq!(document.analysis.resolved_input.as_ref(), Some(&input));
-        let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             registry.facts(),
             &explorer.unit.ir_module,
         )

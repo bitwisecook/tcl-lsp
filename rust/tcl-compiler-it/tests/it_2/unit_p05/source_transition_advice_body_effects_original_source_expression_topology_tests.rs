@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let config = tcl_lexer::LexerConfig {
         leading_bom: tcl_lexer::LeadingBom::Skip,
         strict_quoting: true,

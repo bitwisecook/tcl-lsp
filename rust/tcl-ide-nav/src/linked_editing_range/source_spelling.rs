@@ -77,7 +77,7 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                     continue;
                 }
                 let mut spans = vec![extent];
-                for call in tcl_compiler::registry_invocation::source_structure::source_logical_procedure_calls(source, analysis)? {
+                for call in tcl_binding::registry_invocation::source_structure::source_logical_procedure_calls(source, analysis)? {
                     let Some(head) = call.original_words().first() else {
                         continue;
                     };

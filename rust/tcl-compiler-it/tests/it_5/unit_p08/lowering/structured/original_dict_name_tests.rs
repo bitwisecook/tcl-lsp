@@ -18,9 +18,9 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
 
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
-fn module(source: &str) -> tcl_compiler::command_binding::ir::Module {
+fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -81,14 +81,16 @@ fn dictionary_prefix_and_expansion_keep_original_slot_ownership() {
         let input = module.source_metadata_input.as_ref().unwrap();
         let registry = input.borrowed_context_registry().commands();
         let context =
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                 registry.facts(),
                 input,
             )
             .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
-                registry.facts(), context, tokens
+            tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
+                registry.facts(),
+                context,
+                tokens
             )
             .is_none(),
             "shifted original operands cannot borrow direct source structure: {source}"

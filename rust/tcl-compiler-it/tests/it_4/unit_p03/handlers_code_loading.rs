@@ -368,7 +368,7 @@ fn analyse_records_package_ifneeded_registrations_only() {
     let r = a.analyse("package ifneeded base64 2.5", "tcl");
     assert_eq!(
         r.package_ifneededs,
-        [] as [tcl_compiler::analyser::types::PackageIfneeded; 0]
+        [] as [tcl_binding::declarations::PackageIfneeded; 0]
     );
 }
 

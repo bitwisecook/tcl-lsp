@@ -40,7 +40,7 @@ mod signed_scans;
 mod unused_bindings;
 mod value_domains;
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use value_domains::collect_expr_command_texts;
 #[cfg(test)]
@@ -119,7 +119,7 @@ pub(super) struct ReturnUndefCtx<'a> {
     pub extra_known_defined: &'a HashSet<String>,
     pub cell_facts: &'a super::helpers::DiagnosticCellFacts,
     pub defined_vars: &'a HashSet<String>,
-    pub considered: &'a HashSet<crate::command_binding::cfg::BlockId>,
+    pub considered: &'a HashSet<tcl_binding::command_binding::cfg::BlockId>,
     pub supp: &'a UndefSuppression,
 }
 
@@ -167,7 +167,7 @@ fn reportable(fact: &FactView) -> Option<Existence> {
 /// receipt from another body cannot use an equal display name or numeric slot.
 struct StaticReadUseScope<'a> {
     ssa: &'a crate::ssa::SsaFunction,
-    source: crate::command_binding::OriginalProcedureStaticReadAlternatives,
+    source: tcl_binding::command_binding::OriginalProcedureStaticReadAlternatives,
 }
 impl StaticReadUseScope<'_> {
     fn may_select_static(&self, name: &str, span: tcl_lexer::Span) -> bool {
@@ -177,7 +177,7 @@ impl StaticReadUseScope<'_> {
         &self,
         name: &str,
         span: tcl_lexer::Span,
-        context: &crate::var_resolve::ResolveContext,
+        context: &tcl_binding::var_resolve::ResolveContext,
     ) -> bool {
         self.source
             .may_select_static_in_declared_frame(name, span, context)
@@ -191,7 +191,7 @@ impl StaticReadUseScope<'_> {
     ) -> bool {
         std::ptr::eq(view.function(), self.ssa)
             && self.source.may_select_direct_source_read(
-                crate::command_binding::DirectSourceReadPoint {
+                tcl_binding::command_binding::DirectSourceReadPoint {
                     cell_key: view.function().cell_key(symbol),
                     source_symbol_matches: view
                         .source_names()
@@ -212,9 +212,9 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
-        use crate::command_binding::ir::Statement;
+        use tcl_binding::command_binding::ir::Statement;
 
-        let Some(context) = crate::command_binding::OriginalMissingCommandContext::for_module(
+        let Some(context) = tcl_binding::command_binding::OriginalMissingCommandContext::for_module(
             &cu.ir_module,
             registry,
         ) else {
@@ -416,10 +416,10 @@ fn find_case_mismatch<'a>(variable: &str, defined_vars: &'a HashSet<String>) -> 
 
 fn function_declaration_flow(
     fu: &crate::compilation_unit::FunctionUnit,
-    procedure: &crate::command_binding::ir::Procedure,
+    procedure: &tcl_binding::command_binding::ir::Procedure,
     image: &tcl_lexer::SourceImage,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>> {
+) -> Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>> {
     fu.ssa.blocks.iter().find_map(|(&block, data)| {
         (0..data.statements.len())
             .chain(std::iter::once(usize::MAX))

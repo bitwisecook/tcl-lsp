@@ -71,17 +71,17 @@ use function_identity::OriginalFixtureFunctions;
 
 use body_identity::{fixture_id, fixture_id_if_present};
 
+use tcl_binding::command_binding::ir::{Module, Statement};
+use tcl_binding::place_bridge::{
+    build_resolve_context, def_places_at, element_writes_observed_by_reads, read_places_at,
+    terminator_read_places, terminator_read_places_at,
+};
 use tcl_codegen::inlining::{
     InlineDecision, SMALL_BODY_THRESHOLD, classify_proc, count_statements, inline_module,
 };
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::auto_path_eval::evaluate_auto_path_expr;
-use tcl_compiler::command_binding::ir::{Module, Statement};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::place_bridge::{
-    build_resolve_context, def_places_at, element_writes_observed_by_reads, read_places_at,
-    terminator_read_places, terminator_read_places_at,
-};
 use tcl_compiler::scan_predicate::scan_provably_no_match;
 use tcl_compiler::var_escape::{ProcEscapeSummary, analyse_var_escape};
 use tcl_names::place;
@@ -158,7 +158,7 @@ fn context_before<'a>(
     fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
     source: &str,
     spelling: &str,
-) -> &'a tcl_compiler::var_resolve::ResolveContext {
+) -> &'a tcl_binding::var_resolve::ResolveContext {
     let points = fu.ssa.point_contexts.as_ref().expect("point contexts");
     for (&id, block) in &fu.cfg.blocks {
         for (index, stmt) in block.statements.iter().enumerate() {

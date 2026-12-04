@@ -19,8 +19,8 @@
 //! Original substitution purity, separate from evaluation and edit permission.
 
 use super::{EffectCtx, PurityCtx};
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 pub(super) fn substitutions_are_pure(effect: EffectCtx<'_>) -> bool {
     let purity = effect.purity;
@@ -43,23 +43,22 @@ pub(super) fn substitutions_are_pure(effect: EffectCtx<'_>) -> bool {
     }
     // Expression operands can contain protected substitutions beyond the
     // lexical word walk. Purity needs the complete selected source inventory.
-    let Some(calls) = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+    let Some(calls) = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens, config, registry, metadata,
     ) else {
         return false;
     };
-    !calls.is_empty()
-        && calls.iter().all(|call| {
-            let Some(nested) = call.tokens.as_ref() else {
-                return false;
-            };
-            match crate::registry_invocation::original_substitution_purity_with_metadata_context(
-                registry, metadata, nested,
-            ) {
-                Some(pure) => pure,
-                None => logical_procedure_is_pure(nested, purity),
-            }
-        })
+    !calls.is_empty() && calls.iter().all(|call| {
+        let Some(nested) = call.tokens.as_ref() else {
+            return false;
+        };
+        match tcl_binding::registry_invocation::original_substitution_purity_with_metadata_context(
+            registry, metadata, nested,
+        ) {
+            Some(pure) => pure,
+            None => logical_procedure_is_pure(nested, purity),
+        }
+    })
 }
 
 fn logical_procedure_is_pure(tokens: &CommandTokens, purity: PurityCtx<'_>) -> bool {
@@ -71,11 +70,11 @@ fn logical_procedure_is_pure(tokens: &CommandTokens, purity: PurityCtx<'_>) -> b
     if tokens
         .source_binding()
         .and_then(|binding| binding.original_invocation_source_purpose(tokens, metadata, registry))
-        != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+        != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
     {
         return false;
     }
-    let Some(calls) = crate::registry_invocation::original_logical_procedure_calls_for_module(
+    let Some(calls) = tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
         tokens, module, registry,
     ) else {
         return false;

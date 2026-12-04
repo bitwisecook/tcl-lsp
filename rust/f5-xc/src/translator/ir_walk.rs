@@ -30,7 +30,7 @@ use crate::model::{
     TranslateStatus, TranslationItem, XCConstructKind, XCDirectResponseAction, XCHeaderAction,
     XCOriginPoolRef, XCRedirectAction, XCRoute, XCServicePolicyRule, XCWafExclusionRule,
 };
-use tcl_compiler::command_binding::ir::{Script, Statement, SwitchArm, SwitchMode};
+use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm, SwitchMode};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;

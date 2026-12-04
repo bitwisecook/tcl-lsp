@@ -28,8 +28,8 @@ use super::super::{
 use super::validity::{
     ScannedInvocation, SeenOption, SeenPositional, arity_verdict, option_relation_diagnostics,
 };
-use crate::command_binding::OriginalSourceRegisteredInstanceWords;
 use std::sync::Arc;
+use tcl_binding::command_binding::OriginalSourceRegisteredInstanceWords;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token};
 use tcl_registry::facts::FactView;
@@ -217,7 +217,7 @@ impl Analyser {
         }
         for site in sites {
             let Some(words) =
-                crate::registry_invocation::source_structure::source_registered_instance_words_at(
+                tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at(
                     &self.source,
                     &self.result,
                     site.cmd_span.start(),

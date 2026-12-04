@@ -26,7 +26,7 @@ use tcl_lexer::Span;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceProc {
     /// Exact original command publication receipt; report keys grant no identity.
-    pub source_name: Option<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+    pub source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Document the proc is defined in (the `analyses` map key).
     pub uri: String,
     /// Simple (tail) name, e.g. `greet`.
@@ -36,7 +36,7 @@ pub struct WorkspaceProc {
     /// Declared parameter count (for completion detail).
     pub param_count: usize,
     /// The `(min, max)` argument arity this proc accepts, straight from
-    /// [`tcl_compiler::analyser::ProcDef::arity`] — so a trailing `args` is
+    /// [`tcl_binding::declarations::ProcDef::arity`] — so a trailing `args` is
     /// unbounded, a defaulted parameter lowers the minimum, and a **computed**
     /// parameter list (`proc p $params {…}`) abstains to the fully-open
     /// `0..UNLIMITED` rather than reading as "takes no arguments".
@@ -87,7 +87,7 @@ pub struct WorkspaceMethod {
     /// method "make"` under tclsh 8.6 and 9.0.4, whereas `classmethod`
     /// propagates to the subclass's own bound command through its
     /// `Delegate`-mixin machinery.  The single-document scan reads
-    /// [`tcl_compiler::analyser::MethodDef::is_self_method`] for this;
+    /// [`tcl_binding::declarations::MethodDef::is_self_method`] for this;
     /// carrying it here is what lets a *cross-file* consumer scan tell the
     /// two apart.
     pub is_self_method: bool,
@@ -164,7 +164,7 @@ pub struct WorkspaceVariableRef {
 
 /// One occurrence of a word naming a **namespace**, recorded workspace-wide —
 /// the cross-document half of the namespace tier, lifted verbatim from
-/// [`tcl_compiler::analyser::types::NamespaceRef`].
+/// [`tcl_binding::declarations::NamespaceRef`].
 ///
 /// One table, not two, because a namespace's declaring site *is* one of its
 /// spellings: the `::tomato` of `namespace eval ::tomato { … }` is both the
@@ -179,7 +179,7 @@ pub struct WorkspaceVariableRef {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceNamespaceRef {
     /// Original source operand and independently retained geometry.
-    pub source: tcl_compiler::analyser::types::NamespaceRef,
+    pub source: tcl_binding::declarations::NamespaceRef,
     /// Document the occurrence is in.
     pub uri: String,
     /// `::`-rooted namespace the occurrence names.
@@ -200,7 +200,7 @@ pub struct WorkspaceSource {
     /// This remains separate from child-interpreter source visibility advice.
     pub original_project_source_load: Option<
         std::sync::Arc<
-            tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad,
+            tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad,
         >,
     >,
     /// Compiler-issued current cut, conditional association or unknown debt
@@ -209,7 +209,7 @@ pub struct WorkspaceSource {
     /// The host independently rejoins the parent's physical publication.
     pub original_source_frontier: Option<
         std::sync::Arc<
-            tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceFrontier,
+            tcl_binding::registry_invocation::source_structure::OriginalProjectSourceFrontier,
         >,
     >,
     /// Sealed conditional expression selected from genuine original words.
@@ -345,7 +345,7 @@ pub struct WorkspacePackageProvide {
     pub at: u32,
     /// `true` when the provide sits inside a guarded branch and so may never
     /// run — the shim idiom
-    /// [`tcl_compiler::analyser::types::PackageProvide::conditional`]
+    /// [`tcl_binding::declarations::PackageProvide::conditional`]
     /// documents.  Such a document is not this package's provider.
     pub conditional: bool,
 }
@@ -388,7 +388,7 @@ pub struct WorkspaceCommandLink {
     pub linked_qname: String,
     /// Exact authored alias publication slot, when supplied by its original
     /// declaration. Its reported full name is not new lookup input.
-    pub linked_source_name: Option<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+    pub linked_source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Fully-qualified name (`::`-rooted) the link resolves *to*: the import
     /// pattern's source, the alias `TARGET`, or the `rename` `OLD` — the
     /// command whose references a call through `linked_qname` joins.
@@ -396,7 +396,7 @@ pub struct WorkspaceCommandLink {
     /// Exact authored global alias target slot. Its report need not be a
     /// globally callable spelling; positioned source references resolve it.
     /// Imports and renames retain their existing declaration carriers.
-    pub target_source_name: Option<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+    pub target_source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Byte span of the token naming the target in the declaration (import
     /// pattern, alias `TARGET`, `rename` `OLD`).  A reference to the target;
     /// rename rewrites it.  `None` when the source scan did not record a span
@@ -442,7 +442,7 @@ pub struct WorkspaceImportGate {
     /// Genuine whole original pattern and caller scope; optional display fields
     /// do not recover this receipt when unavailable.
     pub original_pattern:
-        Option<tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
+        Option<tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
     /// Exact original selected namespace geometry; never parsed from its display.
     pub native_source: Option<tcl_syntax::naming::NativeNamespacePatternSource>,
     /// The pattern's source namespace, with leading `::` (`::src` for
@@ -477,7 +477,7 @@ pub struct WorkspaceGlobImport {
     /// Genuine whole original pattern and caller scope; optional display fields
     /// do not recover this receipt when unavailable.
     pub original_pattern:
-        Option<tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
+        Option<tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
     /// Exact original selected namespace geometry; never parsed from its display.
     pub native_source: Option<tcl_syntax::naming::NativeNamespacePatternSource>,
     /// Document the `namespace import` is in.
@@ -590,7 +590,7 @@ pub struct WorkspaceCommandDeletion {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceNamespaceExport {
     /// Original counted event, retained independently of the reporting label.
-    pub original: Option<tcl_compiler::signature_scan::original_name::SourceNamespaceExport>,
+    pub original: Option<tcl_binding::signature_scan::original_name::SourceNamespaceExport>,
     /// Unrepresented source operand; this is a May barrier, never a name value.
     pub unknown: bool,
     /// Document the `namespace export` is in.

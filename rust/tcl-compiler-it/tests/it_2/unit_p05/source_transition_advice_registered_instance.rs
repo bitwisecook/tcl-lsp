@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/registered_instance.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::registry_invocation::source_structure::source_registered_handle_binding_at;
+use tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registered_handle_binding_at;
-use tcl_compiler::registry_invocation::source_structure::source_registered_instance_words_at;
 
 fn at(source: &str, marker: &str) -> u32 {
     u32::try_from(source.rfind(marker).unwrap()).unwrap()
@@ -54,7 +54,7 @@ fn optional_named_factory_source_requires_its_present_original_operand() {
             assert_eq!(words.instance().name_input().bytes(), expected, "{source}");
             assert_eq!(words.instance().factory().command(), package);
             assert!(words.obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
             ));
         }
         for constructor in [
@@ -113,7 +113,7 @@ fn original_registered_handle_retains_whole_setter_and_factory_without_value_gra
         Some(Some(false))
     );
     assert!(words.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredHandleBindingApplicability
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredHandleBindingApplicability
     ));
 }
 
@@ -161,10 +161,10 @@ fn original_registered_instance_unknown_mutation_retains_only_conditional_factor
     assert_eq!(words.original_words().len(), 2);
     assert!(words.handle_binding().is_none());
     assert!(words.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
     ));
     assert!(words.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
     ));
     let source = "package require Tk; set lb [listbox .l]; eval $script; $lb bogus";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
@@ -201,7 +201,7 @@ fn original_registered_instance_keeps_factory_argv_alias_move_and_method_prefix(
     );
     assert!(
         words.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
         )
     );
     assert!(

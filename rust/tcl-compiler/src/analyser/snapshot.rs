@@ -66,7 +66,8 @@ use super::types::AnalysisResult;
 #[derive(Debug, Clone, Default)]
 pub struct AnalyserSnapshot {
     /// Driver-attested execution input used to rebuild the retained world.
-    pub source_analysis_entry: Option<std::sync::Arc<crate::command_binding::SourceAnalysisEntry>>,
+    pub source_analysis_entry:
+        Option<std::sync::Arc<tcl_binding::command_binding::SourceAnalysisEntry>>,
     /// Explicit editing input retained independently of its display label.
     pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Captured result tree (deep-copied).
@@ -232,7 +233,8 @@ impl Analyser {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyser::types::{ProcDef, Scope};
+    use crate::analyser::types::Scope;
+    use tcl_binding::declarations::ProcDef;
     use tcl_model::scope::{ScopeKind, VarDef};
 
     fn proc(name: &str) -> ProcDef {
@@ -242,7 +244,7 @@ mod tests {
             qualified_name: format!("::{name}"),
             params: Vec::new(),
             params_computed: false,
-            formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+            formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
                 tcl_dialect::ParameterGrammar::Tcl,
             ),
             name_span: Span::new(0, 0),

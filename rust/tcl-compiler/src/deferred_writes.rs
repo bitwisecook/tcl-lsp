@@ -59,9 +59,9 @@
 
 mod supplied;
 
-use crate::command_binding::ir;
 use std::cell::OnceCell;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir;
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
@@ -76,14 +76,16 @@ use crate::cfg_builder::global_write_info::{
     GlobalWriteInfo, detect_global_write_procs_with_registry, own_frame_global_writes_standalone,
     own_frame_global_writes_with_metadata_context,
 };
-use crate::command_binding::ModuleCommandBindings;
-use crate::command_binding::ir::DeferredWrites;
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir::Script;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, tokenise_command_words};
-use crate::registry_invocation::{EffectiveInvocationWord, InvocationMetadataContext};
+use tcl_binding::command_binding::ModuleCommandBindings;
+use tcl_binding::command_binding::ir::DeferredWrites;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::ir_helpers::{
+    CommandWord, evaluated_command_substitutions, tokenise_command_words,
+};
+use tcl_binding::registry_invocation::{EffectiveInvocationWord, InvocationMetadataContext};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::words::WordExpr;
 
@@ -134,7 +136,8 @@ fn include_original_callback_procedure_writes(
     let Some(input) = module.source_metadata_input.as_ref() else {
         return;
     };
-    let Some(realm) = crate::realm::document_realm_bindings_for_module(module, registry) else {
+    let Some(realm) = tcl_binding::realm::document_realm_bindings_for_module(module, registry)
+    else {
         return;
     };
     let writes = OnceCell::new();
@@ -324,7 +327,7 @@ impl Scan<'_> {
                     .to_owned(),
             ));
         }
-        match crate::registry_invocation::effective_invocation_word(
+        match tcl_binding::registry_invocation::effective_invocation_word(
             word,
             self.config.escapes,
             WordValueRules::from_config(&self.config),
@@ -366,7 +369,7 @@ impl Scan<'_> {
         // delimiter, so its closing bracket may be absent.
         if let Some(rest) = word.raw.trim().strip_prefix('[') {
             let inner = rest.strip_suffix(']').unwrap_or(rest);
-            let texts = crate::var_refs::command_subst_texts_with_config(
+            let texts = tcl_binding::var_refs::command_subst_texts_with_config(
                 &format!("[{inner}]"),
                 self.config,
             );
@@ -560,7 +563,9 @@ impl Scan<'_> {
     fn command(&mut self, words: &[CommandWord], depth: u32) {
         // A substitution runs whatever the command is, the head's included.
         for word in words.iter().filter(|word| word.substituted) {
-            for inner in crate::var_refs::command_subst_texts_with_config(&word.raw, self.config) {
+            for inner in
+                tcl_binding::var_refs::command_subst_texts_with_config(&word.raw, self.config)
+            {
                 self.script(&inner, depth + 1);
             }
         }
@@ -744,7 +749,7 @@ impl Scan<'_> {
     /// ([`Module::declared_frame_effects`]).
     fn frame_reach(&mut self, head: &str) {
         let effect = self.registry.frame_effect(head).or_else(|| {
-            crate::declared_frame_effects::declared_frame_effect_for_metadata(
+            tcl_binding::declared_frame_effects::declared_frame_effect_for_metadata(
                 &self.module.declared_frame_effects,
                 head,
             )
@@ -879,10 +884,10 @@ impl Scan<'_> {
     }
 
     fn note_name(out: &mut DeferredWrites, name: &str) {
-        crate::command_binding::trace_registrations::record_possible_write_name(
+        tcl_binding::command_binding::trace_registrations::record_possible_write_name(
             &mut out.names,
             name,
-            crate::command_binding::trace_registrations::WriteNamePolicy::DeferredGlobal,
+            tcl_binding::command_binding::trace_registrations::WriteNamePolicy::DeferredGlobal,
         );
     }
 }

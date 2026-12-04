@@ -63,7 +63,7 @@ impl Analyser {
     /// Later original declarations can withdraw nominal Registry metadata.
     pub(in crate::analyser) fn emit_w002_disabled_command(
         &mut self,
-        original: Option<crate::registry_invocation::OriginalSourceCommandAvailability>,
+        original: Option<tcl_binding::registry_invocation::OriginalSourceCommandAvailability>,
         scope_path: &[usize],
     ) {
         // naming.diagnostic.original-command-source-unavailability

@@ -46,9 +46,9 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
+use tcl_binding::command_binding::ir::Module;
 use tcl_codegen::codegen::format::{format_function_asm, instruction_operand_text};
 use tcl_codegen::codegen::{FunctionAsm, Op, Operand, codegen_module_with_command_mutations};
-use tcl_compiler::command_binding::ir::Module;
 use tcl_lexer::LineIndex;
 // The pack-carrying registry, not the plain one: since the EDA vendor
 // libraries became `.tclspec` loadables they exist nowhere else, so an

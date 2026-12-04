@@ -53,7 +53,7 @@ fn original_single_parent_definition_prefix_issues_first_entry_absence() {
             .source_bindings_ref();
         assert_eq!(
             bindings.diagnostic_slot_presence_at(offset),
-            tcl_compiler::command_binding::SourceCommandSlotPresence::unavailable()
+            tcl_binding::command_binding::SourceCommandSlotPresence::unavailable()
         );
         let invocation = bindings
             .future_body_inventories()

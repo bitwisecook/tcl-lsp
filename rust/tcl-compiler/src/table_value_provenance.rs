@@ -18,19 +18,19 @@
 
 //! Navigation-only literal ancestry of an actually read physical container.
 
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
 use crate::compilation_unit::FunctionUnit;
-use crate::registry_invocation::InvocationMetadataSelection;
-use crate::registry_invocation::normal_representation_invocation_with_metadata_context;
-use crate::registry_invocation::normal_transfer_invocation_with_metadata_context;
 use crate::value_provenance::ValueContributor;
-use crate::var_resolve::ContentsOrigin;
-use crate::var_resolve::ContentsPresence;
-use crate::var_resolve::ResolveContext;
 use std::collections::{BTreeMap, HashSet};
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataSelection;
+use tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context;
+use tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context;
+use tcl_binding::var_resolve::ContentsOrigin;
+use tcl_binding::var_resolve::ContentsPresence;
+use tcl_binding::var_resolve::ResolveContext;
 use tcl_names::place::Place;
 use tcl_registry::VarElementsEffect;
 use tcl_registry::facts::FactView;
@@ -83,7 +83,8 @@ pub(crate) fn table_values(
     }
     let (_, site) = word.sole_variable_substitution()?;
     let access = tokens.variable_access_for_site(site)?;
-    if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed {
+    if access.context_residual() != tcl_binding::command_binding::SourceVariableReadResidual::Closed
+    {
         return None;
     }
     let syntax = access.variable_context.invocation_dialect?.word_values.list;
@@ -113,7 +114,7 @@ pub(crate) fn table_values(
             && keys.is_none()
         {
             let root = target.base();
-            let crate::array_destruction::ArrayContentsInventory::Known(members) =
+            let tcl_binding::array_destruction::ArrayContentsInventory::Known(members) =
                 context.array_contents_inventory(&root)
             else {
                 return None;
@@ -239,13 +240,13 @@ fn select(
 struct Query<'a> {
     unit: &'a FunctionUnit,
     units: Vec<&'a FunctionUnit>,
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     source: &'a str,
     registry: FactView<'a>,
     syntax: tcl_dialect::ListParse,
     active: HashSet<(
         *const FunctionUnit,
-        crate::command_binding::cfg::BlockId,
+        tcl_binding::command_binding::cfg::BlockId,
         usize,
         Place,
     )>,
@@ -253,7 +254,7 @@ struct Query<'a> {
 
 type StorePoint<'a> = (
     &'a FunctionUnit,
-    crate::command_binding::cfg::BlockId,
+    tcl_binding::command_binding::cfg::BlockId,
     usize,
     &'a CommandTokens,
 );
@@ -355,7 +356,7 @@ impl<'a> Query<'a> {
                         continue;
                     }
                     points.context_before(block, index)?;
-                    let writes = crate::place_bridge::def_places_at(
+                    let writes = tcl_binding::place_bridge::def_places_at(
                         &statement.statement,
                         block,
                         index,
@@ -445,7 +446,7 @@ impl<'a> Query<'a> {
             let (_, site) = word.sole_variable_substitution()?;
             let access = tokens.variable_access_for_site(site)?;
             if access.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
             {
                 return None;
             }
@@ -470,7 +471,7 @@ impl<'a> Query<'a> {
         let calls = if let Some(actual) =
             metadata.filter(|actual| actual.source_analysis_input().is_some())
         {
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens,
                 config,
                 self.registry,
@@ -479,9 +480,9 @@ impl<'a> Query<'a> {
         } else {
             // The invocation metadata issuer has already proved explicit
             // Standalone ownership and the original complete source vector.
-            crate::word_subst::checked_lifted_calls(tokens, config)?
+            tcl_binding::word_subst::checked_lifted_calls(tokens, config)?
         };
-        let mut nested = crate::word_subst::whole_word_command_tokens(word, config)?;
+        let mut nested = tcl_binding::word_subst::whole_word_command_tokens(word, config)?;
         nested.inherit_nested_bindings(tokens);
         if !calls
             .iter()

@@ -30,7 +30,7 @@ use super::{
 pub(super) struct OriginalPublicationDependency {
     slot: tcl_core_types::ByteCommandSlot,
     policy: tcl_syntax::naming::NamePolicyProtocol,
-    pub(super) kind: tcl_compiler::command_binding::OriginalCommandPublicationKind,
+    pub(super) kind: tcl_binding::command_binding::OriginalCommandPublicationKind,
     definition: Option<(
         tcl_core_types::ByteCommandSlot,
         tcl_syntax::naming::NamePolicyProtocol,
@@ -77,7 +77,7 @@ pub(super) struct SettlementDependencies {
         tcl_core_types::ByteCommandSlot,
         tcl_syntax::naming::NamePolicyProtocol,
         tcl_core_types::ByteCommandSlot,
-        Vec<tcl_compiler::command_binding::SourceCommandTransitionObligation>,
+        Vec<tcl_binding::command_binding::SourceCommandTransitionObligation>,
     )>,
     pub(super) sources: Vec<WorkspaceSource>,
     /// A changed constant can change which child a computed source row
@@ -92,7 +92,7 @@ pub(super) struct SettlementDependencies {
     pub(super) command_links: Vec<WorkspaceCommandLink>,
     pub(super) glob_imports: Vec<WorkspaceGlobImport>,
     pub(super) original_namespace_patterns:
-        Vec<tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
+        Vec<tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
     pub(super) namespace_exports: Vec<WorkspaceNamespaceExport>,
     pub(super) namespace_forgets: Vec<WorkspaceNamespaceForget>,
     pub(super) command_deletions: Vec<WorkspaceCommandDeletion>,
@@ -184,7 +184,7 @@ impl DocumentRecords {
     fn original_publication_dependencies(&self) -> Vec<OriginalPublicationDependency> {
         self.original_command_world
             .iter()
-            .flat_map(tcl_compiler::command_binding::OriginalCompletedCommandWorld::declarations)
+            .flat_map(tcl_binding::command_binding::OriginalCompletedCommandWorld::declarations)
             .map(|publication| {
                 let site = publication
                     .definition()
@@ -223,8 +223,8 @@ impl DocumentRecords {
     pub(super) fn original_procedure_source_candidates(
         &self,
     ) -> Vec<(
-        &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
         &tcl_core_types::ByteCommandSlot,
         tcl_syntax::naming::NamePolicyProtocol,
@@ -276,12 +276,12 @@ impl DocumentRecords {
     pub(super) fn original_class_source_candidates(
         &self,
     ) -> Vec<(
-        &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ClassDef,
+        &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ClassDef,
         >,
         &tcl_core_types::ByteCommandSlot,
         tcl_syntax::naming::NamePolicyProtocol,
-        &[tcl_compiler::command_binding::SourceCommandTransitionObligation],
+        &[tcl_binding::command_binding::SourceCommandTransitionObligation],
     )> {
         if self.diagnostic_source.is_none() {
             return Vec::new();

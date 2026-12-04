@@ -42,8 +42,8 @@ use super::helpers::select::select_non_overlapping;
 use super::helpers::spans::{line_delete_span, original_statement_rewrite_span_in};
 use super::helpers::var_refs::{bareword_occurrences, count_var_refs};
 use super::{Optimisation, PassContext, PassId, run_passes};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// Build a [`CompilationUnit`] for `source`, run every
 /// optimiser pass in canonical order, and return the overlap-
@@ -342,11 +342,12 @@ fn elim_target_vars(
     {
         return None;
     }
-    let normal = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry,
-        Some(unit.invocation_metadata_context(registry)?),
-        tokens,
-    )?;
+    let normal =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry,
+            Some(unit.invocation_metadata_context(registry)?),
+            tokens,
+        )?;
     normal_definition_reference_names(&normal, &binding.variable_context, registry)
 }
 
@@ -354,8 +355,8 @@ fn elim_target_vars(
 /// The common operand/cell owners select CString/counting, array decomposition
 /// and aliases; this consumer never parses a reporting command head or argv.
 fn normal_definition_reference_names(
-    normal: &crate::registry_invocation::NormalTransferInvocation,
-    context: &crate::var_resolve::ResolveContext,
+    normal: &tcl_binding::registry_invocation::NormalTransferInvocation,
+    context: &tcl_binding::var_resolve::ResolveContext,
     registry: FactView<'_>,
 ) -> Option<Vec<String>> {
     let outputs = normal.variable_output_arguments()?;
@@ -366,7 +367,7 @@ fn normal_definition_reference_names(
         normal.argument_literal(index)?;
     }
     for place in normal.definition_places(context, registry) {
-        let canonical = crate::var_resolve::canonical_binding_value_name(&place)?;
+        let canonical = tcl_binding::var_resolve::canonical_binding_value_name(&place)?;
         names.push(canonical);
         names.push(place.name);
     }
@@ -592,7 +593,7 @@ fn couple_propagated_const_dead_stores_once(
 /// borrowed across each def-use chain.
 struct CoupleCtx<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     registry: FactView<'a>,
     source: &'a str,
     selected: &'a [Optimisation],
@@ -601,14 +602,14 @@ struct CoupleCtx<'a> {
     rmw_hidden: std::collections::HashSet<String>,
     /// Absolute spans of the selected dead-store deletions.
     deleted: Vec<tcl_lexer::Span>,
-    /// [`crate::command_binding::ir::Module::traced_variables`] — canonical (`::`-stripped)
+    /// [`tcl_binding::command_binding::ir::Module::traced_variables`] — canonical (`::`-stripped)
     /// names under an active variable trace anywhere in the module.
     traced: &'a std::collections::BTreeSet<String>,
 }
 
 fn couple_const_dead_stores_in_function(
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
     source: &str,
     selected: &[Optimisation],
@@ -722,11 +723,11 @@ fn couple_const_dead_store_chain(
     if tcl_syntax::naming::is_absolute(var)
         || super::elimination::store_is_seen_elsewhere(fu, chain, scope_aliases)
         || rmw_hidden.contains(var)
-        || crate::command_binding::trace_registrations::name_may_be_observed(
+        || tcl_binding::command_binding::trace_registrations::name_may_be_observed(
             *traced,
             var,
             false,
-            crate::command_binding::trace_registrations::ObservationPolicy::Module,
+            tcl_binding::command_binding::trace_registrations::ObservationPolicy::Module,
         )
     {
         return None;
@@ -783,8 +784,8 @@ fn couple_const_dead_store_chain(
     // Pure constant assignment — removing it loses no observable effect.
     let purity = super::elimination::PurityCtx {
         registry: Some(*registry),
-        interproc_pure: &std::collections::HashSet::<crate::command_binding::ir::ProcedureId>::new(
-        ),
+        interproc_pure:
+            &std::collections::HashSet::<tcl_binding::command_binding::ir::ProcedureId>::new(),
         config: fu.source_lexer_config(),
         metadata: fu.invocation_metadata_context_for_module(*registry, module),
         module: Some(module),
@@ -845,14 +846,14 @@ fn use_is_deleted(
 
 fn coupled_constant_value(
     function: &crate::compilation_unit::FunctionUnit,
-    statement: &crate::command_binding::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     value: (crate::ssa::Symbol, u32),
     registry: FactView<'_>,
 ) -> Option<String> {
     Some(match statement {
-        crate::command_binding::ir::Statement::AssignConst { value, .. } => value.clone(),
-        crate::command_binding::ir::Statement::AssignExpr { .. }
-        | crate::command_binding::ir::Statement::AssignValue { .. } => {
+        tcl_binding::command_binding::ir::Statement::AssignConst { value, .. } => value.clone(),
+        tcl_binding::command_binding::ir::Statement::AssignExpr { .. }
+        | tcl_binding::command_binding::ir::Statement::AssignValue { .. } => {
             let Some(tcl_values::lattice::LatticeValue::Const(c)) =
                 function.sccp.values.get(&value)
             else {
@@ -947,7 +948,7 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
         if let Some(t) = block
             .terminator
             .as_ref()
-            .and_then(crate::command_binding::cfg::Terminator::span)
+            .and_then(tcl_binding::command_binding::cfg::Terminator::span)
         {
             if t.start() < lo {
                 lo = t.start();
@@ -1051,7 +1052,9 @@ pub fn optimise_raw(
         source,
         registry,
         dialect
-            .map(|name| crate::environment_ingress::resolve_environment(name).analyser_profile())
+            .map(|name| {
+                tcl_model::environment_ingress::resolve_environment(name).analyser_profile()
+            })
             .or_else(|| registry.profile()),
     )
 }
@@ -1273,7 +1276,7 @@ where
     F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
 {
     let Some(input) = input.filter(|input| {
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             registry,
             input,
             input.lexer_config(),
@@ -1310,12 +1313,13 @@ where
                     unit
                 }
                 OptimisationSourcePurpose::Supplied => {
-                    let entry = crate::command_binding::SourceAnalysisEntry::for_supplied_source(
-                        registry,
-                        input,
-                        input.lexer_config(),
-                        Some(input.unit_profile()),
-                    );
+                    let entry =
+                        tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
+                            registry,
+                            input,
+                            input.lexer_config(),
+                            Some(input.unit_profile()),
+                        );
                     CompilationUnit::build_with_analysis_input(
                         current,
                         options,

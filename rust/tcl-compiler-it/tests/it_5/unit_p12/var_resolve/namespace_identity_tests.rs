@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/var_resolve/namespace_identity.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::*;
 use tcl_core_types::ByteNamespacePath;
 use tcl_dialect::TclVersion;
 use tcl_names::namespace::SourceNamespaceKey;
@@ -49,7 +49,7 @@ fn key(token: u64, segments: &[&str]) -> SourceNamespaceKey {
 fn world(version: TclVersion, current: SourceNamespaceKey) -> ResolveContext {
     let mut state = ResolveContext::for_namespace(current.display().unwrap());
     state.namespace_cells.closed = true;
-    state.namespace_inventory = tcl_compiler::var_resolve::NamespaceInventoryClosure::Closed;
+    state.namespace_inventory = tcl_binding::var_resolve::NamespaceInventoryClosure::Closed;
     state.invocation_dialect = Some(tcl_native_model::InvocationDialect::for_version(version));
     state.retain_namespace_world(
         current,
@@ -138,7 +138,7 @@ fn native_qualified_variable_fallback_keeps_release_and_candidate_order() {
         } else {
             assert_eq!(target.kind, PlaceKind::Unknown);
         }
-        state.namespace_inventory = tcl_compiler::var_resolve::NamespaceInventoryClosure::Open;
+        state.namespace_inventory = tcl_binding::var_resolve::NamespaceInventoryClosure::Open;
         if version < TclVersion::V9_0 {
             assert_eq!(
                 resolve_literal_place("N::x", &state, false, registry.facts()).kind,

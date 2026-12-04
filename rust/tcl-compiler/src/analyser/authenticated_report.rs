@@ -29,8 +29,8 @@ use std::sync::{Arc, Mutex};
 use tcl_registry::facts::FactView;
 
 use super::{Analyser, AnalysisResult};
-use crate::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
 use crate::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
+use tcl_binding::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySnapshot;
@@ -229,12 +229,14 @@ impl ReportOutputCorrespondence<'_> {
         Arc::ptr_eq(left, self.left_owner) && Arc::ptr_eq(right, self.right_owner)
     }
 }
-impl crate::command_binding::body_report::ReportOutputPair for ReportOutputCorrespondence<'_> {
+impl tcl_binding::command_binding::body_report::ReportOutputPair
+    for ReportOutputCorrespondence<'_>
+{
     fn analyses(
         &self,
     ) -> (
-        &dyn crate::command_binding::BodyReport,
-        &dyn crate::command_binding::BodyReport,
+        &dyn tcl_binding::command_binding::BodyReport,
+        &dyn tcl_binding::command_binding::BodyReport,
     ) {
         (self.left, self.right)
     }

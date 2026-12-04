@@ -28,6 +28,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dev-dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-lexer = { path = "../tcl-lexer" }

@@ -129,7 +129,7 @@ fn original_attachment_reports_require_actual_kind_ordinal_and_current_source() 
         .iter()
         .find(|(_, words)| words.command() == "pool")
         .expect("conditional source candidate after unavailable TMM transition");
-    let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+    let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
         metadata,
     ) = words.source()
     else {

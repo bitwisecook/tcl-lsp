@@ -347,7 +347,7 @@ mod require_ordering_tests {
 
     #[test]
     fn consumed_command_names_use_the_post_argument_lookup_point() {
-        use tcl_compiler::signature_scan::types::SignatureCommandLookup;
+        use tcl_binding::signature_scan::types::SignatureCommandLookup;
         crate::install_surfaces();
         for source in [
             "rename missing moved",
@@ -395,7 +395,7 @@ mod require_ordering_tests {
 
     #[test]
     fn possible_consumed_names_preserve_navigation_without_absence_or_rename_authority() {
-        use tcl_compiler::signature_scan::types::SignatureCommandLookup;
+        use tcl_binding::signature_scan::types::SignatureCommandLookup;
         crate::install_surfaces();
         // `unknown` is bound to a value the walk cannot fold; unset, its read
         // raises (tclsh 8.6.18 / 9.0.4) and the rename is never possible.

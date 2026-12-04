@@ -19,7 +19,7 @@
 //! Flattening `catch` and closing a flattened catch region.
 
 use super::super::CfgBuilder;
-use crate::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 impl CfgBuilder<'_> {
     /// Flatten `Statement::Catch` into body → end CFG, the analogue of
@@ -181,14 +181,15 @@ impl CfgBuilder<'_> {
                 crate::ssa::defs_of_with_metadata_context(
                     last,
                     self.registry,
-                    self.command_classes
-                        .metadata_context()
-                        .and_then(crate::registry_invocation::InvocationMetadataSelection::context),
+                    self.command_classes.metadata_context().and_then(
+                        tcl_binding::registry_invocation::InvocationMetadataSelection::context,
+                    ),
                 )
             };
             self.alias_observed_vars.extend(observed);
         }
-        let defs = crate::ir_helpers::structural_variable_write_projection(stmt).literal_names;
+        let defs =
+            tcl_binding::ir_helpers::structural_variable_write_projection(stmt).literal_names;
         if defs.is_empty() {
             return;
         }
@@ -211,12 +212,12 @@ impl CfgBuilder<'_> {
             ));
         }
         let mut output_tokens = tokens.clone().unwrap_or_else(|| {
-            crate::command_binding::ir::CommandTokens::marker(
-                crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs,
+            tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::CapturedCatchOutputs,
             )
         });
         output_tokens.synthetic =
-            Some(crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs);
+            Some(tcl_binding::command_binding::ir::SyntheticMarker::CapturedCatchOutputs);
         let command = output_tokens
             .argv_texts
             .first()

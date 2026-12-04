@@ -21,8 +21,8 @@
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
+use tcl_binding::signature_scan::formal_count::SourceFormalCount;
 use tcl_compiler::analyser::item_tree::*;
-use tcl_compiler::signature_scan::formal_count::SourceFormalCount;
 
 use tcl_compiler::analyser::Analyser;
 

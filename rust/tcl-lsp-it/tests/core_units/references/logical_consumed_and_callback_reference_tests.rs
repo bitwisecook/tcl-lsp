@@ -26,7 +26,7 @@ fn consumed_alias_and_callback_receipts_keep_registration_horizon_and_known_barr
     let source = "proc p {} {}; interp alias {} shortcut {} p; catch {info body shortcut}; after 0 shortcut; rename shortcut {}; catch {info body shortcut}; after 0 shortcut";
     let analysis = Analyser::new().analyse(source, "tcl");
     let references =
-        tcl_compiler::registry_invocation::source_structure::source_logical_name_references(
+        tcl_binding::registry_invocation::source_structure::source_logical_name_references(
             source, &analysis,
         )
         .unwrap();
@@ -46,7 +46,7 @@ fn consumed_alias_and_callback_receipts_keep_registration_horizon_and_known_barr
                 && reference.declaration(&analysis).is_some())
     );
     let callbacks =
-        tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(
+        tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
             source, &analysis,
         )
         .unwrap();
@@ -67,7 +67,7 @@ fn logical_probe_patterns_and_foreign_inputs_do_not_manufacture_selected_referen
     let source = "proc p {} {}; info commands p; info commands p*; info body p";
     let analysis = Analyser::new().analyse(source, "tcl");
     let references =
-        tcl_compiler::registry_invocation::source_structure::source_logical_name_references(
+        tcl_binding::registry_invocation::source_structure::source_logical_name_references(
             source, &analysis,
         )
         .unwrap();

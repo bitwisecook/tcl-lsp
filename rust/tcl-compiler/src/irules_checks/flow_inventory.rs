@@ -22,9 +22,9 @@ use super::{
     CollectionSourceObligationKind, IrulesSourceQuery, OriginalIrulesFlowCommand,
     OriginalIrulesPacketActions,
 };
-use crate::command_binding::ir::{Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Span;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
@@ -56,7 +56,7 @@ pub(super) fn original_irules_flow_inventory(
     config: tcl_lexer::LexerConfig,
 ) -> Option<OriginalIruleFlowInventory> {
     let mut obligations = HashSet::new();
-    if let crate::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(marker) =
+    if let tcl_binding::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(marker) =
         statement.original_argv_inventory_disposition()
     {
         obligations.insert(CollectionSourceObligationKind::EffectOnly(marker));
@@ -77,7 +77,7 @@ pub(super) fn original_irules_flow_inventory(
     let mut calls = Vec::new();
     for tokens in children.into_iter().chain(std::iter::once(parent)) {
         let possible =
-            crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 source.registry,
                 source.metadata(),
                 tokens,
@@ -102,8 +102,8 @@ pub(super) fn original_irules_flow_inventory(
 
 pub(super) fn possible_irule_flow_command(
     registry: FactView<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
-    possible: &crate::registry_invocation::RegistryInvocationAssistance,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    possible: &tcl_binding::registry_invocation::RegistryInvocationAssistance,
 ) -> Option<tcl_core_types::Knowledge<OriginalIrulesFlowCommand>> {
     use tcl_registry::events::IrulesSourceFlowAction;
     let mut drops_connection = false;

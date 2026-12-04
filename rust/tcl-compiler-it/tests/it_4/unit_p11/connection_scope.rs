@@ -40,9 +40,9 @@ fn cu(source: &str) -> CompilationUnit {
 }
 
 fn fixture_id(
-    module: &tcl_compiler::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     label: &str,
-) -> tcl_compiler::command_binding::ir::ProcedureId {
+) -> tcl_binding::command_binding::ir::ProcedureId {
     let ids = module
         .procedures
         .iter()
@@ -55,7 +55,7 @@ fn fixture_id(
 
 fn when_procs(
     cu: &CompilationUnit,
-) -> HashMap<tcl_compiler::command_binding::ir::ProcedureId, FunctionUnit> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit> {
     cu.procedures
         .iter()
         .filter(|(_, unit)| unit.irules_event_body.is_some())
@@ -81,11 +81,10 @@ fn supplied_unit(
             crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
         (
             Some(owner),
-            Some(tcl_compiler::command_binding::SourceAnalysisEntry {
+            Some(tcl_binding::command_binding::SourceAnalysisEntry {
                 native_entry: Some(std::sync::Arc::new(entry)),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             }),
         )
@@ -357,7 +356,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     let actual_entry = points.context_before(first, 0).unwrap();
     assert_eq!(
         actual_entry.frame_kind,
-        tcl_compiler::var_resolve::VariableFrameKind::Local
+        tcl_binding::var_resolve::VariableFrameKind::Local
     );
     assert_eq!(
         actual_entry.hosted_execution_context,

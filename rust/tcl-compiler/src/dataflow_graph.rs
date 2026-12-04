@@ -209,7 +209,7 @@ pub struct FunctionDataFlowGraph {
     /// Qualified function name.
     pub function_name: String,
     /// Retained local body identity, independent of the display name.
-    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
+    pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Explicit top-level input; a procedure named `::top` is not this owner.
     pub is_top_level: bool,
     /// One node per SSA def.
@@ -472,7 +472,7 @@ pub struct FunctionInputs<'a, S = std::collections::hash_map::RandomState> {
     /// Qualified function name.
     pub name: &'a str,
     /// Retained local body identity from the actual function unit.
-    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
+    pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Whether this is the actual compilation unit's top-level input.
     pub is_top_level: bool,
     /// SSA form.
@@ -552,9 +552,9 @@ mod tests {
         assert_eq!(e.to_statement_index, -1);
     }
 
-    use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-    use crate::command_binding::ir::Statement;
     use crate::def_use::build_def_use_chains;
+    use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+    use tcl_binding::command_binding::ir::Statement;
 
     use crate::ssa::{SsaBlock, SsaStatement};
 
@@ -636,7 +636,7 @@ mod tests {
         let mut cfg = CfgFunction::new("::top", "entry");
         let entry_id = cfg.entry;
         cfg.blocks.get_mut(&entry_id).unwrap().terminator =
-            Some(crate::command_binding::cfg::Terminator::Return {
+            Some(tcl_binding::command_binding::cfg::Terminator::Return {
                 expr_base: None,
                 tokens: None,
                 value: None,

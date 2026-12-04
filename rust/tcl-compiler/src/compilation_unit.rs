@@ -35,8 +35,6 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::value_transfer::AnalysisTier;
 
-use crate::command_binding::cfg::{CfgModule, Function as CfgFunction};
-use crate::command_binding::ir::Module as IrModule;
 use crate::def_use::DefUseFacts;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::memory_ssa::MemorySsaFunction;
@@ -46,6 +44,8 @@ use crate::semantic_analysis::SemanticAnalysisBundle;
 use crate::ssa::{SsaFunction, ValueKey};
 use crate::taint::TaintLattice;
 use crate::types::TypeLattice;
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Module as IrModule;
 
 /// Module-wide CFG-determining context (upvar summaries + proc params +
 /// global-write summaries) shared by every procedure/method build so each
@@ -59,7 +59,8 @@ type CfgContext = crate::cfg_builder::CfgContext;
 /// `(qualified name, body source) -> lowered body`.  Named so the build entry
 /// points that thread it stay readable (and clippy's `type_complexity` has
 /// nothing to complain about).
-pub type BodyLoweringCache<'a> = dyn Fn(&str, &str) -> crate::command_binding::ir::Script + 'a;
+pub type BodyLoweringCache<'a> =
+    dyn Fn(&str, &str) -> tcl_binding::command_binding::ir::Script + 'a;
 
 /// The non-callback inputs to a [`CompilationUnit`] build.
 ///
@@ -109,9 +110,9 @@ pub struct UnitBuildOptions<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExistencePoint {
     /// Just before the statement at this index of the block runs.
-    Before(crate::command_binding::cfg::BlockId, usize),
+    Before(tcl_binding::command_binding::cfg::BlockId, usize),
     /// At the block's exit, where its terminator reads.
-    Exit(crate::command_binding::cfg::BlockId),
+    Exit(tcl_binding::command_binding::cfg::BlockId),
     /// Where this version of the place is established.
     Version(crate::ssa::Version),
 }
@@ -122,7 +123,7 @@ pub enum ExistencePoint {
 /// [`InterproceduralAnalysis`], returns its (memoised) interprocedural taints,
 /// or `None` to fall back to a fresh [`FunctionUnit::interproc_taints`] re-run.
 pub type TaintCascadeCallback<'a> = dyn FnMut(
-        crate::command_binding::ir::ProcedureId,
+        tcl_binding::command_binding::ir::ProcedureId,
         &str,
         &InterproceduralAnalysis,
     ) -> Option<Arc<HashMap<ValueKey, TaintLattice>>>
@@ -132,7 +133,7 @@ pub type TaintCascadeCallback<'a> = dyn FnMut(
 /// the actual internally computed summary and current source body roster.
 pub type OriginalTaintCascadeCallback<'a> = dyn FnMut(
         &OriginalInterproceduralTaintRequest,
-        crate::command_binding::ir::ProcedureId,
+        tcl_binding::command_binding::ir::ProcedureId,
         &str,
     ) -> Option<crate::body_analysis_capsule::OriginalInterproceduralTaintReport>
     + 'a;
@@ -145,7 +146,7 @@ enum OriginalTaintCallback<'borrow, 'data> {
 // Per-function analysis bundle
 
 /// The single method-body view of `TclOO` instance state, built **once** per
-/// method unit from its typed [`crate::command_binding::ir::MethodDef`] and read by every
+/// method unit from its typed [`tcl_binding::command_binding::ir::MethodDef`] and read by every
 /// consumer that needs "which names are auto-bound in this method's frame"
 /// bound in this method's frame".
 ///
@@ -168,10 +169,10 @@ pub struct MethodBodyFacts {
     original_source: bool,
     /// Exact original formal declaration, without an execution grant.
     pub(crate) original_parameters:
-        Option<Arc<crate::command_binding::formal_topology::OriginalFormalTopology>>,
+        Option<Arc<tcl_binding::command_binding::formal_topology::OriginalFormalTopology>>,
     /// Genuine entered receiver/provider state, retained before body effects.
     pub(crate) original_receiver_context: Option<
-        Arc<crate::command_binding::original_receiver_body_context::OriginalReceiverBodyContext>,
+        Arc<tcl_binding::command_binding::original_receiver_body_context::OriginalReceiverBodyContext>,
     >,
 }
 
@@ -180,7 +181,7 @@ impl MethodBodyFacts {
     /// site (called by [`FunctionUnit::build_for_method`] and the guarded
     /// path in `build_method_units`).
     #[must_use]
-    pub fn from_method(method: &crate::command_binding::ir::MethodDef) -> Self {
+    pub fn from_method(method: &tcl_binding::command_binding::ir::MethodDef) -> Self {
         Self {
             params: method.params.clone(),
             instance_vars: method.instance_vars.clone(),
@@ -241,7 +242,7 @@ pub struct FunctionUnit {
     /// Qualified function name (e.g. `::top`, `::foo::bar`).
     pub name: String,
     /// Retained module body identity; the top-level script leaves this absent.
-    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
+    pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Control-flow graph.
     pub cfg: CfgFunction,
     /// SSA form.
@@ -295,8 +296,8 @@ pub struct FunctionUnit {
     /// space, so the consumers (the existence rung's clobbers, the W210 /
     /// W211 / W220 emitters, and the optimiser's O101 / O109 / O126) read it
     /// in `O(1)` and abstain.  See
-    /// [`crate::dynamic_names`].
-    pub dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    /// [`tcl_binding::dynamic_names`].
+    pub dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     /// Single source of truth for the deep-analysis complexity guard: when
     /// `true` (CFG block count **or** body bytes over the ceiling), `ssa` and
     /// the dataflow lattices are trivial and **every** per-proc diagnostic /
@@ -324,7 +325,7 @@ pub struct FunctionUnit {
     /// `ValueKey`) are unaffected.
     pub base_offset: i64,
     /// The method-body instance-state view, for a unit built from a
-    /// [`crate::command_binding::ir::MethodDef`] — `None` for procs, lambdas,
+    /// [`tcl_binding::command_binding::ir::MethodDef`] — `None` for procs, lambdas,
     /// `namespace eval` bodies, and the top level, none of which have any.
     ///
     /// Span-free (names only), so offset rebasing never touches it.  Behind
@@ -333,10 +334,10 @@ pub struct FunctionUnit {
     pub method_facts: Option<Arc<MethodBodyFacts>>,
     /// Actual selected event body, independent of the function's report name.
     /// This conditional source frame owns no executing worker or current value.
-    pub irules_event_body: Option<Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
+    pub irules_event_body: Option<Arc<tcl_binding::command_binding::ir::SourceIrulesEventBody>>,
     /// Original hosted procedure source card, without an entered worker or ABI.
     pub original_hosted_procedure_body:
-        Option<Arc<crate::command_binding::OriginalHostedProcedureBody>>,
+        Option<Arc<tcl_binding::command_binding::OriginalHostedProcedureBody>>,
     /// Target-neutral executable/world semantic facts for this function.
     ///
     /// The sidecar records an explicit availability or decline when the
@@ -457,23 +458,23 @@ pub(crate) mod durable_field_inventory {
 }
 
 /// Whole-module variable-trace fact that [`crate::sccp::sccp`] needs —
-/// [`crate::command_binding::ir::Module::traced_variables`] /
-/// [`crate::command_binding::ir::Module::has_dynamic_variable_trace`], threaded through
+/// [`tcl_binding::command_binding::ir::Module::traced_variables`] /
+/// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`], threaded through
 /// unchanged from `Module`. Bundled into one parameter (mirroring
 /// `known_classes`'s "whole-unit fact, identical for every procedure"
 /// shape) so [`FunctionUnit::build_with_param_constants_and_classes`]
 /// stays under the clippy `too_many_arguments` ceiling.
 #[derive(Debug, Clone, Copy)]
 pub struct ModuleTraceFacts<'a> {
-    /// [`crate::command_binding::ir::Module::traced_variables`].
+    /// [`tcl_binding::command_binding::ir::Module::traced_variables`].
     pub traced_variables: &'a BTreeSet<String>,
-    /// [`crate::command_binding::ir::Module::has_dynamic_variable_trace`].
+    /// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`].
     pub has_dynamic_variable_trace: bool,
-    /// [`crate::command_binding::ir::Module::deferred_writes`]: the names the module's
+    /// [`tcl_binding::command_binding::ir::Module::deferred_writes`]: the names the module's
     /// callback scripts write. The value lattices read it beside the traced
     /// names; the taint lattice does not, since a callback's write is no
     /// trace's read of tainted data.
-    pub deferred_writes: &'a crate::command_binding::ir::DeferredWrites,
+    pub deferred_writes: &'a tcl_binding::command_binding::ir::DeferredWrites,
 }
 
 /// The whole-module facts a per-procedure build runs under: the variable
@@ -488,13 +489,13 @@ pub struct ModuleAnalysisFacts<'a> {
     /// The module's analysis context.
     pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
     /// The command trust the context's
-    /// [`crate::command_binding::CommandTrustSnapshot`] stands for, built
+    /// [`tcl_binding::command_binding::CommandTrustSnapshot`] stands for, built
     /// once per module rather than per procedure: the memo's interned
     /// context holds it rebuilt from the snapshot, and a whole-module build
     /// passes the scan the snapshot was taken from, which the snapshot
     /// round-trips to. Every route the shared lattice runs folds under it
     /// with the [`crate::sccp::FoldTrust::ObservedBindings`] stance.
-    pub command_trust: &'a crate::command_binding::ModuleCommandMutations,
+    pub command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
 }
 
 /// The two document-level facts a unit build always reads together: the
@@ -529,11 +530,11 @@ pub struct FunctionLatticeInputs<'a> {
     /// Exact upstream value-transfer memo identity, separate from source admission.
     pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
     /// Exact module mutation obligations retained in the memo key.
-    pub command_trust: &'a crate::command_binding::ModuleCommandMutations,
+    pub command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// Sealed original event and the actual normalized body used for this build.
     pub event_body: Option<(
-        &'a Arc<crate::command_binding::ir::SourceIrulesEventBody>,
-        &'a crate::command_binding::ir::Script,
+        &'a Arc<tcl_binding::command_binding::ir::SourceIrulesEventBody>,
+        &'a tcl_binding::command_binding::ir::Script,
     )>,
 }
 
@@ -557,7 +558,7 @@ struct FunctionBuildInputs<'a> {
     initial_state: crate::sccp::ExistenceInitialState,
     source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Actual frame entry; synthetic body units must not infer it from their names.
-    entry_context: Option<&'a crate::var_resolve::ResolveContext>,
+    entry_context: Option<&'a tcl_binding::var_resolve::ResolveContext>,
     /// The document's body-lexing config: what every re-read of a `[…]`
     /// text inside the build (the dynamic-name barrier) lexes under.
     pub config: tcl_lexer::LexerConfig,
@@ -583,15 +584,15 @@ struct FunctionBuildInputs<'a> {
     /// caller carries one; the value-transfer driver runs detached otherwise.
     analysis_context: Option<&'a crate::value_transfer::AnalysisContextKey>,
     /// Whole-module command-mutation trust
-    /// ([`crate::command_binding::ModuleCommandMutations`]) — which command
+    /// ([`tcl_binding::command_binding::ModuleCommandMutations`]) — which command
     /// names still denote the builtin they spell. The value-transfer driver
     /// answers for a resolved head only when this trusts it, so a module
     /// with a shadowing `proc llength …` gets no `[llength …]` fold anywhere
     /// in the lattice rather than one that contradicts the optimiser's own
     /// proc-call fold (#2164).
-    command_trust: &'a crate::command_binding::ModuleCommandMutations,
+    command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// Names auto-bound to out-of-frame *object* storage on entry — a
-    /// `TclOO` method body's [`crate::command_binding::ir::MethodDef::instance_vars`].  `None`
+    /// `TclOO` method body's [`tcl_binding::command_binding::ir::MethodDef::instance_vars`].  `None`
     /// for procs, lambdas, and the top level, none of which have any.  The
     /// `[info exists]` fold must abstain on these.
     object_state: Option<&'a HashSet<String>>,
@@ -671,7 +672,7 @@ impl<'a> ModuleTraceFacts<'a> {
     /// Whether the trace owner says a module trace may observe `name`.
     #[must_use]
     pub fn variable_may_be_traced(&self, name: &str) -> bool {
-        crate::command_binding::trace_registrations::variable_may_be_traced(
+        tcl_binding::command_binding::trace_registrations::variable_may_be_traced(
             self.traced_variables,
             self.has_dynamic_variable_trace,
             name,
@@ -689,7 +690,7 @@ impl<'a> ModuleTraceFacts<'a> {
         Self {
             traced_variables: EMPTY.get_or_init(BTreeSet::new),
             has_dynamic_variable_trace: false,
-            deferred_writes: &crate::command_binding::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
         }
     }
 }
@@ -888,26 +889,27 @@ pub struct CompilationUnit {
     pub cfg_module: CfgModule,
     /// Whole-module command trust projected from the binding summary already
     /// prepared for CFG construction.
-    pub command_mutations: crate::command_binding::ModuleCommandMutations,
+    pub command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
     /// Complete descriptive source class roster retained by the genuine CU build.
     /// Synthetic units explicitly retain absence; names grant no Native identity.
     pub source_class_facts: Option<Arc<RetainedSourceClassFacts>>,
     /// Top-level script analysis.
     pub top_level: FunctionUnit,
     /// Per-procedure analyses joined to their retained module body ID.
-    pub procedures: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub procedures: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Method analyses keyed by their actual Module-issued body ID.
     /// Member kind, declaring source owner and display labels remain separate.
-    pub methods: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Anonymous and selected-namespace body analyses keyed by retained body ID.
     /// [`Self::body_function_units`] exposes them with their actual source owners.
-    pub body_units: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Analyses of the Installed lowerings that readonly authored body units
     /// carry, keyed by each lowering's own body ID. [`Self::body_units`]
     /// holds the analysis units; [`Self::body_lowering_functions`] reaches both.
-    pub carried_installed_lowerings: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub carried_installed_lowerings:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Genuine prepared child CFGs, retained before any function analysis.
-    source_body_cfgs: HashMap<crate::command_binding::ir::ProcedureId, CfgFunction>,
+    source_body_cfgs: HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
     /// Interprocedural summary (optional — populated when the
     /// interprocedural pass has been run).
     pub interproc: Option<InterproceduralAnalysis>,
@@ -981,7 +983,7 @@ pub struct UnitCallerScope {
     /// excludes transitive opacity introduced by an unresolved/autoloaded
     /// command in a retained body. Consumers must combine it with an exact
     /// flow-sensitive call-site binding.
-    pub(crate) proc_binding_trust: crate::command_binding::ProcBindingTrustProjection,
+    pub(crate) proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
 }
 
 /// Whole-module facts every per-function build in a [`CompilationUnit`] build
@@ -996,7 +998,7 @@ struct ModuleWideFacts {
     known_classes: Vec<String>,
     /// Every name any procedure/method declares via `global NAME`.
     top_level_extra_escaping: HashSet<String>,
-    /// [`crate::command_binding::ir::Module::traced_variables`] as a sorted `Vec` (a `BTreeSet`
+    /// [`tcl_binding::command_binding::ir::Module::traced_variables`] as a sorted `Vec` (a `BTreeSet`
     /// iterates in order), mirroring `known_classes`.
     traced_variable_names: Vec<String>,
 }
@@ -1037,7 +1039,7 @@ struct BodyUnitContext<'a> {
     trace_facts: ModuleTraceFacts<'a>,
     /// Whole-module command-mutation trust — see
     /// [`FunctionBuildInputs::command_trust`].
-    command_trust: &'a crate::command_binding::ModuleCommandMutations,
+    command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     config: tcl_lexer::LexerConfig,
     native_source: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
 }
@@ -1065,17 +1067,18 @@ struct ProcedureBuildContext<'a> {
     traced_variable_names: &'a [String],
     trace_facts: ModuleTraceFacts<'a>,
     /// The module's analysis context key, shared by every procedure. Its
-    /// [`crate::command_binding::CommandTrustSnapshot`] is the module's
+    /// [`tcl_binding::command_binding::CommandTrustSnapshot`] is the module's
     /// command trust, which every procedure's lattice — memoised or not —
     /// folds under (see
     /// [`FunctionUnit::build_with_param_constants_and_classes_under`]).
     analysis_context: &'a crate::value_transfer::AnalysisContextKey,
     /// The module's command-mutation scan the context's snapshot was taken
     /// from: the trust a fresh procedure build folds under.
-    command_trust: &'a crate::command_binding::ModuleCommandMutations,
+    command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// Procedures whose CFG has module-derived instance-option writes. Their
     /// annotated CFG cannot be reconstructed from the body-only lattice memo.
-    tainted_global_writes: &'a HashMap<crate::command_binding::ir::ProcedureId, HashSet<String>>,
+    tainted_global_writes:
+        &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     /// The module's procedures, which a lattice reading another procedure —
     /// a parameter default, a callee's transfer summary — reads. The memo
     /// keys on one procedure's body, so a lattice that read them is built

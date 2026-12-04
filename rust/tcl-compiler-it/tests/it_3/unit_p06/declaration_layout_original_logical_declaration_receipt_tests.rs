@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, CommandTokens) {
@@ -40,7 +40,7 @@ fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, C
     assert_eq!(module.lexer_config, input.lexer_config());
     let offset = u32::try_from(source.rfind(selected).unwrap()).unwrap();
     let mut found = Vec::new();
-    let mut collect = |statement: &tcl_compiler::command_binding::ir::Statement| {
+    let mut collect = |statement: &tcl_binding::command_binding::ir::Statement| {
         if statement.span().start() == offset {
             found.push(
                 statement
@@ -50,9 +50,9 @@ fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, C
             );
         }
     };
-    tcl_compiler::command_binding::ir::for_each_statement(&module.top_level, &mut collect);
+    tcl_binding::command_binding::ir::for_each_statement(&module.top_level, &mut collect);
     for procedure in module.procedures.values() {
-        tcl_compiler::command_binding::ir::for_each_statement(&procedure.body, &mut collect);
+        tcl_binding::command_binding::ir::for_each_statement(&procedure.body, &mut collect);
     }
     assert_eq!(found.len(), 1);
     (input, found.pop().unwrap())

@@ -26,10 +26,10 @@ use super::phi_undef::{
     CallStepMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps, build_phi_undef_index, call_steps,
     phi_can_undef,
 };
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::model::SurfaceQuery;
 
 /// Name-level suppression context for the `return`-value phi-from-undef W210
@@ -230,7 +230,9 @@ pub(super) fn harvest_dict_with_suppression(
                 continue;
             };
             let Some(advice) =
-                crate::registry_invocation::declaration_dictionary_scope_advice(registry, tokens)
+                tcl_binding::registry_invocation::declaration_dictionary_scope_advice(
+                    registry, tokens,
+                )
             else {
                 continue;
             };
@@ -303,10 +305,10 @@ fn dictionary_suppression_literal(
     bn: BlockId,
     idx: usize,
     dvar: &str,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
 
     // Resolve the dict's value to harvest its keys.  Prefer the SCCP
     // CONST of the SPECIFIC version read by this dict-with (so
@@ -372,12 +374,13 @@ fn dictionary_suppression_literal(
             .is_some_and(|reads| {
                 reads.native_reads.iter().any(|access| {
                     fu.ssa.cell_key(symbol).is_some_and(|cell| {
-                        crate::var_resolve::canonical_binding_value_key(&access.place).as_ref()
+                        tcl_binding::var_resolve::canonical_binding_value_key(&access.place)
+                            .as_ref()
                             == Some(cell)
                     }) && access
                         .variable_context
                         .closed_contents_presence(&access.place)
-                        != Some(crate::var_resolve::ContentsPresence::Defined)
+                        != Some(tcl_binding::var_resolve::ContentsPresence::Defined)
                 })
             })
     {
@@ -658,7 +661,7 @@ fn foreach_header_provably_empty(
     header_id: BlockId,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     let Some(block) = fu.cfg.blocks.get(&header_id) else {
         return false;
     };
@@ -689,9 +692,11 @@ pub(super) fn collect_qualified_variable_alias_tails(
         .filter_map(|id| fu.cfg.blocks.get(id))
         .flat_map(|block| &block.statements)
     {
-        let Some(invocation) = crate::registry_invocation::resolved_statement_invocation_in_context(
-            context, statement,
-        ) else {
+        let Some(invocation) =
+            tcl_binding::registry_invocation::resolved_statement_invocation_in_context(
+                context, statement,
+            )
+        else {
             continue;
         };
         let Some(transitions) = invocation.facts.state_transitions.declared() else {

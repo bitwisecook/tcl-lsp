@@ -20,8 +20,8 @@
 
 //! Source positions of recorded command-name references.
 
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
 
 /// A positioned name reference, including names consumed by another command.
 /// Its lookup point is retained independently of the editable name span.

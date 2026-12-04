@@ -237,7 +237,7 @@ impl OriginalTokenRoles {
         &mut self,
         image: &SourceImage,
         config: tcl_lexer::LexerConfig,
-        member: &tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
+        member: &tcl_binding::declarations::OriginalSourceMethodMetadata,
     ) {
         if let Some(original) = member.declaration().static_occurrence() {
             self.name(image, original.name_input(), ArgOverride::MemberName);
@@ -267,7 +267,7 @@ impl OriginalTokenRoles {
                 tcl_syntax::word_rules::WordValueRules::from_config(&config),
                 member.declaration().original_name_input().policy(),
             )
-            .map(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord);
+            .map(tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord);
             let operand = tcl_ide_model::original_invocation::OriginalOperandSource {
                 span: token.span,
                 input,
@@ -305,7 +305,7 @@ impl OriginalTokenRoles {
     fn vendor_name(
         &mut self,
         image: &SourceImage,
-        input: &tcl_compiler::signature_scan::vendor_name::VendorSourceNameInput,
+        input: &tcl_binding::signature_scan::vendor_name::VendorSourceNameInput,
         purpose: tcl_syntax::naming::VendorSourceNamePurpose,
         kind: ArgOverride,
     ) {
@@ -582,7 +582,7 @@ pub(super) fn receiver_grammar_for_body(
 pub(super) fn definition_member_bodies(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-) -> Option<Vec<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody>> {
+) -> Option<Vec<tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody>> {
     ctx.original_definition_members?
         .script_bodies(original_definition_member_words(ctx, command)?)
 }
@@ -977,7 +977,7 @@ fn insert_written_word_roles(
 /// descriptor, installed command or expression runtime is inherited.
 pub(super) fn declared_overrides(
     command: &SegmentedCommand,
-    words: &tcl_compiler::command_binding::OriginalDeclaredCommandWords,
+    words: &tcl_binding::command_binding::OriginalDeclaredCommandWords,
 ) -> FxHashMap<u32, ArgOverride> {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
@@ -1523,7 +1523,7 @@ pub(super) fn collect_loop_variables(
     if let Some(children) = ctx
         .operand
         .and_then(|operand| operand.input.as_ref())
-        .and_then(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::original_list_elements_with_source_spans)
+        .and_then(tcl_binding::signature_scan::scope::SignatureSourceNameInput::original_list_elements_with_source_spans)
     {
         let mut emitted = children.is_empty();
         for (_, span) in children {
@@ -1650,7 +1650,7 @@ pub(super) fn collect_parameter_fields(
     tok: tcl_lexer::Token,
     entries: &mut Vec<super::Entry>,
 ) -> bool {
-    use tcl_compiler::signature_scan::formal_parameters::SignatureSourceFormalParameters;
+    use tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters;
     let Some(analysis) = ctx.analysis else {
         return collect_written_parameter_fields(ctx, tok, entries);
     };
@@ -1731,10 +1731,20 @@ pub(super) fn collect_parameter_fields(
     };
     let mut emitted = false;
     for advice in analysis.original_vendor_variable_advice() {
-        if let tcl_compiler::signature_scan::vendor_variable::VendorSourceVariableNameInput::Formal {parent,..}=advice.input()
-            && parent.name_input().original_word()==word
-            && advice.literal_units().is_some() {
-            emitted |= push_original_extent(ctx,advice.span(),TokenKind::Parameter,super::MOD_DECLARATION,entries);
+        if let tcl_binding::signature_scan::vendor_variable::VendorSourceVariableNameInput::Formal {
+            parent,
+            ..
+        } = advice.input()
+            && parent.name_input().original_word() == word
+            && advice.literal_units().is_some()
+        {
+            emitted |= push_original_extent(
+                ctx,
+                advice.span(),
+                TokenKind::Parameter,
+                super::MOD_DECLARATION,
+                entries,
+            );
         }
     }
     emitted
@@ -1766,14 +1776,14 @@ pub(super) fn collect_lambda(
     } else {
         None
     };
-    let Some(elements) = tcl_compiler::lambda_literal::split_original_lambda_literal(word) else {
+    let Some(elements) = tcl_binding::lambda_literal::split_original_lambda_literal(word) else {
         super::classify_and_push_if(true, ctx, tok, entries);
         return;
     };
     let formal = ctx.operand.and_then(|operand|operand.input.as_ref())
         .and_then(|input|input.original_list_element(0))
         .zip(ctx.original_words.and_then(|words|words.dialect))
-        .and_then(|(input,dialect)|tcl_compiler::signature_scan::formal_parameters::SignatureSourceFormalParameterValue::from_original_input(&input,dialect));
+        .and_then(|(input,dialect)|tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameterValue::from_original_input(&input,dialect));
     if let Some(formal) = formal {
         for index in 0..formal.parameters().len() {
             if let Some(span) = formal

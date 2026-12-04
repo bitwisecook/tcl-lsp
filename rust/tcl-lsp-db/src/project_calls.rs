@@ -37,7 +37,7 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 pub struct FileSourceTarget {
     /// Genuine conditional current-interpreter path, independent of report text.
     pub original_source_load:
-        Option<Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>>,
+        Option<Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>>,
     /// Verbatim path text, including any substitution markers.
     pub raw_path: String,
     /// Whether the path is a plain literal known at analysis time.

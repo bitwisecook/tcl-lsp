@@ -29,8 +29,8 @@
 //! `key` becomes a local `key`, so a handler local of the same name is
 //! overwritten by the expansion.
 
-use tcl_compiler::command_binding::ir::IfClause;
-use tcl_compiler::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir::IfClause;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::registry::CommandRegistry;
 use tcl_syntax::number::NumberSyntax;
@@ -92,7 +92,7 @@ pub fn collect_templates(
 
 fn parse_template(
     args: &[String],
-    tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     span: Span,
     registry: &CommandRegistry,
     source: &OriginalBpfSource,

@@ -35,12 +35,12 @@ impl Analyser {
     ///
     /// Cost note: building the oracle lowers the whole document once
     /// ([`crate::lowering::lower_to_ir_with_dialect`] +
-    /// [`crate::command_binding::scan_module_command_mutations`]). Callers
+    /// [`tcl_binding::command_binding::scan_module_command_mutations`]). Callers
     /// gate the first call behind [`crate::const_subst::head_may_fold`], so
     /// a document with no foldable `set VAR [cmd …]` never pays it.
     pub(in super::super) fn whole_file_command_trust(
         &mut self,
-    ) -> Option<std::sync::Arc<crate::command_binding::ModuleCommandMutations>> {
+    ) -> Option<std::sync::Arc<tcl_binding::command_binding::ModuleCommandMutations>> {
         if let Some(trust) = &self.command_trust {
             return Some(std::sync::Arc::clone(trust));
         }
@@ -61,10 +61,9 @@ impl Analyser {
         }
         lowerer.lower(&self.source);
         let module = lowerer.finish_module_for_command_trust(&self.source);
-        let trust = std::sync::Arc::new(crate::command_binding::scan_module_command_mutations(
-            &module,
-            registry.facts(),
-        ));
+        let trust = std::sync::Arc::new(
+            tcl_binding::command_binding::scan_module_command_mutations(&module, registry.facts()),
+        );
         self.command_trust = Some(std::sync::Arc::clone(&trust));
         Some(trust)
     }

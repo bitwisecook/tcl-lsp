@@ -19,16 +19,16 @@
 use std::collections::BTreeSet; // p10-parent-use
 use std::collections::HashMap; // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::command_binding::cfg; // p10-parent-use
-use tcl_compiler::command_binding::cfg::Block;
-use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
-use tcl_compiler::command_binding::cfg::Function;
-use tcl_compiler::command_binding::cfg::Terminator;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::cfg; // p10-parent-use
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_refs::VarReferenceScanner; // p10-parent-use
+use tcl_binding::var_refs::VarScanOptions;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ssa::*;
-use tcl_compiler::var_refs::VarReferenceScanner; // p10-parent-use
-use tcl_compiler::var_refs::VarScanOptions; // p10-parent-use
+use tcl_compiler::ssa::*; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -81,7 +81,7 @@ fn logical_metadata_fixture(
         Arc::clone(&context),
         config,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("genuine positive supplied Logical input");
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
@@ -113,10 +113,10 @@ fn original_operand_metadata_fixture() -> (
     let context = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(

@@ -25,7 +25,7 @@ fn logical_workspace_navigation_matches_original_coordinates_and_retains_ambigui
     let caller = "namespace eval A {proc caller {} {helper}}";
     let analysis = Analyser::new().analyse(caller, "tcl");
     let request =
-        tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+        tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
             caller,
             &analysis,
             u32::try_from(caller.find("helper").unwrap()).unwrap(),
@@ -80,7 +80,7 @@ fn logical_workspace_navigation_keeps_source_occupants_and_deleted_alternatives(
         ),
     ] {
         let analysis = Analyser::new().analyse(source, "tcl");
-        let request = tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+        let request = tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
             source,
             &analysis,
             u32::try_from(source.find(needle).unwrap()).unwrap(),
@@ -97,7 +97,7 @@ fn logical_workspace_navigation_keeps_source_occupants_and_deleted_alternatives(
         "namespace eval A {proc helper {x} {}; rename helper {}; proc caller {} {helper ONE}}";
     let analysis = Analyser::new().analyse(source, "tcl");
     let request =
-        tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+        tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
             source,
             &analysis,
             u32::try_from(source.find("helper ONE").unwrap()).unwrap(),

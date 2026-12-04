@@ -20,8 +20,8 @@
 //! Completion, output address order, observers and object sharing are separate
 //! obligations. Literal spellings alone never close the replacement proof.
 
-use crate::command_binding::ir::{Script, StatementResultUse};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{Script, StatementResultUse};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StorePackingTarget {

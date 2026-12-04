@@ -21,10 +21,10 @@
 use super::Hover;
 use std::fmt::Write;
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistrySource, OriginalRegistryWords,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::source_structure;
 use tcl_ide_names::declarations::select_at_offset;
 use tcl_lexer::{NativeWord, SourceImage, Span};
@@ -49,7 +49,7 @@ pub(super) fn conditional_hover(
         .iter()
         .filter(|command| contains(command.span, cursor))
         .min_by_key(|command| command.span.end() - command.span.start())?;
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, command,
     )?;
     matches!(words.source(), OriginalRegistrySource::Conditional(_)).then_some(())?;
@@ -64,7 +64,7 @@ pub(super) fn schema_only_hover(
     cursor: u32,
 ) -> Option<Hover> {
     let command = documentation_command(source, analysis, cursor)?;
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, &command,
     )?;
     schema_hover(analysis, &words, cursor).map(Hover::markdown)
@@ -74,7 +74,7 @@ pub(super) fn region_owns_documentation_cursor(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
-    region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+    region: &tcl_binding::command_binding::OriginalSourceConditionalRegion,
 ) -> Option<bool> {
     region.matches_region_analysis(analysis).then_some(())?;
     let command = documentation_command(source, analysis, cursor)?;
@@ -121,11 +121,11 @@ pub(super) fn hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Opt
         return Some(Hover::markdown(text));
     }
     let parent = structure.definition_parent_of(command.span);
-    let Some(words) = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, command,
     )
     .or_else(|| {
-        tcl_compiler::registry_invocation::source_structure::source_registry_words_in_definition_body(
+        tcl_binding::registry_invocation::source_structure::source_registry_words_in_definition_body(
             source, analysis, command, parent?,
         )
     }) else {
@@ -150,7 +150,7 @@ pub(super) fn hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Opt
 fn document_member_row_hover(
     analysis: &AnalysisResult,
     command: &tcl_source::segment::SegmentedCommand,
-    parent: &tcl_compiler::registry_invocation::OriginalSourceScriptBody,
+    parent: &tcl_binding::registry_invocation::OriginalSourceScriptBody,
     cursor: u32,
 ) -> Option<String> {
     let context = analysis.resolved_input.as_ref()?.context_registry();
@@ -232,7 +232,7 @@ fn member_keyword_hover(source: &str, analysis: &AnalysisResult, cursor: u32) ->
     }
     let class = analysis
         .original_class_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata)
         .filter(|class| class.body_span.start() < cursor && cursor < class.body_span.end())
         .min_by_key(|class| class.body_span.end() - class.body_span.start())?;
     let qname = &class.qualified_name;
@@ -474,7 +474,7 @@ fn scoped_hover(
 ) -> Option<String> {
     let config = analysis.body_lexer_config?;
     let image = SourceImage::document(source);
-    let body = tcl_compiler::registry_invocation::original_scoped_body_in_source(
+    let body = tcl_binding::registry_invocation::original_scoped_body_in_source(
         analysis, &image, config, cursor,
     )?;
     let plan = tcl_lexer::native_script_words_in(image, body.content_span(), config).ok()?;

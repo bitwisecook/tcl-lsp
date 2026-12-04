@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::ir::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceMap;
 use tcl_source::words::Provenance;
@@ -46,7 +46,7 @@ fn statement_carriers_require_unanimous_ownership_and_keep_synthetic_phases_dist
             .is_none()
     );
 
-    let mut function = tcl_compiler::command_binding::cfg::Function::new("::top", "entry");
+    let mut function = tcl_binding::command_binding::cfg::Function::new("::top", "entry");
     function.command_binding_sites = script.command_binding_sites.iter().cloned().collect();
     function
         .blocks
@@ -192,7 +192,7 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
         .unwrap();
     assert_eq!(
         bindings.installed_procedure_body_units(),
-        [] as [tcl_compiler::command_binding::SourceInstalledProcedureBody; 0]
+        [] as [tcl_binding::command_binding::SourceInstalledProcedureBody; 0]
     );
     let mut stale = module.clone();
     stale

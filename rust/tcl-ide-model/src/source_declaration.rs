@@ -18,13 +18,14 @@
 
 //! Source identity retained for editor declaration advice.
 
-use tcl_compiler::analyser::types::{
+use tcl_binding::declarations::{ClassDef, ProcDef};
+use tcl_binding::declarations::{
     OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata,
     OriginalSourceSpecialMemberMetadata,
 };
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;
@@ -59,7 +60,7 @@ pub struct OriginalDeclarationIdentity {
     role: OriginalDeclarationRole,
     site: Option<CommandAllocationSite>,
     owner: Option<CommandAllocationSite>,
-    object_owner: Option<tcl_compiler::command_binding::OriginalSourceObjectConfigurationTarget>,
+    object_owner: Option<tcl_binding::command_binding::OriginalSourceObjectConfigurationTarget>,
     input: Option<SignatureSourceNameInput>,
     span: Span,
 }
@@ -205,7 +206,7 @@ impl OriginalDeclarationIdentity {
         uri: &str,
         source: &str,
         analysis: &AnalysisResult,
-        owner: &tcl_compiler::command_binding::OriginalSourceObjectConfigurationTarget,
+        owner: &tcl_binding::command_binding::OriginalSourceObjectConfigurationTarget,
         method: &OriginalSourceMethodMetadata,
     ) -> Option<Self> {
         let (SignatureSourceNameInput::OriginalWord(_)

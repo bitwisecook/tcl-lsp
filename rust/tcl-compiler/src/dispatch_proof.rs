@@ -958,7 +958,7 @@ pub(crate) fn analyse_original_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> DispatchProofAnalysis {
     analyse_source_dispatch_stability(function, entry, registry, metadata, false)
 }
@@ -971,7 +971,7 @@ pub(crate) fn analyse_reuse_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> DispatchProofAnalysis {
     analyse_source_dispatch_stability(function, entry, registry, metadata, true)
 }
@@ -980,12 +980,14 @@ fn analyse_source_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     authored_simulation: bool,
 ) -> DispatchProofAnalysis {
     let grammar = metadata
         .filter(|metadata| metadata.matches_registry(registry))
-        .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
+        .and_then(
+            tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
+        )
         .map(tcl_model::input::ResolvedAnalysisInput::lexer_config);
     analyse_dispatch_stability_using(function, entry, grammar, &|invoke, facts| {
         source_ledger_subject(invoke, facts, registry, metadata, authored_simulation)
@@ -998,7 +1000,7 @@ fn source_ledger_subject(
     invoke: &crate::executable_ir::GenericInvoke,
     facts: &tcl_registry::InvocationFacts,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     authored_simulation: bool,
 ) -> Option<String> {
     let metadata = metadata.filter(|metadata| metadata.matches_registry(registry))?;
@@ -1010,26 +1012,27 @@ fn source_ledger_subject(
     tokens.facts.source_binding = Some(binding.clone());
     let purpose = binding.original_invocation_source_purpose(&tokens, metadata, registry)?;
     let admitted = match purpose {
-        crate::command_binding::OriginalInvocationSourcePurpose::Logical
-        | crate::command_binding::OriginalInvocationSourcePurpose::Standalone => true,
-        crate::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone => true,
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
             authored_simulation
         }
-        crate::command_binding::OriginalInvocationSourcePurpose::Execution => false,
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution => false,
     };
     if !admitted {
         return None;
     }
-    let selected = crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        &tokens,
-    )?;
+    let selected =
+        tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            &tokens,
+        )?;
     if selected.facts.as_ref() != facts {
         return None;
     }
     let reference = binding.evaluated_command_reference()?;
-    let crate::command_binding::SourceCommandReferenceBinding::Direct {
+    let tcl_binding::command_binding::SourceCommandReferenceBinding::Direct {
         kind: tcl_names::command::BindingKind::Builtin,
         identity,
     } = reference.binding()

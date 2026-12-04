@@ -36,19 +36,21 @@ pub(in super::super) struct OriginalInterpreterLambdaBody {
     content: Span,
     pub(super) namespace: SignatureNamespaceScope,
     domain: Option<Arc<OriginalInterpreterSourceDomain>>,
-    pub(super) logical: Option<Arc<crate::command_binding::OriginalLogicalLambdaBody>>,
+    pub(super) logical: Option<Arc<tcl_binding::command_binding::OriginalLogicalLambdaBody>>,
 }
 
 impl OriginalInterpreterLambdaBody {
     fn from_logical_source(
         input: &ResolvedAnalysisInput,
-        words: crate::registry_invocation::source_structure::OriginalRegistryWords,
+        words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         producer: &[NativeWord],
-        purpose: crate::signature_scan::original_name::OriginalSourceNamePurpose,
+        purpose: tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose,
     ) -> Option<Self> {
-        let logical = Arc::new(crate::command_binding::OriginalLogicalLambdaBody::capture(
-            input, words, producer, purpose,
-        )?);
+        let logical = Arc::new(
+            tcl_binding::command_binding::OriginalLogicalLambdaBody::capture(
+                input, words, producer, purpose,
+            )?,
+        );
         Some(Self {
             input: input.clone(),
             lambda: logical.lambda().clone(),
@@ -62,7 +64,7 @@ impl OriginalInterpreterLambdaBody {
 
     pub(in super::super) fn logical_source_owner(
         &self,
-    ) -> Option<&Arc<crate::command_binding::OriginalLogicalLambdaBody>> {
+    ) -> Option<&Arc<tcl_binding::command_binding::OriginalLogicalLambdaBody>> {
         self.logical.as_ref()
     }
 
@@ -76,7 +78,8 @@ impl OriginalInterpreterLambdaBody {
         input: &ResolvedAnalysisInput,
         token: Token,
         parameter_token: Token,
-    ) -> Option<&crate::signature_scan::formal_parameters::LogicalSourceFormalParameters> {
+    ) -> Option<&tcl_binding::signature_scan::formal_parameters::LogicalSourceFormalParameters>
+    {
         self.for_body_token(source, input, token)?;
         let formals = self.logical.as_ref()?.formal_parameters()?;
         let field = formals.parameter_field();
@@ -107,7 +110,7 @@ impl OriginalInterpreterLambdaBody {
     )> {
         let selected = self.for_body_token(source, input, body_token)?;
         let parameter_span =
-            crate::lambda_literal::split_original_lambda_literal(&self.lambda)?.params;
+            tcl_binding::lambda_literal::split_original_lambda_literal(&self.lambda)?.params;
         if parameter_token
             .span
             .start()
@@ -125,7 +128,7 @@ impl OriginalInterpreterLambdaBody {
         source: &str,
         input: &ResolvedAnalysisInput,
         token: Token,
-    ) -> Option<&crate::signature_scan::name_value::LogicalSourceListNameInput> {
+    ) -> Option<&tcl_binding::signature_scan::name_value::LogicalSourceListNameInput> {
         self.for_body_token(source, input, token)?;
         self.logical.as_ref()?.namespace_field()
     }
@@ -184,7 +187,7 @@ impl SourceInterpreterVisibilitySnapshot {
             .0;
         let lambda = invocation.get(ordinal.checked_add(1)?)?;
         let input = self.original_input(lambda)?;
-        let fields = crate::lambda_literal::split_original_lambda_literal(lambda)?;
+        let fields = tcl_binding::lambda_literal::split_original_lambda_literal(lambda)?;
         let content = fields.braced_body()?;
         input.original_list_element(0)?;
         input.original_list_element(1)?;
@@ -264,14 +267,14 @@ impl Analyser {
             .head_identities
             .original_source_transition_advice(&context, &tokens)?;
         let words =
-            crate::registry_invocation::source_structure::source_transition_words_from_advice(
+            tcl_binding::registry_invocation::source_structure::source_transition_words_from_advice(
                 &self.source,
                 input.lexer_config(),
                 &context,
                 advice,
             )?;
         let purpose =
-            crate::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
+            tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
                 &input,
                 self.source_analysis_entry.as_deref(),
                 self.declaration_name_policy()?,

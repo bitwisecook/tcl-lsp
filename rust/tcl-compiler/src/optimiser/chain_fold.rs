@@ -74,16 +74,16 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
 
-use crate::command_binding::ir::{CommandTokens, Script, Statement};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::registry_invocation::InvocationMetadataContext;
 use crate::var_observability::analyse_var_observability_with_metadata_context;
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 
 use super::helpers::literals::render_static_string_word_in;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
 use super::{Optimisation, PassContext};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// Run the chain-fold pass over the whole compilation unit.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
@@ -148,7 +148,7 @@ struct FunctionLattice<'a> {
 /// index there.
 #[derive(Clone, Copy)]
 struct LocatedStatement {
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
 }
 
@@ -240,7 +240,7 @@ struct ChainSourceContext<'a> {
     registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
     config: LexerConfig,
-    mutations: &'a crate::command_binding::ModuleCommandMutations,
+    mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     lattice: &'a FunctionLattice<'a>,
 }
 
@@ -250,7 +250,7 @@ fn fold_function(
     script: &Script,
     cross_event: &HashSet<String>,
     registry: FactView<'_>,
-    mutations: &crate::command_binding::ModuleCommandMutations,
+    mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) {
     if function.dynamic_barrier_blocks_value_motion() {
         return;
@@ -279,7 +279,7 @@ fn fold_function(
 /// Fold chains in `script`, then recurse into control-flow bodies (a
 /// chain never crosses a control-flow boundary, so each body is folded
 /// independently). `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn fold_script(
     ctx: &mut PassContext<'_>,
     script: &Script,
@@ -287,7 +287,7 @@ fn fold_script(
     semantics: ChainSourceContext<'_>,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return;
     }
     let stmts = &script.statements;
@@ -393,7 +393,7 @@ struct WriteLayout {
 /// The selected schema owns effective ordinals, including compound selectors
 /// and captured alias operands. This layout is not an erasure or cell proof.
 fn source_write_layout(
-    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+    invocation: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     semantics: ChainSourceContext<'_>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> Option<WriteLayout> {
@@ -458,15 +458,16 @@ fn classify_write(
         semantics.metadata,
         semantics.registry,
     )?;
-    let invocation = if purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical
+    let invocation = if purpose
+        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
     {
-        crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             semantics.registry,
             semantics.metadata,
             tokens,
         )?
     } else {
-        crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
             semantics.registry,
             Some(semantics.metadata),
             tokens,
@@ -495,7 +496,8 @@ fn classify_write(
                 .effective
                 .argument_literal(index, semantics.config.escapes, rules)
                 .or_else(|| {
-                    (purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+                    (purpose
+                        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
                         .then_some(())?;
                     semantics
                         .lattice
@@ -593,7 +595,7 @@ fn try_fold_chain_at(
     let logical = original
         .source_binding()?
         .original_invocation_source_purpose(original, semantics.metadata, semantics.registry)?
-        == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
+        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical;
     let InitialChainValue {
         variable: var,
         value: mut chain_value,
@@ -703,11 +705,11 @@ fn try_fold_chain_at(
 }
 
 fn chain_target_is_protected(protected: &HashSet<String>, var: &str) -> bool {
-    crate::command_binding::trace_registrations::name_may_be_observed(
+    tcl_binding::command_binding::trace_registrations::name_may_be_observed(
         protected,
         var,
         false,
-        crate::command_binding::trace_registrations::ObservationPolicy::MixedSource,
+        tcl_binding::command_binding::trace_registrations::ObservationPolicy::MixedSource,
     )
 }
 

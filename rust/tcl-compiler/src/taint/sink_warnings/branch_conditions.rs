@@ -30,8 +30,8 @@ use super::numeric_coercion::{
 };
 use super::sink_emission::emit_sink_warnings;
 use super::source_reads::SourceWarningMetadata;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// Emit taint warnings for a block's `if`/`while`/`for` branch condition:
 /// T100 for a numeric-coercion-risk operand directly in the condition
@@ -131,16 +131,16 @@ pub(in super::super) fn emit_branch_condition_warnings<S: std::hash::BuildHasher
 /// standalone callers keep their explicit compatibility path.
 struct BranchExpressionSource<'a> {
     base: u32,
-    pub(in super::super) tokens: &'a crate::command_binding::ir::CommandTokens,
+    pub(in super::super) tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     pub(in super::super) config: tcl_lexer::LexerConfig,
-    evaluation: &'a crate::command_binding::SourceConditionalExpressionEvaluation,
+    evaluation: &'a tcl_binding::command_binding::SourceConditionalExpressionEvaluation,
 }
 
 pub(super) fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
     bn: BlockId,
     condition: &ExprNode,
     condition_base: Option<u32>,
-    source_tokens: &crate::command_binding::ir::CommandTokens,
+    source_tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: &BranchTaintCtx<'_, S>,
     fallback_span: Span,
     warnings: &mut Vec<TaintWarning>,
@@ -229,7 +229,7 @@ fn emit_one_branch_condition_command<S: std::hash::BuildHasher>(
         return;
     };
     let Some(selected) =
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             ctx.registry,
             Some(metadata),
             &nested,
@@ -253,15 +253,17 @@ fn emit_one_branch_condition_command<S: std::hash::BuildHasher>(
     let Some(metadata_context) = ctx.source.metadata_context() else {
         return;
     };
-    let Some(source_operands) = crate::registry_invocation::original_expression_taint_read_operands(
-        ctx.registry,
-        metadata_context,
-        source_owner.tokens,
-        &nested,
-        source_owner.evaluation,
-        &text,
-        Span::new(start, end),
-    ) else {
+    let Some(source_operands) =
+        tcl_binding::registry_invocation::original_expression_taint_read_operands(
+            ctx.registry,
+            metadata_context,
+            source_owner.tokens,
+            &nested,
+            source_owner.evaluation,
+            &text,
+            Span::new(start, end),
+        )
+    else {
         return;
     };
     let source_metadata = SourceWarningMetadata::Original(Box::new(source_operands));
@@ -306,7 +308,7 @@ fn retained_branch_command_tokens(
     start: u32,
     end: u32,
     owner: &BranchExpressionSource<'_>,
-) -> Option<crate::command_binding::ir::CommandTokens> {
+) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
     if text.len() != end.saturating_sub(start) as usize
         || owner
             .evaluation
@@ -330,7 +332,7 @@ fn retained_branch_command_tokens(
     }
     let source_site = tcl_source::words::SourceSite::source(Span::new(start, end));
     let mut nested =
-        crate::word_subst::nested_command_words(text, &source_site, owner.config).ok()?;
+        tcl_binding::word_subst::nested_command_words(text, &source_site, owner.config).ok()?;
     nested.inherit_nested_bindings(owner.tokens);
     let binding = nested.source_binding()?;
     let site = binding.invocation_site()?;
@@ -343,8 +345,8 @@ fn retained_branch_command_tokens(
 }
 
 fn branch_source_read_versions(
-    nested: &crate::command_binding::ir::CommandTokens,
-    parent_tokens: &crate::command_binding::ir::CommandTokens,
+    nested: &tcl_binding::command_binding::ir::CommandTokens,
+    parent_tokens: &tcl_binding::command_binding::ir::CommandTokens,
     span: Span,
     source: crate::ssa::SsaSourceView<'_>,
 ) -> Option<HashMap<Symbol, u32>> {

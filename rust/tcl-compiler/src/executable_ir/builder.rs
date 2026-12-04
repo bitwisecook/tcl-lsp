@@ -28,11 +28,11 @@ use super::{
     LoweredOperation, OpaqueRegion, OriginalExecutableWordSource, OriginalExpressionCommandEffect,
     SourceCompatibilityDecline,
 };
-use crate::command_binding::ir::Script;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::registry_invocation::InvocationMetadataContext;
 use std::collections::BTreeMap;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_core_types::Code as CompletionCode;
 use tcl_registry::facts::FactView;
 use tcl_source::words::NodeId;
@@ -127,7 +127,7 @@ struct RegionEmissionSite<'a> {
 
 fn statement_evaluated_region(
     statement: &Statement,
-) -> Option<&crate::execution_region::EvaluatedBodyRegion> {
+) -> Option<&tcl_binding::execution_region::EvaluatedBodyRegion> {
     match statement {
         Statement::Call {
             tokens: Some(tokens),
@@ -314,7 +314,7 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::command_binding::ir::CommandTokens>,
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         node: &NodeId,
         block: ExecutableBlockId,
         control: ControlContext,

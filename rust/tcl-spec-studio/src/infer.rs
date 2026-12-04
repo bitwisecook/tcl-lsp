@@ -49,10 +49,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
+use tcl_binding::signature_scan::arity::arity_of;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::signature_scan::arity::arity_of;
 use tcl_model::procedure::ParamDef;
 use tcl_model::procedure::ProcArgTrait;
 use tcl_model::side_effects::EffectRegion;
@@ -201,7 +201,7 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
 }
 
 /// The positions of the parameters `proc_def`'s body invokes as commands.
-fn callback_slots(proc_def: &tcl_compiler::analyser::types::ProcDef) -> Vec<usize> {
+fn callback_slots(proc_def: &tcl_binding::declarations::ProcDef) -> Vec<usize> {
     proc_def
         .params
         .iter()
@@ -220,14 +220,14 @@ fn callback_slots(proc_def: &tcl_compiler::analyser::types::ProcDef) -> Vec<usiz
 fn original_body_data(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    procedure: &tcl_compiler::analyser::types::ProcDef,
+    procedure: &tcl_binding::declarations::ProcDef,
 ) -> Option<(String, tcl_lexer::LexerConfig)> {
     let mut declarations = analysis
         .original_procedure_declarations()
         .filter(|declaration| declaration.metadata() == procedure);
     let declaration = declarations.next()?;
     declarations.next().is_none().then_some(())?;
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         source,
         analysis,
         declaration.declaration_site().offset,
@@ -241,7 +241,7 @@ fn original_body_data(
     let written = |argument: usize| {
         matches!(
             words.origins().get(argument.checked_add(1)?),
-            Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(_))
+            Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(_))
         )
         .then_some(())?;
         words.original_argument_word(argument)
@@ -268,8 +268,8 @@ fn facts_in(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     unit: &CompilationUnit,
-    declaration: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::types::ProcDef,
+    declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ProcDef,
     >,
 ) -> InferredFacts {
     let Some((id, _)) = tcl_compiler::source_graph::procedure_body_for_declaration(
@@ -457,7 +457,7 @@ fn evidence(param: &str, t: ProcArgTrait) -> String {
 ///
 /// Only a *trailing* `args` is variadic — `proc f {args value} {}` has an
 /// ordinary required parameter that happens to be spelled `args`. See
-/// [`tcl_compiler::signature_scan::arity::arity_of`], which applies the same
+/// [`tcl_binding::signature_scan::arity::arity_of`], which applies the same
 /// rule to the arity.
 fn is_variadic(params: &[ParamDef]) -> bool {
     params.last().is_some_and(|p| p.name == "args")
@@ -491,7 +491,7 @@ fn synopsis(name: &str, params: &[ParamDef]) -> String {
 /// which the parameter list alone cannot show. Its held Registry resolves script
 /// arguments; unavailable original body data contributes no corpus evidence.
 fn draft_for_proc(
-    proc_def: &tcl_compiler::analyser::types::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     package: Option<&str>,
     version: Option<&str>,
     file: &str,
@@ -581,7 +581,7 @@ fn draft_for_proc(
 /// parameter, recording the evidence for every observation.
 fn infer_roles_and_traits(
     d: &mut Draft,
-    proc_def: &tcl_compiler::analyser::types::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     notes: &mut Vec<String>,
 ) {
     // Roles and traits, from how each parameter is used in the body.
@@ -624,7 +624,7 @@ fn infer_roles_and_traits(
 /// Attach the package gate, the synopsis, and the hover text.
 fn describe(
     d: &mut Draft,
-    proc_def: &tcl_compiler::analyser::types::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     name: &str,
     package: Option<&str>,
     version: Option<&str>,

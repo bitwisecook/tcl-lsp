@@ -50,7 +50,7 @@ fn issued_logical(source: &str, code: &str) -> (AnalysisResult, Vec<ContextDiagn
     );
     let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
     assert!(dialect.native_name_protocol().is_none());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(dialect),
         ..Default::default()
@@ -65,7 +65,7 @@ fn issued_logical(source: &str, code: &str) -> (AnalysisResult, Vec<ContextDiagn
 fn issued_in_analysis(
     source: &str,
     analysis: AnalysisResult,
-    entry: Option<&tcl_compiler::command_binding::SourceAnalysisEntry>,
+    entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
     code: &str,
 ) -> (AnalysisResult, Vec<ContextDiagnostic>) {
     let registry = analysis.resolved_registry().unwrap();

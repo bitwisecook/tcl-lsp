@@ -157,7 +157,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
         ModuleAnalysisFacts {
             trace: ModuleTraceFacts::none(),
             analysis_context: &key,
-            command_trust: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            command_trust: &tcl_binding::command_binding::ModuleCommandMutations::default(),
         },
     );
     assert_eq!(fast_p.tier, AnalysisTier::Fast);

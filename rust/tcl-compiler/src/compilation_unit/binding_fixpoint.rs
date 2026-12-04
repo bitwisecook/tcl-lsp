@@ -34,7 +34,7 @@ use tcl_registry::value_transfer::ExactValue;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::{CompilationUnit, UnitBuildOptions};
-use crate::command_binding::{ProvedOperands, ProvedValue, with_proved_operands};
+use tcl_binding::command_binding::{ProvedOperands, ProvedValue, with_proved_operands};
 
 /// The most rounds one fixpoint build runs, the first included.
 pub const BINDING_FIXPOINT_ROUNDS: usize = 4;

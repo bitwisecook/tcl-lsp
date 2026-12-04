@@ -18,7 +18,7 @@
 
 //! Source binding controls for `TclOO` definition slot dispatch.
 
-use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
 
 #[test]
 fn inherited_slot_override_refuses_original_later_command() {

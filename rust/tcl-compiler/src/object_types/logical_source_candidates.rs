@@ -20,11 +20,11 @@
 
 use super::{ObjectFactOwner, ObjectHandleFacts, OwnerSpan};
 use crate::analyser::AnalysisResult;
-use crate::command_binding::ModuleDefinitionScripts;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::ModuleDefinitionScripts;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::BodyFrameId;
 use tcl_lexer::{NativeWord, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -33,7 +33,7 @@ use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone)]
 pub(super) struct LogicalSourceCandidateOwner {
-    realm: Arc<crate::realm::CommandBindingRealm>,
+    realm: Arc<tcl_binding::realm::CommandBindingRealm>,
     image: SourceImage,
     input: ResolvedAnalysisInput,
     registry: RegistrySemanticKey,
@@ -129,8 +129,8 @@ impl<'a> LogicalSourceReceiverClassCandidates<'a> {
 
 fn definition_receiver_is_current(
     owner: &ObjectFactOwner,
-    method: &crate::command_binding::ir::MethodDef,
-    module: &crate::command_binding::ir::Module,
+    method: &tcl_binding::command_binding::ir::MethodDef,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> bool {
     let ObjectFactOwner::DefinitionScript { definition, .. } = owner else {
@@ -153,7 +153,7 @@ pub(super) fn logical_source_unit_input<'a>(
     registry: FactView<'_>,
 ) -> Option<(
     &'a ResolvedAnalysisInput,
-    &'a Arc<crate::realm::CommandBindingRealm>,
+    &'a Arc<tcl_binding::realm::CommandBindingRealm>,
     &'a SourceImage,
 )> {
     let input = analysis.resolved_input.as_ref()?;

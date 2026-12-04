@@ -264,7 +264,7 @@ impl CfgState {
 
     pub(crate) fn escape_original_name_with_reason(
         &mut self,
-        name: &crate::registry_invocation::OriginalVariableNameOperand,
+        name: &tcl_binding::registry_invocation::OriginalVariableNameOperand,
         defs: &HashMap<String, Version>,
         reason: crate::var_escape::types::EscapeReason,
     ) {
@@ -328,7 +328,7 @@ impl CfgState {
 
     pub(crate) fn note_original_literal_assign(
         &mut self,
-        name: &crate::registry_invocation::OriginalVariableNameOperand,
+        name: &tcl_binding::registry_invocation::OriginalVariableNameOperand,
         value: &str,
     ) {
         let name = name.as_str();
@@ -342,7 +342,7 @@ impl CfgState {
 
     pub(crate) fn invalidate_original_literal(
         &mut self,
-        name: &crate::registry_invocation::OriginalVariableNameOperand,
+        name: &tcl_binding::registry_invocation::OriginalVariableNameOperand,
     ) {
         self.literal_assigns
             .insert(name.as_str().to_owned(), LiteralBinding::Invalidated);

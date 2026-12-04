@@ -64,11 +64,11 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::{SourceImage, Span};
 
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ssa::{Symbol, ValueKey, Version};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 /// Source spans of the def-site value literals that feed a `regexp` / `regsub`
 /// pattern through a variable whose reaching definitions are all lexical
@@ -132,7 +132,7 @@ struct Scan {
 
 fn collect_in_function(
     fu: &FunctionUnit,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
     out: &mut Vec<Span>,
 ) {
@@ -288,7 +288,7 @@ fn is_literal_assignment(stmt: &Statement) -> bool {
 /// physical definition: the caller still uses the independently retained SSA.
 fn literal_value_word_span(
     stmt: &Statement,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> Option<Span> {
     if !is_literal_assignment(stmt) {
@@ -299,9 +299,9 @@ fn literal_value_word_span(
     let value = if let Some(metadata) = metadata.filter(|metadata| {
         tokens.source_binding().and_then(|binding| {
             binding.original_invocation_source_purpose(tokens, *metadata, registry)
-        }) == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+        }) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
     }) {
-        let selected = crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        let selected = tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
         if selected.facts.operation
@@ -314,7 +314,7 @@ fn literal_value_word_span(
         }
         selected.effective.words.get(2)?.clone()
     } else {
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?
         .value_assignment()?
@@ -333,7 +333,7 @@ fn literal_value_word_span(
     let site = binding.invocation_site()?;
     let image = site.source.source_image();
     let config = binding.original_lexer_config_for_tokens(tokens)?;
-    let words = crate::registry_invocation::original_native_compiler_words(
+    let words = tcl_binding::registry_invocation::original_native_compiler_words(
         image,
         tokens.words(),
         site.offset,
@@ -355,7 +355,7 @@ fn literal_value_word_span(
 fn constant_value_word_span(
     stmt: &Statement,
     fu: &FunctionUnit,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
 ) -> Option<Span> {
     let Statement::AssignConst {
         value_span: Some(content),
@@ -380,10 +380,10 @@ fn constant_value_word_span(
 /// Keep supplied missing ownership terminal. Only a positively tagged
 /// standalone Module may use its explicitly selected compatibility context.
 fn source_metadata_at<'a>(
-    tokens: &'a crate::command_binding::ir::CommandTokens,
-    module: &crate::command_binding::ir::Module,
+    tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
     let owner = module.facts.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry)
         || tokens.synthetic.is_some()
@@ -396,10 +396,10 @@ fn source_metadata_at<'a>(
     {
         return owner
             .owns_original_tokens(tokens)
-            .then_some(crate::registry_invocation::InvocationMetadataSelection::Standalone);
+            .then_some(tcl_binding::registry_invocation::InvocationMetadataSelection::Standalone);
     }
     Some(
-        crate::registry_invocation::InvocationMetadataSelection::Retained(
+        tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(
             tokens
                 .source_binding()?
                 .original_invocation_metadata_for_module(tokens, module, registry)?,
@@ -434,7 +434,7 @@ pub(crate) fn source_pattern_index(
     config: tcl_lexer::LexerConfig,
     dialect: tcl_native_model::InvocationDialect,
 ) -> Option<usize> {
-    crate::registry_invocation::with_source_argument_words(
+    tcl_binding::registry_invocation::with_source_argument_words(
         source,
         arg_tokens,
         config,
@@ -447,7 +447,7 @@ pub(crate) fn source_pattern_index(
 /// the actual handler. Physical read identity is resolved separately by SSA.
 fn regex_pattern_word<'a>(
     stmt: &'a Statement,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
 ) -> Option<&'a tcl_source::words::WordExpr> {
     let tokens = stmt.tokens()?;
@@ -455,9 +455,9 @@ fn regex_pattern_word<'a>(
     let idx = if let Some(metadata) = metadata.filter(|metadata| {
         tokens.source_binding().and_then(|binding| {
             binding.original_invocation_source_purpose(tokens, *metadata, registry)
-        }) == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+        }) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
     }) {
-        let selected = crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        let selected = tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
         let realm = tokens.source_binding()?.invocation_realm()?;
@@ -476,13 +476,13 @@ fn regex_pattern_word<'a>(
             .origins
             .get(usize::from(pattern.index).checked_add(1)?)?
         {
-            crate::registry_invocation::InvocationWordOrigin::Written(index) => {
+            tcl_binding::registry_invocation::InvocationWordOrigin::Written(index) => {
                 index.checked_sub(1)?
             }
             _ => return None,
         }
     } else {
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?
         .pattern_source_argument_index(registry)?

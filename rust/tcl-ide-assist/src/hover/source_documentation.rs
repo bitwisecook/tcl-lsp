@@ -132,7 +132,7 @@ pub fn source_documentation_region_owns_cursor(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
-    region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+    region: &tcl_binding::command_binding::OriginalSourceConditionalRegion,
 ) -> Option<bool> {
     original_registry::region_owns_documentation_cursor(source, analysis, cursor, region)
 }

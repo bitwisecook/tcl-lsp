@@ -49,7 +49,7 @@ impl OriginalAutoloadRequest {
     #[must_use]
     pub const fn unresolved_source_lookup(
         &self,
-    ) -> Option<&tcl_compiler::command_binding::OriginalCommandLookup> {
+    ) -> Option<&tcl_binding::command_binding::OriginalCommandLookup> {
         self.0.unresolved_source_lookup()
     }
 }

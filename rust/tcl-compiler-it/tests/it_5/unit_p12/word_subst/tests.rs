@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::word_subst::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::word_subst::*;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::words::WordExpr;
 
@@ -169,9 +169,9 @@ fn actual_entry_grammar_precedes_assistance_during_lowering_and_nested_lifting()
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
     );
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), assistance);
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         invocation_dialect: Some(jim),
-        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
     });
     let module = lowerer.lower("puts $café [puts $café]");
     assert_eq!(
@@ -187,7 +187,7 @@ fn actual_entry_grammar_precedes_assistance_during_lowering_and_nested_lifting()
             .map(|(text, _)| text),
         Some("$café")
     );
-    let lifted = tcl_compiler::word_subst::lifted_calls(Some(tokens), assistance);
+    let lifted = tcl_binding::word_subst::lifted_calls(Some(tokens), assistance);
     assert_eq!(lifted.len(), 1);
     assert_eq!(
         lifted[0].arg_words[0]
@@ -209,7 +209,7 @@ fn unknown_execution_dialect_keeps_the_supplied_lexical_policy() {
     let config = tcl_lexer::LexerConfig::for_dialect("jim");
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config);
     lowerer.set_source_analysis_options(
-        tcl_compiler::command_binding::SourceAnalysisOptions::default(),
+        tcl_binding::command_binding::SourceAnalysisOptions::default(),
     );
     let module = lowerer.lower("puts $café");
     assert_eq!(module.native_lexer_config(), config);

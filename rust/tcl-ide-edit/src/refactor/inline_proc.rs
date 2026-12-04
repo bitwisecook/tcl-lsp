@@ -71,8 +71,8 @@
 //! greet {a b}               ;# refused: the value `a b` is not a plain word
 //! ```
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::NumberSyntax;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_names::call_resolution;
@@ -152,7 +152,7 @@ pub fn inline_proc_in_program(
         &analysis.namespace_overrides,
     );
     let proc_def = if analysis.allows_retained_logical_declaration_advice() {
-        tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
             source, analysis, head_off,
         )?
         .declaration(analysis)?
@@ -203,7 +203,7 @@ fn check_inline_script(replacement: &str, config: LexerConfig) -> Option<()> {
 fn plan_inline(
     source: &str,
     call: &tcl_source::segment::SegmentedCommand,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     analysis: &AnalysisResult,
     _registry: FactView<'_>,
     config: LexerConfig,
@@ -289,12 +289,12 @@ struct InlineBodySyntax<'a> {
 fn original_inline_body(
     source: &str,
     call: &tcl_source::segment::SegmentedCommand,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     analysis: &AnalysisResult,
     walk: &super::FrameWalk<'_>,
     syntax: InlineBodySyntax<'_>,
 ) -> Result<String, String> {
-    use tcl_compiler::registry_invocation::{effective_command_words, frozen_argument_words};
+    use tcl_binding::registry_invocation::{effective_command_words, frozen_argument_words};
     let InlineBodySyntax {
         command: body,
         nested,
@@ -397,7 +397,7 @@ struct BodyCommand {
 /// Extract the proc's body and require it to be exactly one command.
 fn single_command_body(
     source: &str,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     analysis: &AnalysisResult,
     config: LexerConfig,
 ) -> Result<BodyCommand, String> {
@@ -479,7 +479,7 @@ struct Binding {
 fn bind_arguments(
     source: &str,
     call: &tcl_source::segment::SegmentedCommand,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     walk: &super::FrameWalk<'_>,
 ) -> Result<Vec<Binding>, String> {
     use tcl_syntax::formal_params::FormalByteArgumentBinding;
@@ -492,7 +492,7 @@ fn bind_arguments(
         return Err("expanded arguments have no fixed original binding topology".to_owned());
     }
     let original =
-        tcl_compiler::registry_invocation::source_structure::original_logical_procedure_arguments(
+        tcl_binding::registry_invocation::source_structure::original_logical_procedure_arguments(
             source,
             walk.analysis(),
             call,
@@ -684,11 +684,14 @@ fn body_variable_references(
 /// occurrence to substitute.
 fn reject_args_reference(
     references: &[super::VariableReference],
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     analysis: &AnalysisResult,
 ) -> Result<(), String> {
-    let source_parameters = analysis.logical_source_procedure_declaration(proc_def)
-        .and_then(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::original_source_formals)
+    let source_parameters = analysis
+        .logical_source_procedure_declaration(proc_def)
+        .and_then(
+            tcl_binding::declarations::LogicalSourceProcedureDeclaration::original_source_formals,
+        )
         .ok_or_else(|| "the original rest-formal source is unavailable".to_owned())?;
     if source_parameters
         .last()
@@ -939,13 +942,13 @@ fn is_expr_literal(value: &str, numbers: NumberSyntax) -> bool {
 }
 
 fn validate_inline_argument_origin(
-    origin: &tcl_compiler::registry_invocation::InvocationWordOrigin,
+    origin: &tcl_binding::registry_invocation::InvocationWordOrigin,
     bytes: &[u8],
-    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
-    binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
     unavailable: &impl Fn() -> String,
 ) -> Result<(), String> {
-    use tcl_compiler::registry_invocation::InvocationWordOrigin;
+    use tcl_binding::registry_invocation::InvocationWordOrigin;
     match origin {
         InvocationWordOrigin::Written(written) => {
             let input = binding
@@ -995,8 +998,8 @@ fn collect_inline_body_references(
     command: &tcl_source::segment::SegmentedCommand,
     walk: &super::FrameWalk<'_>,
     call: (
-        &tcl_compiler::command_binding::ir::CommandTokens,
-        &tcl_compiler::command_binding::SourceInvocationBinding,
+        &tcl_binding::command_binding::ir::CommandTokens,
+        &tcl_binding::command_binding::SourceInvocationBinding,
         tcl_registry::facts::FactView<'_>,
     ),
     values: InlineBodyValues<'_, '_, '_>,
@@ -1156,7 +1159,7 @@ fn inline_bound_value_replacement(
 
 fn append_inline_formal_binding(
     row: tcl_syntax::formal_params::FormalByteArgumentBinding,
-    formals: &tcl_compiler::signature_scan::formal_parameters::SignatureSourceFormalParameters,
+    formals: &tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters,
     arguments: &[Vec<u8>],
     bindings: &mut std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
     rest_names: &mut std::collections::BTreeSet<Vec<u8>>,

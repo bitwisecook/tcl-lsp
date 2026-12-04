@@ -41,8 +41,8 @@ use body_identity::fixture_id;
 
 use std::collections::HashMap;
 
+use tcl_binding::command_binding::cfg::{BlockId, Function};
 use tcl_compiler::cfg_builder::build_cfg_function;
-use tcl_compiler::command_binding::cfg::{BlockId, Function};
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::slot_allocation::{
     Interference, SlotMapping, build_interference, coalesce_slots, live_out_by_name, slot_count,

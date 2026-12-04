@@ -112,7 +112,8 @@ impl Analyser {
         let start = u32::try_from(header.len() + 1).ok()?;
         // A braced token ends on its last inner character.
         let end = u32::try_from(source.len() - 1).ok()?;
-        let identities = crate::realm::document_realm_bindings(&source, profile, registry.facts());
+        let identities =
+            tcl_binding::realm::document_realm_bindings(&source, profile, registry.facts());
         let script = identities.executed_script_for_word(Span::new(start, end))?;
         if script.try_text().ok()? != body {
             return None;
@@ -161,7 +162,7 @@ impl Analyser {
             return;
         }
         let Some(call) =
-            crate::registry_invocation::source_structure::source_original_procedure_call_at(
+            tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
                 &self.source,
                 &self.result,
                 cmd_tok.span.start(),

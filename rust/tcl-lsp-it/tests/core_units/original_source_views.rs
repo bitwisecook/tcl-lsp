@@ -62,7 +62,7 @@ mod nested_procedure_navigation_tests {
                 let selected = select(source, &analysis, offset).expect(source);
                 assert_eq!(&source[selected.identity.span().as_range()], "host_old");
                 assert_eq!(selected.identity.span().start(), 5);
-                let call = tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+                let call = tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
                     source, &analysis, offset,
                 ).unwrap();
                 assert_eq!(call.uncertain_operations(), []);
@@ -85,7 +85,7 @@ mod nested_procedure_navigation_tests {
                 );
                 let analysis = Analyser::new().analyse(&source, dialect);
                 let offset = u32::try_from(source.find("host_old 7").unwrap()).unwrap();
-                let call = tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+                let call = tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
                     &source, &analysis, offset,
                 ).unwrap();
                 let declaration = call.declaration(&analysis).unwrap();
@@ -130,8 +130,8 @@ mod nested_procedure_navigation_tests {
 
 mod region_call_cursor_tests {
     use super::*;
+    use tcl_binding::command_binding::OriginalSourceConditionalRegion;
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
-    use tcl_compiler::command_binding::OriginalSourceConditionalRegion;
     use tcl_ide_assist::source_view_hover::{
         documentation_hover, hover_publications, procedure_hover,
     };
@@ -148,7 +148,7 @@ mod region_call_cursor_tests {
     ) {
         let parent = Analyser::new().analyse(source, "tcl8.6");
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 source, &parent, 0,
             )
             .unwrap();
@@ -384,7 +384,7 @@ mod region_call_cursor_tests {
             let loaded = OriginalSourceViewPublication::retain(2_u8);
             let suffix = OriginalSourceViewPublication::retain(3_u8);
             let ancestors = [loaded.clone(), root];
-            let load = tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(source, &parent, 0).unwrap();
+            let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(source, &parent, 0).unwrap();
             let point = load.source_point_entry(&parent).unwrap();
             let foreign = Analyser::new()
                 .analyse_with_source_point_entry(CHILD, "tcl8.6", &point)
@@ -579,7 +579,7 @@ mod conditional_external_autoload_tests {
     ) -> R {
         let prefix = Analyser::new().analyse(source, "tcl8.6");
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 source, &prefix, 0,
             )
             .unwrap();
@@ -643,7 +643,7 @@ mod conditional_external_autoload_tests {
 
     #[test]
     fn deferred_body_index_headers_are_conditional_and_keep_exact_view_owners() {
-        use tcl_compiler::registry_invocation::source_structure::OriginalNativeDeferredAutoloadObligation as Debt;
+        use tcl_binding::registry_invocation::source_structure::OriginalNativeDeferredAutoloadObligation as Debt;
         super::super::install_surfaces();
         with_views(SOURCE, |views, suffix| {
             let at = cursor(SOURCE);
@@ -785,7 +785,7 @@ mod conditional_external_autoload_tests {
         let child_source = "proc run {} {puts [mypkg_autoloaded]}";
         let prefix = Analyser::new().analyse(main, "tcl8.6");
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 main, &prefix, 0,
             )
             .unwrap();
@@ -825,7 +825,7 @@ mod conditional_external_autoload_tests {
                 .is_some(),
             "independent positive prerequisite"
         );
-        let commands = tcl_compiler::registry_invocation::source_structure::source_native_procedure_body_commands(child_source, &child).expect("real inherited body inventory");
+        let commands = tcl_binding::registry_invocation::source_structure::source_native_procedure_body_commands(child_source, &child).expect("real inherited body inventory");
         assert!(
             commands.iter().any(|command| command
                 .original_words()

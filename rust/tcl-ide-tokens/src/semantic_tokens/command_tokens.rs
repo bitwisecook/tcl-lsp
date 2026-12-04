@@ -34,11 +34,10 @@ use tcl_lexer::{Span, Token, TokenType};
 pub(super) struct CommandTokenSources<'a> {
     pub(super) original: &'a Option<tcl_ide_model::original_invocation::OriginalRegistryWords>,
     pub(super) produced: &'a Option<tcl_ide_model::original_invocation::OriginalRegistryWords>,
-    pub(super) declared: &'a Option<tcl_compiler::command_binding::OriginalDeclaredCommandWords>,
-    pub(super) member_bodies: &'a Option<
-        Vec<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
-    >,
-    pub(super) original_bodies: &'a [tcl_compiler::registry_invocation::OriginalSourceScriptBody],
+    pub(super) declared: &'a Option<tcl_binding::command_binding::OriginalDeclaredCommandWords>,
+    pub(super) member_bodies:
+        &'a Option<Vec<tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody>>,
+    pub(super) original_bodies: &'a [tcl_binding::registry_invocation::OriginalSourceScriptBody],
     pub(super) member_parameter_operands:
         &'a [tcl_ide_model::original_invocation::OriginalOperandSource],
     pub(super) overrides: &'a FxHashMap<u32, ArgOverride>,
@@ -253,14 +252,14 @@ pub(super) fn command_body_context<'a>(
     let next_scoped = ctx
         .analysis
         .and_then(|analysis| {
-            tcl_compiler::registry_invocation::original_scoped_body_in_source(
+            tcl_binding::registry_invocation::original_scoped_body_in_source(
                 analysis,
                 &tcl_lexer::SourceImage::document(full_source),
                 ctx.config,
                 seg.span.start(),
             )
         })
-        .map(tcl_compiler::registry_invocation::OriginalSourceScopedBody::environment)
+        .map(tcl_binding::registry_invocation::OriginalSourceScopedBody::environment)
         .or(ctx.scoped_env);
     ScriptCtx {
         oo_grammar: next_oo,
@@ -273,7 +272,7 @@ pub(super) fn command_body_context<'a>(
 
 pub(super) fn command_deferred_role_starts(
     original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
-    declared: Option<&tcl_compiler::command_binding::OriginalDeclaredCommandWords>,
+    declared: Option<&tcl_binding::command_binding::OriginalDeclaredCommandWords>,
 ) -> FxHashSet<u32> {
     let mut deferred_role_starts = deferred_role_arg_starts(original);
     if let Some(declared) = declared {

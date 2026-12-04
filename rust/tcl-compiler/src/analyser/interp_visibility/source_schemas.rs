@@ -43,7 +43,7 @@ impl OriginalSourceAsciiListValue {
             && self.producer.iter().all(|word| {
                 word.image() == snapshot.image() && word.config() == self.input.lexer_config()
             })
-            && crate::command_binding::original_single_command_substitution_words(operand)
+            && tcl_binding::command_binding::original_single_command_substitution_words(operand)
                 .is_some_and(|original| original.command().words == self.producer)
     }
 }
@@ -109,7 +109,8 @@ impl SourceInterpreterVisibilitySnapshot {
         {
             return None;
         }
-        let original = crate::command_binding::original_single_command_substitution_words(word)?;
+        let original =
+            tcl_binding::command_binding::original_single_command_substitution_words(word)?;
         let native = &original.command().words;
         let head = self.original_input(native.first()?)?;
         let slot = self.lookup_slot(head.bytes(), namespace)?;
@@ -204,7 +205,7 @@ impl SourceInterpreterVisibilitySnapshot {
                     captured.literal(ordinal)
                 };
                 Some(
-                    crate::registry_invocation::source_structure::source_schema_word(
+                    tcl_binding::registry_invocation::source_structure::source_schema_word(
                         literal.map_or(
                             tcl_registry::InvocationWord::Dynamic,
                             tcl_registry::InvocationWord::KnownBytes,
@@ -288,7 +289,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let Some(producer) =
-            crate::command_binding::original_single_command_substitution_words(word)
+            tcl_binding::command_binding::original_single_command_substitution_words(word)
         else {
             return;
         };

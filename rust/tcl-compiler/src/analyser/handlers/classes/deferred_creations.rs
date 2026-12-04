@@ -19,9 +19,9 @@
 //! Creation calls the walk could not classify, kept for a retry once every metaclass is known.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::ClassDef;
 use super::super::qualify;
 use super::parameterised_creations::join_parameterised_class_observations;
+use tcl_binding::declarations::ClassDef;
 use tcl_lexer::Token;
 
 /// How many unclassifiable creation calls one document keeps for the

@@ -25,9 +25,6 @@ mod proven_values;
 mod resolved_calls;
 mod templates_and_selections;
 
-pub(super) use crate::command_binding::source_word_plans::Prior;
-pub use crate::command_binding::source_word_plans::{SourceWord, literal_template_plan};
-pub(crate) use crate::command_binding::source_word_plans::{StructureInputs, source_template_plan};
 pub(crate) use dict_bodies::{
     DictBinder, dict_body_operand_with_metadata_context, dict_body_with_metadata_context,
 };

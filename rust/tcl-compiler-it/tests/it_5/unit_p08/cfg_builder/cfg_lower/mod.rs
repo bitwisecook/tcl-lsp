@@ -20,9 +20,9 @@
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
+pub(crate) use tcl_binding::ir_helpers::expr_has_command;
 pub(crate) use tcl_compiler::cfg_builder::cfg_lower::*;
 pub(crate) use tcl_compiler::expr_ast::{BinOp, ExprNode};
-pub(crate) use tcl_compiler::ir_helpers::expr_has_command;
 pub(crate) use tcl_lexer::LexerConfig;
 
 mod tests;

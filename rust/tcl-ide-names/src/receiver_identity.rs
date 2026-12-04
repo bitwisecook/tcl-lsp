@@ -20,14 +20,15 @@
 //! These views grant navigation only, independently of method execution,
 //! visibility, result, purity and nominal completion candidates.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef};
-use tcl_compiler::command_binding::ExecutedScriptWords;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::ExecutedScriptWords;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::{
     SourceCommandTarget, SourceDefinitionMethodReference, SourceMethodReceiver,
     SourceReceiverMethodEntry,
 };
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::declarations::{ClassDef, MethodDef};
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{SourceMap, Span};
 use tcl_names::origin::SourceOriginKind;
 use tcl_source::segment::SegmentedCommand;
@@ -37,12 +38,12 @@ pub struct RetainedReceiverMethod<'a> {
     class: &'a ClassDef,
     receiver_class: &'a ClassDef,
     method: &'a MethodDef,
-    metadata: &'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
+    metadata: &'a tcl_binding::declarations::OriginalSourceMethodMetadata,
     own_entry: Option<(SourceReceiverMethodEntry, u64)>,
     receiver: SourceMethodReceiver,
     selector: Span,
     editable_selector: bool,
-    selector_input: tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    selector_input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
 }
 
 impl<'a> RetainedReceiverMethod<'a> {
@@ -66,7 +67,7 @@ impl<'a> RetainedReceiverMethod<'a> {
 
     /// The canonical source metadata for the selected declaration.
     #[must_use]
-    pub fn metadata(&self) -> &'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata {
+    pub fn metadata(&self) -> &'a tcl_binding::declarations::OriginalSourceMethodMetadata {
         self.metadata
     }
 
@@ -200,7 +201,7 @@ fn original_method<'a>(
     entry: &SourceReceiverMethodEntry,
     selection: (
         Span,
-        &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+        &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
         bool,
     ),
     generation: Option<u64>,
@@ -246,7 +247,7 @@ pub(crate) fn original_own_method_metadata<'a>(
     source: &str,
     allocation: &tcl_names::variable::SourceObjectAllocation,
     entry: &SourceReceiverMethodEntry,
-) -> Option<&'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata> {
+) -> Option<&'a tcl_binding::declarations::OriginalSourceMethodMetadata> {
     if entry.declaring_object() != Some(allocation)
         || !matches!(entry.declaration().source.kind(), SourceOriginKind::Authored(bytes)
             if bytes.as_ref() == source.as_bytes())
@@ -276,7 +277,7 @@ fn original_method_in_class<'a>(
     targets: (&SourceCommandTarget, &SourceCommandTarget),
     entry: &SourceReceiverMethodEntry,
     selector: Span,
-    selector_input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    selector_input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     editable_selector: bool,
 ) -> Option<RetainedReceiverMethod<'a>> {
     let (SignatureSourceNameInput::OriginalWord(_) | SignatureSourceNameInput::OriginalValue(_)) =
@@ -587,7 +588,7 @@ pub fn captured_methods_at_command<'a>(
         return Vec::new();
     };
     let Some(metadata) =
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
             current.registry(),
             input,
         )
@@ -595,7 +596,7 @@ pub fn captured_methods_at_command<'a>(
         return Vec::new();
     };
     let Some(normal) =
-        tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             current.registry(),
             Some(metadata),
             &tokens,

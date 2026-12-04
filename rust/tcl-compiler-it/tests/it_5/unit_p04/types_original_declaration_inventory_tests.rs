@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_declaration_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_compiler::analyser::types::*;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
 use tcl_lexer::Span;
 use tcl_model::scope::ScopeKind;
 
@@ -37,10 +37,10 @@ p\uD801";
     assert_ne!(declarations[0].name().slot(), declarations[1].name().slot());
     assert_eq!(declarations[0].name_input().bytes(), b"p\xed\xa0\x80");
     assert_eq!(declarations[1].name_input().bytes(), b"p\xed\xa0\x81");
-    let first = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let first = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         declarations[0].name_input().clone(),
     );
-    let second = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let second = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         declarations[1].name_input().clone(),
     );
     result.all_procs.clear();
@@ -340,9 +340,7 @@ fn completed_world_follows_the_normal_completion_path_and_entered_bodies_keep_lo
             let result = tcl_compiler::analyser::Analyser::new().analyse(&source, dialect);
             if result
                 .retained_command_realm()
-                .and_then(
-                    tcl_compiler::realm::CommandBindingRealm::original_completed_command_world,
-                )
+                .and_then(tcl_binding::realm::CommandBindingRealm::original_completed_command_world)
                 .is_some()
                 != completed
             {

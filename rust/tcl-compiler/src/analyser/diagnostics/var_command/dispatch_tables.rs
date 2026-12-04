@@ -19,9 +19,9 @@
 //! Command references for the procedure names held in dispatch-table literals.
 
 use crate::analyser::state::Analyser;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 impl Analyser {
     /// Emit a command reference for each proc-name **literal**
@@ -76,9 +76,10 @@ impl Analyser {
             {
                 continue;
             }
-            let mut invocation = crate::signature_scan::types::SignatureCommandInvocation::written(
-                value, span, None,
-            );
+            let mut invocation =
+                tcl_binding::signature_scan::types::SignatureCommandInvocation::written(
+                    value, span, None,
+                );
             invocation.retain_reference(&reference);
             self.result.command_invocations.push(invocation);
         }
@@ -90,7 +91,7 @@ impl Analyser {
 type TableCommandValue = (
     String,
     tcl_lexer::Span,
-    crate::command_binding::SourceCommandReference,
+    tcl_binding::command_binding::SourceCommandReference,
 );
 
 /// Values are harvested only through original reached consumption carriers and
@@ -172,7 +173,7 @@ fn harvest_table_command_value_spans(
 fn dispatch_table_values(
     compilation: &crate::compilation_unit::CompilationUnit,
     unit: &crate::compilation_unit::FunctionUnit,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     head: &tcl_source::words::WordExpr,
     source: &str,
     context: &tcl_registry::model::ContextRegistry,
@@ -218,16 +219,16 @@ fn dispatch_table_values(
     let config = unit.source_lexer_config();
     let calls =
         if let Some(actual) = metadata.filter(|actual| actual.source_analysis_input().is_some()) {
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens,
                 config,
                 registry.facts(),
                 actual,
             )?
         } else {
-            crate::word_subst::checked_lifted_calls(tokens, config)?
+            tcl_binding::word_subst::checked_lifted_calls(tokens, config)?
         };
-    let mut nested = crate::word_subst::whole_word_command_tokens(head, config)?;
+    let mut nested = tcl_binding::word_subst::whole_word_command_tokens(head, config)?;
     nested.inherit_nested_bindings(tokens);
     if !calls
         .iter()
@@ -251,7 +252,7 @@ fn dispatch_table_values(
             .context()
     };
     let (input, keys) =
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry.facts(),
             metadata,
             &nested,
@@ -274,7 +275,7 @@ fn dispatch_table_values(
 fn dispatch_table_head(
     value: crate::table_value_provenance::TableValueContributor,
     expanded: bool,
-    binding: &crate::command_binding::SourceInvocationBinding,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
 ) -> Option<crate::value_provenance::ValueContributor> {
     let mut value = match value {
         crate::table_value_provenance::TableValueContributor::ListHead(value) => {

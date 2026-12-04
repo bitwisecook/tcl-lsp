@@ -19,10 +19,10 @@
 //! Dominators, immediate dominators, the dominance frontier, the dominator tree and its interval index.
 
 use super::SsaFunction;
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::BlockId;
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::BlockId;
 
 /// Dominator-tree DFS interval numbering: answers `dominates(a, b)` in O(1).
 ///

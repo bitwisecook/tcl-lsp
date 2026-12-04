@@ -73,7 +73,7 @@ fn lower_disassembly_document(
     source: &str,
     registry: &CommandRegistry,
     dialect: &'static tcl_dialect::DialectProfile,
-) -> tcl_compiler::command_binding::ir::Module {
+) -> tcl_binding::command_binding::ir::Module {
     lower_to_ir_for_bytecode_with_dialect(
         source,
         registry.facts(),
@@ -170,7 +170,7 @@ pub fn run_compwasm(
 #[cfg(test)]
 mod original_disassembly_document_tests {
     use super::*;
-    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
     #[test]
     fn document_adapter_keeps_root_and_non_root_bom_roles_for_actual_dialects() {

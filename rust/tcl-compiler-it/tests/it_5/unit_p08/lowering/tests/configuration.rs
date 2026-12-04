@@ -21,7 +21,7 @@
 //! Source ingress and options: retained inputs, module snapshots, complete logical sources and refused or changed profiles.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn borrowed_lowering_retains_exact_ingress_before_finalisation() {
@@ -308,7 +308,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(module.source_entry().native_entry.is_none());
     assert!(!module.source_entry().unknown_entry);
     let unknown =
-        tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&native);
+        tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&native);
     let mut absent = Lowerer::with_config(context.commands().facts(), native.lexer_config())
         .with_resolved_analysis_input(native.clone());
     absent.set_source_analysis_options(unknown.options());

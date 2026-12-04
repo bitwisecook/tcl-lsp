@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn conditional_body_roles_publish_both_source_declarations() {

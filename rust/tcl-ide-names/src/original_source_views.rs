@@ -24,7 +24,7 @@ use tcl_ide_model::publication::OriginalSourceViewPublication;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 
 use crate::declarations::{OriginalDeclarationDocument, original_declarations};
-use tcl_compiler::command_binding::OriginalSourceProcedureCall;
+use tcl_binding::command_binding::OriginalSourceProcedureCall;
 use tcl_lexer::Span;
 
 /// One exact retained interpretation and its genuine physical ancestor chain.
@@ -35,7 +35,7 @@ pub struct OriginalSourceViewDocument<'a> {
     pub document: OriginalDeclarationDocument<'a>,
     /// Exact issuer-owned partial view, separately selected from a whole input.
     /// Its command inventory never widens whole-document/CU completion.
-    pub region: Option<&'a tcl_compiler::command_binding::OriginalSourceConditionalRegion>,
+    pub region: Option<&'a tcl_binding::command_binding::OriginalSourceConditionalRegion>,
     /// Current retained ancestor locators in nearest-parent-first order.
     pub ancestors: &'a [OriginalSourceViewPublication],
 }
@@ -77,7 +77,7 @@ impl OriginalSourceViewDocument<'_> {
         match self.region {
             Some(region) => region.original_procedure_calls(self.document.analysis),
             None => {
-                tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+                tcl_binding::registry_invocation::source_structure::source_original_procedure_calls(
                     self.document.source,
                     self.document.analysis,
                 )
@@ -188,7 +188,7 @@ pub fn region_owns_cursor(owner: &OriginalSourceViewDocument<'_>, offset: u32) -
         contains(call.range)
             && region.owns_original_command_at(analysis, call.range.start())
             && matches!(call.original_name_input.as_ref(),
-                Some(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(word))
+                Some(tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(word))
                     if word.source_image() == &image
                         && word.lexer_config() == config
                         && word.span() == call.range)
@@ -430,7 +430,7 @@ pub struct ConditionalExternalAutoloadRequest {
     publication: OriginalSourceViewPublication,
     cursor: u32,
     advice:
-        tcl_compiler::registry_invocation::source_structure::OriginalNativeDeferredAutoloadAdvice,
+        tcl_binding::registry_invocation::source_structure::OriginalNativeDeferredAutoloadAdvice,
 }
 
 impl ConditionalExternalAutoloadRequest {
@@ -442,7 +442,7 @@ impl ConditionalExternalAutoloadRequest {
 
     /// Unresolved conditional applicability; no debt becomes an execution fact.
     #[must_use]
-    pub fn obligations(&self) -> &[tcl_compiler::registry_invocation::source_structure::OriginalNativeDeferredAutoloadObligation]{
+    pub fn obligations(&self) -> &[tcl_binding::registry_invocation::source_structure::OriginalNativeDeferredAutoloadObligation]{
         self.advice.obligations()
     }
 
@@ -450,7 +450,7 @@ impl ConditionalExternalAutoloadRequest {
     #[must_use]
     pub const fn advice(
         &self,
-    ) -> &tcl_compiler::registry_invocation::source_structure::OriginalNativeDeferredAutoloadAdvice
+    ) -> &tcl_binding::registry_invocation::source_structure::OriginalNativeDeferredAutoloadAdvice
     {
         &self.advice
     }
@@ -472,7 +472,7 @@ fn conditional_external_request(
     {
         return None;
     }
-    let advice = tcl_compiler::registry_invocation::source_structure::source_native_deferred_autoload_advice_at(
+    let advice = tcl_binding::registry_invocation::source_structure::source_native_deferred_autoload_advice_at(
         owner.document.source, owner.document.analysis, cursor,
     )?;
     if !advice.is_for_analysis(owner.document.analysis) {
@@ -508,7 +508,7 @@ pub fn conditional_external_autoload_requests(
         // Discover body ownership before checking issuance eligibility. An
         // incomplete interpretation that owns this cursor must not disappear
         // from the selected set and let a different interpretation answer.
-        let commands = tcl_compiler::registry_invocation::source_structure::source_native_procedure_body_commands(
+        let commands = tcl_binding::registry_invocation::source_structure::source_native_procedure_body_commands(
             owner.document.source, owner.document.analysis,
         )?;
         // This phase/caller membership is selection only. It grants no lookup

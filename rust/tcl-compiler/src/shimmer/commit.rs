@@ -44,17 +44,18 @@
 //!   surfacing "first used as: list" at the creation site (hover).
 
 use std::collections::{HashMap, HashSet};
+use tcl_model::commit_state::{CommitState, MAX_MAY_TYPES};
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -63,15 +64,13 @@ use super::hints::is_pure_value;
 use crate::value_transfer::FoldedType;
 use tcl_registry::value_transfer::RepresentationEvidence;
 
-pub use tcl_model::commit_state::{CommitState, MAX_MAY_TYPES};
-
 /// Reconcile a replayed commitment with the captured physical read, with
 /// the closed container alternatives from native numeric evidence.
 trait CapturedRepresentation {
     fn at_captured_representation(
         self,
         representation: Option<tcl_syntax::value::ValueRepresentation>,
-        alternatives: Option<crate::native_numeric::ClosedContainerRepresentations>,
+        alternatives: Option<tcl_binding::native_numeric::ClosedContainerRepresentations>,
         already_numeric: bool,
     ) -> Self;
 }
@@ -80,7 +79,7 @@ impl CapturedRepresentation for CommitState {
     fn at_captured_representation(
         self,
         representation: Option<tcl_syntax::value::ValueRepresentation>,
-        alternatives: Option<crate::native_numeric::ClosedContainerRepresentations>,
+        alternatives: Option<tcl_binding::native_numeric::ClosedContainerRepresentations>,
         already_numeric: bool,
     ) -> Self {
         CommitState::at_captured_representation_with(
@@ -394,7 +393,7 @@ impl CommitWalker<'_> {
 #[derive(Clone, Copy)]
 pub(super) struct ExpressionCostOrigin<'a> {
     pub base: Option<u32>,
-    pub executed: Option<&'a crate::command_binding::ExecutedExpressionSource>,
+    pub executed: Option<&'a tcl_binding::command_binding::ExecutedExpressionSource>,
 }
 
 /// The state a version starts in at its def: pure when the producer left the
@@ -683,7 +682,7 @@ fn typed_reads_of_statement(
                 && let Some(index) = argument.checked_add(1)
                 && matches!(
                     invocation.effective_words().origins.get(index),
-                    Some(crate::registry_invocation::InvocationWordOrigin::Written(_))
+                    Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(_))
                 )
                 && let Some(word) = invocation.effective_words().words.get(index)
             {
@@ -729,11 +728,11 @@ fn typed_reads_of_statement(
 fn push_lifted_reads(
     ctx: &CommitCtx<'_>,
     out: &mut Vec<TypedRead>,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     span: Span,
 ) {
     let config = ctx.context.config();
-    for lifted in crate::word_subst::lifted_calls(tokens, config) {
+    for lifted in tcl_binding::word_subst::lifted_calls(tokens, config) {
         let Some(tokens) = &lifted.tokens else {
             continue;
         };
@@ -789,12 +788,12 @@ fn typed_reads_of_expr(
 #[derive(Clone, Copy)]
 struct ExpressionReads<'a> {
     base: Option<u32>,
-    executed: Option<&'a crate::command_binding::ExecutedExpressionSource>,
+    executed: Option<&'a tcl_binding::command_binding::ExecutedExpressionSource>,
 }
 
 fn typed_reads_of_executed_expr(
     ctx: &CommitCtx<'_>,
-    expression: &crate::word_subst::LiftedSourceExpression,
+    expression: &tcl_binding::word_subst::LiftedSourceExpression,
     span: Span,
 ) -> Vec<TypedRead> {
     let mut out = Vec::new();
@@ -903,7 +902,7 @@ fn push_invocation_var_read(
     ctx: &CommitCtx<'_>,
     out: &mut Vec<TypedRead>,
     selected: (
-        &crate::registry_invocation::NormalRepresentationInvocation,
+        &tcl_binding::registry_invocation::NormalRepresentationInvocation,
         usize,
     ),
     word: &tcl_source::words::WordExpr,
@@ -993,18 +992,19 @@ mod tests {
             false,
         );
         assert_eq!(pure, CommitState::pure());
-        let alternatives =
-            crate::native_numeric::ClosedContainerRepresentations::of(ValueRepresentation::List)
-                .unwrap()
-                .joined(
-                    crate::native_numeric::ClosedContainerRepresentations::of(
-                        ValueRepresentation::Dict,
-                    )
-                    .unwrap(),
-                );
-        let possible = earlier
-            .clone()
-            .at_captured_representation(None, Some(alternatives), false);
+        // The closed List/Dict alternatives, as the native numeric evidence
+        // hands them to the reconciliation.
+        let possible = CommitState::at_captured_representation_with(
+            earlier.clone(),
+            None,
+            Some(|representation| {
+                matches!(
+                    representation,
+                    ValueRepresentation::List | ValueRepresentation::Dict
+                )
+            }),
+            false,
+        );
         assert_eq!(possible.may_types(), &[TclType::List, TclType::Dict]);
         assert!(!possible.must_pay(TclType::Int));
         assert_eq!(possible.single_committed(), None);

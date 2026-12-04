@@ -22,20 +22,20 @@ use super::container_elements::return_elements_lattice;
 use super::definition_types::{DefTyping, evaluate_type_def};
 use super::literals::literal_type;
 use super::{WordTypingCtx, constructor_object_type, type_version};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
 use crate::types::{TypeKind, TypeLattice, type_join};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::TclType;
 
 /// Successful result representation is independent of permission to emit a
 /// native opcode. Nested operand types retain their exact read provenance.
 fn normal_result_type<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> TypeLattice {
     if let Some(target) = tokens
         .source_binding()
-        .and_then(crate::command_binding::SourceInvocationBinding::proved_handler_target)
+        .and_then(tcl_binding::command_binding::SourceInvocationBinding::proved_handler_target)
         && target.kind == tcl_names::command::BindingKind::Proc
         && let Some(allocation) = &target.implementation_allocation
         && let Some(result) = ctx
@@ -48,7 +48,7 @@ fn normal_result_type<S: std::hash::BuildHasher>(
         return result;
     }
     let Some(invocation) =
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             ctx.registry,
             ctx.context,
             tokens,
@@ -83,17 +83,17 @@ fn normal_result_type<S: std::hash::BuildHasher>(
 /// arithmetic category, physical object evidence and executable admission.
 fn prepared_expression_result_type<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> Option<TypeLattice> {
     if let Some(advice) =
-        crate::registry_invocation::original_expression_operand_advice(ctx.registry, tokens)
+        tcl_binding::registry_invocation::original_expression_operand_advice(ctx.registry, tokens)
     {
         let variables =
             ctx.expression_variable_types(&advice.expression, Some(advice.expression_base));
         let receipt = tokens
             .source_binding()?
             .conditional_expression_evaluation(ctx.registry, tokens)?;
-        let math = crate::math_function_binding::ExpressionMathBindings::for_origin(
+        let math = tcl_binding::math_function_binding::ExpressionMathBindings::for_origin(
             ctx.math,
             Some(receipt.source()),
             Some(advice.expression_base),
@@ -137,7 +137,7 @@ fn prepared_expression_result_type<S: std::hash::BuildHasher>(
 /// IR topology alone does not establish a current expression result intrep.
 pub(super) fn lowered_expression_result_type<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     expression: &ExprNode,
     base: Option<u32>,
 ) -> TypeLattice {
@@ -145,7 +145,7 @@ pub(super) fn lowered_expression_result_type<S: std::hash::BuildHasher>(
         return TypeLattice::overdefined();
     };
     let config = ctx.config;
-    let Some(calls) = crate::word_subst::checked_lifted_calls(tokens, config) else {
+    let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(tokens, config) else {
         return TypeLattice::overdefined();
     };
     let mut result = None;
@@ -153,9 +153,10 @@ pub(super) fn lowered_expression_result_type<S: std::hash::BuildHasher>(
         let Some(child) = call.tokens else {
             continue;
         };
-        let Some(advice) =
-            crate::registry_invocation::original_expression_operand_advice(ctx.registry, &child)
-        else {
+        let Some(advice) = tcl_binding::registry_invocation::original_expression_operand_advice(
+            ctx.registry,
+            &child,
+        ) else {
             continue;
         };
         if advice.expression != *expression || Some(advice.expression_base) != base {
@@ -240,7 +241,7 @@ pub(super) fn value_word_type<S: std::hash::BuildHasher>(
 /// registry command and a head bound to a builtin are never candidates.
 fn source_class_construction_candidate<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> TypeLattice {
     fn literal(word: Option<&tcl_source::words::WordExpr>) -> Option<&str> {
         match word? {
@@ -257,7 +258,7 @@ fn source_class_construction_candidate<S: std::hash::BuildHasher>(
         || ctx.registry.get(head).is_some()
         || tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::proved_target)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::proved_target)
             .is_some_and(|target| target.registry_backed)
     {
         return TypeLattice::overdefined();
@@ -299,7 +300,7 @@ fn command_word_result_type<S: std::hash::BuildHasher>(
         return candidate;
     }
     let Some(invocation) =
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             ctx.registry,
             ctx.context,
             &tokens,

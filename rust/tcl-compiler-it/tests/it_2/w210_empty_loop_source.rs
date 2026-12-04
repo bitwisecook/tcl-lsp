@@ -18,9 +18,9 @@
 
 //! Loop argument and binding stages do not invent opaque callee arguments.
 
+use tcl_binding::command_binding::ir::SyntheticMarker;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::command_binding::ir::SyntheticMarker;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
 

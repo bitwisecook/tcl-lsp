@@ -28,12 +28,13 @@
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use tcl_binding::declarations::ProcDef;
 use tcl_cli_support::graphs;
 use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii, registry_for_dialect,
     write_text_output,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::LineIndex;
 
 use crate::cli::InputArgs;

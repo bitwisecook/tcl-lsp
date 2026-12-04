@@ -41,12 +41,12 @@ fn original_conditional_source_catalogue_requires_current_custom_cell_barriers()
         // before metadata; no outer script's role can fill an inner miss.
         if analysis.has_original_vendor_source_names() {
             actual =
-                tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+                tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
                     source, &analysis, start,
                 )
                 .map(|(metadata, _)| metadata.shape().command().to_owned());
         } else if let Some(metadata) =
-            tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+            tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
                 &analysis,
                 &tcl_lexer::SourceImage::document(source),
                 config,

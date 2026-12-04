@@ -30,7 +30,7 @@ mod evaluated_bodies;
 mod module_bindings;
 mod mutation_summary;
 mod source_walk;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 
 fn analyse(src: &str) -> (CompilationUnit, CommandRegistry) {
@@ -52,7 +52,7 @@ fn source_proof(
         registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         },
     );
@@ -65,7 +65,7 @@ fn allocation_source(source: &str) -> SourceCommandBindings {
         tcl_lexer::LexerConfig::default(),
         CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
             )),

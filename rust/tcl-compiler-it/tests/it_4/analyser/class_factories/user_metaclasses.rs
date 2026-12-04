@@ -343,10 +343,10 @@ fn a_named_instance_is_labelled_in_every_environment() {
             r.instance_classes
         );
         let cards =
-                tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards::capture(
-                    &r,
-                )
-                .unwrap_or_else(|| panic!("{environment}: class cards"));
+            tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards::capture(
+                &r,
+            )
+            .unwrap_or_else(|| panic!("{environment}: class cards"));
         let labels: Vec<(String, &str)> = cards
             .named_instance_display_reports()
             .into_iter()

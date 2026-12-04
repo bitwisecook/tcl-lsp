@@ -70,7 +70,7 @@ fn trace_jim_body_entry(site: u32) {
 #[cfg(debug_assertions)]
 fn trace_jim_body_token_fields(
     site: u32,
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
 ) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_JIM_SOURCE_OWNER").is_some() {
         eprintln!(
@@ -82,8 +82,8 @@ fn trace_jim_body_token_fields(
 }
 
 fn body_argument_indices(
-    view: &crate::registry_invocation::InvocationBodyAssistance,
-    logical: Option<&crate::registry_invocation::LogicalStructuredInvocation>,
+    view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+    logical: Option<&tcl_binding::registry_invocation::LogicalStructuredInvocation>,
 ) -> Vec<usize> {
     let mut indices: Vec<_> = view
         .possible_roles
@@ -91,7 +91,7 @@ fn body_argument_indices(
         .filter_map(|&(index, role)| (role == ArgRole::Body).then_some(index))
         .collect();
     if let Some(source) = logical.and_then(
-        crate::registry_invocation::LogicalStructuredInvocation::conditional_logical_body_indices,
+        tcl_binding::registry_invocation::LogicalStructuredInvocation::conditional_logical_body_indices,
     ) {
         for index in source {
             if !indices.contains(&index) {
@@ -116,7 +116,7 @@ fn may_run_a_body(spec: &tcl_registry::CommandSpec) -> bool {
             .any(|sub| declares(sub.arg_roles, sub.arg_role_resolver_roles))
 }
 
-fn is_dynamic_eval_body(view: &crate::registry_invocation::InvocationBodyAssistance) -> bool {
+fn is_dynamic_eval_body(view: &tcl_binding::registry_invocation::InvocationBodyAssistance) -> bool {
     view.definite_traits
         .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
         && view.definite_invocation.as_ref().is_some_and(|invocation| {
@@ -126,14 +126,14 @@ fn is_dynamic_eval_body(view: &crate::registry_invocation::InvocationBodyAssista
 }
 
 fn body_written_effective_index(
-    words: Option<&crate::registry_invocation::source_structure::OriginalRegistryWords>,
+    words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
     written: usize,
 ) -> Option<usize> {
     words?
         .origins()
         .iter()
         .position(|origin| {
-            *origin == crate::registry_invocation::InvocationWordOrigin::Written(written + 1)
+            *origin == tcl_binding::registry_invocation::InvocationWordOrigin::Written(written + 1)
         })
         .and_then(|index| index.checked_sub(1))
 }
@@ -174,7 +174,7 @@ impl Analyser {
     fn define_clause_loop_variables(
         &mut self,
         plan: &tcl_registry::clause_grammar::ClausePlan,
-        words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         scope_path: &[usize],
     ) {
         for clause in &plan.clauses {
@@ -204,7 +204,7 @@ impl Analyser {
 
     fn prepare_body_clause_variables(
         &mut self,
-        words: Option<&crate::registry_invocation::source_structure::OriginalRegistryWords>,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
         generation: &tcl_registry::model::ContextRegistry,
         scope_path: &[usize],
     ) -> Option<tcl_registry::clause_grammar::ClausePlan> {
@@ -212,7 +212,7 @@ impl Analyser {
         let plan = words
             .with_source_schema(
                 generation,
-                crate::registry_invocation::source_schema_queries::clause_plan,
+                tcl_binding::registry_invocation::source_schema_queries::clause_plan,
             )
             .flatten();
         if let Some(plan) = plan.as_ref() {
@@ -248,13 +248,13 @@ impl Analyser {
         &self,
         site: u32,
         arguments: &[Token],
-    ) -> Option<Arc<crate::command_binding::ir::CommandTokens>> {
+    ) -> Option<Arc<tcl_binding::command_binding::ir::CommandTokens>> {
         #[cfg(debug_assertions)]
         trace_jim_body_entry(site);
         let tokens = self.retained_invocation_tokens(site, arguments);
         #[cfg(debug_assertions)]
         trace_jim_body_token_fields(site, tokens.as_deref());
-        crate::registry_invocation::source_structure::trace_jim_source_option(
+        tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             "jim.body.tokens",
             tokens,
         )
@@ -263,22 +263,22 @@ impl Analyser {
     fn selected_body_source_structure(
         &self,
         generation: &tcl_registry::model::ContextRegistry,
-        tokens: &crate::command_binding::ir::CommandTokens,
-    ) -> Option<crate::registry_invocation::LogicalStructuredInvocation> {
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    ) -> Option<tcl_binding::registry_invocation::LogicalStructuredInvocation> {
         let registry = generation.commands();
         let metadata = match self.result.resolved_input.as_ref() {
             Some(input) if input.has_logical_source_name_context() => {
                 if !std::ptr::eq(input.borrowed_context_registry(), generation) {
                     return None;
                 }
-                crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                     registry.facts(),
                     input,
                 )?
             }
             _ => generation.into(),
         };
-        crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
             registry.facts(),
             metadata,
             tokens,
@@ -304,7 +304,7 @@ impl Analyser {
             self.dispatch_vendor_body_arguments(&tokens, args, arg_tokens, arg_single, scope_path);
             return;
         }
-        let view = crate::registry_invocation::invocation_body_assistance(
+        let view = tcl_binding::registry_invocation::invocation_body_assistance(
             registry.facts(),
             generation.as_ref(),
             &self.command_surface(registry.facts()),
@@ -313,11 +313,11 @@ impl Analyser {
         let logical = self.selected_body_source_structure(generation.as_ref(), &tokens);
         let logical_traits = logical.as_ref().map_or(
             view.definite_traits,
-            super::super::super::registry_invocation::LogicalStructuredInvocation::traits,
+            tcl_binding::registry_invocation::LogicalStructuredInvocation::traits,
         );
         let body_indices = body_argument_indices(&view, logical.as_ref());
         #[cfg(debug_assertions)]
-        crate::registry_invocation::trace_jim_body_dispatch(
+        tcl_binding::registry_invocation::trace_jim_body_dispatch(
             invocation_offset,
             logical.as_ref(),
             &body_indices,
@@ -340,7 +340,7 @@ impl Analyser {
             scope_path,
         );
         let source_words =
-            crate::registry_invocation::source_structure::original_registry_words_for_tokens(
+            tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
                 &self.source,
                 &self.result,
                 &tokens,
@@ -414,7 +414,7 @@ impl Analyser {
                 *declaration,
                 body_tok.span,
                 None,
-                crate::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Event,
+                tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Event,
             );
         }
     }
@@ -422,13 +422,12 @@ impl Analyser {
     fn selected_body_scope(
         &mut self,
         registry: tcl_registry::facts::FactView<'_>,
-        view: &crate::registry_invocation::InvocationBodyAssistance,
-        logical: Option<&crate::registry_invocation::LogicalStructuredInvocation>,
+        view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+        logical: Option<&tcl_binding::registry_invocation::LogicalStructuredInvocation>,
         args: &[String],
     ) -> Option<&'static tcl_registry::scoped::ScopedCommandEnv> {
-        let logical_roles = logical.map(
-            super::super::super::registry_invocation::LogicalStructuredInvocation::written_roles,
-        );
+        let logical_roles = logical
+            .map(tcl_binding::registry_invocation::LogicalStructuredInvocation::written_roles);
         let logical_scope = logical
             .and_then(|selected| selected.body_scope(registry, self.analysis_context().as_ref()));
         self.record_scoped_sibling_definition(
@@ -442,7 +441,7 @@ impl Analyser {
     /// invocation admission. The retained body owns source advice only.
     fn dispatch_vendor_body_arguments(
         &mut self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         args: &[String],
         arg_tokens: &[Token],
         arg_single: &[bool],
@@ -516,7 +515,7 @@ impl Analyser {
                     *declaration,
                     body.span,
                     None,
-                    crate::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Event,
+                    tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Event,
                 );
             }
             self.emit_w105_unbraced_body(command, &metadata.original_words()[argument + 1]);
@@ -542,7 +541,7 @@ impl Analyser {
     fn enter_body_event_context(
         &mut self,
         cmd_name: &str,
-        view: &crate::registry_invocation::InvocationBodyAssistance,
+        view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
         args: &[String],
         arg_tokens: &[Token],
         arg_single: &[bool],

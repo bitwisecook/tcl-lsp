@@ -19,7 +19,7 @@
 //! `eval` and `uplevel` whose script is statically known: level parsing, list-literal bodies and the dynamic barriers that stop inlining.
 
 use super::super::{Lowerer, SUBST_NOCOMMANDS_KINDS};
-use crate::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
@@ -351,10 +351,17 @@ impl Lowerer<'_> {
                     .arg_tokens()
                     .get(index)
                     .is_some_and(|token| token.kind == TokenType::Str);
-            crate::value_transfer::SourceWord::of(arg_refs.get(index).copied(), braced)
+            tcl_binding::command_binding::source_word_plans::SourceWord::of(
+                arg_refs.get(index).copied(),
+                braced,
+            )
         };
-        let plan =
-            crate::value_transfer::literal_template_plan(self.registry, head, &arg_refs, source)?;
+        let plan = tcl_binding::command_binding::source_word_plans::literal_template_plan(
+            self.registry,
+            head,
+            &arg_refs,
+            source,
+        )?;
         if plan.kinds != SUBST_NOCOMMANDS_KINDS || self.proc_depth == 0 {
             return None;
         }

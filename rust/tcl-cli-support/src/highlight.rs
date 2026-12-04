@@ -123,7 +123,7 @@ impl HighlightPlan {
                 commands.insert((head.span.start(), head.span.end()));
             }
             let Some(words) =
-                tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     source, analysis, command,
                 )
             else {
@@ -138,7 +138,7 @@ impl HighlightPlan {
             {
                 continue;
             }
-            let Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)) =
+            let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
                 words.origins().get(1)
             else {
                 continue;

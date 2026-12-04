@@ -24,13 +24,13 @@ use super::super::{
 };
 use super::VarInterner;
 use super::phi_placement::authored_scalar_source_variable;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_refs::{VarReferenceScanner, VarScanOptions};
-use crate::var_resolve::{ContentsOrigin, ResolveContext};
-use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
+use tcl_binding::var_resolve::{ContentsOrigin, ResolveContext};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
@@ -40,7 +40,7 @@ use tcl_source::words::WordPart;
 /// Exact read spelling projection; unavailable original syntax cannot relabel
 /// the retained read or suppress an independently scanned protective dependency.
 fn source_read_name_with_config(
-    access: &crate::command_binding::SourceVariableAccess,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: FactView<'_>,
 ) -> Option<String> {
     let config = access.variable_context.read_lexer_config(registry)?;
@@ -79,16 +79,18 @@ pub(super) fn invocation_read_bindings(
             // A callee's static storage belongs to the callable, not to any
             // caller frame: the caller cannot reach it, so the callee's reads
             // of it are not caller SSA reads.
-            crate::place_bridge::invocation_execution_read_places(tokens, registry)
+            tcl_binding::place_bridge::invocation_execution_read_places(tokens, registry)
                 .into_iter()
-                .filter_map(|place| crate::var_resolve::canonical_binding_value_key(&place))
+                .filter_map(|place| tcl_binding::var_resolve::canonical_binding_value_key(&place))
                 .filter(|key| !is_callable_storage(key))
                 .chain(
-                    crate::place_bridge::invocation_argument_execution_read_places_at(
+                    tcl_binding::place_bridge::invocation_argument_execution_read_places_at(
                         points, block, index, registry,
                     )
                     .into_iter()
-                    .filter_map(|place| crate::var_resolve::canonical_binding_value_key(&place)),
+                    .filter_map(|place| {
+                        tcl_binding::var_resolve::canonical_binding_value_key(&place)
+                    }),
                 )
         })
         .filter_map(|key| invocation_read_key_in_context(key, context))
@@ -135,7 +137,7 @@ pub(super) fn source_read_bindings(
         .source_reads_at(block, index)
         .iter()
         .filter_map(|access| {
-            let name = crate::var_resolve::canonical_binding_value_key(&source_read_place(
+            let name = tcl_binding::var_resolve::canonical_binding_value_key(&source_read_place(
                 access, registry,
             ))?;
             let name = invocation_read_key_in_context(name, context)?;
@@ -157,7 +159,8 @@ pub(super) fn retained_read_references(
         for index in (0..block.statements.len()).chain(std::iter::once(usize::MAX)) {
             for access in points.source_reads_at(block_id, index) {
                 let place = source_read_place(access, registry);
-                let Some(name) = crate::var_resolve::canonical_binding_value_key(&place) else {
+                let Some(name) = tcl_binding::var_resolve::canonical_binding_value_key(&place)
+                else {
                     continue;
                 };
                 let Some(&symbol) = interner.to_symbol.get(&name) else {
@@ -182,7 +185,7 @@ pub(super) fn retained_read_references(
                 };
                 let version = (!place.observed
                     && access.variable_context.contents_presence(&place)
-                        == crate::var_resolve::ContentsPresence::Defined
+                        == tcl_binding::var_resolve::ContentsPresence::Defined
                     && !access.variable_context.store_would_error(&place)
                     && source_origin != ContentsOrigin::Unknown
                     && represented.is_some_and(|represented| source_origin.is_within(represented)))
@@ -236,7 +239,7 @@ pub(super) fn original_script_source_points(
             i64::from(site.offset) - i64::from(offset),
         );
         let Some((identity, _, access)) =
-            crate::registry_invocation::original_authored_script_scalar_variable(
+            tcl_binding::registry_invocation::original_authored_script_scalar_variable(
                 &original, registry,
             )
         else {
@@ -384,7 +387,7 @@ fn retain_cached_input_references(
     for (&(block, index), tokens) in points.source_token_inventory() {
         if !matches!(
             tokens.synthetic,
-            Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
+            Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_))
         ) {
             continue;
         }
@@ -430,8 +433,8 @@ fn retain_cached_input_references(
 }
 
 fn same_captured_read(
-    original: &crate::command_binding::SourceVariableAccess,
-    captured: &crate::command_binding::SourceVariableAccess,
+    original: &tcl_binding::command_binding::SourceVariableAccess,
+    captured: &tcl_binding::command_binding::SourceVariableAccess,
     registry: FactView<'_>,
 ) -> bool {
     let actual = source_read_place(original, registry);
@@ -561,11 +564,11 @@ fn scope_read_bindings(
     context: &ResolveContext,
     registry: FactView<'_>,
 ) -> Vec<(VariableCellKey, UseClass)> {
-    crate::dictionary_bindings::scope_marker_effects(statement, context, registry)
+    tcl_binding::dictionary_bindings::scope_marker_effects(statement, context, registry)
         .into_iter()
         .flat_map(|effects| effects.reads)
         .filter_map(|place| {
-            crate::var_resolve::canonical_binding_value_key(&place)
+            tcl_binding::var_resolve::canonical_binding_value_key(&place)
                 .map(|name| (name, UseClass::Name))
         })
         .collect()

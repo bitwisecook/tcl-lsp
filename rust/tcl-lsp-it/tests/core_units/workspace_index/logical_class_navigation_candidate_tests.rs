@@ -25,7 +25,7 @@ fn logical_class_navigation_candidate_requires_the_selected_original_factory() {
     let caller = "proc caller {} {helper}";
     let analysis = Analyser::new().analyse(caller, "tcl");
     let request =
-        tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+        tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
             caller,
             &analysis,
             u32::try_from(caller.find("helper").unwrap()).unwrap(),

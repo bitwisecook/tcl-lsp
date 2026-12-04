@@ -97,11 +97,11 @@ pub(super) fn authored_callback_reference_spans(
 fn authored_stored_callback_selector(
     ctx: MyMethodScan<'_>,
     context: &tcl_registry::model::ContextRegistry,
-    class: &tcl_compiler::analyser::ClassDef,
-    method: &tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
+    class: &tcl_binding::declarations::ClassDef,
+    method: &tcl_binding::declarations::OriginalSourceMethodMetadata,
     command: &tcl_source::segment::SegmentedCommand,
 ) -> Option<tcl_lexer::Span> {
-    use tcl_compiler::registry_invocation::{InvocationWordOrigin, source_structure};
+    use tcl_binding::registry_invocation::{InvocationWordOrigin, source_structure};
     use tcl_names::word::SignatureSourceNameKey;
 
     let prefix =
@@ -158,10 +158,10 @@ fn authored_stored_callback_selector(
 }
 
 fn authored_callback_body_owner<'a>(
-    class: &'a tcl_compiler::analyser::ClassDef,
-    method: &tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
-    issuer: &tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody,
-) -> Option<&'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata> {
+    class: &'a tcl_binding::declarations::ClassDef,
+    method: &tcl_binding::declarations::OriginalSourceMethodMetadata,
+    issuer: &tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody,
+) -> Option<&'a tcl_binding::declarations::OriginalSourceMethodMetadata> {
     use tcl_model::class_members::MemberSide;
     use tcl_registry::definer::{
         CallableRole, DefinitionMemberNamePurpose, MemberEffect, MemberReceiver,
@@ -209,8 +209,7 @@ pub fn list_built_self_method_target_at_cursor(
     }
     let selected =
         tcl_ide_names::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
-    let side = if selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class
-    {
+    let side = if selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class {
         tcl_model::class_members::MemberSide::ClassObject
     } else {
         tcl_model::class_members::MemberSide::Instance
@@ -226,7 +225,7 @@ pub fn list_built_self_method_target_at_cursor(
         .then(|| {
             (
                 selected.class().qualified_name.clone(),
-                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
             )
         })
 }
@@ -338,7 +337,7 @@ fn collect_stored_callback_writes(
     writes: &mut std::collections::HashMap<String, (u32, Option<PrefixTargetAtSpan>)>,
     counts: &mut std::collections::HashMap<String, usize>,
 ) -> bool {
-    use tcl_compiler::registry_invocation::{InvocationWordOrigin, source_structure};
+    use tcl_binding::registry_invocation::{InvocationWordOrigin, source_structure};
     use tcl_lexer::TokenType;
     use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -420,7 +419,7 @@ fn collect_stored_callback_writes(
 type StoredCallbackSchema = (bool, bool, Vec<(usize, Option<String>)>);
 
 fn stored_callback_schema(
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Option<StoredCallbackSchema> {
     use tcl_registry::hooks::LoweringHookId;
@@ -509,7 +508,7 @@ fn callback_targets_from_command(
     ctx: MyMethodScan<'_>,
     cmd: &tcl_source::segment::SegmentedCommand,
 ) -> Vec<PrefixTargetAtSpan> {
-    use tcl_compiler::registry_invocation::{InvocationWordOrigin, source_structure};
+    use tcl_binding::registry_invocation::{InvocationWordOrigin, source_structure};
     use tcl_lexer::TokenType;
 
     let Some(input) = ctx.analysis.resolved_input.as_ref() else {
@@ -554,7 +553,7 @@ fn callback_targets_from_command(
             continue;
         }
         if body_tok.kind == TokenType::Var && cmd.single_token_word.get(*written) == Some(&true) {
-            let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            let original_words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(ctx.source),
                 ctx.config,
                 cmd,
@@ -615,11 +614,11 @@ pub(super) struct PrefixTargetAtSpan {
 
 /// Map an effective builder operand to its genuine whole written source token.
 fn written_prefix_operand(
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     command: &tcl_source::segment::SegmentedCommand,
     ordinal: usize,
 ) -> Option<tcl_lexer::Token> {
-    use tcl_compiler::registry_invocation::InvocationWordOrigin;
+    use tcl_binding::registry_invocation::InvocationWordOrigin;
     let InvocationWordOrigin::Written(written) = words.origins().get(ordinal.checked_add(1)?)?
     else {
         return None;
@@ -646,7 +645,7 @@ fn command_prefix_targets_from_word(
     word_tok: &tcl_lexer::Token,
     depth: u32,
 ) -> Vec<PrefixTargetAtSpan> {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     use tcl_lexer::TokenType;
     use tcl_registry::Traits;
     use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -729,10 +728,10 @@ fn command_prefix_targets_from_word(
 fn built_command_prefix_targets(
     ctx: MyMethodScan<'_>,
     builder: &tcl_source::segment::SegmentedCommand,
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<PrefixTargetAtSpan> {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     use tcl_lexer::TokenType;
     use tcl_registry::Traits;
     if let Some(prefix) =
@@ -925,7 +924,7 @@ fn command_prefix_target_in_region(
 /// A sole original receiver substitution retains its own selected child schema.
 /// Method receiver applicability supplies no entered object or callback frame.
 pub(super) fn original_self_receiver_word(ctx: MyMethodScan<'_>, head: tcl_lexer::Token) -> bool {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     if head.kind != tcl_lexer::TokenType::Cmd {
         return false;
     }

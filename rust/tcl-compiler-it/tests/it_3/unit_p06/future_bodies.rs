@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/future_bodies.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_names::variable::VariableExecutionFrame;
 use tcl_registry::CommandRegistry;
 
@@ -33,7 +33,7 @@ fn future_callback_invocations_do_not_become_reached_document_points() {
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
@@ -47,7 +47,7 @@ fn future_callback_invocations_do_not_become_reached_document_points() {
         bindings
             .invocation_at_source("helper", offset)
             .runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+        tcl_binding::command_binding::SourceRuntimeReachability::Reached
     );
     let future = bindings.future_body_inventories();
     assert_eq!(future.len(), 1);
@@ -85,7 +85,7 @@ fn channel_and_tk_event_scripts_are_future_global_bodies() {
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,

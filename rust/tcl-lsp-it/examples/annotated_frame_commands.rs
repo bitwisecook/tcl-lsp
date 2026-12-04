@@ -24,10 +24,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use tcl_binding::command_binding::{SourceInvocationBinding, SourceRuntimeReachability};
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::command_binding::{SourceInvocationBinding, SourceRuntimeReachability};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -279,7 +279,7 @@ fn binding_answer(record: &SourceInvocationBinding, registry: &CommandRegistry) 
         let reference = record.original_evaluated_command_reference()?;
         let definition = reference.definition()?;
         return (definition.kind()
-            == tcl_compiler::command_binding::SourceCommandDefinitionKind::Procedure)
+            == tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure)
             .then(|| Answer::Procedure(definition.allocation().command.clone()));
     }
     if let Some(target) = record.proved_target()

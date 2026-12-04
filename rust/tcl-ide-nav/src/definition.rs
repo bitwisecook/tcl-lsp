@@ -330,7 +330,7 @@ fn word_definition(
     // resolve as a command name — see
     // [`offset_is_command_head`] for the gate and its one documented limit.
     if analysis.allows_retained_logical_declaration_advice() {
-        if let Some(call) = tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
+        if let Some(call) = tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
                 source, analysis, cursor_offset,
             )
         {
@@ -444,7 +444,7 @@ fn indirect_definition_target(
     }
     if analysis.allows_retained_logical_declaration_advice() {
         let call =
-            tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
+            tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
                 source,
                 analysis,
                 cursor_off,
@@ -503,7 +503,7 @@ fn positioned_definition_target(
     cursor_offset: u32,
 ) -> Option<Vec<LspRange>> {
     if analysis.allows_retained_logical_declaration_advice() {
-        let call = tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
+        let call = tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
             source, analysis, cursor_offset,
         )?;
         return Some(call.declaration(analysis).map_or_else(Vec::new, |header| {

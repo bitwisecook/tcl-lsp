@@ -43,7 +43,6 @@ use tcl_registry::{
     StateTransitionFact, TransitionSubject,
 };
 
-use crate::command_binding::cfg::BlockId;
 use crate::effect_ssa::{WorldStateIntentKind, project_effect_footprint};
 use crate::executable_ir::{
     ExecutableBlockId, ExecutableFunction, ExecutableInstruction, ExecutableIrValidationError,
@@ -55,6 +54,7 @@ use crate::state_ssa::adapters::{
     WorldInterpreterScope, WorldNamespaceScope, WorldRegionKind, WorldSubjectScope,
 };
 use crate::state_ssa::{CfgStatePosition, StateSite, StateSsa, StateSsaError};
+use tcl_binding::command_binding::cfg::BlockId;
 
 mod instruction_intents;
 mod renaming;

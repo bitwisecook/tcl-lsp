@@ -60,9 +60,9 @@ fn incr(name: &str, amount: Option<&str>) -> Statement {
 
 #[test]
 fn positioned_simulation_requires_matching_whole_expression_preparation() {
-    use crate::command_binding::SourceExpressionPreparation;
-    use crate::math_function_binding::ExpressionMathBindings;
     use std::sync::Arc;
+    use tcl_binding::command_binding::SourceExpressionPreparation;
+    use tcl_binding::math_function_binding::ExpressionMathBindings;
     use tcl_names::command::CommandAllocationSite;
     use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
     use tcl_registry::runtime_expr_validation::{
@@ -120,7 +120,7 @@ fn positioned_simulation_requires_matching_whole_expression_preparation() {
     assert_eq!(summary.required_expression_preparations, vec![preparation]);
     assert_eq!(
         summary.required_math_invocations,
-        [] as [crate::command_binding::SourceMathInvocation; 0]
+        [] as [tcl_binding::command_binding::SourceMathInvocation; 0]
     );
     let other_engine = FoldPolicy::default().with_invocation_dialect(
         tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_4),

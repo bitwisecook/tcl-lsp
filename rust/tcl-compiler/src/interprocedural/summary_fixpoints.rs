@@ -22,18 +22,18 @@ use super::body_scan::scan_proc;
 use super::call_facts::is_plain_local_name;
 use super::return_summaries::{SeedlessAnswer, summarise_returns};
 use super::{LocalFacts, ProcArgTrait, ProcScan, ProcSummary, SummaryBodyInputs, arity_from_names};
-use crate::command_binding::ir::ProcedureId;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_model::side_effects::EffectRegion;
 use tcl_registry::value_transfer::ExactValue;
 
 /// Conditional source summaries retain genuine declaration IDs independently
 /// of callable publication, completed definition reach and Native admission.
 pub(super) fn summary_procedure_bodies<'a>(
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<ProcedureId, &'a crate::command_binding::ir::Procedure> {
+) -> HashMap<ProcedureId, &'a tcl_binding::command_binding::ir::Procedure> {
     let mut procedures: HashMap<_, _> = module
         .procedures
         .iter()
@@ -45,7 +45,7 @@ pub(super) fn summary_procedure_bodies<'a>(
     {
         for (id, procedure) in module.original_source_procedure_bodies() {
             if procedure.body_kind
-                == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                 && owner.matches_original_procedure_summary(*id, procedure)
             {
                 procedures.insert(*id, procedure);
@@ -56,17 +56,18 @@ pub(super) fn summary_procedure_bodies<'a>(
 }
 
 pub(super) fn scan_all_procs(
-    ir_module: &crate::command_binding::ir::Module,
+    ir_module: &tcl_binding::command_binding::ir::Module,
     source: SummaryBodyInputs<'_>,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: &HashMap<String, HashSet<String>>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
 ) -> HashMap<ProcedureId, LocalFacts> {
-    let source_input =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, ir_module)
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input);
+    let source_input = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry, ir_module,
+    )
+    .and_then(tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input);
     let known = source.known;
     let mut local: HashMap<ProcedureId, LocalFacts> = HashMap::with_capacity(known.len());
     for (&id, &proc) in source.bodies {
@@ -215,8 +216,8 @@ pub(super) fn fixpoint_effects(
 }
 
 pub(super) fn materialise_summaries(
-    ir_module: &crate::command_binding::ir::Module,
-    bodies: &HashMap<ProcedureId, &crate::command_binding::ir::Procedure>,
+    ir_module: &tcl_binding::command_binding::ir::Module,
+    bodies: &HashMap<ProcedureId, &tcl_binding::command_binding::ir::Procedure>,
     local: &HashMap<ProcedureId, LocalFacts>,
     transitive_calls: &HashMap<ProcedureId, HashSet<ProcedureId>>,
     (pure, completes): (&HashMap<ProcedureId, bool>, &HashMap<ProcedureId, bool>),
@@ -234,7 +235,7 @@ pub(super) fn materialise_summaries(
             continue;
         };
         let report_label = if proc.body_kind
-            == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+            == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
         {
             let Some(label) =
                 ir_module.original_procedure_report_label(*qname, ir_module.resolved_registry())
@@ -319,7 +320,7 @@ fn declared_defaults(
     params_raw: &str,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> HashMap<String, String> {
-    crate::signature_scan::params::parse_param_list_strict(params_raw, rules).map_or_default(
+    tcl_binding::signature_scan::params::parse_param_list_strict(params_raw, rules).map_or_default(
         |formals| {
             formals
                 .into_iter()

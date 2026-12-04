@@ -34,9 +34,9 @@ use super::positioned_invocations::{
 use super::return_summaries::{classify_return, script_always_returns, walk_collect_param_refs};
 use super::substitution_calls::{scan_expr_for_calls, scan_value_substitutions};
 use super::{LocalFacts, MAX_INTERPROCEDURAL_WALK_DEPTH, ProcScan, ReturnKind, ScanCtx};
-use crate::command_binding::ir::ProcedureId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::side_effects::EffectRegion;
 
 pub(super) fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
@@ -110,7 +110,7 @@ pub(super) fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
 }
 
 pub(super) fn possible_body_id(word: &str, ctx: ScanCtx<'_>) -> Option<ProcedureId> {
-    let ids = crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
+    let ids = tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
         ctx.current_tokens?,
         word,
         ctx.source_module,
@@ -128,7 +128,7 @@ pub(super) fn possible_body_id(word: &str, ctx: ScanCtx<'_>) -> Option<Procedure
 /// [`scan_statement`]'s own `Statement::Barrier` arm (unscanned code must
 /// not be silently under-counted as pure / effect-free).
 pub(super) fn scan_script(
-    script: &crate::command_binding::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
@@ -156,13 +156,13 @@ pub(super) fn scan_script(
 }
 
 fn scan_return_statement(
-    stmt: &crate::command_binding::ir::Statement,
-    retained_tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    stmt: &tcl_binding::command_binding::ir::Statement,
+    retained_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     params: &HashSet<String>,
     facts: &mut LocalFacts,
 ) {
-    let crate::command_binding::ir::Statement::Return {
+    let tcl_binding::command_binding::ir::Statement::Return {
         value,
         value_word,
         expr,
@@ -180,7 +180,7 @@ fn scan_return_statement(
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         if let Some(expression) = expr {
             let (original_config, _) =
-                crate::registry_invocation::original_lowered_expression_syntax(
+                tcl_binding::registry_invocation::original_lowered_expression_syntax(
                     expression, *expr_base, tokens,
                 )?;
             (original_config == config).then_some(())?;
@@ -214,7 +214,7 @@ fn scan_return_statement(
 }
 
 fn scan_upframe_script(
-    body: &crate::command_binding::ir::Script,
+    body: &tcl_binding::command_binding::ir::Script,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
@@ -248,13 +248,13 @@ fn scan_upframe_script(
 /// (`UpFrame`/`Block`'s inner statements, or any control-flow body via
 /// [`scan_control_flow_statement`]) passes `depth + 1`.
 pub(super) fn scan_statement(
-    stmt: &crate::command_binding::ir::Statement,
-    retained_tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    stmt: &tcl_binding::command_binding::ir::Statement,
+    retained_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
 ) {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     if !stmt.is_executable_invocation() {
         return;
     }
@@ -372,12 +372,12 @@ pub(super) fn scan_statement(
 /// [`MAX_INTERPROCEDURAL_WALK_DEPTH`]; every nested body passed to
 /// [`scan_script`] descends one level (`depth + 1`).
 pub(super) fn scan_control_flow_statement(
-    stmt: &crate::command_binding::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
     depth: u32,
 ) {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     match stmt {
         Statement::If {
             clauses, else_body, ..

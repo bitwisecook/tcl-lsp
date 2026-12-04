@@ -115,7 +115,7 @@ impl DefinitionCursorRegion {
 /// A completion-only opaque operand under an authentic selected definition
 /// parent. Source/input currency is retained independently of script traversal.
 pub struct OpaqueScriptAuthoringContext {
-    pub(super) region: tcl_compiler::registry_invocation::OpaqueScriptAuthoringRegion,
+    pub(super) region: tcl_binding::registry_invocation::OpaqueScriptAuthoringRegion,
     pub(super) image: SourceImage,
     pub(super) input: ResolvedAnalysisInput,
 }
@@ -166,9 +166,9 @@ pub struct SourceDefinitionVocabulary {
     grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
     pub(super) image: SourceImage,
     pub(super) input: ResolvedAnalysisInput,
-    pub(super) parent: Option<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+    pub(super) parent: Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     pub(super) members:
-        Option<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion>,
+        Option<tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion>,
 }
 
 impl SourceDefinitionVocabulary {

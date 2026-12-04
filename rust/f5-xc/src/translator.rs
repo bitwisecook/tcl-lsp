@@ -27,11 +27,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::command_binding::ir::Module;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_binding::command_binding::ir::Module;
 #[cfg(test)]
-use tcl_compiler::registry_invocation::source_structure::original_single_source_command_substitution;
+use tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution;
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
 #[cfg(test)]
 use tcl_lexer::SourceImage;
@@ -343,7 +343,7 @@ pub fn translate_irule_for_document(
     if analysis.analysis_context_unavailable.is_some() || unit.source != source {
         return None;
     }
-    tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+    tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if !input.unit_profile().is_irules() {
         return None;

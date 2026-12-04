@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -152,7 +152,8 @@ fn original_each_rejection_precedes_legacy_arity_projection() {
     assert!(!inventory.native_compilation_provider_required_at(0));
     assert_ne!(
         failure.dependencies,
-        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationDependency; 0]
+        [] as [tcl_binding::command_binding::compiled_preflight::SourceNativeCompilationDependency;
+            0]
     );
 }
 
@@ -328,7 +329,7 @@ fn caught_child_compiler_failure_falls_back_without_rejecting_the_parent() {
     let catch = analysis.invocation_at_source("catch", catch_offset);
     assert_eq!(
         catch.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(catch.may_use_live_dispatch);
     let last = u32::try_from(source.rfind("set y").unwrap()).unwrap();

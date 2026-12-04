@@ -21,7 +21,7 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicUsize, Ordering},
 };
-use tcl_compiler::analysis_control::{AnalysisCheckpoint, AnalysisControl};
+use tcl_model::analysis_control::{AnalysisCheckpoint, AnalysisControl};
 
 /// Only the transport advances routing progress or selects terminal state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

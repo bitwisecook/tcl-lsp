@@ -18,11 +18,11 @@
 
 //! Retained metadata for source lattice projection, independently of execution.
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::FunctionUnit;
-use crate::registry_invocation::InvocationMetadataContext;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
@@ -41,7 +41,7 @@ pub struct TaintSinkSource {
 
 impl TaintSinkSource {
     pub(super) fn for_original_invocation(
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         source: TaintSourceContext<'_>,
     ) -> Option<Self> {
         let input = source.metadata?.source_analysis_input()?;
@@ -63,7 +63,7 @@ impl TaintSinkSource {
         if original.words() != tokens.words() {
             return None;
         }
-        let words = crate::registry_invocation::original_native_compiler_words(
+        let words = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             tokens.words(),
             segment.argv.first()?.span.start(),
@@ -101,15 +101,15 @@ pub(crate) struct TaintSourceContext<'a> {
     pub(super) config: LexerConfig,
     pub(super) dialect: Option<&'static DialectProfile>,
     standalone: bool,
-    module: Option<&'a crate::command_binding::ir::Module>,
-    body_id: Option<crate::command_binding::ir::ProcedureId>,
-    module_owner: Option<&'a crate::command_binding::RetainedSourceModuleBindings>,
+    module: Option<&'a tcl_binding::command_binding::ir::Module>,
+    body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
+    module_owner: Option<&'a tcl_binding::command_binding::RetainedSourceModuleBindings>,
     authored_body: Option<authored_body::AuthoredBodyTaintContext<'a>>,
     procedure_summaries: Option<&'a ProcedureSummaries>,
 }
 
 pub(crate) type ProcedureSummaries = std::collections::HashMap<
-    crate::command_binding::ir::ProcedureId,
+    tcl_binding::command_binding::ir::ProcedureId,
     crate::taint_interproc::ProcTaintSummary,
 >;
 
@@ -243,18 +243,18 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(super) fn authored_body_sink(
         self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
-    ) -> Option<crate::registry_invocation::AuthoredSourceTaintInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::AuthoredSourceTaintInvocation> {
         self.authored_body?.sink_invocation(tokens, registry)
     }
 
     pub(crate) fn formals_for_unit_body(
         unit: &'a crate::compilation_unit::CompilationUnit,
-        body: crate::command_binding::ir::ProcedureId,
+        body: tcl_binding::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
-    ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
-        use crate::signature_scan::formal_parameters::SourceProcedureFormalTopology;
+    ) -> Option<tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
+        use tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology;
         if unit
             .ir_module
             .facts
@@ -281,7 +281,7 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(crate) fn for_module(
         registry: FactView<'_>,
-        module: &'a crate::command_binding::ir::Module,
+        module: &'a tcl_binding::command_binding::ir::Module,
     ) -> Self {
         let module_owner = module
             .facts
@@ -312,7 +312,7 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(crate) fn for_module_function(
         registry: FactView<'_>,
-        module: &'a crate::command_binding::ir::Module,
+        module: &'a tcl_binding::command_binding::ir::Module,
         function: &'a FunctionUnit,
     ) -> Self {
         let source = Self::for_module(registry, module);
@@ -363,19 +363,19 @@ impl<'a> TaintSourceContext<'a> {
         self.procedure_summaries
     }
 
-    pub(crate) const fn module(self) -> Option<&'a crate::command_binding::ir::Module> {
+    pub(crate) const fn module(self) -> Option<&'a tcl_binding::command_binding::ir::Module> {
         self.module
     }
-    pub(crate) const fn body_id(self) -> Option<crate::command_binding::ir::ProcedureId> {
+    pub(crate) const fn body_id(self) -> Option<tcl_binding::command_binding::ir::ProcedureId> {
         self.body_id
     }
     pub(crate) fn procedure_ids(
         self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         word: &str,
         registry: FactView<'_>,
-    ) -> Option<Vec<crate::command_binding::ir::ProcedureId>> {
-        crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
+    ) -> Option<Vec<tcl_binding::command_binding::ir::ProcedureId>> {
+        tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
             tokens,
             word,
             self.module?,
@@ -385,7 +385,7 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(super) const fn module_owner(
         self,
-    ) -> Option<&'a crate::command_binding::RetainedSourceModuleBindings> {
+    ) -> Option<&'a tcl_binding::command_binding::RetainedSourceModuleBindings> {
         self.module_owner
     }
 
@@ -398,7 +398,7 @@ impl<'a> TaintSourceContext<'a> {
 /// synthetic operations. Missing or foreign original carriers remain absent.
 fn original_unit_source_graph(
     function: &FunctionUnit,
-    owner: Option<&crate::command_binding::RetainedSourceModuleBindings>,
+    owner: Option<&tcl_binding::command_binding::RetainedSourceModuleBindings>,
 ) -> bool {
     let Some(owner) = owner else {
         return false;
@@ -452,7 +452,7 @@ pub(crate) struct TaintPropagationInputs<'a> {
     pub(crate) param_taints: Option<&'a std::collections::HashMap<String, super::TaintLattice>>,
     pub(crate) taint_summaries: Option<
         &'a std::collections::HashMap<
-            crate::command_binding::ir::ProcedureId,
+            tcl_binding::command_binding::ir::ProcedureId,
             crate::taint_interproc::ProcTaintSummary,
         >,
     >,

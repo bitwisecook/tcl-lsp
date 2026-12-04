@@ -29,7 +29,7 @@ fn trace_add_execution_literal_recorded() {
     crate::install_surfaces();
     let m = lower_to_ir("trace add execution foo enter handler", reg().facts());
     assert!(
-        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
+        tcl_binding::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -53,7 +53,7 @@ fn trace_add_execution_qualified_canonicalised() {
     // Stripped of leading ``::`` so the GVN gate's
     // `command.trim_start_matches("::")` lookup hits.
     assert!(
-        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
+        tcl_binding::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "ns::foo"
@@ -248,7 +248,7 @@ fn trace_add_execution_through_interp_alias_recorded() {
         reg().facts(),
     );
     assert!(
-        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
+        tcl_binding::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -277,7 +277,7 @@ fn trace_add_execution_inside_proc_recorded() {
         reg().facts(),
     );
     assert!(
-        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
+        tcl_binding::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -314,7 +314,7 @@ fn trace_add_execution_abbreviated_type_word_not_variable() {
     let m = lower_to_ir("trace add e foo enter h", reg().facts());
     assert_eq!(m.traced_variables.len(), 0);
     assert!(
-        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
+        tcl_binding::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"

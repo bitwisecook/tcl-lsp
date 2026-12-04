@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/existence_query.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 fn query_tokens_from_source(
     engine: &str,
@@ -28,7 +28,7 @@ fn query_tokens_from_source(
     unknown_entry: bool,
     root_f_missing: Option<bool>,
 ) -> (
-    tcl_compiler::command_binding::ir::CommandTokens,
+    tcl_binding::command_binding::ir::CommandTokens,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     let registry = tcl_registry::model::ingress::static_context_for(engine)
@@ -38,14 +38,14 @@ fn query_tokens_from_source(
         tcl_dialect::model::DialectPoint::of_dialect_name(Some(engine)).unwrap(),
     );
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
-    let options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let options = tcl_binding::command_binding::SourceAnalysisOptions {
         invocation_dialect: Some(dialect),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         unknown_entry,
         ..Default::default()
     };
     assert!(options.native_entry.is_none() && options.source_point_entry.is_none());
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
@@ -68,7 +68,7 @@ fn query_tokens_from_source(
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(command, offset, config)
             .remove(0);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -91,7 +91,7 @@ fn after_load_queries_keep_model_selection_separate_from_total_completion() {
                 let binding = tokens.source_binding().unwrap();
                 assert_eq!(
                     binding.runtime_reachability(),
-                    tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+                    tcl_binding::command_binding::SourceRuntimeReachability::Reached
                 );
                 assert!(binding.proved_execution_target().is_some());
                 assert!(!binding.original_invocation_completes_normally(&tokens));
@@ -102,7 +102,7 @@ fn after_load_queries_keep_model_selection_separate_from_total_completion() {
             let binding = tokens.source_binding().unwrap();
             assert_eq!(
                 binding.runtime_reachability(),
-                tcl_compiler::command_binding::SourceRuntimeReachability::Unknown
+                tcl_binding::command_binding::SourceRuntimeReachability::Unknown
             );
             assert!(binding.proved_execution_target().is_none());
             assert!(!binding.original_invocation_completes_normally(&tokens));

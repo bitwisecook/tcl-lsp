@@ -23,8 +23,8 @@ use super::{
     ConditionalInterpreterVisibilitySubject, InterpreterVisibilityObligation, SourceCommandOrigin,
     SourceInterpreterVisibilitySnapshot, SourceVisibleSlot,
 };
-use crate::signature_scan::scope::{SignatureNamespaceChild, SignatureSourceNameInput};
 use std::sync::Arc;
+use tcl_binding::signature_scan::scope::{SignatureNamespaceChild, SignatureSourceNameInput};
 use tcl_lexer::{NativeWord, SourceImage, Span, Token};
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_registry::{
@@ -34,7 +34,7 @@ use tcl_syntax::naming::NativeNameProtocol;
 
 pub(super) struct OriginalInterpreterInvocation {
     pub(super) native: Vec<NativeWord>,
-    pub(super) words: crate::registry_invocation::source_structure::OriginalRegistryWords,
+    pub(super) words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     pub(super) transitions: tcl_registry::StateTransitions,
 }
 
@@ -65,7 +65,7 @@ impl Analyser {
             .then_some(())?;
         let retained = self.retained_invocation_tokens(offset, arguments);
         let tokens = retained?;
-        let native = crate::registry_invocation::original_native_compiler_words(
+        let native = tcl_binding::registry_invocation::original_native_compiler_words(
             snapshot.image(),
             tokens.words(),
             offset,
@@ -96,7 +96,7 @@ impl Analyser {
         &self,
         name: Token,
         scope_path: &[usize],
-    ) -> Option<crate::signature_scan::scope::SignatureSourceCommand> {
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceCommand> {
         let snapshot = self.safe_interp_stack.last()?;
         let input = self.resolved_analysis_input();
         snapshot
@@ -128,7 +128,9 @@ impl Analyser {
         if declarations.any(|other| other != key) {
             return None;
         }
-        crate::signature_scan::scope::SignatureSourceCommand::procedure_from_key(&namespace, key)
+        tcl_binding::signature_scan::scope::SignatureSourceCommand::procedure_from_key(
+            &namespace, key,
+        )
     }
 
     /// A typed source path selects its original Create vector independently of
@@ -224,7 +226,7 @@ impl Analyser {
         )
         .into_iter()
         .next()?;
-        let words = crate::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &segment,
@@ -268,7 +270,7 @@ impl Analyser {
         {
             return None;
         }
-        crate::registry_invocation::original_native_compiler_words(
+        tcl_binding::registry_invocation::original_native_compiler_words(
             &image,
             tokens.words(),
             argv.first()?.span.start(),
@@ -406,7 +408,7 @@ impl Analyser {
         );
         for region in invocation.words.source_script_bodies_for(
             &context,
-            crate::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
         ) {
             if region.original_container().span() != requested
                 || !region.matches_source(&image, self.file_lexer_config())
@@ -538,7 +540,7 @@ impl Analyser {
         &self,
         native: &[NativeWord],
         scope_path: &[usize],
-    ) -> Option<Arc<crate::command_binding::SourceDeclaredReceiverBodyEntry>> {
+    ) -> Option<Arc<tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry>> {
         let scope = super::super::scope::scope_at(&self.result.global_scope, scope_path)?;
         if scope.kind != tcl_model::scope::ScopeKind::Method || scope.naming_scope.is_some() {
             return None;

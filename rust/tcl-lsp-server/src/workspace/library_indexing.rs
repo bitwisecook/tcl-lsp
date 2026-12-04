@@ -82,7 +82,7 @@ impl Backend {
         let index = tcl_lexer::LineIndex::new(source);
         let offset =
             index.offset_at_utf16(pos.line, tcl_lexer::Utf16Col::new(pos.character), source);
-        let Some(request) = tcl_compiler::registry_invocation::source_structure::
+        let Some(request) = tcl_binding::registry_invocation::source_structure::
             source_logical_command_candidates_at(source, analysis, offset)
         else {
             return Ok(None);
@@ -149,7 +149,7 @@ impl Backend {
         let current_analysis = self
             .analysis_for(uri, current.text.clone(), current.dialect.clone())
             .await?;
-        let Some(current_request) = tcl_compiler::registry_invocation::source_structure::
+        let Some(current_request) = tcl_binding::registry_invocation::source_structure::
             source_logical_command_candidates_at(source, current_analysis.as_ref(), offset)
         else {
             return Ok(None);

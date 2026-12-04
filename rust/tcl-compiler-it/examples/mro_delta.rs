@@ -45,11 +45,12 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use tcl_binding::declarations::ClassDef;
 use tcl_compiler::analyser::class_lattice::{
     AblationConfig, DispatchVerdict, NsContext, analyse_dispatch,
 };
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::{ClassDef, Diagnostic};
+use tcl_compiler::analyser::types::Diagnostic;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;

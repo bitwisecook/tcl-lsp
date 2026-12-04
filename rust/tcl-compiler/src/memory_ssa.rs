@@ -50,16 +50,15 @@ use tcl_registry::{
     VariableAliasTarget,
 };
 
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-pub use crate::place_bridge::is_clobber;
-use crate::place_bridge::{
+use crate::ssa::{SsaFunction, Version};
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::place_bridge::{
     command_tokens, has_projected_boundary_effects, is_clobber_with_metadata_context,
     registry_resolution_with_metadata_context,
 };
-use crate::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
-use crate::ssa::{SsaFunction, Version};
+use tcl_binding::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
 
 /// Classification of a memory location.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -359,7 +358,7 @@ impl MemorySsaFunction {
     /// Returns an error if a retained state graph fails its structural validation.
     pub fn relocate_variable_proofs(
         &mut self,
-        relocation: &crate::var_resolve::VariableProofRelocation,
+        relocation: &tcl_binding::var_resolve::VariableProofRelocation,
     ) -> Result<(), crate::state_ssa::StateSsaError> {
         let mut locations = HashMap::new();
         if let Some(state) = &self.cell_state {
@@ -462,7 +461,7 @@ fn transition_alias_pairs_with_metadata_context(
             RegistryInvocationResolution::Unresolved(_) => None,
         })
         .or_else(|| {
-            crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
                 registry,
                 context?,
                 command_tokens(stmt)?,
@@ -582,7 +581,7 @@ fn transition_requires_wildcard_with_metadata_context(
         stmt,
         registry,
         context,
-        crate::place_bridge::ArgumentReadInput::Supplied(context),
+        tcl_binding::place_bridge::ArgumentReadInput::Supplied(context),
     )
 }
 
@@ -590,7 +589,7 @@ fn transition_requires_wildcard_with_read_input(
     stmt: &Statement,
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
-    argument_input: crate::place_bridge::ArgumentReadInput<'_>,
+    argument_input: tcl_binding::place_bridge::ArgumentReadInput<'_>,
 ) -> bool {
     if !stmt.is_executable_invocation()
         || has_projected_boundary_effects(stmt, registry, context, argument_input)
@@ -631,7 +630,7 @@ pub fn statement_has_wildcard_aliasing(
         context
             .or_else(|| registry.profile().map(SemanticContext::for_profile))
             .map(Into::into),
-        crate::place_bridge::ArgumentReadInput::Standalone,
+        tcl_binding::place_bridge::ArgumentReadInput::Standalone,
     )
 }
 
@@ -798,20 +797,19 @@ pub(crate) fn has_wildcard_aliasing_with_metadata_context(
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> bool {
-    ssa.point_contexts
-        .as_ref()
-        .is_some_and(super::variable_bindings::PointResolveContexts::has_unknown_source_arguments)
-        || ssa
-            .blocks
-            .values()
-            .flat_map(|block| &block.statements)
-            .any(|statement| {
-                statement_has_wildcard_aliasing_with_metadata_context(
-                    &statement.statement,
-                    registry,
-                    context,
-                )
-            })
+    ssa.point_contexts.as_ref().is_some_and(
+        tcl_binding::variable_bindings::PointResolveContexts::has_unknown_source_arguments,
+    ) || ssa
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .any(|statement| {
+            statement_has_wildcard_aliasing_with_metadata_context(
+                &statement.statement,
+                registry,
+                context,
+            )
+        })
 }
 
 /// Build memory-SSA annotations for an SSA function.
@@ -975,9 +973,9 @@ pub(crate) fn build_memory_ssa_with_metadata_context(
 /// are projections of cell-state SSA and do not use whole-function unions.
 #[must_use]
 pub fn build_memory_ssa_with_cfg(
-    cfg: &crate::command_binding::cfg::Function,
+    cfg: &tcl_binding::command_binding::cfg::Function,
     ssa: &SsaFunction,
-    points: &crate::variable_bindings::PointResolveContexts,
+    points: &tcl_binding::variable_bindings::PointResolveContexts,
     registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> MemorySsaFunction {
@@ -993,9 +991,9 @@ pub fn build_memory_ssa_with_cfg(
 }
 
 pub(crate) fn build_memory_ssa_with_cfg_with_metadata_context(
-    cfg: &crate::command_binding::cfg::Function,
+    cfg: &tcl_binding::command_binding::cfg::Function,
     ssa: &SsaFunction,
-    points: &crate::variable_bindings::PointResolveContexts,
+    points: &tcl_binding::variable_bindings::PointResolveContexts,
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> MemorySsaFunction {
@@ -1095,9 +1093,9 @@ fn memory_location_of_place(place: &tcl_names::place::Place) -> MemoryLocation {
     } else {
         place.ns.clone()
     };
-    let key = crate::var_resolve::cell_key(place);
+    let key = tcl_binding::var_resolve::cell_key(place);
     let mut location = MemoryLocation::with_qualifier(kind, key.compatibility_name(), qualifier);
-    location.storage_key = crate::var_resolve::canonical_place_key(place);
+    location.storage_key = tcl_binding::var_resolve::canonical_place_key(place);
     location
 }
 

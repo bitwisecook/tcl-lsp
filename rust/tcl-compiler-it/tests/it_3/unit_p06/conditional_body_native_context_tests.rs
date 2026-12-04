@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_names::origin::ExecutedScriptSource;
 
 #[test]
@@ -36,7 +36,7 @@ fn restored_body_receipts_stay_in_original_namespace_context() {
     assert_eq!(proofs.len(), 2);
     assert_ne!(proofs[0].namespace_key, proofs[1].namespace_key);
     for proof in proofs {
-        let mut script = tcl_compiler::command_binding::ir::Script::new();
+        let mut script = tcl_binding::command_binding::ir::Script::new();
         script.executed_source = Some(Arc::new(original.clone()));
         script.namespace_context = Some(Box::new(proof.namespace_key.clone()));
         assert!(bindings.restore_script_bindings(&mut script));

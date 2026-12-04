@@ -15,14 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 fn inspect_read<T>(
     source: &str,
     profile: &str,
     inspect: impl FnOnce(
-        &tcl_compiler::command_binding::SourceVariableAccess,
+        &tcl_binding::command_binding::SourceVariableAccess,
         &tcl_registry::CommandRegistry,
     ) -> T,
 ) -> T {
@@ -56,7 +56,7 @@ fn a_coercing_write_callback_retires_an_arithmetic_result_shape() {
     let source = "proc observe args {upvar 1 x slot; llength $slot}; proc f {raw} {trace add variable x write observe; set x [expr {$raw+0}]; expr {$x+1}}";
     inspect_read(source, "tcl8.6", |read, registry| {
         for context in read.context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+            let place = tcl_binding::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
                 registry.facts(),
@@ -73,7 +73,7 @@ fn a_count_result_shape_retires_after_a_coercing_write_callback() {
     let source = "proc observe args {upvar 1 x slot; llength $slot}; proc f {items} {trace add variable x write observe; set x [llength $items]; expr {$x+1}}";
     inspect_read(source, "tcl8.6", |read, registry| {
         for context in read.context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+            let place = tcl_binding::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
                 registry.facts(),
@@ -92,7 +92,7 @@ fn an_expression_script_cannot_preserve_an_increment_shape() {
         "tcl8.6",
         |read, registry| {
             for context in read.context_alternatives() {
-                let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                let place = tcl_binding::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
                     registry.facts(),
@@ -129,7 +129,7 @@ fn joined_numeric_producers_retain_only_their_closed_current_category() {
         inspect_read(&source, "tcl8.6", |read, registry| {
             assert_ne!(read.context_alternatives(), []);
             for context in read.context_alternatives() {
-                let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                let place = tcl_binding::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
                     registry.facts(),
@@ -173,7 +173,7 @@ fn executed_arithmetic_result_shape_is_independent_of_operand_erasure() {
             let source = format!("proc f {{raw}} {{set x [expr {{{expression}}}]; expr {{$x+1}}}}");
             inspect_read(&source, profile, |read, registry| {
                 for context in read.context_alternatives() {
-                    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
                         registry.facts(),
@@ -206,7 +206,7 @@ fn pooled_native_result_contents_do_not_mint_a_numeric_representation() {
                 let [context] = read.context_alternatives() else {
                     panic!("one retained physical read");
                 };
-                let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                let place = tcl_binding::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
                     registry.facts(),
@@ -232,7 +232,7 @@ fn normalised_result_strings_prove_only_literal_pool_disjointness() {
             );
             inspect_read(&source, profile, |read, registry| {
                 for context in read.context_alternatives() {
-                    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
                         registry.facts(),
@@ -269,7 +269,7 @@ fn integer_contents_join_closes_conversion_without_an_intrep_or_value() {
     inspect_read(source, "tcl8.6", |read, registry| {
         assert_ne!(read.context_alternatives(), []);
         for context in read.context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+            let place = tcl_binding::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
                 registry.facts(),
@@ -300,7 +300,7 @@ fn stock_length_cache_requires_the_selected_original_class() {
         inspect_read("set x 0; llength $x; puts $x", profile, |read, registry| {
             assert_ne!(read.context_alternatives(), []);
             for context in read.context_alternatives() {
-                let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                let place = tcl_binding::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
                     registry.facts(),
@@ -329,7 +329,7 @@ fn normal_length_preserves_only_the_audited_numeric_cache() {
                 assert_ne!(read.context_alternatives(), []);
                 let preserves = matches!(profile, "tcl9.0" | "tcl9.1");
                 for context in read.context_alternatives() {
-                    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
                         registry.facts(),
@@ -367,7 +367,7 @@ fn fresh_stock_integer_contents_survive_without_current_integer_cache() {
             |read, registry| {
                 assert_ne!(read.context_alternatives(), []);
                 for context in read.context_alternatives() {
-                    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
                         registry.facts(),
@@ -393,7 +393,7 @@ fn unknown_increment_contents_prove_only_current_numeric_shape() {
             let [context] = read.context_alternatives() else {
                 panic!("one retained physical formal read");
             };
-            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+            let place = tcl_binding::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
                 registry.facts(),
@@ -434,7 +434,7 @@ fn unknown_list_length_result_proves_shape_without_numeric_contents() {
             profile,
             |read, registry| {
                 for context in read.context_alternatives() {
-                    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
                         registry.facts(),
@@ -475,7 +475,7 @@ fn native_count_shape_follows_only_actual_value_formals() {
         ] {
             inspect_read(&source, "tcl8.6", |read, registry| {
                 for context in read.context_alternatives() {
-                    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &read.original_spelling,
                         context,
                         registry.facts(),
@@ -499,7 +499,7 @@ fn a_write_callback_can_coerce_an_increment_shape_without_changing_bytes() {
     let source = "proc observe args {upvar 1 x slot; llength $slot}; proc f {x} {trace add variable x write observe; incr x; expr {$x+1}}";
     inspect_read(source, "tcl8.6", |read, registry| {
         for context in read.context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+            let place = tcl_binding::var_resolve::resolve_substitution_access(
                 &read.original_spelling,
                 context,
                 registry.facts(),

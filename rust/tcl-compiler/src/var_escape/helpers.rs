@@ -18,12 +18,12 @@
 
 //! Variable-name predicates and original invocation inventories for escape transfer.
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::variable_bindings::FunctionSourceTokens;
 #[cfg(test)]
 use std::collections::HashSet;
 #[cfg(test)]
 use std::sync::OnceLock;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
 
 #[cfg(test)]
@@ -31,11 +31,7 @@ use tcl_registry::CommandRegistry;
 #[cfg(test)]
 use tcl_registry::prelude::Traits;
 
-use crate::command_binding::ir::{CommandTokens, Statement};
-pub(crate) use crate::ir_helpers::{
-    invocation_facts, invocation_facts_from_tokens, original_substitution_invocations,
-    statement_needs_original_substitution_inventory,
-};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 
 /// Memoised set of commands carrying the registry's
 /// [`Traits::FIRST_ARG_VARNAME`] trait — the commands whose first arg is
@@ -107,10 +103,10 @@ fn registry_from_original_sources<'a>(
 }
 
 pub(crate) fn retained_registry_for_script(
-    body: &crate::command_binding::ir::Script,
+    body: &tcl_binding::command_binding::ir::Script,
 ) -> Option<FactView<'_>> {
     fn sources<'a>(
-        body: &'a crate::command_binding::ir::Script,
+        body: &'a tcl_binding::command_binding::ir::Script,
         result: &mut Vec<Option<&'a CommandTokens>>,
     ) {
         for statement in &body.statements {
@@ -128,7 +124,7 @@ pub(crate) fn retained_registry_for_script(
 }
 
 pub(crate) fn retained_registry_for_cfg(
-    cfg: &crate::command_binding::cfg::Function,
+    cfg: &tcl_binding::command_binding::cfg::Function,
 ) -> Option<FactView<'_>> {
     let statements = cfg.blocks.iter().flat_map(|(block, data)| {
         data.statements
@@ -157,7 +153,7 @@ pub(crate) fn normal_handler_is_frameless(statement: &Statement, registry: FactV
     let Ok(metadata) = binding.original_source_metadata_for_advice(tokens, registry) else {
         return false;
     };
-    crate::registry_invocation::normal_statement_representation_with_metadata_context(
+    tcl_binding::registry_invocation::normal_statement_representation_with_metadata_context(
         registry, metadata, statement,
     )
     .is_some_and(|invocation| invocation.is_frameless_runtime())

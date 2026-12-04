@@ -22,18 +22,18 @@ use super::registry_colours::{instance_taints_var_write, source_colour, unique_i
 use super::substitution_taint::{expr_command_taint, expr_yields_boolean};
 use super::word_taint::{word_taint, word_taint_at};
 use super::{TaintColour, TaintCtx, TaintLattice, dialect_to_point, is_sanitiser};
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::rendered_properties::{RenderedProperties, RenderedValueProps};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use std::collections::HashMap;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Classify one runtime argument without re-substituting alias prefix values.
 pub(super) fn positional_argument_taint<S: std::hash::BuildHasher>(
     index: usize,
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
@@ -71,7 +71,7 @@ pub(super) fn positional_argument_taint<S: std::hash::BuildHasher>(
 pub(super) fn interproc_call_taint<S: std::hash::BuildHasher>(
     command: &str,
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
@@ -306,7 +306,7 @@ fn selected_source_write_targets_definition(
 
 fn call_arguments_taint<S: std::hash::BuildHasher>(
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
@@ -362,11 +362,12 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
         // Preserve ordinary argument taint without granting mitigation.
         return written_arguments_taint(args, tokens, uses, taints, ctx);
     }
-    let resolved = crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
-        ctx.registry,
-        ctx.source.metadata,
-        stmt,
-    );
+    let resolved =
+        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
+            ctx.registry,
+            ctx.source.metadata,
+            stmt,
+        );
     if (tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some())
         || !ctx.source.allows_nominal_metadata())
         && resolved.is_none()

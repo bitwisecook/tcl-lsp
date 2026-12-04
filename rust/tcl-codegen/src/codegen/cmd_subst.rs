@@ -24,8 +24,8 @@
 
 use tcl_registry::hooks::InlineCodegenHookId;
 
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::registry_invocation::compiled_local_name_value;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::registry_invocation::compiled_local_name_value;
 
 use super::helpers::{SubstPart, parse_subst_template};
 use super::values::split_array_ref;
@@ -121,10 +121,10 @@ pub(super) fn has_command_separator_with_config(
 #[must_use]
 pub fn is_single_command_body(body: &str, config: tcl_lexer::LexerConfig) -> bool {
     !has_command_separator_with_config(body, config)
-        && tcl_compiler::word_subst::single_command_source_parts(
+        && tcl_binding::word_subst::single_command_source_parts(
             body,
             config,
-            tcl_compiler::word_subst::SingleCommandSourcePurpose::Script,
+            tcl_binding::word_subst::SingleCommandSourcePurpose::Script,
         )
         .is_some_and(|parts| parts.iter().all(|part| !part.expand))
 }
@@ -140,10 +140,10 @@ pub(super) fn parse_cmd_parts_with_config(
     text: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<(String, bool)>> {
-    let parts = tcl_compiler::word_subst::single_command_source_parts(
+    let parts = tcl_binding::word_subst::single_command_source_parts(
         text,
         config,
-        tcl_compiler::word_subst::SingleCommandSourcePurpose::CommandSubstitution,
+        tcl_binding::word_subst::SingleCommandSourcePurpose::CommandSubstitution,
     )?;
     if parts.iter().any(|part| part.expand) {
         return None;
@@ -160,10 +160,10 @@ pub(super) fn parse_script_parts_with_config(
     text: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<(String, bool)>> {
-    let parts = tcl_compiler::word_subst::single_command_source_parts(
+    let parts = tcl_binding::word_subst::single_command_source_parts(
         text,
         config,
-        tcl_compiler::word_subst::SingleCommandSourcePurpose::Script,
+        tcl_binding::word_subst::SingleCommandSourcePurpose::Script,
     )?;
     if parts.iter().any(|part| part.expand) {
         return None;
@@ -181,10 +181,10 @@ pub(super) fn parse_script_parts_expand_with_config(
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<(String, bool, bool)>> {
     Some(
-        tcl_compiler::word_subst::single_command_source_parts(
+        tcl_binding::word_subst::single_command_source_parts(
             text,
             config,
-            tcl_compiler::word_subst::SingleCommandSourcePurpose::Script,
+            tcl_binding::word_subst::SingleCommandSourcePurpose::Script,
         )?
         .into_iter()
         .map(|part| (part.text, part.braced, part.expand))
@@ -214,10 +214,10 @@ pub(super) fn parse_cmd_parts_expand_with_config(
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<(String, bool, bool)>> {
     Some(
-        tcl_compiler::word_subst::single_command_source_parts(
+        tcl_binding::word_subst::single_command_source_parts(
             text,
             config,
-            tcl_compiler::word_subst::SingleCommandSourcePurpose::CommandSubstitution,
+            tcl_binding::word_subst::SingleCommandSourcePurpose::CommandSubstitution,
         )?
         .into_iter()
         .map(|part| (part.text, part.braced, part.expand))
@@ -640,7 +640,7 @@ impl CodegenCtx<'_> {
             wrapped = format!("[{text}]");
             &wrapped
         };
-        tcl_compiler::word_subst::nested_command_words(
+        tcl_binding::word_subst::nested_command_words(
             spelling,
             &tcl_source::words::SourceSite::opaque(tcl_lexer::Span::new(0, 0)),
             self.lexer_config(),

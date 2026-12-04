@@ -56,11 +56,11 @@
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 
-use crate::command_binding::ir::{Script, Statement, SwitchArm};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
 use crate::sccp::BranchFactKind;
 use crate::ssa::SsaSourceView;
+use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm};
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{
     Env, EnvValue, FoldPolicy, TclValue, const_to_env_value, eval_tcl_expr_with_math_bindings,
@@ -176,9 +176,10 @@ fn decide(ctx: &PassContext<'_>, condition: &ExprNode, env: &Env) -> Option<bool
 /// Recursively walk `script`'s statements, trying to eliminate
 /// each compound statement and then descending into its bodies.
 /// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_script(ctx: &mut PassContext<'_>, script: &Script, facts: &Facts<'_>, depth: u32) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     for (index, stmt) in script.statements.iter().enumerate() {
@@ -272,7 +273,7 @@ fn visit_while(
         return;
     };
     let bindings =
-        crate::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
+        tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
     if let Some(val) = eval_tcl_expr_with_math_bindings(
         condition,
         facts.env,
@@ -315,7 +316,7 @@ fn visit_for(
         return;
     };
     let bindings =
-        crate::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
+        tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
     if let Some(val) = eval_tcl_expr_with_math_bindings(
         condition,
         facts.env,
@@ -398,7 +399,7 @@ fn try_eliminate_if(
     let else_body = else_body.as_ref();
     let else_span = *else_span;
     for clause in clauses {
-        let bindings = crate::math_function_binding::ExpressionMathBindings::new(
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::new(
             source,
             clause.condition_base,
         );

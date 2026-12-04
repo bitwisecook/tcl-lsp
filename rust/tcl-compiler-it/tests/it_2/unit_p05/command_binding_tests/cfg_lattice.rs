@@ -19,8 +19,8 @@
 //! The flow-sensitive lattice: baselines, renames, destroys, redefinitions and exception edges.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
@@ -35,7 +35,7 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     let entry = SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
@@ -56,7 +56,7 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     assert!(matches!(statement, Statement::AssignConst { .. }));
     assert!(statement.tokens().is_none());
     let original =
-        tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
             &cfg.command_binding_sites,
             statement,
         )

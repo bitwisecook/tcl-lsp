@@ -26,7 +26,7 @@ use tcl_ide_names::next_dispatch::method_next_dispatch_spans;
 /// Body spans for every method, classmethod, constructor and destructor.
 /// The property rename scan shares these regions with intra-class references.
 #[must_use]
-pub fn collect_member_bodies(cd: &tcl_compiler::analyser::types::ClassDef) -> Vec<tcl_lexer::Span> {
+pub fn collect_member_bodies(cd: &tcl_binding::declarations::ClassDef) -> Vec<tcl_lexer::Span> {
     let mut bodies: Vec<tcl_lexer::Span> = cd
         .methods
         .values()
@@ -55,7 +55,7 @@ pub fn collect_member_bodies(cd: &tcl_compiler::analyser::types::ClassDef) -> Ve
 /// property scan).
 #[must_use]
 pub fn collect_member_bodies_scoped(
-    cd: &tcl_compiler::analyser::types::ClassDef,
+    cd: &tcl_binding::declarations::ClassDef,
     is_classmethod: bool,
 ) -> Vec<tcl_lexer::Span> {
     if is_classmethod {
@@ -108,14 +108,14 @@ pub(super) fn method_references_for_declaration(
     source: &str,
     _dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
-    class: &tcl_compiler::analyser::ClassDef,
-    method: &tcl_compiler::analyser::MethodDef,
+    class: &tcl_binding::declarations::ClassDef,
+    method: &tcl_binding::declarations::MethodDef,
     is_classmethod: bool,
 ) -> (tcl_lexer::Span, Vec<tcl_lexer::Span>) {
     let receiver = if is_classmethod {
-        tcl_compiler::command_binding::SourceMethodReceiver::Class
+        tcl_binding::command_binding::SourceMethodReceiver::Class
     } else {
-        tcl_compiler::command_binding::SourceMethodReceiver::Instance
+        tcl_binding::command_binding::SourceMethodReceiver::Instance
     };
     let mut calls = tcl_ide_names::receiver_identity::method_call_spans(
         analysis, source, class, method, receiver,
@@ -242,9 +242,9 @@ pub fn inherited_method_call_sites(
         return Vec::new();
     };
     let receiver = if is_classmethod {
-        tcl_compiler::command_binding::SourceMethodReceiver::Class
+        tcl_binding::command_binding::SourceMethodReceiver::Class
     } else {
-        tcl_compiler::command_binding::SourceMethodReceiver::Instance
+        tcl_binding::command_binding::SourceMethodReceiver::Instance
     };
     tcl_ide_names::receiver_identity::method_calls_on_receiver(
         analysis, source, class, method, receiver,

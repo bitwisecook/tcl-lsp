@@ -24,10 +24,10 @@ use super::{
     ExpressionAnalysis, ExpressionEvaluationPoint, MathDependencies, MathFoldContext,
     SolvedValueFacts, SolverPurpose,
 };
-use crate::command_binding::cfg::BlockId;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaSourceView, Symbol, ValueKey};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::BlockId;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{Env, FoldPolicy, TclValue, const_to_env_value};
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -80,8 +80,8 @@ impl MathDependencies {
 
     pub(super) fn retain(
         &self,
-        invocations: &[crate::command_binding::SourceMathInvocation],
-        preparations: &[crate::command_binding::SourceExpressionPreparation],
+        invocations: &[tcl_binding::command_binding::SourceMathInvocation],
+        preparations: &[tcl_binding::command_binding::SourceExpressionPreparation],
     ) -> bool {
         let old_invocations = self.invocations.borrow();
         let old_preparations = self.preparations.borrow();
@@ -97,7 +97,7 @@ impl MathDependencies {
                     .filter_map(|proof| proof.witness.fixed_functions()),
             )
         {
-            if !crate::math_function_binding::native_math_prerequisites_compatible(
+            if !tcl_binding::math_function_binding::native_math_prerequisites_compatible(
                 required,
                 Some(prerequisite),
             ) {
@@ -124,10 +124,10 @@ impl MathDependencies {
 }
 
 fn math_dependencies_compatible(
-    previous: &crate::command_binding::SourceMathInvocation,
-    current: &crate::command_binding::SourceMathInvocation,
+    previous: &tcl_binding::command_binding::SourceMathInvocation,
+    current: &tcl_binding::command_binding::SourceMathInvocation,
 ) -> bool {
-    crate::math_function_binding::native_math_prerequisites_compatible(
+    tcl_binding::math_function_binding::native_math_prerequisites_compatible(
         previous.fixed_prerequisite(),
         current.fixed_prerequisite(),
     )
@@ -200,7 +200,7 @@ impl FoldedExpressionContents {
 }
 
 fn retained_result_needs_native_protocol(
-    preparation: Option<&crate::command_binding::SourceExpressionPreparation>,
+    preparation: Option<&tcl_binding::command_binding::SourceExpressionPreparation>,
     point: Option<ExpressionEvaluationPoint>,
     analysis: bool,
     value: Option<&FoldedExpressionContents>,
@@ -259,7 +259,7 @@ pub(super) fn fold_math_expression(
     let environment = incoming_environment.as_ref().unwrap_or(environment);
     let numeric_operands = context.and_then(|context| {
         let (source, registry) = context.incoming_reads?;
-        crate::native_numeric::expression_operands(expression, |node| {
+        tcl_binding::native_numeric::expression_operands(expression, |node| {
             source.read_expression_native_numeric(
                 node,
                 preparation.map(|proof| proof.source.base()),
@@ -277,7 +277,7 @@ pub(super) fn fold_math_expression(
         let context = context?;
         let call = context.bindings.resolved_call(function, start)?;
         let proof = call.invocation;
-        crate::math_function_binding::native_fold_dependency(proof)?;
+        tcl_binding::math_function_binding::native_fold_dependency(proof)?;
         if consumed
             .borrow()
             .iter()
@@ -309,7 +309,7 @@ pub(super) fn fold_math_expression(
     }
     let consumed = consumed.into_inner();
     if let Some(ledger) = ledger {
-        let preparations: &[crate::command_binding::SourceExpressionPreparation] =
+        let preparations: &[tcl_binding::command_binding::SourceExpressionPreparation] =
             preparation.map_or(&[], std::slice::from_ref);
         if !ledger.retain(&consumed, preparations) {
             return None;
@@ -333,7 +333,7 @@ fn evaluate_prepared_numeric_expression(
     environment: &Env,
     policy: FoldPolicy,
     query: &tcl_values::expr::ResolvedMathQuery<'_>,
-    operands: Option<&crate::native_numeric::SourceOperandProofs>,
+    operands: Option<&tcl_binding::native_numeric::SourceOperandProofs>,
     analysis_purpose: bool,
     branch_result: bool,
 ) -> Option<(
@@ -346,7 +346,7 @@ fn evaluate_prepared_numeric_expression(
             environment,
             policy,
             query,
-            operands.unwrap_or(&crate::native_numeric::SourceOperandProofs::new()),
+            operands.unwrap_or(&tcl_binding::native_numeric::SourceOperandProofs::new()),
         )?;
         let value = if branch_result {
             Some(FoldedExpressionContents::Numeric(evaluation.value.clone()))
@@ -369,7 +369,7 @@ fn evaluate_prepared_numeric_expression(
                     environment,
                     policy,
                     query,
-                    operands.unwrap_or(&crate::native_numeric::SourceOperandProofs::new()),
+                    operands.unwrap_or(&tcl_binding::native_numeric::SourceOperandProofs::new()),
                 )?,
             )),
             None,

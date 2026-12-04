@@ -27,14 +27,14 @@ use super::{
     Phi, RegistryClobberNames, SourceCfgBlockSnapshot, SourceMaySsaCall, SsaBlock, SsaFunction,
     SsaInvocationContext, SsaStatement, Symbol, ValueClobbers, Version, is_complexity_guarded,
 };
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::var_refs::VarReferenceScanner;
-use crate::var_resolve::{ResolveContext, canonical_variable_key};
-use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_refs::VarReferenceScanner;
+use tcl_binding::var_resolve::{ResolveContext, canonical_variable_key};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
@@ -62,7 +62,7 @@ use rename::rename_dominator_tree;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) enum SsaVariableIdentity {
     Location(VariableCellKey),
-    Source(crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol),
+    Source(tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol),
 }
 
 // Buckets retain full authenticated identities; hashes never decide equality.
@@ -161,10 +161,14 @@ pub(super) struct VarInterner {
     pub(super) names: Vec<String>,
     keys: Vec<VariableCellKey>,
     pub(super) cell_indices: Vec<Option<usize>>,
-    pub(super) source_variables:
-        FxHashMap<Symbol, crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol>,
-    source_to_symbol:
-        FxHashMap<crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol, Symbol>,
+    pub(super) source_variables: FxHashMap<
+        Symbol,
+        tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    >,
+    source_to_symbol: FxHashMap<
+        tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        Symbol,
+    >,
     to_symbol: FxHashMap<VariableCellKey, Symbol>,
     source_symbols: FxHashMap<String, Symbol>,
 }
@@ -270,12 +274,12 @@ impl ArrayElems {
         {
             return;
         }
-        let Some(element) = crate::var_resolve::canonical_binding_value_key(&target) else {
+        let Some(element) = tcl_binding::var_resolve::canonical_binding_value_key(&target) else {
             return;
         };
         target.index = None;
         target.kind = tcl_names::place::PlaceKind::ArrayWhole;
-        let Some(root) = crate::var_resolve::canonical_binding_value_key(&target) else {
+        let Some(root) = tcl_binding::var_resolve::canonical_binding_value_key(&target) else {
             return;
         };
         self.element_roots.insert(element.clone(), root.clone());
@@ -380,7 +384,7 @@ pub(super) fn intern_terminator_reads(
         if let Some((
             symbol,
             name,
-            crate::registry_invocation::AuthoredSourceVariableAccess::Read,
+            tcl_binding::registry_invocation::AuthoredSourceVariableAccess::Read,
         )) = authored
         {
             let symbol = walk
@@ -462,14 +466,12 @@ type StatementSourceMayMaps<'a> = (
 /// version stacks / counters keyed by variable identity, the use-scanner and
 /// name interner, and the accumulated per-block [`RenameOutputs`].
 pub(super) struct RenameWalk<'a> {
-    pub(super) metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    pub(super) metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     standalone_owner: bool,
     version_counter: HashMap<SsaVariableIdentity, Version>,
     stacks: HashMap<SsaVariableIdentity, Vec<Version>>,
-    source_may_calls: HashMap<
-        (usize, u32),
-        Vec<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites>,
-    >,
+    source_may_calls:
+        HashMap<(usize, u32), Vec<tcl_binding::command_binding::OriginalSourceCallMayWrites>>,
     scanner: VarReferenceScanner,
     interner: VarInterner,
     pub(super) out: RenameOutputs,
@@ -649,7 +651,7 @@ pub(super) fn build_ssa_inner(
     config: tcl_lexer::LexerConfig,
     entry: ResolveContext,
     clobbers: &RegistryClobberNames,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     (standalone_owner, summary_links): (bool, Option<&[String]>),
 ) -> (SsaFunction, SummaryStores) {
     // Complexity guard: skip the O(blocks·vars) phi placement + rename walk
@@ -677,8 +679,9 @@ pub(super) fn build_ssa_inner(
     let df = compute_dominance_frontier(func, &idom);
     let tree = build_dom_tree(&idom);
     let config = config.nested().normalized();
-    let points =
-        crate::variable_bindings::build_point_resolve_contexts_with_entry(func, entry, registry);
+    let points = tcl_binding::variable_bindings::build_point_resolve_contexts_with_entry(
+        func, entry, registry,
+    );
     let elems = collect_array_elems(func, registry, &points);
     let phi_vars = compute_phi_vars_with_config(
         func,

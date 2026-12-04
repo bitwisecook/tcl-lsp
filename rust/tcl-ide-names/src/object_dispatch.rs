@@ -184,12 +184,12 @@ fn object_dispatch_mask_at_command(
         return ExternalObjectDispatchMask::Unavailable;
     }
     let image = tcl_lexer::SourceImage::document(source);
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         current.config(),
         command,
     );
-    let Some(original) = tcl_compiler::registry_invocation::original_native_compiler_words(
+    let Some(original) = tcl_binding::registry_invocation::original_native_compiler_words(
         &image,
         tokens.words(),
         head.span.start(),
@@ -302,7 +302,7 @@ fn original_object_configuration_anchor(
     anchor: u32,
     current: &CurrentSourceContext<'_>,
 ) -> bool {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     let context = current.context();
     let mut selected = false;
     tcl_ide_model::executable_regions::visit_analysis_executable_commands(
@@ -348,7 +348,7 @@ fn original_internal_dispatch(
     command: &tcl_source::segment::SegmentedCommand,
     current: &CurrentSourceContext<'_>,
 ) -> bool {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     let context = current.context();
     source_structure::source_registry_words(source, analysis, command).and_then(|words| {
         words.with_source_schema(&context, |schema| {
@@ -367,7 +367,7 @@ fn original_internal_dispatch(
 pub fn declared_class_at(
     analysis: &AnalysisResult,
     offset: u32,
-) -> Option<&tcl_compiler::analyser::types::ClassDef> {
+) -> Option<&tcl_binding::declarations::ClassDef> {
     analysis
         .all_classes
         .get(enclosing_class_at(analysis, offset)?)
@@ -385,9 +385,9 @@ pub fn declared_self_dispatch_at<'a>(
     analysis: &'a AnalysisResult,
     offset: u32,
 ) -> Option<(
-    &'a tcl_compiler::analyser::types::ClassDef,
-    &'a tcl_compiler::analyser::types::ClassDef,
-    &'a tcl_compiler::analyser::types::MethodDef,
+    &'a tcl_binding::declarations::ClassDef,
+    &'a tcl_binding::declarations::ClassDef,
+    &'a tcl_binding::declarations::MethodDef,
 )> {
     let current = CurrentSourceContext::capture(source, analysis)?;
     let receiver = declared_class_at(analysis, offset)?;
@@ -431,12 +431,12 @@ fn command_head_is_self_receiver(
         return false;
     };
     let image = tcl_lexer::SourceImage::document(source);
-    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         current.config(),
         command,
     );
-    tcl_compiler::registry_invocation::original_native_compiler_words(
+    tcl_binding::registry_invocation::original_native_compiler_words(
         &image,
         tokens.words(),
         head.span.start(),
@@ -457,7 +457,7 @@ fn original_self_receiver_head(
     head: &tcl_lexer::NativeWord,
     current: &CurrentSourceContext<'_>,
 ) -> bool {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     let context = current.context();
     let Some(child) = source_structure::original_single_source_command_substitution(head) else {
         return false;

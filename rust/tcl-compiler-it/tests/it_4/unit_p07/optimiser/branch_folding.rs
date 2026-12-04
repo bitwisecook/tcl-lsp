@@ -183,7 +183,7 @@ fn renamed_expr_blocks_branch_condition_unwrap() {
     let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = build_ctx(&cu.source);
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O115),
@@ -205,7 +205,7 @@ fn plain_branch_condition_fold_unaffected_by_expr_rename() {
     let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = build_ctx(&cu.source);
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &PassId::all());
     assert!(
         ctx.optimisations

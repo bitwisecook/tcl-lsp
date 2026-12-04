@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/signature_scan/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::signature_scan::types::SignatureScanResult;
-use tcl_compiler::signature_scan::*;
+use tcl_binding::signature_scan::types::SignatureScanResult;
+use tcl_binding::signature_scan::*;
 use tcl_registry::CommandRegistry;
 
 fn run(src: &str) -> SignatureScanResult {
@@ -60,7 +60,7 @@ fn signature_publication_keys_match_six_native_namespace_controls() {
     }
     for (engine, path) in engines {
         let profile =
-            tcl_compiler::environment_ingress::resolve_environment(&engine).analyser_profile();
+            tcl_model::environment_ingress::resolve_environment(&engine).analyser_profile();
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let result = extract_signatures(source, registry.facts());
         let outcome = tcl_test_support::run_script(&path, source.as_bytes()).unwrap();
@@ -90,7 +90,7 @@ fn signature_names_keep_jim_flat_keys_and_old_c_creation_rejections() {
     crate::install_surfaces();
     let source = "namespace eval a:::b {proc p {} {}; rename p q:::r; alias alias:::name q:::r}; namespace eval : {proc : {} {}}";
     let jim = CommandRegistry::build_default().project_for_profile(
-        tcl_compiler::environment_ingress::resolve_environment("jim").analyser_profile(),
+        tcl_model::environment_ingress::resolve_environment("jim").analyser_profile(),
     );
     let result = extract_signatures(source, jim.facts());
     assert!(result.procs.contains_key("::a:::b::p"));
@@ -106,7 +106,7 @@ fn signature_names_keep_jim_flat_keys_and_old_c_creation_rejections() {
 }
 
 fn for_engine(engine: &str, source: &str) -> SignatureScanResult {
-    let profile = tcl_compiler::environment_ingress::resolve_environment(engine).analyser_profile();
+    let profile = tcl_model::environment_ingress::resolve_environment(engine).analyser_profile();
     extract_signatures(
         source,
         CommandRegistry::build_default()
@@ -135,7 +135,7 @@ fn reported_colon_tail_preserves_selected_slot_and_body_scope() {
         );
         assert_eq!(
             result.procedures_for_written_name(&namespace, "::N:::f", Some(policy)),
-            [] as [&tcl_compiler::signature_scan::types::SignatureProc; 0]
+            [] as [&tcl_binding::signature_scan::types::SignatureProc; 0]
         );
     }
     for engine in ["tcl8.4", "tcl8.5"] {

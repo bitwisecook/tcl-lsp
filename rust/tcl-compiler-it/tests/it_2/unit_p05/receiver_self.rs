@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/receiver_self.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_names::variable::VariableExecutionFrame;
 
 fn analyse(source: &str) -> (SourceCommandBindings, tcl_registry::CommandRegistry) {
@@ -82,16 +82,16 @@ fn actual_method_entry_links_declared_instance_cells_without_shadowing_formals()
         let binding = bindings.invocation_at_source("::info", offset);
         let context = &binding.variable_context;
         let x =
-            tcl_compiler::var_resolve::resolve_literal_place("x", context, false, registry.facts());
+            tcl_binding::var_resolve::resolve_literal_place("x", context, false, registry.facts());
         let y =
-            tcl_compiler::var_resolve::resolve_literal_place("y", context, false, registry.facts());
+            tcl_binding::var_resolve::resolve_literal_place("y", context, false, registry.facts());
         assert!(matches!(
             x.cell.as_ref().map(|cell| &cell.owner),
             Some(tcl_names::place::CellOwner::Activation(_))
         ));
         assert_eq!(
             context.contents_presence(&x),
-            tcl_compiler::var_resolve::ContentsPresence::Defined
+            tcl_binding::var_resolve::ContentsPresence::Defined
         );
         assert_eq!(
             matches!(
@@ -103,9 +103,9 @@ fn actual_method_entry_links_declared_instance_cells_without_shadowing_formals()
         assert_eq!(
             context.contents_presence(&y),
             if instance_y {
-                tcl_compiler::var_resolve::ContentsPresence::Unknown
+                tcl_binding::var_resolve::ContentsPresence::Unknown
             } else {
-                tcl_compiler::var_resolve::ContentsPresence::Undefined
+                tcl_binding::var_resolve::ContentsPresence::Undefined
             }
         );
     }
@@ -144,7 +144,7 @@ fn declared_receiver_factory_advice_keeps_unknown_execution_separate() {
         bindings.invocation_at_source("D", u32::try_from(source.find("D new").unwrap()).unwrap());
     assert_eq!(
         factory.class_factory_candidates(registry.facts()),
-        [] as [&tcl_compiler::command_binding::SourceCommandTarget; 0]
+        [] as [&tcl_binding::command_binding::SourceCommandTarget; 0]
     );
 }
 
@@ -159,12 +159,12 @@ fn captured_dynamic_factory_selector_does_not_borrow_a_written_member() {
     for target in &mut factory.targets {
         target.prepended.insert(
             0,
-            tcl_compiler::registry_invocation::EffectiveInvocationWord::Dynamic,
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic,
         );
     }
     assert_eq!(
         factory.class_factory_candidates(registry.facts()),
-        [] as [&tcl_compiler::command_binding::SourceCommandTarget; 0]
+        [] as [&tcl_binding::command_binding::SourceCommandTarget; 0]
     );
 }
 
@@ -185,7 +185,7 @@ fn native_class_delegate_body_preserves_later_original_method_selection() {
                 binding
                     .class_definition_method_entries()
                     .is_some_and(|(_, entries)| entries.contains_key(&(
-                        tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                        tcl_binding::command_binding::SourceMethodReceiver::Class,
                         tcl_core_types::NameBytes::from(b"find".as_slice())
                     ))),
                 "{dialect}: {head}"
@@ -379,7 +379,7 @@ fn class_object_method_entry_does_not_borrow_instance_variable_links() {
     let binding = bindings.invocation_at_source("::info", offset);
     let context = &binding.variable_context;
     let place =
-        tcl_compiler::var_resolve::resolve_literal_place("x", context, false, registry.facts());
+        tcl_binding::var_resolve::resolve_literal_place("x", context, false, registry.facts());
     assert!(!matches!(
         place.cell.as_ref().map(|cell| &cell.owner),
         Some(tcl_names::place::CellOwner::AllocatedInstance(_))

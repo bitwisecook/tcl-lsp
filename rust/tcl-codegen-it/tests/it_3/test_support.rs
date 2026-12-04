@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Test fixtures that hold a live VM, which `tcl-compiler` cannot depend on:
-//! copies of `tcl_compiler::environment_ingress`'s own test fixtures, for the
+//! copies of `tcl_model::environment_ingress`'s own test fixtures, for the
 //! emitter tests that moved here with `codegen`.
 
 /// Capture the real interpreter's original command and fixed-math entry.

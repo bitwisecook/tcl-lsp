@@ -108,7 +108,10 @@ pub fn package_require_source(
             already_required,
         });
     }
-    let offset = tcl_compiler::registry_invocation::source_structure::original_package_require_insert_offset(source, analysis)?;
+    let offset =
+        tcl_binding::registry_invocation::source_structure::original_package_require_insert_offset(
+            source, analysis,
+        )?;
     let offset = usize::try_from(offset).ok()?;
     let (before, after) = (source.get(..offset)?, source.get(offset..)?);
     let separator = if !before.is_empty() && !before.ends_with('\n') {
@@ -157,7 +160,7 @@ pub fn package_require_actions_in_program(
         return Vec::new();
     };
     let Some(insert_offset) =
-        tcl_compiler::registry_invocation::source_structure::original_package_require_insert_offset(
+        tcl_binding::registry_invocation::source_structure::original_package_require_insert_offset(
             source, analysis,
         )
     else {
@@ -263,7 +266,7 @@ fn missing_package_for_head_at(
             continue;
         };
         let Some(words) =
-            tcl_compiler::registry_invocation::source_structure::original_logical_source_words_at(
+            tcl_binding::registry_invocation::source_structure::original_logical_source_words_at(
                 source, analysis, offset,
             )
         else {
@@ -292,7 +295,7 @@ fn missing_package_for_head_at(
 // Actual selected descriptor ownership supplies a package hint only. The
 // independently retained input/absence/source/grammar gates remain above.
 fn package_owned_by_original_input(
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     ownership: &tcl_registry::model::NamespacePackageOwnership,
 ) -> Option<String> {
     use tcl_syntax::naming::{NativeNameContext, NativeNameProtocol};
@@ -386,7 +389,7 @@ fn head_is_unresolved(
     source: &str,
     analysis: &AnalysisResult,
     resolution: CallResolution<'_>,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     head: &str,
 ) -> bool {
     let Some(offset) = invocation.lookup.offset(invocation.range) else {

@@ -74,17 +74,13 @@ macro_rules! eprintln {
     };
 }
 
-pub mod alias;
-pub mod allocated_instance;
 pub mod analyser;
-pub mod analysis_control;
 pub mod auto_path_eval;
 pub mod backend_registry;
 pub mod body_analysis_capsule;
 pub mod cfg_builder;
 pub mod cfg_layout;
 pub mod codegen_helpers;
-pub mod command_binding;
 pub mod common_aot_plan;
 pub mod compilation_unit;
 #[doc(hidden)]
@@ -95,7 +91,6 @@ pub mod connection_scope;
 pub mod const_subst;
 pub mod dataflow_graph;
 pub mod dead_stores;
-pub mod declared_frame_effects;
 pub mod def_use;
 mod deferred_writes;
 #[doc(hidden)]
@@ -104,16 +99,10 @@ mod test_oo_grammar;
 
 #[cfg(test)]
 mod depth_guard;
-pub mod dictionary_bindings;
 pub mod dispatch_proof;
 pub mod durable_inventory;
-pub mod dynamic_names;
 pub mod effect_ssa;
-#[doc(hidden)]
-pub mod environment_ingress;
 pub mod executable_ir;
-pub mod execution_region;
-mod existence_query;
 pub mod expression_rewrite;
 // The `expr` AST and Pratt parser live in the shared `tcl-syntax` crate,
 // consumed by both the compiler and the runtime port. Re-exported here so
@@ -127,53 +116,37 @@ pub mod inline_uplevel;
 pub mod interprocedural;
 pub mod interval_bounds;
 pub mod intervals;
-pub mod ir_helpers;
 pub mod irules_checks;
 pub mod issued;
-pub mod lambda_literal;
 #[doc(hidden)]
 pub mod lattice_rebase;
 pub mod loops;
 pub mod lowering;
 pub mod lowering_hooks;
-pub mod math_function_binding;
 pub mod memory_ssa;
 pub mod mixed_region_plan;
 #[doc(hidden)]
 pub mod native_byte_compilation;
-pub mod native_compilation_admission;
 pub mod native_integer_proof;
 pub mod native_lowering;
-pub mod native_numeric;
 pub mod object_types;
-pub mod realm;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
-mod array_destruction;
-pub mod captured_cell;
 pub mod cell_state_ssa;
-mod contents_source;
-pub mod literal_contents;
 pub mod optimiser;
 pub mod path_concat;
-pub mod place_bridge;
-pub mod raw_binding;
 pub(crate) mod read_schedule;
 pub mod regex_source;
-pub mod registry_invocation;
 pub mod rendered_properties;
 pub mod representation_plan;
 pub mod scan_predicate;
 pub mod sccp;
 pub mod script_arg;
-pub(crate) mod script_binds;
 pub mod semantic_analysis;
 pub mod semantic_optimisation;
 pub mod shimmer;
 pub mod side_effects;
-pub mod signature_scan;
-pub mod site_claims;
 pub mod slot_allocation;
 pub mod source_command_observation;
 pub mod source_graph;
@@ -195,11 +168,6 @@ pub mod value_shapes;
 pub mod value_transfer;
 pub mod var_escape;
 pub mod var_observability;
-pub mod var_refs;
-pub mod var_resolve;
-pub mod var_scoping;
-pub mod variable_bindings;
-pub mod word_subst;
 pub mod world_state_ssa;
 
 // Re-export key types for convenience.

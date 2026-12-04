@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/trusted_package_transfer.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 fn inventory(source: &str, profile: &str, retain: bool) -> SourceCommandBindings {
     let context = tcl_registry::model::ingress::static_context_for(profile);
@@ -43,7 +43,7 @@ fn inventory(source: &str, profile: &str, retain: bool) -> SourceCommandBindings
             } else {
                 &[]
             },
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     )

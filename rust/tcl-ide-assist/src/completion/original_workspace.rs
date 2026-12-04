@@ -21,8 +21,8 @@
 //! command existence, visibility, successful dispatch or edit capability.
 
 use super::{CompletionItem, CompletionKind};
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::SourceImage;
 

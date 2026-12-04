@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/lattice_rebase.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::lowering::lower_to_ir;

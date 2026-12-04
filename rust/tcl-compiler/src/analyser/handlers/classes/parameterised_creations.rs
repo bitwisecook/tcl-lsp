@@ -19,9 +19,10 @@
 //! Classes a procedure creates under a name computed from its parameters, named by the literal load-time calls that reach it.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::ClassDef;
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
-use crate::signature_scan::params::bind_proc_formals;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::signature_scan::params::bind_proc_formals;
+use tcl_binding::var_refs;
 use tcl_lexer::{Span, TokenType};
 use tcl_model::class_def::MetaclassProvenance;
 use tcl_model::procedure::ParamDef;
@@ -396,7 +397,7 @@ impl Analyser {
                 && registry.is_manufacturer_method(first)
                 && let Some(name_arg) = registry.uniform_manufacturer_names_instance_at(first)
                 && let Some(name_word) = seg.args().get(name_arg)
-                && !crate::var_refs::scan_var_ref_forms_with_config(name_word, self.lexer_config())
+                && !var_refs::scan_var_ref_forms_with_config(name_word, self.lexer_config())
                     .is_empty()
             {
                 out.push(ParameterisedCreation {

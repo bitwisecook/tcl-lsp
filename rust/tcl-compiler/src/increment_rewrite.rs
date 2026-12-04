@@ -18,10 +18,10 @@
 
 //! Original physical read/store and native conversion schedule for increments.
 
-use crate::command_binding::ir::{CommandTokens, Module, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_registry::facts::FactView;
 
 /// A closed source edit, including any original literal normalization that
@@ -54,7 +54,7 @@ pub(crate) fn assess_increment_rewrite(
     registry: FactView<'_>,
     module: &Module,
 ) -> Option<SourceIncrementRewrite> {
-    use crate::registry_invocation::{
+    use tcl_binding::registry_invocation::{
         normal_transfer_invocation_with_metadata_context,
         resolved_tokens_invocation_with_metadata_context,
     };
@@ -145,7 +145,7 @@ fn original_increment_metadata<'a>(
     tokens: &'a CommandTokens,
     module: &'a Module,
     registry: FactView<'_>,
-) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
     let owner = module.facts.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry) {
         return None;
@@ -167,7 +167,7 @@ fn original_increment_metadata<'a>(
             .metadata_context(registry);
     }
     Some(
-        crate::registry_invocation::InvocationMetadataSelection::Retained(
+        tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(
             binding.original_invocation_metadata_for_module(tokens, module, registry)?,
         ),
     )
@@ -176,8 +176,8 @@ fn original_increment_metadata<'a>(
 /// A single retained read and the original setter select the same physical
 /// cell and contents origin; integer parsing uses its actual native policy.
 fn prove_integer_read_store(
-    tokens: &crate::command_binding::ir::CommandTokens,
-    preparation: &crate::command_binding::SourceExpressionPreparation,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    preparation: &tcl_binding::command_binding::SourceExpressionPreparation,
     operand: &crate::expr_ast::ExprNode,
     amount: i64,
     dialect: tcl_native_model::InvocationDialect,
@@ -187,11 +187,12 @@ fn prove_integer_read_store(
     let (_, source) = preparation.original_variable_source(operand)?;
     let mut accesses = tokens.facts.variable_accesses.iter().filter(|access| {
         access.source == source
-            && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+            && matches!(&access.owner, tcl_binding::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
     });
     let read = accesses.next()?;
     if accesses.next().is_some()
-        || read.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed
+        || read.context_residual()
+            != tcl_binding::command_binding::SourceVariableReadResidual::Closed
     {
         return None;
     }
@@ -231,7 +232,7 @@ fn prove_integer_read_store(
 }
 
 fn prove_observed_integer_conversion(
-    observation: &crate::command_binding::SourceReadStoreObservation,
+    observation: &tcl_binding::command_binding::SourceReadStoreObservation,
     amount: i64,
     dialect: tcl_native_model::InvocationDialect,
     registry: FactView<'_>,
@@ -287,8 +288,8 @@ fn prove_observed_integer_conversion(
 /// variable reads or compiler receipts by coincident source offsets.
 fn prospective_increment(
     script: &Script,
-    tokens: &crate::command_binding::ir::CommandTokens,
-    expression: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    expression: &tcl_binding::command_binding::ir::CommandTokens,
     name: &str,
     schedule: &tcl_registry::runtime_expr_validation::NativeIncrementExpressionSchedule<'_>,
     normalisation: OperandNormalisation,
@@ -334,20 +335,22 @@ fn prospective_increment(
     let [segment] = segments.as_slice() else {
         return None;
     };
-    let mut proposed = crate::command_binding::ir::CommandTokens::from_segmented(
+    let mut proposed = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(&replacement),
         config,
         segment,
     );
     proposed.facts.source_binding = Some(increment_binding);
-    let native = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry, metadata, &proposed,
-    )?;
+    let native =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry, metadata, &proposed,
+        )?;
     native.numeric_store_production()?;
     let outputs = native.mutation_places(&binding.variable_context, registry);
-    let original = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry, metadata, tokens,
-    )?;
+    let original =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry, metadata, tokens,
+        )?;
     if outputs != original.mutation_places(&binding.variable_context, registry)
         || !binding
             .sole_rhs_read_store_observations()?
@@ -377,7 +380,7 @@ fn prospective_increment(
 /// prospective invocation before this helper can construct source.
 fn retained_operand_normalisation(
     script: &Script,
-    expression: &crate::command_binding::ir::CommandTokens,
+    expression: &tcl_binding::command_binding::ir::CommandTokens,
     schedule: &tcl_registry::runtime_expr_validation::NativeIncrementExpressionSchedule<'_>,
 ) -> Option<String> {
     let text = schedule.operand_normalisation()?;

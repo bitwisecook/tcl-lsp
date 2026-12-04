@@ -19,16 +19,16 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::command_binding::cfg; // p10-parent-use
-use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
-use tcl_compiler::command_binding::cfg::Terminator;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::cfg; // p10-parent-use
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_resolve::ResolveContext; // p10-parent-use
+use tcl_binding::var_resolve::ResolveContext; // p10-parent-use
 // p10-parent-use
 use tcl_lexer::Span;
 // p10-parent-use
@@ -37,8 +37,8 @@ use tcl_source::words::SourceSite; // p10-parent-use
 use tcl_source::words::WordExpr; // p10-parent-use
 // p10-parent-use
 
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 #[test]
 fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
@@ -66,11 +66,11 @@ fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
                 let Some(tokens) = statement.statement.tokens() else {
                     continue;
                 };
-                for place in tcl_compiler::place_bridge::invocation_execution_read_places(
+                for place in tcl_binding::place_bridge::invocation_execution_read_places(
                     tokens,
                     registry.facts(),
                 ) {
-                    let Some(key) = tcl_compiler::var_resolve::canonical_binding_value_key(&place)
+                    let Some(key) = tcl_binding::var_resolve::canonical_binding_value_key(&place)
                     else {
                         continue;
                     };
@@ -208,7 +208,7 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
                         .context_alternatives()
                         .iter()
                         .map(|context| {
-                            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                            let place = tcl_binding::var_resolve::resolve_substitution_access(
                                 "$x",
                                 context,
                                 registry.facts(),
@@ -220,11 +220,11 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
                 );
                 assert_eq!(
                     view.read_contents_presence_at(&access.source, "$x", registry.facts()),
-                    Some(tcl_compiler::var_resolve::ContentsPresence::Unknown)
+                    Some(tcl_binding::var_resolve::ContentsPresence::Unknown)
                 );
                 assert_eq!(
                     view.read_completion_at(&access.source, "$x", registry.facts()),
-                    Some(tcl_compiler::var_resolve::VariableReadCompletion::Unknown)
+                    Some(tcl_binding::var_resolve::VariableReadCompletion::Unknown)
                 );
                 assert!(
                     view.read_reference(&access.source, "$x")
@@ -248,7 +248,7 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
 
 #[test]
 fn missing_read_completion_does_not_require_a_value_version() {
-    use tcl_compiler::var_resolve::VariableReadCompletion;
+    use tcl_binding::var_resolve::VariableReadCompletion;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -286,7 +286,7 @@ fn missing_read_completion_does_not_require_a_value_version() {
                                 &access.original_spelling,
                                 registry.facts(),
                             ),
-                            Some(tcl_compiler::var_resolve::ContentsPresence::Undefined)
+                            Some(tcl_binding::var_resolve::ContentsPresence::Undefined)
                         );
                         assert!(
                             view.read_reference(&access.source, &access.original_spelling)
@@ -386,11 +386,11 @@ fn scalar_read_of_an_array_is_not_a_missing_contents_proof() {
             {
                 assert_eq!(
                     view.read_completion_at(&access.source, "$a", registry.facts()),
-                    Some(tcl_compiler::var_resolve::VariableReadCompletion::Error)
+                    Some(tcl_binding::var_resolve::VariableReadCompletion::Error)
                 );
                 assert_eq!(
                     view.read_contents_presence_at(&access.source, "$a", registry.facts()),
-                    Some(tcl_compiler::var_resolve::ContentsPresence::Defined)
+                    Some(tcl_binding::var_resolve::ContentsPresence::Defined)
                 );
                 assert!(
                     view.read_reference(&access.source, "$a")
@@ -1098,7 +1098,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
             if statement.statement.tokens().is_none_or(|tokens| {
                 !matches!(
                     tokens.synthetic,
-                    Some(tcl_compiler::command_binding::ir::SyntheticMarker::IterationBindings(_))
+                    Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_))
                 )
             }) {
                 continue;
@@ -1142,7 +1142,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
                     .as_ref()
                     .unwrap()
                     .source_reads_at(block, usize::MAX),
-                [] as [tcl_compiler::command_binding::SourceVariableAccess; 0]
+                [] as [tcl_binding::command_binding::SourceVariableAccess; 0]
             );
         }
     }

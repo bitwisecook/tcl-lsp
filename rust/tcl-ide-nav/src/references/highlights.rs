@@ -354,7 +354,7 @@ fn selected_method_highlights(
         analysis,
         selected.class(),
         selected.method(),
-        selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+        selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
     );
     Some(
         std::iter::once(declaration)

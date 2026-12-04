@@ -19,8 +19,8 @@
 //! The original tokens of one invocation and the registry metadata context it is resolved in.
 
 use super::super::{Lowerer, LoweringMetadataOrigin, SourceEntryOrigin};
-use crate::command_binding::ir::CommandTokens;
 use crate::lowering_hooks::ArgTokenKind;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_lexer::TokenType;
 use tcl_source::segment::SegmentedCommand;
 
@@ -40,27 +40,27 @@ impl Lowerer<'_> {
     pub(in super::super) fn logical_structured_invocation(
         &self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::SourceStructuredInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::SourceStructuredInvocation> {
         if self.allows_standalone_registry_metadata() {
-            return crate::registry_invocation::original_authored_control_invocation(
+            return tcl_binding::registry_invocation::original_authored_control_invocation(
                 tokens,
                 self.registry,
             )
             .or_else(|| {
-                crate::registry_invocation::original_authored_scalar_invocation(
+                tcl_binding::registry_invocation::original_authored_scalar_invocation(
                     tokens,
                     self.registry,
                 )
                 .map(|selected| {
-                    crate::registry_invocation::SourceStructuredInvocation::Authored(Box::new(
-                        selected,
-                    ))
+                    tcl_binding::registry_invocation::SourceStructuredInvocation::Authored(
+                        Box::new(selected),
+                    )
                 })
             });
         }
         let metadata = self.invocation_metadata_context()?;
         if self.readonly_native_declaration_body.is_read_only() {
-            return crate::registry_invocation::original_native_source_structured_invocation(
+            return tcl_binding::registry_invocation::original_native_source_structured_invocation(
                 self.registry,
                 metadata,
                 tokens,
@@ -70,23 +70,25 @@ impl Lowerer<'_> {
             .source_analysis_input()
             .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_hosted_source_name_context)
         {
-            return crate::registry_invocation::original_hosted_structured_invocation(
+            return tcl_binding::registry_invocation::original_hosted_structured_invocation(
                 self.registry,
                 metadata,
                 tokens,
             );
         }
-        crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
             self.registry,
             self.invocation_metadata_context()?,
             tokens,
             self.source_bindings.as_deref(),
         )
         .map(|selected| {
-            crate::registry_invocation::SourceStructuredInvocation::Logical(Box::new(selected))
+            tcl_binding::registry_invocation::SourceStructuredInvocation::Logical(Box::new(
+                selected,
+            ))
         })
         .or_else(|| {
-            crate::registry_invocation::original_logical_source_structured_invocation(
+            tcl_binding::registry_invocation::original_logical_source_structured_invocation(
                 self.registry,
                 metadata,
                 tokens,
@@ -96,7 +98,7 @@ impl Lowerer<'_> {
             if self.target.is_bytecode() {
                 return None;
             }
-            crate::registry_invocation::original_native_source_structured_invocation(
+            tcl_binding::registry_invocation::original_native_source_structured_invocation(
                 self.registry,
                 metadata,
                 tokens,
@@ -130,19 +132,23 @@ impl Lowerer<'_> {
     pub(in super::super) fn resolved_metadata_invocation(
         &self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
         // Explicit standalone authoring has its own metadata context. An
         // unavailable supplied owner cannot enter the scalar compatibility API.
         match self.invocation_metadata_context() {
             Some(context) => {
-                crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                     self.registry,
                     Some(context),
                     tokens,
                 )
             }
             None if self.allows_standalone_registry_metadata() => {
-                crate::registry_invocation::resolved_tokens_invocation(self.registry, None, tokens)
+                tcl_binding::registry_invocation::resolved_tokens_invocation(
+                    self.registry,
+                    None,
+                    tokens,
+                )
             }
             None => None,
         }
@@ -159,8 +165,8 @@ impl Lowerer<'_> {
 
     pub(in super::super) fn source_metadata_input(
         &self,
-    ) -> crate::registry_invocation::InvocationMetadataInput<'_> {
-        use crate::registry_invocation::InvocationMetadataInput;
+    ) -> tcl_binding::registry_invocation::InvocationMetadataInput<'_> {
+        use tcl_binding::registry_invocation::InvocationMetadataInput;
         if let Some(input) = self
             .metadata_input
             .as_ref()
@@ -181,14 +187,14 @@ impl Lowerer<'_> {
 
     pub(in super::super) fn invocation_metadata_context(
         &self,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'_>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>> {
         if let Some(input) = self
             .metadata_input
             .as_ref()
             .or(self.logical_source_input.as_ref())
             .or(self.vendor_source_input.as_ref())
         {
-            return crate::registry_invocation::InvocationMetadataContext::for_source_input(
+            return tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
                 self.registry,
                 input,
                 self.config,
@@ -201,7 +207,7 @@ impl Lowerer<'_> {
                 .dialect
                 .or_else(|| self.registry.profile())
                 .map(tcl_registry::model::semantic::SemanticContext::for_profile)
-                .map(crate::registry_invocation::InvocationMetadataContext::from),
+                .map(tcl_binding::registry_invocation::InvocationMetadataContext::from),
             None => None,
         }
     }

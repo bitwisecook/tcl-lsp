@@ -354,9 +354,9 @@ impl super::super::types::AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         span: Span,
-        input: &crate::signature_scan::scope::SignatureSourceNameInput,
+        input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     ) -> bool {
-        use crate::signature_scan::scope::SignatureSourceNameInput;
+        use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
         let SignatureSourceNameInput::OriginalWord(retained) = input else {
             return false;
         };

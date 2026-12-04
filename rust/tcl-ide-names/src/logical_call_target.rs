@@ -18,7 +18,8 @@
 
 //! Current source declarations selected for Logical call hierarchy.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef};
+use tcl_binding::declarations::{ClassDef, MethodDef, ProcDef};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::call_hierarchy::CallHierarchyItem;
 use tcl_ide_model::original_context::{CurrentSourceContext, WorkspaceDiagnosticSourceContext};
 use tcl_ide_model::positions::span_to_range;
@@ -36,9 +37,9 @@ pub struct LogicalCallTarget<'a> {
     input: &'a tcl_model::input::ResolvedAnalysisInput,
     declaration: LogicalCallDeclaration<'a>,
     class_occurrence:
-        Option<tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence>,
-    member: Option<&'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata>,
-    logical_member: Option<tcl_compiler::analyser::types::LogicalSourceMemberDeclaration>,
+        Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence>,
+    member: Option<&'a tcl_binding::declarations::OriginalSourceMethodMetadata>,
+    logical_member: Option<tcl_binding::declarations::LogicalSourceMemberDeclaration>,
 }
 
 /// Readonly metadata issued by [`LogicalCallTarget`]. This is source advice,

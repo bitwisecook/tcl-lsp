@@ -21,7 +21,8 @@
 //! These queries retain every source declaration. They do not select a live
 //! procedure, resolve aliases, or choose among redefinitions by document order.
 
-use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_binding::declarations::ProcDef;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::SourceImage;
 
 /// Original procedure metadata from this complete current source and grammar.
@@ -38,7 +39,7 @@ pub fn declarations<'a>(source: &str, analysis: &'a AnalysisResult) -> Option<Ve
         analysis
             .checked_logical_source_procedure_declarations(&image, config)?
             .into_iter()
-            .map(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::metadata)
+            .map(tcl_binding::declarations::LogicalSourceProcedureDeclaration::metadata)
             .collect::<Vec<_>>()
     } else {
         let mut declarations = Vec::new();

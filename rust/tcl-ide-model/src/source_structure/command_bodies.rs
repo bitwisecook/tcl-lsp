@@ -53,7 +53,7 @@ impl SourceStructure {
             CapturePurpose::Readonly | CapturePurpose::DefinitionCursor
         ) && script.definition_parent.is_some()
         {
-            use tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberDisposition as D;
+            use tcl_binding::registry_invocation::OriginalSourceDefinitionMemberDisposition as D;
             let Some(members) = definition_members else {
                 return true;
             };
@@ -89,12 +89,12 @@ impl SourceStructure {
             purpose,
             CapturePurpose::Readonly | CapturePurpose::DefinitionCursor
         ) && let Some(declared) =
-            tcl_compiler::registry_invocation::source_structure::source_declared_command_words(
+            tcl_binding::registry_invocation::source_structure::source_declared_command_words(
                 source, analysis, command,
             )
         {
             for body in declared.source_script_bodies_for(
-                tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::Syntax,
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::Syntax,
             ) {
                 self.bodies.push(body.extent_span());
                 self.caller_context_unavailable_bodies
@@ -372,7 +372,7 @@ impl SourceStructure {
                 }
                 if let Some(word) = operand.word.as_ref()
                     && let Some(body) =
-                        tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+                        tcl_binding::lambda_literal::split_original_lambda_literal(word)
                             .and_then(|elements| elements.braced_body())
                 {
                     self.caller_context_unavailable_bodies.push(body);
@@ -395,7 +395,7 @@ impl SourceStructure {
         context: &tcl_registry::model::ContextRegistry,
         queue: &mut VecDeque<PendingSourceRegion>,
     ) -> bool {
-        use tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberDisposition as D;
+        use tcl_binding::registry_invocation::OriginalSourceDefinitionMemberDisposition as D;
         let disposition = script
             .definition_members
             .zip(command.argv.first())
@@ -435,7 +435,7 @@ impl SourceStructure {
         script: &SourceScriptContext<'_>,
         queue: &mut VecDeque<PendingSourceRegion>,
     ) {
-        use tcl_compiler::registry_invocation::source_structure::{
+        use tcl_binding::registry_invocation::source_structure::{
             OriginalSourcePackageReferenceSelection as Selection, source_registry_words,
         };
         let analysis = script.analysis;
@@ -747,11 +747,9 @@ pub(super) fn logical_declared_bodies(
 }
 
 fn retain_member_bodies<'a>(
-    methods: impl Iterator<Item = &'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata>,
-    specials: impl Iterator<
-        Item = &'a tcl_compiler::analyser::types::OriginalSourceSpecialMemberMetadata,
-    >,
-    properties: impl Iterator<Item = &'a tcl_compiler::analyser::types::OriginalSourcePropertyMetadata>,
+    methods: impl Iterator<Item = &'a tcl_binding::declarations::OriginalSourceMethodMetadata>,
+    specials: impl Iterator<Item = &'a tcl_binding::declarations::OriginalSourceSpecialMemberMetadata>,
+    properties: impl Iterator<Item = &'a tcl_binding::declarations::OriginalSourcePropertyMetadata>,
     analysis: &AnalysisResult,
     image: &SourceImage,
     config: LexerConfig,
@@ -790,7 +788,7 @@ fn retain_member_bodies<'a>(
             && declaration.name_input().lexer_config() == config)
             .then_some(())?;
         for input in property.getter().into_iter().chain(property.setter()) {
-            let tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key) =
+            let tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key) =
                 input
             else {
                 continue;

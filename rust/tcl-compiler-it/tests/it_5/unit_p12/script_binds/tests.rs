@@ -92,7 +92,7 @@ fn frame_use(body: &str, name: &str) -> Option<bool> {
     let function = unit.function("::f").expect("procedure body");
     let mut cfg = function.cfg.clone();
     cfg.facts.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Standalone;
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone;
     let ssa = tcl_compiler::ssa::build_ssa_with_config(
         &cfg,
         registry.facts(),

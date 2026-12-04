@@ -159,7 +159,7 @@ pub fn standalone_findings(
             .with_script_encoding(doc.script_encoding)
             .with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         doc.registry,
         &input,
         input.lexer_config(),

@@ -311,7 +311,7 @@ impl DiagnosticPass {
             return false;
         };
         let source = tcl_lexer::normalise_lone_cr(&self.source);
-        tcl_compiler::command_binding::body_report::current_analysis(&source, analysis).is_some()
+        tcl_binding::command_binding::body_report::current_analysis(&source, analysis).is_some()
             && analysis.resolved_input.as_ref() == Some(input.as_ref())
             && analysis.resolved_registry().is_some_and(|registry| {
                 registry.snapshot().semantic_key() == self.registry.semantic_key()

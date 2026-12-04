@@ -131,11 +131,11 @@ impl Analyser {
     ///   ([`Self::package_provides`]), which states it once for the project.
     ///
     /// Each package the edges reach becomes an ordinary
-    /// [`SignaturePackageRequire`](crate::signature_scan::types::SignaturePackageRequire)
+    /// [`SignaturePackageRequire`](tcl_binding::signature_scan::types::SignaturePackageRequire)
     /// carrying the span of the `package require` that loaded it — the point
     /// at which it really does become available, so the order-sensitive H301
     /// stays right — plus a
-    /// [`PackageRequireOrigin`](crate::signature_scan::types::PackageRequireOrigin)
+    /// [`PackageRequireOrigin`](tcl_binding::signature_scan::types::PackageRequireOrigin)
     /// naming the loader, for the consumers that want what the source
     /// literally says.
     ///
@@ -161,8 +161,8 @@ impl Analyser {
     /// nothing is required.
     pub(in super::super) fn implied_package_requires(
         &self,
-    ) -> Vec<crate::signature_scan::types::SignaturePackageRequire> {
-        use crate::signature_scan::types::{PackageRequireOrigin, SignaturePackageRequire};
+    ) -> Vec<tcl_binding::signature_scan::types::SignaturePackageRequire> {
+        use tcl_binding::signature_scan::types::{PackageRequireOrigin, SignaturePackageRequire};
 
         if (self.directive_provides.is_empty() && self.package_provides.is_empty())
             || self.result.package_requires.is_empty()
@@ -240,7 +240,7 @@ impl Analyser {
     }
 
     pub(in super::super) fn run_diagnostic_emitters(&mut self, source: &str) {
-        use crate::analysis_control::{AnalysisCheckpoint, checkpoint};
+        use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
         // A source shell interpreted nothing, so there is nothing to report on.
         if self.source_shell {
             return;
@@ -361,8 +361,8 @@ impl Analyser {
             let prefix = std::sync::Arc::clone(invocation.original_callback_prefix.as_ref()?);
             let offset = prefix.source_registration().map(|registration| registration.site().offset)
                 .or_else(|| prefix.lookup().map(|lookup| lookup.site().offset))?;
-            let lookup = crate::registry_invocation::source_structure::source_callback_procedure_target_at(source, &self.result, offset, &prefix)?;
-            super::super::SourceCallbackSignatureLookup::from_original_lookup(&self.result, prefix, std::sync::Arc::new(lookup)).map(|lookup| crate::signature_scan::types::ProducerAdvice::new(std::sync::Arc::new(lookup)))
+            let lookup = tcl_binding::registry_invocation::source_structure::source_callback_procedure_target_at(source, &self.result, offset, &prefix)?;
+            super::super::SourceCallbackSignatureLookup::from_original_lookup(&self.result, prefix, std::sync::Arc::new(lookup)).map(|lookup| tcl_binding::signature_scan::types::ProducerAdvice::new(std::sync::Arc::new(lookup)))
         }).collect::<Vec<_>>();
         for (invocation, lookup) in self.result.command_invocations.iter_mut().zip(retained) {
             invocation.original_callback_signature_lookup = lookup;

@@ -70,7 +70,7 @@ pub(super) fn render_command(
     depth: u32,
 ) -> Option<Vec<String>> {
     let words = original.and_then(|command| {
-        tcl_compiler::registry_invocation::source_structure::original_logical_registry_words_for_command(
+        tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_command(
             env.identities, env.input, command,
         )
     });
@@ -82,7 +82,7 @@ pub(super) fn render_command(
             (selected == role
                 && words.origins().get(argument + 1)
                     == Some(
-                        &tcl_compiler::registry_invocation::InvocationWordOrigin::Written(index),
+                        &tcl_binding::registry_invocation::InvocationWordOrigin::Written(index),
                     ))
             .then_some(argument)
         })?;
@@ -100,7 +100,7 @@ pub(super) fn render_command(
     let list_index = case.as_ref().and_then(|(_, layout)| {
         let ordinal = layout.clause_list_index?.checked_add(1)?;
         match words.as_ref()?.origins().get(ordinal)? {
-            tcl_compiler::registry_invocation::InvocationWordOrigin::Written(index) => Some(*index),
+            tcl_binding::registry_invocation::InvocationWordOrigin::Written(index) => Some(*index),
             _ => None,
         }
     });
@@ -160,14 +160,14 @@ pub(super) fn minify_lambda_literal(
 ) -> String {
     let fallback = || format!("{{{}}}", sm.token_text(tok));
     let Some(elems) =
-        tcl_compiler::lambda_literal::split_original_lambda_literal_lexical_decoded(word)
+        tcl_binding::lambda_literal::split_original_lambda_literal_lexical_decoded(word)
     else {
         return fallback();
     };
     let Some(decoded_body) = elems.body.as_deref() else {
         return fallback();
     };
-    let body = tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+    let body = tcl_binding::lambda_literal::split_original_lambda_literal(word)
         .and_then(|lambda| lambda.braced_body())
         .and_then(|span| env.original_source.get(span.as_range()))
         .filter(|body| *body == decoded_body)
