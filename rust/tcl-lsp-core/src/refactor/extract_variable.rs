@@ -20,7 +20,7 @@
 //! variable.
 
 use tcl_compiler::segmenter::has_exactly_one_command_with_config;
-use tcl_lexer::LexerConfig;
+use tcl_lexer::{LexerConfig, TokenType, word_span_at};
 use tcl_registry::CommandRegistry;
 
 use super::{RefactorEdit, Refactoring, find_command_at};
@@ -123,6 +123,18 @@ pub fn extract_variable(
     let selection_start =
         start_off + u32::try_from(selected.len() - selected.trim_start().len()).ok()?;
     let command = find_command_at(source, selection_start, None, registry, config)?;
+    // A replacement inside a braced word would be literal variable syntax.
+    if command.argv.iter().any(|token| {
+        if token.kind != TokenType::Str {
+            return false;
+        }
+        let word = word_span_at(source, token.span);
+        start_off < word.end()
+            && word.start() < end_off
+            && (word.start() < start_off || end_off < word.end())
+    }) {
+        return None;
+    }
     let command_start = command.span.start();
 
     // A bare operator expression (`$a * $b`) is not a valid value word

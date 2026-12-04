@@ -1605,3 +1605,19 @@ fn extract_variable_evaluates_inside_the_loop_2630() {
         "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n"
     );
 }
+
+#[test]
+fn extract_variable_requires_the_delimiters_of_a_braced_word_2631() {
+    let source = "puts {hello}\n";
+    let analysis = analyse(source);
+    let report = report_of(&analysis, source);
+    let partial = code_actions(source, selection(0, 6, 11), Some(&analysis), &report);
+    assert!(
+        find(&partial, "Extract into variable").is_none(),
+        "{partial:?}"
+    );
+
+    let whole = code_actions(source, selection(0, 5, 12), Some(&analysis), &report);
+    let action = find(&whole, "Extract into variable").expect("extract complete braced word");
+    assert_eq!(apply(action, source), "set result {hello}\nputs $result\n");
+}
