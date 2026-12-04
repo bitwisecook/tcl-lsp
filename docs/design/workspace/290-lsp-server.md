@@ -561,3 +561,10 @@ and diagnostics and holds the Logical source-candidate evidence. Diagnostics
 owns cross-file arity reports and W123 refinement for workspace declarations
 and package providers. Push and pull use the same functions. The host still
 admits the report against the captured source, workspace and package evidence.
+
+Documents selects the checked open-buffer or published path and runs the
+analysis lookup for that source. Session pairs the published path receipt
+with its tracked source under the source map lock. Documents checks the
+path, inputs and workspace factory generation before reusing tracked
+analysis. Its fresh fallback owns the worker, retry and cache admission.
+The host supplies the epoch, transport progress and error conversion.

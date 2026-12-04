@@ -1164,3 +1164,15 @@ refinement with workspace and package evidence. The push and pull paths
 call the same checks. The host continues to check the source candidates
 and header evidence at publication under its existing guards. The move
 uses the existing Diagnostics-to-Workspace dependency.
+
+## Source-bound document analysis on 4 December 2026
+
+Session pairs a tracked live file and its original path receipt under the
+file map lock. Documents validates the URI and selects the open-buffer
+receipt, the tracked receipt or the just-captured path in that order. It
+checks the retained path and analyser settings before using tracked analysis.
+It runs the fresh fallback with the existing transport progress tickets,
+sidecar revision and configuration checks, and stops publication when the
+transport stops. The server maps the same path and worker refusals to its
+existing response errors. The Documents manifest still uses Session for
+tracked reads.
