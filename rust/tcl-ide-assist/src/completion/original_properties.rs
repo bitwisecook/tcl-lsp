@@ -21,6 +21,7 @@
 
 use super::{CompletionEdit, CompletionItem, CompletionKind};
 use tcl_compiler::analyser::{AnalysisResult, ClassDef};
+use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
@@ -97,7 +98,7 @@ fn candidate_items(
     if !analysis.matches_original_source_image(&image, config) {
         return Some(Vec::new());
     }
-    let providers = tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order(analysis, root)?;
+    let providers = original_instance_metadata_order(analysis, root)?;
     if providers.iter().any(|provider| {
         !provider
             .metadata()

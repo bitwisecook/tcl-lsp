@@ -393,7 +393,8 @@ impl DocumentRecords {
             {
                 continue;
             }
-            if let Some(original) = &target.original_interpreter_source_load
+            if let Some(original) =
+                tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load(target)
                 && !original.matches_analysis(analysis)
             {
                 continue;
@@ -408,7 +409,10 @@ impl DocumentRecords {
                     tcl_compiler::auto_path_eval::capture_source_target_path_expression(
                         analysis, target,
                     ),
-                original_interpreter_source_load: target.original_interpreter_source_load.clone(),
+                original_interpreter_source_load:
+                    tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load_arc(
+                        target,
+                    ),
                 uri: uri.to_owned(),
                 raw_path: target.raw_path.clone(),
                 site_namespace: target.site_namespace.clone(),

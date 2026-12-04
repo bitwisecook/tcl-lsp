@@ -183,7 +183,11 @@ fn original_child_visibility_is_scoped_conditional_and_retains_possible_source_e
         assert_eq!(result.source_targets.len(), 3, "{dialect}");
         let input = result.resolved_input.as_ref().unwrap();
         for target in &result.source_targets {
-            let original = target.original_interpreter_source_load.as_ref().unwrap();
+            let original =
+                tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load(
+                    target,
+                )
+                .unwrap();
             assert!(original.matches_source(&SourceImage::document(source), input));
             assert_eq!(original.original_words().len(), 2);
             assert_eq!(original.path_word(), &original.original_words()[1]);

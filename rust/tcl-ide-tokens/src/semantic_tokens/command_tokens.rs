@@ -253,7 +253,8 @@ pub(super) fn command_body_context<'a>(
     let next_scoped = ctx
         .analysis
         .and_then(|analysis| {
-            analysis.original_scoped_body_in_source(
+            tcl_compiler::registry_invocation::original_scoped_body_in_source(
+                analysis,
                 &tcl_lexer::SourceImage::document(full_source),
                 ctx.config,
                 seg.span.start(),

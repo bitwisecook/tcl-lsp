@@ -159,7 +159,7 @@ fn original_method_candidate_items_with_own_at(
     edit_context: OriginalMethodEditContext<'_, '_>,
     own: &[original_oo::OwnObjectMethodCandidate<'_>],
 ) -> Vec<CompletionItem> {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order;
+    use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order;
     use tcl_model::class_members::MemberSide;
     let providers = original_instance_metadata_order(analysis, root).unwrap_or_else(|| vec![root]);
     if side == MemberSide::Instance

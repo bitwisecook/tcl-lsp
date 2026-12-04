@@ -414,8 +414,8 @@ pub fn related_from_inventory(
     documents: &[OriginalHierarchyDocument<'_>],
     subtypes: bool,
 ) -> Vec<TypeHierarchyItem> {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::original_direct_metadata_relations_for_records;
     use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+    use tcl_compiler::command_binding::class_metadata::original_direct_metadata_relations_for_records;
     if identity.role() != tcl_ide_model::source_declaration::OriginalDeclarationRole::Class {
         return Vec::new();
     }

@@ -120,7 +120,11 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
             let lookup = incremental
                 .command_invocations
                 .iter()
-                .filter_map(|row| row.original_callback_signature_lookup.as_ref())
+                .filter_map(|row| {
+                    tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                        row,
+                    )
+                })
                 .find(|lookup| lookup.prefix().name_input().bytes() == b"cb")
                 .unwrap_or_else(|| panic!("{dialect}: missing original callback lookup: {source}"));
             assert_eq!(lookup.declaration().is_some(), local, "{dialect}: {source}");
@@ -144,7 +148,11 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
             let complete_lookup = complete
                 .command_invocations
                 .iter()
-                .filter_map(|row| row.original_callback_signature_lookup.as_ref())
+                .filter_map(|row| {
+                    tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                        row,
+                    )
+                })
                 .find(|lookup| lookup.prefix().name_input().bytes() == b"cb")
                 .expect("full source owner supplies the same target/refusal");
             assert_eq!(lookup, complete_lookup, "{dialect}: {source}");

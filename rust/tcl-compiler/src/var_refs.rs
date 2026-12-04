@@ -111,7 +111,7 @@ pub fn variable_name_role_words(
 #[must_use]
 pub fn original_variable_name_role_words(
     source: &str,
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn crate::command_binding::BodyReport,
     command: &SegmentedCommand,
 ) -> Vec<NameRoleWord> {
     use crate::registry_invocation::InvocationWordOrigin;

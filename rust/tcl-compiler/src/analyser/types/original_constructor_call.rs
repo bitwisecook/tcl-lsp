@@ -139,10 +139,9 @@ impl OriginalConstructorArityCall {
         let shape = self.original.constructor_shape(analysis)?;
         let prefix = usize::from(matches!(shape, OriginalSourceConstructorShape::Method(_)));
         let extra = u16::try_from(shape.constructor_args_from().checked_sub(prefix)?).ok()?;
-        let order =
-            crate::analyser::class_hierarchy::original_metadata::original_instance_metadata_order(
-                analysis, class,
-            )?;
+        let order = crate::command_binding::class_metadata::original_instance_metadata_order(
+            analysis, class,
+        )?;
         for provider in order {
             let selected = provider
                 .metadata()

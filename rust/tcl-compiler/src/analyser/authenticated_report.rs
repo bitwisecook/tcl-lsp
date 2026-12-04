@@ -229,6 +229,23 @@ impl ReportOutputCorrespondence<'_> {
         Arc::ptr_eq(left, self.left_owner) && Arc::ptr_eq(right, self.right_owner)
     }
 }
+impl crate::command_binding::body_report::ReportOutputPair for ReportOutputCorrespondence<'_> {
+    fn analyses(
+        &self,
+    ) -> (
+        &dyn crate::command_binding::BodyReport,
+        &dyn crate::command_binding::BodyReport,
+    ) {
+        (self.left, self.right)
+    }
+    fn analysis_owners(
+        &self,
+        left: &Arc<OriginalSourceAnalysisOwner>,
+        right: &Arc<OriginalSourceAnalysisOwner>,
+    ) -> bool {
+        Self::analysis_owners(self, left, right)
+    }
+}
 
 // Borrowed current captures keep the same Result and original return path.
 fn trace_capture_result<T, E>(value: Result<T, E>, stage: &str) -> Result<T, E> {

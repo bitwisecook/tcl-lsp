@@ -170,7 +170,7 @@ fn append_class_hierarchy_details(
             record.name() == source_name && record.metadata().name_span == class_def.name_span
         });
         if let Some(record) = records.next().filter(|_| records.next().is_none()) {
-            use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order;
+            use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order;
             if let Some(order) =
                 original_instance_metadata_order(analysis, record).filter(|order| order.len() > 1)
             {

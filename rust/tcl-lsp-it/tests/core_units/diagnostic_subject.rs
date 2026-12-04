@@ -36,8 +36,7 @@ fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
         .command_invocations
         .iter()
         .find_map(|row| {
-            row.original_callback_signature_lookup
-                .as_ref()
+            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(row)
                 .filter(|selection| {
                     selection.prefix().appended_arity()
                         == Some(tcl_registry::AppendedArity::Exactly(2))
@@ -45,7 +44,7 @@ fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
         })
         .unwrap();
     let subject =
-        SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &[]).unwrap();
+        SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &[]).unwrap();
     let diagnostic = Diagnostic::new(
         subject.issue().code(),
         subject.span(),
@@ -385,13 +384,15 @@ fn original_callback_transport_keeps_unavailable_frame_and_registration_premises
     let selection = analysis
         .command_invocations
         .iter()
-        .find_map(|row| row.original_callback_signature_lookup.as_ref())
+        .find_map(|row| {
+            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(row)
+        })
         .expect("authentic rooted source callback signature lookup");
     assert_eq!(selection.prefix().scope(), None);
     assert!(selection.prefix().lookup().is_none());
     assert!(selection.prefix().source_registration().is_some());
     let subject =
-        SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &[]).unwrap();
+        SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &[]).unwrap();
     let diagnostic = Diagnostic::new(
         subject.issue().code(),
         subject.span(),

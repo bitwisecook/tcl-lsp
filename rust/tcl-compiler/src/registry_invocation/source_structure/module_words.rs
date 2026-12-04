@@ -25,7 +25,7 @@ use super::transition_words::{
     source_transition_words_from_advice,
 };
 use super::{OriginalRegistrySource, OriginalRegistryWords, original_query_document_image};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
@@ -34,13 +34,13 @@ use tcl_registry::facts::FactView;
 /// The current Analysis remains the owner; no fresh source analysis is made.
 pub(crate) fn original_segment_for_tokens(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<(
     tcl_source::segment::SegmentedCommand,
     Vec<tcl_lexer::NativeWord>,
 )> {
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let image = original_query_document_image(source, analysis, config);
     if !analysis.matches_original_source_image(&image, config) {
         return None;
@@ -66,7 +66,7 @@ pub(crate) fn original_segment_for_tokens(
 /// This preserves the retained analysis rather than analysing detached text.
 pub(crate) fn original_registry_words_for_tokens(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let (segment, native) = original_segment_for_tokens(source, analysis, tokens)?;
@@ -321,7 +321,7 @@ pub(crate) fn original_immediate_body_commands_for_module(
 /// their original declaration owner and no inherited Registry implementation.
 pub(crate) fn original_declared_words_for_tokens(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<crate::command_binding::OriginalDeclaredCommandWords> {
     let (segment, native) = original_segment_for_tokens(source, analysis, tokens)?;

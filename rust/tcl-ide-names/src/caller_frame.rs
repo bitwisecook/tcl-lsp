@@ -437,9 +437,12 @@ fn bindings_from_call(
         ctx.identities
             .caller_frame_invocation_template_at(&tokens, ctx.read_offset, registry)
     else {
-        let declared =
-            ctx.analysis
-                .original_declared_self_method_template(ctx.source, cmd, ctx.read_offset);
+        let declared = tcl_compiler::command_binding::original_declared_self_method_template(
+            ctx.analysis,
+            ctx.source,
+            cmd,
+            ctx.read_offset,
+        );
         #[cfg(debug_assertions)]
         if std::env::var_os("TCL_LSP_TRACE_CALLER_FRAME").is_some() {
             eprintln!(

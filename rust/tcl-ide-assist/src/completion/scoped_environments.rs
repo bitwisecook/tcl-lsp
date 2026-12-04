@@ -42,7 +42,8 @@ pub(super) fn scoped_env_at(
     let position = CurrentSourcePosition::capture(source, analysis, line, character)?;
     let offset = position.offset();
     if !analysis.allows_lexical_declaration_advice() {
-        let body = analysis.original_scoped_body_in_source(
+        let body = tcl_compiler::registry_invocation::original_scoped_body_in_source(
+            analysis,
             &tcl_lexer::SourceImage::document(source),
             analysis.body_lexer_config?,
             offset,

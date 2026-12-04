@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
 
 #[test]
 fn proposed_metadata_keeps_separate_image_and_refuses_extra_commands_or_expansion() {
@@ -28,7 +27,7 @@ fn proposed_metadata_keeps_separate_image_and_refuses_extra_commands_or_expansio
     let input =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
     let source = "puts original";
-    let syntax = OriginalSourceRegistryContext::capture(source, input);
+    let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let original = syntax.words(&commands[0]).unwrap();
     for (proposal, accepted) in [

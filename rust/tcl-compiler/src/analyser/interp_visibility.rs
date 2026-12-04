@@ -37,7 +37,7 @@ mod source_loads;
 mod source_schemas;
 
 pub(super) use lambda_bodies::OriginalInterpreterLambdaBody;
-pub use source_loads::OriginalInterpreterSourceLoad;
+pub use source_loads::{OriginalInterpreterSourceLoad, SourceTargetInterpreterLoad};
 
 /// Reporting domain of a positively owned original child-interpreter body.
 /// The complete declaration and input remain retained. This is a source label

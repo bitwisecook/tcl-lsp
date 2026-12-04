@@ -18,7 +18,8 @@
 
 //! Source cuts and conditional associations retain different kernel issuers.
 
-use super::{AnalysisResult, OriginalProjectSourceLoad, capture_original_project_source_load_at};
+use super::{OriginalProjectSourceLoad, capture_original_project_source_load_at};
+use crate::command_binding::BodyReport;
 use crate::command_binding::{OriginalSourceCommandTransitionAdvice, OriginalSourcePointEntry};
 use crate::registry_invocation::source_structure::OriginalRegistrySource;
 use std::sync::Arc;
@@ -53,28 +54,18 @@ impl OriginalProjectSourceCurrentCut {
     pub fn point(&self) -> &OriginalSourcePointEntry {
         self.kernel.point()
     }
-    /// Raw path assignments before this cut's actual handler head. This omits
-    /// the current `SourceLoad` barrier, never a preceding opaque/write barrier.
-    /// Physical filename and genuine imported global homes remain host-owned;
-    /// no runtime value, local-cell import or child-return continuity is granted.
+    /// The original handler head word of this cut, while `parent` is still the
+    /// exact parent view. Path advice before it is read by the caller.
     #[must_use]
-    pub fn path_advice_before_handler(
-        &self,
-        parent: &AnalysisResult,
-    ) -> Option<crate::auto_path_eval::PathConstantAssignments> {
+    pub fn handler_head_word(&self, parent: &dyn BodyReport) -> Option<&tcl_lexer::NativeWord> {
         self.matches_parent_analysis(parent).then_some(())?;
-        let head = self.load.words.head_source()?.word()?;
-        crate::auto_path_eval::path_constant_prefix_for_source_analysis(
-            head.image().try_text().ok()?,
-            parent,
-            head.span().start(),
-        )
+        self.load.words.head_source()?.word()
     }
 
     /// Rejoin this exact parent view; physical publication is independent.
     #[must_use]
-    pub fn matches_parent_analysis(&self, parent: &AnalysisResult) -> bool {
-        self.region.as_ref() == parent.original_source_region.as_ref()
+    pub fn matches_parent_analysis(&self, parent: &dyn BodyReport) -> bool {
+        self.region.as_ref() == parent.retained_source_region()
             && self.kernel.matches_parent_analysis(parent)
             && self.load.authenticated_frontier_words(parent).is_some()
     }
@@ -128,7 +119,7 @@ impl OriginalProjectSourceAssociation {
     /// Byte-equal foreign parents cannot renew this attachment. The host
     /// separately revalidates physical publication and retirement.
     #[must_use]
-    pub fn matches_parent_analysis(&self, parent: &AnalysisResult) -> bool {
+    pub fn matches_parent_analysis(&self, parent: &dyn BodyReport) -> bool {
         self.0.load.capture_source_association(parent).as_ref() == Some(self)
     }
 }
@@ -142,9 +133,9 @@ impl crate::command_binding::OriginalSourceConditionalRegion {
     #[must_use]
     pub fn reissued_source_frontier(
         &self,
-        prefix: &AnalysisResult,
+        prefix: &dyn BodyReport,
         original_load: &OriginalProjectSourceLoad,
-        region_analysis: &AnalysisResult,
+        region_analysis: &dyn BodyReport,
     ) -> Option<(OriginalProjectSourceLoad, OriginalProjectSourceFrontier)> {
         let original = original_load.authenticated_frontier_words(prefix)?;
         self.reissues_original_source_command(prefix, region_analysis, &original)
@@ -167,7 +158,7 @@ impl OriginalProjectSourceLoad {
     /// Unknown is terminal local debt. Missing points and compiler reachability
     /// never prove an inactive body or a standalone child interpretation.
     #[must_use]
-    pub fn frontier(&self, parent: &AnalysisResult) -> OriginalProjectSourceFrontier {
+    pub fn frontier(&self, parent: &dyn BodyReport) -> OriginalProjectSourceFrontier {
         if self.authenticated_frontier_words(parent).is_none() {
             return OriginalProjectSourceFrontier::Unknown;
         }
@@ -181,7 +172,7 @@ impl OriginalProjectSourceLoad {
             return OriginalProjectSourceFrontier::CurrentCut(OriginalProjectSourceCurrentCut {
                 load: Box::new(self.clone()),
                 kernel: Box::new(kernel),
-                region: parent.original_source_region.clone(),
+                region: parent.retained_source_region().cloned(),
             });
         }
         self.capture_source_association(parent).map_or(
@@ -192,13 +183,13 @@ impl OriginalProjectSourceLoad {
 
     fn authenticated_frontier_words(
         &self,
-        parent: &AnalysisResult,
+        parent: &dyn BodyReport,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
         // A selected encoding needs its own child decode obligation/issuer.
         if self.path_at != 0 || self.words.arguments().len() != 1 {
             return None;
         }
-        let input = parent.resolved_input.as_ref()?;
+        let input = parent.resolved_input()?;
         let realm = parent.retained_command_realm()?;
         let image = realm.original_source_image()?;
         if !self.matches_source(image, input)
@@ -208,8 +199,7 @@ impl OriginalProjectSourceLoad {
                 .source_bindings_ref()
                 .source_frontier_parent_view_matches(parent)
             || parent
-                .original_source_region
-                .as_ref()
+                .retained_source_region()
                 .is_some_and(|region| !region.matches_region_analysis(parent))
         {
             return None;
@@ -233,10 +223,10 @@ impl OriginalProjectSourceLoad {
 
     fn capture_source_association(
         &self,
-        parent: &AnalysisResult,
+        parent: &dyn BodyReport,
     ) -> Option<OriginalProjectSourceAssociation> {
         let original = self.authenticated_frontier_words(parent)?;
-        let input = parent.resolved_input.as_ref()?;
+        let input = parent.resolved_input()?;
         let context = input.context_registry();
         let realm = parent.retained_command_realm()?;
         let bindings = realm.source_bindings_ref();
@@ -292,7 +282,7 @@ impl OriginalProjectSourceLoad {
                 owner: Arc::clone(owner),
                 body,
                 advice: Arc::clone(advice),
-                region: parent.original_source_region.clone(),
+                region: parent.retained_source_region().cloned(),
             },
         )))
     }

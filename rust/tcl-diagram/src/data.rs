@@ -66,7 +66,10 @@ impl<'a> DiagramContext<'a> {
     fn metadata_context(
         &self,
     ) -> Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>> {
-        let (_, config) = tcl_compiler::source_graph::current_analysis(self.source, self.analysis)?;
+        let (_, config) = tcl_compiler::command_binding::body_report::current_analysis(
+            self.source,
+            self.analysis,
+        )?;
         let input = self.analysis.resolved_input.as_ref()?;
         if input.borrowed_context_registry().context() != self.availability.context() {
             return None;
@@ -988,7 +991,8 @@ pub fn diagram_data_for_analysis(
     // Implementation contract: naming.consumer.original-structural-diagrams
     // docs/design/analysis/name-resolution-proofs/original-structural-diagrams.md
     let registry = availability.commands();
-    let Some((image, config)) = tcl_compiler::source_graph::current_analysis(source, analysis)
+    let Some((image, config)) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
     else {
         return json!({ "events": [], "procedures": [], "unavailable": "current-source" });
     };

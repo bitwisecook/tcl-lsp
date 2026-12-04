@@ -153,7 +153,7 @@ pub fn inlay_hints_in_program(
 
     if let Some(cu) = unit.as_ref()
         && let Some((image, config)) =
-            tcl_compiler::source_graph::current_analysis(source, analysis)
+            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
         && cu.ir_module.source == image
         && cu.ir_module.lexer_config == config
         && cu.ir_module.source_metadata_input == analysis.resolved_input

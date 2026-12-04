@@ -20,7 +20,7 @@
 
 use super::source_registry_words::source_registry_words;
 use super::{OriginalRegistrySource, OriginalRegistryWords, retained_document_image};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
@@ -30,14 +30,14 @@ use tcl_registry::facts::FactView;
 #[must_use]
 pub fn original_expression_gap_compaction(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     candidate: &str,
 ) -> Option<crate::command_binding::OriginalExpressionGapCompaction> {
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let realm = analysis.retained_command_realm()?;
     let image = retained_document_image(source, realm, config)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     if !analysis.matches_original_source_image(&image, config)
         || !realm.matches_resolved_analysis_input(input)
     {
@@ -139,13 +139,13 @@ impl OriginalExpressionBooleanInversion {
 #[must_use]
 pub fn original_expression_boolean_comparison_inversion(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     argument: usize,
     candidate: &str,
 ) -> Option<OriginalExpressionBooleanInversion> {
     let words = source_registry_words(source, analysis, segment)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let context = input.context_registry();
     if !matches!(words.source(), OriginalRegistrySource::Selected)
         || !words.operands_preserve_source_lookup()
@@ -229,12 +229,12 @@ const REFLECTION_FREE_BODY_DEPTH: u32 = 16;
 /// cannot observe the written text of the command that encloses it.
 fn reflection_free_bodies(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     words: &OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
     depth: u32,
 ) -> bool {
-    let Some(input) = analysis.resolved_input.as_ref() else {
+    let Some(input) = analysis.resolved_input() else {
         return false;
     };
     let image = tcl_lexer::SourceImage::document(source);
@@ -272,7 +272,7 @@ fn reflection_free_bodies(
 
 fn reflection_free_command(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     context: &tcl_registry::model::ContextRegistry,
     depth: u32,
@@ -350,14 +350,14 @@ fn hosted_body_command_named(
 /// a closed hosted lookup instead of a selected native handler.
 fn hosted_expression_operator_rewrite(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     words: &OriginalRegistryWords,
     metadata: &crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
     context: &tcl_registry::model::ContextRegistry,
     (argument, candidate, kind): (usize, &str, OriginalExpressionOperatorRewriteKind),
 ) -> Option<OriginalExpressionOperatorRewrite> {
     use tcl_registry::hooks::LoweringHookId;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = tcl_lexer::SourceImage::document(source);
     let roles = words.roles()?;
     if !metadata.matches_source(&image, input.lexer_config())
@@ -406,14 +406,14 @@ fn hosted_expression_operator_rewrite(
 #[must_use]
 pub fn original_expression_operator_rewrite(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     argument: usize,
     candidate: &str,
     kind: OriginalExpressionOperatorRewriteKind,
 ) -> Option<OriginalExpressionOperatorRewrite> {
     let words = source_registry_words(source, analysis, segment)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let context = input.context_registry();
     if let OriginalRegistrySource::Vendor(metadata) = words.source() {
         return hosted_expression_operator_rewrite(
@@ -479,13 +479,13 @@ pub fn original_expression_operator_rewrite(
 #[must_use]
 pub fn original_expression_syntax_gap_compaction(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     argument: usize,
     candidate: &str,
 ) -> Option<OriginalExpressionSyntaxGapCompaction> {
     let words = source_registry_words(source, analysis, segment)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let context = input.context_registry();
     if !matches!(words.source(), OriginalRegistrySource::Selected)
         || !words.operands_preserve_source_lookup()

@@ -126,9 +126,9 @@ impl Backend {
                     .analysis
                     .analysis_context_unavailable
                     .is_some()
-                    || tcl_compiler::source_graph::current_analysis(
+                    || tcl_compiler::command_binding::body_report::current_analysis(
                         &document.text,
-                        &document.seed.analysis,
+                        document.seed.analysis.as_ref(),
                     )
                     .is_some())
             {

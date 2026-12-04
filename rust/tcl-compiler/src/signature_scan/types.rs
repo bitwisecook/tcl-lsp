@@ -234,6 +234,66 @@ pub enum PackageRequireOrigin {
     Directive(String),
 }
 
+/// Advice a report's producer attaches to a binding record.
+///
+/// Binding builds the record and tests only whether advice is present; the
+/// producer that attached it reads it back by its own type. Two advice values
+/// are equal when they hold equal values of the same type.
+#[derive(Clone)]
+pub struct ProducerAdvice(std::sync::Arc<dyn AdviceValue>);
+
+trait AdviceValue: std::any::Any + std::fmt::Debug + Send + Sync {
+    fn as_any(&self) -> &dyn std::any::Any;
+    fn into_any(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn std::any::Any + Send + Sync>;
+    fn equals(&self, other: &dyn std::any::Any) -> bool;
+}
+
+impl<T: std::any::Any + std::fmt::Debug + PartialEq + Send + Sync> AdviceValue for T {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn into_any(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn std::any::Any + Send + Sync> {
+        self
+    }
+    fn equals(&self, other: &dyn std::any::Any) -> bool {
+        other.downcast_ref::<T>() == Some(self)
+    }
+}
+
+impl ProducerAdvice {
+    /// Attach `value`.
+    #[must_use]
+    pub fn new<T: std::any::Any + std::fmt::Debug + PartialEq + Send + Sync>(
+        value: std::sync::Arc<T>,
+    ) -> Self {
+        Self(value)
+    }
+    /// The attached value, when it is a `T`.
+    #[must_use]
+    pub fn get<T: std::any::Any>(&self) -> Option<&T> {
+        self.0.as_any().downcast_ref()
+    }
+    /// The attached value, shared, when it is a `T`.
+    #[must_use]
+    pub fn get_arc<T: std::any::Any + Send + Sync>(&self) -> Option<std::sync::Arc<T>> {
+        std::sync::Arc::clone(&self.0).into_any().downcast().ok()
+    }
+}
+
+impl PartialEq for ProducerAdvice {
+    fn eq(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0) || self.0.equals(other.0.as_any())
+    }
+}
+
+impl Eq for ProducerAdvice {}
+
+impl std::fmt::Debug for ProducerAdvice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 /// A `source` invocation recorded by the signature scanner.
 ///
 /// `is_literal` is `true` when the path argument contains no `$` or
@@ -250,8 +310,8 @@ pub struct SignatureSource {
     /// Optional genuine child source-load advice, retaining its original path,
     /// full invocation and visibility assumptions. This supplies no file or
     /// runtime execution authority; consumers can check complete source/input.
-    pub original_interpreter_source_load:
-        Option<std::sync::Arc<crate::analyser::OriginalInterpreterSourceLoad>>,
+    /// Binding only tests its presence; the analyser reads it back by type.
+    pub original_interpreter_source_load: Option<ProducerAdvice>,
     /// Verbatim path text as reconstructed by the segmenter (with
     /// `${var}` / `[cmd]` markers preserved for substituted words).
     pub raw_path: String,
@@ -492,7 +552,7 @@ pub struct SignatureAutoPathEntry {
 ///
 /// A dynamic value (`-map [list …]`) records no mapping at all, so it has no
 /// provenance to carry and every consumer abstains — see
-/// [`crate::analyser::types::AnalysisResult::ensemble_subcommand_targets`].
+/// the analyser's `ensemble_subcommand_targets`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnsembleSubcommandProvenance {
     /// Declared by `-map {sub target …}`: the subcommand word is arbitrary
@@ -622,8 +682,8 @@ impl SignatureCommandLookup {
 pub struct SignatureCommandInvocation {
     /// Proper conditional source target and body-free original local header.
     /// Known lookup refusals cannot be bypassed by project header advice.
-    pub original_callback_signature_lookup:
-        Option<std::sync::Arc<crate::analyser::SourceCallbackSignatureLookup>>,
+    /// Binding only tests its presence; the analyser reads it back by type.
+    pub original_callback_signature_lookup: Option<ProducerAdvice>,
     /// Genuine readonly prefix, suffix-count metadata and callback lookup
     /// purpose. This supplies no installed callback or future dispatch receipt.
     pub original_callback_prefix:
@@ -735,7 +795,7 @@ pub struct SignatureCommandInvocation {
     /// invocation always carries the fixed two-segment `tcl::mathfunc`
     /// dispatch prefix between them. This flag — not a shape guess re-derived
     /// from the resolved string — is what tells
-    /// [`crate::analyser::Analyser::finalise_invocation_resolutions`] to
+    /// the analyser's `finalise_invocation_resolutions` to
     /// settle it against the dedicated two-candidate mathfunc rule instead of
     /// the generic one-hop suffix-strip, which would otherwise misparse
     /// `tcl::mathfunc` as if it were the calling namespace.
@@ -748,7 +808,7 @@ pub struct SignatureCommandInvocation {
     /// target's own name and are ordinary references).
     ///
     /// The flag rides on the invocation rather than being re-derived from
-    /// [`crate::analyser::types::AnalysisResult::ensemble_subcommand_targets`]
+    /// the analyser's `ensemble_subcommand_targets`
     /// by name at the consumer, because only the recording site knows *this
     /// span* is a dispatch word: a `-map {Show ::app::widget::Show}` whose
     /// key happens to equal the target's tail makes a name-based test

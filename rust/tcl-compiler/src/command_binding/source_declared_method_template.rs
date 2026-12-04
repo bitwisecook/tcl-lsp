@@ -19,8 +19,9 @@
 //! Conditional self-method source templates, separately from entered dispatch.
 
 use super::SourceDeclaredReceiverBodyEntry;
+use crate::analyser::Scope;
 use crate::analyser::types::{OriginalLexicalMemberContext, OriginalSourceMethodMetadata};
-use crate::analyser::{AnalysisResult, Scope};
+use crate::command_binding::BodyReport;
 use crate::registry_invocation::InvocationWordOrigin;
 use crate::registry_invocation::source_structure::{OriginalRegistryWords, source_registry_words};
 use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
@@ -101,100 +102,96 @@ impl OriginalDeclaredSelfMethodTemplate {
     }
 }
 
-impl AnalysisResult {
-    /// Source-only self-dispatch template in the same genuine receiver-body
-    /// declaration as the later read. Unknown source MRO, a different frame,
-    /// known head shadow or missing complete source correspondence abstains.
-    #[must_use]
-    pub fn original_declared_self_method_template(
-        &self,
-        source: &str,
-        command: &tcl_source::segment::SegmentedCommand,
-        read: u32,
-    ) -> Option<OriginalDeclaredSelfMethodTemplate> {
-        // naming.tcloo.original-declared-self-method-caller-template
-        // docs/design/analysis/name-resolution-proofs/tcloo-original-declared-self-method-caller-template.md
-        let (context, caller) = caller_context(self, source, command, read)?;
-        let image = SourceImage::document(source);
-        let config = context.resolved_input().lexer_config();
-        let root = context.source_class(self)?;
-        let bindings = self.retained_command_realm()?.source_bindings_ref();
-        let origin = bindings.source_origin()?;
-        let offset = command.argv.first()?.span.start();
-        let invocation = source_registry_words(source, self, command)?;
-        if !invocation.matches_source(&image, config) {
-            return None;
-        }
-        let registry = context.resolved_input().context_registry();
-        let count = invocation.with_source_schema(&registry, |schema| {
-            schema
-                .semantics
-                .traits
-                .contains(tcl_registry::traits::Traits::TCLOO_SELF_DISPATCH)
-                .then(|| schema.words.arguments().exact_argv_len())
-                .flatten()
-        })??;
-        let selector = invocation.operands().first()?.as_ref()?.input()?;
-        if selector.policy() != context.class_publication().policy() {
-            return None;
-        }
-        let providers =
-            crate::analyser::class_hierarchy::original_metadata::original_instance_metadata_order(
-                self, root,
-            )?;
-        let (provider, method) = source_method(&providers, selector)?;
-        if method.name_purpose() != tcl_registry::definer::DefinitionMemberNamePurpose::TclOoMethod
-            || method.native_class_delegate()
-            || method.forward_prefix().is_some()
-        {
-            return None;
-        }
-        let body = method.body_word()?;
-        let selected_body =
-            bindings.declared_receiver_body_entry_at(origin, body.content_span().ok()?.start())?;
-        if selected_body.declaration() != method.declaration().site()
-            || !body_matches(body, &selected_body)
-        {
-            return None;
-        }
-        let parameters = method.parameters_word()?;
-        let dialect = method.source_dialect()?;
-        let original = SignatureSourceNameKey::from_original_native_word(
-            parameters,
-            WordValueRules::from_config(&parameters.config()),
-            selector.policy(),
-        )?;
-        let formals = SignatureSourceFormalParameters::from_original_input(&original, dialect)?;
-        if selected_body
-            .original_formal_topology()
-            .is_some_and(|topology| topology.original_input() != formals.original_input())
-        {
-            return None;
-        }
-        let plan = formals.bindings(count.checked_sub(1)?).ok()?;
-        let parameter_arguments = literal_arguments(&invocation, &formals, plan);
-        Some(OriginalDeclaredSelfMethodTemplate {
-            call: CommandAllocationSite {
-                source: origin.clone(),
-                offset,
-            },
-            context: context.clone(),
-            invocation,
-            caller,
-            callee: selected_body,
-            method: Box::new(method.clone()),
-            formals,
-            display: tcl_syntax::naming::rooted_member_key(
-                &provider.name().reported_full_name()?,
-                &method.metadata().name,
-            ),
-            parameter_arguments,
-        })
+/// Source-only analysis-dispatch template in the same genuine receiver-body
+/// declaration as the later read. Unknown source MRO, a different frame,
+/// known head shadow or missing complete source correspondence abstains.
+#[must_use]
+pub fn original_declared_self_method_template(
+    analysis: &dyn BodyReport,
+    source: &str,
+    command: &tcl_source::segment::SegmentedCommand,
+    read: u32,
+) -> Option<OriginalDeclaredSelfMethodTemplate> {
+    // naming.tcloo.original-declared-analysis-method-caller-template
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-declared-analysis-method-caller-template.md
+    let (context, caller) = caller_context(analysis, source, command, read)?;
+    let image = SourceImage::document(source);
+    let config = context.resolved_input().lexer_config();
+    let root = context.source_class(analysis)?;
+    let bindings = analysis.retained_command_realm()?.source_bindings_ref();
+    let origin = bindings.source_origin()?;
+    let offset = command.argv.first()?.span.start();
+    let invocation = source_registry_words(source, analysis, command)?;
+    if !invocation.matches_source(&image, config) {
+        return None;
     }
+    let registry = context.resolved_input().context_registry();
+    let count = invocation.with_source_schema(&registry, |schema| {
+        schema
+            .semantics
+            .traits
+            .contains(tcl_registry::traits::Traits::TCLOO_SELF_DISPATCH)
+            .then(|| schema.words.arguments().exact_argv_len())
+            .flatten()
+    })??;
+    let selector = invocation.operands().first()?.as_ref()?.input()?;
+    if selector.policy() != context.class_publication().policy() {
+        return None;
+    }
+    let providers =
+        crate::command_binding::class_metadata::original_instance_metadata_order(analysis, root)?;
+    let (provider, method) = source_method(&providers, selector)?;
+    if method.name_purpose() != tcl_registry::definer::DefinitionMemberNamePurpose::TclOoMethod
+        || method.native_class_delegate()
+        || method.forward_prefix().is_some()
+    {
+        return None;
+    }
+    let body = method.body_word()?;
+    let selected_body =
+        bindings.declared_receiver_body_entry_at(origin, body.content_span().ok()?.start())?;
+    if selected_body.declaration() != method.declaration().site()
+        || !body_matches(body, &selected_body)
+    {
+        return None;
+    }
+    let parameters = method.parameters_word()?;
+    let dialect = method.source_dialect()?;
+    let original = SignatureSourceNameKey::from_original_native_word(
+        parameters,
+        WordValueRules::from_config(&parameters.config()),
+        selector.policy(),
+    )?;
+    let formals = SignatureSourceFormalParameters::from_original_input(&original, dialect)?;
+    if selected_body
+        .original_formal_topology()
+        .is_some_and(|topology| topology.original_input() != formals.original_input())
+    {
+        return None;
+    }
+    let plan = formals.bindings(count.checked_sub(1)?).ok()?;
+    let parameter_arguments = literal_arguments(&invocation, &formals, plan);
+    Some(OriginalDeclaredSelfMethodTemplate {
+        call: CommandAllocationSite {
+            source: origin.clone(),
+            offset,
+        },
+        context: context.clone(),
+        invocation,
+        caller,
+        callee: selected_body,
+        method: Box::new(method.clone()),
+        formals,
+        display: tcl_syntax::naming::rooted_member_key(
+            &provider.name().reported_full_name()?,
+            &method.metadata().name,
+        ),
+        parameter_arguments,
+    })
 }
 
 fn caller_context<'a>(
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     source: &str,
     command: &tcl_source::segment::SegmentedCommand,
     read: u32,
@@ -206,8 +203,8 @@ fn caller_context<'a>(
     if offset >= read {
         return None;
     }
-    let context = lexical_context_at(&analysis.global_scope, offset, None)?;
-    if lexical_context_at(&analysis.global_scope, read, None)? != context {
+    let context = lexical_context_at(analysis.global_scope(), offset, None)?;
+    if lexical_context_at(analysis.global_scope(), read, None)? != context {
         return None;
     }
     let image = SourceImage::document(source);

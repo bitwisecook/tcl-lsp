@@ -269,7 +269,7 @@ fn document_requirements_from_analysis(
     registry: &tcl_registry::CommandRegistry,
     analysis: &tcl_compiler::analyser::AnalysisResult,
 ) -> (Vec<ResolvedRequirement>, Option<String>) {
-    if tcl_compiler::source_graph::current_analysis(source, analysis).is_none() {
+    if tcl_compiler::command_binding::body_report::current_analysis(source, analysis).is_none() {
         return (Vec::new(), None);
     }
     if !analysis.allows_lexical_declaration_advice() {
@@ -365,7 +365,7 @@ fn refine_document_analysis(
     registry: &tcl_registry::CommandRegistry,
     analysis: &tcl_compiler::analyser::AnalysisResult,
 ) -> Option<tcl_compiler::analyser::AnalysisResult> {
-    tcl_compiler::source_graph::current_analysis(source, analysis)?;
+    tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
@@ -397,7 +397,7 @@ fn refine_document_analysis(
         .with_file_path(Some(file.to_owned()))
         .with_resolved_input(input.clone())
         .analyse(&optimised, input.analyser_profile().name);
-    tcl_compiler::source_graph::current_analysis(&optimised, &refined)?;
+    tcl_compiler::command_binding::body_report::current_analysis(&optimised, &refined)?;
     Some(refined)
 }
 
@@ -814,7 +814,10 @@ mod tests {
             assert_eq!(refined.body_lexer_config, analysis.body_lexer_config);
             assert_eq!(refined.package_requires.len(), 1);
             assert_eq!(refined.package_requires[0].name, "json");
-            assert!(tcl_compiler::source_graph::current_analysis(source, &refined).is_some());
+            assert!(
+                tcl_compiler::command_binding::body_report::current_analysis(source, &refined)
+                    .is_some()
+            );
             let (requirements, warning) =
                 document_requirements_from_analysis(source, "main.tcl", &registry, &analysis);
             assert!(warning.is_none());

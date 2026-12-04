@@ -351,9 +351,9 @@ impl OriginalSourceCutBodyEntryProjection {
 /// Exact finite source survey for one resolved whole-input load cut. This
 /// borrows three genuine analysis owners, without physical load or Native entry.
 pub struct OriginalSingleSourceCutSurvey<'a> {
-    prefix: &'a crate::analyser::AnalysisResult,
-    child: &'a crate::analyser::AnalysisResult,
-    suffix: &'a crate::analyser::AnalysisResult,
+    prefix: &'a dyn crate::command_binding::BodyReport,
+    child: &'a dyn crate::command_binding::BodyReport,
+    suffix: &'a dyn crate::command_binding::BodyReport,
     outcome: &'a OriginalSourceConditionalOutcome,
     point: &'a OriginalSourcePointEntry,
     prefix_commands: &'a [tcl_source::segment::SegmentedCommand],
@@ -373,19 +373,20 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
 
     pub(crate) fn conditional_body_projection(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> Option<OriginalSourceCutBodyEntryProjection> {
-        let entry =
-            if std::ptr::eq(analysis, self.child) && self.point.matches_child_analysis(analysis) {
-                self.point
-            } else if std::ptr::eq(analysis, self.suffix)
-                && self.region.matches_region_analysis(analysis)
-                && self.region.matches_dependencies(self.prefix, self.child)
-            {
-                &self.region.0.point
-            } else {
-                return None;
-            };
+        let entry = if std::ptr::addr_eq(analysis, self.child)
+            && self.point.matches_child_analysis(analysis)
+        {
+            self.point
+        } else if std::ptr::addr_eq(analysis, self.suffix)
+            && self.region.matches_region_analysis(analysis)
+            && self.region.matches_dependencies(self.prefix, self.child)
+        {
+            &self.region.0.point
+        } else {
+            return None;
+        };
         self.outcome
             .matches_prefix_analysis(self.prefix)
             .then_some(())?;
@@ -423,12 +424,12 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
     }
     /// Same actual whole-input child, never another equal source analysis.
     #[must_use]
-    pub const fn child_analysis(&self) -> &'a crate::analyser::AnalysisResult {
+    pub const fn child_analysis(&self) -> &'a dyn crate::command_binding::BodyReport {
         self.child
     }
     /// Same actual issued suffix owner.
     #[must_use]
-    pub const fn suffix_analysis(&self) -> &'a crate::analyser::AnalysisResult {
+    pub const fn suffix_analysis(&self) -> &'a dyn crate::command_binding::BodyReport {
         self.suffix
     }
     /// The exact issued region, independently joined to the suffix analysis.
@@ -444,13 +445,13 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
 
     pub(crate) fn owns_declaration_command(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         command: &tcl_source::segment::SegmentedCommand,
     ) -> bool {
-        if std::ptr::eq(analysis, self.suffix) {
+        if std::ptr::addr_eq(analysis, self.suffix) {
             return self.suffix_commands().contains(command);
         }
-        if !std::ptr::eq(analysis, self.child) {
+        if !std::ptr::addr_eq(analysis, self.child) {
             return false;
         }
         let Some(realm) = analysis.retained_command_realm() else {
@@ -475,7 +476,7 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
             && frame.ordinal_start == 0
             && frame.exit.is_none()
             && frame.context.source_purpose == tcl_lexer::SourceSegmentationPurpose::WholeInput
-            && analysis.body_lexer_config == Some(frame.context.config)
+            && analysis.body_lexer_config() == Some(frame.context.config)
             && frame.image == *source.source_image()
             && Arc::ptr_eq(&frame.source, source)
             && frame
@@ -490,10 +491,10 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
     }
     pub(crate) fn matches_load(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         load: &crate::registry_invocation::source_structure::OriginalProjectSourceLoad,
     ) -> bool {
-        std::ptr::eq(self.prefix, analysis)
+        std::ptr::addr_eq(self.prefix, analysis)
             && load
                 .source_point_entry(analysis)
                 .is_some_and(|point| &point == self.point)
@@ -501,21 +502,21 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
 }
 
 fn unique_source_survey_analysis<'a>(
-    candidates: &[&'a crate::analyser::AnalysisResult],
-    matches: impl Fn(&crate::analyser::AnalysisResult) -> bool,
-) -> Option<&'a crate::analyser::AnalysisResult> {
+    candidates: &[&'a dyn crate::command_binding::BodyReport],
+    matches: impl Fn(&dyn crate::command_binding::BodyReport) -> bool,
+) -> Option<&'a dyn crate::command_binding::BodyReport> {
     let mut selected = candidates
         .iter()
         .copied()
-        .filter(|analysis| matches(analysis));
+        .filter(|analysis| matches(*analysis));
     let first = selected.next()?;
     selected.next().is_none().then_some(first)
 }
 fn has_other_source_cut(
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn crate::command_binding::BodyReport,
     allowed: Option<&OriginalSourcePointEntry>,
 ) -> bool {
-    analysis.source_targets.iter().any(|target| {
+    analysis.source_targets().iter().any(|target| {
         target.original_interpreter_source_load.is_some()
             || target
                 .original_project_source_load
@@ -535,8 +536,8 @@ impl OriginalSourceConditionalOutcome {
     #[must_use]
     pub fn single_source_cut_survey<'a>(
         &'a self,
-        prefix: &'a crate::analyser::AnalysisResult,
-        candidates: &[&'a crate::analyser::AnalysisResult],
+        prefix: &'a dyn crate::command_binding::BodyReport,
+        candidates: &[&'a dyn crate::command_binding::BodyReport],
     ) -> Option<OriginalSingleSourceCutSurvey<'a>> {
         let ConditionalOutcomeKind::Regions(set) = &self.0 else {
             return None;
@@ -645,7 +646,7 @@ impl OriginalSourceConditionalOutcome {
     /// Rejoin this outcome to the same still-current original prefix analysis.
     /// Host publication and ancestor retirement checks remain independent.
     #[must_use]
-    pub fn matches_prefix_analysis(&self, prefix: &crate::analyser::AnalysisResult) -> bool {
+    pub fn matches_prefix_analysis(&self, prefix: &dyn crate::command_binding::BodyReport) -> bool {
         self.prefix_point().matches_parent_analysis(prefix)
             && match &self.0 {
                 ConditionalOutcomeKind::Regions(set) => set.complete && set.normal.is_some(),
@@ -657,7 +658,7 @@ impl OriginalSourceConditionalOutcome {
     #[must_use]
     pub fn original_completed_command_world(
         &self,
-        prefix: &crate::analyser::AnalysisResult,
+        prefix: &dyn crate::command_binding::BodyReport,
     ) -> Option<super::super::OriginalCompletedCommandWorld> {
         let outcomes = self.outcomes_for(prefix)?;
         self.graph_for(prefix)?;
@@ -687,7 +688,7 @@ impl OriginalSourceConditionalOutcome {
 
     pub(super) fn outcomes_for(
         &self,
-        prefix: &crate::analyser::AnalysisResult,
+        prefix: &dyn crate::command_binding::BodyReport,
     ) -> Option<Arc<SourceOutcomes>> {
         self.matches_prefix_analysis(prefix).then_some(())?;
         Some(match &self.0 {
@@ -697,7 +698,7 @@ impl OriginalSourceConditionalOutcome {
     }
     pub(super) fn graph_for(
         &self,
-        prefix: &crate::analyser::AnalysisResult,
+        prefix: &dyn crate::command_binding::BodyReport,
     ) -> Option<Arc<AdviceGraph>> {
         self.matches_prefix_analysis(prefix).then_some(())?;
         Some(match &self.0 {
@@ -712,8 +713,8 @@ impl OriginalSourceConditionalContinuation {
     /// Host publication/decode applicability remains separate and conditional.
     pub fn source_regions(
         &self,
-        parent: &crate::analyser::AnalysisResult,
-        child: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
+        child: &dyn crate::command_binding::BodyReport,
     ) -> Option<OriginalSourceConditionalRegionSet> {
         static MEMO: OnceLock<Mutex<Vec<Weak<RegionSetPayload>>>> = OnceLock::new();
         if !self.matches_parent_analysis(parent) || !self.matches_child_analysis(child) {
@@ -1000,7 +1001,7 @@ impl OriginalSourceConditionalRegion {
     #[must_use]
     pub fn original_procedure_calls(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> Option<Vec<crate::command_binding::OriginalSourceProcedureCall>> {
         self.matches_region_analysis(analysis).then_some(())?;
         let bindings = self.bindings();
@@ -1038,7 +1039,7 @@ impl OriginalSourceConditionalRegion {
 
     pub(in crate::command_binding) fn matches_declaration_dependency(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> bool {
         enum Dependency<'a> {
             Region(&'a OriginalSourceConditionalRegion),
@@ -1091,8 +1092,8 @@ impl OriginalSourceConditionalRegion {
     #[must_use]
     pub fn matches_dependencies(
         &self,
-        parent: &crate::analyser::AnalysisResult,
-        child_prefix: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
+        child_prefix: &dyn crate::command_binding::BodyReport,
     ) -> bool {
         let continuation =
             OriginalSourceConditionalContinuation(Arc::clone(&self.0.entry.0.continuation));
@@ -1102,11 +1103,14 @@ impl OriginalSourceConditionalRegion {
     /// Exact same issuer-owned partial analysis. Host publication and ancestor
     /// leases remain separate; equal bytes or a whole-image match cannot renew it.
     #[must_use]
-    pub fn matches_region_analysis(&self, analysis: &crate::analyser::AnalysisResult) -> bool {
-        if analysis.original_source_region.as_ref() != Some(self)
-            || analysis.analysis_context_unavailable.is_some()
-            || analysis.resolved_input.as_ref() != Some(self.input())
-            || analysis.body_lexer_config != Some(self.input().lexer_config())
+    pub fn matches_region_analysis(
+        &self,
+        analysis: &dyn crate::command_binding::BodyReport,
+    ) -> bool {
+        if analysis.retained_source_region() != Some(self)
+            || analysis.analysis_context_unavailable()
+            || analysis.resolved_input() != Some(self.input())
+            || analysis.body_lexer_config() != Some(self.input().lexer_config())
         {
             return false;
         }
@@ -1145,11 +1149,16 @@ impl OriginalSourceConditionalRegion {
     pub(crate) fn entry(&self) -> Option<crate::command_binding::SourceAnalysisEntry> {
         self.0.point.internal_region_entry()
     }
-    pub(crate) fn configure_analyser(&self, analyser: &mut crate::analyser::Analyser) {
-        crate::analyser::source_settings::apply(&self.0.point.analyser_source_settings(), analyser);
+    pub(crate) fn analyser_source_settings(
+        &self,
+    ) -> std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings> {
+        self.0.point.analyser_source_settings()
     }
-    pub(crate) fn accepts_analyser(&self, analyser: &crate::analyser::Analyser) -> bool {
-        self.0.point.accepts_analyser_source_settings(analyser)
+    pub(crate) fn accepts_source_settings(
+        &self,
+        settings: &tcl_model::input::OriginalAnalyserSourceSettings,
+    ) -> bool {
+        self.0.point.accepts_source_settings(settings)
     }
 }
 
@@ -1157,7 +1166,7 @@ impl OriginalSourceConditionalRegion {
     /// Original captured segments for this exact frame, not a whole-image scan.
     pub(crate) fn original_path_commands(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> Option<(
         Vec<tcl_source::segment::SegmentedCommand>,
         SourceNamespaceKey,
@@ -1178,8 +1187,8 @@ impl OriginalSourceConditionalRegion {
     /// frame inventory. A dependency ancestor or matching image is insufficient.
     pub(crate) fn reissues_original_source_command(
         &self,
-        prefix: &crate::analyser::AnalysisResult,
-        analysis: &crate::analyser::AnalysisResult,
+        prefix: &dyn crate::command_binding::BodyReport,
+        analysis: &dyn crate::command_binding::BodyReport,
         words: &[tcl_lexer::NativeWord],
     ) -> bool {
         let continuation =
@@ -1203,7 +1212,7 @@ impl OriginalSourceConditionalRegion {
     #[must_use]
     pub fn owns_original_procedure_call(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         call: &crate::command_binding::OriginalSourceProcedureCall,
     ) -> bool {
         if !self.matches_region_analysis(analysis) || !call.matches_region_call(self, analysis) {
@@ -1229,7 +1238,7 @@ impl OriginalSourceConditionalRegion {
     #[must_use]
     pub fn owns_original_command_at(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         offset: u32,
     ) -> bool {
         if !self.matches_region_analysis(analysis) {
@@ -1302,9 +1311,9 @@ impl OriginalSourceConditionalRegion {
     /// neither a fresh prefix nor URI/text equality can supply this join.
     pub fn return_outcome(
         &self,
-        parent_prefix: &crate::analyser::AnalysisResult,
-        first_child_prefix: &crate::analyser::AnalysisResult,
-        region_analysis: &crate::analyser::AnalysisResult,
+        parent_prefix: &dyn crate::command_binding::BodyReport,
+        first_child_prefix: &dyn crate::command_binding::BodyReport,
+        region_analysis: &dyn crate::command_binding::BodyReport,
         completed: &OriginalSourceConditionalOutcome,
     ) -> Option<OriginalSourceConditionalOutcome> {
         static MEMO: OnceLock<Mutex<Vec<Weak<ThroughRegionOutcome>>>> = OnceLock::new();
@@ -1375,7 +1384,7 @@ impl OriginalSourceConditionalRegion {
 
     fn project_completed_tail(
         &self,
-        region_analysis: &crate::analyser::AnalysisResult,
+        region_analysis: &dyn crate::command_binding::BodyReport,
         completed: &OriginalSourceConditionalOutcome,
     ) -> Option<ThroughRegionOutcome> {
         let mut outcomes = (*completed.outcomes_for(region_analysis)?).clone();

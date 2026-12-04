@@ -18,6 +18,7 @@
 
 //! One conditional Registry schema owner for source cards and variable advice.
 
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir::CommandTokens;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{OriginalCatalogueSourceCandidate, OriginalCatalogueSourceObligation};
@@ -214,36 +215,35 @@ pub(crate) fn original_catalogue_registry_metadata(
     })
 }
 
-impl crate::analyser::AnalysisResult {
-    /// Readonly conditional Registry syntax at an actual original command
-    /// head. This uses the retained pre-walk source/vector and schema; stale
-    /// images, config changes, conflicts and blocked candidates abstain.
-    /// Applicability obligations remain on the metadata and supply no runtime
-    /// lookup, entered frame, cell, Normal, compiler or edit permission.
-    #[must_use]
-    pub fn original_conditional_registry_metadata_in_source(
-        &self,
-        image: &SourceImage,
-        config: LexerConfig,
-        head_offset: u32,
-    ) -> Option<&OriginalConditionalRegistryMetadata> {
-        self.matches_original_source_image(image, config)
-            .then_some(())?;
-        let metadata = self
-            .original_conditional_registry_metadata
-            .get(&head_offset)?
-            .as_ref()?;
-        let context = self.resolved_input.as_ref()?.context_registry();
-        (metadata.matches_source(image, config)
-            && metadata.matches_registry(context.commands().facts())
-            && metadata.context() == context.context()
-            && metadata.original_words().first().is_some_and(|word| {
-                word.span().start() == head_offset
-                    || word
-                        .tokens()
-                        .first()
-                        .is_some_and(|token| token.span.start() == head_offset)
-            }))
-        .then_some(metadata)
-    }
+/// Readonly conditional Registry syntax at an actual original command
+/// head. This uses the retained pre-walk source/vector and schema; stale
+/// images, config changes, conflicts and blocked candidates abstain.
+/// Applicability obligations remain on the metadata and supply no runtime
+/// lookup, entered frame, cell, Normal, compiler or edit permission.
+#[must_use]
+pub fn original_conditional_registry_metadata_in_source<'a>(
+    analysis: &'a dyn BodyReport,
+    image: &SourceImage,
+    config: LexerConfig,
+    head_offset: u32,
+) -> Option<&'a OriginalConditionalRegistryMetadata> {
+    analysis
+        .matches_original_source_image(image, config)
+        .then_some(())?;
+    let metadata = analysis
+        .original_conditional_registry_metadata()
+        .get(&head_offset)?
+        .as_ref()?;
+    let context = analysis.resolved_input()?.context_registry();
+    (metadata.matches_source(image, config)
+        && metadata.matches_registry(context.commands().facts())
+        && metadata.context() == context.context()
+        && metadata.original_words().first().is_some_and(|word| {
+            word.span().start() == head_offset
+                || word
+                    .tokens()
+                    .first()
+                    .is_some_and(|token| token.span.start() == head_offset)
+        }))
+    .then_some(metadata)
 }

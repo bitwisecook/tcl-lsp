@@ -126,7 +126,7 @@ impl Analyser {
             return false;
         };
         let Some(members) =
-            super::super::super::class_hierarchy::original_metadata::original_definition_members_for_class(
+            crate::command_binding::class_metadata::original_definition_members_for_class(
                 &self.result,
                 class,
                 MemberSide::Instance,

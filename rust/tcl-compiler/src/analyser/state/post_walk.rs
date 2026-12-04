@@ -362,7 +362,7 @@ impl Analyser {
             let offset = prefix.source_registration().map(|registration| registration.site().offset)
                 .or_else(|| prefix.lookup().map(|lookup| lookup.site().offset))?;
             let lookup = crate::registry_invocation::source_structure::source_callback_procedure_target_at(source, &self.result, offset, &prefix)?;
-            super::super::SourceCallbackSignatureLookup::from_original_lookup(&self.result, prefix, std::sync::Arc::new(lookup)).map(std::sync::Arc::new)
+            super::super::SourceCallbackSignatureLookup::from_original_lookup(&self.result, prefix, std::sync::Arc::new(lookup)).map(|lookup| crate::signature_scan::types::ProducerAdvice::new(std::sync::Arc::new(lookup)))
         }).collect::<Vec<_>>();
         for (invocation, lookup) in self.result.command_invocations.iter_mut().zip(retained) {
             invocation.original_callback_signature_lookup = lookup;

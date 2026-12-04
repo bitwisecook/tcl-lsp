@@ -75,7 +75,8 @@ pub fn math_function_target_at<'a>(
     analysis: &'a AnalysisResult,
     cursor_off: u32,
 ) -> Option<MathFuncTarget<'a>> {
-    let occurrence = analysis.logical_math_function_at(source, cursor_off)?;
+    let occurrence =
+        tcl_compiler::command_binding::logical_math_function_at(analysis, source, cursor_off)?;
     let declarations = occurrence.source_declarations(analysis);
     let builtin = occurrence.builtin_metadata(analysis);
     Some(MathFuncTarget {
