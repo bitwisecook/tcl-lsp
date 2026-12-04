@@ -19,6 +19,7 @@
 //! Workspace source discovery and bounded scan workers.
 
 pub mod pack_configuration;
+pub mod pack_publication;
 pub mod pack_registrations;
 pub mod package_database;
 mod scan_candidates;

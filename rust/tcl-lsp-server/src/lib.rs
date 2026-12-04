@@ -266,7 +266,8 @@ use source_publication::{
 use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
 #[cfg(test)]
 use spec_packs::whole_line_range;
-use spec_packs::{PackConfigurationPublication, ReloadTrigger};
+use spec_packs::ReloadTrigger;
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]

@@ -97,7 +97,7 @@ name = "spec_packs"
 doc = "The workspace's `SpecTcl` packs: discovery, reload, the registrations they claim and the notices they publish."
 items = [
     "fn:install_pack_overlays..fn:sync_overlay_epoch",
-    "enum:ReloadTrigger..impl:PackConfigurationPublication",
+    "enum:ReloadTrigger..struct:LoadedPackConfiguration",
     "impl:Backend::load_pack_configuration..impl:Backend::install_reload_pack_overlays",
     "impl:Backend::pack_reload_hold_channels",
     "impl:Backend::next_spec_pack_reload_sequence",
