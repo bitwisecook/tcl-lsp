@@ -172,3 +172,10 @@ slices after the unbounded run hit the memory limit. In the exact
 diagnostic difference on the Tcllib Clay fixture and a variable offset
 assertion in the lexer. Item 585 records both failures and the remaining
 base comparison. The normal integration counts above are unchanged.
+
+`make lsp-server-wasm-test` built the browser release at `144cd7f46` and
+verified the growable externref table. The supplied pack bytes and
+shipped pack mounting checks passed. The browser run reports two
+navigation failures, tracked in items 586 and 587. The package lookup
+reaches a skipped directory in the recursive discovery path on both
+source bases. The naming check still needs an exact base host run.

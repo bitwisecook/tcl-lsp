@@ -85,3 +85,10 @@ the browser test. Item 570 now has a path-only change that resolves the
 IR types directly and qualifies the trace type at its existing debug
 references. The browser release build and supplied-byte pack test still
 need to run against that change.
+
+At `144cd7f46`, the actual browser release built successfully. Its Node
+protocol test loaded a host-supplied `.tclspec` as part of the bundled
+tier, ran a supplied hook on a cold and changed document, and loaded all
+eight shipped packs exactly once without a notice. The full host suite
+reported the navigation failures tracked in items 586 and 587. The
+VS Code web extension run is separate.
