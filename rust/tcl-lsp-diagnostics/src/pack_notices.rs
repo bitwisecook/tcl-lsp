@@ -27,7 +27,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_edit::code_actions as core_code_actions;
 use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
 use tcl_lsp_workspace::studio_source::StudioSourceSnapshot;
-use tcl_registry::CommandRegistry;
+use tcl_registry::{CommandRegistry, model::OverlayMiss};
 use tcl_source_store as vfs;
 use tcl_spectcl::pack::LoadedSourceInputs;
 
@@ -420,6 +420,15 @@ impl PackNotices {
         touched.dedup();
         touched
     }
+}
+
+/// The log line for one overlay miss: which overlay, and what waits for it.
+#[must_use]
+pub fn overlay_miss_message(miss: &OverlayMiss) -> String {
+    format!(
+        "tcl-lsp: {miss}; the compiler checks and optimisations wait for the packs to \
+         install, and analysis and highlighting read the plain registry meanwhile"
+    )
 }
 
 /// The wire diagnostic for a loader notice, positioned by its own subject.

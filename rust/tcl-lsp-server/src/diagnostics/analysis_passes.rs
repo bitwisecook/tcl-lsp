@@ -24,6 +24,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_lsp_diagnostics::pack_notices::overlay_miss_message;
 use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::diagnostic_queries::{
     DiagnosticReadFailure, read_compiler_diagnostics, read_project_diagnostics,
@@ -205,14 +206,6 @@ fn report_overlay_miss(miss: &OverlayMiss) {
     eprintln!("{}", overlay_miss_message(miss));
 }
 
-/// The log line for one overlay miss: which overlay, and what waits for it.
-fn overlay_miss_message(miss: &OverlayMiss) -> String {
-    format!(
-        "tcl-lsp: {miss}; the compiler checks and optimisations wait for the packs to \
-         install, and analysis and highlighting read the plain registry meanwhile"
-    )
-}
-
 pub(super) async fn compute_compiler_diags_after_base_with_read_cancellations(
     ctx: &SalsaAnalysisCtx<'_>,
     registry: &Arc<CommandRegistry>,
@@ -251,7 +244,3 @@ pub(super) async fn compute_compiler_diags_after_base_with_read_cancellations(
         }
     }
 }
-
-#[cfg(test)]
-#[path = "../tests/diagnostics/analysis_passes.rs"]
-mod tests;
