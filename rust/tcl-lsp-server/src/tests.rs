@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 
 mod analysis;
 mod code_actions;

@@ -23,6 +23,7 @@
 pub mod admission;
 pub mod policy_layers;
 pub mod publisher;
+pub mod pull;
 mod rewrite_payload;
 pub mod scheduling;
 pub mod workspace_diagnostic_sources;

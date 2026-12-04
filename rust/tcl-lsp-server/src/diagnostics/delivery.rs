@@ -31,10 +31,10 @@ use crate::documents::DocumentStore;
 use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
 use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources, vfs};
+use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 use tcl_lsp_session::client_sink::ClientSink;
 
 use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
-use super::pull::next_pull_diag_result_id;
 use super::{DiagCurrency, DiagInputs, DiagSlot, IssuedDiagnosticPublication, PullDiagEntry};
 
 /// The publish-side handles + per-edit identity shared by every settled

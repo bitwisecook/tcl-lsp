@@ -86,7 +86,6 @@ pub(super) use publisher::{
     DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext, PackNoticeEntry,
     PackNoticeSourceOwner, PreparedPackNotice,
 };
-pub(super) use pull::next_pull_diag_result_id;
 #[cfg(test)]
 pub(super) use report::lift_report;
 pub(super) use report::{analyser_findings, document_policy, published_findings, published_report};

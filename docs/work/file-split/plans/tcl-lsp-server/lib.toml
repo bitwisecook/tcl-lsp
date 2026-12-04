@@ -157,7 +157,6 @@ items = [
     "const:DIAGNOSTICS_FAST_TIER_MIN_LINES",
     "const:CLOSED_DIAG_BADGE_CAP",
     "enum:DiagCurrency..struct:PullDiagEntry",
-    "fn:next_pull_diag_result_id",
     "struct:DiagSlot..fn:sync_evaluator_epoch",
     "fn:compute_base_analysis..fn:stable_diagnostics_generation",
     "fn:spawn_diagnostics_worker",
