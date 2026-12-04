@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_compiler::analyser::NonAsciiMode;
 
 use crate::analyser_inputs::ResourceAnalyserInputs;
 use crate::db_state::SidecarRevision;
@@ -88,38 +88,25 @@ impl<A: PartialEq> PartialEq for FreshAnalysisKey<A> {
     }
 }
 
-/// The result retained for an admitted source and analyser revision.
-#[derive(Clone)]
-pub struct FreshAnalysisSeed<A> {
-    /// Host path admission of the analysed source.
-    pub path_admission: Arc<A>,
-    /// Analysis produced for the captured source and configuration.
-    pub analysis: Arc<AnalysisResult>,
-    /// Revision of the analyser configuration used for the analysis.
-    pub analyser_inputs_epoch: u64,
-    /// Generation of the workspace class-factory information used.
-    pub class_factory_generation: u64,
-}
-
-struct Entry<A> {
+struct Entry<A, S> {
     key: FreshAnalysisKey<A>,
-    seed: FreshAnalysisSeed<A>,
+    seed: S,
 }
 
 /// Bounded least-recently-used map from a document URI to its latest fresh
 /// analysis and the input revision it was computed from.
-pub struct FreshAnalysisCache<A> {
-    entries: HashMap<Uri, Entry<A>>,
+pub struct FreshAnalysisCache<A, S> {
+    entries: HashMap<Uri, Entry<A, S>>,
     /// Least recently used first.
     order: VecDeque<Uri>,
     source_bytes: usize,
     revision: Arc<SidecarRevision>,
     /// Structure-only analyses for the coarse token tier, which otherwise
     /// re-analysed the same text for every capture attempt of every request.
-    structure: HashMap<Uri, Entry<A>>,
+    structure: HashMap<Uri, Entry<A, S>>,
 }
 
-impl<A> Default for FreshAnalysisCache<A> {
+impl<A, S> Default for FreshAnalysisCache<A, S> {
     fn default() -> Self {
         Self {
             entries: HashMap::new(),
@@ -131,9 +118,9 @@ impl<A> Default for FreshAnalysisCache<A> {
     }
 }
 
-impl<A: Clone + PartialEq> FreshAnalysisCache<A> {
+impl<A: PartialEq, S: Clone> FreshAnalysisCache<A, S> {
     /// The cached analysis of `uri` when it was computed from exactly `key`.
-    pub fn get(&mut self, uri: &Uri, key: &FreshAnalysisKey<A>) -> Option<FreshAnalysisSeed<A>> {
+    pub fn get(&mut self, uri: &Uri, key: &FreshAnalysisKey<A>) -> Option<S> {
         let entry = self.entries.get(uri)?;
         if entry.key != *key {
             return None;
@@ -145,7 +132,7 @@ impl<A: Clone + PartialEq> FreshAnalysisCache<A> {
 
     /// Record `seed` as `uri`'s analysis for `key`, replacing any older
     /// revision of the same document.
-    pub fn insert(&mut self, uri: &Uri, key: FreshAnalysisKey<A>, seed: FreshAnalysisSeed<A>) {
+    pub fn insert(&mut self, uri: &Uri, key: FreshAnalysisKey<A>, seed: S) {
         let bytes = key.text.len();
         if bytes > MAX_SOURCE_BYTES {
             self.remove(uri);
@@ -167,22 +154,13 @@ impl<A: Clone + PartialEq> FreshAnalysisCache<A> {
 
     /// The cached structure-only analysis of `uri` for exactly `key`.
     #[must_use]
-    pub fn get_structure(
-        &self,
-        uri: &Uri,
-        key: &FreshAnalysisKey<A>,
-    ) -> Option<FreshAnalysisSeed<A>> {
+    pub fn get_structure(&self, uri: &Uri, key: &FreshAnalysisKey<A>) -> Option<S> {
         let entry = self.structure.get(uri)?;
         (entry.key == *key).then(|| entry.seed.clone())
     }
 
     /// Record `seed` as `uri`'s structure-only analysis for `key`.
-    pub fn insert_structure(
-        &mut self,
-        uri: &Uri,
-        key: FreshAnalysisKey<A>,
-        seed: FreshAnalysisSeed<A>,
-    ) {
+    pub fn insert_structure(&mut self, uri: &Uri, key: FreshAnalysisKey<A>, seed: S) {
         if key.text.len() > MAX_SOURCE_BYTES {
             self.structure.remove(uri);
             return;

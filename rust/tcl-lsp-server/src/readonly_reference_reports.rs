@@ -19,7 +19,6 @@
 //! Reporting-only source reference locations and their independent coverage.
 
 use tcl_lsp_session::db_state::DatabaseRevision;
-use tcl_lsp_session::fresh_analysis_cache::FreshAnalysisSeed;
 
 use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublicationSource};
 use std::ops::ControlFlow;
@@ -173,7 +172,7 @@ struct WorkspaceSymbolFreshInput {
     uri: Uri,
     snapshot: super::DocumentState,
     was_open: bool,
-    seed: FreshAnalysisSeed<DocumentPathAdmission>,
+    seed: super::FreshAnalysisSeed,
     input: Arc<ResolvedAnalysisInput>,
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,

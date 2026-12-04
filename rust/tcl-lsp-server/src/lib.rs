@@ -185,9 +185,11 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, default_analyser_config};
-type FreshAnalysisSeed =
-    tcl_lsp_session::fresh_analysis_cache::FreshAnalysisSeed<DocumentPathAdmission>;
+use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
+type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
+    DocumentPathAdmission,
+    FreshAnalysisSeed,
+>;
 #[cfg(test)]
 use code_actions::action_command_to_lsp;
 use code_actions::lift_versioned_code_actions;
@@ -337,7 +339,7 @@ impl std::ops::Deref for Backend {
 /// Backend clones retain this allocation, without cloning any input or cache.
 #[doc(hidden)]
 pub struct BackendState {
-    session: Session<DocumentState, tcl_spectcl::PackSet, DocumentPathAdmission>,
+    session: Session<DocumentState, tcl_spectcl::PackSet, SessionAnalysisCache>,
     /// Actual source-bound transform results awaiting a final editor admission.
     document_transforms: std::sync::Mutex<document_transform::TransformLedger>,
     /// Persistent latest-wins diagnostics delivery, isolated from every

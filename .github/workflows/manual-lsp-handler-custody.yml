@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
       - deny.toml
+      - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs
 

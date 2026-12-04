@@ -237,7 +237,7 @@ impl Backend {
     }
 
     fn classify_session<P>(
-        session: &crate::Session<crate::DocumentState, P, DocumentPathAdmission>,
+        session: &crate::Session<crate::DocumentState, P, crate::SessionAnalysisCache>,
     ) {
         let crate::Session {
             workspace:
