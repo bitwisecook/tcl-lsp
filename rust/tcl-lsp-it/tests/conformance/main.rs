@@ -129,6 +129,10 @@ fn main() -> ExitCode {
     }
 
     let conclusion = libtest_mimic::run(&arguments, trials);
+    if arguments.list {
+        return conclusion.exit_code();
+    }
+
     // Abstentions (an engine's explicit refusal) and wrong answers are
     // counted apart, per engine column, against C Tcl of the same release.
     print!("{}", tally.lock().expect("engine tally").report());

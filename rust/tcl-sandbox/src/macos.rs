@@ -172,7 +172,7 @@ fn with_system_paths(grant: &FsGrant, profile: &Profile) -> FsGrant {
         .env_set
         .iter()
         .find(|(name, _)| name == "PATH")
-        .map(|(_, value)| value.clone().into())
+        .map(|(_, value)| value.clone())
         .or_else(|| std::env::var_os("PATH"));
     fs.read.extend(
         path.iter()

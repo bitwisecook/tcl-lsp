@@ -503,7 +503,9 @@ mod tests {
         for _ in 0..DEPTH {
             src.push_str("}\n");
         }
-        let _ = min(&src);
+        let minified = min(&src);
+        assert_eq!(minified.matches("if {1} {").count(), DEPTH);
+        assert!(minified.contains("set done 1"));
     }
     #[test]
     fn default_tier_never_introduces_variables() {
