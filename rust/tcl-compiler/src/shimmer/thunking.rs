@@ -44,10 +44,10 @@ use tcl_lexer::Span;
 use tcl_registry::TclType;
 
 use crate::sccp::cfg_order;
-use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice, TypeShape};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 
 use super::graph::{build_successors, loop_body_blocks};
 use super::span::{def_range_map, phi_span};
@@ -369,7 +369,7 @@ struct ThunkCtx<'a> {
 /// span on an in-loop statement.
 fn classify_thunking_phi(
     ctx: &ThunkCtx<'_>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     phi: &Phi,
     this_loop: &HashSet<String>,
     per_loop: &HashMap<Symbol, HashSet<TclType>>,
@@ -530,7 +530,7 @@ fn classify_thunking_phi(
 /// alias-unsoundness rationale as the FP-SH-02/15 guards.
 fn classify_intra_iteration_thunk(
     ctx: &ThunkCtx<'_>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     phi: &Phi,
     this_loop: &HashSet<String>,
     per_loop: &HashMap<Symbol, HashSet<TclType>>,
@@ -653,9 +653,9 @@ pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
 
         for phi in &ssa_block.phis {
             let source = if ssa_block.statements.is_empty() {
-                crate::ssa::SsaSourceView::at_terminator(ssa, block_id)
+                tcl_lowering::ssa::SsaSourceView::at_terminator(ssa, block_id)
             } else {
-                crate::ssa::SsaSourceView::at_statement(ssa, block_id, 0)
+                tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block_id, 0)
             };
             if let Some(warning) = classify_thunking_phi(&ctx, source, phi, &this_loop, &per_loop) {
                 out.push(warning);

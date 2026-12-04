@@ -24,7 +24,7 @@ use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use

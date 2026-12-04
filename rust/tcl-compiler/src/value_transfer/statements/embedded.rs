@@ -27,10 +27,10 @@ use super::super::{
 };
 use crate::expr_ast::ExprNode;
 use crate::sccp::{DefValues, RaisedDefs};
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::source_word_plans::place_named;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_registry::value_transfer::{
     AnalysisInputs, CommandSemantics, CompletionOutcome, EvalRoute, LiftedAnswer, NestedPolicy,
     OperandId, PlaceRef, StoreOutcome, TargetId,
@@ -39,7 +39,7 @@ use tcl_values::lattice::LatticeValue;
 
 impl LatticeDriver<'_> {
     /// A statement's word effects and the statement whose words they are,
-    /// paired by construction ([`crate::ssa::word_effects_host`]) and
+    /// paired by construction ([`tcl_lowering::ssa::word_effects_host`]) and
     /// evaluated once (§ `expr`): the host's words run in order under one
     /// ordered state, from the versions the definition point reads. Its
     /// definitions take what the state's writes left in each place — a place
@@ -56,12 +56,12 @@ impl LatticeDriver<'_> {
     /// policy.
     pub(crate) fn evaluate_embedded<S: std::hash::BuildHasher>(
         &self,
-        block: &crate::ssa::SsaBlock,
+        block: &tcl_lowering::ssa::SsaBlock,
         index: usize,
         values: &HashMap<ValueKey, LatticeValue, S>,
         ssa: &SsaFunction,
     ) -> Option<(usize, EmbeddedAnswer)> {
-        let host_index = crate::ssa::word_effects_host(&block.statements, index)?;
+        let host_index = tcl_lowering::ssa::word_effects_host(&block.statements, index)?;
         let (call, host) = (&block.statements[index], &block.statements[host_index]);
         let incoming = incoming_versions(block, (index, host_index), values);
         let started = self.tally.get();
@@ -374,7 +374,7 @@ pub(crate) struct EmbeddedAnswer {
 /// definition and no root value has ahead of the call is read as unknown
 /// rather than waited for.
 fn incoming_versions<S: std::hash::BuildHasher>(
-    block: &crate::ssa::SsaBlock,
+    block: &tcl_lowering::ssa::SsaBlock,
     (index, host): (usize, usize),
     values: &HashMap<ValueKey, LatticeValue, S>,
 ) -> HashMap<Symbol, Version> {

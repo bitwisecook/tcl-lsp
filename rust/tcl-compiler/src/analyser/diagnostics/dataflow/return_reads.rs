@@ -41,7 +41,7 @@ use tcl_registry::value_transfer::FactView;
 struct PhiUndefIndex<'a> {
     phi_def: &'a super::super::helpers::PhiDefMap,
     phi_block: &'a super::super::helpers::PhiBlockMap,
-    pub(super) killed: &'a FxHashSet<crate::def_use::StorageValueKey>,
+    pub(super) killed: &'a FxHashSet<tcl_lowering::def_use::StorageValueKey>,
     may_defs: &'a super::super::helpers::MayDefMap,
 }
 
@@ -203,7 +203,7 @@ impl Analyser {
     fn return_read_fires_w210(
         fu: &crate::compilation_unit::FunctionUnit,
         name: &str,
-        ver: crate::ssa::Version,
+        ver: tcl_lowering::ssa::Version,
         bn: tcl_binding::command_binding::cfg::BlockId,
         phi_idx: &PhiUndefIndex<'_>,
         ctx: &ReturnUndefCtx<'_>,

@@ -38,10 +38,10 @@ use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_compiler::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
-#[cfg(test)]
-use tcl_compiler::state_ssa::adapters::WorldRegionKind;
 use tcl_compiler::taint::taint_warning_report_for_cu;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
+#[cfg(test)]
+use tcl_lowering::state_ssa::adapters::WorldRegionKind;
 // See the note in `lib.rs`: the explorer resolves against the active pack set.
 
 use crate::ExplorerResult;

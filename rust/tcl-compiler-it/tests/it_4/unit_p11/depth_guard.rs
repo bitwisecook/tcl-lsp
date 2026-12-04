@@ -52,7 +52,7 @@ fn proved_structured_bodies_fit_the_shared_stack_budget() {
         )
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -104,7 +104,7 @@ fn source_bindings_with_computed_conditions_fit_the_shared_stack_budget() {
                     },
                 );
             drop(bindings);
-            tcl_compiler::lowering::lower_to_ir_with_dialect(
+            tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -303,8 +303,8 @@ fn the_source_walk_cap_fits_its_stack_budget() {
                 .diagnostics
                 .len();
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir(&source, registry.facts());
-            let cfg = tcl_compiler::cfg_builder::build_cfg(&module, false);
+            let module = tcl_lowering::lowering::lower_to_ir(&source, registry.facts());
+            let cfg = tcl_lowering::cfg_builder::build_cfg(&module, false);
             let blocks: usize = cfg.top_level.blocks.len()
                 + cfg
                     .procedures
@@ -339,7 +339,7 @@ fn lower_on_budget_thread<T: Send + 'static>(
         .stack_size(usize::try_from(stack).expect("stack budget fits usize"))
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
@@ -432,7 +432,7 @@ fn unrelated_command_observer_keeps_structured_bodies_within_stack_budget() {
         )
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),

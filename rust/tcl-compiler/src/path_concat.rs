@@ -52,12 +52,12 @@ use tcl_lexer::Span;
 
 use crate::rendered_properties::{RenderedProperties, RenderedValueProps};
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, ValueKey};
 use crate::taint::{TaintColour, TaintLattice};
 use crate::value_shapes::is_pure_var_ref;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::word_subst::parse_command_substitution_with_config;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 
 /// A W201 diagnostic emitted by [`find_path_concat_warnings`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -314,7 +314,7 @@ where
 
 fn following_assignment_normalises<S: std::hash::BuildHasher>(
     block: &tcl_binding::command_binding::cfg::Block,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     idx: usize,
     name: &str,
     taints: &HashMap<ValueKey, TaintLattice, S>,

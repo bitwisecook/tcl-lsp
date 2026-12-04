@@ -344,8 +344,8 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
         );
         let declared =
             tcl_compiler::analyser::utils::document_declared_surface(&src, None, "tcl8.6");
-        let module = tcl_compiler::lowering::lower_to_ir_with(
-            tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+        let module = tcl_lowering::lowering::lower_to_ir_with(
+            tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
                 .with_dialect(registry.profile())
                 .with_declared_commands(Some(&declared)),
             &src,

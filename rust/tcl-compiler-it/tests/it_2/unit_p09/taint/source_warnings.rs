@@ -22,9 +22,9 @@ mod tests {
     mod src_scope {
         pub use std::collections::HashMap;
 
-        pub use tcl_compiler::ssa::ValueKey;
         pub use tcl_compiler::taint::*;
         pub use tcl_compiler::taint::{TaintLattice, TaintWarning};
+        pub use tcl_lowering::ssa::ValueKey;
         pub use tcl_registry::CommandRegistry;
     }
     use std::sync::Arc;

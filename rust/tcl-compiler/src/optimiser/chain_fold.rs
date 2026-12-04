@@ -75,9 +75,9 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::LexerConfig;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
 use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 
 use super::helpers::literals::render_static_string_word_in;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
@@ -194,8 +194,9 @@ impl<'a> FunctionLattice<'a> {
         let tcl_source::words::WordExpr::Variable { spelling, source } = word else {
             return None;
         };
-        let read = crate::ssa::SsaSourceView::at_statement(&unit.ssa, located.block, located.index)
-            .read_reference(source, spelling)?;
+        let read =
+            tcl_lowering::ssa::SsaSourceView::at_statement(&unit.ssa, located.block, located.index)
+                .read_reference(source, spelling)?;
         let key = (read.symbol, read.version?);
         if !unit.sccp.materialises(key) {
             return None;

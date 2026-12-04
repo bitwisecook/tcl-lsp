@@ -37,7 +37,7 @@ fn supplied_cfg_lattice_key<'db>(
 ) -> FnLatticeKey<'db> {
     let registry = module.resolved_registry();
     let (upvars, params, globals, bindings, owners) =
-        tcl_compiler::cfg_builder::prepare_cfg_context_with_registry(module, registry);
+        tcl_lowering::cfg_builder::prepare_cfg_context_with_registry(module, registry);
     assert!(upvars.is_empty() && params.is_empty() && globals.is_empty());
     let context = CfgContext::new(
         db,
@@ -215,7 +215,7 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
     let supplied = supplied_lattice_test_input(&generation, config);
     let mut lowerer =
-        tcl_compiler::lowering::Lowerer::with_config(generation.commands().facts(), config)
+        tcl_lowering::lowering::Lowerer::with_config(generation.commands().facts(), config)
             .with_resolved_analysis_input(supplied.clone());
     // Without an entry the document runs in a fresh interpreter; unknown
     // history must be supplied explicitly.
@@ -279,7 +279,7 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
         ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let mut lowerer =
-        tcl_compiler::lowering::Lowerer::with_config(generation.commands().facts(), config)
+        tcl_lowering::lowering::Lowerer::with_config(generation.commands().facts(), config)
             .with_resolved_analysis_input(input.clone());
     lowerer.set_source_analysis_options(entry.options());
     let module = lowerer.lower(source).clone();

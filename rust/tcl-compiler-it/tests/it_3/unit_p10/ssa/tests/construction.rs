@@ -209,7 +209,7 @@ fn exact_jim_config_places_and_versions_phi_for_expr_sugar_return() {
     assert!(phi.incoming.contains_key(&then));
     assert!(phi.incoming.contains_key(&els));
 
-    let def_use = tcl_compiler::def_use::build_def_use_chains(&ssa, Some(&func), jim);
+    let def_use = tcl_lowering::def_use::build_def_use_chains(&ssa, Some(&func), jim);
     let chain = def_use
         .chain_for(ssa.var_symbol("a").unwrap(), phi.version)
         .expect("the phi definition has a chain");
@@ -217,7 +217,7 @@ fn exact_jim_config_places_and_versions_phi_for_expr_sugar_return() {
         chain
             .uses
             .iter()
-            .any(|use_site| use_site.kind == tcl_compiler::def_use::UseKind::Terminator),
+            .any(|use_site| use_site.kind == tcl_lowering::def_use::UseKind::Terminator),
         "the Jim return must read the merged SSA version: {chain:?}"
     );
 
@@ -293,7 +293,7 @@ fn aliased_set_preserves_aliased_nested_expr_read_in_call_ir_for_ssa() {
     let entry: crate::unit_support::native_entry::CapturedNativeEntry =
         crate::unit_support::native_entry::captured_native_entry(profile);
     let lower = |source: &str| {
-        let mut lowerer = tcl_compiler::lowering::Lowerer::new(reg.facts());
+        let mut lowerer = tcl_lowering::lowering::Lowerer::new(reg.facts());
         lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -303,7 +303,7 @@ fn aliased_set_preserves_aliased_nested_expr_read_in_call_ir_for_ssa() {
             },
             ..Default::default()
         });
-        tcl_compiler::lowering::lower_to_ir_with(lowerer, source)
+        tcl_lowering::lowering::lower_to_ir_with(lowerer, source)
     };
     let module = lower(
         "set x 1\ninterp alias {} myset {} set\ninterp alias {} e {} expr\nmyset y [e {$x+1}]\n",
@@ -361,7 +361,7 @@ fn setter_source_reads_use_selected_child_expression_owners() {
                 true,
             ),
         ] {
-            let mut lowerer = tcl_compiler::lowering::Lowerer::new(registry.facts());
+            let mut lowerer = tcl_lowering::lowering::Lowerer::new(registry.facts());
             lowerer.set_source_analysis_options(
                 tcl_binding::command_binding::SourceAnalysisOptions {
                     native_entry: Some(&entry),
@@ -373,7 +373,7 @@ fn setter_source_reads_use_selected_child_expression_owners() {
                     ..Default::default()
                 },
             );
-            let module = tcl_compiler::lowering::lower_to_ir_with(lowerer, source);
+            let module = tcl_lowering::lowering::lower_to_ir_with(lowerer, source);
             let call = module
                 .top_level
                 .statements
@@ -414,10 +414,10 @@ fn build_ssa_empty_function() {
 
     let ssa = build_ssa(&func, reg.facts());
     assert_eq!(ssa.blocks.len(), 1);
-    assert_eq!(ssa.blocks[&entry].phis, [] as [tcl_compiler::ssa::Phi; 0]);
+    assert_eq!(ssa.blocks[&entry].phis, [] as [tcl_lowering::ssa::Phi; 0]);
     assert_eq!(
         ssa.blocks[&entry].statements,
-        [] as [tcl_compiler::ssa::SsaStatement; 0]
+        [] as [tcl_lowering::ssa::SsaStatement; 0]
     );
 }
 

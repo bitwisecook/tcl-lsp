@@ -510,10 +510,10 @@ impl<'a> SourceSummaryContext<'a> {
         id: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>>
     {
-        use crate::cfg_builder::global_write_info::{
+        use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+        use tcl_lowering::cfg_builder::global_write_info::{
             insert_source_write, logical_alias_targets_global,
         };
-        use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
         (!self.logical()).then_some(())?;
         let module = self.module;
         if module.has_dynamic_trace

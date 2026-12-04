@@ -34,10 +34,10 @@ use tcl_lexer::Span;
 use tcl_registry::{ResultStability, StateTransitionKnowledge, Traits};
 
 use crate::side_effects::classify_side_effects;
-use crate::ssa::{SsaFunction, SsaStatement};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement};
 use tcl_model::side_effects::EffectRegion;
 use tcl_source::words::NodeId;
 use tcl_source::words::Provenance;
@@ -236,7 +236,7 @@ impl ScopedValueTable {
 #[must_use]
 pub fn canonicalise_word<S: std::hash::BuildHasher>(
     text: &str,
-    uses: &HashMap<crate::ssa::Symbol, u32, S>,
+    uses: &HashMap<tcl_lowering::ssa::Symbol, u32, S>,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> String {
@@ -353,7 +353,7 @@ fn original_call_key(
 pub fn build_call_key<S: std::hash::BuildHasher>(
     command: &str,
     args: &[String],
-    uses: &HashMap<crate::ssa::Symbol, u32, S>,
+    uses: &HashMap<tcl_lowering::ssa::Symbol, u32, S>,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> ExprKey {
@@ -539,7 +539,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     };
     // This shared gate requires every original variable read and nested result
     // to have closed evaluation. It does not promote a nominal pure label.
-    crate::const_subst::ConstSubstCtx {
+    tcl_lowering::const_subst::ConstSubstCtx {
         registry,
         resolution_namespace: "::",
         namespace_context: None,
@@ -551,7 +551,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     }
     .retained_token_arguments_with_metadata_context(
         tokens,
-        crate::const_subst::RetainedCalls::new(&calls)
+        tcl_lowering::const_subst::RetainedCalls::new(&calls)
             .with_traces(traced_commands, has_dynamic_trace),
         metadata,
     )
@@ -1290,7 +1290,7 @@ pub fn find_redundancies_for_function(
 /// set: `optimiser/elimination.rs`'s `unreachable_blocks` turns it into the
 /// O107 deletion, and O112's constant-condition deletions
 /// (`optimiser/structure_elimination.rs`) are the structured-IR view of the
-/// same constant facts. `crate::loops::build_loop_forest` takes it as a
+/// same constant facts. `tcl_lowering::loops::build_loop_forest` takes it as a
 /// parameter for the same reason.
 ///
 /// Code motion must consult the same fact rather than raw CFG reachability:
@@ -1310,11 +1310,11 @@ fn adopt_executable_blocks<S: std::hash::BuildHasher>(
 /// edge. Walks predecessors starting from `latch`, stopping at
 /// the header.
 ///
-/// Mirrors `crate::loops::natural_loop_blocks` (`loops.rs:98-122`) and now
+/// Mirrors `tcl_lowering::loops::natural_loop_blocks` (`loops.rs:98-122`) and now
 /// takes the same executable set, so the two agree on which blocks a loop
 /// body contains. The bodies stay separate only because the back-edge
 /// search around this one uses `SsaFunction::dominator_intervals` (one O(V)
-/// numbering, O(1) per query) where `crate::loops::dominates`
+/// numbering, O(1) per query) where `tcl_lowering::loops::dominates`
 /// (`loops.rs:64-73`) walks the idom chain per query, which is quadratic.
 fn natural_loop_blocks(
     cfg: &CfgFunction,

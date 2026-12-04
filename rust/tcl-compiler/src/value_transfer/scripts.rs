@@ -29,12 +29,12 @@ use super::{
     lattice_const_text, lattice_of_outcomes, result_of, split_head,
 };
 use crate::interprocedural::NativeValueRefusal;
-use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::source_word_plans::view_of;
 use tcl_lexer::TokenType;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use tcl_registry::value_transfer::builtins::ExpressionRoute;
 use tcl_registry::value_transfer::{
     AnalysisInputs, BindingIdentity, Budget, BudgetLimit, CommandSemantics, DeclineReason,
@@ -87,7 +87,7 @@ impl LatticeDriver<'_> {
         let inner = value.strip_prefix('[')?.strip_suffix(']')?;
         let trusts = |name: &str| f.mutations.trusts(name);
         let lookup = |name: &str| lattice_const_text(name, uses, values, ssa);
-        let folded = crate::const_subst::ConstSubstCtx {
+        let folded = tcl_lowering::const_subst::ConstSubstCtx {
             registry: f.registry,
             resolution_namespace: &self.context.namespace,
             // This detached value spelling retains no original physical

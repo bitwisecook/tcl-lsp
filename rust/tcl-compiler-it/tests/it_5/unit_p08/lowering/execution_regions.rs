@@ -46,7 +46,7 @@ mod tests {
     use tcl_binding::command_binding::SourceAnalysisOptions;
     use tcl_binding::command_binding::declared_surface_package_loader;
     use tcl_binding::command_binding::ir::Statement;
-    use tcl_compiler::lowering::lower_to_ir_with;
+    use tcl_lowering::lowering::lower_to_ir_with;
     use tcl_registry::CommandRegistry;
 
     #[test]
@@ -219,7 +219,7 @@ mod tests {
                 .any(|phase| !phase.script.statements.is_empty())
         );
         let cfg =
-            tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
+            tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
             [] as [(
@@ -329,7 +329,7 @@ mod tests {
             );
         }
         let cfg =
-            tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
+            tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
             [] as [(

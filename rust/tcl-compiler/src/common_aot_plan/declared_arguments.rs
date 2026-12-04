@@ -24,11 +24,11 @@ use super::{
     SemanticOptimisationConfig, SemanticOptimisationPassId, SharingState, TypeLattice, TypeShape,
     VarStorage,
 };
-use crate::ssa::{SsaIncomingSlotRead, SsaSourceView};
 use crate::var_escape::original_slots::DeclaredArgumentIncomingRead;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
+use tcl_lowering::ssa::{SsaIncomingSlotRead, SsaSourceView};
 use tcl_registry::facts::FactView;
 
 /// A proposed argument position in one authentic source declaration.

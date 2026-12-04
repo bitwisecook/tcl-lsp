@@ -42,7 +42,7 @@ fn native_module(
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let held = crate::unit_support::native_entry::captured_native_entry(profile);
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
         input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )

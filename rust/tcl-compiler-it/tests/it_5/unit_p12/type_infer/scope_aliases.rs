@@ -116,7 +116,7 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
                         writes.push((
                             statement.statement.span().start(),
                             function.types.get(&(symbol, version)),
-                            tcl_compiler::ssa::SsaSourceView::at_statement(
+                            tcl_lowering::ssa::SsaSourceView::at_statement(
                                 &function.ssa,
                                 block,
                                 index,

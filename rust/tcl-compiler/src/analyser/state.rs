@@ -656,7 +656,7 @@ pub struct Analyser {
     /// [`tcl_binding::command_binding::scan_module_command_mutations`] scan the
     /// optimiser's O129 fold gates on, built on first demand (the fold is
     /// attempted only for a `set VAR [cmd …]` whose head could actually
-    /// fold — see [`crate::const_subst::head_may_fold`]) and cached for the
+    /// fold — see [`tcl_lowering::const_subst::head_may_fold`]) and cached for the
     /// rest of the run. `None` = not built yet this run.
     pub(super) command_trust:
         Option<std::sync::Arc<tcl_binding::command_binding::ModuleCommandMutations>>,

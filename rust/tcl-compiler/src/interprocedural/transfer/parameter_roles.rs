@@ -21,14 +21,14 @@
 use super::outer_places::links_local;
 use super::source_context::SourceSummaryContext;
 use super::{ANY_OUTCOME, ModuleInputs, ModuleProcedures, ParamRole};
-use crate::cfg_builder::upvar_info::UpvarInfo;
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
 };
-use crate::ssa::SsaFunction;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::frame_effect::FrameLevel;
 use tcl_registry::value_transfer::{BindingKind, Existence, ExistenceOutcome};
 
@@ -47,10 +47,10 @@ impl ModuleProcedures<'_> {
             return Some(value_roles(qname, declared, inputs));
         }
         let linked: Vec<String> = links.iter().map(|(_, local)| local.clone()).collect();
-        let ssa = crate::ssa::build_summary_ssa(
+        let ssa = tcl_lowering::ssa::build_summary_ssa(
             cfg,
             (inputs.registry, inputs.config),
-            crate::compilation_unit::function_source_entry(cfg, None),
+            tcl_lowering::ssa::function_source_entry(cfg, None),
             Some(&declared.params),
             tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                 inputs.registry,
@@ -202,11 +202,11 @@ fn value_roles(
     let Some(cfg) = inputs.summary_cfg(qname) else {
         return vec![ParamRole::Value; declared.params.len()];
     };
-    let ssa = crate::ssa::build_ssa_with_context_for_entry_and_metadata(
+    let ssa = tcl_lowering::ssa::build_ssa_with_context_for_entry_and_metadata(
         cfg,
         inputs.registry,
         inputs.config,
-        crate::compilation_unit::function_source_entry(cfg, None),
+        tcl_lowering::ssa::function_source_entry(cfg, None),
         Some(&declared.params),
         tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             inputs.registry,

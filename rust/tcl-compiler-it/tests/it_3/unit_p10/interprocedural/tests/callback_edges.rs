@@ -137,7 +137,7 @@ fn instance_method_callback_is_a_direct_call() {
 /// The call-graph edges recorded for `caller` in `src`, sorted.
 fn calls_of(src: &str, caller: &str, dialect: &'static tcl_dialect::DialectProfile) -> Vec<String> {
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let ir = tcl_compiler::lowering::lower_to_ir(src, registry.facts());
+    let ir = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
     // The module's own realm bindings (public), in place of rebuilding them
     // with the crate-private `with_resolved_analysis_input`.
     let identities = tcl_binding::realm::document_realm_bindings_for_module(&ir, registry.facts())
@@ -170,7 +170,7 @@ fn procedure_and_method_callback_advice_requires_the_module_source_producer() {
     let source = "proc ::cb args {}; proc ::direct args {}; \
                       proc ::caller {} {::direct; ::lsort -command ::cb {x y}}; \
                       oo::class create C {method run {} {::direct; ::lsort -command ::cb {x y}}}";
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         source,
         registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),

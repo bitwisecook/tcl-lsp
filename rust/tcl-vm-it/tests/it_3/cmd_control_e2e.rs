@@ -42,14 +42,14 @@ use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
 // Compile the way the real VM runtime does (`tcl-vm-cli`): the bytecode lowering
 // turns constructs the backend can't compile correctly — a literal `try` with
 // handlers, nested complex `foreach`/`lmap` — into runtime-command barriers,
 // where the analysis-oriented `lower_to_ir` would instead emit `beginCatch`
 // exception ranges the VM does not implement. Using the analysis lowering here
 // would test bytecode the VM never actually runs.
-use tcl_compiler::lowering::lower_to_ir_for_bytecode as lower_to_ir;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode as lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::{CompileError, CompileService, ScriptCommandPlan};
 

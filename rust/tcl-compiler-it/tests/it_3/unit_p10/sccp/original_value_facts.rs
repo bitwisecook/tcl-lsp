@@ -37,9 +37,9 @@ use tcl_compiler::sccp::TraceInputs; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_compiler::sccp::*;
-use tcl_compiler::ssa::SsaFunction; // p10-parent-use
-use tcl_compiler::ssa::Symbol; // p10-parent-use
-use tcl_compiler::ssa::ValueKey; // p10-parent-use
+use tcl_lowering::ssa::SsaFunction; // p10-parent-use
+use tcl_lowering::ssa::Symbol; // p10-parent-use
+use tcl_lowering::ssa::ValueKey; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_registry::CommandRegistry;
@@ -97,7 +97,7 @@ fn registry() -> CommandRegistry {
 fn sccp_no_traces(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, tcl_compiler::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
 ) -> SccpResult {
     tcl_compiler::sccp::sccp(
@@ -146,9 +146,9 @@ fn literal(text: &str) -> ExprNode {
     }
 }
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::ssa::SsaBlock;
-use tcl_compiler::ssa::SsaStatement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaBlock;
+use tcl_lowering::ssa::SsaStatement;
 use tcl_values::expr::FoldPolicy;
 
 /// A block-less SSA function used purely as a variable-name interner for
@@ -270,7 +270,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())
@@ -345,7 +345,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())

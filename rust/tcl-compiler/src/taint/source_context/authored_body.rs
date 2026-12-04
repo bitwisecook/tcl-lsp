@@ -38,7 +38,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         registry: FactView<'_>,
     ) -> Option<Self> {
         let body = function.body_id?;
-        if !crate::ssa::current_authored_analysis_function(unit, function, registry)
+        if !crate::ssa_source_view::current_authored_analysis_function(unit, function, registry)
             || !function.has_original_semantic_value_owner()
             || !function.ssa.has_current_source_cfg_topology(&function.cfg)
         {
@@ -129,7 +129,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         Some(scope)
     }
 
-    pub(super) fn has_formal(self, ssa: &crate::ssa::SsaFunction, name: &str) -> bool {
+    pub(super) fn has_formal(self, ssa: &tcl_lowering::ssa::SsaFunction, name: &str) -> bool {
         if !std::ptr::eq(ssa, &raw const self.function.ssa) {
             return false;
         }

@@ -80,7 +80,7 @@ impl NativeCompiledProcedure {
             Some(entry),
         );
         let mut module =
-            tcl_compiler::lowering::lower_original_procedure_bytes_module_for_bytecode_with_options(
+            tcl_lowering::lowering::lower_original_procedure_bytes_module_for_bytecode_with_options(
                 request,
                 registry,
                 config,

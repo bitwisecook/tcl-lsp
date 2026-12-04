@@ -31,7 +31,7 @@ use std::collections::HashMap;
 
 use tcl_lexer::Span;
 
-use crate::ssa::{Phi, SsaFunction, ValueKey};
+use tcl_lowering::ssa::{Phi, SsaFunction, ValueKey};
 
 /// Build a `ValueKey → Span` map from the SSA statements.
 ///
@@ -88,11 +88,11 @@ pub(crate) fn phi_span(phi: &Phi, ssa: &SsaFunction, def_map: &HashMap<ValueKey,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ssa::{Phi, SsaBlock, SsaFunction, SsaStatement};
     use std::collections::HashMap;
     use tcl_binding::command_binding::cfg::BlockId;
     use tcl_binding::command_binding::ir::Statement;
     use tcl_lexer::Span;
+    use tcl_lowering::ssa::{Phi, SsaBlock, SsaFunction, SsaStatement};
 
     /// Single-block ("entry") SSA shell with one `set` def. The interner has
     /// just `entry`, so its [`BlockId`] is `BlockId(0)`.

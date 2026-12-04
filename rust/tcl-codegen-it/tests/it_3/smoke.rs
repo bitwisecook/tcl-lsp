@@ -22,7 +22,7 @@ fn smoke_emits_bytecode_for_a_script() {
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
-    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
+    let ir = tcl_lowering::lowering::lower_script_module_for_bytecode(
         "set x 1\nputs $x\n",
         "",
         registry.facts(),
@@ -30,7 +30,7 @@ fn smoke_emits_bytecode_for_a_script() {
         None,
         false,
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir,
         false,
         registry.facts(),

@@ -21,7 +21,7 @@
 
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::{fixture_id, fixture_id_if_present};
-use tcl_compiler::loops::*;
+use tcl_lowering::loops::*;
 use tcl_registry::model::ingress::static_context_for;
 
 // The loop snippets below are real Tcl loops verified against tclsh8.6/9.0

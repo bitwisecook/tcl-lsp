@@ -18,8 +18,8 @@
 use std::collections::HashMap;
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::place_bridge::is_clobber;
-use tcl_compiler::memory_ssa::*;
-use tcl_compiler::ssa::SsaFunction;
+use tcl_lowering::memory_ssa::*;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 
@@ -36,14 +36,14 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
         Some(test_context())
     ));
     assert_eq!(
-        tcl_compiler::ssa::defs_of_with_registry(&native, Some(registry.facts())),
+        tcl_lowering::ssa::defs_of_with_registry(&native, Some(registry.facts())),
         [] as [std::string::String; 0]
     );
     let mut scanner = tcl_binding::var_refs::VarReferenceScanner::new(
         tcl_binding::var_refs::VarScanOptions::default(),
     );
     assert_eq!(
-        tcl_compiler::ssa::uses_of(&native, &mut scanner, registry.facts()),
+        tcl_lowering::ssa::uses_of(&native, &mut scanner, registry.facts()),
         [] as [std::string::String; 0]
     );
     assert!(native.source_edit_span().is_none());
@@ -193,7 +193,7 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
         Some(test_context())
     ));
     let native_registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let native = tcl_compiler::lowering::lower_to_ir("namespace current", native_registry.facts());
+    let native = tcl_lowering::lowering::lower_to_ir("namespace current", native_registry.facts());
     assert!(!is_clobber(
         &native.top_level.statements[0],
         native_registry.facts(),
@@ -231,8 +231,8 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
     ));
 }
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::ssa::SsaBlock;
-use tcl_compiler::ssa::SsaStatement;
+use tcl_lowering::ssa::SsaBlock;
+use tcl_lowering::ssa::SsaStatement;
 
 fn make_ssa_with_entry_stmts(stmts: Vec<Statement>) -> SsaFunction {
     let mut ssa_stmts: Vec<SsaStatement> = Vec::new();
@@ -358,8 +358,8 @@ fn build_memory_ssa_empty_function() {
         CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
-    assert_eq!(m.alias_sets, [] as [tcl_compiler::memory_ssa::AliasSet; 0]);
-    assert_eq!(m.memory_ops, [] as [tcl_compiler::memory_ssa::MemoryOp; 0]);
+    assert_eq!(m.alias_sets, [] as [tcl_lowering::memory_ssa::AliasSet; 0]);
+    assert_eq!(m.memory_ops, [] as [tcl_lowering::memory_ssa::MemoryOp; 0]);
     assert_eq!(m.count_defs, 0);
     assert_eq!(m.count_uses, 0);
     assert_eq!(m.count_clobbers, 0);

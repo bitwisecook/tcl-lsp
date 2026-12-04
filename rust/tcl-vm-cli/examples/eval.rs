@@ -23,8 +23,8 @@ use std::io::Read;
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen as build_cfg;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode as lower_to_ir;
+use tcl_lowering::cfg_builder::build_cfg_codegen as build_cfg;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode as lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 fn main() {

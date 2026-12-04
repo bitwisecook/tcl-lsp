@@ -22,8 +22,8 @@
 use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_ir::rebase::*;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;

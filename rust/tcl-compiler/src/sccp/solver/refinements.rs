@@ -24,12 +24,12 @@ use super::frame_clobbers::place_base;
 use super::statements::held_value;
 use super::{ExistenceRun, is_externally_mutable};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, DomainFact, ExactValue, Existence, FactDomain, FactView,
 };
@@ -321,7 +321,7 @@ fn last_remaining_existence_test(
 
 /// The version of `symbol` `block` leaves: its exit version, or the entry's
 /// for a place the function never defines.
-fn exit_version(ssa: &SsaFunction, block: BlockId, symbol: Symbol) -> crate::ssa::Version {
+fn exit_version(ssa: &SsaFunction, block: BlockId, symbol: Symbol) -> tcl_lowering::ssa::Version {
     ssa.blocks
         .get(&block)
         .and_then(|ssa_block| ssa_block.exit_versions.get(&symbol))

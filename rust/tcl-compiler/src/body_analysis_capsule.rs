@@ -60,7 +60,7 @@ struct ClosedBodyProjection {
     body: ir::Script,
     function: FunctionUnit,
     summary: Option<crate::interprocedural::ProcSummary>,
-    instance_classes: Option<crate::taint::InstanceClassState>,
+    instance_classes: Option<tcl_model::class_factories::InstanceClassState>,
     tainted_global_writes: Option<std::collections::HashSet<String>>,
     analytical: Option<tcl_binding::command_binding::AnalyticalBodyCorrespondence>,
     module_facts: BodyModuleFacts,
@@ -1260,7 +1260,7 @@ impl Hash for BodySummaryInputs {
 pub struct OriginalInterproceduralTaintReport {
     capsule: BodyAnalysisCapsule,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    taints: Arc<std::collections::HashMap<crate::ssa::ValueKey, crate::taint::TaintLattice>>,
+    taints: Arc<std::collections::HashMap<tcl_lowering::ssa::ValueKey, crate::taint::TaintLattice>>,
     issued: bool,
     analysis_context: Option<crate::value_transfer::AnalysisContextKey>,
 }
@@ -1278,7 +1278,8 @@ impl OriginalInterproceduralTaintReport {
     #[must_use]
     pub fn taints(
         &self,
-    ) -> &Arc<std::collections::HashMap<crate::ssa::ValueKey, crate::taint::TaintLattice>> {
+    ) -> &Arc<std::collections::HashMap<tcl_lowering::ssa::ValueKey, crate::taint::TaintLattice>>
+    {
         &self.taints
     }
     pub(crate) fn matches_current(

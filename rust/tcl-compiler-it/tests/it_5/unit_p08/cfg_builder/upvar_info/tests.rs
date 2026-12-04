@@ -38,14 +38,14 @@ fn collect_upvar_targets(body: &str, params: &[String]) -> UpvarInfo {
         .join(" ");
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core");
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &format!("proc p {{{formals}}} {{{body}}}"),
         registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
         Some(profile),
     );
     let id = crate::body_identity::fixture_id(&module.procedures, "::p");
-    tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts())
+    tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts())
         .remove(&id)
         .unwrap_or_default()
 }
@@ -54,13 +54,13 @@ fn collect_upvar_targets(body: &str, params: &[String]) -> UpvarInfo {
 fn caller_side_defs(definition: &str, call: &str) -> Vec<String> {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core");
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &format!("{definition}\n{call}"),
         registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
         Some(profile),
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
+    let cfg = tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
     let head = call.split_whitespace().next().unwrap();
     cfg.top_level
         .blocks
@@ -97,13 +97,13 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
         std::sync::Arc::clone(&context),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
             .with_resolved_analysis_input(input),
         src,
     );
     let id = crate::body_identity::fixture_id(&module.procedures, qname);
-    tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts())
+    tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts())
         .remove(&id)
         .unwrap_or_default()
 }
@@ -149,7 +149,7 @@ fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
         let id = crate::body_identity::fixture_id(&module.procedures, "::helper");
         assert!(module.procedure_ids.owns(id));
         let summaries =
-            tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
+            tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
         let summary = &summaries[&id];
         assert_eq!(
             summary.param_targets.get("local").map(String::as_str),
@@ -824,7 +824,7 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
     .ir_module;
     let body_id = crate::body_identity::fixture_id(&module.procedures, "::helper");
     let selected =
-        tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
+        tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
     assert!(selected[&body_id].uplevel_literal_writes.contains("target"));
     let original = module.source_metadata_input.as_ref().unwrap().clone();
     let older = tcl_registry::model::ingress::static_context_for("tcl8.4")
@@ -840,12 +840,12 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
             original.lexer_config(),
         ));
         let unavailable =
-            tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
+            tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
         assert!(unavailable[&body_id].caller_frame_opaque_writes);
     }
     module.source_metadata_input = None;
     let missing =
-        tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
+        tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
     assert!(missing[&body_id].caller_frame_opaque_writes);
     assert!(missing[&body_id].caller_frame_opaque_reads);
     assert!(!missing[&body_id].is_empty());

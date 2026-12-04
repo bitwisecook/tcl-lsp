@@ -365,7 +365,7 @@ pub(super) fn retained_contents_type<S: std::hash::BuildHasher>(
 
 pub(super) fn type_of_read_contents<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
-    contents: crate::ssa::SsaReadContents,
+    contents: tcl_lowering::ssa::SsaReadContents,
 ) -> TypeLattice {
     if contents.unknown_residual || ctx.ssa.cell_key(contents.reference.symbol).is_none() {
         return TypeLattice::overdefined();
@@ -401,7 +401,7 @@ pub(super) fn type_of_read_contents<S: std::hash::BuildHasher>(
             preparations: ctx.preparations,
             math: ctx.math,
             tokens: statement.statement.tokens(),
-            source: crate::ssa::SsaSourceView::at_statement(ctx.ssa, block, index),
+            source: tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, block, index),
             uses: &statement.uses,
             defs: Some(&statement.defs),
             context: ctx.context,

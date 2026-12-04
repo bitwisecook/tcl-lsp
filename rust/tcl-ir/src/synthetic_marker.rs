@@ -119,10 +119,10 @@ pub enum SyntheticMarker {
     /// unknown-handled callee can do on every release. The marker sits beside
     /// the call (ahead of the statement for a `[…]` substitution's call), is
     /// no command to run, and widens once: the SSA gives every name live past
-    /// it a fresh version (`tcl_compiler::ssa::SsaFunction::value_clobbers`),
+    /// it a fresh version (`tcl_lowering::ssa::SsaFunction::value_clobbers`),
     /// whose value is unknown while every proof about the version before it
     /// stands, and records the version each name holds where it sits
-    /// (`tcl_compiler::ssa::SsaFunction::is_observed_by_unseen_call`), which the
+    /// (`tcl_lowering::ssa::SsaFunction::is_observed_by_unseen_call`), which the
     /// code it reaches may read.
     UnseenCall,
     /// The names a statement that keeps its scripts inside itself may write
@@ -131,7 +131,7 @@ pub enum SyntheticMarker {
     /// calls writes (`zero line` with `upvar 1`), after the `switch`, and every
     /// name the body of an opaque `catch` or `try` writes, ahead of the call.
     /// The names are *may*-definitions of the statement, as the writes the arms
-    /// of a `switch` make themselves are (`tcl_compiler::ssa::switch_may_defs`).
+    /// of a `switch` make themselves are (`tcl_lowering::ssa::switch_may_defs`).
     ArmWrites,
 }
 
@@ -146,7 +146,7 @@ pub enum OriginalArgvInventoryDisposition {
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
 /// definition point states the effects of stands, as the CFG builder puts
-/// the two (`tcl_compiler::ssa::word_effects_host`).
+/// the two (`tcl_lowering::ssa::word_effects_host`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WordEffectsHost {
     /// The statement right after the definition point: an assignment, an

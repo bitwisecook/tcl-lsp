@@ -125,7 +125,7 @@ fn statement(
     selected: &str,
     native: Option<&tcl_runtime_api::NativeCompilationEntry>,
 ) -> tcl_binding::command_binding::ir::Statement {
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
         input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )

@@ -106,7 +106,9 @@ pub(crate) fn compute(ir: &IrModule, registry: FactView<'_>) -> MethodDispatchBa
         .map(String::as_str)
         .collect();
     for (body_id, m) in &ir.methods {
-        if crate::cfg_builder::upvar_info::method_reaches_caller_frame(ir, *body_id, registry) {
+        if tcl_lowering::cfg_builder::upvar_info::method_reaches_caller_frame(
+            ir, *body_id, registry,
+        ) {
             bad_classes.insert(m.class_name.as_str());
         }
     }

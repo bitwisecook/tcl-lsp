@@ -26,7 +26,6 @@ use super::{
     TaintCascadeCallback,
 };
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ssa::ValueKey;
 use crate::taint::{
     TaintGraph, TaintLattice, TaintPropagationInputs, TaintSourceContext,
     instance_classes_for_function, propagate_taints,
@@ -34,6 +33,7 @@ use crate::taint::{
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::facts::FactView;
 
 impl FunctionUnit {

@@ -38,7 +38,7 @@ mod tests {
 
     use super::*;
     use tcl_binding::execution_region::RegionSelection;
-    use tcl_compiler::ssa::build_ssa;
+    use tcl_lowering::ssa::build_ssa;
     use tcl_registry::CommandRegistry;
 
     fn caller_body(
@@ -49,14 +49,14 @@ mod tests {
         let entry: crate::unit_support::native_entry::CapturedNativeEntry =
             crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
+            tcl_lowering::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         });
-        let mut module = tcl_compiler::lowering::lower_to_ir_with(
+        let mut module = tcl_lowering::lowering::lower_to_ir_with(
             lowerer,
             &format!("proc p {{}} {{{source}}}; p"),
         );
@@ -69,7 +69,7 @@ mod tests {
         entry.retain(body)
     }
 
-    fn read_versions(ssa: &tcl_compiler::ssa::SsaFunction, name: &str) -> Vec<u32> {
+    fn read_versions(ssa: &tcl_lowering::ssa::SsaFunction, name: &str) -> Vec<u32> {
         let mut versions = Vec::new();
         for (block, body) in &ssa.blocks {
             for (index, statement) in body.statements.iter().enumerate() {
@@ -105,9 +105,9 @@ mod tests {
         registry: &CommandRegistry,
         script: &Script,
     ) -> tcl_binding::command_binding::cfg::Function {
-        let mut module = tcl_compiler::lowering::lower_to_ir("", registry.facts());
+        let mut module = tcl_lowering::lowering::lower_to_ir("", registry.facts());
         module.top_level = script.clone();
-        tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts())
+        tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts())
             .top_level
     }
 
@@ -117,7 +117,7 @@ mod tests {
         registry: &CommandRegistry,
         script: &Script,
     ) -> tcl_binding::command_binding::cfg::Function {
-        tcl_compiler::cfg_builder::build_cfg_function_with_config(
+        tcl_lowering::cfg_builder::build_cfg_function_with_config(
             "::p",
             script,
             true,
@@ -147,7 +147,7 @@ mod tests {
         let profile = registry
             .profile()
             .expect("selected lifecycle fixture profile");
-        let provider = tcl_compiler::lowering::stock_body_provider_loader(
+        let provider = tcl_lowering::lowering::stock_body_provider_loader(
             tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
             Some("2.5.11"),
         )
@@ -155,7 +155,7 @@ mod tests {
         let providers = if trust { vec![provider] } else { Vec::new() };
         let entry = crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
+            tcl_lowering::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             native_entry: Some(entry.as_entry()),
@@ -163,7 +163,7 @@ mod tests {
             native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         });
-        let mut module = tcl_compiler::lowering::lower_to_ir_with(lowerer, source);
+        let mut module = tcl_lowering::lowering::lower_to_ir_with(lowerer, source);
         if let Some(procedure) = {
             let id = fixture_id(&module.procedures, "::p");
             module.procedures.remove(&id)

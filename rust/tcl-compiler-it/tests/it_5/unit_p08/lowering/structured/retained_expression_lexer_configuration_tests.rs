@@ -42,7 +42,7 @@ fn structured_conditions_preserve_the_actual_braced_variable_override() {
             "while {${a{b}c}} {}",
             "for {} {${a{b}c}} {} {}",
         ] {
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 source,
                 context.commands().facts(),
                 config,

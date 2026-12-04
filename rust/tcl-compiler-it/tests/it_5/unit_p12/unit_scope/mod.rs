@@ -42,8 +42,8 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
             .with_resolved_analysis_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
@@ -111,8 +111,8 @@ fn evidence_for_dialect(
         ),
         config,
     );
-    let ir = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(reg.facts(), config)
+    let ir = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(reg.facts(), config)
             .with_dialect(Some(dialect))
             .with_resolved_analysis_input(input),
         src,
@@ -158,8 +158,8 @@ fn supplied_unit_fixture(
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> IrModule {
     let registry = context.commands();
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
             registry.facts(),
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
         )

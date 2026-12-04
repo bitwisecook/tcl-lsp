@@ -22,7 +22,7 @@ use super::{retained_explorer_source, snapshot_body_key};
 use crate::ExplorerResult;
 use serde_json::{Value, json};
 use tcl_compiler::dataflow_graph::extract_function_dataflow;
-use tcl_compiler::memory_ssa::{MemoryLocationKind, MemoryOpKind, MemorySsaFunction};
+use tcl_lowering::memory_ssa::{MemoryLocationKind, MemoryOpKind, MemorySsaFunction};
 
 /// Serialise def-use/liveness evidence without re-deriving it in the
 /// front-end. Every chain is retained, including dead definitions and their
@@ -88,28 +88,28 @@ pub fn serialise_liveness(result: &ExplorerResult) -> Value {
     )
 }
 
-fn def_kind_label(kind: tcl_compiler::def_use::DefKind) -> &'static str {
+fn def_kind_label(kind: tcl_lowering::def_use::DefKind) -> &'static str {
     match kind {
-        tcl_compiler::def_use::DefKind::Statement => "statement",
-        tcl_compiler::def_use::DefKind::Phi => "phi",
-        tcl_compiler::def_use::DefKind::Parameter => "parameter",
+        tcl_lowering::def_use::DefKind::Statement => "statement",
+        tcl_lowering::def_use::DefKind::Phi => "phi",
+        tcl_lowering::def_use::DefKind::Parameter => "parameter",
     }
 }
 
-fn use_kind_label(kind: tcl_compiler::def_use::UseKind) -> &'static str {
+fn use_kind_label(kind: tcl_lowering::def_use::UseKind) -> &'static str {
     match kind {
-        tcl_compiler::def_use::UseKind::Operand => "operand",
-        tcl_compiler::def_use::UseKind::VariableName => "variable-name",
-        tcl_compiler::def_use::UseKind::PhiIncoming => "phi-incoming",
-        tcl_compiler::def_use::UseKind::Terminator => "terminator",
+        tcl_lowering::def_use::UseKind::Operand => "operand",
+        tcl_lowering::def_use::UseKind::VariableName => "variable-name",
+        tcl_lowering::def_use::UseKind::PhiIncoming => "phi-incoming",
+        tcl_lowering::def_use::UseKind::Terminator => "terminator",
     }
 }
 
-fn use_class_label(class: tcl_compiler::ssa::UseClass) -> &'static str {
+fn use_class_label(class: tcl_lowering::ssa::UseClass) -> &'static str {
     match class {
-        tcl_compiler::ssa::UseClass::Substituted => "substituted",
-        tcl_compiler::ssa::UseClass::Quoted => "quoted",
-        tcl_compiler::ssa::UseClass::Name => "name",
+        tcl_lowering::ssa::UseClass::Substituted => "substituted",
+        tcl_lowering::ssa::UseClass::Quoted => "quoted",
+        tcl_lowering::ssa::UseClass::Name => "name",
     }
 }
 

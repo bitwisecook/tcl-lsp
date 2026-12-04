@@ -22,7 +22,7 @@ use std::collections::HashSet; // p10-parent-use
 use tcl_binding::command_binding::ir::Statement;
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use

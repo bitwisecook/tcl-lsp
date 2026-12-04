@@ -60,6 +60,7 @@ tcl-engine-tclvm = { path = "../tcl-engine-tclvm", optional = true }
 static-extensions = ["dep:tcl-cshim", "dep:tcl-engine-tclvm"]
 
 [dev-dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
 tcl-test-support = { path = "../tcl-test-support" }
 # The `eval` and `run_test` examples.
 tcl-runtime-api = { path = "../tcl-runtime-api" }

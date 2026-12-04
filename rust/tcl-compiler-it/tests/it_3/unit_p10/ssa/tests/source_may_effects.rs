@@ -216,7 +216,7 @@ fn assert_original_source_may_joins(source: &str, minimum_calls: usize, has_loop
                             .uses_of(symbol, version)
                             .iter()
                             .any(|use_site| {
-                                use_site.kind == tcl_compiler::def_use::UseKind::PhiIncoming
+                                use_site.kind == tcl_lowering::def_use::UseKind::PhiIncoming
                                     && use_site.phi_version == phi.version
                                     && use_site.class == UseClass::Quoted
                             })
@@ -263,7 +263,7 @@ fn assert_original_source_may_joins(source: &str, minimum_calls: usize, has_loop
                     .uses_of(symbol, exit)
                     .iter()
                     .any(|use_site| {
-                        use_site.kind == tcl_compiler::def_use::UseKind::Terminator
+                        use_site.kind == tcl_lowering::def_use::UseKind::Terminator
                             && use_site.block == body.name
                             && use_site.class == UseClass::Quoted
                     })

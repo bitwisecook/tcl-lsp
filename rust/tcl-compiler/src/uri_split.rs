@@ -48,13 +48,13 @@ use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
 
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::expr_parser::parse_expr;
-use crate::ssa::{Phi, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use crate::taint::{TaintWarning, is_irules_dialect};
 use crate::value_shapes::whole_word_scalar_var_name;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{Phi, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -252,12 +252,12 @@ impl<'a> TraceCtx<'a> {
         self.cfg.source_tokens_at(block, index)
     }
 
-    fn source_view(self) -> Option<crate::ssa::SsaSourceView<'a>> {
+    fn source_view(self) -> Option<tcl_lowering::ssa::SsaSourceView<'a>> {
         let (block, index) = self.point?;
         Some(if index == usize::MAX {
-            crate::ssa::SsaSourceView::at_terminator(self.ssa, block)
+            tcl_lowering::ssa::SsaSourceView::at_terminator(self.ssa, block)
         } else {
-            crate::ssa::SsaSourceView::at_statement(self.ssa, block, index)
+            tcl_lowering::ssa::SsaSourceView::at_statement(self.ssa, block, index)
         })
     }
 
@@ -640,8 +640,8 @@ fn trace_to_uri_family(
             return Some(origin);
         }
         if word.sole_variable_substitution().is_some() {
-            let read =
-                crate::ssa::SsaSourceView::at_statement(ctx.ssa, block_id, idx).read_word(&word)?;
+            let read = tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, block_id, idx)
+                .read_word(&word)?;
             return trace_to_uri_family(read.symbol, read.version?, ctx, depth + 1);
         }
         return None;
@@ -1191,7 +1191,7 @@ fn check_statement<S: std::hash::BuildHasher>(
 /// Branch-condition expression walk: `if { [HTTP::uri] starts_with … }`.
 fn check_branch_terminator(
     block: &tcl_binding::command_binding::cfg::Block,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ctx: TraceCtx<'_>,
     warnings: &mut Vec<TaintWarning>,
 ) {

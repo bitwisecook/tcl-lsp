@@ -22,7 +22,6 @@ use super::{
     ProcSummaryInputs, ProcTaintSummary, TaintBasis, formal_names_match, source_formal_arity,
 };
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::taint::{
     LocalInstanceClasses, TaintCtx, TaintGraph, TaintLattice, TaintPropagationInputs,
     TaintSourceContext, instance_classes_for_function, propagate_taints, word_taint,
@@ -30,6 +29,7 @@ use crate::taint::{
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::Arity;
 use tcl_registry::facts::FactView;
 

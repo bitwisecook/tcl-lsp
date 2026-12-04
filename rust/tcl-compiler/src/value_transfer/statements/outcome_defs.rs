@@ -27,8 +27,8 @@ use super::super::{
     fact_to_lattice, widened,
 };
 use crate::sccp::{DefValues, RaisedDefs};
-use crate::ssa::ValueKey;
 use tcl_binding::command_binding::source_word_plans::place_named;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::value_transfer::{
     AnalysisInputs, CommandSemantics, CompletionOutcome, DeclineReason, EvalRoute, EvaluatorOwner,
     FactDomain, InvocationOutcome, LiftedAnswer, OperandId, PlaceRef, StoreOutcome, TargetId,

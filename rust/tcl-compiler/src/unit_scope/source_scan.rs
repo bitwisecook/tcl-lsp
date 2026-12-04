@@ -233,7 +233,7 @@ pub(super) fn lower_source_callers(
         || tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
         tcl_model::input::ResolvedAnalysisInput::lexer_config,
     );
-    let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
         .with_dialect(Some(dialect))
         .with_declared_commands(declared);
     if let Some(input) = supplied.input {
@@ -242,12 +242,13 @@ pub(super) fn lower_source_callers(
     if let Some(entry) = supplied.entry {
         lowerer.set_source_analysis_options(entry.options());
     }
-    let mut ir_module = crate::lowering::lower_to_ir_with(lowerer, source);
-    crate::specialise_factories::specialise_factories(&mut ir_module, registry);
+    let mut ir_module = tcl_lowering::lowering::lower_to_ir_with(lowerer, source);
+    tcl_lowering::specialise_factories::specialise_factories(&mut ir_module, registry);
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
-    let prepared_cfg_context = crate::cfg_builder::prepare_cfg_context_bundle(&ir_module, registry);
+    let prepared_cfg_context =
+        tcl_lowering::cfg_builder::prepare_cfg_context_bundle(&ir_module, registry);
     let config = ir_module.lexer_config;
-    let cfg_module = crate::cfg_builder::build_cfg_with_registry_and_context(
+    let cfg_module = tcl_lowering::cfg_builder::build_cfg_with_registry_and_context(
         &ir_module,
         false,
         registry,

@@ -36,9 +36,9 @@ use tcl_registry::TclType;
 use tcl_registry::value_transfer::Existence;
 
 use crate::sccp::{SccpResult, cfg_order};
-use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice, TypeShape};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_lowering::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 
 use super::span::{def_range_map, phi_span};
 use super::thunking::{

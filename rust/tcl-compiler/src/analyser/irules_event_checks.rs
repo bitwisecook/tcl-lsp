@@ -992,7 +992,7 @@ fn collect_debug_flag_names(
         let Some(selected) = bindings.selected_source(body) else {
             continue;
         };
-        let lowerer = crate::lowering::Lowerer::with_config(registry, config)
+        let lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
             .with_dialect(registry.profile())
             .with_context_registry(std::sync::Arc::clone(metadata));
         let mut lowerer = match resolver.resolved_source_input() {
@@ -1009,7 +1009,7 @@ fn collect_debug_flag_names(
         let cfg = match resolver.resolved_source_input() {
             Some(input) => {
                 let input = input.for_nested_source();
-                crate::cfg_builder::build_analysis_body_for_input(
+                tcl_lowering::cfg_builder::build_analysis_body_for_input(
                     &name,
                     &script,
                     namespace,
@@ -1018,7 +1018,7 @@ fn collect_debug_flag_names(
                     &input,
                 )
             }
-            None => crate::cfg_builder::build_analysis_body(
+            None => tcl_lowering::cfg_builder::build_analysis_body(
                 &name,
                 &script,
                 namespace,

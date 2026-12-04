@@ -188,7 +188,7 @@ fn sccp_proved_reads(
     open.into_iter()
         .filter_map(|(start, end)| {
             let span = Span::new(start, end);
-            let read = crate::ssa::original_source_read_at_unit(unit, span, registry)?;
+            let read = crate::ssa_source_view::original_source_read_at_unit(unit, span, registry)?;
             let key = (read.symbol(), read.version()?);
             let LatticeValue::Const(ConstValue::String(value)) =
                 read.function().semantic_values()?.contents(key)?

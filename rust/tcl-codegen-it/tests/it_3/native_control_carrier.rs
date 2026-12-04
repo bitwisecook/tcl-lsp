@@ -41,7 +41,7 @@ use tcl_registry::CommandRegistry;
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::lowering::*;
+use tcl_lowering::lowering::*;
 use tcl_runtime_api::{CompileService, ScriptCompileTarget};
 
 const ORIGINAL_MATHOP_TEST: &str = "if {![llength [info commands ::tcl::mathop::+]]} {set marker UNAVAILABLE} else {llength [info commands ::tcl::mathop::+]}";

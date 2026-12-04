@@ -18,11 +18,12 @@
 
 //! Conditional receiver-class candidates from one retained source invocation.
 
-use super::{InstanceClassState, TaintSourceContext};
+use super::TaintSourceContext;
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
+use tcl_model::class_factories::InstanceClassState;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
 
@@ -355,7 +356,7 @@ pub(super) fn transfer_instance_statement(
     // The marker beside a call stands for that call's unseen frame effects.
     // The call's own retained invocation already applied its command-binding
     // transitions, and an unresolved one already cleared the map.
-    if crate::ssa::is_unseen_call_marker(statement) {
+    if tcl_lowering::ssa::is_unseen_call_marker(statement) {
         return;
     }
     if source.allows_nominal_metadata() {

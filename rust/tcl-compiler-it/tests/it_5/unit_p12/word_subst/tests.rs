@@ -168,7 +168,7 @@ fn actual_entry_grammar_precedes_assistance_during_lowering_and_nested_lifting()
     let jim = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
     );
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), assistance);
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), assistance);
     lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         invocation_dialect: Some(jim),
         ..tcl_binding::command_binding::SourceAnalysisOptions::default()
@@ -207,7 +207,7 @@ fn unknown_execution_dialect_keeps_the_supplied_lexical_policy() {
     crate::install_surfaces();
     let registry = registry();
     let config = tcl_lexer::LexerConfig::for_dialect("jim");
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config);
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config);
     lowerer.set_source_analysis_options(
         tcl_binding::command_binding::SourceAnalysisOptions::default(),
     );

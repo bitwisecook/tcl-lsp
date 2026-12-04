@@ -58,7 +58,7 @@ impl InliningCompilerSvc {
         options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
         options.native_compilation.mode =
             tcl_native_model::native_compilation::NativeCompilationMode::BytecodeObject;
-        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
             .for_bytecode_backend()
             .with_resolved_analysis_input(input.clone());
@@ -107,7 +107,7 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             target,
             registry.facts(),
             config,
@@ -145,7 +145,7 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             target,
             registry.facts(),
             config,
@@ -230,7 +230,7 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_vm::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_module_for_bytecode_with_options(
             target.source,
             target.namespace,
             registry.facts(),

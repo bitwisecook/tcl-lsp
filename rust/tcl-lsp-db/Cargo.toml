@@ -30,6 +30,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }

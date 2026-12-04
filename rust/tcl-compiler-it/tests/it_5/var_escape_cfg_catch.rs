@@ -69,12 +69,12 @@
 //! sometimes unnecessary). The `Frame` verdict is the compiler's encoding of
 //! "this write may be observable in a surrounding/other frame".
 
-use tcl_compiler::cfg_builder::build_cfg_function;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::ssa::build_ssa;
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
 use tcl_compiler::var_escape::{EscapeTag, analyse_cfg_function};
+use tcl_lowering::cfg_builder::build_cfg_function;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

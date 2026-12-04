@@ -94,7 +94,7 @@ pub(super) fn scan_cfg_callers<'a>(
                 if accompanies_a_scanned_host(stmt) {
                     continue;
                 }
-                if crate::ssa::is_unseen_call_marker(stmt)
+                if tcl_lowering::ssa::is_unseen_call_marker(stmt)
                     && unseen_code_is_scanned_host(func, block_id, &block.statements, index)
                 {
                     continue;

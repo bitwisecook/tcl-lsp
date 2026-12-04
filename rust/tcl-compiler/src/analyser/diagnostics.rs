@@ -1272,7 +1272,7 @@ impl Analyser {
             .def_use
             .chains
             .values()
-            .any(|chain| chain.definition.kind == crate::def_use::DefKind::Statement);
+            .any(|chain| chain.definition.kind == tcl_lowering::def_use::DefKind::Statement);
         let mut textually_referenced = HashSet::new();
         if has_statement_def {
             // This collection already includes the original hidden reads.
@@ -1466,7 +1466,7 @@ fn executable_opaque_callee_name_args(
 /// it is never dead even when the script never reads it back.
 pub(crate) fn writes_externally_read_special_variable(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'_>>,

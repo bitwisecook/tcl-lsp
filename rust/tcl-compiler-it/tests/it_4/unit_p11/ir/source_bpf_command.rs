@@ -36,7 +36,7 @@ fn closed_phase_fixture(
     registry: &CommandRegistry,
 ) -> (Module, tcl_binding::command_binding::ir::Script) {
     let config = LexerConfig::for_profile(registry.profile());
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         "accept",
         registry.facts(),
         config,
@@ -76,7 +76,7 @@ fn closed_bpf_effects_keep_script_module_registry_and_config_current() {
         .closed_effects_for(&module, registry.facts(), &script, config)
         .unwrap();
     let build = |script, module, registry, config| {
-        tcl_compiler::cfg_builder::build_cfg_function_in_bpf_selected_scope(
+        tcl_lowering::cfg_builder::build_cfg_function_in_bpf_selected_scope(
             "generated-label",
             script,
             module,
@@ -149,7 +149,7 @@ struct Fixture {
 }
 
 fn fixture(source: &str, registry: &CommandRegistry) -> Fixture {
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         source,
         registry.facts(),
         LexerConfig::for_profile(registry.profile()),
@@ -187,7 +187,7 @@ fn install(fixture: &mut Fixture, registry: &CommandRegistry) -> bool {
 fn original_bpf_module_context_refuses_replaced_source_configuration_or_registry() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         "drop",
         registry.facts(),
         LexerConfig::for_profile(registry.profile()),

@@ -102,7 +102,7 @@ fn braced_foreach_list_does_not_create_handler_barrier() {
 
 #[test]
 fn try_header_handler_barrier_blocks_scalar_constant_branch() {
-    use tcl_compiler::cfg_builder::{build_cfg_codegen_with_registry, build_cfg_with_registry};
+    use tcl_lowering::cfg_builder::{build_cfg_codegen_with_registry, build_cfg_with_registry};
     crate::install_surfaces();
 
     let registry = reg();

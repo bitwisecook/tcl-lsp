@@ -135,7 +135,7 @@ fn original_event_bodies_with_equal_reporting_labels_remain_independent() {
     assert_eq!(scope.summaries.len(), 1);
     assert!(scope.summaries.contains_key("HTTP_REQUEST"));
     let foreign =
-        tcl_compiler::lowering::lower_to_ir("proc other {} {}", context.commands().facts());
+        tcl_lowering::lowering::lower_to_ir("proc other {} {}", context.commands().facts());
     let foreign_id = *foreign.procedures.keys().next().unwrap();
     let mut moved = handlers.clone();
     let actual_id = *moved.keys().next().unwrap();

@@ -217,7 +217,7 @@ fn is_literal_var_name(word: &str) -> bool {
 /// demo::build {a b c}   → {nothing str no} …   — `options` exists, unassigned here
 /// ```
 ///
-/// The per-proc frame-effect summary ([`crate::cfg_builder::upvar_info`])
+/// The per-proc frame-effect summary ([`tcl_lowering::cfg_builder::upvar_info`])
 /// is built from one module, so it holds nothing at all for such a callee
 /// and the read looked like `W210` read-before-set.  The honest answer is
 /// that this unit cannot tell: the callee's body is not here.  So each
@@ -306,7 +306,7 @@ pub fn collect_executable_opaque_callee_name_args(
             let marked_unseen = block.statements[index + 1..]
                 .iter()
                 .take_while(|next| next.span() == stmt.span() && next.synthetic_marker().is_some())
-                .any(crate::ssa::is_unseen_call_marker);
+                .any(tcl_lowering::ssa::is_unseen_call_marker);
             if resolvable(stmt) && !marked_unseen {
                 continue;
             }

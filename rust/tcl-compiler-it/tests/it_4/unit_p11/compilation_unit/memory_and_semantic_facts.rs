@@ -416,7 +416,7 @@ fn semantic_bundle_keeps_dialect_and_defers_unneeded_world_state() {
     assert_eq!(structured.structured_regions().count(), 1);
     assert!(structured.world_state_ssa().is_none());
 
-    let ir = tcl_compiler::lowering::lower_to_ir("puts hello", registry().facts());
+    let ir = tcl_lowering::lowering::lower_to_ir("puts hello", registry().facts());
     let explicit = tcl_compiler::semantic_analysis::SemanticAnalysisBundle::build(
         registry().facts(),
         Some(test_context()),

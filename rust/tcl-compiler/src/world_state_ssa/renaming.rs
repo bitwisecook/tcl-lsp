@@ -19,13 +19,13 @@
 //! The renaming half of the planner: versions per symbol, joins at block entry and the definitions materialised on each edge.
 
 use super::{EdgeCompletion, ExecutableWorldStateSsa, Planner, WorldStateSsaDecline, block_id};
-use crate::effect_ssa::WorldStateIntentKind;
-use crate::state_ssa::adapters::{WorldRegion, WorldRegionOverlapPolicy};
-use crate::state_ssa::{
+use std::collections::{BTreeMap, BTreeSet};
+use tcl_lowering::effect_ssa::WorldStateIntentKind;
+use tcl_lowering::state_ssa::adapters::{WorldRegion, WorldRegionOverlapPolicy};
+use tcl_lowering::state_ssa::{
     StateClobber, StateDef, StateOp, StateOverlap, StatePhi, StateSite, StateSsa, StateSsaError,
     StateUse, StateVersion,
 };
-use std::collections::{BTreeMap, BTreeSet};
 
 impl Planner<'_> {
     pub(super) fn rename(self) -> Result<ExecutableWorldStateSsa, WorldStateSsaDecline> {

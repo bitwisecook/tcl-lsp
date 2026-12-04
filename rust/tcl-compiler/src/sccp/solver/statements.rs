@@ -26,24 +26,24 @@ use super::super::statement_transfer::{
 use super::super::{join, set_value};
 use super::loop_enumeration::catch_body_answer;
 use super::{BlockExit, ExistenceAt, StatementInputs, StatementsRun, is_externally_mutable};
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::lattice::LatticeValue;
 
 fn process_early_statement(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    (ssa_block, index): (&crate::ssa::SsaBlock, usize),
-    stmt_ssa: &crate::ssa::SsaStatement,
+    (ssa_block, index): (&tcl_lowering::ssa::SsaBlock, usize),
+    stmt_ssa: &tcl_lowering::ssa::SsaStatement,
     inputs: StatementInputs<'_>,
     completes: bool,
     (driver, existence): (&LatticeDriver<'_>, Option<&mut ExistenceAt<'_>>),
 ) -> Option<bool> {
     let clobbers = inputs.clobbers;
-    if crate::ssa::is_unseen_call_marker(&stmt_ssa.statement) {
+    if tcl_lowering::ssa::is_unseen_call_marker(&stmt_ssa.statement) {
         return Some(clobber_at_unseen_call(
             values,
             (index, clobbers, completes),
@@ -66,7 +66,7 @@ fn process_early_statement(
 fn widen_source_may_statement(
     (values, stmt_ssa): (
         &mut HashMap<ValueKey, LatticeValue>,
-        &crate::ssa::SsaStatement,
+        &tcl_lowering::ssa::SsaStatement,
     ),
     (block, index): (BlockId, usize),
     (ssa, driver, mut existence): (
@@ -110,7 +110,7 @@ fn widen_source_may_statement(
 /// externally mutable ones stay may-bound — and applies its clobber.
 pub(in super::super) fn sccp_process_statements(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ssa: &SsaFunction,
     inputs: StatementInputs<'_>,
     driver: &LatticeDriver<'_>,
@@ -148,7 +148,7 @@ pub(in super::super) fn sccp_process_statements(
             at.record_reads(index, stmt_ssa, driver);
         }
         let scripts_start = before_marker.take();
-        if crate::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
+        if tcl_lowering::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
             before_marker = driver.existence_state();
         }
         if matches!(
@@ -230,7 +230,7 @@ pub(in super::super) fn sccp_process_statements(
 
 /// The fresh versions the marker for a call to code the module cannot see at
 /// `index` gives the names live after it
-/// ([`crate::ssa::SsaFunction::value_clobbers`]): that code may have rewritten
+/// ([`tcl_lowering::ssa::SsaFunction::value_clobbers`]): that code may have rewritten
 /// each, so each states no value and, with the rest of the frame, may be bound
 /// or not — save a parameter of a procedure a caller proved pure, whose seed
 /// no such code can rebind. After a statement that certainly raised the
@@ -238,7 +238,7 @@ pub(in super::super) fn sccp_process_statements(
 /// anything moved.
 pub(super) fn clobber_at_unseen_call(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    (index, clobbers, completes): (usize, Option<&crate::ssa::BlockValueClobbers>, bool),
+    (index, clobbers, completes): (usize, Option<&tcl_lowering::ssa::BlockValueClobbers>, bool),
     (driver, existence): (&LatticeDriver<'_>, Option<&mut ExistenceAt<'_>>),
 ) -> bool {
     let fresh_versions = clobbers.and_then(|markers| markers.get(&index));
@@ -274,7 +274,7 @@ pub(super) fn clobber_at_unseen_call(
 fn widen_at_barrier(
     values: &mut HashMap<ValueKey, LatticeValue>,
     (index, stmt_ssa): (usize, &SsaStatement),
-    clobbers: Option<&crate::ssa::BlockValueClobbers>,
+    clobbers: Option<&tcl_lowering::ssa::BlockValueClobbers>,
     (driver, mut existence): (&LatticeDriver<'_>, Option<&mut ExistenceAt<'_>>),
 ) -> bool {
     let mut changed = stmt_ssa.statement.is_opaque_script_body()
@@ -302,7 +302,7 @@ fn widen_at_barrier(
 /// The statement a block's sweep is defining the values of, with what it is
 /// evaluated under.
 struct StatementSite<'a> {
-    pub(in super::super) block: &'a crate::ssa::SsaBlock,
+    pub(in super::super) block: &'a tcl_lowering::ssa::SsaBlock,
     pub(in super::super) index: usize,
     pub(in super::super) ssa: &'a SsaFunction,
     pub(super) escaping: &'a HashSet<String>,
@@ -451,7 +451,7 @@ fn n17_source_only_definition(value: bool, key: ValueKey) -> bool {
 /// place held, and its existence is left as it was. Whether a value moved.
 fn keep_prior(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    (ssa_block, index): (&crate::ssa::SsaBlock, usize),
+    (ssa_block, index): (&tcl_lowering::ssa::SsaBlock, usize),
     stmt_ssa: &SsaStatement,
     (driver, mut existence): (&LatticeDriver<'_>, Option<&mut ExistenceAt<'_>>),
 ) -> bool {
@@ -502,7 +502,7 @@ pub(in super::super) fn typed_element_write_base(
 /// statement and wherever the pair declines.
 fn pair_answer(
     prepared: &mut Option<(usize, DefValues)>,
-    (block, index): (&crate::ssa::SsaBlock, usize),
+    (block, index): (&tcl_lowering::ssa::SsaBlock, usize),
     values: &HashMap<ValueKey, LatticeValue>,
     (ssa, driver): (&SsaFunction, &LatticeDriver<'_>),
 ) -> Option<DefValues> {
@@ -525,10 +525,10 @@ fn pair_answer(
 /// place: the block's latest earlier definition, else the version the block
 /// enters with, else the undefined root.
 pub(crate) fn prior_version(
-    block: &crate::ssa::SsaBlock,
+    block: &tcl_lowering::ssa::SsaBlock,
     index: usize,
     var: Symbol,
-) -> crate::ssa::Version {
+) -> tcl_lowering::ssa::Version {
     block.statements[..index]
         .iter()
         .rev()

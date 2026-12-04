@@ -20,10 +20,10 @@
 
 use super::argument_words::call_arguments;
 use super::{ExistenceStep, LatticeDriver};
-use crate::ssa::{SsaFunction, Symbol};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol};
 use tcl_registry::value_transfer::{
     BindingKind, CompletionOutcome, DeclineReason, DependencyEvidence, DomainFact, ExactValue,
     ExactValueOrUnavailable, Existence, FactView, InvocationOutcome, LiftedAnswer, PlaceRef,

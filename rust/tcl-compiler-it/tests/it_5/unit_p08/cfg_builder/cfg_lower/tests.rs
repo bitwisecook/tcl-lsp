@@ -22,8 +22,8 @@ use super::*;
 use tcl_binding::command_binding::ir::{
     ForeachIterator, Script, SwitchArm, SwitchMode, TryHandler,
 };
-use tcl_compiler::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
 use tcl_registry::CommandRegistry;
 
 fn build_cfg_function(
@@ -298,7 +298,7 @@ fn dispatch_operands_built(
     // A fresh interpreter has no `x`; an unread `$x` subject would only
     // ever raise, so give it a value the source does not state.
     let source = format!("set x [gets stdin]\n{source}");
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &source,
         registry.facts(),
         LexerConfig::for_profile(registry.profile()),
@@ -306,14 +306,14 @@ fn dispatch_operands_built(
     );
     let config = LexerConfig::for_profile(registry.profile());
     let cfg = if faithful {
-        tcl_compiler::cfg_builder::build_cfg_with_registry_and_config(
+        tcl_lowering::cfg_builder::build_cfg_with_registry_and_config(
             &module,
             false,
             registry.facts(),
             config,
         )
     } else {
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
             &module,
             false,
             registry.facts(),
@@ -477,7 +477,7 @@ fn codegen_flattens_the_switch_the_release_compiles() {
 fn a_registry_with_no_profile_reads_no_release_for_the_option_scan() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set x [gets stdin]\nswitch $x {a {puts A}}",
         registry.facts(),
     );

@@ -22,10 +22,10 @@ use super::super::argument_words::{OperandSource, call_arguments};
 use super::super::folded_type::FoldedType;
 use super::super::lattice_inputs::const_to_exact;
 use super::super::{ArgWord, ProvenReadFacts};
-use crate::ssa::{SsaStatement, Symbol, ValueKey, Version};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_lexer::LexerConfig;
+use tcl_lowering::ssa::{SsaStatement, Symbol, ValueKey, Version};
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::lattice::LatticeValue;
@@ -430,7 +430,7 @@ fn proven_command_word(
         }
     };
     let trust = |_: &str| false;
-    crate::const_subst::ConstSubstCtx {
+    tcl_lowering::const_subst::ConstSubstCtx {
         registry,
         resolution_namespace: "::",
         namespace_context: None,
@@ -442,7 +442,7 @@ fn proven_command_word(
     }
     .fold_retained_call_with_metadata_context(
         call,
-        crate::const_subst::RetainedCalls::new(&calls),
+        tcl_lowering::const_subst::RetainedCalls::new(&calls),
         metadata,
     )
     .map(|text| ExactValue::from_literal_bytes(text.into_bytes()))

@@ -57,8 +57,8 @@ use tcl_registry::{InvocationWord, InvocationWordKind, InvocationWords, Resolved
 #[cfg(test)]
 use crate::expr_ast::ExprNode;
 use crate::sccp::{BuiltinFoldInputs, FoldTrust, TraceInputs};
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -82,7 +82,6 @@ mod scripts;
 mod statements;
 
 use argument_words::{OperandSource, typed_node_commands};
-pub(crate) use argument_words::{literal_token_value, recorded_word_value};
 pub use context_key::{AnalysisContextKey, ConnectionScoped};
 pub(crate) use enumeration_state::StateStep;
 use expressions::Expression;
@@ -113,6 +112,7 @@ pub use queries::{
     proven_word_value, return_command_tokens, substitution_calls,
 };
 use run_records::request_budget;
+use tcl_lowering::word_values::literal_token_value;
 
 /// One statement's route and answer, as the Explorer's `sccp` view shows
 /// it: which route the resolved invocation declared, and whether it

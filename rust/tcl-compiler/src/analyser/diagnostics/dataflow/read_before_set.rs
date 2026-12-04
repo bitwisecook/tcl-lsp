@@ -58,13 +58,14 @@ fn place_fact(
 /// function metadata. A spelling or reporting name cannot select this policy.
 fn destroys_variable(
     fu: &crate::compilation_unit::FunctionUnit,
-    site: &crate::def_use::UseSite,
+    site: &tcl_lowering::def_use::UseSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_binding::registry_invocation::NormalTransferInvocation> {
     let block = fu.cfg.block_id(&site.block)?;
     let index = usize::try_from(site.statement_index).ok()?;
     let metadata = fu.invocation_metadata_context(registry)?;
-    let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
+    let tokens =
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
     let selected =
         tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
             registry,
@@ -266,7 +267,7 @@ impl Analyser {
         declaration: W210DeclarationReads<'_>,
         w210_min: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
 
         // W210 fires **once per variable**, at the earliest read-before-set.
         // The def-use walk below
@@ -440,13 +441,13 @@ impl Analyser {
     fn record_chain_w210_uses(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        chain: &crate::def_use::DefUseChain,
+        chain: &tcl_lowering::def_use::DefUseChain,
         ctx: &W210ChainCtx<'_>,
         declaration: W210DeclarationReads<'_>,
         w210_min: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
-        use crate::def_use::UseKind;
         use tcl_binding::command_binding::ir::Statement;
+        use tcl_lowering::def_use::UseKind;
 
         let Some(physical_key) = fu.def_use.physical_value_key(&fu.ssa, chain.key) else {
             return;
@@ -468,7 +469,7 @@ impl Analyser {
             // reads nothing). The use exists so liveness stays conservative
             // about a word that may be evaluated later; it is not a read
             // here, so it can never be read-*before*-set.
-            if use_site.class == crate::ssa::UseClass::Quoted {
+            if use_site.class == tcl_lowering::ssa::UseClass::Quoted {
                 continue;
             }
             // A definition its statement left untouched holds the prior
@@ -558,7 +559,8 @@ impl Analyser {
                 continue;
             };
             let use_index = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
-            let source_view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index);
+            let source_view =
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index);
             if source_view.owns_activation_cell(symbol) == Some(false)
                 && !super::super::helpers::original_read_cells_at(
                     &fu.ssa,
@@ -579,7 +581,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            if use_site.class == crate::ssa::UseClass::Name
+            if use_site.class == tcl_lowering::ssa::UseClass::Name
                 && let Some(statement @ (Statement::AssignValue { .. } | Statement::Call { .. })) =
                     stmt_opt
                 && super::super::helpers::original_argument_use_has_no_read(
@@ -593,8 +595,8 @@ impl Analyser {
                 continue;
             }
             if let Ok(index) = usize::try_from(use_site.statement_index) {
-                let tokens =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, index).source_tokens();
+                let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, index)
+                    .source_tokens();
                 let array_read = tokens
                     .into_iter()
                     .flat_map(|tokens| &tokens.facts.variable_accesses)
@@ -635,7 +637,8 @@ impl Analyser {
                 &self.source,
                 &self.result,
                 &self.analysis_context(),
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index).source_tokens(),
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index)
+                    .source_tokens(),
             ) {
                 continue;
             }
@@ -665,7 +668,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            if use_site.kind == crate::def_use::UseKind::VariableName
+            if use_site.kind == tcl_lowering::def_use::UseKind::VariableName
                 && stmt_opt.is_some_and(|stmt| {
                     substitution_unbinds(stmt, var, fu, self.profile_registry().facts())
                 })
@@ -708,7 +711,7 @@ impl Analyser {
                             prior.block == use_site.block
                                 && prior.statement_index >= 0
                                 && prior.statement_index < use_site.statement_index
-                                && prior.class != crate::ssa::UseClass::Quoted
+                                && prior.class != tcl_lowering::ssa::UseClass::Quoted
                         }))
                 {
                     continue;
@@ -1124,7 +1127,7 @@ fn is_existence_query_word(
     cell: &tcl_names::variable::VariableCellKey,
     exists_guards: &[super::super::helpers::ExistenceGuard],
     fu: &crate::compilation_unit::FunctionUnit,
-    use_site: &crate::def_use::UseSite,
+    use_site: &tcl_lowering::def_use::UseSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let ssa = &fu.ssa;
@@ -1132,7 +1135,7 @@ fn is_existence_query_word(
         return false;
     };
     let index = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
-    if use_site.kind == crate::def_use::UseKind::VariableName
+    if use_site.kind == tcl_lowering::def_use::UseKind::VariableName
         && let Some(stmt) = stmt_opt
         && (existence_query_cells(
             stmt,
@@ -1144,7 +1147,7 @@ fn is_existence_query_word(
         .any(|query| query == cell)
             || expression_existence_cells(
                 stmt,
-                crate::ssa::SsaSourceView::at_statement(ssa, use_id, index).source_tokens(),
+                tcl_lowering::ssa::SsaSourceView::at_statement(ssa, use_id, index).source_tokens(),
                 registry,
                 fu.source_lexer_config(),
                 fu.invocation_metadata_context(registry),
@@ -1168,7 +1171,7 @@ fn is_existence_query_word(
 fn use_site_safe_initialises(
     stmt: Option<&tcl_binding::command_binding::ir::Statement>,
     fu: &crate::compilation_unit::FunctionUnit,
-    use_site: &crate::def_use::UseSite,
+    use_site: &tcl_lowering::def_use::UseSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
@@ -1179,7 +1182,7 @@ fn use_site_safe_initialises(
         ) => *safe_on_uninit,
         _ => false,
     };
-    if !safe || use_site.kind != crate::def_use::UseKind::VariableName {
+    if !safe || use_site.kind != tcl_lowering::def_use::UseKind::VariableName {
         return false;
     }
     let Some(block) = fu.cfg.block_id(&use_site.block) else {

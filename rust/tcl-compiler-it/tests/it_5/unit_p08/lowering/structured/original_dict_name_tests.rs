@@ -31,8 +31,8 @@ fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
         std::sync::Arc::clone(&context),
         config,
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         source,
     )

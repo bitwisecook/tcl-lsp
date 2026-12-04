@@ -20,8 +20,8 @@ use bpf_tcl_ir::semantic_bridge::{
     EbpfExecutableShapeDecline, EbpfInvocationDeclineReason, EbpfRegionDecline,
     EbpfRegionEligibility, EbpfSemanticBridge,
 };
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;

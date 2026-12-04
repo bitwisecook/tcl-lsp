@@ -25,17 +25,17 @@
 //!
 //! Nodes describe SSA value definitions; edges link each def to
 //! its use sites; aliases summarise the upvar/global/variable
-//! relationships detected by [`crate::memory_ssa`].
+//! relationships detected by [`tcl_lowering::memory_ssa`].
 
 use std::collections::{BTreeSet, HashMap};
 
 use tcl_registry::value_transfer::NumericValue;
 
-use crate::def_use::{DefKind, DefUseFacts, UseKind};
-use crate::memory_ssa::{MemoryLocation, MemorySsaFunction};
 use crate::sccp::SccpResult;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_lowering::def_use::{DefKind, DefUseFacts, UseKind};
+use tcl_lowering::memory_ssa::{MemoryLocation, MemorySsaFunction};
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Classification of a data-flow edge.
@@ -341,7 +341,7 @@ pub fn extract_function_dataflow<S: std::hash::BuildHasher>(
 
     // Order diagnostic output by the actual SSA symbol and version. Display
     // strings are presentation only and cannot replace typed chain identity.
-    let mut keys: Vec<&crate::def_use::SsaValueKey> = du.chains.keys().collect();
+    let mut keys: Vec<&tcl_lowering::def_use::SsaValueKey> = du.chains.keys().collect();
     keys.sort_by_key(|(symbol, version)| (*symbol, *version));
 
     for key in keys {
@@ -552,11 +552,11 @@ mod tests {
         assert_eq!(e.to_statement_index, -1);
     }
 
-    use crate::def_use::build_def_use_chains;
     use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
     use tcl_binding::command_binding::ir::Statement;
+    use tcl_lowering::def_use::build_def_use_chains;
 
-    use crate::ssa::{SsaBlock, SsaStatement};
+    use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 
     use std::collections::HashMap as Map;
     use tcl_lexer::Span;
@@ -693,7 +693,7 @@ mod tests {
 
     #[test]
     fn extract_alias_info_from_memory_ssa() {
-        use crate::memory_ssa::{AliasSet, MemoryLocation, MemoryLocationKind};
+        use tcl_lowering::memory_ssa::{AliasSet, MemoryLocation, MemoryLocationKind};
         let mut locs = std::collections::HashSet::new();
         locs.insert(MemoryLocation::new(MemoryLocationKind::Global, "g"));
         locs.insert(MemoryLocation::new(MemoryLocationKind::Local, "g"));
@@ -735,10 +735,16 @@ mod tests {
         entry_b.statements.push(sb);
         ssa_b.blocks.insert(BlockId(0), entry_b);
 
-        let du_a =
-            crate::def_use::build_def_use_chains(&ssa_a, None, tcl_lexer::LexerConfig::default());
-        let du_b =
-            crate::def_use::build_def_use_chains(&ssa_b, None, tcl_lexer::LexerConfig::default());
+        let du_a = tcl_lowering::def_use::build_def_use_chains(
+            &ssa_a,
+            None,
+            tcl_lexer::LexerConfig::default(),
+        );
+        let du_b = tcl_lowering::def_use::build_def_use_chains(
+            &ssa_b,
+            None,
+            tcl_lexer::LexerConfig::default(),
+        );
 
         // Pass inputs in reverse name order to exercise the sort.
         let inputs: Vec<FunctionInputs> = vec![

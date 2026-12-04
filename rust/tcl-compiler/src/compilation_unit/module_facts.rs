@@ -51,10 +51,16 @@ pub(super) fn connection_scoped_names(
         any |= tcl_binding::dynamic_names::dynamic_name_barrier(cfg, registry, config).writes;
         for block in cfg.blocks.values() {
             for statement in &block.statements {
-                names.extend(crate::ssa::defs_of_with_registry(statement, Some(registry)));
+                names.extend(tcl_lowering::ssa::defs_of_with_registry(
+                    statement,
+                    Some(registry),
+                ));
                 for script in tcl_binding::ir_helpers::nested_bodies(statement) {
                     tcl_binding::command_binding::ir::for_each_statement(script, &mut |inner| {
-                        names.extend(crate::ssa::defs_of_with_registry(inner, Some(registry)));
+                        names.extend(tcl_lowering::ssa::defs_of_with_registry(
+                            inner,
+                            Some(registry),
+                        ));
                     });
                 }
             }
@@ -168,8 +174,8 @@ impl ModuleWideFacts {
             // A top-level bare name already lives in the global frame, so a
             // call to a procedure that declares it `global` can reassign it
             // mid-run even though the top-level body never says `global`
-            // itself. See `crate::var_observability::scan_module_global_names`.
-            top_level_extra_escaping: crate::var_observability::scan_module_global_names(
+            // itself. See `tcl_lowering::var_observability::scan_module_global_names`.
+            top_level_extra_escaping: tcl_lowering::var_observability::scan_module_global_names(
                 ir_module, registry,
             ),
             traced_variable_names: ir_module.traced_variables.iter().cloned().collect(),

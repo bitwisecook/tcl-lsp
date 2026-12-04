@@ -420,8 +420,12 @@ fn infer_var_type_and_taint(
     let selected = if let Some(reference) =
         source_structure::original_variable_reference_at(source, analysis, cursor)
     {
-        tcl_compiler::ssa::original_source_read_at_unit(&unit, reference.whole_span(), registry)
-            .and_then(|read| Some((read.function(), (read.symbol(), read.version()?))))
+        tcl_compiler::ssa_source_view::original_source_read_at_unit(
+            &unit,
+            reference.whole_span(),
+            registry,
+        )
+        .and_then(|read| Some((read.function(), (read.symbol(), read.version()?))))
     } else {
         let declaration = analysis
             .original_variable_symbol_at_offset(cursor)
@@ -433,7 +437,9 @@ fn infer_var_type_and_taint(
             });
         declaration
             .and_then(|span| {
-                tcl_compiler::ssa::original_source_definition_at_unit(&unit, span, registry)
+                tcl_compiler::ssa_source_view::original_source_definition_at_unit(
+                    &unit, span, registry,
+                )
             })
             .map(|definition| {
                 (
@@ -456,7 +462,7 @@ fn infer_var_type_and_taint(
 /// Type display from the selected represented SSA contents version.
 fn infer_var_type(
     function: &FunctionUnit,
-    value: tcl_compiler::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
     first_use: Option<TclType>,
 ) -> Option<String> {
     let lattice = function.types.get(&value)?;
@@ -509,7 +515,7 @@ fn taint_colour_labels(taint: TaintLattice) -> Vec<&'static str> {
 }
 
 /// Taint display from the same represented version as the source read.
-fn infer_var_taint(function: &FunctionUnit, value: tcl_compiler::ssa::ValueKey) -> Option<String> {
+fn infer_var_taint(function: &FunctionUnit, value: tcl_lowering::ssa::ValueKey) -> Option<String> {
     let taint = *function.taints.get(&value)?;
     if !taint.is_tainted() {
         return None;

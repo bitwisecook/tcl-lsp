@@ -30,9 +30,9 @@ use super::{
     TerminatorInputs, ValueFactInputs,
 };
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_registry::facts::FactView;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::LatticeValue;
@@ -40,7 +40,7 @@ use tcl_values::lattice::LatticeValue;
 fn seed_value_facts(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     registry: FactView<'_>,
 ) -> (HashMap<ValueKey, LatticeValue>, tcl_dialect::LexerGrammar) {
@@ -300,12 +300,13 @@ pub(super) fn compatibility_escaping(
     let Some(metadata) = metadata else {
         return ssa.var_names().iter().cloned().collect();
     };
-    let mut names = crate::var_observability::analyse_var_observability_with_metadata_context(
-        cfg,
-        trace.registry,
-        Some(metadata),
-    )
-    .escaping_var_names();
+    let mut names =
+        tcl_lowering::var_observability::analyse_var_observability_with_metadata_context(
+            cfg,
+            trace.registry,
+            Some(metadata),
+        )
+        .escaping_var_names();
     names.extend(extra.iter().cloned());
     trace.extend_module_escaping(&mut names);
     names
@@ -313,7 +314,7 @@ pub(super) fn compatibility_escaping(
 
 /// Defer only with the source proof view at the actual condition.
 pub(super) fn branch_deferrable(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue>,
     ssa: &SsaFunction,

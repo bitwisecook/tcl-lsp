@@ -21,7 +21,7 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -244,7 +244,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
     );
     let cfg = &unit.top_level.cfg;
     assert!(cfg.facts.metadata_context.is_standalone());
-    let reads_x = |ssa: &tcl_compiler::ssa::SsaFunction| {
+    let reads_x = |ssa: &tcl_lowering::ssa::SsaFunction| {
         ssa.blocks
             .values()
             .flat_map(|block| &block.statements)
@@ -255,7 +255,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
                     .any(|&symbol| ssa.var_name(symbol) == "x")
             })
     };
-    let standalone = tcl_compiler::ssa::build_ssa_with_config(
+    let standalone = tcl_lowering::ssa::build_ssa_with_config(
         cfg,
         registry.facts(),
         tcl_lexer::LexerConfig::default(),
@@ -267,7 +267,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
     let mut unavailable_cfg = cfg.clone();
     unavailable_cfg.facts.metadata_context =
         tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
-    let unavailable = tcl_compiler::ssa::build_ssa_with_config(
+    let unavailable = tcl_lowering::ssa::build_ssa_with_config(
         &unavailable_cfg,
         registry.facts(),
         tcl_lexer::LexerConfig::default(),

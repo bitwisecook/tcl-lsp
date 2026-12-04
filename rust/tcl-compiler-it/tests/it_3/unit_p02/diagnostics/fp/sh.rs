@@ -963,7 +963,7 @@ proc f {} {
 /// own `global x; set x …` (reached through a call whose relative order
 /// isn't statically known) or a write trace's callback can rewrite it
 /// between any two statements here, including the loop's own. Reusing
-/// `tcl_compiler::ssa::SsaSourceView::externally_mutable_by` — the same predicate
+/// `tcl_lowering::ssa::SsaSourceView::externally_mutable_by` — the same predicate
 /// `sccp_with_extra_escaping` and O102 load-forwarding already apply to
 /// their own (separate) lattices — for the type lattice closes this: no
 /// literal-driven def of an aliased name is trusted, so S102 must not fire.

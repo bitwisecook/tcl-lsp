@@ -33,7 +33,7 @@ pub(crate) use tcl_compiler::shimmer::*;
 pub(crate) fn first_use_commitments_for_function(
     function: &tcl_compiler::compilation_unit::FunctionUnit,
     registry: &tcl_registry::CommandRegistry,
-) -> std::collections::HashMap<tcl_compiler::ssa::Symbol, tcl_registry::TclType> {
+) -> std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_registry::TclType> {
     let mut symbols = std::collections::HashMap::new();
     for ((symbol, _version), value) in
         first_use_value_commitments_for_function(function, registry.facts())

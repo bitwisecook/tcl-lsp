@@ -33,7 +33,7 @@ use tcl_registry::facts::FactView;
 /// it position-independently for ordinary procedures. Event requests also retain
 /// their full original descriptor, and the builder rebases the returned unit back to
 /// the procedure's real offset.  Carries exactly what
-/// [`crate::cfg_builder::build_cfg_function_with_upvars`] +
+/// [`tcl_lowering::cfg_builder::build_cfg_function_with_upvars`] +
 /// [`FunctionUnit::build`] consume: the offset-0 body, the qualified name, the
 /// parameter list, the module-wide upvar / proc-param context (so the rebuilt
 /// CFG is identical to the whole-module build's), and the analysis dialect.
@@ -62,23 +62,23 @@ pub struct LatticeRequest<'a> {
     pub command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// The procedure's declared parameters.
     pub params: &'a [String],
-    /// Body-keyed caller-frame summaries from [`crate::cfg_builder::prepare_cfg_context`].
+    /// Body-keyed caller-frame summaries from [`tcl_lowering::cfg_builder::prepare_cfg_context`].
     pub upvar_procs: &'a HashMap<
         tcl_binding::command_binding::ir::ProcedureId,
-        crate::cfg_builder::upvar_info::UpvarInfo,
+        tcl_lowering::cfg_builder::upvar_info::UpvarInfo,
     >,
     /// Original parameter lists keyed by the same issued body IDs.
     pub proc_params: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
     /// Outer-place MAY summaries keyed by the same issued body IDs.
     pub global_write_procs: &'a HashMap<
         tcl_binding::command_binding::ir::ProcedureId,
-        crate::cfg_builder::global_write_info::GlobalWriteInfo,
+        tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo,
     >,
     /// Closed module command state used to resolve effective direct-call
     /// targets and `interp alias` argument prefixes.
     pub command_bindings: &'a tcl_binding::command_binding::ModuleCommandBindings,
     /// Actual original Module/source owner for procedure-effect selection.
-    pub procedure_summary_owners: &'a crate::cfg_builder::OriginalProcedureSummaryOwners,
+    pub procedure_summary_owners: &'a tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners,
     /// Complete original metadata input for the shared body CFG owner.
     /// Absence refuses metadata; labels cannot recreate availability or scope.
     pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
@@ -231,7 +231,7 @@ pub type ProcLatticeCache<'a> = dyn FnMut(&LatticeRequest<'_>) -> FunctionUnit +
 #[must_use]
 pub fn decode_param_constants(
     encoded: &[(String, u32, String)],
-) -> Option<HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>> {
+) -> Option<HashMap<(String, tcl_lowering::ssa::Version), tcl_values::lattice::LatticeValue>> {
     use tcl_values::lattice::{ConstValue, LatticeValue};
     if encoded.is_empty() {
         return None;

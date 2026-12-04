@@ -19,10 +19,10 @@
 //! Projecting registry transition facts into version-free state intents: packages, objects, command bindings, interpreters, aliases, namespaces and traces, and the regions they name.
 
 use super::{TransitionStateIntent, WorldStateSsaDecline};
-use crate::effect_ssa::{WorldStateIntentKind, project_effect_footprint};
 use crate::executable_ir::{ExecutableBlockId, InvocationResolution};
-use crate::state_ssa::StateSite;
-use crate::state_ssa::adapters::{
+use tcl_lowering::effect_ssa::{WorldStateIntentKind, project_effect_footprint};
+use tcl_lowering::state_ssa::StateSite;
+use tcl_lowering::state_ssa::adapters::{
     WorldInterpreterScope, WorldNamespaceScope, WorldRegion, WorldRegionKind, WorldSubjectScope,
 };
 use tcl_registry::{

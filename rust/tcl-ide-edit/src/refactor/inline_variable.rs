@@ -502,7 +502,7 @@ fn point_inline_binding(
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<OriginalInlineBinding> {
-    use tcl_compiler::ssa::SsaSourceView;
+    use tcl_lowering::ssa::SsaSourceView;
     use tcl_source::words::WordExpr;
     use tcl_source::words::WordPart;
     let view = SsaSourceView::at_statement(&function.ssa, block, index);
@@ -565,14 +565,14 @@ fn point_inline_binding(
 fn value_read_binding(
     context: &OriginalInlineContext<'_>,
     function: &tcl_compiler::compilation_unit::FunctionUnit,
-    view: tcl_compiler::ssa::SsaSourceView<'_>,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
-    symbol: tcl_compiler::ssa::Symbol,
-    version: tcl_compiler::ssa::Version,
+    symbol: tcl_lowering::ssa::Symbol,
+    version: tcl_lowering::ssa::Version,
 ) -> Option<(String, tcl_lexer::Span)> {
-    use tcl_compiler::def_use::{DefKind, UseKind};
-    use tcl_compiler::ssa::SsaSourceView;
+    use tcl_lowering::def_use::{DefKind, UseKind};
+    use tcl_lowering::ssa::SsaSourceView;
     let definition = view.original_definition_name_with_metadata_context(
         symbol,
         context.registry,

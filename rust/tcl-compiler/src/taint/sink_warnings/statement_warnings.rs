@@ -52,7 +52,7 @@ fn emit_original_argument_substitution_warnings<
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
 ) {
     let stmt = &ssa_stmt.statement;
@@ -99,7 +99,7 @@ pub(in super::super) fn emit_statement_warnings<
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
     command_head_ctx: Option<CommandHeadContext<'_>>,
 ) {
@@ -240,7 +240,7 @@ fn emit_bound_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Build
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
 ) {
     // A proved wrapper's argument boundary is where its substituted words
@@ -529,7 +529,7 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
     statement: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
 ) {
     if !context.source.allows_nominal_metadata() && context.source.metadata.is_none() {
@@ -609,7 +609,7 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     registry: FactView<'_>,
     (config, grammar): (tcl_lexer::LexerConfig, tcl_dialect::LexerGrammar),
 ) -> bool {

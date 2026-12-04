@@ -34,10 +34,10 @@
 //! finding is reported **only** when the *whole* interval lies outside the valid
 //! range — never on "might be out of range".
 
-use crate::ssa::DiagnosticVersion;
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};
+use tcl_lowering::ssa::DiagnosticVersion;
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
@@ -47,7 +47,6 @@ use crate::intervals::{
     Interval, build_guard_index, compute_intervals_with, refine_interval_for_value,
 };
 use crate::sccp::SccpResult;
-use crate::ssa::{Phi, SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::TypeLattice;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
@@ -56,6 +55,7 @@ use tcl_binding::registry_invocation::{
     InvocationMetadataContext, resolved_statement_invocation_with_metadata_context,
     resolved_tokens_invocation_with_metadata_context,
 };
+use tcl_lowering::ssa::{Phi, SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use tcl_registry::{IntrinsicId, SemanticOperationId};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
@@ -71,7 +71,7 @@ type DefIndex<'a> = HashMap<ValueKey, LengthDefinition<'a>>;
 
 #[derive(Clone, Copy)]
 struct LengthDefinition<'a> {
-    statement: &'a crate::ssa::SsaStatement,
+    statement: &'a tcl_lowering::ssa::SsaStatement,
     source: SsaSourceView<'a>,
     declaration_input: Option<ValueKey>,
 }
@@ -464,7 +464,7 @@ fn string_length_map(
 /// for `lset`, whose target list is a *def* (not a use).
 fn reaching_versions(
     entry: &HashMap<Symbol, Version>,
-    stmts: &[crate::ssa::SsaStatement],
+    stmts: &[tcl_lowering::ssa::SsaStatement],
     upto: usize,
 ) -> HashMap<Symbol, Version> {
     let mut cur = entry.clone();
@@ -976,7 +976,7 @@ struct CandidateSite<'a> {
     bn: tcl_binding::command_binding::cfg::BlockId,
     span: Span,
     entry_versions: &'a HashMap<Symbol, Version>,
-    block_stmts: &'a [crate::ssa::SsaStatement],
+    block_stmts: &'a [tcl_lowering::ssa::SsaStatement],
     stmt_idx: usize,
     /// Versions the sole command of a returned value reads its operands at:
     /// those reaching the effect markers that command leaves before the
@@ -1216,7 +1216,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
     fn process_terminator(
         &self,
         block: &tcl_binding::command_binding::cfg::Block,
-        sb: &crate::ssa::SsaBlock,
+        sb: &tcl_lowering::ssa::SsaBlock,
         bn: tcl_binding::command_binding::cfg::BlockId,
         findings: &mut Vec<BoundsFinding>,
     ) {

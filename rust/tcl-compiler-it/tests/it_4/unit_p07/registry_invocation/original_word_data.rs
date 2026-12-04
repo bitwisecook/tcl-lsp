@@ -39,7 +39,7 @@ fn original_module(source: &str) -> (std::sync::Arc<tcl_registry::model::Context
         config,
     );
     let mut lowerer =
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);

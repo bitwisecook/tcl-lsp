@@ -220,7 +220,7 @@ impl CoercionTaint {
 }
 
 pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     node: &ExprNode,
     base: Option<u32>,
     registry: FactView<'_>,

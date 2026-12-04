@@ -208,7 +208,7 @@ fn handle_eval(
     }
     // Recurse into the literal body and escape every name it
     // touches.
-    let sub_module = crate::lowering::lower_to_ir_with_dialect(
+    let sub_module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &body,
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -622,7 +622,7 @@ fn walk_assign_or_incr(
 /// Depth cap for [`walk`]'s recursion over nested `if`/`for`/`while`/
 /// `foreach`/`catch`/`try`/`switch`/`Block` bodies.
 /// Transitively bounded via `MAX_LOWER_NEST_DEPTH` (every `Script`
-/// this walk sees was built by `crate::lowering`, which already caps its
+/// this walk sees was built by `tcl_lowering::lowering`, which already caps its
 /// own construction at 256), capped here independently for
 /// defence-in-depth and consistency with every other full-tree walker in
 /// this crate.

@@ -51,7 +51,7 @@ impl FunctionUnit {
         &self,
         registry: FactView<'_>,
         context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-    ) -> crate::memory_ssa::MemorySsaFunction {
+    ) -> tcl_lowering::memory_ssa::MemorySsaFunction {
         let fallback;
         let points = if let Some(points) = &self.ssa.point_contexts {
             points
@@ -61,7 +61,7 @@ impl FunctionUnit {
             );
             &fallback
         };
-        crate::memory_ssa::build_memory_ssa_with_cfg_with_metadata_context(
+        tcl_lowering::memory_ssa::build_memory_ssa_with_cfg_with_metadata_context(
             &self.cfg, &self.ssa, points, registry, context,
         )
     }

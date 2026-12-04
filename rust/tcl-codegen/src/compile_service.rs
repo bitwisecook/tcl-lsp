@@ -27,7 +27,7 @@ use crate::codegen::emitter::{
     ModuleEmissionScope, codegen_module_with_emission_scope,
     codegen_procedure_module_with_emission_scope,
 };
-use tcl_compiler::cfg_builder::{
+use tcl_lowering::cfg_builder::{
     build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle,
 };
 use tcl_registry::facts::FactView;
@@ -38,15 +38,15 @@ pub use native_procedure_source::NativeCompiledProcedure;
 
 use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex};
-use tcl_compiler::lowering::{
+use tcl_dialect::{DialectProfile, DialectProfileKey};
+use tcl_lexer::LexerConfig;
+use tcl_lowering::lowering::{
     lower_original_procedure_bytes_module_for_bytecode_with_options,
     lower_procedure_bytes_module_for_bytecode_with_options,
     lower_procedure_target_module_for_bytecode_with_options,
     lower_script_bytes_module_for_bytecode_with_options,
     lower_script_module_for_bytecode_with_options,
 };
-use tcl_dialect::{DialectProfile, DialectProfileKey};
-use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{KeyedVersions, OverlayMiss};
 use tcl_runtime_api::{
@@ -519,7 +519,7 @@ impl BytecodeCompileService {
             options.native_compilation.mode =
                 tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject;
         }
-        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
             .with_dialect(Some(profile))
             .for_bytecode_backend();
         if plain_command_dispatch {
@@ -1041,7 +1041,7 @@ impl CompileService for BytecodeCompileService {
         source: &str,
         profile: &'static DialectProfile,
     ) -> Result<ScriptCommandPlan, CompileError> {
-        let segmented = tcl_compiler::lowering::command_at_time_script_with_config(
+        let segmented = tcl_lowering::lowering::command_at_time_script_with_config(
             source,
             LexerConfig::from_grammar(profile.grammar),
         )

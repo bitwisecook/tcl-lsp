@@ -121,7 +121,7 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
         .iter()
         .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
     );
-    let ssa = tcl_compiler::ssa::build_ssa_with_config(&withdrawn, registry.facts(), config);
+    let ssa = tcl_lowering::ssa::build_ssa_with_config(&withdrawn, registry.facts(), config);
     assert!(ssa.has_opaque_native_accesses());
     let scalar = &ssa.blocks[&block].statements[index];
     let retained = ssa
@@ -130,11 +130,11 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
     assert!(scalar.uses.contains_key(&retained));
     assert!(scalar.quoted_uses.contains(&retained));
     let cells =
-        tcl_compiler::cell_state_ssa::build_cell_state_ssa(&withdrawn, &points, registry.facts())
+        tcl_lowering::cell_state_ssa::build_cell_state_ssa(&withdrawn, &points, registry.facts())
             .unwrap();
     assert!(cells.operations().iter().any(|operation| matches!(
         operation,
-        tcl_compiler::state_ssa::StateOp::Clobber(_)
+        tcl_lowering::state_ssa::StateOp::Clobber(_)
     ) && operation.location().kind
         == tcl_names::place::PlaceKind::Unknown));
 }

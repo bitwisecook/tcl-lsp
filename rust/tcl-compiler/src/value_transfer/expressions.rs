@@ -26,11 +26,11 @@ use super::{
 };
 use crate::expr_ast::ExprNode;
 use crate::sccp::{BuiltinFoldInputs, DefValues};
-use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_lexer::LexerConfig;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use tcl_registry::value_transfer::builtins::ExpressionRoute;
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, AnalysisTier, BindingIdentity, BodyRegion, Budget,

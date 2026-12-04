@@ -33,11 +33,11 @@ use super::{
     BranchFold, ExpressionEvaluationPoint, MathDependencies, MathFoldContext, SolverPurpose,
     StatementInputs, StoreInputs, TerminatorInputs,
 };
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_registry::facts::FactView;
 use tcl_values::lattice::LatticeValue;
 
@@ -90,7 +90,7 @@ fn statement_math_context<'a>(
 /// Widen only fresh scalar keys; original stores and read versions remain intact.
 fn widen_registry_clobbers(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    clobbers: Option<&crate::ssa::BlockValueClobbers>,
+    clobbers: Option<&tcl_lowering::ssa::BlockValueClobbers>,
     index: usize,
     folds: Option<BuiltinFoldInputs<'_>>,
 ) -> bool {
@@ -106,7 +106,7 @@ fn widen_registry_clobbers(
 
 pub(super) fn sccp_process_statements(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ssa: &SsaFunction,
     inputs: StatementInputs<'_>,
 ) -> bool {

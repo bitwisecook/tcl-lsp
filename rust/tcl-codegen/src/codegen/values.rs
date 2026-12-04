@@ -249,9 +249,9 @@ impl CodegenCtx<'_> {
             let Some(words) = self.original_constant_command_words(value) else {
                 return false;
             };
-            if let Ok(tcl_compiler::native_byte_compilation::NativeByteCommandPlan::Registered(
+            if let Ok(tcl_lowering::native_byte_compilation::NativeByteCommandPlan::Registered(
                 selected,
-            )) = tcl_compiler::native_byte_compilation::native_byte_command_plan(
+            )) = tcl_lowering::native_byte_compilation::native_byte_command_plan(
                 &words,
                 entry,
                 self.registry,
@@ -272,7 +272,7 @@ impl CodegenCtx<'_> {
                 let trusts = |name: &str| self.trusts_builtin(name);
                 let lookup = |_name: &str| None;
                 let namespace = self.resolution_namespace()?;
-                tcl_compiler::const_subst::ConstSubstCtx {
+                tcl_lowering::const_subst::ConstSubstCtx {
                     registry: self.registry,
                     resolution_namespace: namespace,
                     namespace_context: self
@@ -294,7 +294,7 @@ impl CodegenCtx<'_> {
                 // script; any other literal leaves such a result to its
                 // command.
                 fold.inline_codegen_hook == Some(tcl_registry::hooks::InlineCodegenHookId::List)
-                    || !tcl_compiler::const_subst::folded_literal_reads_apart(
+                    || !tcl_lowering::const_subst::folded_literal_reads_apart(
                         &fold.value.bytes,
                         self.vm_release(),
                     )
@@ -804,7 +804,7 @@ impl CodegenCtx<'_> {
         let names = if let Some(names) = retained {
             names
         } else {
-            let ir = tcl_compiler::lowering::lower_proc_body_module_for_bytecode(
+            let ir = tcl_lowering::lowering::lower_proc_body_module_for_bytecode(
                 script,
                 "",
                 self.registry,
@@ -812,7 +812,7 @@ impl CodegenCtx<'_> {
                 self.dialect,
                 false,
             );
-            let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+            let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
                 &ir,
                 false,
                 self.registry,

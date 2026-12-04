@@ -35,25 +35,25 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::value_transfer::AnalysisTier;
 
-use crate::def_use::DefUseFacts;
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::memory_ssa::MemorySsaFunction;
 use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::SccpResult;
 use crate::semantic_analysis::SemanticAnalysisBundle;
-use crate::ssa::{SsaFunction, ValueKey};
 use crate::taint::TaintLattice;
 use crate::types::TypeLattice;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_lowering::def_use::DefUseFacts;
+use tcl_lowering::memory_ssa::MemorySsaFunction;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 
 /// Module-wide CFG-determining context (upvar summaries + proc params +
 /// global-write summaries) shared by every procedure/method build so each
 /// rebuilt CFG matches the whole-module build.  Produced by
-/// [`crate::cfg_builder::prepare_cfg_context`]; re-exported here under the
+/// [`tcl_lowering::cfg_builder::prepare_cfg_context`]; re-exported here under the
 /// same name for this file's existing call sites (the canonical definition
-/// lives in [`crate::cfg_builder::CfgContext`]).
-type CfgContext = crate::cfg_builder::CfgContext;
+/// lives in [`tcl_lowering::cfg_builder::CfgContext`]).
+type CfgContext = tcl_lowering::cfg_builder::CfgContext;
 
 /// Memoised per-procedure **body-lowering** callback:
 /// `(qualified name, body source) -> lowered body`.  Named so the build entry
@@ -114,7 +114,7 @@ pub enum ExistencePoint {
     /// At the block's exit, where its terminator reads.
     Exit(tcl_binding::command_binding::cfg::BlockId),
     /// Where this version of the place is established.
-    Version(crate::ssa::Version),
+    Version(tcl_lowering::ssa::Version),
 }
 
 /// Callback type for [`CompilationUnit::with_interprocedural_memoized`].
@@ -521,8 +521,9 @@ pub struct FunctionLatticeInputs<'a> {
     /// Actual Registry and body lexer configuration.
     pub dialect: UnitDialect<'a>,
     /// Independently established caller-uniform parameter constants.
-    pub param_constants:
-        Option<&'a HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>>,
+    pub param_constants: Option<
+        &'a HashMap<(String, tcl_lowering::ssa::Version), tcl_values::lattice::LatticeValue>,
+    >,
     /// Known class names from the complete compilation unit.
     pub known_classes: &'a HashSet<String>,
     /// Whole-module variable trace inventory.
@@ -541,7 +542,10 @@ pub struct FunctionLatticeInputs<'a> {
 /// A procedure's interprocedural parameter seeds, keyed by parameter and
 /// version.
 type ParamSeeds<'a> = Option<
-    &'a std::collections::HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>,
+    &'a std::collections::HashMap<
+        (String, tcl_lowering::ssa::Version),
+        tcl_values::lattice::LatticeValue,
+    >,
 >;
 
 /// The analysis inputs threaded into a [`FunctionUnit`] build beyond the
@@ -569,7 +573,7 @@ struct FunctionBuildInputs<'a> {
     /// Known per-parameter constant folds, when the caller has them.
     param_constants: Option<
         &'a std::collections::HashMap<
-            (String, crate::ssa::Version),
+            (String, tcl_lowering::ssa::Version),
             tcl_values::lattice::LatticeValue,
         >,
     >,
@@ -737,7 +741,6 @@ mod template_instantiation;
 mod unit_queries;
 
 pub use binding_fixpoint::{BINDING_FIXPOINT_ROUNDS, BindingFixpoint};
-pub(crate) use function_build::function_source_entry;
 pub use lattice_request::{LatticeRequest, ProcLatticeCache, decode_param_constants};
 pub use module_facts::RetainedSourceClassFacts;
 
@@ -1006,15 +1009,15 @@ struct ModuleWideFacts {
 #[derive(Clone, Copy)]
 struct OriginalBodyCacheInputs<'a> {
     legacy: Option<&'a BodyLoweringCache<'a>>,
-    original: Option<&'a crate::lowering::OriginalBodyLoweringCache<'a>>,
+    original: Option<&'a tcl_lowering::lowering::OriginalBodyLoweringCache<'a>>,
     module: Option<&'a ModuleLoweringCache<'a>>,
 }
 
 #[derive(Clone, Copy)]
 struct OriginalLoweringCaches<'a> {
     legacy: Option<&'a BodyLoweringCache<'a>>,
-    source: Option<&'a crate::lowering::SourceBodySyntaxCache<'a>>,
-    original: Option<&'a crate::lowering::OriginalBodyLoweringCache<'a>>,
+    source: Option<&'a tcl_lowering::lowering::SourceBodySyntaxCache<'a>>,
+    original: Option<&'a tcl_lowering::lowering::OriginalBodyLoweringCache<'a>>,
     integrity: &'a std::cell::Cell<bool>,
 }
 

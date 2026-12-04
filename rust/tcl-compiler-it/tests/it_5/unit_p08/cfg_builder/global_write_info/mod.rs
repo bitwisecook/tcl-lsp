@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::cfg_builder::global_write_info`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::cfg_builder::global_write_info`'s moved tests (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use std::collections::{BTreeSet, HashMap};
@@ -25,6 +25,6 @@ pub(crate) use tcl_binding::command_binding::ir::{Module, Script, Statement};
 pub(crate) use tcl_binding::registry_invocation::{
     InvocationMetadataContext, InvocationMetadataInput,
 };
-pub(crate) use tcl_compiler::cfg_builder::global_write_info::*;
+pub(crate) use tcl_lowering::cfg_builder::global_write_info::*;
 
 mod tests;

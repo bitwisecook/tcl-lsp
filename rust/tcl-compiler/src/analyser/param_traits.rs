@@ -124,7 +124,7 @@ pub fn infer_param_traits_with_caller_frame(
     } else {
         &[]
     };
-    let mut direct = crate::cfg_builder::frame_effects::DirectCallerEffects::default();
+    let mut direct = tcl_lowering::cfg_builder::frame_effects::DirectCallerEffects::default();
     let traits = shallow_param_traits(params, body_source, env, Some(&mut direct));
     let (caller_frame_params, caller_frame_literals) = direct.into_caller_template();
     ShallowProcedureTraits {
@@ -138,7 +138,7 @@ fn shallow_param_traits(
     params: &[&str],
     body_source: &str,
     env: TraitScanEnv<'_>,
-    direct: Option<&mut crate::cfg_builder::frame_effects::DirectCallerEffects>,
+    direct: Option<&mut tcl_lowering::cfg_builder::frame_effects::DirectCallerEffects>,
 ) -> HashMap<String, HashSet<ProcArgTrait>> {
     if body_source.trim().is_empty() || !env.matches_source(body_source) {
         return HashMap::new();

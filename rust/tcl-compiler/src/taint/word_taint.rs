@@ -22,11 +22,11 @@ use super::definition_taint::var_taint;
 use super::sink_warnings::static_word_expr_value;
 use super::substitution_taint::{retained_taint_substitution, substitution_word_taint};
 use super::{TaintColour, TaintCtx, TaintLattice, TaintProvenance};
-use crate::ssa::{Symbol, ValueKey};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_lexer::{Lexer, SourceMap, Span, TokenType, backslash_subst_in};
+use tcl_lowering::ssa::{Symbol, ValueKey};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
 /// Infer the taint of an argument word from already-known per-variable
@@ -371,7 +371,7 @@ pub(super) fn original_component_read_taint<S: std::hash::BuildHasher>(
             if Some(statement.statement.span().start()) != ctx.source_position {
                 continue;
             }
-            let point = crate::ssa::SsaSourceView::at_statement(ctx.ssa, *block, index);
+            let point = tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, *block, index);
             if let Some(read) = point.read_reference(&site, spelling) {
                 let current = (read.symbol, read.version);
                 if selected.is_some_and(|previous| previous != current) {

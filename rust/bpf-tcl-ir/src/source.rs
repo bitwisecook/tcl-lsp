@@ -21,10 +21,10 @@
 use tcl_binding::command_binding::SourceBpfModuleBinding;
 use tcl_binding::command_binding::ir::IfClause;
 use tcl_binding::command_binding::ir::{Module, Script, Statement};
-use tcl_compiler::lowering::{lower_to_ir_with_dialect, source_nesting_limit};
 use tcl_compiler::parse_expr_for_profile;
 use tcl_ir::rebase::rebase_script;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
+use tcl_lowering::lowering::{lower_to_ir_with_dialect, source_nesting_limit};
 use tcl_registry::registry::CommandRegistry;
 use tcl_source::words::WordExpr;
 

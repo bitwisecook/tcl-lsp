@@ -27,7 +27,7 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
     let source = tcl_lexer::SourceImage::native(b"puts {\xff}".as_slice());
     let namespace = tcl_core_types::ByteNamespacePath::from_segments([b"N\xff".as_slice()]);
     let build = || {
-        tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             tcl_runtime_api::ScriptCompileTargetBytes {
                 source: &source,
                 namespace: &namespace,
@@ -44,7 +44,7 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
     assert!(ir.facts.retained_source_bindings.is_none());
     assert!(ir.facts.original_byte_source_namespace.is_some());
     let cfg =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
     assert_eq!(
         codegen_module(&cfg, &ir, registry.facts())
             .unwrap()

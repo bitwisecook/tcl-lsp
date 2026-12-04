@@ -22,8 +22,8 @@
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::specialise_factories::*;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::specialise_factories::*;
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {

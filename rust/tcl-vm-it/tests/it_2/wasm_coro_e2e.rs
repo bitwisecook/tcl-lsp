@@ -112,10 +112,10 @@ fn have_wasm_target() -> bool {
 /// The generated crate's `src/lib.rs`: run coroutine scripts through the VM and
 /// return their integer results as raw wasm exports.
 const LIB_RS: &str = r#"
-use tcl_compiler::cfg_builder::build_cfg_codegen;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_vm::Vm;
 

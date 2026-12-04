@@ -22,7 +22,7 @@
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::var_observability::*;
+use tcl_lowering::var_observability::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::StateTransition;
 use tcl_registry::VariableAliasTarget;
@@ -626,7 +626,7 @@ fn top_level_sccp_respects_a_registry_declared_alias() {
                 if command.trim_start_matches(':') != "puts" {
                     return None;
                 }
-                tcl_compiler::ssa::SsaSourceView::at_statement(&cu.top_level.ssa, block, index)
+                tcl_lowering::ssa::SsaSourceView::at_statement(&cu.top_level.ssa, block, index)
                     .read_word(tokens.words().get(1)?)
             })
     });

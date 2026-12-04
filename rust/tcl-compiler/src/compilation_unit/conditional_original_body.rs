@@ -134,8 +134,9 @@ impl CompilationUnit {
             #[cfg(test)]
             &trace,
         )?;
-        let script =
-            crate::lowering::Lowerer::original_body_for_module(module, registry, parent, argument);
+        let script = tcl_lowering::lowering::Lowerer::original_body_for_module(
+            module, registry, parent, argument,
+        );
         #[cfg(test)]
         if trace_enabled {
             trace("conditional_body.script", script.is_some());
@@ -146,7 +147,7 @@ impl CompilationUnit {
         let config = tcl_lexer::SourceSegmentationPurpose::NestedScript
             .config(original_function.source_lexer_config());
         let child_input = input.for_nested_source();
-        let cfg = crate::cfg_builder::build_analysis_body(
+        let cfg = tcl_lowering::cfg_builder::build_analysis_body(
             "::conditional_original_body",
             &script,
             tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,

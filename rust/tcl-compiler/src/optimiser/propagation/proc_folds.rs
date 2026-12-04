@@ -120,7 +120,7 @@ pub(super) fn seed_params_from_args(
     args: &[ConstValue],
     grammar: tcl_dialect::ParameterGrammar,
     policy: FoldPolicy,
-) -> Option<std::collections::HashMap<(String, crate::ssa::Version), LatticeValue>> {
+) -> Option<std::collections::HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>> {
     use tcl_syntax::formal_params::FormalArgumentBinding;
     let plan =
         tcl_syntax::formal_params::bind_formal_arguments(params, args.len(), grammar).ok()?;
@@ -385,7 +385,7 @@ pub(super) fn try_o103_proc_fold(
     ) {
         return None;
     }
-    let original = crate::const_subst::ConstSubstCtx {
+    let original = tcl_lowering::const_subst::ConstSubstCtx {
         registry,
         resolution_namespace: "::",
         namespace_context: binding.lookup_namespace_key.to_compiled_context(),
@@ -397,7 +397,7 @@ pub(super) fn try_o103_proc_fold(
     }
     .retained_arguments_with_metadata_context(
         call,
-        crate::const_subst::RetainedCalls::in_module(calls, &cu.ir_module),
+        tcl_lowering::const_subst::RetainedCalls::in_module(calls, &cu.ir_module),
         metadata,
     )?;
     let plan =

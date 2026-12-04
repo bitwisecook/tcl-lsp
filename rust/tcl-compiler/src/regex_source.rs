@@ -65,10 +65,10 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::{SourceImage, Span};
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ssa::{Symbol, ValueKey, Version};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::{Symbol, ValueKey, Version};
 
 /// Source spans of the def-site value literals that feed a `regexp` / `regsub`
 /// pattern through a variable whose reaching definitions are all lexical
@@ -186,7 +186,7 @@ fn collect_in_function(
             // name in a statement-wide union of versions.
             if let Some(word) = regex_pattern_word(stmt, module, registry)
                 && let Some(read) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, *block_id, stmt_idx)
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, *block_id, stmt_idx)
                         .read_word(word)
                 && let Some(version) = read.version
             {

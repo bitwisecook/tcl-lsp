@@ -26,12 +26,12 @@ use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
 use crate::representation_plan::{SharingState, VarStorage};
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::ssa::ValueKey;
 use crate::types::{TypeLattice, TypeShape, type_join};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use tcl_binding::command_binding::ir::Procedure;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 use tcl_values::lattice::LatticeValue;
 
 /// One materialisable SSA slot authorised by common analysis.
