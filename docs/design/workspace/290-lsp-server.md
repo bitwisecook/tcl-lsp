@@ -425,8 +425,8 @@ crate answers snapshot and conditional factory hover, projects captured
 source-view definitions and references, computes folding and outlines, and
 formats navigation responses and full, range and delta semantic tokens.
 The commands crate owns typed execute-command routing,
-Tk and Explorer request validation, INI export rendering, registry queries
-and BIG-IP, XC, Explorer and diagram computation.
+Tk and Explorer request validation, INI export rendering, registry queries,
+diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns
 model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes

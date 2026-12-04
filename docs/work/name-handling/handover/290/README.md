@@ -568,3 +568,8 @@ public responses. Cargo regenerated the three lockfiles. The locked target
 trees at `4308c67fd` retain 463 native, 238 browser and 231 WASI transport
 dependencies. The native navigation crate has 177 dependencies and omits
 the SpecTcl loader.
+
+The session also clamps UTF-16 request positions for completion, navigation
+and code actions. The commands crate owns diagnostic minimisation, including
+the original analyser check and reduction budget. The host still admits the
+document and schedules the worker.

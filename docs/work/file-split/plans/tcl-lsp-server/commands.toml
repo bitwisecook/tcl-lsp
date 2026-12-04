@@ -52,7 +52,7 @@ items = [
 [[module]]
 name = "minimize_diagnostic"
 doc = "The smallest document that still reports one diagnostic."
-items = ["impl:Backend::reproduces_diagnostic..impl:Backend::minimize_diagnostic_command"]
+items = ["impl:Backend::minimize_diagnostic_command"]
 
 [[module]]
 name = "xc_translate"
