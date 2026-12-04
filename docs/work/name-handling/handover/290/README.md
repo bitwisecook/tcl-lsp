@@ -655,8 +655,12 @@ mode, so an additional same-runner release benchmark compares the
 original base `2e1941cd` with `33d777c79` across the earlier items as well.
 The small Linux run stopped because the original release build emits an
 unused import warning under the benchmark's warning-denying toolchain
-setup. The paired rerun will use the same warning policy for both builds.
+setup.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47357368059)
+
+The rerun compares the original base with `917a50db` and allows build
+warnings for both historical release binaries.
+[Paired release rerun](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172)
 
 Workspace also checks the settled pack generation's configured sources,
 Studio snapshot and installed overlays, and builds the report from inputs

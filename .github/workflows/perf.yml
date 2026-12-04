@@ -541,8 +541,6 @@ jobs:
         with:
           toolchain: stable
           cache: false
-          # Use the same warning policy for each historical release binary.
-          build-warnings: warn
 
       - name: Validate immutable revisions
         shell: bash
