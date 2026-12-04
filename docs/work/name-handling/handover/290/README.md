@@ -548,6 +548,14 @@ Core completed with 4,223 passes and 1,017 failing names, identical to
 overflowed as in item 598. The complete 16 MiB retry ran the entire target.
 Against `2e1941cd`, the added 20 failures and one clearance agree with the
 earlier comparison.
+The hosted server suite completed with 243 passes and 37 failing names.
+Against `2e1941cd` it adds the workspace autoload shadowing case in item 601
+and clears four names. Against `1a63110b` it adds that case and the existing
+pack configuration member case in items 556 and 561, and clears two names.
+Its failing set adds nothing against the preceding hosted `99d5c1c0` run and
+clears five names, including the cases in items 604 and 605. The hosted
+protocol check passed 37 cases and the focused advertisement, refusal,
+scheduling and workspace graph checks.
 [Hosted verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47342708606)
 
 The workspace crate now constructs and updates the external SpecTcl and
