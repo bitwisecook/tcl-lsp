@@ -18,8 +18,13 @@
 
 //! The open-document map with its holder record and waiter telemetry.
 
-use super::{DocumentsContention, HeldFor, PhaseSpan, WaiterSnapshot};
-use crate::{Arc, DocumentState, Future, HashMap, Mutex, Pin, Poll, Uri};
+use ls_types::Uri;
+use std::collections::HashMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::task::Poll;
+use tokio::sync::{Mutex, MutexGuard};
 
 /// The open-document map, plus a record of **who currently holds it**.
 ///
@@ -41,8 +46,11 @@ use crate::{Arc, DocumentState, Future, HashMap, Mutex, Pin, Poll, Uri};
 /// that is already a serialisation point — the tag is written by whoever just
 /// won the tokio mutex, so nothing else can be contending for the tag. Cleared
 /// on guard drop.
-pub(in super::super) struct DocumentStore {
-    pub(in super::super) docs: Mutex<HashMap<Uri, DocumentState>>,
+///
+/// [`EditOrder`]: crate::edit_order::EditOrder
+/// [`TurnHolder`]: crate::edit_order::TurnHolder
+pub struct DocumentStore<T> {
+    docs: Mutex<HashMap<Uri, T>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
     ///
@@ -60,18 +68,18 @@ pub(in super::super) struct DocumentStore {
     ///
     /// It is also cheap: acquiring the map takes one uncontended
     /// `std::sync::Mutex` rather than a mutex plus an atomic RMW.
-    pub(in super::super) tracking: std::sync::Mutex<DocumentsTracking>,
+    tracking: std::sync::Mutex<DocumentsTracking>,
 }
 
 /// The bookkeeping [`DocumentStore::tracking`] guards. See its docs for why
 /// these three live together.
 #[derive(Debug, Default)]
-pub(in super::super) struct DocumentsTracking {
+struct DocumentsTracking {
     /// `None` whenever the map is free.
-    pub(in super::super) holder: Option<DocumentsHolder>,
+    holder: Option<DocumentsHolder>,
     /// The previous holder, kept after it releases, so a stall line that finds
     /// the map free can still say who had it last.
-    pub(in super::super) last: Option<DocumentsHolder>,
+    last: Option<DocumentsHolder>,
     /// Total successful acquisitions, ever.
     ///
     /// The reading that separates the two stories a "free map, waiting holder"
@@ -84,7 +92,7 @@ pub(in super::super) struct DocumentsTracking {
     ///   never being polled rather than at the lock.
     /// * **Frozen** — nothing wants the map, and a waiter that *is* queued was
     ///   never woken. That is a lost wakeup in the ordinary sense.
-    pub(in super::super) acquisitions: u64,
+    acquisitions: u64,
     /// Every task currently parked in [`DocumentStore::lock`]'s contended slow
     /// path, with its poll/wake telemetry.
     ///
@@ -93,7 +101,7 @@ pub(in super::super) struct DocumentsTracking {
     /// mid-wait must not leave a ghost waiter for the stall line to accuse.
     /// Each entry is its own `Arc<Mutex<..>>` so the per-poll updates never
     /// touch this tracking lock.
-    pub(in super::super) waiters: Vec<Arc<std::sync::Mutex<WaiterTelemetry>>>,
+    waiters: Vec<Arc<std::sync::Mutex<WaiterTelemetry>>>,
 }
 
 /// Poll/wake telemetry for one task parked on the open-document map.
@@ -117,21 +125,21 @@ pub(in super::super) struct DocumentsTracking {
 /// The stall line prints both counters and both ages so the reader gets the
 /// verdict, not the ambiguity.
 #[derive(Debug)]
-pub(in super::super) struct WaiterTelemetry {
+struct WaiterTelemetry {
     /// The site passed to [`DocumentStore::lock`].
-    pub(in super::super) site: &'static str,
+    site: &'static str,
     /// When the slow path was entered. `crate::rt::Instant`, never
     /// `std::time::Instant` (the latter panics on wasm32).
-    pub(in super::super) parked_since: crate::rt::Instant,
+    parked_since: crate::rt::Instant,
     /// Times the acquire future has been polled.
-    pub(in super::super) polls: u64,
-    pub(in super::super) last_poll: crate::rt::Instant,
+    polls: u64,
+    last_poll: crate::rt::Instant,
     /// Times this waiter's waker has been invoked.
-    pub(in super::super) wakes: u64,
-    pub(in super::super) last_wake: Option<crate::rt::Instant>,
+    wakes: u64,
+    last_wake: Option<crate::rt::Instant>,
     /// Exact Tokio task waiting on this acquire. Native evidence only.
     #[cfg(not(target_family = "wasm"))]
-    pub(in super::super) task_id: Option<tokio::task::Id>,
+    task_id: Option<tokio::task::Id>,
 }
 
 /// Wraps the real waker so an invocation is recorded before it is forwarded.
@@ -145,7 +153,7 @@ struct TelemetryWaker {
 }
 
 impl TelemetryWaker {
-    pub(in super::super) fn record(&self) {
+    fn record(&self) {
         let mut t = self
             .telemetry
             .lock()
@@ -169,24 +177,24 @@ impl std::task::Wake for TelemetryWaker {
 
 /// Who holds [`DocumentStore::docs`], and since when.
 #[derive(Debug, Clone, Copy)]
-pub(in super::super) struct DocumentsHolder {
+struct DocumentsHolder {
     /// The call site that took it, as passed to [`DocumentStore::lock`], then
     /// whatever [`DocumentStore::retag_held`] most recently renamed it to.
-    pub(in super::super) site: &'static str,
+    site: &'static str,
     /// When the map was acquired — the age of the **whole** hold, deliberately
     /// not reset by a retag.
     ///
     /// `crate::rt::Instant`, never `std::time::Instant`: the latter compiles on
     /// `wasm32-unknown-unknown` and panics the moment it is called.
-    pub(in super::super) since: crate::rt::Instant,
+    since: crate::rt::Instant,
     /// When [`Self::site`] was last set — the age of the **current phase**.
     ///
     /// Without this, a long hold reports only where it currently is and how long
     /// it has held in total, which cannot distinguish "spent a minute in an
     /// earlier phase and just arrived here" from "has been stuck here the whole
     /// time": a retag overwrites the site and leaves no trace of the phase
-    /// before it. [`TurnHolder`] carries the same pairing.
-    pub(in super::super) phase_since: crate::rt::Instant,
+    /// before it. [`TurnHolder`](crate::edit_order::TurnHolder) carries the same pairing.
+    phase_since: crate::rt::Instant,
     /// The longest phase this hold has finished, and where it was.
     ///
     /// `site` + `phase_since` answer "is *this* step the slow one", which is
@@ -201,7 +209,7 @@ pub(in super::super) struct DocumentsHolder {
     /// phase is its last one never retags again — without the release update
     /// the very shape most worth catching would be the one that leaves no
     /// trace. `None` until the first phase ends.
-    pub(in super::super) longest_phase: Option<PhaseSpan>,
+    longest_phase: Option<PhaseSpan>,
 }
 
 impl DocumentsHolder {
@@ -220,7 +228,7 @@ impl DocumentsHolder {
     }
 }
 
-impl Default for DocumentStore {
+impl<T> Default for DocumentStore<T> {
     fn default() -> Self {
         Self {
             docs: Mutex::new(HashMap::new()),
@@ -229,13 +237,16 @@ impl Default for DocumentStore {
     }
 }
 
-impl DocumentStore {
+impl<T> DocumentStore<T> {
     /// Take the open-document map, recording `site` as the holder for as long
     /// as the returned guard lives.
     ///
     /// `site` is a `&'static str` naming the caller — it ends up in a stall
     /// line a human reads, so name the function, not the file and line.
-    pub(in super::super) async fn lock(&self, site: &'static str) -> DocumentsGuard<'_> {
+    pub async fn lock(&self, site: &'static str) -> DocumentsGuard<'_, T>
+    where
+        T: Send,
+    {
         // Uncontended fast path: no waiter, so nothing to instrument, and the
         // poll/wake shim's per-poll waker allocation is never paid. tokio's
         // mutex is fair, so `try_lock` cannot barge past a queued waiter — a
@@ -253,7 +264,8 @@ impl DocumentStore {
     /// acquired every downstream write lock.  Failing instead of waiting is
     /// what prevents that low-priority work from inverting the foreground
     /// `documents -> db -> workspace_index` order used by document sync.
-    pub(in super::super) fn try_lock(&self, site: &'static str) -> Option<DocumentsGuard<'_>> {
+    #[must_use]
+    pub fn try_lock(&self, site: &'static str) -> Option<DocumentsGuard<'_, T>> {
         self.docs
             .try_lock()
             .ok()
@@ -263,9 +275,9 @@ impl DocumentStore {
     /// Attach holder telemetry to an already-acquired map guard.
     fn record_acquisition<'a>(
         &'a self,
-        docs: tokio::sync::MutexGuard<'a, HashMap<Uri, DocumentState>>,
+        docs: MutexGuard<'a, HashMap<Uri, T>>,
         site: &'static str,
-    ) -> DocumentsGuard<'a> {
+    ) -> DocumentsGuard<'a, T> {
         // One clock reading for both ages, so a hold still in its first phase
         // reports them equal rather than a sub-millisecond difference to squint
         // at. Count and holder are set under the same lock, so no reader can
@@ -290,10 +302,10 @@ impl DocumentStore {
     /// waiter is counted too. The registration is removed by a drop guard, so a
     /// caller cancelled mid-wait (a dropped handler future) cannot leave a
     /// ghost waiter behind for the report to accuse.
-    async fn lock_contended(
-        &self,
-        site: &'static str,
-    ) -> tokio::sync::MutexGuard<'_, HashMap<Uri, DocumentState>> {
+    async fn lock_contended(&self, site: &'static str) -> MutexGuard<'_, HashMap<Uri, T>>
+    where
+        T: Send,
+    {
         let now = crate::rt::Instant::now();
         let telemetry = Arc::new(std::sync::Mutex::new(WaiterTelemetry {
             site,
@@ -318,7 +330,8 @@ impl DocumentStore {
     }
 
     /// Every current waiter, aged against one clock reading.
-    pub(in super::super) fn waiters(&self) -> Vec<WaiterSnapshot> {
+    #[must_use]
+    pub fn waiters(&self) -> Vec<WaiterSnapshot> {
         let now = crate::rt::Instant::now();
         let entries: Vec<_> = self.tracking().waiters.clone();
         entries
@@ -348,7 +361,8 @@ impl DocumentStore {
     /// clock reading, so the detector cannot combine states that never existed
     /// together.
     #[cfg(not(target_family = "wasm"))]
-    pub(in super::super) fn watchdog_snapshot(&self) -> (DocumentsContention, Vec<WaiterSnapshot>) {
+    #[must_use]
+    pub fn watchdog_snapshot(&self) -> (DocumentsContention, Vec<WaiterSnapshot>) {
         let now = crate::rt::Instant::now();
         let (held_by, last, acquisitions, waiter_entries) = {
             let tracking = self.tracking();
@@ -393,7 +407,8 @@ impl DocumentStore {
     /// the same instant; sampling them separately across a stall report would
     /// let the map be taken between them and produce a line that never
     /// corresponded to any real moment.
-    pub(in super::super) fn contention(&self) -> DocumentsContention {
+    #[must_use]
+    pub fn contention(&self) -> DocumentsContention {
         // One lock, one clock reading. The lock makes the three fields describe
         // the same *state*; the clock reading makes their ages describe the same
         // *instant*. Both are needed: one clock reading alone would still let
@@ -428,7 +443,7 @@ impl DocumentStore {
     /// check that, so a call from a task that does not hold the map would
     /// silently relabel someone else's hold. Every caller must be reachable only
     /// from under the guard.
-    pub(in super::super) fn retag_held(&self, site: &'static str) {
+    pub fn retag_held(&self, site: &'static str) {
         if let Some(holder) = self.tracking().holder.as_mut() {
             let now = crate::rt::Instant::now();
             holder.close_phase(now);
@@ -443,31 +458,22 @@ impl DocumentStore {
     /// half-written, which is worth reading anyway — refusing to report because
     /// a previous panic poisoned the log's own metadata would be the wrong
     /// trade during exactly the failure this metadata exists to explain.
-    pub(in super::super) fn tracking(&self) -> std::sync::MutexGuard<'_, DocumentsTracking> {
+    fn tracking(&self) -> std::sync::MutexGuard<'_, DocumentsTracking> {
         self.tracking
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
-    /// The current holder and how long it has held, for the stall line.
-    ///
-    /// Takes no `await` and never blocks on the map itself, so it is safe to
-    /// call from a reporter that is itself running because the map is stuck.
-    #[cfg(test)]
-    pub(in super::super) fn holder(&self) -> Option<HeldFor> {
-        self.contention().held_by
     }
 }
 
 /// Removes a [`WaiterTelemetry`] registration when the acquire ends — by
 /// success **or** by cancellation. Identity is the `Arc` pointer, so two
 /// waiters from the same site never remove each other's entries.
-struct DeregisterWaiter<'a> {
-    pub(in super::super) store: &'a DocumentStore,
+struct DeregisterWaiter<'a, T> {
+    store: &'a DocumentStore<T>,
     telemetry: Arc<std::sync::Mutex<WaiterTelemetry>>,
 }
 
-impl Drop for DeregisterWaiter<'_> {
+impl<T> Drop for DeregisterWaiter<'_, T> {
     fn drop(&mut self) {
         self.store
             .tracking()
@@ -482,17 +488,16 @@ impl Drop for DeregisterWaiter<'_> {
 /// The inner future is boxed: this only exists on the contended path, so the
 /// allocation is paid exactly when a waiter exists to describe.
 /// The boxed mutex-acquire future [`InstrumentedAcquire`] drives.
-type BoxedMapAcquire<'a> = Pin<
-    Box<dyn Future<Output = tokio::sync::MutexGuard<'a, HashMap<Uri, DocumentState>>> + Send + 'a>,
->;
+type BoxedMapAcquire<'a, T> =
+    Pin<Box<dyn Future<Output = MutexGuard<'a, HashMap<Uri, T>>> + Send + 'a>>;
 
-struct InstrumentedAcquire<'a> {
-    pub(in super::super) inner: BoxedMapAcquire<'a>,
+struct InstrumentedAcquire<'a, T> {
+    inner: BoxedMapAcquire<'a, T>,
     telemetry: Arc<std::sync::Mutex<WaiterTelemetry>>,
 }
 
-impl<'a> Future for InstrumentedAcquire<'a> {
-    type Output = tokio::sync::MutexGuard<'a, HashMap<Uri, DocumentState>>;
+impl<'a, T> Future for InstrumentedAcquire<'a, T> {
+    type Output = MutexGuard<'a, HashMap<Uri, T>>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
         {
@@ -520,12 +525,12 @@ impl<'a> Future for InstrumentedAcquire<'a> {
 ///
 /// Derefs to the map, so every call site reads exactly as it did when the field
 /// was a bare `Mutex<HashMap<..>>`.
-pub(in super::super) struct DocumentsGuard<'a> {
-    pub(in super::super) docs: tokio::sync::MutexGuard<'a, HashMap<Uri, DocumentState>>,
-    pub(in super::super) store: &'a DocumentStore,
+pub struct DocumentsGuard<'a, T> {
+    docs: MutexGuard<'a, HashMap<Uri, T>>,
+    store: &'a DocumentStore<T>,
 }
 
-impl DocumentsGuard<'_> {
+impl<T> DocumentsGuard<'_, T> {
     /// Rename the current holder without releasing the map.
     ///
     /// A long guarded region is not one place. `publish_diagnostics_result`
@@ -535,29 +540,31 @@ impl DocumentsGuard<'_> {
     /// advances narrows "held by `publish_diagnostics_result` for 103.7s" to the
     /// exact `await`, the same way [`EditTurn::at`] does for a held turn.
     ///
-    /// [`DocumentsHolder::since`] is deliberately **not** reset, so the reported
+    /// The hold's start time is deliberately **not** reset, so the reported
     /// age stays the age of the whole hold rather than of the current step; the
     /// site says where it stopped, the age says how long the map has been gone.
-    pub(in super::super) fn retag(&self, site: &'static str) {
+    ///
+    /// [`EditTurn::at`]: crate::edit_order::EditTurn::at
+    pub fn retag(&self, site: &'static str) {
         self.store.retag_held(site);
     }
 }
 
-impl std::ops::Deref for DocumentsGuard<'_> {
-    type Target = HashMap<Uri, DocumentState>;
+impl<T> std::ops::Deref for DocumentsGuard<'_, T> {
+    type Target = HashMap<Uri, T>;
 
     fn deref(&self) -> &Self::Target {
         &self.docs
     }
 }
 
-impl std::ops::DerefMut for DocumentsGuard<'_> {
+impl<T> std::ops::DerefMut for DocumentsGuard<'_, T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.docs
     }
 }
 
-impl Drop for DocumentsGuard<'_> {
+impl<T> Drop for DocumentsGuard<'_, T> {
     fn drop(&mut self) {
         // Move the departing holder aside rather than discarding it, so a stall
         // line that finds the map free can still say who had it last and how
@@ -587,4 +594,55 @@ fn held_for(h: &DocumentsHolder, now: crate::rt::Instant) -> HeldFor {
         in_phase: now.duration_since(h.phase_since),
         longest_phase: h.longest_phase,
     }
+}
+
+/// One waiter's telemetry, aged against a single clock reading for the report.
+#[derive(Debug, Clone, Copy)]
+pub struct WaiterSnapshot {
+    /// Identity of the telemetry registration, stable until deregistration.
+    #[cfg(not(target_family = "wasm"))]
+    pub telemetry_id: usize,
+    pub site: &'static str,
+    pub parked_for: std::time::Duration,
+    pub polls: u64,
+    pub since_last_poll: std::time::Duration,
+    pub wakes: u64,
+    pub since_last_wake: Option<std::time::Duration>,
+    #[cfg(not(target_family = "wasm"))]
+    pub task_id: Option<tokio::task::Id>,
+}
+
+/// A finished phase of a hold: where it ran, and for how long.
+pub type PhaseSpan = (&'static str, std::time::Duration);
+
+/// A released hold as the stall line reports it: its last site, how long ago
+/// its hold began, and its longest finished phase.
+pub type DepartedHolder = (&'static str, std::time::Duration, Option<PhaseSpan>);
+
+/// A live hold on the open-document map: where it is now, how long it has held
+/// in total, and how long it has been at that point.
+///
+/// The pair is the reading that matters. `held` alone says a hold is long;
+/// `in_phase` says whether *this* step is what is long. Without both, a long
+/// hold sitting at `publish send` cannot be told apart from a send that has
+/// just started after a slow earlier phase.
+#[derive(Debug, Clone, Copy)]
+pub struct HeldFor {
+    pub site: &'static str,
+    pub held: std::time::Duration,
+    pub in_phase: std::time::Duration,
+    /// The longest phase this hold has *finished*, and where — the third
+    /// reading, and the one that names an earlier phase a retag has since
+    /// relabelled away.
+    pub longest_phase: Option<PhaseSpan>,
+}
+
+/// One instant's view of [`DocumentStore`] contention, for the stall line.
+pub struct DocumentsContention {
+    pub held_by: Option<HeldFor>,
+    /// The last holder's site, how long ago its hold began, and its longest
+    /// finished phase — the same third reading the live case reports, kept for
+    /// a hold that has already released.
+    pub last: Option<DepartedHolder>,
+    pub acquisitions: u64,
 }

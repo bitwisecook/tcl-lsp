@@ -554,7 +554,9 @@ impl<T> TrackedMutex<T> {
 /// every queued acquire with the access it wants. A holder's identity is the
 /// call site (`#[track_caller]`, as [`TrackedMutex`] does) plus a phase label
 /// it can set through [`TrackedReadGuard::retag`] / [`TrackedWriteGuard::retag`],
-/// the same phase clock [`DocumentsHolder`] carries.
+/// the same phase clock as the document map.
+///
+/// [`DocumentStore`]: crate::document_store::DocumentStore
 pub struct TrackedRwLock<T> {
     value: RwLock<T>,
     name: &'static str,

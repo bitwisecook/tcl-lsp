@@ -18,6 +18,8 @@
 
 //! The stall line and the barrier stall reporter.
 
+use tcl_lsp_session::document_store::WaiterSnapshot;
+
 use super::*;
 
 /// The stall reporter must not announce a wedge that is already over.
@@ -213,6 +215,7 @@ async fn the_stall_report_names_the_workspace_index_holder() {
 #[test]
 fn the_waiter_clause_states_the_verdict() {
     let base = WaiterSnapshot {
+        #[cfg(not(target_family = "wasm"))]
         telemetry_id: 1,
         site: "did_open",
         parked_for: std::time::Duration::from_secs(18),

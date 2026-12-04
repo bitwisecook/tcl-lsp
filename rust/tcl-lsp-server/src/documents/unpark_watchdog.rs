@@ -19,9 +19,10 @@
 //! The opt-in watchdog that nudges a waiter parked on a free document map.
 
 #[cfg(not(target_family = "wasm"))]
-use super::store::DocumentStore;
+use tcl_lsp_session::document_store::{DocumentsContention, WaiterSnapshot};
+
 #[cfg(not(target_family = "wasm"))]
-use super::{DocumentsContention, WaiterSnapshot};
+use super::DocumentStore;
 #[cfg(not(target_family = "wasm"))]
 use crate::{Arc, Backend};
 
