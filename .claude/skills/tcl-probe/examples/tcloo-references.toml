@@ -1,0 +1,68 @@
+# TclOO navigation: a method called through `my` inside the class and through
+# `$o` outside it. Every position is a text needle (`file:needle#nth+offset`,
+# offset in code points into the needle), never a hand-computed column.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-references.toml
+
+[[case]]
+name = "method-refs-via-my-and-object"
+dialects = ["tcl8.6"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create Greeter {
+    method greet {who} { return "hi $who" }
+    method twice {who} { return "[my greet $who] [my greet $who]" }
+}
+set g [Greeter new]
+puts [$g greet you]
+puts [$g twice me]
+'''
+
+[[case.diag]]
+none = true
+
+# From the call through `$g`: the declaration plus every call site.
+[[case.lsp]]
+op = "references"
+at = { needle = "$g greet", offset = 3 }
+expect = [
+    "method greet#1+7",
+    "my greet#1+3",
+    "my greet#2+3",
+    "$g greet#1+3",
+]
+expect_declaration = true
+
+# From the declaration itself: the same set.
+[[case.lsp]]
+op = "references"
+at = "method greet#1+7"
+expect = ["method greet#1+7", "my greet#1+3", "my greet#2+3", "$g greet#1+3"]
+
+# Whitespace is not a symbol: the server returns nothing, not even a
+# declaration, which the probe reports as NOT_ON_SYMBOL? rather than "0 refs".
+[[case.lsp]]
+op = "references"
+at = { needle = "    method greet", offset = 1 }
+expect = []
+expect_status = "NOT_ON_SYMBOL?"
+
+[[case.lsp]]
+op = "definition"
+at = "my greet#2+3"
+expect = ["method greet#1+7"]
+
+# The lens on the declaration counts the three call sites (it excludes the
+# declaration) and agrees with Find References.
+[[case.lsp]]
+op = "code-lens"
+at = "method greet#1+7"
+expect_title = "3 references"
+expect_count = 3
+expect_agree = true
+
+[[case.lsp]]
+op = "hover"
+at = "$g greet#1+3"
+expect_contains = "::Greeter::greet"
