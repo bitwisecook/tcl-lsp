@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod semantic_tokens;
+pub mod source_views;
 
 use std::ops::ControlFlow;
 
