@@ -186,7 +186,10 @@ fn test_backend_state_over(
         client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
         client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
         conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
-        environment_notice: Arc::new(environment_notice::EnvironmentNotice::in_memory()),
+        environment_notice: Arc::new(environment_notice::EnvironmentNotice::load(
+            &vfs::NativeStore,
+            None,
+        )),
         workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
         class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
         warm_task: std::sync::Mutex::new(None),

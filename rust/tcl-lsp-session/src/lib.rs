@@ -26,6 +26,7 @@ pub mod db_state;
 pub mod document_path;
 pub mod document_store;
 pub mod edit_order;
+pub mod environment_notice;
 pub mod path_glob;
 pub mod positions;
 pub mod rt;
