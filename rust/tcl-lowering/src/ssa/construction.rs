@@ -613,6 +613,19 @@ fn propagate_array_refresh_phis(
     }
 }
 
+/// Each fresh version is pushed once per symbol, so its prior is unique.
+fn clobber_prior_index(clobbers: &ValueClobbers) -> FxHashMap<(Symbol, Version), Version> {
+    clobbers
+        .values()
+        .flat_map(HashMap::values)
+        .flat_map(|versions| {
+            versions
+                .iter()
+                .map(|(&symbol, &(prior, fresh))| ((symbol, fresh), prior))
+        })
+        .collect()
+}
+
 fn intern_unseen_call_versions(walk: &mut RenameWalk<'_>) -> HashSet<(Symbol, Version)> {
     std::mem::take(&mut walk.out.unseen_call_versions)
         .into_iter()
@@ -745,6 +758,7 @@ pub(super) fn build_ssa_inner(
     let source_topology = source_cfg_topology(func, &walk.interner, standalone_owner);
     let original_script_points =
         original_script_source_points(&walk.points, &ssa_blocks, &walk.interner, registry);
+    let clobber_priors = clobber_prior_index(&walk.value_clobbers);
     let mut result = SsaFunction {
         name: func.name.clone(),
         entry: func.entry,
@@ -771,6 +785,7 @@ pub(super) fn build_ssa_inner(
         array_root_refresh_symbols: array_refresh.symbols,
         array_root_refresh_versions: array_refresh.versions,
         unseen_call_versions,
+        clobber_priors,
     };
     result.seal_source_may_clobbers();
     (result, walk.out.summary_stores)

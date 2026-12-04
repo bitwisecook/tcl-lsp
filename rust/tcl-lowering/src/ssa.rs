@@ -468,6 +468,9 @@ pub struct SsaFunction {
     var_to_symbol: FxHashMap<String, Symbol>,
     /// Versions live at an authentic unseen-call effect marker.
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// `(symbol, fresh) → prior` over [`Self::value_clobbers`], so
+    /// [`Self::binding_version`] follows a lineage without scanning every marker.
+    clobber_priors: FxHashMap<(Symbol, Version), Version>,
     cell_to_symbol: FxHashMap<VariableCellKey, Symbol>,
     point_symbols: HashMap<(BlockId, usize), HashMap<String, Symbol>>,
     /// Shared reaching frame and cell bindings used by scalar and memory consumers.
