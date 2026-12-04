@@ -23,7 +23,7 @@
 //! as the user's `config.ini` is — never under the machine's.
 
 use super::*;
-use tcl_ide_workspace::config_ini::{Layer, settings_from_ini};
+use tcl_session::config_ini::{Layer, settings_from_ini};
 
 /// A read of a variable nothing set: W210.
 const UNSET_READ: &str = "puts $y\n";

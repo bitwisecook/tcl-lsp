@@ -19,3 +19,6 @@
 //! Policy shared by the editor, CLI and MCP sessions.
 
 #![forbid(unsafe_code)]
+
+pub mod config_ini;
+pub mod rename;

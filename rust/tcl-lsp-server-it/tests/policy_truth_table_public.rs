@@ -28,7 +28,7 @@ use tcl_core_types::{DiagCode, Severity};
 use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
     Observed, ObservedState, ROWS, Row, Surface, Want, check,
 };
-use tcl_ide_workspace::config_ini::merge_settings;
+use tcl_session::config_ini::merge_settings;
 
 fn merged_settings(row: &Row) -> Value {
     let global = Row::layer(row.global);

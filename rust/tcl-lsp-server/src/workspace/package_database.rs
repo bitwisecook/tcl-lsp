@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
+use tcl_session::config_ini;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::uri_norm::DocumentPath as _;
@@ -310,17 +311,17 @@ pub(in super::super) fn effective_auto_path(
     for p in editor_library_paths {
         push(PathBuf::from(p), &mut out);
     }
-    if let Some(cfg) = core_tcl_install::user_config_path()
+    if let Some(cfg) = config_ini::user_config_path()
         && let Ok(content) = store.read_to_string(&cfg)
     {
-        for p in core_tcl_install::library_paths_from_ini(&content, "global") {
+        for p in config_ini::library_paths_from_ini(&content, "global") {
             push(PathBuf::from(p), &mut out);
         }
     }
     for root in roots {
-        let proj = core_tcl_install::project_config_path(root);
+        let proj = config_ini::project_config_path(root);
         if let Ok(content) = store.read_to_string(&proj) {
-            for p in core_tcl_install::library_paths_from_ini(&content, "project") {
+            for p in config_ini::library_paths_from_ini(&content, "project") {
                 push(PathBuf::from(p), &mut out);
             }
         }
