@@ -114,7 +114,7 @@ file or a tcllib upgrade would leave stale facts:
   (`rust/tcl-compiler/src/analyser/utils/stub_directives.rs`), which walks up to
   the filesystem root;
 - Tcl installation discovery: `std::fs::read_dir` and environment reads in
-  `rust/tcl-lsp-core/src/tcl_install.rs`.
+  `rust/tcl-ide-workspace/src/tcl_install.rs`.
 
 A `make rust-check` gate then forbids `std::fs` in the analysis crates.
 
@@ -251,9 +251,9 @@ The order, tracked on issue #2559:
 
 ## File-path anchors
 
-- `rust/tcl-lsp-core/src/workspace_index.rs` — the index the facts restore
+- `rust/tcl-ide-workspace/src/workspace_index.rs` — the index the facts restore
   into.
-- `rust/tcl-lsp-core/src/workspace_index/source_views.rs` — the retained
+- `rust/tcl-ide-workspace/src/workspace_index/source_views.rs` — the retained
   producers a restored `work` document lacks until it is re-analysed.
 - `rust/tcl-lsp-server/src/workspace/folder_scan.rs` — `scan_workspace_folders`,
   the cold scan restore must match.
@@ -263,12 +263,12 @@ The order, tracked on issue #2559:
 - `rust/tcl-lsp-server/src/workspace/class_factories.rs`,
   `rust/tcl-lsp-server/src/workspace/source_rehoming.rs` — the cross-file passes
   that must be no-ops on an unchanged restore.
-- `rust/tcl-lsp-server/src/fresh_analysis_cache.rs` — `FreshAnalyserInputs`,
+- `rust/tcl-lsp-session/src/fresh_analysis_cache.rs` — `FreshAnalyserInputs`,
   the in-process inputs the settings fingerprint reproduces.
 - `rust/tcl-source-store/src/vfs.rs` — `SourceStore`, which the recording
   wrapper wraps.
 - `rust/tcl-compiler/src/analyser/utils/stub_directives.rs`,
-  `rust/tcl-lsp-core/src/tcl_install.rs` — the two reads that bypass the store.
+  `rust/tcl-ide-workspace/src/tcl_install.rs` — the two reads that bypass the store.
 - `rust/tcl-spectcl/src/cache.rs` — the existing disposable cache whose
   conventions (xxh3 keys, environment switches, fall back and never fail) this
   follows.
