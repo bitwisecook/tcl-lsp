@@ -176,7 +176,6 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-pub use tcl_lsp_diagnostics::package_refinement::SourceInheritance;
 use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,

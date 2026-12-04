@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
       - deny.toml
+      - rust/tcl-lsp-diagnostics/src/package_refinement.rs
       - rust/tcl-lsp-commands/src/document_views.rs
       - rust/tcl-lsp-commands/src/minimize_diagnostic.rs
       - rust/tcl-lsp-commands/src/source_transforms.rs
@@ -190,6 +191,21 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-commands --test source_transforms \
             2>&1 | tee "$RUNNER_TEMP/handler-test/source-transforms.log"
+      - name: Check package availability in public diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          {
+            status=0
+            cargo test --locked -p tcl-lsp-server --test e2e \
+              diagnostics::command_resolution::a_load_only_package_does_not_suppress_unrelated_w120s_923_idx72 -- --exact || status=$?
+            cargo test --locked -p tcl-lsp-server --test e2e \
+              issue1331_crossfile_diagnostics::a_call_above_the_source_statement_still_gets_w120 -- --exact || status=$?
+            cargo test --locked -p tcl-lsp-server --test e2e \
+              issue1331_crossfile_diagnostics::a_literal_source_carries_package_require_tk_up -- --exact || status=$?
+            exit "$status"
+          } 2>&1 | tee "$RUNNER_TEMP/handler-test/package-availability.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

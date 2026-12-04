@@ -730,6 +730,17 @@ guards the index and the receipt registry. Missing currency withholds
 the response and the prepare, incoming and outgoing projections retain
 the existing URI, range and order.
 
+Diagnostics computes W120 package availability and carries W120 and W123
+source-graph inheritance. Both push and pull await the host's package
+resolver only when the report needs it. Folder selection, index locking and
+publication stay in the host. Existing protocol cases now cover the three
+private refinement checks: unknown packages preserve unrelated W120s,
+load order controls availability above and below `source`, and a procedure
+defined above `source` can use the package when invoked after the file loads.
+Tclsh 8.4 through 9.1 and Jim agree that a package is unavailable before the
+provider script runs and available after it. An unrelated missing package
+leaves that result unchanged.
+
 On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
 with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
 The generated rank policy matches the committed file byte for byte.
@@ -746,9 +757,9 @@ The run also passed 38 protocol cases, both public badge-retention
 cases, the closed-report acknowledgement case and both source transform
 cases. [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47356061181)
 
-The latest server path count excludes files and directories named for
-tests. It drops from 67,886 lines at `1a63110b` to 53,344 lines at
-`242d670f`. The number of source paths with inherent `Backend` methods
-drops from 120 to 115. Additional handler transactions remain in the
-server. The disk publication dependency edge at `5c750859` preserves
-the previously measured transport dependency counts.
+Excluding Rust paths with `test` in a file or directory name, the server
+drops from 67,869 lines at `1a63110b` to 52,438 after the W120 move. The
+number of source paths with inherent `Backend` methods drops from 120 to
+115. Additional handler transactions remain in the server. Locked Cargo
+still reports 463 native, 238 browser and 231 WASI normal transport
+dependencies after the logical hierarchy and W120 moves.

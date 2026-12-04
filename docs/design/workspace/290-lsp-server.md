@@ -445,7 +445,10 @@ captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
 outbound messages. It also issues pull result IDs, renders document and
 workspace pull replies from the currently admitted reports, and bounds
-closed-file badge retention. The navigation
+closed-file badge retention. It computes package availability for W120
+and supplies the inherited source requirements used by W123. The host
+selects the folder configuration and supplies the package resolver read.
+The navigation
 crate answers snapshot and conditional factory hover, projects captured
 source-view definitions and references, computes folding and outlines, and
 formats navigation responses, code actions and full, range and delta semantic

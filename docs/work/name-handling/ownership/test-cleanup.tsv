@@ -886,7 +886,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal_endpoint_tes
 tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/tests.rs	33	327	1	282
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostic_read_cancellation.rs::tests	1	0	2	1
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/command_refinement.rs	1	1	0	1
-tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/package_refinement.rs	1	0	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/report.rs	1	2	0	0
 tcl-lsp-server	rust/tcl-lsp-server/src/document_transform.rs::tests	6	2	0	26
 tcl-lsp-server	rust/tcl-lsp-server/src/document_transform.rs::worker_purpose_tests	2	5	0	22
@@ -955,7 +954,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/command_refinement.rs	2
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/consumers.rs	8	27	0	64
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/f5_models.rs	6	16	0	11
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/inputs.rs	4	36	0	34
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/package_refinement.rs	16	19	0	40
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/publication.rs	6	28	0	38
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/publisher.rs	3	22	0	15
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/pull.rs	11	28	0	37
