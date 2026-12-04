@@ -929,6 +929,12 @@ additions. Items 566 and 574–581 cover the Core additions already present
 at `1a63110b`.
 [Latest Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/artifacts/15872673990)
 
+The hosted Server suite at `31ff956e` finished with 239 passing cases
+and 41 failing cases. Against `1a63110b` it adds six and clears two,
+and against `2e1941cd` it adds four and clears three. Items 601, 616
+and 628 cover the three names that also differ from the same-revision
+local run. [Hosted Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15873881703)
+
 The exact `31ff956e` WASI release passed 27 unit cases and all 12
 exit-with-EOF repetitions. The framed session loaded the supplied
 SpecTcl hook, answered the edited buffer and reached item 587.
