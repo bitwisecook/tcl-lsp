@@ -1371,3 +1371,11 @@ run it reached the formatting request and received null. The focused
 protocol inventory also reproduced items 619–621 and the previously
 observed navigation and range semantic-token failures.
 [Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15895654630)
+
+The close-out pull incorporated the concurrent compiler revision
+`a5aa58066`. Compared with the verified LSP checkpoint, the locked
+native tree adds exactly `tcl-native-plan` and `tcl-compile` and now
+has 466 dependencies. Both standalone host manifests request a lock
+update under `cargo tree --locked`. Item 647 tracks those differences
+from the concurrent compiler work. The item 290 close-out itself
+changes the plan, design, handover and temporary workflows.
