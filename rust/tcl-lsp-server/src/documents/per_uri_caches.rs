@@ -121,16 +121,9 @@ impl Backend {
     /// Borrow the per-URI caches as one group, classifying every other
     /// `Backend` field on the way past.
     ///
-    /// The `let BackendState { … }` below names **every** shared field, so adding one to
-    /// `BackendState` is a compile error here until the author has decided whether it
-    /// is keyed by a document URI.  That is deliberately stronger than grouping
-    /// the caches into an owned nested struct (the `DocumentRecords::clear`
-    /// technique this borrows, in `tcl-lsp-core`'s `workspace_index`): a nested
-    /// struct only catches a field added *inside* the group, whereas a new
-    /// per-URI map is by definition added to `BackendState` first, which is exactly
-    /// the case that must not slip through.  Moving the five fields into an
-    /// owned struct would also rewrite dozens of unrelated access sites for no
-    /// extra safety.
+    /// The exhaustive destructure classifies every shared field, including
+    /// fields in the session's owned state parts. A new field must identify
+    /// its retirement owner before this function compiles.
     ///
     /// The classification, by field:
     ///
@@ -170,10 +163,22 @@ impl Backend {
             diag_slots: _,
             workspace_index: _,
             original_declaration_registry: _,
-            db_files: _,
+            database:
+                crate::DbState {
+                    // Retired by the database's publication path.
+                    db_files: _,
+                    db_tombstones: _,
+                    db_project_members: _,
+                    // Keyed by folder URI.
+                    folder_db_configs: _,
+                    folder_db_config_tombstones: _,
+                    // Session-wide inputs and guards.
+                    analyser_inputs_gate: _,
+                    db: _,
+                    db_project: _,
+                    db_config: _,
+                },
             source_path_admissions: _,
-            db_tombstones: _,
-            db_project_members: _,
             pull_diag_cache: _,
             closed_diag_gen: _,
             closed_diag_order: _,
@@ -191,8 +196,6 @@ impl Backend {
             workspace_folders: _,
             folder_dialects: _,
             folder_configs: _,
-            folder_db_configs: _,
-            folder_db_config_tombstones: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
             client: _,
@@ -240,14 +243,10 @@ impl Backend {
             // against its document's full input revision, and the LRU bound
             // retires the rest.
             fresh_analysis_cache: _,
-            analyser_inputs_gate: _,
             edit_barrier_stall_reported: _,
             optimiser_profile: _,
             line_length: _,
             style_line_length: _,
-            db: _,
-            db_project: _,
-            db_config: _,
             client_supports_pull_diagnostics: _,
             client_supports_relative_watch_patterns: _,
             conditional_variable_rename_supported: _,
