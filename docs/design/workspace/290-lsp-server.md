@@ -415,6 +415,20 @@ shared session handles INI configuration layers and precedence. The LSP
 session supplies the tracked analysis input for document-bound Explorer
 requests.
 
+`tcl-lsp-session::workspace_evidence` captures the tracked database, source
+handles, project membership and revision together. It computes pending
+cross-file call-site evidence using the snapshot, the checked queries in
+`tcl-lsp-db` and the path resolution in `tcl-ide-workspace::source_graph`.
+It applies pending updates only after checking the captured revision on the
+live database. [Session implementation](../../../rust/tcl-lsp-session/src/workspace_evidence.rs)
+
+The host takes the rehoming and live publication gates for capture, releases
+them before scheduling the worker, and uses the applied changes to reschedule
+diagnostics. Proposal diagnostics uses the same capture under its proposal
+guards before validating and building the detached inputs.
+[Project inputs](../../../rust/tcl-lsp-server/src/workspace/project_inputs.rs)
+and [proposal diagnostics](../../../rust/tcl-lsp-server/src/current_diagnostics/proposal.rs)
+
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
 saved snapshot construction, bounded transform receipts and file-rename input
