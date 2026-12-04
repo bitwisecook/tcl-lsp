@@ -32,10 +32,11 @@ use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
 use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources, vfs};
 use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticBadges;
+use tcl_lsp_diagnostics::pack_notices::PackNoticeContext;
 use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 use tcl_lsp_session::client_sink::ClientSink;
 
-use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
+use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher};
 use super::{DiagCurrency, DiagInputs, DiagSlot, IssuedDiagnosticPublication, PullDiagEntry};
 
 /// The publish-side handles + per-edit identity shared by every settled
@@ -172,27 +173,29 @@ impl DeliveryCtx<'_> {
         published: Option<&PublishedPackSet>,
         diagnostics: Vec<Diagnostic>,
         publish: impl FnOnce(Vec<Diagnostic>) -> R,
-    ) -> R {
+    ) -> Option<R> {
         let (Some(published), Some(packs), Some(registry)) =
             (published, self.pack_set, self.registry)
         else {
-            return publish(diagnostics);
+            return Some(publish(diagnostics));
         };
         if published.seq != self.pack_seq || !Arc::ptr_eq(&published.packs, packs) {
-            return publish(diagnostics);
+            return Some(publish(diagnostics));
         }
-        self.diagnostic_publisher.with_pack_notices_during(
-            PackNoticeContext {
-                uri: self.uri,
-                source: self.source,
-                pack_seq: self.pack_seq,
-                packs,
-                registry,
-                store: self.store.as_ref(),
-            },
-            diagnostics,
-            publish,
-        )
+        self.diagnostic_publisher
+            .pack_notices
+            .with_pack_notices_during(
+                PackNoticeContext {
+                    uri: self.uri,
+                    source: self.source,
+                    pack_seq: self.pack_seq,
+                    packs,
+                    registry,
+                    store: self.store.as_ref(),
+                },
+                diagnostics,
+                publish,
+            )
     }
 
     fn publish_with_required_sources<R>(
@@ -209,6 +212,7 @@ impl DeliveryCtx<'_> {
         {
             return self
                 .diagnostic_publisher
+                .pack_notices
                 .with_pack_notices_and_sources_during(
                     PackNoticeContext {
                         uri: self.uri,
@@ -219,7 +223,7 @@ impl DeliveryCtx<'_> {
                         store: self.store.as_ref(),
                     },
                     diagnostics,
-                    Some(required),
+                    required,
                     publish,
                 );
         }
@@ -246,7 +250,8 @@ impl DeliveryCtx<'_> {
             if !self.is_current(&docs).await {
                 return None;
             }
-            self.cache_and_enqueue(diags).await
+            self.cache_and_enqueue_with_sources(diags, None, None)
+                .await?
         };
         match publication.receipt.await {
             Ok(DiagnosticPublishOutcome::Delivered) => Some(publication.result_id),
@@ -285,17 +290,15 @@ impl DeliveryCtx<'_> {
             };
             // Do not wait: the deep future is pinned in this same task and must
             // keep progressing so its authoritative set can replace this one.
-            Some(
-                self.publish_with_pack_notices(published.as_deref(), diags, |diags| {
-                    self.diagnostic_publisher.enqueue_assembled(
-                        self.uri.clone(),
-                        diags,
-                        self.version,
-                        false,
-                        false,
-                    )
-                }),
-            )
+            self.publish_with_pack_notices(published.as_deref(), diags, |diags| {
+                self.diagnostic_publisher.enqueue_assembled(
+                    self.uri.clone(),
+                    diags,
+                    self.version,
+                    false,
+                    false,
+                )
+            })
         } else {
             None
         }
@@ -306,15 +309,6 @@ impl DeliveryCtx<'_> {
     /// Callers hold `documents`, making these one ordered commit relative to
     /// edits and closes. This performs no client I/O. The returned receipt must
     /// only be awaited after the document guard is released.
-    pub(in super::super) async fn cache_and_enqueue(
-        &self,
-        diags: Vec<Diagnostic>,
-    ) -> IssuedDiagnosticPublication {
-        self.cache_and_enqueue_with_sources(diags, None, None)
-            .await
-            .expect("no required source inputs cannot refuse base publication")
-    }
-
     pub(super) async fn cache_and_enqueue_with_sources(
         &self,
         diags: Vec<Diagnostic>,
@@ -366,10 +360,10 @@ impl DeliveryCtx<'_> {
         };
         let receipt = match workspace_sources {
             Some(sources) => {
-                self.publish_with_required_sources(published.as_deref(), diags, sources, commit)?
+                self.publish_with_required_sources(published.as_deref(), diags, sources, commit)
             }
             None => self.publish_with_pack_notices(published.as_deref(), diags, commit),
-        };
+        }?;
         drop(pull_cache);
         drop(published);
         Some(IssuedDiagnosticPublication { result_id, receipt })
