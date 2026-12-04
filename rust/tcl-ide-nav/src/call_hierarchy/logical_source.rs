@@ -460,7 +460,7 @@ impl LogicalCallAdvice {
     /// Possible reference targets in the retained call evidence for the root.
     /// Each pair identifies the caller URI and its original head or selector span.
     #[must_use]
-    pub fn possible_reference_name_targets(&self) -> Option<Vec<(String, Span)>> {
+    pub(crate) fn possible_reference_name_targets(&self) -> Option<Vec<(String, Span)>> {
         let root = self.root.as_ref()?;
         Some(
             self.occurrences
@@ -941,7 +941,7 @@ fn class_member(
 
 /// Issue readonly Logical call items for declarations owned by the selected document.
 #[must_use]
-pub fn declared_logical_source_items(
+pub(crate) fn declared_logical_source_items(
     selected_uri: &str,
     documents: &[OriginalDeclarationDocument<'_>],
 ) -> Option<Vec<LogicalCallHierarchyItem>> {

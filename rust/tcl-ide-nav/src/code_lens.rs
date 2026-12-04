@@ -165,8 +165,7 @@ pub fn code_lenses(
                     range: span_to_range(source, &index, identity.span()),
                     command_title: readonly_reference_count_title(count, report.coverage()),
                     command: String::new(),
-                    qname: identity
-                        .reporting_key(analysis)
+                    qname: OriginalDeclarationIdentity::reporting_key(&identity, analysis)
                         .unwrap_or_else(|| identity.label()),
                     identity: Some(identity),
                     reference_coverage: Some(report.coverage()),

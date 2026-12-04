@@ -223,7 +223,7 @@ pub fn logical_lens_reference_advice(
     match &identity.declaration {
         Declaration::Callable(call) => {
             let advice = call_hierarchy::logical_incoming_from_inventory(call, documents)?;
-            for (owner, span) in advice.possible_reference_name_targets()? {
+            for (owner, span) in LogicalCallAdvice::possible_reference_name_targets(&advice)? {
                 let document = documents.iter().find(|document| document.uri == owner)?;
                 report.targets.push((
                     owner,
@@ -238,7 +238,7 @@ pub fn logical_lens_reference_advice(
             let document = documents
                 .iter()
                 .find(|document| document.uri == class.uri())?;
-            let target = class.class(document.source, document.analysis)?;
+            let target = LogicalHierarchyClass::class(class, document.source, document.analysis)?;
             let coverage = SourceSyntaxCoverage::capture(document.source, document.analysis)?;
             let walk = FrameWalk::new(document.source, document.analysis)?;
             let lines = LineIndex::new_lsp(document.source);

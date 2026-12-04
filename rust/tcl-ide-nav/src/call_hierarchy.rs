@@ -56,10 +56,11 @@ use tcl_lexer::LineIndex;
 use tcl_model::class_members::MemberSide;
 
 mod logical_source;
+pub(crate) use logical_source::declared_logical_source_items;
 pub use logical_source::{
     LogicalCallAdvice, LogicalCallHierarchyEdge, LogicalCallHierarchyItem, LogicalCallIdentity,
-    declared_logical_source_items, logical_incoming_from_inventory,
-    logical_outgoing_from_inventory, prepare_logical_from_inventory,
+    logical_incoming_from_inventory, logical_outgoing_from_inventory,
+    prepare_logical_from_inventory,
 };
 
 pub use tcl_ide_model::call_hierarchy::CallHierarchyItem;
