@@ -189,12 +189,11 @@ use commands::{
 };
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
-use configuration::{
-    FolderConfig, ResourceAnalyserInputs, apply_formatting_object, formatter_config_from,
-    longest_folder_match,
-};
 #[cfg(test)]
-use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
+use configuration::{FolderConfig, FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
+use configuration::{
+    ResourceAnalyserInputs, apply_formatting_object, formatter_config_from, longest_folder_match,
+};
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
@@ -337,12 +336,6 @@ pub struct BackendState {
     /// reload that reschedules every open document queues them instead of
     /// running them all side by side on the blocking pool.
     diagnostics_admission: Arc<tcl_lsp_diagnostics::admission::AnalysisAdmission>,
-    /// Per-folder editor configuration overrides (diagnostics, optimiser,
-    /// formatting, feature toggles), keyed by folder URI and resolved by
-    /// longest prefix at read time.  Populated by the per-folder
-    /// `workspace/configuration` pull.  Empty in a single-root workspace, where
-    /// every read falls back to the process-global fields below.
-    folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
     /// W108 non-ASCII detection mode (`tclLsp.style.nonAscii`).
     /// [`NonAsciiMode::Default`] until an editor configures it via
     /// `initializationOptions` or `workspace/didChangeConfiguration`.
@@ -356,12 +349,12 @@ pub struct BackendState {
     /// (`tclLsp.diagnostics.exclude`), matched against the
     /// workspace-folder-relative path (or the file name alone for `/`-less
     /// patterns).  The process-global fallback; a folder whose merged config
-    /// sets the key overrides it via [`FolderConfig::diagnostics_exclude`].
+    /// sets the key overrides it via [`configuration::FolderConfig::diagnostics_exclude`].
     diagnostics_exclude: Mutex<Vec<String>>,
     /// The session's configuration layers — the global `config.ini`, the
     /// editor's `tclLsp` settings and the primary root's `.tcl-lsp.ini` —
     /// that a document's diagnostic policy is built from when its folder has
-    /// no layers of its own ([`FolderConfig::policy_layers`]).
+    /// no layers of its own ([`configuration::FolderConfig::policy_layers`]).
     policy_layers: Mutex<PolicyLayers>,
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
@@ -634,7 +627,6 @@ impl Backend {
             ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
-            folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),

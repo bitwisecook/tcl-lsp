@@ -360,7 +360,7 @@ impl Backend {
     pub(super) async fn folder_dialect_overrides(&self) -> Vec<(Uri, String)> {
         merged_folder_dialect_overrides(
             &self.session.dialects.folder_dialects,
-            &self.folder_configs,
+            &self.session.folder_configs,
             |config| config.dialect.as_deref(),
         )
         .await

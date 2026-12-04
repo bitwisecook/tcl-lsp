@@ -126,7 +126,6 @@ fn test_backend_state_over(
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
         diag_slots: Arc::new(Mutex::new(HashMap::new())),
         diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
-        folder_configs: Arc::new(Mutex::new(Vec::new())),
         non_ascii_mode: Mutex::new(NonAsciiMode::Default),
         disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
         diagnostics_exclude: Mutex::new(Vec::new()),

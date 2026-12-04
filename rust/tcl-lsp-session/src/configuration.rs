@@ -22,7 +22,7 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use ls_types::{ConfigurationItem, MessageType};
+use ls_types::{ConfigurationItem, MessageType, Uri};
 use serde_json::{Map, Value};
 use tcl_session::feature_toggles::FeatureToggles;
 
@@ -189,3 +189,22 @@ impl<D, P, C> Session<D, P, C> {
 
 #[cfg(test)]
 mod tests;
+
+impl<D, P, C> Session<D, P, C> {
+    /// Resolve the session flags overlaid with the deepest containing folder's settings.
+    pub async fn resolved_feature_toggles(&self, uri: Option<&Uri>) -> FeatureToggles {
+        let global = self.feature_toggles.snapshot().await;
+        let Some(uri) = uri else { return global };
+        let configs = self.folder_configs.lock().await;
+        let folder = tcl_session::dialects::longest_folder_match(
+            uri.as_str(),
+            configs
+                .iter()
+                .map(|(folder, config)| (folder.as_str(), config)),
+        );
+        match folder {
+            Some(folder) => global.overlaid_with(&folder.feature_toggles),
+            None => global,
+        }
+    }
+}

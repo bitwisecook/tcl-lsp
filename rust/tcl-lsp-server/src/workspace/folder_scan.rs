@@ -288,7 +288,7 @@ impl Backend {
         let workspace = &self.session.workspace;
         let mut editor_library_paths = workspace.editor_library_paths.lock().await.clone();
         {
-            let folder_configs = self.folder_configs.lock().await;
+            let folder_configs = self.session.folder_configs.lock().await;
             for (_, fc) in folder_configs.iter() {
                 if let Some(paths) = &fc.library_paths {
                     for p in paths {

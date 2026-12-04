@@ -156,7 +156,7 @@ async fn a_configured_folder_resolves_its_own_three_layers() {
     let backend = test_backend();
     let own = Uri::from_str("file:///proj-own").unwrap();
     let bare = Uri::from_str("file:///proj-bare").unwrap();
-    *backend.folder_configs.lock().await = vec![
+    *backend.session.folder_configs.lock().await = vec![
         (
             own.clone(),
             FolderConfig {
@@ -208,7 +208,7 @@ async fn a_secondary_root_does_not_inherit_the_primary_project_file() {
     backend.policy_layers.lock().await.project =
         serde_json::json!({ "diagnostics": { "W112": false } });
     let secondary = Uri::from_str("file:///proj-secondary").unwrap();
-    *backend.folder_configs.lock().await = vec![(
+    *backend.session.folder_configs.lock().await = vec![(
         secondary,
         FolderConfig {
             line_length: Some(100),

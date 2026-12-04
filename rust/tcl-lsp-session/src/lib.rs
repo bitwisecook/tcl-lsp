@@ -35,10 +35,12 @@ pub mod document_store;
 pub mod edit_order;
 pub mod environment_notice;
 pub mod factory_sources;
+pub mod folder_settings;
 pub mod fresh_analysis_cache;
 pub mod live_publication;
 pub mod pack_state;
 pub mod path_glob;
+pub mod policy_layers;
 pub mod positions;
 pub mod project_configuration;
 pub mod proposal_diagnostics;
@@ -66,7 +68,9 @@ use dialect_state::DialectState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
 use environment_notice::EnvironmentNotice;
+use folder_settings::FolderConfig;
 use live_publication::LivePublication;
+use ls_types::Uri;
 use pack_state::PackState;
 use token_state::TokenState;
 use vfs::SourceStore;
@@ -98,6 +102,8 @@ pub struct Session<D, P, C> {
     pub environment_notice: Arc<EnvironmentNotice>,
     /// Global editor feature settings for this connection.
     pub feature_toggles: FeatureToggleState,
+    /// Overrides from the editor and project settings for each workspace folder.
+    pub folder_configs: Arc<tokio::sync::Mutex<Vec<(Uri, FolderConfig)>>>,
     /// Coalesces bursts of settings changes for this editor connection.
     pub configuration_reload: Arc<ConfigurationReload>,
     /// Retained fresh and structure-only analyses for current source inputs.
@@ -129,6 +135,7 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
             packs: PackState::default(),
             environment_notice,
             feature_toggles: FeatureToggleState::default(),
+            folder_configs: Arc::new(tokio::sync::Mutex::new(Vec::new())),
             configuration_reload: Arc::default(),
             fresh_analysis_cache: std::sync::Mutex::default(),
             recovery_names: Arc::new(tokio::sync::Mutex::new(

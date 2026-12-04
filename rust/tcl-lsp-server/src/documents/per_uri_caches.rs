@@ -180,8 +180,6 @@ impl Backend {
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
-            // Keyed by folder URI.
-            folder_configs: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
             diagnostic_publisher: _,
@@ -277,6 +275,8 @@ impl Backend {
             store: _,
             packs: _,
             feature_toggles: _,
+            // Keyed by folder URI.
+            folder_configs: _,
             configuration_reload: _,
             // Every hit checks the document's full input revision. The LRU
             // bounds entries that are no longer read.

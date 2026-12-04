@@ -18,42 +18,15 @@
 
 //! Resolve feature toggles for a document or the whole session.
 
-use tcl_session::feature_toggles::FeatureToggles;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 
-use super::longest_folder_match;
-
 impl Backend {
-    /// The feature toggles in effect for `uri` — the session-wide set with
-    /// the deepest containing folder's explicitly-set keys layered on top.
-    ///
-    /// Every per-URI toggle question resolves through this one place, so what
-    /// `getEffectiveConfig` *reports* for a document cannot drift from what the
-    /// providers *do* for it.  Were the command to report the global map while
-    /// the gates below consulted the folder chain first, a client's
-    /// toggle-took-effect barrier would observe a different fact from the one
-    /// the provider uses.
-    ///
-    /// `uri` is optional because the command also answers for no document at
-    /// all, which resolves to the global set alone.
-    pub(in super::super) async fn resolved_feature_toggles(
-        &self,
-        uri: Option<&Uri>,
-    ) -> FeatureToggles {
-        let global = self.session.feature_toggles.snapshot().await;
-        let Some(uri) = uri else { return global };
-        let configs = self.folder_configs.lock().await;
-        match longest_folder_match(&configs, uri) {
-            Some(fc) => global.overlaid_with(&fc.feature_toggles),
-            None => global,
-        }
-    }
-
     /// Whether the named `tclLsp.features.*` provider is enabled.
     pub(in super::super) async fn feature_enabled(&self, feature: &str, uri: &Uri) -> bool {
-        self.resolved_feature_toggles(Some(uri))
+        self.session
+            .resolved_feature_toggles(Some(uri))
             .await
             .is_enabled(feature)
     }
@@ -65,7 +38,8 @@ impl Backend {
     /// defaults **off**, so it cannot reuse
     /// `feature_enabled` (whose absent-key fallback is `true`).
     pub(in super::super) async fn will_save_format_enabled(&self, uri: &Uri) -> bool {
-        self.resolved_feature_toggles(Some(uri))
+        self.session
+            .resolved_feature_toggles(Some(uri))
             .await
             .is_enabled_default_off("willSaveWaitUntil")
     }
@@ -76,11 +50,12 @@ impl Backend {
     /// `inlayTypeHints` (inferred variable types + format-string specifier
     /// labels) and `inlayParameterHints` (call-site parameter-name labels)
     /// — gate independently; the retired `inlayHints` key is normalised to
-    /// `inlayTypeHints` on input (see [`FeatureToggles::apply`]).  Resolves
+    /// `inlayTypeHints` on input (see [`tcl_session::feature_toggles::FeatureToggles::apply`]).  Resolves
     /// per folder like [`Self::feature_enabled`] so a folder-scoped opt-in
     /// works in a multi-root workspace.
     pub(in super::super) async fn inlay_family_enabled(&self, uri: &Uri, family: &str) -> bool {
-        self.resolved_feature_toggles(Some(uri))
+        self.session
+            .resolved_feature_toggles(Some(uri))
             .await
             .is_enabled_default_off(family)
     }
