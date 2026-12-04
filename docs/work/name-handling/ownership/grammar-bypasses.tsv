@@ -285,8 +285,8 @@ rust/tcl-compiler/src/type_infer/definition_types.rs	scripts	container_word_shap
 rust/tcl-compiler/src/type_infer/literals.rs	scripts	expr_literal_type:trim	-	1
 rust/tcl-compiler/src/type_infer/literals.rs	scripts	literal_type:trim	-	1
 rust/tcl-compiler/src/uri_split.rs	scripts	strip_tcl_quotes:trim	-	1
-rust/tcl-compiler/src/value_shapes.rs	scripts	parse_command_substitution_with_spans_and_config:trim	-	1
-rust/tcl-compiler/src/value_shapes.rs	scripts	parse_command_substitution_with_spans_and_config:trim_start	-	1
+rust/tcl-compiler/src/word_subst/command_substitution.rs	scripts	parse_command_substitution_with_spans_and_config:trim	-	1
+rust/tcl-compiler/src/word_subst/command_substitution.rs	scripts	parse_command_substitution_with_spans_and_config:trim_start	-	1
 rust/tcl-compiler/src/value_transfer.rs	scripts	split_head:trim_start	-	2
 rust/tcl-compiler/src/value_transfer/statements.rs	scripts	BINDS:trim	-	1
 rust/tcl-compiler/src/var_escape/slot_resolution.rs	elements	typed_local_slot_name:contains	-	1

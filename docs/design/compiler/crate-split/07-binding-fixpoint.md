@@ -13,9 +13,12 @@ compilation unit drives the fixpoint from above. The evidence is one-sided
 (105 references up against 1,232 down), so no measurement is pending.
 
 **State (4 December 2026).** 278 decided; 250 built: binding reads reports
-through `BodyReport` and names no `tcl-diagnostics` module (see *As built*);
-279 open. Follow-ups: 572 (`BodyReportKey`), 573 (typed home for the
-analyser's advice on binding records).
+through `BodyReport` and names no `tcl-diagnostics` module; 279 built:
+binding names no lowering, SSA, analysis, unit or optimiser module, takes
+SCCP's values through `ProvedOperands`, and the unit build drives the loop
+(see *As built*). Follow-ups: 572 (`BodyReportKey`), 573 (typed home for the
+analyser's advice on binding records), 582 (production builds run the
+fixpoint) and 583 (retire the old-path re-exports).
 
 ## Problem
 
@@ -467,6 +470,77 @@ Departures:
   extension trait (`SourceCutPathAdvice`).
 - `OriginalProjectReceiverClass` hands its callers the owner classes; they
   build the hierarchy.
+
+### 279 (4 December 2026)
+
+Binding's last 66 references in 28 pairs into lowering, SSA, analysis, unit
+and optimiser modules moved by class; `cargo xtask module-layers` reports
+`tcl-binding: no back-edges, can be extracted` (the whole report fell from
+408 references in 72 pairs to 340 in 43).
+
+- **Consumer-side readers.** The four advice records keep the binding half
+  (`DiagnosticReadAdvice`: the name read and whether a boundary statement
+  still issues the record); the SSA half is `ssa::DiagnosticVersion` and
+  `ssa::diagnostic_versions::symbolic_version`. `matches_point`,
+  `matches_source_point` and the static read alternatives take the point's
+  source tokens (`DirectSourceReadPoint`) instead of an `SsaSourceView`.
+- **Syntactic scans into binding.** `word_content_base`, the
+  single-expression operand scan and command-substitution parsing
+  (`word_subst`); `invocation_facts` and the substitution inventory
+  (`ir_helpers`); the clobber scan (`place_bridge::clobber`); the declared
+  argument slots (`command_binding::argument_slots`); the source word plans
+  (`command_binding::source_word_plans`: `literal_keyed_update`, the template
+  plans, `SourceWord`, `view_of`, `StructureInputs`); the source may-write
+  records; `insert_outer_name`; `event_resolve_context` (`var_resolve`).
+- **Misplaced helpers.** `declared_surface_package_loader` is in
+  `trusted_packages`; `source_body` is `cfg_builder::LogicalFrameSourceBody`.
+- **Records down.** `CommitState` is `tcl_model::commit_state`;
+  `normal_handler_effect_regions` and `lift_registry_target` are in
+  `tcl_model::side_effects`; `MAX_OPTIMISER_WALK_DEPTH` is in
+  `tcl_source::limits`.
+- **Unit edges.** The report hands binding an
+  `OriginalSourceRequestIdentity` (compared by allocation) instead of the
+  unit's optimiser origin; binding reads a compiled function through
+  `OriginalFunctionMetadataOwner`, which `FunctionUnit` implements; the
+  collection receiver candidates moved to `source_structure`, and the
+  unit-taking `original_project_receiver_class_in_unit` to `object_types`.
+- **The loop.** `command_binding::ProvedOperands` (`operand`, `open_read`,
+  `fingerprint`) and `ProvedValue { value: ExactValue }`. A supply reaches
+  every source interpretation started inside `with_proved_operands`, and
+  `SourceCommandBindings::analyse_with_proved` is one round. The operand hook
+  sits where spike 94's probe hook was (`source_arguments`) and only answers
+  a whole-word variable read with no value and no produced name, as text.
+  The fingerprint enters `SourceAnalysisCacheKey` and the point history key.
+  `CompilationUnit::build_to_binding_fixpoint` drives the rounds
+  (`BINDING_FIXPOINT_ROUNDS` = 4): it proves only the reads binding reported
+  open, and its first round supplies nothing.
+
+Departures:
+
+- **Existing builds do not run the loop yet.** Binding takes the input and
+  the unit has the driver, but no production caller uses it, so no
+  diagnostic, optimisation or bytecode changes (item 582).
+- **The supply is scoped, not a parameter.** Lowering and the analyser start
+  binding interpretations in many places; `with_proved_operands` reaches all
+  of them on the thread, as the probe's round did, without threading a
+  parameter through `SourceAnalysisOptions` or lowering.
+  `analyse_with_proved` keeps the design's name, takes the frame like
+  `analyse_image_in_frame_with_options`, and takes an
+  `Arc<dyn ProvedOperands>`.
+- **`open_read`.** The trait also reports the reads binding left open, so the
+  driver proves those only and a round count means what the probe measured.
+  Each fixpoint build numbers its supplies so the memo never answers a round
+  whose open reads the build has not seen.
+- **Spike 94's probe** was deleted under item 264a, so its check is a
+  contract test (`tcl-compiler-it` `it_5::binding_fixpoint`): the eight cases
+  converge in the rounds the probe measured, and under each final supply the
+  analyser's fresh and incremental walks retain equal realms.
+- **Old public paths re-export** the moved items (`value_transfer`,
+  `var_escape`, `shimmer`, `memory_ssa`, `value_shapes`, `connection_scope`,
+  `lowering`, `optimiser`); only
+  `source_structure::original_project_receiver_class_in_unit` is retired
+  (item 583).
+- `tcl_expr_eval` and the rebasing had already moved (items 280 and 252).
 
 ## Corrections to the overview
 

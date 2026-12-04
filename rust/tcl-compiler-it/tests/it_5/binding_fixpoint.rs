@@ -258,7 +258,10 @@ fn the_computed_level_round_supplies_the_folded_level() {
     });
     let supplied = tcl_compiler::command_binding::with_proved_operands(supply, analyse);
     let own = analyse();
-    assert!(supplied.retained_command_realm() != own.retained_command_realm());
+    assert_ne!(
+        supplied.retained_command_realm(),
+        own.retained_command_realm()
+    );
 }
 
 /// Spike 94's fresh-versus-incremental check: under a fixpoint's final
@@ -306,8 +309,9 @@ fn spike_94_fresh_and_incremental_walks_agree_under_the_final_supply() {
                 .with_resolved_input(input.clone())
                 .analyse_commands(source, &commands, "tcl8.6", false)
         });
-        assert!(
-            fresh.retained_command_realm() == incremental.retained_command_realm(),
+        assert_eq!(
+            fresh.retained_command_realm(),
+            incremental.retained_command_realm(),
             "{name}: retained realms differ"
         );
         assert!(fresh.retained_command_realm().is_some(), "{name}");
