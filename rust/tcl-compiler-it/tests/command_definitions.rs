@@ -25,7 +25,7 @@ use std::process::{Command, Stdio};
 use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
 use tcl_dialect::TclVersion;
-use tcl_dialect::model::{Family, SpecProvider};
+use tcl_dialect::model::{Family, PackageFloor, SpecProvider};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_syntax::list::list_element;
@@ -191,6 +191,43 @@ struct Matrix<'a> {
     count: usize,
 }
 
+fn registry_synopsis(
+    registry: &CommandRegistry,
+    command: &str,
+    sub: &str,
+    package: Option<&str>,
+) -> String {
+    let mut packages: Vec<_> = registry
+        .own_surface_query()
+        .map_or_else(Vec::new, |query| query.packages.iter().collect());
+    if let Some(package) = package
+        && !packages.iter().any(|floor| floor.name == package)
+    {
+        packages.push(PackageFloor::named(package));
+    }
+    let query = registry
+        .own_surface_query()
+        .map(|query| query.with_packages(&packages));
+    registry
+        .get_for_surface(command, query)
+        .and_then(|spec| {
+            if sub.is_empty() {
+                spec.primary_synopsis(
+                    registry
+                        .source_descriptor_availability(spec, query)
+                        .package_version,
+                )
+            } else {
+                spec.subcommands
+                    .iter()
+                    .find(|row| row.name == sub)
+                    .and_then(tcl_registry::SubCommand::primary_synopsis)
+            }
+        })
+        .unwrap_or_default()
+        .replace(['\t', '\r', '\n'], " ")
+}
+
 impl Matrix<'_> {
     fn compare(&mut self, lane: Lane, dialect: &str, patch: &str, rows: &str) {
         let registry = static_context_for(dialect).commands();
@@ -224,27 +261,7 @@ impl Matrix<'_> {
             let actual = analyse_call(&mut analyser, dialect, package, command, sub, count);
             self.count += 1;
             if reference == "arity" {
-                let synopsis = registry
-                    .get(command)
-                    .and_then(|spec| {
-                        if sub.is_empty() {
-                            spec.primary_synopsis(
-                                registry
-                                    .source_descriptor_availability(
-                                        spec,
-                                        registry.own_surface_query(),
-                                    )
-                                    .package_version,
-                            )
-                        } else {
-                            spec.subcommands
-                                .iter()
-                                .find(|row| row.name == sub)
-                                .and_then(tcl_registry::SubCommand::primary_synopsis)
-                        }
-                    })
-                    .unwrap_or_default()
-                    .replace(['\t', '\r', '\n'], " ");
+                let synopsis = registry_synopsis(registry, command, sub, package);
                 writeln!(
                     usage,
                     "{command}\t{sub}\t{count}\t{message}\t{synopsis}\t{}",
@@ -427,6 +444,36 @@ fn definition_references() -> Vec<Reference> {
 }
 
 const WORKER: &str = "TCL_LSP_DEFINITIONS_WORKER";
+
+#[test]
+fn registry_synopsis_uses_selected_tcl_release() {
+    crate::install_surfaces();
+    for (dialect, expected) in [
+        (
+            "tcl8.6",
+            "tcl::clock::ConvertLocalToUTC dict tzdata changeover",
+        ),
+        (
+            "tcl9.0",
+            "tcl::clock::ConvertLocalToUTC dict timezone changeover",
+        ),
+        (
+            "tcl9.1",
+            "tcl::clock::ConvertLocalToUTC dict timezone changeover",
+        ),
+    ] {
+        let registry = static_context_for(dialect).commands();
+        assert_eq!(
+            registry_synopsis(registry, "tcl::clock::ConvertLocalToUTC", "", None),
+            expected
+        );
+    }
+    let registry = static_context_for("tcl8.6").commands();
+    assert_eq!(
+        registry_synopsis(registry, "button", "", Some("Tk")),
+        "button pathName ?option value ...?"
+    );
+}
 
 #[test]
 fn command_definition_matrix() {

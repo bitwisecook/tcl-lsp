@@ -342,6 +342,3 @@ rust/tcl-vm-cli
 rust/tcl-vm-it
 rust/xtask
 rust/xtask-backing
-rust/tcl-ir
-rust/tcl-model
-rust/tcl-values
