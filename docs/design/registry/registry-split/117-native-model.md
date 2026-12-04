@@ -1,5 +1,7 @@
 # Item 117: the native model out of the registry
 
+**State, 4 December 2026:** 117a and 117b are both complete. The as-built sections are below, and the handovers are [117a](../../../work/name-handling/handover/117a/README.md) and [117b](../../../work/name-handling/handover/117b/README.md).
+
 Plan item 117, split here into 117a (the native-model crate) and 117b (the
 evaluation move). 117a can start at any time and runs beside the registry
 split's steps 1–4. 117b follows the compiler split's step 10 (item 255,
@@ -418,6 +420,24 @@ engines name most (`native_procedure`, `native_package`,
 **Steps 6 and 7.** The ledger has no `pending` row. The shared-utility manifest names the model's file wherever an owner moved, and `xtask-owner-resolution` finds every entry point that this work moved. The `xtask` paths the work list names (`catalogue_callers.rs:124`, `owner_resolution/interpreter_consumers.rs:572` and `670`) already name files that exist: `native_argument_role_hook` and `native_instruction_plan` stay in the core, and `native_string_materialization` moved in the first part. `project-layout.md`'s rule (now rule 4, "The registry is data, over the interpreter model") names `tcl-native-model`, and `cargo xtask crate-layer` checks its foundation owners (OK, 7 protected crates).
 
 **Item 291 debt.** The engines reach these core spec readers through the crate root: `NativeInstructionPlan`, `NativeInstructionPlanning`, `original_dictionary_preparations`, `compile_original_selected_worker_path` and the `OriginalSelectedWorker*` types; the selection traits listed above; and, from the second part, `JimInfoDialect`, `NativeJimInfoProtocol`/`Dispatch`/`Report`, `info_oo_subcommands`, `resolve_fconfigure_option`, `resolve_exec_switch`, `NativeProcedureDefinitionGrammar` and `select_procedure_header`. Item 291 removes the engines' core edge, so it owes a way to hand them these answers without naming the core.
+
+## As built: 117b (4 December 2026)
+
+**Landed.** The driver's items (`evaluate_lifted`, `finite_inputs`, `validate_outcome`, `LiftedAnswer`, `PinnedInputs`) are defined only in `tcl_analysis::value_transfer` (`lift.rs`). Per-command semantics are in `tcl_dialect_tcl::value_transfer`, `tcl-lib-tk`, `tcl-lib-thread` and `tcl-lib-irules`. The trait and its vocabulary stay in the registry core. The ledger is [`native-model-117b.tsv`](../../../work/name-handling/ownership/native-model-117b.tsv), and every row is at its destination.
+
+- **Driver** (`4f8a349f63`): `lift.rs` and `validate_outcome` moved to `tcl-analysis`. Item 255 had already moved the fixpoint, the `AnalysisInputs` implementations and the partial answers.
+- **Per-command** (`69a42e0b91`): `body`, `template`, `keyed_update`, `list_update`, `destructure`, `regex` and `selection` moved whole to `tcl-dialect-tcl`. So did the Tcl statics from `builtins`, `completion`, `iteration`, `scope_alias`, `unbind` and `cell_write`. `TK_OPTION_MENU`, `THREAD_RESULT` and `SHAREDVAR` moved to their library crates.
+- **Vocabulary** (`32083d5e07`): `reference_body::derive` takes a `CommandLookup` from its caller, as the test-partition note below decides.
+- **Gate.** `project-layout.md` rule 4 and the manifest's `tcl-registry` section name `tcl_analysis::value_transfer` as the driver owner. `cargo xtask crate-layer` (`layering/value_driver.rs`) rejects a definition of a driver item in any other crate and checks that both documents name the owner.
+
+**Departures from the design.**
+
+1. *`path` stays in the core for now.* `tcl-compiler`'s `auto_path_eval` names `FILE_JOIN` and `FILE_DIRNAME`, and a generic crate may not depend on a surface. Item 641 moves the statics once the compiler reads them through the spec.
+2. *The pack-available direct evaluators stay* (`LIST_OF_ARGS`, `LIST_LENGTH`, `SPLIT`, `FORMAT_TEMPLATE`, `BINARY_FORMAT`). The core's `pack_direct_evaluator` and `native_format_compilation` name them, so by the widened test they are vocabulary. `ExpressionRoute`/`BPF_EXPR` stay because `tcl-analysis` builds the route by language.
+3. *Semantics types shared by several surfaces stay in the core* (`ScopeAliasSemantics`, `Base32Semantics`, `NoRouteSemantics`, `MayWriteSemantics`). Only the statics moved.
+4. *The loader passes the default registry as `reference_body`'s lookup*, because the pack loader holds no `SurfaceSet`. The lookup is a parameter, so item 642 changes only the callers.
+5. *`resolved_invocation` stays whole in the core.* No part of it computes over abstract values.
+6. *Public items.* Moved production modules call these core items, so they became `pub` with documentation: the `publication` module, `ConstValue::as_bytes`, `ConstOps::logical_append`, `builtins::run_core`, `CellWriteSemantics::type_of` and `patterns::resolve_available_option_prefix_with`. The new public items are `IterationSemantics::{over_lists, counted, conditional}`, `completion::decode_return_in_context` and `CommandLookup`. No item became public for a test. The one test that read a test-only helper (`LiteralInputs::with_dynamic`) moved to `tcl-registry-it` and uses the public `TestInputs`.
 
 ## Risks
 

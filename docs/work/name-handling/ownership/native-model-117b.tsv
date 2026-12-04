@@ -13,7 +13,7 @@ value_transfer	decline reasons and axes	vocabulary	tcl-registry core	ConstOps cl
 value_transfer	partial FactView projections	vocabulary	tcl-registry core	registry builtins and compiler callers share projections
 value_transfer	IterationSemantics type and operations	vocabulary	tcl-registry core	surface descriptors use the operations
 value_transfer	publication (ordered stores, raised outcomes, array writes)	vocabulary	tcl-registry core	the surface crates' writing routes call it
-value_transfer	reference_body derivation and whitelist	vocabulary	tcl-registry core	SpecTcl loader calls derivation at pack load; the caller supplies the command lookup
+value_transfer	reference_body derivation and whitelist	vocabulary	tcl-registry core	SpecTcl loader calls derivation at pack load; the caller supplies the command lookup (the loader passes the default registry until item 642)
 value_transfer	completion return decoding and HandlerChain	vocabulary	tcl-registry core	completion_route, tcl-lowering and tcl-analysis read them
 value_transfer	cell_update (CellUpdateSemantics)	vocabulary	tcl-registry core	derived from the NativeLowering descriptor by declaration; tcl-analysis builds it
 value_transfer	cell_write CellWriteSemantics	vocabulary	tcl-registry core	derived from a descriptor by declaration
@@ -25,7 +25,7 @@ value_transfer	builtins pack-available direct evaluators (list, llength, split, 
 value_transfer	builtins ExpressionRoute and BPF_EXPR	vocabulary	tcl-registry core	tcl-analysis builds the route by language
 value_transfer	scope_alias ScopeAliasSemantics	vocabulary	tcl-registry core	statics in tcl-dialect-tcl and tcl-lib-irules share it
 value_transfer	base32 Base32Semantics	vocabulary	tcl-registry core	statics in tcl-lib-base32 and tcl-lib-base32-hex share it
-value_transfer	path PathSemantics and its statics	per-command	tcl-registry core (deferred)	tcl-compiler's auto_path_eval names FILE_JOIN and FILE_DIRNAME; moves to tcl-dialect-tcl once it reads them through the spec (follow-up item)
+value_transfer	path PathSemantics and its statics	per-command	tcl-registry core (deferred)	tcl-compiler's auto_path_eval names FILE_JOIN and FILE_DIRNAME; moves to tcl-dialect-tcl once it reads them through the spec (item 641)
 value_transfer	body (dict with, dict update)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
 value_transfer	template (subst)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
 value_transfer	keyed_update (dict set, unset, incr, append, lappend)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands

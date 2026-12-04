@@ -475,7 +475,7 @@ pub struct SccpResult {
     /// computes no existence (a re-run, a guarded function), has no entry,
     /// which a consumer reads as unavailable — never as unbound.
     pub existence: HashMap<ValueKey, Existence>,
-    /// Per statement and variable it reads, the existence fact the place
+    /// Per statement and variable it reads or writes, the existence fact the place
     /// holds just before the statement runs — after every barrier and
     /// computed name between the version's definition and the statement,
     /// which the per-version fact does not see. Keyed `(block, statement
@@ -610,9 +610,9 @@ pub struct EdgeRefinement {
 
 impl SccpResult {
     /// The existence fact the statement at `index` of `block` finds at
-    /// `symbol`'s place, when the statement reads it and the run computed
-    /// existence; `None` is unavailable, which is neither bound nor
-    /// unbound.
+    /// `symbol`'s place, when the statement reads or writes it (an element
+    /// write writes its array too) and the run computed existence; `None` is
+    /// unavailable, which is neither bound nor unbound.
     #[must_use]
     pub fn existence_before(
         &self,

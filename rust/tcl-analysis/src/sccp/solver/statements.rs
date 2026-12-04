@@ -145,7 +145,7 @@ pub(in super::super) fn sccp_process_statements(
             continue;
         }
         if let Some(at) = existence.as_deref_mut() {
-            at.record_reads(index, stmt_ssa, driver);
+            at.record_entry_facts(index, stmt_ssa, driver);
         }
         let scripts_start = before_marker.take();
         if tcl_lowering::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
@@ -491,7 +491,19 @@ pub(in super::super) fn typed_element_write_base(
         return None;
     };
     let (root, _) = tcl_syntax::naming::split_element_ref(name)?;
-    ssa.var_symbol(root)
+    ssa.var_symbol(root).or_else(|| {
+        // An array the function names only through its elements is keyed by
+        // the frame's activation, whose label is not the root's name.
+        let mut cells = ssa.cell_symbols().filter(|(_, key)| {
+            matches!(
+                key,
+                tcl_names::variable::VariableCellKey::Activation { simple, .. }
+                    if simple.try_utf8() == Ok(root)
+            )
+        });
+        let (symbol, _) = cells.next()?;
+        cells.next().is_none().then_some(symbol)
+    })
 }
 
 /// The evaluation the statement at `index` of `block` starts with when it is
