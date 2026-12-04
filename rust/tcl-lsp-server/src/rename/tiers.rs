@@ -185,7 +185,7 @@ impl Backend {
     /// previous index. A known incomplete server scan is left refused rather
     /// than retried on every rename.
     async fn refresh_stale_complete_host_inventory_for_rename(&self) -> DocumentSourceResult<()> {
-        let provider = self.store.workspace_source_inventory_provider();
+        let provider = self.session.store.workspace_source_inventory_provider();
         if provider != vfs::WorkspaceSourceInventoryProvider::HostReported {
             return Ok(());
         }
@@ -202,7 +202,7 @@ impl Backend {
         }
         let observations = roots
             .iter()
-            .map(|root| self.store.workspace_source_inventory(root))
+            .map(|root| self.session.store.workspace_source_inventory(root))
             .collect::<Vec<_>>();
         if observations.is_empty()
             || !observations
@@ -218,7 +218,7 @@ impl Backend {
             return Ok(());
         }
         let already_current = index.source_inventory_is_current(provider, &observations)
-            && index.source_inventory_matches_store(self.store.as_ref());
+            && index.source_inventory_matches_store(self.session.store.as_ref());
         drop(index);
         if !already_current {
             self.scan_workspace_folders().await?;
@@ -240,7 +240,7 @@ impl Backend {
         &self,
         token: WorkspaceSourcePlanToken,
     ) -> bool {
-        let provider = self.store.workspace_source_inventory_provider();
+        let provider = self.session.store.workspace_source_inventory_provider();
         // Hold the active-root owner through the index/store comparison so a
         // folder change cannot occur between reading the root set and
         // validating the exact index snapshot.
@@ -262,7 +262,7 @@ impl Backend {
             && index.source_inventory_revision() == token.inventory_revision
             && (provider == vfs::WorkspaceSourceInventoryProvider::Filesystem
                 || current_roots == indexed_roots)
-            && index.source_inventory_matches_store(self.store.as_ref())
+            && index.source_inventory_matches_store(self.session.store.as_ref())
     }
 }
 

@@ -374,7 +374,7 @@ impl Backend {
         // `db` and `db_files` (see `debug_assert_published_paths_in_step`), so
         // `db_files` alone yields a consistent pair without waiting on `db`.
         let selected = {
-            let files = self.database.db_files.lock().await;
+            let files = self.session.database.db_files.lock().await;
             let Some(file) = files.get(uri) else {
                 return Ok(None);
             };
@@ -394,7 +394,7 @@ impl Backend {
             }
             retained.admission
         };
-        selected.check_for(uri, self.store.as_ref())?;
+        selected.check_for(uri, self.session.store.as_ref())?;
         Ok(Some(selected))
     }
 
@@ -404,21 +404,22 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> DocumentSourceResult<Arc<DocumentPathAdmission>> {
-        let checked = DocumentPathAdmission::capture(uri, self.store.as_ref())?;
+        let checked = DocumentPathAdmission::capture(uri, self.session.store.as_ref())?;
         let retained = self
+            .session
             .documents
             .lock("source_path_admission")
             .await
             .get(uri)
             .and_then(|state| state.path_admission.clone());
         if let Some(retained) = retained {
-            retained.check_for(uri, self.store.as_ref())?;
+            retained.check_for(uri, self.session.store.as_ref())?;
             return Ok(retained);
         }
         if let Some(published) = self.published_document_path_admission(uri).await? {
             return Ok(published);
         }
-        checked.check_for(uri, self.store.as_ref())?;
+        checked.check_for(uri, self.session.store.as_ref())?;
         Ok(Arc::new(checked))
     }
 }

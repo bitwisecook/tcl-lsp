@@ -25,6 +25,7 @@ async fn same_text_dependency_revision_cannot_retag_the_old_class_snapshot() {
     let mut document = DocumentState::new("oo::class create C {}".to_owned(), "tcl8.6".to_owned());
     document.publication = DocumentPublication::Indexed;
     backend
+        .session
         .documents
         .lock("class_type_revision_fixture")
         .await
@@ -37,7 +38,11 @@ async fn same_text_dependency_revision_cannot_retag_the_old_class_snapshot() {
             .is_some()
     );
     {
-        let mut documents = backend.documents.lock("class_type_revision_bump").await;
+        let mut documents = backend
+            .session
+            .documents
+            .lock("class_type_revision_bump")
+            .await;
         let current = documents.get_mut(&uri).unwrap();
         current.bump_analysis_generation();
         current.publication = DocumentPublication::Indexed;

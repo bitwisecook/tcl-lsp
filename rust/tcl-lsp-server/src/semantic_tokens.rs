@@ -152,7 +152,7 @@ impl Backend {
         if let Ok(Some(tokens)) = enriched.await {
             self.rearm_enriched_refresh(uri).await;
             log_full_convergence_settled(
-                self.client.as_ref(),
+                self.session.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::ServedEnriched,
@@ -161,7 +161,7 @@ impl Backend {
             return Some(tokens.data);
         }
         log_full_convergence_settled(
-            self.client.as_ref(),
+            self.session.client.as_ref(),
             uri,
             false,
             FullSettleOutcome::Cancelled,

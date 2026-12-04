@@ -78,7 +78,8 @@ impl Backend {
             });
             // JSON serialization escapes NUL and control characters. Each
             // descriptive string is at most 512 Unicode scalar values.
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::INFO, format!("[pack-notice-trace] {row}"))
                 .await;
         }
@@ -189,7 +190,11 @@ impl Backend {
             .find(|(profile, _)| profile.name == session_profile.name)
             .map(|(_, registry)| Arc::clone(registry));
         for uri in touched {
-            let docs = self.documents.lock("publish_spec_pack_notices").await;
+            let docs = self
+                .session
+                .documents
+                .lock("publish_spec_pack_notices")
+                .await;
             if let Some(document) = docs.get(&uri) {
                 let dialect = document.dialect.clone();
                 drop(docs);
@@ -226,7 +231,7 @@ impl Backend {
                                 pack_seq: seq,
                                 packs,
                                 registry,
-                                store: self.store.as_ref(),
+                                store: self.session.store.as_ref(),
                             },
                             Vec::new(),
                             |diagnostics| {
@@ -262,7 +267,12 @@ impl Backend {
             let Some((origin, bytes)) = selected.pop() else {
                 return Ok(None);
             };
-            if self.store.validate_source_path_origin(origin).is_err() {
+            if self
+                .session
+                .store
+                .validate_source_path_origin(origin)
+                .is_err()
+            {
                 return Ok(None);
             }
             let Ok(source) = std::str::from_utf8(bytes) else {
@@ -281,7 +291,9 @@ impl Backend {
             else {
                 return Ok(None);
             };
-            if admission.check_current(self.store.as_ref()).is_err()
+            if admission
+                .check_current(self.session.store.as_ref())
+                .is_err()
                 || !matches!(self.store.read_to_string(&notice.path), Ok(current) if current.as_str() == source.as_ref())
             {
                 return Ok(None);

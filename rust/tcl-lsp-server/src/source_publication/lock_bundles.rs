@@ -37,26 +37,31 @@ impl Backend {
         &self,
     ) -> Result<PublicationLocks<'_>, LivePublicationWait> {
         let db = self
+            .session
             .database
             .db
             .try_lock()
             .map_err(|_| LivePublicationWait::Database)?;
         let files = self
+            .session
             .database
             .db_files
             .try_lock()
             .map_err(|_| LivePublicationWait::Files)?;
         let tombstones = self
+            .session
             .database
             .db_tombstones
             .try_lock()
             .map_err(|_| LivePublicationWait::Tombstones)?;
         let project_members = self
+            .session
             .database
             .db_project_members
             .try_lock()
             .map_err(|_| LivePublicationWait::ProjectMembers)?;
         let project = self
+            .session
             .database
             .db_project
             .try_lock()
@@ -70,11 +75,13 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::RehomedSourceSeeds)?;
         let global_config = self
+            .session
             .database
             .db_config
             .try_lock()
             .map_err(|_| LivePublicationWait::GlobalConfig)?;
         let folder_configs = self
+            .session
             .database
             .folder_db_configs
             .try_lock()
@@ -101,6 +108,7 @@ impl Backend {
         &self,
     ) -> Result<LiveSourceLocks<'_>, LivePublicationWait> {
         let db = self
+            .session
             .database
             .db
             .try_lock()
@@ -110,35 +118,41 @@ impl Backend {
         // tracked snapshot must acquire `db` before cloning it. Refuse the
         // bundle here so every live setter drops `db` and retries
         // asynchronously instead of retaining the remaining source stores.
-        if self.database.db.snapshot_report().outstanding != 0 {
+        if self.session.database.db.snapshot_report().outstanding != 0 {
             return Err(LivePublicationWait::SalsaSnapshots);
         }
         let files = self
+            .session
             .database
             .db_files
             .try_lock()
             .map_err(|_| LivePublicationWait::Files)?;
         let tombstones = self
+            .session
             .database
             .db_tombstones
             .try_lock()
             .map_err(|_| LivePublicationWait::Tombstones)?;
         let project_members = self
+            .session
             .database
             .db_project_members
             .try_lock()
             .map_err(|_| LivePublicationWait::ProjectMembers)?;
         let project = self
+            .session
             .database
             .db_project
             .try_lock()
             .map_err(|_| LivePublicationWait::Project)?;
         let global_config = self
+            .session
             .database
             .db_config
             .try_lock()
             .map_err(|_| LivePublicationWait::GlobalConfig)?;
         let folder_configs = self
+            .session
             .database
             .folder_db_configs
             .try_lock()
@@ -170,11 +184,13 @@ impl Backend {
     ) -> Result<ReopenPublicationLocks<'_>, LivePublicationWait> {
         let source = self.try_live_source_locks()?;
         let last_semantic_tokens = self
+            .session
             .tokens
             .last_semantic_tokens
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticTokens)?;
         let semantic_tokens_refresh_asked = self
+            .session
             .tokens
             .semantic_tokens_refresh_asked
             .try_lock()
@@ -204,7 +220,7 @@ impl Backend {
     ) {
         match wait {
             LivePublicationWait::SalsaSnapshots => {
-                drain.get_or_insert_with(|| self.database.db.begin_snapshot_drain());
+                drain.get_or_insert_with(|| self.session.database.db.begin_snapshot_drain());
             }
             LivePublicationWait::Database if drain.is_some() => {}
             _ => drop(drain.take()),
@@ -223,11 +239,13 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::DiagnosticsSlots)?;
         let last_semantic_tokens = self
+            .session
             .tokens
             .last_semantic_tokens
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticTokens)?;
         let semantic_tokens_refresh_asked = self
+            .session
             .tokens
             .semantic_tokens_refresh_asked
             .try_lock()

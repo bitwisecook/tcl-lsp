@@ -58,14 +58,18 @@ impl Backend {
             }
             documents.push(document);
         }
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
-        let open = self.documents.lock("namespace_advice_final_snapshot").await;
+        let open = self
+            .session
+            .documents
+            .lock("namespace_advice_final_snapshot")
+            .await;
         let index = self.workspace_index.read().await;
-        let Ok(db) = self.database.db.try_lock() else {
+        let Ok(db) = self.session.database.db.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };
-        let Ok(files) = self.database.db_files.try_lock() else {
+        let Ok(files) = self.session.database.db_files.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };
         let published = self
@@ -89,7 +93,7 @@ impl Backend {
             .iter()
             .map(|document| document.admission.as_ref())
             .collect::<Vec<_>>();
-        DocumentPathAdmission::with_current(&admissions, self.store.as_ref(), || {
+        DocumentPathAdmission::with_current(&admissions, self.session.store.as_ref(), || {
             Some(
                 advice
                     .compatibility_report()

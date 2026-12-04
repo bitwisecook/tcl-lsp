@@ -70,11 +70,11 @@ impl Backend {
     ) -> DocumentSourceResult<(Vec<Uri>, DiskPublicationOutcome)> {
         assert_eq!(batch.rows.len(), batch.admissions.len());
         for (row, admission) in batch.rows.iter().zip(&batch.admissions) {
-            admission.check_for(&row.0, self.store.as_ref())?;
+            admission.check_for(&row.0, self.session.store.as_ref())?;
         }
         assert_eq!(removals.len(), batch.removal_admissions.len());
         for (uri, admission) in removals.iter().zip(&batch.removal_admissions) {
-            admission.check_for(uri, self.store.as_ref())?;
+            admission.check_for(uri, self.session.store.as_ref())?;
         }
         if batch.rows.is_empty() && removals.is_empty() {
             return Ok((Vec::new(), DiskPublicationOutcome::NoCandidates));
@@ -132,7 +132,7 @@ impl Backend {
         // Claim writer intent before the first optimistic bundle attempt.
         // Otherwise sustained readers queued on Tokio's fair `db` mutex can
         // prevent `try_lock` from ever reaching the census check below.
-        let mut snapshot_drain = self.database.db.begin_snapshot_drain();
+        let mut snapshot_drain = self.session.database.db.begin_snapshot_drain();
         loop {
             let (locks, docs) = match self.try_disk_publication_bundle(site) {
                 Ok(bundle) => bundle,
@@ -170,7 +170,7 @@ impl Backend {
             // order. A writer in flight makes this closed batch unavailable.
             let _analyser_inputs_guard =
                 if let Some(expected_epoch) = expected_analyser_inputs_epoch {
-                    let Ok(guard) = self.database.analyser_inputs_gate.try_read() else {
+                    let Ok(guard) = self.session.database.analyser_inputs_gate.try_read() else {
                         return Ok(Self::unavailable_disk_publication(rehoming_guard));
                     };
                     if self.diag_inputs_epoch() != expected_epoch {
@@ -208,7 +208,7 @@ impl Backend {
                 &index_only_removals,
                 &replacements,
                 removal_admissions,
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 self.source_path_admissions.as_ref(),
             )?;
             drop(snapshot_drain);
@@ -401,11 +401,11 @@ impl Backend {
         // A salsa setter blocks the worker thread inside `cancel_others`
         // while any clone lives. Do not enter that synchronous wait from a
         // background transaction. Holding `db` makes this zero stable.
-        if self.database.db.snapshot_report().outstanding != 0 {
+        if self.session.database.db.snapshot_report().outstanding != 0 {
             drop(locks);
             return Err(LivePublicationWait::SalsaSnapshots);
         }
-        let Some(docs) = self.documents.try_lock(site) else {
+        let Some(docs) = self.session.documents.try_lock(site) else {
             drop(locks);
             return Err(LivePublicationWait::Documents);
         };

@@ -183,7 +183,7 @@ impl Backend {
                     uri: uri.clone(),
                 });
             }
-            admission.check_for(uri, self.store.as_ref())?;
+            admission.check_for(uri, self.session.store.as_ref())?;
             let mut driver = self.fresh_analysis_driver(admission).await;
             if let Ok(input) = driver.analyser.prepare_analysis_input(&dialect) {
                 let generation = self.class_factory_generation.read().await;
@@ -202,7 +202,9 @@ impl Backend {
                         &driver.analyser,
                     )
                 {
-                    driver.path_admission.check_for(uri, self.store.as_ref())?;
+                    driver
+                        .path_admission
+                        .check_for(uri, self.session.store.as_ref())?;
                     return Ok(cached);
                 }
             }
@@ -261,7 +263,8 @@ impl Backend {
             let reused = cached.is_some();
             let seed = if let Some(mut seed) = cached {
                 seed.path_admission = Arc::clone(&key.path_admission);
-                seed.path_admission.check_current(self.store.as_ref())?;
+                seed.path_admission
+                    .check_current(self.session.store.as_ref())?;
                 seed
             } else {
                 let original_uri = uri.clone();
@@ -293,11 +296,13 @@ impl Backend {
                         .map_err(|_| DocumentSourceUnavailable::Worker { uri: original_uri })??
                 }
             };
-            seed.path_admission.check_for(uri, self.store.as_ref())?;
+            seed.path_admission
+                .check_for(uri, self.session.store.as_ref())?;
             if !self.fresh_index_generation_is_current(&seed).await {
                 continue;
             }
-            seed.path_admission.check_for(uri, self.store.as_ref())?;
+            seed.path_admission
+                .check_for(uri, self.session.store.as_ref())?;
             let mut cache = self
                 .fresh_analysis_cache
                 .lock()
@@ -338,7 +343,7 @@ impl Backend {
             let (class_factory_generation, workspace_class_factories) =
                 self.published_class_factories_for_fresh_analysis().await;
             let (disabled, na_mode, extra, pack_key, resource) = {
-                let db = self.database.db.lock().await;
+                let db = self.session.database.db.lock().await;
                 (
                     config
                         .disabled_diagnostics(&*db)
@@ -370,8 +375,8 @@ impl Backend {
         };
         let file_path = path_admission.analyser_path().map(str::to_owned);
         let (workspace_declared_commands, workspace_source_modules) = {
-            let db = self.database.db.lock().await;
-            let db_files = self.database.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let db_files = self.session.database.db_files.lock().await;
             db_files.get(uri).map_or((None, None), |file| {
                 (
                     file.workspace_declared_commands(&*db).clone(),
@@ -390,7 +395,7 @@ impl Backend {
         };
         let driver = FreshAnalysisDriver {
             path_admission,
-            source_store: Arc::clone(&self.store),
+            source_store: Arc::clone(&self.session.store),
             analyser: Self::configured_analyser(disabled, na_mode, extra, pack_key, resource)
                 .with_workspace_class_factories(workspace_class_factories)
                 .with_workspace_declared_commands(workspace_declared_commands)

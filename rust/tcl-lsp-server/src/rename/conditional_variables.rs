@@ -289,7 +289,7 @@ impl Backend {
             }
             return DocumentPathAdmission::with_current(
                 &[original_admission.as_ref(), seed.path_admission.as_ref()],
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || response.clone(),
             )
             .ok();

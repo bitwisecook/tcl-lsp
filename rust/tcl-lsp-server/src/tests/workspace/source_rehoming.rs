@@ -32,7 +32,7 @@ async fn rehoming_snapshot_releases_documents_and_rechecks_open_1854() {
         .await
         .unwrap();
 
-    let database = backend.database.db.lock().await;
+    let database = backend.session.database.db.lock().await;
     let snapshot = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
@@ -40,7 +40,13 @@ async fn rehoming_snapshot_releases_documents_and_rechecks_open_1854() {
     });
     crate::rt::timeout(std::time::Duration::from_secs(5), async {
         loop {
-            if backend.database.db.contention().contains("1 queued waiter") {
+            if backend
+                .session
+                .database
+                .db
+                .contention()
+                .contains("1 queued waiter")
+            {
                 break;
             }
             crate::rt::yield_now().await;
@@ -50,7 +56,7 @@ async fn rehoming_snapshot_releases_documents_and_rechecks_open_1854() {
     .expect("the rehoming snapshot must reach the held Salsa database");
     let mut documents = crate::rt::timeout(
         std::time::Duration::from_millis(500),
-        backend.documents.lock("rehoming-review"),
+        backend.session.documents.lock("rehoming-review"),
     )
     .await
     .expect("a rehoming Salsa wait retained the global document map");

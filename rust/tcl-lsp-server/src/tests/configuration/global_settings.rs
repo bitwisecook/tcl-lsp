@@ -67,8 +67,8 @@ async fn generic_variable_patterns_apply_through_global_config() {
     );
     // The salsa `AnalyserConfig` input mirrors the value.
     {
-        let db = backend.database.db.lock().await;
-        let cfg = *backend.database.db_config.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let cfg = *backend.session.database.db_config.lock().await;
         assert_eq!(
             cfg.generic_variable_patterns(&*db).as_deref(),
             Some(["^myapp_".to_owned()].as_slice()),
@@ -123,8 +123,8 @@ async fn config_precedence_project_over_editor_over_global() {
 /// a newer publication has retired one of its handles. Its stale result
 /// must not restore evidence onto that tombstone.
 async fn salsa_script_encoding(backend: &Backend) -> tcl_cmd_core::encoding::ScriptEncoding {
-    let config = *backend.database.db_config.lock().await;
-    let db = backend.database.db.lock().await;
+    let config = *backend.session.database.db_config.lock().await;
+    let db = backend.session.database.db.lock().await;
     config.script_encoding(&*db)
 }
 

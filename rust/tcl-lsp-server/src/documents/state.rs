@@ -214,14 +214,14 @@ impl Backend {
         version: i32,
     ) {
         let decode_report = Self::decode_report_for_matching_disk_text(
-            &self.store,
+            &self.session.store,
             uri,
             text,
             self.declared_script_encoding(),
         )
         .await;
         if let Some(decode_report) = decode_report {
-            let mut docs = self.documents.lock("did_open").await;
+            let mut docs = self.session.documents.lock("did_open").await;
             if let Some(doc) = docs.get_mut(uri)
                 && doc.version == Some(version)
                 && doc.text.as_ref() == text

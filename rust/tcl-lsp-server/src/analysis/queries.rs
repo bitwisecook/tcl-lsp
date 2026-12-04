@@ -42,9 +42,16 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Option<Vec<tcl_ide_symbols::document_symbols::DocumentSymbol>> {
-        let file = (*self.database.db_files.lock().await).get(uri).copied()?;
+        let file = (*self.session.database.db_files.lock().await)
+            .get(uri)
+            .copied()?;
         let config = self.resolved_db_config(uri).await;
-        let snapshot = self.database.db.snapshot("db_document_symbols").await;
+        let snapshot = self
+            .session
+            .database
+            .db
+            .snapshot("db_document_symbols")
+            .await;
         crate::rt::spawn_blocking(move || {
             salsa::Cancelled::catch(|| tcl_lsp_db::document_symbols(&*snapshot, file, config)).ok()
         })
@@ -66,9 +73,11 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Option<Vec<tcl_ide_symbols::folding::FoldingRange>> {
-        let file = (*self.database.db_files.lock().await).get(uri).copied()?;
+        let file = (*self.session.database.db_files.lock().await)
+            .get(uri)
+            .copied()?;
         let config = self.resolved_db_config(uri).await;
-        let snapshot = self.database.db.snapshot("db_folding_ranges").await;
+        let snapshot = self.session.database.db.snapshot("db_folding_ranges").await;
         crate::rt::spawn_blocking(move || {
             salsa::Cancelled::catch(|| tcl_lsp_db::folding_ranges(&*snapshot, file, config)).ok()
         })
@@ -89,10 +98,10 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> tcl_lsp_db::AnalyserConfig {
-        let folder = self.database.folder_db_configs.lock().await;
+        let folder = self.session.database.folder_db_configs.lock().await;
         match longest_folder_match(&folder, uri) {
             Some(cfg) => *cfg,
-            None => *self.database.db_config.lock().await,
+            None => *self.session.database.db_config.lock().await,
         }
     }
 
@@ -138,9 +147,16 @@ impl Backend {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .published_revision()?;
-        let file = (*self.database.db_files.lock().await).get(uri).copied()?;
+        let file = (*self.session.database.db_files.lock().await)
+            .get(uri)
+            .copied()?;
         let config = self.resolved_db_config(uri).await;
-        let snapshot = self.database.db.snapshot("db_file_analysis_handle").await;
+        let snapshot = self
+            .session
+            .database
+            .db
+            .snapshot("db_file_analysis_handle")
+            .await;
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
                 tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
@@ -175,9 +191,12 @@ impl Backend {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .published_revision()?;
-        let file = (*self.database.db_files.lock().await).get(uri).copied()?;
+        let file = (*self.session.database.db_files.lock().await)
+            .get(uri)
+            .copied()?;
         let config = self.resolved_db_config(uri).await;
         let snapshot = self
+            .session
             .database
             .db
             .snapshot("db_compilation_unit_handle")
@@ -231,14 +250,21 @@ impl Backend {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .published_revision()?;
-        let file = (*self.database.db_files.lock().await).get(uri).copied()?;
+        let file = (*self.session.database.db_files.lock().await)
+            .get(uri)
+            .copied()?;
         let config = self.resolved_db_config(uri).await;
         // When the workspace has been indexed into a `Project`, resolve object
         // dispatches against the *cross-file* class index so a `$obj method` on
         // a class defined in another file highlights; otherwise fall back to the
         // local (single-file) hierarchy.
-        let project = *self.database.db_project.lock().await;
-        let snapshot = self.database.db.snapshot("db_semantic_tokens").await;
+        let project = *self.session.database.db_project.lock().await;
+        let snapshot = self
+            .session
+            .database
+            .db
+            .snapshot("db_semantic_tokens")
+            .await;
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
                 match project.filter(|project| project.files(&*snapshot).contains(&file)) {

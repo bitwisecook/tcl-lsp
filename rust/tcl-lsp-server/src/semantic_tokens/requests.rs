@@ -98,7 +98,7 @@ impl Backend {
             // and an observer waiting on the marker must not be left waiting for
             // a decision that will never be made.
             log_range_convergence_settled(
-                self.client.as_ref(),
+                self.session.client.as_ref(),
                 params.text_document.uri.as_str(),
                 false,
                 RangeSettleOutcome::NoAnalysis,
@@ -170,7 +170,7 @@ impl Backend {
             // only to ask for the same workspace-wide refresh the pending one
             // will already ask for.
             if let Some(guard) =
-                ConvergenceGuard::claim(&self.tokens.semantic_tokens_convergence, uri)
+                ConvergenceGuard::claim(&self.session.tokens.semantic_tokens_convergence, uri)
             {
                 self.spawn_range_convergence(
                     RangeConvergenceInputs {
@@ -188,7 +188,7 @@ impl Backend {
                 // *this* request's decision would wait for a line that never
                 // comes.
                 log_range_convergence_settled(
-                    self.client.as_ref(),
+                    self.session.client.as_ref(),
                     uri.as_str(),
                     false,
                     RangeSettleOutcome::Coalesced,
@@ -203,8 +203,13 @@ impl Backend {
             // recorded in `outcome`.
             let (refreshed, outcome) =
                 self.inline_range_settlement(served_enriched, had_analysis_handles);
-            log_range_convergence_settled(self.client.as_ref(), uri.as_str(), refreshed, outcome)
-                .await;
+            log_range_convergence_settled(
+                self.session.client.as_ref(),
+                uri.as_str(),
+                refreshed,
+                outcome,
+            )
+            .await;
         }
 
         Ok(Some(SemanticTokensRangeResult::Tokens(LspSemanticTokens {

@@ -188,7 +188,7 @@ impl Backend {
             )
             .data;
             log_full_convergence_settled(
-                self.client.as_ref(),
+                self.session.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::NoAnalysis,
@@ -207,7 +207,7 @@ impl Backend {
             )
             .data;
             log_full_convergence_settled(
-                self.client.as_ref(),
+                self.session.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::NoAnalysis,
@@ -237,7 +237,7 @@ impl Backend {
                         data: None,
                     })?;
             log_full_convergence_settled(
-                self.client.as_ref(),
+                self.session.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::NoAnalysis,
@@ -353,10 +353,11 @@ impl Backend {
         uri: &Uri,
         enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) {
-        let Some(guard) = ConvergenceGuard::claim(&self.tokens.semantic_tokens_convergence, uri)
+        let Some(guard) =
+            ConvergenceGuard::claim(&self.session.tokens.semantic_tokens_convergence, uri)
         else {
             log_full_convergence_settled(
-                self.client.as_ref(),
+                self.session.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::Coalesced,
@@ -365,10 +366,10 @@ impl Backend {
             return;
         };
         let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.tokens.semantic_tokens_refresh_asked),
+            client: self.session.client.clone(),
+            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
         };
         let uri = uri.clone();
         let mut guard = guard;
@@ -419,7 +420,7 @@ impl Backend {
     /// generation-checked resolution, and a no-op when nothing is pending.
     async fn resolve_pending_token_dialect(&self, uri: &Uri) {
         let pending_tcl = {
-            let docs = self.documents.lock("semantic_tokens_dialect").await;
+            let docs = self.session.documents.lock("semantic_tokens_dialect").await;
             docs.get(uri)
                 .is_some_and(|doc| doc.language_id == "tcl" && doc.dialect_resolution_pending())
         };
@@ -428,7 +429,8 @@ impl Backend {
                 .resolve_dirty_open_document_dialect(uri, "semantic_tokens_dialect")
                 .await
         {
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::WARNING, error.to_string())
                 .await;
         }
@@ -454,7 +456,7 @@ impl Backend {
             let mut data = Some(core.data);
             return Ok(self
                 .coarse_semantic_source_transaction(&source, || {
-                    let Ok(mut cache) = self.tokens.last_semantic_tokens.try_lock() else {
+                    let Ok(mut cache) = self.session.tokens.last_semantic_tokens.try_lock() else {
                         return None;
                     };
 
@@ -472,7 +474,8 @@ impl Backend {
         let result_id = next_semantic_tokens_id();
         // Remember this stream so a later `full/delta` with this `resultId` can
         // diff against it.
-        self.tokens
+        self.session
+            .tokens
             .last_semantic_tokens
             .lock()
             .await
@@ -500,6 +503,7 @@ impl Backend {
             // The same cache's unique issued id revalidates this baseline; a
             // concurrent cache change simply selects the full-stream response.
             let baseline = self
+                .session
                 .tokens
                 .last_semantic_tokens
                 .lock()
@@ -514,7 +518,7 @@ impl Backend {
             let mut data = Some(core.data);
             return Ok(self
                 .coarse_semantic_source_transaction(&source, || {
-                    let Ok(mut cache) = self.tokens.last_semantic_tokens.try_lock() else {
+                    let Ok(mut cache) = self.session.tokens.last_semantic_tokens.try_lock() else {
                         return None;
                     };
 
@@ -548,7 +552,7 @@ impl Backend {
         // stream.  Doing the take-and-replace under one lock keeps concurrent
         // requests for the same URI consistent.
         let baseline = {
-            let mut cache = self.tokens.last_semantic_tokens.lock().await;
+            let mut cache = self.session.tokens.last_semantic_tokens.lock().await;
             let prev = cache
                 .remove(uri)
                 .filter(|(id, _)| *id == params.previous_result_id);

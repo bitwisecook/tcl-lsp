@@ -198,9 +198,13 @@ impl Backend {
         let Some(saved) = self.readonly_saved_sources(&[&source]).await? else {
             return Ok(None);
         };
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
-        let documents = self.documents.lock("original_pattern_hover_publish").await;
+        let documents = self
+            .session
+            .documents
+            .lock("original_pattern_hover_publish")
+            .await;
         if self.diag_inputs_epoch() != epoch
             || !source.matches_open_documents(&documents)
             || self.live_publication_uri_generation(&source.uri) != source.uri_generation
@@ -210,7 +214,7 @@ impl Backend {
         let Some(admission) = source.document.path_admission.as_ref() else {
             return Ok(None);
         };
-        admission.check_for(&source.uri, self.store.as_ref())?;
+        admission.check_for(&source.uri, self.session.store.as_ref())?;
         let Ok(index) = self.workspace_index.try_read() else {
             return Ok(None);
         };
@@ -221,16 +225,20 @@ impl Backend {
             .iter()
             .map(|saved| (saved.admission.as_ref(), saved.bytes.as_slice()))
             .collect::<Vec<_>>();
-        DocumentPathAdmission::with_current_saved_sources(&selected, self.store.as_ref(), || {
-            core_hover::registry_pattern_format_hover_in_workspace(
-                &source.document.text,
-                position.line,
-                position.character,
-                analysis,
-                context.commands().facts(),
-                &index,
-            )
-        })
+        DocumentPathAdmission::with_current_saved_sources(
+            &selected,
+            self.session.store.as_ref(),
+            || {
+                core_hover::registry_pattern_format_hover_in_workspace(
+                    &source.document.text,
+                    position.line,
+                    position.character,
+                    analysis,
+                    context.commands().facts(),
+                    &index,
+                )
+            },
+        )
     }
 
     pub(in super::super) async fn original_method_hover_for_snapshot(

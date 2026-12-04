@@ -47,9 +47,9 @@ async fn a_barrier_that_has_caught_up_is_not_reported_as_a_stall() {
     // One edit drawn and handed on, so the barrier has reached its target —
     // exactly the state the timeout can lose its race against.
     let target = {
-        let ticket = backend.edit_order.take_ticket("didChange", &uri);
-        let target = backend.edit_order.settle_target();
-        drop(backend.edit_order.wait_turn(ticket).await);
+        let ticket = backend.session.edit_order.take_ticket("didChange", &uri);
+        let target = backend.session.edit_order.settle_target();
+        drop(backend.session.edit_order.wait_turn(ticket).await);
         target
     };
     assert!(
@@ -76,11 +76,11 @@ async fn a_barrier_that_has_caught_up_is_not_reported_as_a_stall() {
 
     // The positive case still works: a turn that is genuinely held is
     // reported, and only then does the position get recorded.
-    let held = backend.edit_order.take_ticket("didOpen", &uri);
-    let held_at = backend.edit_order.served();
-    let _turn = backend.edit_order.wait_turn(held).await;
-    let queued = backend.edit_order.take_ticket("didChange", &uri);
-    let stalled_target = backend.edit_order.settle_target();
+    let held = backend.session.edit_order.take_ticket("didOpen", &uri);
+    let held_at = backend.session.edit_order.served();
+    let _turn = backend.session.edit_order.wait_turn(held).await;
+    let queued = backend.session.edit_order.take_ticket("didChange", &uri);
+    let stalled_target = backend.session.edit_order.settle_target();
     crate::rt::timeout(
         std::time::Duration::from_secs(5),
         backend.report_edit_barrier_stall(stalled_target),
@@ -148,10 +148,10 @@ async fn a_barrier_that_catches_up_during_the_sample_window_is_not_reported() {
     let uri = Uri::from_str("file:///w/caught-up-midsample.tcl").unwrap();
 
     // A genuinely held turn, so the reporter gets past its entry check.
-    let ticket = backend.edit_order.take_ticket("didOpen", &uri);
-    let turn = backend.edit_order.wait_turn(ticket).await;
-    let queued = backend.edit_order.take_ticket("didChange", &uri);
-    let target = backend.edit_order.settle_target();
+    let ticket = backend.session.edit_order.take_ticket("didOpen", &uri);
+    let turn = backend.session.edit_order.wait_turn(ticket).await;
+    let queued = backend.session.edit_order.take_ticket("didChange", &uri);
+    let target = backend.session.edit_order.settle_target();
 
     let reporter = {
         let backend = Arc::clone(&backend);
@@ -187,10 +187,10 @@ async fn the_stall_report_names_the_workspace_index_holder() {
     let index = backend.workspace_index.write().await;
     index.retag("test: holding the index");
 
-    let ticket = backend.edit_order.take_ticket("didClose", &uri);
-    let _turn = backend.edit_order.wait_turn(ticket).await;
-    let queued = backend.edit_order.take_ticket("didChange", &uri);
-    let target = backend.edit_order.settle_target();
+    let ticket = backend.session.edit_order.take_ticket("didClose", &uri);
+    let _turn = backend.session.edit_order.wait_turn(ticket).await;
+    let queued = backend.session.edit_order.take_ticket("didChange", &uri);
+    let target = backend.session.edit_order.settle_target();
     crate::rt::timeout(
         std::time::Duration::from_secs(5),
         backend.report_edit_barrier_stall(target),

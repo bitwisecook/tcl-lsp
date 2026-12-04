@@ -32,7 +32,7 @@ mod stall_report;
 mod state;
 mod unpark_watchdog;
 
-pub(super) use edit_order::{EDIT_BARRIER_STALL_WARN, EditOrder};
+pub(super) use edit_order::EDIT_BARRIER_STALL_WARN;
 pub use path_admission::canonical_file_uri;
 pub(super) use path_admission::{DocumentPathAdmission, SavedSourceBytes, constructed_file_uri};
 #[cfg(test)]

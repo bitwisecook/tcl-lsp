@@ -68,7 +68,7 @@ impl Backend {
                 return Ok(ReadonlyTransaction::PublishRefused);
             }
             admissions.push(admission);
-        } else if self.store.workspace_source_inventory_provider()
+        } else if self.session.store.workspace_source_inventory_provider()
             == super::super::vfs::WorkspaceSourceInventoryProvider::HostReported
             && source.uri.scheme().as_str() == "file"
         {

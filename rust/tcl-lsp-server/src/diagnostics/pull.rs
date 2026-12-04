@@ -83,12 +83,13 @@ impl Backend {
         // Holding one across an unrelated `.await` — the `db_project` lock, or
         // the whole function on the `None` branch — widens that window for no
         // benefit. Cloning last keeps the snapshot's life exactly the worker's.
-        let project = *self.database.db_project.lock().await;
+        let project = *self.session.database.db_project.lock().await;
         let project = project?;
         let source = source.to_owned();
         let analysis = Arc::clone(analysis);
         let disabled = disabled.clone();
         let db = self
+            .session
             .database
             .db
             .snapshot("project_callback_diagnostics_if")
@@ -162,11 +163,11 @@ impl Backend {
         };
         let dialects = provider_source::ProviderDialectSources::of(self);
         let provider_sources = provider_source::ProviderCaptureInputs {
-            db: &self.database.db,
-            files: &self.database.db_files,
-            global: &self.database.db_config,
-            folders: &self.database.folder_db_configs,
-            store: &self.store,
+            db: &self.session.database.db,
+            files: &self.session.database.db_files,
+            global: &self.session.database.db_config,
+            folders: &self.session.database.folder_db_configs,
+            store: &self.session.store,
             source_path_admissions: &self.source_path_admissions,
             dialects: &dialects,
             proposal: None,

@@ -299,7 +299,8 @@ impl Backend {
                 ..WorkspaceEdit::default()
             }
         };
-        self.client
+        self.session
+            .client
             .apply_edit(workspace_edit)
             .await
             .unwrap_or(false)

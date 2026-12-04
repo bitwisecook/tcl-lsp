@@ -68,7 +68,7 @@ async fn repeated_analysis_normalisation_preserves_original_source_receipts() {
         "/normalisation-idempotence.tcl",
         source.to_vec(),
     );
-    backend.state_mut_for_test().store = store;
+    backend.state_mut_for_test().session.store = store;
     let once = backend
         .closed_workspace_symbol_source(&uri)
         .await

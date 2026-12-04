@@ -85,11 +85,11 @@ impl Backend {
     /// mapping on their light structure tier. This warm touches only open
     /// documents and shares each document's own deep query.
     pub(in super::super) fn spawn_workspace_warm(&self) {
-        let db = Arc::clone(&self.database.db);
-        let db_files = Arc::clone(&self.database.db_files);
-        let documents = Arc::clone(&self.documents);
-        let db_config = Arc::clone(&self.database.db_config);
-        let folder_db_configs = Arc::clone(&self.database.folder_db_configs);
+        let db = Arc::clone(&self.session.database.db);
+        let db_files = Arc::clone(&self.session.database.db_files);
+        let documents = Arc::clone(&self.session.documents);
+        let db_config = Arc::clone(&self.session.database.db_config);
+        let folder_db_configs = Arc::clone(&self.session.database.folder_db_configs);
         let task = crate::rt::spawn(Self::warm_open_documents(
             db,
             db_files,

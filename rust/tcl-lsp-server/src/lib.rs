@@ -171,7 +171,7 @@ use tower_lsp_server::{Client, LanguageServer};
 /// # Snapshot ownership and revision currency
 ///
 /// This type is both the **mutable owner** of an open document (under
-/// `crate::BackendState::documents`' mutex) and the **immutable snapshot** every request
+/// `Session::documents`' mutex) and the **immutable snapshot** every request
 /// handler works from ([`Backend::read_document`] clones one out and drops the
 /// lock). Those two roles are what make the sharing rules below load-bearing:
 ///
@@ -202,7 +202,7 @@ struct DocumentState {
     /// snapshot handed to a request handler ([`Backend::read_document`]) is a
     /// reference-count bump rather than a copy of the whole buffer.
     ///
-    /// Inside [`crate::BackendState::documents`] this is byte-for-byte what the client
+    /// Inside [`Session::documents`] this is byte-for-byte what the client
     /// sent (the shadow buffer every incremental `didChange` splices into).
     /// [`Backend::read_document`] hands out a snapshot whose lone `\r`s have
     /// been rewritten to `\n` ([`tcl_lexer::normalise_lone_cr`]) and stashes
@@ -380,7 +380,7 @@ use documents::{
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
-    DocumentStore, DocumentsGuard, EditOrder, SavedSourceBytes,
+    DocumentStore, DocumentsGuard, SavedSourceBytes,
 };
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
@@ -429,8 +429,8 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
-use tcl_lsp_session::positions::lift_span;
 use tcl_lsp_session::tracked_locks;
+use tcl_lsp_session::{Session, positions::lift_span};
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
@@ -478,14 +478,12 @@ impl std::ops::Deref for Backend {
 /// Backend clones retain this allocation, without cloning any input or cache.
 #[doc(hidden)]
 pub struct BackendState {
-    client: Arc<dyn ClientSink>,
+    session: Session<DocumentState>,
     /// Actual source-bound transform results awaiting a final editor admission.
     document_transforms: std::sync::Mutex<document_transform::TransformLedger>,
     /// Persistent latest-wins diagnostics delivery, isolated from every
     /// request-critical lock.
     diagnostic_publisher: Arc<DiagnosticPublisher>,
-    /// Open documents. `Arc` so the detached diagnostics task can hold it.
-    documents: Arc<DocumentStore>,
     /// Per-URI coalescing diagnostics scheduler state.  Each edit marks the
     /// document dirty and, if no worker is running, starts one; the single
     /// worker debounces, then repeatedly analyses the document's **latest**
@@ -575,7 +573,6 @@ pub struct BackendState {
     /// `workspace/configuration` pull.  Empty in a single-root workspace, where
     /// every read falls back to the process-global fields below.
     folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
-    database: DbState,
     /// W108 non-ASCII detection mode (`tclLsp.style.nonAscii`).
     /// [`NonAsciiMode::Default`] until an editor configures it via
     /// `initializationOptions` or `workspace/didChangeConfiguration`.
@@ -897,7 +894,6 @@ pub struct BackendState {
     /// with the task that presents it, so no lock of the backend's is held
     /// while the client is awaited. See [`environment_notice`].
     environment_notice: Arc<environment_notice::EnvironmentNotice>,
-    tokens: TokenState,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
     /// analysis that resolves a cross-file constructor (`set d [::other::Cls
     /// new]`) by feeding the workspace class set to instance inference.
@@ -924,10 +920,6 @@ pub struct BackendState {
     /// would hold only per-warm. A `std::sync::Mutex`: locked only briefly (swap +
     /// abort) from the sync `spawn_workspace_warm`, never across an await.
     warm_task: std::sync::Mutex<Option<crate::rt::AbortHandle>>,
-    /// Sequences the document-sync notification handlers (`did_open` /
-    /// `did_change` / `did_close`) so their buffer mutations apply in the exact
-    /// order the client sent them. See [`EditOrder`].
-    edit_order: EditOrder,
     /// Serialises watched-file batches. Notification handlers run
     /// concurrently, but an older delete must not retire a path after a later
     /// create has already revived and republished its open buffer.
@@ -956,12 +948,6 @@ pub struct BackendState {
     /// request barrier or retaining the document map while Salsa cancels old
     /// snapshots.
     live_publication_gate: Arc<Mutex<()>>,
-    /// Selected source provider for document URI paths and closed-file I/O — see
-    /// [`crate::vfs`]. Natively this is [`vfs::NativeStore`], a direct
-    /// delegation to `std::fs`; a browser worker supplies a
-    /// [`vfs::MemoryStore`] the host fills in over `postMessage`. `Arc` so a
-    /// blocking task can carry it.
-    store: Arc<dyn vfs::SourceStore>,
 }
 
 impl std::fmt::Debug for Backend {
@@ -1048,12 +1034,11 @@ impl Backend {
         let client: Arc<dyn ClientSink> = Arc::new(client);
         let initial = BackendInitialState::new(&client, store.as_ref());
         Self::from_state(BackendState {
-            client,
+            session: Session::new(client, store, DbState::new(initial.db, initial.db_config)),
             diagnostic_publisher: initial.diagnostic_publisher,
             document_transforms: std::sync::Mutex::new(
                 document_transform::TransformLedger::default(),
             ),
-            documents: Arc::new(DocumentStore::default()),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: diagnostics::AnalysisAdmission::shared(),
             default_dialect: Arc::new(Mutex::new(DEFAULT_SESSION_DIALECT.to_owned())),
@@ -1065,7 +1050,6 @@ impl Backend {
             workspace_folders: Mutex::new(Vec::new()),
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
-            database: DbState::new(initial.db, initial.db_config),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),
@@ -1122,11 +1106,9 @@ impl Backend {
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
             environment_notice: initial.environment_notice,
-            tokens: TokenState::default(),
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
             class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
             warm_task: std::sync::Mutex::new(None),
-            edit_order: EditOrder::default(),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),
             live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
@@ -1134,7 +1116,6 @@ impl Backend {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store,
         })
     }
 }

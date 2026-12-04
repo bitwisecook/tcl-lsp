@@ -209,10 +209,10 @@ impl Backend {
     /// re-read comes first and the suppression slot is only ever written for a
     /// stall that is real at the moment it is claimed.
     pub(in super::super) async fn report_edit_barrier_stall(&self, target: u64) {
-        if self.edit_order.served() >= target {
+        if self.session.edit_order.served() >= target {
             return;
         }
-        let holder = self.edit_order.holder();
+        let holder = self.session.edit_order.holder();
         // Naming the holder is the difference between "the barrier stopped" and
         // a diagnosis. No holder at all is itself informative: nobody is in the
         // turn, so the sequence is stuck on a ticket whose handler never
@@ -247,7 +247,7 @@ impl Backend {
         // together precisely so a reader can check them against each other. A
         // stale-looking snapshot next to a phase that never reached
         // `db_set_source` means the snapshot is a bystander.
-        let census = self.database.db.snapshot_report();
+        let census = self.session.database.db.snapshot_report();
         let waiting_on = match census.oldest {
             Some((site, age)) => format!(
                 "{} salsa snapshot(s) are outstanding; the oldest was taken by {site} {:.1}s ago",
@@ -268,9 +268,9 @@ impl Backend {
         // barrier holder is skipped" look identical in one reading. The gap is
         // short enough not to extend a stall anyone is waiting on and long
         // enough for a busy map to move.
-        let before = self.documents.contention();
+        let before = self.session.documents.contention();
         crate::rt::sleep(DOCUMENTS_CONTENTION_SAMPLE_GAP).await;
-        let after = self.documents.contention();
+        let after = self.session.documents.contention();
         // Re-read the barrier after the sample window, for the same reason it
         // is re-read after `edits_settled`'s timeout: the edit this report is
         // about may have landed while we slept. Announcing a
@@ -284,7 +284,7 @@ impl Backend {
         // claiming it here deduplicates just as well, since the swap is still
         // the gate — the other reporters simply sleep first and then find the
         // slot taken.
-        let serving = self.edit_order.served();
+        let serving = self.session.edit_order.served();
         if serving >= target {
             return;
         }
@@ -297,13 +297,14 @@ impl Backend {
         }
         let documents_holder = describe_documents_contention(&before, &after);
         let waiters =
-            describe_documents_waiters(&self.documents.waiters(), after.held_by.is_some());
+            describe_documents_waiters(&self.session.documents.waiters(), after.held_by.is_some());
         // The fourth reading: a map holder parked on the workspace index is
         // only explained by who holds the index against it.
         let index = self.workspace_index.contention();
-        let db = self.database.db.contention();
-        let db_files = self.database.db_files.contention();
-        self.client
+        let db = self.session.database.db.contention();
+        let db_files = self.session.database.db_files.contention();
+        self.session
+            .client
             .log_message(
                 MessageType::WARNING,
                 format!(

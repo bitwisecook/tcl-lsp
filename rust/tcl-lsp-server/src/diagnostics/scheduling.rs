@@ -359,7 +359,7 @@ impl Backend {
         let mut slots = self.diag_slots.lock().await;
         let mut completion = self.diagnostic_publisher.completion.lock().await;
         admission.check_uri(uri)?;
-        DocumentPathAdmission::with_current(&[admission], self.store.as_ref(), || {
+        DocumentPathAdmission::with_current(&[admission], self.session.store.as_ref(), || {
             completion.remove(uri);
             if let Some(slot) = slots.get_mut(uri) {
                 if slot.running {
@@ -384,7 +384,11 @@ impl Backend {
     /// toggle.
     pub(in super::super) async fn reschedule_all_open_documents(&self) {
         let snapshot: Vec<(Uri, String)> = {
-            let docs = self.documents.lock("reschedule_all_open_documents").await;
+            let docs = self
+                .session
+                .documents
+                .lock("reschedule_all_open_documents")
+                .await;
             docs.iter()
                 .map(|(uri, doc)| (uri.clone(), doc.dialect.clone()))
                 .collect()

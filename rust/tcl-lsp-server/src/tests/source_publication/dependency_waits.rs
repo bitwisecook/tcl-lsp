@@ -29,13 +29,13 @@ async fn live_publication_releases_gate_while_waiting_fairly_1854() {
     let backend = Arc::new(test_backend());
     let uri = Uri::from_str("file:///live-fair-gate-1854.tcl").unwrap();
     let text = "proc current {} {}\n";
-    backend.documents.lock("test").await.insert(
+    backend.session.documents.lock("test").await.insert(
         uri.clone(),
         DocumentState::with_version(text.to_owned(), "tcl8.6".to_owned(), 1)
             .with_publication_pending(),
     );
 
-    let database = backend.database.db.lock().await;
+    let database = backend.session.database.db.lock().await;
     let publishing = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
@@ -78,7 +78,7 @@ async fn unrelated_invalidation_refreshes_fair_queue_generation_1854() {
     let backend = Arc::new(test_backend());
     let uri = Uri::from_str("file:///fair-queue-a-1854.tcl").unwrap();
     let text = "proc current {} {}\n";
-    backend.documents.lock("test").await.insert(
+    backend.session.documents.lock("test").await.insert(
         uri.clone(),
         DocumentState::with_version(text.to_owned(), "tcl8.6".to_owned(), 1)
             .with_publication_pending(),
@@ -94,7 +94,7 @@ async fn unrelated_invalidation_refreshes_fair_queue_generation_1854() {
     let unrelated = Uri::from_str("file:///fair-queue-b-1854.tcl").unwrap();
     backend.invalidate_live_publication(std::iter::once(&unrelated));
     {
-        let docs = backend.documents.lock("test").await;
+        let docs = backend.session.documents.lock("test").await;
         assert!(
             docs.get(&uri)
                 .is_some_and(|doc| doc.matches_open_publication(text, "tcl8.6", 1)),
@@ -103,7 +103,7 @@ async fn unrelated_invalidation_refreshes_fair_queue_generation_1854() {
     }
     retry.retries = 1023;
 
-    let documents = backend.documents.lock("test-held-map").await;
+    let documents = backend.session.documents.lock("test-held-map").await;
     let joining = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
@@ -126,7 +126,7 @@ async fn unrelated_invalidation_refreshes_fair_queue_generation_1854() {
     });
     crate::rt::timeout(std::time::Duration::from_secs(5), async {
         loop {
-            let (_, waiters) = backend.documents.watchdog_snapshot();
+            let (_, waiters) = backend.session.documents.watchdog_snapshot();
             if waiters.iter().any(|waiter| waiter.site == "did_open") {
                 break;
             }

@@ -39,13 +39,13 @@ impl Backend {
     /// whose *resolved* analyser inputs — the sorted skip, the non-ASCII mode,
     /// the extra commands, the generic variable patterns, the package
     /// provides, the BIG-IP version or the targets — differs from the
-    /// session's; every other folder shares [`crate::BackendState::db_config`] and its
+    /// session's; every other folder shares [`crate::DbState::db_config`] and its
     /// memo, so a document under it is analysed once per revision for
     /// diagnostics and symbols alike.  Existing handles are reused across
     /// re-pulls so the salsa store does not accumulate dead config inputs.
     ///
     /// A folder that stops overriding anything — or leaves the workspace — has
-    /// its handle *retired* into [`crate::BackendState::folder_db_config_tombstones`] with
+    /// its handle *retired* into [`crate::DbState::folder_db_config_tombstones`] with
     /// its payload cleared, not dropped, and a folder that starts overriding
     /// again revives the retired handle.  Salsa never frees an input, so
     /// dropping one leaks it: `.tcl-lsp.ini` re-pulls the whole layered config
@@ -53,7 +53,7 @@ impl Backend {
     /// save for a folder toggling an override.
     pub(in super::super) async fn apply_folder_configs(&self, parsed: Vec<(Uri, FolderConfig)>) {
         use salsa::Setter as _;
-        let analyser_inputs_guard = self.database.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         {
             let global_disabled = self.sorted_global_disabled_diagnostics().await;
             let global_mode = *self.non_ascii_mode.lock().await;
@@ -68,9 +68,14 @@ impl Backend {
             // Packs are a workspace fact, never a per-folder one, so every
             // folder handle carries the same key the global config does.
             let pack_key = self.spec_packs().await.key;
-            let mut db = self.database.db.lock().await;
-            let mut handles = self.database.folder_db_configs.lock().await;
-            let mut tombstones = self.database.folder_db_config_tombstones.lock().await;
+            let mut db = self.session.database.db.lock().await;
+            let mut handles = self.session.database.folder_db_configs.lock().await;
+            let mut tombstones = self
+                .session
+                .database
+                .folder_db_config_tombstones
+                .lock()
+                .await;
             // Every live handle starts out claimed-back; whatever is still here
             // when the loop ends belongs to a folder that no longer needs one and
             // is retired below.
@@ -150,10 +155,10 @@ impl Backend {
                 tombstones.insert(folder, handle);
             }
             *handles = next;
-            let files = self.database.db_files.lock().await;
-            let members = self.database.db_project_members.lock().await;
-            let mut project = self.database.db_project.lock().await;
-            let global_config = *self.database.db_config.lock().await;
+            let files = self.session.database.db_files.lock().await;
+            let members = self.session.database.db_project_members.lock().await;
+            let mut project = self.session.database.db_project.lock().await;
+            let global_config = *self.session.database.db_config.lock().await;
             Self::sync_db_project_with_configurations(
                 &mut db,
                 &files,

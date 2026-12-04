@@ -163,7 +163,11 @@ impl Backend {
         uris: &[Uri],
     ) -> jsonrpc::Result<Result<Vec<PublishedDiagnosticReport>, DiagnosticUnavailable>> {
         let expected = {
-            let docs = self.documents.lock("cached_diagnostic_sources").await;
+            let docs = self
+                .session
+                .documents
+                .lock("cached_diagnostic_sources")
+                .await;
             let mut expected = Vec::with_capacity(uris.len());
             for uri in uris {
                 let Some(doc) = docs.get(uri) else {
@@ -193,7 +197,7 @@ impl Backend {
         for source in expected {
             admissions.push(self.document_path_admission(&source.uri).await?);
         }
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
         let factory_generation = self.class_factory_generation.read().await;
         let mut current = Vec::with_capacity(expected.len());
@@ -206,7 +210,11 @@ impl Backend {
                     .await,
             );
         }
-        let docs = self.documents.lock("current_diagnostic_reports").await;
+        let docs = self
+            .session
+            .documents
+            .lock("current_diagnostic_reports")
+            .await;
         let slots = self.diag_slots.lock().await;
         let ledger = self.diagnostic_publisher.completion.lock().await;
         let mut cache = self.pull_diag_cache.lock().await;
@@ -450,7 +458,7 @@ impl Backend {
         let guards = if expected.is_empty() {
             None
         } else {
-            let Ok(db) = self.database.db.try_lock() else {
+            let Ok(db) = self.session.database.db.try_lock() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             // Configuration values are checked under this same final database
@@ -462,7 +470,7 @@ impl Backend {
                     return Ok(Err(DiagnosticUnavailable::Stale));
                 }
             }
-            let Ok(files) = self.database.db_files.try_lock() else {
+            let Ok(files) = self.session.database.db_files.try_lock() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             let published = self
@@ -508,7 +516,7 @@ impl Backend {
         let result = WorkspaceDiagnosticSources::with_current_batch(
             &workspace_sources,
             &admissions,
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 let Some(reports) = reports.take() else {
                     return Err(DiagnosticUnavailable::Stale);

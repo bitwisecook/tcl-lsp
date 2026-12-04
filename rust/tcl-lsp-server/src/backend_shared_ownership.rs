@@ -21,7 +21,7 @@ use super::*;
 #[tokio::test]
 async fn clones_share_actual_inputs_and_state_releases_after_the_final_owner() {
     let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = Arc::new(vfs::MemoryStore::new());
+    backend.state_mut_for_test().session.store = Arc::new(vfs::MemoryStore::new());
     let weak = Arc::downgrade(&backend.state);
     let clone = backend.clone();
     assert!(Arc::ptr_eq(&backend.state, &clone.state));

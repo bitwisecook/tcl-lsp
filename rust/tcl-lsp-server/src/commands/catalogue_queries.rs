@@ -201,7 +201,7 @@ impl Backend {
             .iter()
             .filter_map(|f| f.document_path().map(std::borrow::Cow::into_owned))
             .collect();
-        let store = Arc::clone(&self.store);
+        let store = Arc::clone(&self.session.store);
         crate::rt::spawn_blocking(move || {
             let installs = discovered.get_or_init(|| {
                 core_tcl_install::discover(&core_tcl_install::default_search_bases())

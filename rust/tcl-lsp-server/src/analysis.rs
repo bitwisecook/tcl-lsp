@@ -70,8 +70,8 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
-        let db = self.database.db.lock().await;
-        let files = self.database.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         files.get(uri)?.workspace_class_factories(&*db).clone()
     }
 
@@ -90,8 +90,8 @@ impl Backend {
         Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) {
         let generation = self.class_factory_generation.read().await;
-        let db = self.database.db.lock().await;
-        let files = self.database.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         (*generation, Self::published_class_factories(&db, &files))
     }
 
@@ -112,8 +112,8 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
-        let db = self.database.db.lock().await;
-        let files = self.database.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         files.get(uri)?.external_call_sites(&*db).clone()
     }
 

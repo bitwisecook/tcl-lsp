@@ -345,7 +345,7 @@ pub(super) struct DiagInputs {
     pub(super) class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
     pub(super) db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
     /// Per-folder salsa `AnalyserConfig` handles (see
-    /// [`crate::BackendState::folder_db_configs`]); `capture_job` resolves the right one by
+    /// [`crate::DbState::folder_db_configs`]); `capture_job` resolves the right one by
     /// the document's URI so folder-scoped W-code suppression reaches the
     /// cached analysis, falling back to `db_config`.
     pub(super) folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,

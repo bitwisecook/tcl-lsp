@@ -118,7 +118,8 @@ impl Backend {
             owners
         };
         uris.extend(
-            self.documents
+            self.session
+                .documents
                 .lock("original_declaration_documents")
                 .await
                 .keys()

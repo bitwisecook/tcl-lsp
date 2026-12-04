@@ -135,7 +135,7 @@ async fn a_folder_matching_the_session_shares_its_analyser_handle() {
             },
         )])
         .await;
-    let handles = backend.database.folder_db_configs.lock().await;
+    let handles = backend.session.database.folder_db_configs.lock().await;
     assert_eq!(handles.len(), 1, "a differing skip needs its own handle");
     assert_eq!(handles[0].0, folder);
 }
@@ -250,6 +250,7 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), overriding())])
         .await;
     let first = backend
+        .session
         .database
         .folder_db_configs
         .lock()
@@ -268,8 +269,13 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         "a folder with no overrides must not keep a live handle",
     );
     {
-        let db = backend.database.db.lock().await;
-        let tombstones = backend.database.folder_db_config_tombstones.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let tombstones = backend
+            .session
+            .database
+            .folder_db_config_tombstones
+            .lock()
+            .await;
         let retired = *tombstones
             .get(&folder)
             .expect("the handle must be retired, not dropped");
@@ -285,6 +291,7 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), overriding())])
         .await;
     let second = backend
+        .session
         .database
         .folder_db_configs
         .lock()

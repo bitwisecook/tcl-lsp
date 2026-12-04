@@ -30,9 +30,10 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         .db_set_source(&first_uri, "proc first {} {}", "tcl".to_owned())
         .await
         .unwrap();
-    let project = backend.database.db_project.lock().await.unwrap();
-    let global = *backend.database.db_config.lock().await;
+    let project = backend.session.database.db_project.lock().await.unwrap();
+    let global = *backend.session.database.db_config.lock().await;
     let first = *backend
+        .session
         .database
         .db_files
         .lock()
@@ -40,6 +41,7 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         .get(&first_uri)
         .unwrap();
     let snapshot = backend
+        .session
         .database
         .db
         .snapshot("project_token_before_publication354")
@@ -50,7 +52,7 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         Err(LivePublicationWait::SalsaSnapshots)
     ));
     drop(snapshot);
-    let folder_guard = backend.database.folder_db_configs.lock().await;
+    let folder_guard = backend.session.database.folder_db_configs.lock().await;
     assert!(matches!(
         backend.try_live_source_locks(),
         Err(LivePublicationWait::FolderConfigs)
@@ -58,6 +60,7 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
     assert!(backend.database.db.try_lock().is_ok());
     assert!(backend.database.db_files.try_lock().is_ok());
     let snapshot = backend
+        .session
         .database
         .db
         .snapshot("project_token_while_config_locked354")
@@ -76,12 +79,13 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
             dialect: "tcl",
             project_member: true,
         },
-        backend.store.as_ref(),
+        backend.session.store.as_ref(),
         &mut || {},
         backend.source_path_admissions.as_ref(),
     )
     .unwrap();
     let second = *backend
+        .session
         .database
         .db_files
         .lock()
@@ -89,6 +93,7 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         .get(&second_uri)
         .unwrap();
     let snapshot = backend
+        .session
         .database
         .db
         .snapshot("project_token_after_publication354")

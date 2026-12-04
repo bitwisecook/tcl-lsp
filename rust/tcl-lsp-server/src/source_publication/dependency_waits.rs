@@ -151,9 +151,9 @@ impl Backend {
         retry.retries = retry.retries.saturating_add(1);
         if !retry.reported && retry.since.elapsed() >= EDIT_BARRIER_STALL_WARN {
             retry.reported = true;
-            let db = self.database.db.contention();
-            let db_files = self.database.db_files.contention();
-            self.client
+            let db = self.session.database.db.contention();
+            let db_files = self.session.database.db_files.contention();
+            self.session.client
                 .log_message(
                     MessageType::WARNING,
                     format!(
@@ -198,35 +198,44 @@ impl Backend {
     ) {
         match wait {
             LivePublicationWait::Database => {
-                self.join_live_publication_queue(self.database.db.lock(), generation)
+                self.join_live_publication_queue(self.session.database.db.lock(), generation)
                     .await;
             }
             LivePublicationWait::Files => {
-                self.join_live_publication_queue(self.database.db_files.lock(), generation)
+                self.join_live_publication_queue(self.session.database.db_files.lock(), generation)
                     .await;
             }
             LivePublicationWait::Tombstones => {
-                self.join_live_publication_queue(self.database.db_tombstones.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.session.database.db_tombstones.lock(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::ProjectMembers => {
                 self.join_live_publication_queue(
-                    self.database.db_project_members.lock(),
+                    self.session.database.db_project_members.lock(),
                     generation,
                 )
                 .await;
             }
             LivePublicationWait::Project => {
-                self.join_live_publication_queue(self.database.db_project.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.session.database.db_project.lock(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::GlobalConfig => {
-                self.join_live_publication_queue(self.database.db_config.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.session.database.db_config.lock(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::FolderConfigs => {
                 self.join_live_publication_queue(
-                    self.database.folder_db_configs.lock(),
+                    self.session.database.folder_db_configs.lock(),
                     generation,
                 )
                 .await;
@@ -248,14 +257,14 @@ impl Backend {
             }
             LivePublicationWait::SemanticTokens => {
                 self.join_live_publication_queue(
-                    self.tokens.last_semantic_tokens.lock(),
+                    self.session.tokens.last_semantic_tokens.lock(),
                     generation,
                 )
                 .await;
             }
             LivePublicationWait::SemanticRefreshRequests => {
                 self.join_live_publication_queue(
-                    self.tokens.semantic_tokens_refresh_asked.lock(),
+                    self.session.tokens.semantic_tokens_refresh_asked.lock(),
                     generation,
                 )
                 .await;
@@ -265,8 +274,11 @@ impl Backend {
                     .await;
             }
             LivePublicationWait::Documents => {
-                self.join_live_publication_queue(self.documents.lock(operation), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.session.documents.lock(operation),
+                    generation,
+                )
+                .await;
             }
         }
     }
@@ -281,16 +293,18 @@ impl Backend {
         wait: LivePublicationWait,
     ) {
         match wait {
-            LivePublicationWait::Database => drop(self.database.db.lock().await),
-            LivePublicationWait::Files => drop(self.database.db_files.lock().await),
-            LivePublicationWait::Tombstones => drop(self.database.db_tombstones.lock().await),
-            LivePublicationWait::ProjectMembers => {
-                drop(self.database.db_project_members.lock().await);
+            LivePublicationWait::Database => drop(self.session.database.db.lock().await),
+            LivePublicationWait::Files => drop(self.session.database.db_files.lock().await),
+            LivePublicationWait::Tombstones => {
+                drop(self.session.database.db_tombstones.lock().await)
             }
-            LivePublicationWait::Project => drop(self.database.db_project.lock().await),
-            LivePublicationWait::GlobalConfig => drop(self.database.db_config.lock().await),
+            LivePublicationWait::ProjectMembers => {
+                drop(self.session.database.db_project_members.lock().await);
+            }
+            LivePublicationWait::Project => drop(self.session.database.db_project.lock().await),
+            LivePublicationWait::GlobalConfig => drop(self.session.database.db_config.lock().await),
             LivePublicationWait::FolderConfigs => {
-                drop(self.database.folder_db_configs.lock().await)
+                drop(self.session.database.folder_db_configs.lock().await)
             }
             LivePublicationWait::SalsaSnapshots => {
                 crate::rt::sleep(std::time::Duration::from_millis(1)).await;
@@ -298,10 +312,16 @@ impl Backend {
             LivePublicationWait::WorkspaceIndex => drop(self.workspace_index.write().await),
             LivePublicationWait::DiagnosticsSlots => drop(self.diag_slots.lock().await),
             LivePublicationWait::SemanticTokens => {
-                drop(self.tokens.last_semantic_tokens.lock().await);
+                drop(self.session.tokens.last_semantic_tokens.lock().await);
             }
             LivePublicationWait::SemanticRefreshRequests => {
-                drop(self.tokens.semantic_tokens_refresh_asked.lock().await);
+                drop(
+                    self.session
+                        .tokens
+                        .semantic_tokens_refresh_asked
+                        .lock()
+                        .await,
+                );
             }
             LivePublicationWait::WorkspaceClassAnalyses => {
                 drop(self.workspace_class_analyses.lock().await);
@@ -309,7 +329,7 @@ impl Backend {
             LivePublicationWait::RehomedSourceSeeds => {
                 drop(self.rehomed_source_seeds.lock().await);
             }
-            LivePublicationWait::Documents => drop(self.documents.lock(site).await),
+            LivePublicationWait::Documents => drop(self.session.documents.lock(site).await),
         }
     }
 

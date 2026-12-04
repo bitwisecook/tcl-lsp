@@ -135,18 +135,23 @@ async fn foreign_live_receipt_is_terminal_before_change_or_fresh_cache_reuse() {
     let backend = test_backend();
     let target = native_uri("actual-source.tcl");
     let foreign = Arc::new(
-        DocumentPathAdmission::capture(&native_uri("foreign-source.tcl"), backend.store.as_ref())
-            .unwrap(),
+        DocumentPathAdmission::capture(
+            &native_uri("foreign-source.tcl"),
+            backend.session.store.as_ref(),
+        )
+        .unwrap(),
     );
     let prior = DocumentState::with_version("set retained 1".to_owned(), "tcl8.6".to_owned(), 7)
         .with_path_admission(foreign);
     backend
+        .session
         .documents
         .lock("path_admission_test")
         .await
         .insert(target.clone(), prior.clone());
     backend.did_change(changed(&target, "set replaced 2")).await;
     let current = backend
+        .session
         .documents
         .lock("path_admission_test")
         .await
@@ -173,7 +178,7 @@ async fn malformed_uri_never_reads_the_valid_replacement_character_neighbour() {
     let malformed = uri(&neighbour.as_str().replace("%EF%BF%BD", "%FF"));
     let store = vfs::MemoryStore::new();
     store.upsert(neighbour_path, b"proc replacement_neighbour {} {}".to_vec());
-    backend.state_mut_for_test().store = Arc::new(store);
+    backend.state_mut_for_test().session.store = Arc::new(store);
     let valid = backend.read_document(&neighbour).await.unwrap().unwrap();
     assert_eq!(valid.text.as_ref(), "proc replacement_neighbour {} {}");
     assert_eq!(valid.path_admission.as_ref().unwrap().uri(), &neighbour);

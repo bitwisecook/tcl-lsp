@@ -107,7 +107,12 @@ impl Backend {
         &self,
         items: Vec<ConfigurationItem>,
     ) -> Result<Vec<serde_json::Value>, ()> {
-        match crate::rt::timeout(CLIENT_REQUEST_TIMEOUT, self.client.configuration(items)).await {
+        match crate::rt::timeout(
+            CLIENT_REQUEST_TIMEOUT,
+            self.session.client.configuration(items),
+        )
+        .await
+        {
             Ok(Ok(values)) => Ok(values),
             Ok(Err(_)) => Err(()),
             Err(_elapsed) => {
@@ -117,7 +122,10 @@ impl Backend {
                     CLIENT_REQUEST_TIMEOUT.as_secs()
                 );
                 eprintln!("{message}");
-                self.client.log_message(MessageType::WARNING, message).await;
+                self.session
+                    .client
+                    .log_message(MessageType::WARNING, message)
+                    .await;
                 Err(())
             }
         }
@@ -151,7 +159,7 @@ impl Backend {
         // and the project `.tcl-lsp.ini` `[project]` (highest), applying the
         // documented precedence and merge rules.
         let global_ini = read_ini_layer(
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             config_ini::user_config_path(),
             config_ini::Layer::Global,
         );
@@ -160,7 +168,7 @@ impl Backend {
         // story for a single-root workspace; per-folder applies below refine
         // the analyser knobs for multi-root).
         let primary_project = read_ini_layer(
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             folders
                 .first()
                 .and_then(|f| f.document_path().map(std::borrow::Cow::into_owned))
@@ -205,7 +213,7 @@ impl Backend {
                     .zip(values)
                     .filter_map(|(folder, editor_cfg)| {
                         let project = read_ini_layer(
-                            self.store.as_ref(),
+                            self.session.store.as_ref(),
                             folder
                                 .document_path()
                                 .map(std::borrow::Cow::into_owned)
@@ -388,8 +396,8 @@ impl Backend {
         // code lenses on screen.  Ask the client to refresh them.  Best-effort:
         // a client without refresh support rejects the request, which is
         // harmless.
-        let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
-        let _ = bounded_client_request(self.client.refresh(Refresh::CodeLens)).await;
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::CodeLens)).await;
 
         Ok(())
     }

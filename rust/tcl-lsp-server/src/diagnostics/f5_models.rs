@@ -232,6 +232,7 @@ impl Backend {
         };
         let folders = self.workspace_folder_urls().await;
         let peers = self
+            .session
             .documents
             .lock("refresh_data_group_diagnostics")
             .await

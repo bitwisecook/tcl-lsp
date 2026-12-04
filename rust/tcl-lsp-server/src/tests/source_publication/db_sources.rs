@@ -32,6 +32,7 @@ async fn db_remove_source_retires_input_for_reuse() {
         .await
         .unwrap();
     let first = *backend
+        .session
         .database
         .db_files
         .lock()
@@ -46,8 +47,8 @@ async fn db_remove_source_retires_input_for_reuse() {
         "a removed source must leave the live file set",
     );
     {
-        let db = backend.database.db.lock().await;
-        let tombstones = backend.database.db_tombstones.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let tombstones = backend.session.database.db_tombstones.lock().await;
         let retired = *tombstones
             .get(&uri)
             .expect("the input must be retired, not dropped — salsa never frees one");
@@ -68,6 +69,7 @@ async fn db_remove_source_retires_input_for_reuse() {
         .await
         .unwrap();
     let second = *backend
+        .session
         .database
         .db_files
         .lock()
@@ -84,9 +86,9 @@ async fn db_remove_source_retires_input_for_reuse() {
     );
     // The revived handle carries the new text and is the project's only file.
     {
-        let db = backend.database.db.lock().await;
+        let db = backend.session.database.db.lock().await;
         assert_eq!(second.text(&*db), "proc bar {} {}\n");
-        let project = backend.database.db_project.lock().await;
+        let project = backend.session.database.db_project.lock().await;
         let files = project
             .expect("a project exists once a file is tracked")
             .files(&*db);

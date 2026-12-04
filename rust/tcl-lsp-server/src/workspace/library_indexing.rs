@@ -214,11 +214,16 @@ impl Backend {
             if !dirs.is_empty() || modules.as_ref().is_some_and(|(_, roots)| !roots.is_empty()) {
                 let mut resolver = self.package_resolver.write().await;
                 for dir in &dirs {
-                    resolver.scan_path_in(self.store.as_ref(), dir);
+                    resolver.scan_path_in(self.session.store.as_ref(), dir);
                 }
                 if let Some((release, roots)) = modules {
                     for root in roots {
-                        resolver.prepend_module_path_in(self.store.as_ref(), &root, release, 256);
+                        resolver.prepend_module_path_in(
+                            self.session.store.as_ref(),
+                            &root,
+                            release,
+                            256,
+                        );
                     }
                 }
             }
@@ -279,7 +284,7 @@ impl Backend {
         uri: &Uri,
         document: DocumentState,
     ) -> Option<LibraryPublicationSource> {
-        let documents = self.documents.lock("library_source_capture").await;
+        let documents = self.session.documents.lock("library_source_capture").await;
         let source = LibraryPublicationSource {
             uri: uri.clone(),
             open_revision: documents.get(uri).map(|current| current.revision),
@@ -295,7 +300,7 @@ impl Backend {
         caller: &LibraryPublicationSource,
         analysed: &[(LibraryPublicationSource, Arc<AnalysisResult>)],
     ) -> bool {
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
         loop {
             if self.diag_inputs_epoch() != epoch {
@@ -307,7 +312,7 @@ impl Backend {
                     else {
                         return false;
                     };
-                    let store = Arc::clone(&self.store);
+                    let store = Arc::clone(&self.session.store);
                     let encoding = self.declared_script_encoding();
                     let Ok(Ok((text, _))) =
                         crate::rt::spawn_blocking(move || store.read_source_as(&path, encoding))
@@ -321,7 +326,11 @@ impl Backend {
                     }
                 }
             }
-            let documents = self.documents.lock("original_library_publication").await;
+            let documents = self
+                .session
+                .documents
+                .lock("original_library_publication")
+                .await;
             if self.diag_inputs_epoch() != epoch
                 || std::iter::once(caller)
                     .chain(analysed.iter().map(|(source, _)| source))

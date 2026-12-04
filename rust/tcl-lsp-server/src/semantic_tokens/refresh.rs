@@ -252,7 +252,7 @@ impl SemanticTokensRefreshCtx {
     /// enrichment (regex-source retagging, user-class object-method
     /// resolution) reaches the editor without waiting for the next edit.
     /// Deliberately does **not** write the cache itself — only a served
-    /// `full`/`full/delta` response does that (see [`crate::BackendState::last_semantic_tokens`]);
+    /// `full`/`full/delta` response does that (see [`crate::TokenState::last_semantic_tokens`]);
     /// this only decides whether a refresh is worth asking for. Best-effort:
     /// a client without `workspace/semanticTokens/refresh` support rejects the
     /// request, which is harmless.
@@ -355,7 +355,8 @@ impl Backend {
     /// enriched serve re-arms it, so a client stuck on the coarse tier still
     /// gets at most one ask per distinct stream.
     pub(super) async fn rearm_enriched_refresh(&self, uri: &Uri) {
-        self.tokens
+        self.session
+            .tokens
             .semantic_tokens_refresh_asked
             .lock()
             .await

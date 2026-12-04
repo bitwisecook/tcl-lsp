@@ -440,7 +440,10 @@ type StudioSourceOutcome = (serde_json::Value, Option<StudioSourceConfirmation>)
 
 impl Backend {
     async fn acquire_studio_source(&self, uri: Uri) -> DocumentSourceResult<StudioSourceOutcome> {
-        let admission = Arc::new(DocumentPathAdmission::capture(&uri, self.store.as_ref())?);
+        let admission = Arc::new(DocumentPathAdmission::capture(
+            &uri,
+            self.session.store.as_ref(),
+        )?);
         let options = self.spec_pack_discovery().await;
         if !admission.path().is_some_and(|path| {
             tcl_spectcl::discovery::is_workspace_studio_source(path, &options.workspace_roots)
@@ -451,7 +454,7 @@ impl Backend {
         let mut confirmation = None;
         let reply = DocumentPathAdmission::with_current(
             &[admission.as_ref()],
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 sources.acquire(Arc::clone(&admission)).map_or_else(
                     || serde_json::json!({"accepted": false}),
@@ -487,7 +490,7 @@ impl Backend {
         let Some(path) = admission.path().map(Path::to_path_buf) else {
             return Ok((serde_json::json!({"accepted": false}), None));
         };
-        let store = Arc::clone(&self.store);
+        let store = Arc::clone(&self.session.store);
         let expected = source.clone();
         let matches = crate::rt::spawn_blocking(move || {
             store
@@ -503,7 +506,7 @@ impl Backend {
         let mut source = Some(source);
         let accepted = DocumentPathAdmission::with_current(
             &[admission.as_ref()],
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 source
                     .take()
@@ -590,13 +593,13 @@ impl Backend {
                 };
                 DocumentPathAdmission::with_current_saved_sources(
                     &[(row.admission.as_ref(), source.as_bytes())],
-                    self.store.as_ref(),
+                    self.session.store.as_ref(),
                     || reply.clone(),
                 )?
             } else {
                 DocumentPathAdmission::with_current(
                     &[row.admission.as_ref()],
-                    self.store.as_ref(),
+                    self.session.store.as_ref(),
                     || reply.clone(),
                 )?
             };

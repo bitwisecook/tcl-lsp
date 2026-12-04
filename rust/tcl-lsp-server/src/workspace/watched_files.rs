@@ -48,6 +48,7 @@ impl Backend {
     ) {
         for (uri, typ) in last_kind {
             let is_open = self
+                .session
                 .documents
                 .lock("did_change_watched_files")
                 .await
@@ -107,7 +108,8 @@ impl Backend {
             {
                 Ok(value) => value,
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return false;
@@ -117,7 +119,8 @@ impl Backend {
                 .settle_deleted_open_paths(deleted_revisions, event_admissions)
                 .await
             {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return false;
@@ -130,7 +133,8 @@ impl Backend {
         match self.pull_and_apply_config().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -139,7 +143,8 @@ impl Backend {
         match self.scan_workspace_folders().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -150,7 +155,8 @@ impl Backend {
         match self.reload_spec_packs(ReloadTrigger::Config).await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -193,7 +199,8 @@ impl Backend {
             {
                 Ok(value) => value,
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return false;
@@ -215,7 +222,8 @@ impl Backend {
                     event_admissions.insert(event.uri.clone(), admission);
                 }
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return None;
@@ -282,9 +290,11 @@ impl Backend {
             .ok(),
         };
         if let Err(err) =
-            bounded_client_request(self.client.register_capability(vec![registration])).await
+            bounded_client_request(self.session.client.register_capability(vec![registration]))
+                .await
         {
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::LOG,
                     format!("file-watcher registration declined by client: {err}"),
@@ -307,7 +317,11 @@ impl Backend {
         if deleted.is_empty() && revived.is_empty() {
             return Ok((Vec::new(), HashMap::new()));
         }
-        let mut docs = self.documents.lock("did_change_watched_files").await;
+        let mut docs = self
+            .session
+            .documents
+            .lock("did_change_watched_files")
+            .await;
         let mut admissions = Vec::new();
         for uri in deleted.iter().chain(revived) {
             let admission =
@@ -325,58 +339,59 @@ impl Backend {
             }
         }
         let retained = admissions.iter().map(Arc::as_ref).collect::<Vec<_>>();
-        let result = DocumentPathAdmission::with_current(&retained, self.store.as_ref(), || {
-            let mut publications = Vec::new();
-            let mut deleted_revisions = HashMap::new();
-            for uri in deleted {
-                if let Some(doc) = docs.get_mut(uri) {
-                    doc.backing_file_deleted = true;
-                    // For an orphan the current cross-document index view is
-                    // deliberately absent. A revision that already reached Salsa
-                    // can become fully settled immediately; a pending revision
-                    // must remain pending until the deletion transaction retires
-                    // the preceding Salsa handle, otherwise local providers can
-                    // combine these live bytes with stale memoised analysis.
-                    if doc.publication != DocumentPublication::Pending {
-                        doc.publication = DocumentPublication::Indexed;
+        let result =
+            DocumentPathAdmission::with_current(&retained, self.session.store.as_ref(), || {
+                let mut publications = Vec::new();
+                let mut deleted_revisions = HashMap::new();
+                for uri in deleted {
+                    if let Some(doc) = docs.get_mut(uri) {
+                        doc.backing_file_deleted = true;
+                        // For an orphan the current cross-document index view is
+                        // deliberately absent. A revision that already reached Salsa
+                        // can become fully settled immediately; a pending revision
+                        // must remain pending until the deletion transaction retires
+                        // the preceding Salsa handle, otherwise local providers can
+                        // combine these live bytes with stale memoised analysis.
+                        if doc.publication != DocumentPublication::Pending {
+                            doc.publication = DocumentPublication::Indexed;
+                        }
+                        deleted_revisions.insert(uri.clone(), doc.revision);
                     }
-                    deleted_revisions.insert(uri.clone(), doc.revision);
                 }
-            }
-            for uri in revived {
-                if let Some(doc) = docs.get_mut(uri)
-                    && doc.backing_file_deleted
-                {
-                    doc.backing_file_deleted = false;
-                    // Retire every deferred publication captured before the
-                    // deletion, then republish this unchanged editor buffer as a
-                    // new analysis generation. Merely clearing the orphan flag
-                    // would leave the deliberately absent index view marked
-                    // settled when diagnostics are disabled/excluded.
-                    doc.bump_analysis_generation();
-                    publications.push((
-                        uri.clone(),
-                        Arc::clone(&doc.text),
-                        doc.dialect.clone(),
-                        doc.revision,
-                    ));
+                for uri in revived {
+                    if let Some(doc) = docs.get_mut(uri)
+                        && doc.backing_file_deleted
+                    {
+                        doc.backing_file_deleted = false;
+                        // Retire every deferred publication captured before the
+                        // deletion, then republish this unchanged editor buffer as a
+                        // new analysis generation. Merely clearing the orphan flag
+                        // would leave the deliberately absent index view marked
+                        // settled when diagnostics are disabled/excluded.
+                        doc.bump_analysis_generation();
+                        publications.push((
+                            uri.clone(),
+                            Arc::clone(&doc.text),
+                            doc.dialect.clone(),
+                            doc.revision,
+                        ));
+                    }
                 }
-            }
-            // A normal CREATED/CHANGED notification for an already-live open
-            // buffer changes no authoritative state and starts no replacement
-            // publisher. Invalidating it here would retire a contended didOpen or
-            // didChange forever. Only actual orphan-to-live transitions appear in
-            // `publications`; pair those with the genuine deletions.
-            if !deleted.is_empty() || !publications.is_empty() {
-                self.invalidate_live_publication(
-                    deleted
-                        .iter()
-                        .chain(publications.iter().map(|(uri, ..)| uri)),
-                );
-                self.live_publication_advanced.notify_waiters();
-            }
-            (publications, deleted_revisions)
-        });
+                // A normal CREATED/CHANGED notification for an already-live open
+                // buffer changes no authoritative state and starts no replacement
+                // publisher. Invalidating it here would retire a contended didOpen or
+                // didChange forever. Only actual orphan-to-live transitions appear in
+                // `publications`; pair those with the genuine deletions.
+                if !deleted.is_empty() || !publications.is_empty() {
+                    self.invalidate_live_publication(
+                        deleted
+                            .iter()
+                            .chain(publications.iter().map(|(uri, ..)| uri)),
+                    );
+                    self.live_publication_advanced.notify_waiters();
+                }
+                (publications, deleted_revisions)
+            });
         drop(docs);
         result
     }
@@ -389,6 +404,7 @@ impl Backend {
         event_admissions: &HashMap<Uri, Arc<DocumentPathAdmission>>,
     ) -> DocumentSourceResult<()> {
         let mut docs = self
+            .session
             .documents
             .lock("did_change_watched_files: settle deleted")
             .await;
@@ -409,20 +425,21 @@ impl Backend {
             }
         }
         let retained = admissions.iter().map(Arc::as_ref).collect::<Vec<_>>();
-        let advanced = DocumentPathAdmission::with_current(&retained, self.store.as_ref(), || {
-            let mut advanced = false;
-            for (uri, revision) in deleted_revisions {
-                if let Some(doc) = docs.get_mut(uri)
-                    && doc.backing_file_deleted
-                    && doc.revision == *revision
-                    && doc.publication == DocumentPublication::Pending
-                {
-                    doc.publication = DocumentPublication::Indexed;
-                    advanced = true;
+        let advanced =
+            DocumentPathAdmission::with_current(&retained, self.session.store.as_ref(), || {
+                let mut advanced = false;
+                for (uri, revision) in deleted_revisions {
+                    if let Some(doc) = docs.get_mut(uri)
+                        && doc.backing_file_deleted
+                        && doc.revision == *revision
+                        && doc.publication == DocumentPublication::Pending
+                    {
+                        doc.publication = DocumentPublication::Indexed;
+                        advanced = true;
+                    }
                 }
-            }
-            advanced
-        })?;
+                advanced
+            })?;
         drop(docs);
         if advanced {
             self.live_publication_advanced.notify_waiters();

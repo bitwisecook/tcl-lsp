@@ -104,7 +104,7 @@ impl Backend {
             document
                 .seed
                 .path_admission
-                .check_for(&document.uri, self.store.as_ref())?;
+                .check_for(&document.uri, self.session.store.as_ref())?;
             if self.fresh_index_generation_is_current(&document.seed).await
                 && document
                     .expected_analyser_inputs_epoch
@@ -215,7 +215,7 @@ impl Backend {
     }
 
     async fn closed_disk_scan_inputs(&self) -> ScanAnalysisInputs {
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let class_factory_generation = *self.class_factory_generation.read().await;
         ScanAnalysisInputs {
             analyser_inputs_epoch: self.diag_inputs_epoch(),
@@ -246,9 +246,12 @@ impl Backend {
                             cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
                         }
                     })?),
-                    None => Arc::new(DocumentPathAdmission::capture(uri, self.store.as_ref())?),
+                    None => Arc::new(DocumentPathAdmission::capture(
+                        uri,
+                        self.session.store.as_ref(),
+                    )?),
                 };
-                admission.check_for(uri, self.store.as_ref())?;
+                admission.check_for(uri, self.session.store.as_ref())?;
                 Ok((uri.clone(), admission))
             })
             .collect::<DocumentSourceResult<Vec<_>>>()?;
@@ -260,7 +263,7 @@ impl Backend {
             let default_dialect = Arc::new(inputs.default_dialect);
             let mut futures = Vec::with_capacity(admissions.len());
             for (uri, admission) in &admissions {
-                admission.check_for(uri, self.store.as_ref())?;
+                admission.check_for(uri, self.session.store.as_ref())?;
                 let driver = self.fresh_analysis_driver(Arc::clone(admission)).await;
                 if driver.analyser_inputs_epoch != inputs.analyser_inputs_epoch
                     || driver.class_factory_generation != inputs.class_factory_generation
@@ -268,7 +271,7 @@ impl Backend {
                     continue 'attempt;
                 }
                 let uri = uri.clone();
-                let store = Arc::clone(&self.store);
+                let store = Arc::clone(&self.session.store);
                 let overrides = Arc::clone(&inputs.document_dialect_overrides);
                 let folders = Arc::clone(&folders);
                 let default_dialect = Arc::clone(&default_dialect);
@@ -339,10 +342,13 @@ impl Backend {
     ) -> DocumentSourceResult<()> {
         let admission = match retained {
             Some(admission) => admission,
-            None => Arc::new(DocumentPathAdmission::capture(uri, self.store.as_ref())?),
+            None => Arc::new(DocumentPathAdmission::capture(
+                uri,
+                self.session.store.as_ref(),
+            )?),
         };
         for _ in 0..3 {
-            admission.check_for(uri, self.store.as_ref())?;
+            admission.check_for(uri, self.session.store.as_ref())?;
             let inputs = self.closed_disk_scan_inputs().await;
             let driver = self.fresh_analysis_driver(Arc::clone(&admission)).await;
             if driver.analyser_inputs_epoch != inputs.analyser_inputs_epoch
@@ -351,7 +357,7 @@ impl Backend {
                 continue;
             }
             let scanned = Self::scan_disk_file(
-                Arc::clone(&self.store),
+                Arc::clone(&self.session.store),
                 uri.clone(),
                 inputs.document_dialect_overrides,
                 Arc::new(inputs.folder_dialects),

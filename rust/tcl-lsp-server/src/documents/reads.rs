@@ -64,13 +64,13 @@ impl Backend {
             tokio::pin!(advanced);
             advanced.as_mut().enable();
             let doc = {
-                let docs = self.documents.lock("read_document").await;
+                let docs = self.session.documents.lock("read_document").await;
                 docs.get(url).cloned()
             };
             match doc {
                 Some(doc) if readiness.is_ready(&doc) => {
                     let admission = doc.path_admission.as_ref().unwrap_or(&path_admission);
-                    admission.check_for(url, self.store.as_ref())?;
+                    admission.check_for(url, self.session.store.as_ref())?;
                     return Ok(Some(
                         doc.clone()
                             .with_path_admission(Arc::clone(admission))
@@ -96,14 +96,18 @@ impl Backend {
         // Through the shared decoder, not `read_to_string`: a closed file with
         // one ill-formed byte must still resolve its spans rather than vanish
         // from cross-document navigation.
-        let store = Arc::clone(&self.store);
+        let store = Arc::clone(&self.session.store);
         let selected_path = path.clone();
         let bytes = match crate::rt::spawn_blocking(move || store.read(&path)).await {
             Ok(Ok(source)) => source,
             Ok(Err(cause))
-                if Self::source_read_is_absent(self.store.as_ref(), &selected_path, &cause) =>
+                if Self::source_read_is_absent(
+                    self.session.store.as_ref(),
+                    &selected_path,
+                    &cause,
+                ) =>
             {
-                path_admission.check_for(url, self.store.as_ref())?;
+                path_admission.check_for(url, self.session.store.as_ref())?;
                 return Ok(None);
             }
             Ok(Err(cause)) => {
@@ -123,7 +127,7 @@ impl Backend {
         // document override, source detection and configured fallbacks remain
         // independent of the provider path's spelling.
         let dialect = self.dialect_for_closed(url, &text).await;
-        path_admission.check_for(url, self.store.as_ref())?;
+        path_admission.check_for(url, self.session.store.as_ref())?;
         let mut document = DocumentState::new(text, dialect).with_path_admission(path_admission);
         // Preserve the decoder's evidence before lone-CR normalisation. Neither
         // a lossy decode nor the normalised analysis view is original bytes;

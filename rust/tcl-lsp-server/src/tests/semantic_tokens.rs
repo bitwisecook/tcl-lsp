@@ -30,10 +30,10 @@ async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
     let backend = test_backend();
     let uri = Uri::from_str("file:///refresh-ctx.tcl").unwrap();
     let ctx = SemanticTokensRefreshCtx {
-        client: backend.client.clone(),
-        last_semantic_tokens: Arc::clone(&backend.tokens.last_semantic_tokens),
-        refresh_pending: Arc::clone(&backend.tokens.semantic_tokens_refresh_pending),
-        refresh_asked: Arc::clone(&backend.tokens.semantic_tokens_refresh_asked),
+        client: backend.session.client.clone(),
+        last_semantic_tokens: Arc::clone(&backend.session.tokens.last_semantic_tokens),
+        refresh_pending: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_pending),
+        refresh_asked: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_asked),
     };
 
     // No cache entry yet: "changed" (there is nothing to match), but still
@@ -57,6 +57,7 @@ async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
     // Seed a cache entry as if a coarse response had just been served,
     // then land an enriched result that matches it exactly.
     backend
+        .session
         .tokens
         .last_semantic_tokens
         .lock()
@@ -120,16 +121,17 @@ async fn a_repeated_identical_enriched_stream_asks_for_one_refresh_only() {
     let uri = Uri::from_str("file:///storm.tcl").unwrap();
     let other = Uri::from_str("file:///storm-other.tcl").unwrap();
     let ctx = SemanticTokensRefreshCtx {
-        client: backend.client.clone(),
-        last_semantic_tokens: Arc::clone(&backend.tokens.last_semantic_tokens),
-        refresh_pending: Arc::clone(&backend.tokens.semantic_tokens_refresh_pending),
-        refresh_asked: Arc::clone(&backend.tokens.semantic_tokens_refresh_asked),
+        client: backend.session.client.clone(),
+        last_semantic_tokens: Arc::clone(&backend.session.tokens.last_semantic_tokens),
+        refresh_pending: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_pending),
+        refresh_asked: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_asked),
     };
     // Round 1: the coarse tier was served and cached; the enriched stream
     // differs, so the client is asked to re-pull.
     let coarse = ("coarse".to_owned(), vec![0, 0, 3, 1, 0]);
     let enriched = vec![0, 0, 3, 7, 0];
     backend
+        .session
         .tokens
         .last_semantic_tokens
         .lock()
@@ -144,6 +146,7 @@ async fn a_repeated_identical_enriched_stream_asks_for_one_refresh_only() {
     // stream is cached and the same enriched stream lands. Asking again
     // could only repeat what the client has already been told.
     backend
+        .session
         .tokens
         .last_semantic_tokens
         .lock()
@@ -163,6 +166,7 @@ async fn a_repeated_identical_enriched_stream_asks_for_one_refresh_only() {
     );
     // The bound is per URI, not global.
     backend
+        .session
         .tokens
         .last_semantic_tokens
         .lock()
@@ -297,18 +301,22 @@ async fn semantic_tokens_refresh_ctx_dedupes_concurrent_refreshes() {
     let backend = test_backend();
     let uri = Uri::from_str("file:///refresh-dedup.tcl").unwrap();
     let ctx = SemanticTokensRefreshCtx {
-        client: backend.client.clone(),
-        last_semantic_tokens: Arc::clone(&backend.tokens.last_semantic_tokens),
-        refresh_pending: Arc::clone(&backend.tokens.semantic_tokens_refresh_pending),
-        refresh_asked: Arc::clone(&backend.tokens.semantic_tokens_refresh_asked),
+        client: backend.session.client.clone(),
+        last_semantic_tokens: Arc::clone(&backend.session.tokens.last_semantic_tokens),
+        refresh_pending: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_pending),
+        refresh_asked: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_asked),
     };
 
     // Simulate a fire already scheduled (e.g. by a different document's
     // enriched result landing moments earlier).
-    backend.tokens.semantic_tokens_refresh_pending.store(
-        SemanticTokensRefreshReason::Convergence.bit(),
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    backend
+        .session
+        .tokens
+        .semantic_tokens_refresh_pending
+        .store(
+            SemanticTokensRefreshReason::Convergence.bit(),
+            std::sync::atomic::Ordering::Relaxed,
+        );
 
     // A changed result must ride along with the fire already scheduled,
     // not schedule a second one.
@@ -326,6 +334,7 @@ async fn semantic_tokens_refresh_ctx_dedupes_concurrent_refreshes() {
     // Reset to simulate that fire having landed, then let a new changed
     // result schedule its own.
     backend
+        .session
         .tokens
         .semantic_tokens_refresh_pending
         .store(0, std::sync::atomic::Ordering::Relaxed);
@@ -399,10 +408,10 @@ fn convergence_guard_admits_one_continuation_per_uri() {
 async fn coalesced_claim_refreshes_even_when_the_holder_found_no_difference() {
     let backend = test_backend();
     let refresh_ctx = SemanticTokensRefreshCtx {
-        client: backend.client.clone(),
-        last_semantic_tokens: Arc::clone(&backend.tokens.last_semantic_tokens),
-        refresh_pending: Arc::clone(&backend.tokens.semantic_tokens_refresh_pending),
-        refresh_asked: Arc::clone(&backend.tokens.semantic_tokens_refresh_asked),
+        client: backend.session.client.clone(),
+        last_semantic_tokens: Arc::clone(&backend.session.tokens.last_semantic_tokens),
+        refresh_pending: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_pending),
+        refresh_asked: Arc::clone(&backend.session.tokens.semantic_tokens_refresh_asked),
     };
     let in_flight: ConvergenceInFlight = Arc::new(std::sync::Mutex::new(HashMap::new()));
     let uri = Uri::from_str("file:///coalesced.tcl").unwrap();

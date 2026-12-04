@@ -229,17 +229,18 @@ impl Backend {
         mut publish: impl FnMut(&ReadonlySourceState<'_>, &Checked) -> Option<T>,
     ) -> DocumentSourceResult<ReadonlyTransaction<T>> {
         let (inputs_epoch, factory_generation) = epochs;
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
         let open = self
+            .session
             .documents
             .lock("readonly_reference_final_snapshot")
             .await;
-        let Ok(db) = self.database.db.try_lock() else {
+        let Ok(db) = self.session.database.db.try_lock() else {
             diagnostic.record("lease.db_busy", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);
         };
-        let Ok(files) = self.database.db_files.try_lock() else {
+        let Ok(files) = self.session.database.db_files.try_lock() else {
             diagnostic.record("lease.files_busy", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);
         };
@@ -272,11 +273,11 @@ impl Backend {
             DocumentPathAdmission::with_current_sources(
                 admissions,
                 sources,
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || publish(&state, &checked),
             )
         } else {
-            DocumentPathAdmission::with_current(admissions, self.store.as_ref(), || {
+            DocumentPathAdmission::with_current(admissions, self.session.store.as_ref(), || {
                 publish(&state, &checked)
             })
         }?;
@@ -362,7 +363,7 @@ impl Backend {
         let mut admissions = Vec::new();
         for (uri, snapshot, analysis) in analysed {
             if snapshot.path_admission.is_none()
-                && self.store.workspace_source_inventory_provider()
+                && self.session.store.workspace_source_inventory_provider()
                     == super::super::vfs::WorkspaceSourceInventoryProvider::HostReported
                 && uri.scheme().as_str() == "file"
             {
@@ -376,8 +377,8 @@ impl Backend {
                 }
                 admissions.push(admission);
                 if let Some(path) = admission.path() {
-                    admission.check_current(self.store.as_ref())?;
-                    let Ok(bytes) = self.store.read(path) else {
+                    admission.check_current(self.session.store.as_ref())?;
+                    let Ok(bytes) = self.session.store.read(path) else {
                         return Ok(ReadonlyTransaction::PublishRefused);
                     };
                     let (text, _) = tcl_source_store::source_decode::decode_source_as(

@@ -41,8 +41,8 @@ async fn the_open_document_map_names_its_holder() {
     );
 
     {
-        let _held = backend.documents.lock("a-known-test-site").await;
-        let held = backend.documents.contention().held_by.expect(
+        let _held = backend.session.documents.lock("a-known-test-site").await;
+        let held = backend.session.documents.contention().held_by.expect(
             "a held map must name its holder — without this the #1657 \
                          stall line can only say which lock is wanted, never who has it",
         );
@@ -71,7 +71,7 @@ async fn the_open_document_map_names_its_holder() {
 
     // And the tag tracks a second, different holder rather than sticking.
     {
-        let _held = backend.documents.lock("a-second-site").await;
+        let _held = backend.session.documents.lock("a-second-site").await;
         assert_eq!(
             backend.documents.contention().held_by.expect("held").site,
             "a-second-site",

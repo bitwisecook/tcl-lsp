@@ -20,8 +20,6 @@
 
 use crate::Backend;
 
-pub(in super::super) use tcl_lsp_session::edit_order::EditOrder;
-
 /// How long a request may wait on the document-sync barrier before the server
 /// says so on its log channel.
 ///
@@ -51,7 +49,7 @@ impl Backend {
     /// preceded it.
     ///
     /// Waits only for the edits that had already arrived
-    /// ([`EditOrder::settled_to`]), so a later edit does not hold this reader up
+    /// ([`tcl_lsp_session::edit_order::EditOrder::settled_to`]), so a later edit does not hold this reader up
     /// and readers never serialise against one another.
     ///
     /// A wait here that never ends is the shape of a wedged server — it stops
@@ -72,19 +70,22 @@ impl Backend {
         // Snapshot the target so the resumed wait asks the same question the
         // timed-out one did, rather than a stricter one that includes edits
         // which arrived while we waited.
-        let target = self.edit_order.settle_target();
-        if self.edit_order.served() >= target {
+        let target = self.session.edit_order.settle_target();
+        if self.session.edit_order.served() >= target {
             return;
         }
         crate::transport_liveness::await_outside_request_admission(async {
-            if crate::rt::timeout(EDIT_BARRIER_STALL_WARN, self.edit_order.settled_to(target))
-                .await
-                .is_ok()
+            if crate::rt::timeout(
+                EDIT_BARRIER_STALL_WARN,
+                self.session.edit_order.settled_to(target),
+            )
+            .await
+            .is_ok()
             {
                 return;
             }
             self.report_edit_barrier_stall(target).await;
-            self.edit_order.settled_to(target).await;
+            self.session.edit_order.settled_to(target).await;
         })
         .await;
     }

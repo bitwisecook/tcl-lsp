@@ -34,12 +34,12 @@ async fn a_seed_queued_on_the_map_is_polled_while_the_currency_check_waits_1657(
     let short = Duration::from_millis(200);
     let backend = test_backend();
     let uri = Uri::from_str("file:///seed.tcl").unwrap();
-    backend.documents.lock("test").await.insert(
+    backend.session.documents.lock("test").await.insert(
         uri.clone(),
         DocumentState::new("set x 1\n".to_owned(), "tcl8.6".to_owned()),
     );
     let (start_tx, start_rx) = tokio::sync::oneshot::channel::<()>();
-    let documents = &backend.documents;
+    let documents = &backend.session.documents;
     let seed = std::pin::pin!(async move {
         let _ = start_rx.await;
         drop(documents.lock("test_seed").await);
@@ -51,7 +51,7 @@ async fn a_seed_queued_on_the_map_is_polled_while_the_currency_check_waits_1657(
         "the seed waits for its start signal",
     );
 
-    let elsewhere = backend.documents.lock("test_holder").await;
+    let elsewhere = backend.session.documents.lock("test_holder").await;
     start_tx.send(()).unwrap();
     assert!(
         crate::rt::timeout(short, &mut superseded).await.is_err(),

@@ -34,6 +34,7 @@ impl Backend {
         self.edits_settled().await;
         let is_open = {
             let documents = self
+                .session
                 .documents
                 .lock("source_view_navigation_readiness")
                 .await;

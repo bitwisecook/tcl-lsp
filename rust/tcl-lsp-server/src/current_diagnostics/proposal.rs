@@ -364,7 +364,11 @@ impl Backend {
         expected: &ProposalDiagnosticExpectation,
     ) -> Result<(ProposalDocumentCapture, String), DiagnosticUnavailable> {
         let (document_revision, dialect, language_id, admission) = {
-            let documents = self.documents.lock("proposal_diagnostic_source").await;
+            let documents = self
+                .session
+                .documents
+                .lock("proposal_diagnostic_source")
+                .await;
             let document = documents
                 .get(&expected.uri)
                 .ok_or(DiagnosticUnavailable::NotOpen)?;
@@ -385,7 +389,7 @@ impl Backend {
             )
         };
         admission
-            .check_for(&expected.uri, self.store.as_ref())
+            .check_for(&expected.uri, self.session.store.as_ref())
             .map_err(|_| DiagnosticUnavailable::Context)?;
         if Backend::is_bigip_dialect(&dialect) || is_apl_source(&expected.uri, &language_id) {
             return Err(DiagnosticUnavailable::Unsupported);
@@ -450,7 +454,7 @@ impl Backend {
             rehomed_source_seeds,
             package_revision,
         ) = {
-            let _analyser_inputs = self.database.analyser_inputs_gate.read().await;
+            let _analyser_inputs = self.session.database.analyser_inputs_gate.read().await;
             if self.diag_inputs_epoch() != inputs_epoch {
                 return Err(DiagnosticUnavailable::Stale);
             }
@@ -577,7 +581,7 @@ impl Backend {
         }
         published
             .admission
-            .check_for(uri, self.store.as_ref())
+            .check_for(uri, self.session.store.as_ref())
             .map_err(|_| DiagnosticUnavailable::Context)?;
         let source_path = published.admission.path().map(Path::to_path_buf);
         let file_path = file.path(&*context.captured.snapshot).clone();
@@ -926,7 +930,7 @@ impl Backend {
             .then_some(projection.project);
         let produced = match Box::pin(compute_deep_diagnostic_report(
             &expected.uri,
-            &self.documents,
+            &self.session.documents,
             salsa_ctx,
             lift,
             path_inputs,
@@ -984,7 +988,7 @@ impl Backend {
         diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
         result_id: String,
     ) -> Result<ProposalDiagnostics, DiagnosticUnavailable> {
-        let _analyser_inputs = self.database.analyser_inputs_gate.read().await;
+        let _analyser_inputs = self.session.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != currentness.inputs_epoch {
             return Err(DiagnosticUnavailable::Stale);
         }
@@ -993,11 +997,15 @@ impl Backend {
         let provider_admissions = provider_sources
             .proposal_admissions()
             .ok_or(DiagnosticUnavailable::Context)?;
-        let documents = self.documents.lock("proposal_diagnostic_revalidate").await;
-        let db = proposal_lock_result(self.database.db.try_lock())?;
-        let files = proposal_lock_result(self.database.db_files.try_lock())?;
-        let members = proposal_lock_result(self.database.db_project_members.try_lock())?;
-        let project = proposal_lock_result(self.database.db_project.try_lock())?;
+        let documents = self
+            .session
+            .documents
+            .lock("proposal_diagnostic_revalidate")
+            .await;
+        let db = proposal_lock_result(self.session.database.db.try_lock())?;
+        let files = proposal_lock_result(self.session.database.db_files.try_lock())?;
+        let members = proposal_lock_result(self.session.database.db_project_members.try_lock())?;
+        let project = proposal_lock_result(self.session.database.db_project.try_lock())?;
         let factory_generation = proposal_lock_result(inputs.class_factory_generation.try_read())?;
         let current_folder_configs = proposal_lock_result(inputs.folder_db_configs.try_lock())?;
         let current_global_config = proposal_lock_result(inputs.db_config.try_lock())?;
@@ -1047,7 +1055,7 @@ impl Backend {
         let check = WorkspaceDiagnosticSources::with_current_batch(
             &[workspace_sources],
             &admissions,
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 if self.diag_inputs_epoch() != currentness.inputs_epoch
                     || tcl_registry::pack_hooks::evaluator_epoch() != currentness.evaluator_epoch
@@ -1089,11 +1097,12 @@ impl Backend {
         admission: &Arc<DocumentPathAdmission>,
         inputs_epoch: u64,
     ) -> Result<(), DiagnosticUnavailable> {
-        let _analyser_inputs = self.database.analyser_inputs_gate.read().await;
+        let _analyser_inputs = self.session.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != inputs_epoch {
             return Err(DiagnosticUnavailable::Stale);
         }
         let documents = self
+            .session
             .documents
             .lock("proposal_diagnostic_suppression_revalidate")
             .await;
@@ -1112,13 +1121,17 @@ impl Backend {
         {
             return Err(DiagnosticUnavailable::Stale);
         }
-        DocumentPathAdmission::with_current(&[admission.as_ref()], self.store.as_ref(), || {
-            if self.diag_inputs_epoch() == inputs_epoch {
-                Ok(())
-            } else {
-                Err(DiagnosticUnavailable::Stale)
-            }
-        })
+        DocumentPathAdmission::with_current(
+            &[admission.as_ref()],
+            self.session.store.as_ref(),
+            || {
+                if self.diag_inputs_epoch() == inputs_epoch {
+                    Ok(())
+                } else {
+                    Err(DiagnosticUnavailable::Stale)
+                }
+            },
+        )
         .map_err(|_| DiagnosticUnavailable::Context)?
     }
 }

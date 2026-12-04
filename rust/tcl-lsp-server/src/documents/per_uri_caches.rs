@@ -39,9 +39,9 @@ struct PerUriCaches<'a> {
     pub(in super::super) autoloaded_library_uris: &'a Arc<Mutex<HashSet<String>>>,
     /// [`crate::BackendState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
     pub(in super::super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
-    /// [`crate::BackendState::last_semantic_tokens`].
+    /// [`crate::TokenState::last_semantic_tokens`].
     pub(in super::super) last_semantic_tokens: &'a SemanticTokensCache,
-    /// [`crate::BackendState::semantic_tokens_refresh_asked`].
+    /// [`crate::TokenState::semantic_tokens_refresh_asked`].
     pub(in super::super) semantic_tokens_refresh_asked: &'a EnrichedRefreshAsked,
     /// [`crate::BackendState::workspace_class_analyses`].
     pub(in super::super) workspace_class_analyses:
@@ -155,34 +155,40 @@ impl Backend {
             // The group.
             autoloaded_library_uris,
             rehomed_source_seeds,
-            tokens:
-                crate::TokenState {
-                    last_semantic_tokens,
-                    semantic_tokens_refresh_asked,
-                    semantic_tokens_convergence: _,
-                    semantic_tokens_refresh_pending: _,
+            session:
+                crate::Session {
+                    tokens:
+                        crate::TokenState {
+                            last_semantic_tokens,
+                            semantic_tokens_refresh_asked,
+                            semantic_tokens_convergence: _,
+                            semantic_tokens_refresh_pending: _,
+                        },
+                    database:
+                        crate::DbState {
+                            // Retired by the database's publication path.
+                            db_files: _,
+                            db_tombstones: _,
+                            db_project_members: _,
+                            // Keyed by folder URI.
+                            folder_db_configs: _,
+                            folder_db_config_tombstones: _,
+                            // Session-wide inputs and guards.
+                            analyser_inputs_gate: _,
+                            db: _,
+                            db_project: _,
+                            db_config: _,
+                        },
+                    documents: _,
+                    client: _,
+                    edit_order: _,
+                    store: _,
                 },
             workspace_class_analyses,
             // Per-URI, owned by a dedicated path (see the doc comment).
-            documents: _,
             diag_slots: _,
             workspace_index: _,
             original_declaration_registry: _,
-            database:
-                crate::DbState {
-                    // Retired by the database's publication path.
-                    db_files: _,
-                    db_tombstones: _,
-                    db_project_members: _,
-                    // Keyed by folder URI.
-                    folder_db_configs: _,
-                    folder_db_config_tombstones: _,
-                    // Session-wide inputs and guards.
-                    analyser_inputs_gate: _,
-                    db: _,
-                    db_project: _,
-                    db_config: _,
-                },
             source_path_admissions: _,
             pull_diag_cache: _,
             closed_diag_gen: _,
@@ -202,7 +208,6 @@ impl Backend {
             folder_configs: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
-            client: _,
             diagnostic_publisher: _,
             document_transforms: _,
             default_dialect: _,
@@ -257,7 +262,6 @@ impl Backend {
             environment_notice: _,
             class_factory_generation: _,
             warm_task: _,
-            edit_order: _,
             watched_file_change_gate: _,
             disk_publication_gate: _,
             live_publication_advanced: _,
@@ -265,7 +269,6 @@ impl Backend {
             live_publication_generation: _,
             live_publication_uri_generations: _,
             live_publication_gate: _,
-            store: _,
         } = self.state.as_ref();
         PerUriCaches {
             autoloaded_library_uris,
@@ -297,7 +300,7 @@ impl Backend {
         }
         let retained = admissions.iter().map(Arc::as_ref).collect::<Vec<_>>();
         self.per_uri_caches()
-            .forget(uris, &retained, self.store.as_ref())
+            .forget(uris, &retained, self.session.store.as_ref())
             .await?;
         for (uri, admission) in uris.iter().zip(admissions) {
             self.evict_diag_slot(uri, admission).await?;
@@ -326,7 +329,7 @@ impl Backend {
         uri: &Uri,
         admission: Arc<DocumentPathAdmission>,
     ) -> DocumentSourceResult<()> {
-        admission.check_for(uri, self.store.as_ref())?;
+        admission.check_for(uri, self.session.store.as_ref())?;
         let batch = AdmittedDiskBatch {
             removal_admissions: vec![Arc::clone(&admission)],
             ..Default::default()
@@ -343,7 +346,7 @@ impl Backend {
             self.forget_uri_states(std::slice::from_ref(uri), std::slice::from_ref(&admission))
                 .await?;
         }
-        admission.check_for(uri, self.store.as_ref())?;
+        admission.check_for(uri, self.session.store.as_ref())?;
         self.clear_closed_diagnostics(uri).await;
         Ok(())
     }

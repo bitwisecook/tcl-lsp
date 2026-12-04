@@ -260,7 +260,11 @@ impl Backend {
         uri: &Uri,
     ) -> Result<Option<Arc<tcl_registry::CommandRegistry>>, DiagnosticUnavailable> {
         let (source, dialect) = {
-            let docs = self.documents.lock("diagnostic_registry_source").await;
+            let docs = self
+                .session
+                .documents
+                .lock("diagnostic_registry_source")
+                .await;
             let Some(doc) = docs.get(uri) else {
                 return Ok(None);
             };
@@ -279,8 +283,8 @@ impl Backend {
         let current = self
             .current_diagnostic_input_parts(uri, &source, &admission)
             .await?;
-        let db = self.database.db.lock().await;
-        let files = self.database.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         let published = self
             .source_path_admissions
             .lock()
@@ -301,8 +305,8 @@ impl Backend {
         admission: &DocumentPathAdmission,
     ) -> Result<CurrentDiagnosticInput, DiagnosticUnavailable> {
         let config = self.resolved_db_config(uri).await;
-        let db = self.database.db.lock().await;
-        let files = self.database.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         let file = files
             .get(uri)
             .copied()

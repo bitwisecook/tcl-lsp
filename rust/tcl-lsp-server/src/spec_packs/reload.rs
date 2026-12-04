@@ -229,7 +229,7 @@ impl Backend {
             // before anything re-analyses, with the overlay epoch that says
             // the generations behind it are installed.
             self.sync_db_config().await;
-            sync_overlay_epoch(&self.database.db).await;
+            sync_overlay_epoch(&self.session.database.db).await;
             installed
         })
     }
@@ -335,7 +335,8 @@ impl Backend {
         if rx.await.is_err() {
             return;
         }
-        self.client
+        self.session
+            .client
             .log_message(
                 MessageType::INFO,
                 format!(
@@ -377,7 +378,7 @@ impl Backend {
         // session, because [`startup_reload_hold`] is zero unless the e2e
         // suite asked for it. See [`STARTUP_RELOAD_HOLD_ENV`].
         let (hold, held_tx, held_rx) = Self::pack_reload_hold_channels(trigger);
-        let pack_store = Arc::clone(&self.store);
+        let pack_store = Arc::clone(&self.session.store);
         let studio_snapshot = self.studio_sources.lock().await.snapshot();
         let load = crate::rt::spawn_blocking(move || {
             Self::load_pack_configuration(&pack_store, studio_snapshot, options, held_tx, hold)
@@ -395,7 +396,8 @@ impl Backend {
         else {
             // A panic in the loader must not take the session with it: the
             // workspace keeps whatever pack set it already had.
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::WARNING,
                     "SpecTcl pack load failed; keeping the previously loaded packs".to_owned(),
@@ -407,7 +409,7 @@ impl Backend {
         // Keep the pack registry and its Salsa key one analyser-input
         // generation. A standalone index seed either commits before this
         // writer or observes the bumped epoch after the complete transition.
-        let analyser_inputs_guard = self.database.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
 
         let mut studio_sources = self.studio_sources.lock().await;
         if !studio_sources.matches_snapshot(&studio_snapshot) {
@@ -419,7 +421,7 @@ impl Backend {
         let loaded = Arc::new(loaded);
         let changed = {
             let mut guard = self.spec_packs.lock().await;
-            studio_snapshot.with_current_saved_sources(self.store.as_ref(), || {
+            studio_snapshot.with_current_saved_sources(self.session.store.as_ref(), || {
                 Self::publish_pack_set_locked(
                     &mut guard,
                     &mut studio_sources,
@@ -443,7 +445,7 @@ impl Backend {
             // or not the new set is empty: take it before anything
             // re-analyses, so no memoised lattice outlives the plan whose
             // hosts computed it.
-            sync_evaluator_epoch(&self.database.db).await;
+            sync_evaluator_epoch(&self.session.database.db).await;
             // The new set decides `registry_for_dialect`, and every cached
             // `DiagInputs` holds a registry handle resolved from the old one.
             // Bump only after the registry and Salsa config key are both live.
@@ -540,7 +542,8 @@ impl Backend {
                     r.rejected.len()
                 )
             });
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::INFO,
                     format!(
@@ -635,14 +638,16 @@ impl Backend {
         if changed {
             // A new pack generation re-classifies every document, so no
             // earlier per-stream refresh ask still describes what is on screen.
-            self.tokens
+            self.session
+                .tokens
                 .semantic_tokens_refresh_asked
                 .lock()
                 .await
                 .clear();
             self.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
-            let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
-            let _ = bounded_client_request(self.client.refresh(Refresh::CodeLens)).await;
+            let _ =
+                bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
+            let _ = bounded_client_request(self.session.client.refresh(Refresh::CodeLens)).await;
         }
 
         // Tell the client the reload is finished. A client that reacts to the
@@ -655,7 +660,8 @@ impl Backend {
         // Sent unconditionally: "nothing
         // changed" is exactly what a racing client needs to hear to stop
         // waiting.
-        self.client
+        self.session
+            .client
             .spec_packs_reloaded(changed, self.pack_file_extension_report().await)
             .await;
 

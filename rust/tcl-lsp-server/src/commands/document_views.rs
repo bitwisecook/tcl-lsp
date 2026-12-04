@@ -204,9 +204,10 @@ impl Backend {
 
         let uri = Uri::from_str(owner.get("uri")?.as_str()?).ok()?;
         let version: i32 = owner.get("version")?.as_i64()?.try_into().ok()?;
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let inputs_epoch = self.diag_inputs_epoch();
         let document = self
+            .session
             .documents
             .lock("capture_explorer_document_input")
             .await
@@ -217,9 +218,17 @@ impl Backend {
         {
             return None;
         }
-        let file = self.database.db_files.lock().await.get(&uri).copied()?;
+        let file = self
+            .session
+            .database
+            .db_files
+            .lock()
+            .await
+            .get(&uri)
+            .copied()?;
         let config = self.resolved_db_config(&uri).await;
         let db = self
+            .session
             .database
             .db
             .snapshot("capture_explorer_document_input")
@@ -233,6 +242,7 @@ impl Backend {
             return None;
         }
         let current = self
+            .session
             .documents
             .lock("capture_explorer_document_input")
             .await
@@ -259,11 +269,12 @@ impl Backend {
     /// Rejoin the retained document, Salsa handle, configuration epoch, and
     /// actual resolved-input Arc after Explorer's asynchronous CPU pass.
     async fn explorer_document_input_is_current(&self, expected: &ExplorerDocumentInput) -> bool {
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != expected.inputs_epoch {
             return false;
         }
         let Some(file) = self
+            .session
             .database
             .db_files
             .lock()
@@ -278,6 +289,7 @@ impl Backend {
         }
         let config = self.resolved_db_config(&expected.uri).await;
         let db = self
+            .session
             .database
             .db
             .snapshot("explorer_document_input_is_current")
@@ -294,7 +306,8 @@ impl Backend {
         {
             return false;
         }
-        self.documents
+        self.session
+            .documents
             .lock("explorer_document_input_is_current")
             .await
             .get(&expected.uri)

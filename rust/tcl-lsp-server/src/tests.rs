@@ -107,10 +107,13 @@ fn test_backend_state_over(
     db_config: tcl_lsp_db::AnalyserConfig,
 ) -> BackendState {
     BackendState {
-        client,
+        session: Session::new(
+            client,
+            Arc::new(vfs::NativeStore),
+            DbState::new(db, db_config),
+        ),
         diagnostic_publisher,
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
-        documents: Arc::new(DocumentStore::default()),
         diag_slots: Arc::new(Mutex::new(HashMap::new())),
         diagnostics_admission: crate::diagnostics::AnalysisAdmission::shared(),
         default_dialect: Arc::new(Mutex::new("tcl8.6".to_owned())),
@@ -122,7 +125,6 @@ fn test_backend_state_over(
         workspace_folders: Mutex::new(Vec::new()),
         folder_dialects: Arc::new(Mutex::new(Vec::new())),
         folder_configs: Arc::new(Mutex::new(Vec::new())),
-        database: DbState::new(db, db_config),
         non_ascii_mode: Mutex::new(NonAsciiMode::Default),
         disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
         diagnostics_exclude: Mutex::new(Vec::new()),
@@ -185,11 +187,9 @@ fn test_backend_state_over(
         client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
         conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
         environment_notice: Arc::new(environment_notice::EnvironmentNotice::in_memory()),
-        tokens: TokenState::default(),
         workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
         class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
         warm_task: std::sync::Mutex::new(None),
-        edit_order: EditOrder::default(),
         watched_file_change_gate: Arc::new(Mutex::new(())),
         disk_publication_gate: Mutex::new(()),
         live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
@@ -197,7 +197,6 @@ fn test_backend_state_over(
         live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
         live_publication_gate: Arc::new(Mutex::new(())),
-        store: Arc::new(vfs::NativeStore),
     }
 }
 
@@ -267,12 +266,14 @@ async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
         .await
         .insert(uri.as_str().to_owned(), vec!["::seeded".to_owned()]);
     backend
+        .session
         .tokens
         .last_semantic_tokens
         .lock()
         .await
         .insert(uri.clone(), ("st-1".to_owned(), Vec::new()));
     backend
+        .session
         .tokens
         .semantic_tokens_refresh_asked
         .lock()
@@ -304,12 +305,14 @@ async fn per_uri_cache_hits(backend: &Backend, uri: &Uri) -> [bool; 5] {
             .await
             .contains_key(uri.as_str()),
         backend
+            .session
             .tokens
             .last_semantic_tokens
             .lock()
             .await
             .contains_key(uri),
         backend
+            .session
             .tokens
             .semantic_tokens_refresh_asked
             .lock()

@@ -71,7 +71,7 @@ impl Backend {
         if !cfg.is_object() {
             return Ok(());
         }
-        let analyser_inputs_guard = self.database.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         if let Some(features) = cfg.get("features").and_then(serde_json::Value::as_object) {
             self.feature_toggles.lock().await.apply(features);
         }
@@ -352,7 +352,10 @@ impl Backend {
     /// there is one, on the client's log channel.
     pub(in super::super) async fn warn_configured_dialect(&self, warning: Option<String>) {
         if let Some(message) = warning {
-            self.client.log_message(MessageType::WARNING, message).await;
+            self.session
+                .client
+                .log_message(MessageType::WARNING, message)
+                .await;
         }
     }
 

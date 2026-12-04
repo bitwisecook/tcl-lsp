@@ -226,10 +226,10 @@ impl Backend {
         // Capture the host's actual source-store census before scanning. Any
         // byte mutation while the index is assembled makes the receipt stale;
         // the final rename gate rechecks it against the live store.
-        let source_inventory_provider = self.store.workspace_source_inventory_provider();
+        let source_inventory_provider = self.session.store.workspace_source_inventory_provider();
         let source_inventory_observations = roots
             .iter()
-            .map(|root| self.store.workspace_source_inventory(root))
+            .map(|root| self.session.store.workspace_source_inventory(root))
             .collect::<Vec<_>>();
         // Note: we deliberately do NOT early-return when `roots.is_empty()`.
         // The package resolver must still be (re)built from the editor library
@@ -243,7 +243,7 @@ impl Backend {
         // touching any async mutex.
         let open: HashSet<Uri> = self.scan_open_document_uris().await;
         let package_inputs_epoch = {
-            let analyser_inputs_guard = self.database.analyser_inputs_gate.read().await;
+            let analyser_inputs_guard = self.session.database.analyser_inputs_gate.read().await;
             let epoch = self.diag_inputs_epoch();
             drop(analyser_inputs_guard);
             epoch
@@ -258,7 +258,7 @@ impl Backend {
         // Package discovery is asynchronous and may outlast a dialect change.
         // Snapshot the inputs only after it completes, under the same gate that
         // serialises analyser configuration mutations.
-        let analyser_inputs_guard = self.database.analyser_inputs_gate.read().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.read().await;
         let scan_analyser_inputs_epoch = self.diag_inputs_epoch();
         let package_inputs_current = package_inputs_epoch == scan_analyser_inputs_epoch;
         let document_dialect_overrides = self.document_dialect_override_snapshot().await;
@@ -392,7 +392,7 @@ impl Backend {
             }
         }
         let discovered_cell = Arc::clone(&self.discovered_tcl);
-        let scan_store = Arc::clone(&self.store);
+        let scan_store = Arc::clone(&self.session.store);
         // `tclLsp.workspaceScan.maxFiles` — the whole-session budget the walk
         // stops at (shared across roots, so it bounds the scan, not each
         // folder).  Read here rather than in the worker: the worker holds no
@@ -441,7 +441,8 @@ impl Backend {
         expected_class_factory_generation: u64,
     ) -> bool {
         let mut index = self.workspace_index.write().await;
-        let Ok(analyser_inputs_guard) = self.database.analyser_inputs_gate.try_read() else {
+        let Ok(analyser_inputs_guard) = self.session.database.analyser_inputs_gate.try_read()
+        else {
             index.set_source_inventory_snapshot_with_scan_status(provider, observations, false);
             return false;
         };
@@ -471,7 +472,8 @@ impl Backend {
         if !package_inputs_current {
             return false;
         }
-        let Ok(analyser_inputs_guard) = self.database.analyser_inputs_gate.try_read() else {
+        let Ok(analyser_inputs_guard) = self.session.database.analyser_inputs_gate.try_read()
+        else {
             return false;
         };
         if self.diag_inputs_epoch() != expected_analyser_inputs_epoch {
@@ -505,7 +507,8 @@ impl Backend {
         scan_analyser_inputs_epoch: u64,
         scan_class_factory_generation: u64,
     ) -> bool {
-        self.database
+        self.session
+            .database
             .analyser_inputs_gate
             .try_read()
             .is_ok_and(|guard| {
@@ -561,7 +564,7 @@ impl Backend {
                     continue;
                 };
                 let uri = constructed.uri.clone();
-                let admission = Arc::new(constructed.admission(self.store.as_ref())?);
+                let admission = Arc::new(constructed.admission(self.session.store.as_ref())?);
                 let driver = self.fresh_analysis_driver(admission).await;
                 let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
                     coverage_complete = false;
@@ -572,7 +575,7 @@ impl Backend {
                 let document_dialect_overrides = Arc::clone(&document_dialect_overrides);
                 let folder_dialects = Arc::clone(&folder_dialects);
                 let default_dialect = default_dialect.clone();
-                let store = Arc::clone(&self.store);
+                let store = Arc::clone(&self.session.store);
                 Self::enqueue_workspace_scan_candidate(
                     &mut tasks,
                     WorkspaceScanWorker {
@@ -612,7 +615,7 @@ impl Backend {
                 // Only source rows that passed the final currentness commit
                 // may contribute their `auto_path` mutations to the resolver.
                 resolver = extend_resolver_with_document_auto_paths(
-                    self.store.as_ref(),
+                    self.session.store.as_ref(),
                     resolver,
                     &published_rows,
                 );
@@ -628,7 +631,7 @@ impl Backend {
                 .await?;
             files_count += published_rows.len();
             resolver = extend_resolver_with_document_auto_paths(
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 resolver,
                 &published_rows,
             );
@@ -650,7 +653,7 @@ impl Backend {
     }
 
     async fn scan_open_document_uris(&self) -> HashSet<Uri> {
-        let documents = self.documents.lock("scan_workspace_folders").await;
+        let documents = self.session.documents.lock("scan_workspace_folders").await;
         let open = documents.keys().cloned().collect();
         drop(documents);
         open
@@ -674,7 +677,7 @@ impl Backend {
                         original: raw.clone(),
                     }
                 })?;
-                DocumentPathAdmission::capture(&uri, self.store.as_ref())
+                DocumentPathAdmission::capture(&uri, self.session.store.as_ref())
             })
             .collect::<DocumentSourceResult<Vec<_>>>()?;
         if !stale_library_uris.is_empty() {
@@ -683,7 +686,7 @@ impl Backend {
             let mut seeds = self.rehomed_source_seeds.lock().await;
             let mut autoloaded = self.autoloaded_library_uris.lock().await;
             let retained = admissions.iter().collect::<Vec<_>>();
-            DocumentPathAdmission::with_current(&retained, self.store.as_ref(), || {
+            DocumentPathAdmission::with_current(&retained, self.session.store.as_ref(), || {
                 for uri in &stale_library_uris {
                     index.remove_document(uri);
                     seeds.remove(uri);
@@ -699,14 +702,14 @@ impl Backend {
 
     fn workspace_scan_evidence_handles(&self) -> EvidenceHandles {
         EvidenceHandles {
-            db_config: Arc::clone(&self.database.db_config),
-            folder_db_configs: Arc::clone(&self.database.folder_db_configs),
-            db: Arc::clone(&self.database.db),
-            db_files: Arc::clone(&self.database.db_files),
-            db_project_members: Arc::clone(&self.database.db_project_members),
-            db_project: Arc::clone(&self.database.db_project),
+            db_config: Arc::clone(&self.session.database.db_config),
+            folder_db_configs: Arc::clone(&self.session.database.folder_db_configs),
+            db: Arc::clone(&self.session.database.db),
+            db_files: Arc::clone(&self.session.database.db_files),
+            db_project_members: Arc::clone(&self.session.database.db_project_members),
+            db_project: Arc::clone(&self.session.database.db_project),
             workspace_index: Arc::clone(&self.workspace_index),
-            documents: Arc::clone(&self.documents),
+            documents: Arc::clone(&self.session.documents),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
@@ -781,7 +784,8 @@ impl Backend {
         // than racing this scan should wait on this line instead of an
         // unrelated per-document signal.
         let elapsed_ms = scan_started.elapsed().as_secs_f64() * 1000.0;
-        self.client
+        self.session
+            .client
             .log_message(
                 MessageType::LOG,
                 format!(

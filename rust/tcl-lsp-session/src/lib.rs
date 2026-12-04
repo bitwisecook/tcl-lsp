@@ -33,3 +33,47 @@ pub mod serve_error;
 pub mod token_state;
 pub mod tracked_locks;
 pub mod vfs;
+
+use std::sync::Arc;
+
+use client_sink::ClientSink;
+use db_state::DbState;
+use document_store::DocumentStore;
+use edit_order::EditOrder;
+use token_state::TokenState;
+use vfs::SourceStore;
+
+/// Live document, client and database services for one editor connection.
+pub struct Session<D> {
+    /// Outbound editor messages and requests.
+    pub client: Arc<dyn ClientSink>,
+    /// Source provider chosen by the native, browser or WASI host.
+    pub store: Arc<dyn SourceStore>,
+    /// Open buffers, retained by background workers when necessary.
+    pub documents: Arc<DocumentStore<D>>,
+    /// Sequences document notifications and their request barriers.
+    pub edit_order: EditOrder,
+    /// Tracked source inputs and the database publication gates.
+    pub database: DbState,
+    /// Semantic token results, convergence claims and editor refresh state.
+    pub tokens: TokenState,
+}
+
+impl<D> Session<D> {
+    /// Start with an empty open-document map and the host's database inputs.
+    #[must_use]
+    pub fn new(
+        client: Arc<dyn ClientSink>,
+        store: Arc<dyn SourceStore>,
+        database: DbState,
+    ) -> Self {
+        Self {
+            client,
+            store,
+            documents: Arc::new(DocumentStore::default()),
+            edit_order: EditOrder::default(),
+            database,
+            tokens: TokenState::default(),
+        }
+    }
+}

@@ -248,10 +248,10 @@ impl Backend {
         // repeat-ask bound is keyed by.
         let claim_uri = guard.uri.clone();
         let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.tokens.semantic_tokens_refresh_asked),
+            client: self.session.client.clone(),
+            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
         };
         crate::rt::spawn(async move {
             // Reuse a result that already landed within the budget; otherwise await
@@ -335,10 +335,10 @@ impl Backend {
         reason: SemanticTokensRefreshReason,
     ) {
         SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.tokens.semantic_tokens_refresh_asked),
+            client: self.session.client.clone(),
+            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
         }
         .request_refresh_coalesced(reason);
     }

@@ -221,7 +221,7 @@ fn try_taskdump(
 /// progressed.
 #[cfg(not(target_family = "wasm"))]
 pub fn spawn_unpark_watchdog(backend: &Backend, handle: tokio::runtime::Handle) {
-    let store = Arc::clone(&backend.documents);
+    let store = Arc::clone(&backend.session.documents);
     std::thread::Builder::new()
         .name("tcl-lsp-unpark-watchdog".into())
         .spawn(move || {

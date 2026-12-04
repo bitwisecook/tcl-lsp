@@ -72,11 +72,11 @@ impl Backend {
             let Some(admission) = source.document.path_admission.as_ref() else {
                 return Ok(Vec::new());
             };
-            admission.check_for(&source.uri, self.store.as_ref())?;
+            admission.check_for(&source.uri, self.session.store.as_ref())?;
             let Some(path) = admission.path().map(Path::to_path_buf) else {
                 return Ok(Vec::new());
             };
-            let store = Arc::clone(&self.store);
+            let store = Arc::clone(&self.session.store);
             let Ok(Ok(bytes)) = crate::rt::spawn_blocking(move || store.read(&path)).await else {
                 return Ok(Vec::new());
             };
@@ -89,9 +89,10 @@ impl Backend {
             }
             saved.push((Arc::clone(admission), bytes));
         }
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
         let current = self
+            .session
             .documents
             .lock("original_indexed_location_publish")
             .await;
@@ -107,36 +108,40 @@ impl Backend {
             let Some(admission) = source.document.path_admission.as_ref() else {
                 return Ok(Vec::new());
             };
-            admission.check_for(&source.uri, self.store.as_ref())?;
+            admission.check_for(&source.uri, self.session.store.as_ref())?;
         }
         let selected = saved
             .iter()
             .map(|(admission, bytes)| (admission.as_ref(), bytes.as_slice()))
             .collect::<Vec<_>>();
         let mut result = Vec::new();
-        DocumentPathAdmission::with_current_saved_sources(&selected, self.store.as_ref(), || {
-            let mut seen = HashSet::new();
-            result = targets
-                .iter()
-                .filter_map(|target| {
-                    let (source, analysis) = documents.get(target.uri())?.as_ref()?;
-                    let span = target.validated_span(&source.document.text, analysis)?;
-                    seen.insert((source.uri.clone(), span)).then_some(())?;
-                    let range = lift_lsp_range(tcl_ide_model::positions::span_to_range(
-                        &source.document.text,
-                        &source.document.line_index,
-                        span,
-                    ));
-                    Some((
-                        target.clone(),
-                        Location {
-                            uri: source.uri.clone(),
-                            range,
-                        },
-                    ))
-                })
-                .collect();
-        })?;
+        DocumentPathAdmission::with_current_saved_sources(
+            &selected,
+            self.session.store.as_ref(),
+            || {
+                let mut seen = HashSet::new();
+                result = targets
+                    .iter()
+                    .filter_map(|target| {
+                        let (source, analysis) = documents.get(target.uri())?.as_ref()?;
+                        let span = target.validated_span(&source.document.text, analysis)?;
+                        seen.insert((source.uri.clone(), span)).then_some(())?;
+                        let range = lift_lsp_range(tcl_ide_model::positions::span_to_range(
+                            &source.document.text,
+                            &source.document.line_index,
+                            span,
+                        ));
+                        Some((
+                            target.clone(),
+                            Location {
+                                uri: source.uri.clone(),
+                                range,
+                            },
+                        ))
+                    })
+                    .collect();
+            },
+        )?;
         Ok(result)
     }
 
@@ -160,7 +165,11 @@ impl Backend {
         document: DocumentState,
         uri_generation: u64,
     ) -> Option<LibraryPublicationSource> {
-        let documents = self.documents.lock("class_type_source_capture").await;
+        let documents = self
+            .session
+            .documents
+            .lock("class_type_source_capture")
+            .await;
         if self.live_publication_uri_generation(uri) != uri_generation {
             return None;
         }
@@ -216,11 +225,11 @@ impl Backend {
             let Some(admission) = source.document.path_admission.as_ref() else {
                 return Ok(None);
             };
-            admission.check_for(&source.uri, self.store.as_ref())?;
+            admission.check_for(&source.uri, self.session.store.as_ref())?;
             let Some(path) = admission.path().map(Path::to_path_buf) else {
                 return Ok(None);
             };
-            let store = Arc::clone(&self.store);
+            let store = Arc::clone(&self.session.store);
             let Ok(Ok(bytes)) = crate::rt::spawn_blocking(move || store.read(&path)).await else {
                 return Ok(None);
             };
@@ -284,9 +293,13 @@ impl Backend {
         let Some(saved) = self.readonly_saved_sources(&sources).await? else {
             return Ok(Vec::new());
         };
-        let _inputs = self.database.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
-        let documents = self.documents.lock("class_type_location_publish").await;
+        let documents = self
+            .session
+            .documents
+            .lock("class_type_location_publish")
+            .await;
         if self.diag_inputs_epoch() != epoch
             || sources.iter().any(|source| {
                 !source.matches_open_documents(&documents)
@@ -299,7 +312,7 @@ impl Backend {
             let Some(admission) = source.document.path_admission.as_ref() else {
                 return Ok(Vec::new());
             };
-            admission.check_for(&source.uri, self.store.as_ref())?;
+            admission.check_for(&source.uri, self.session.store.as_ref())?;
         }
         // Hold actual call/header allocation membership through the final
         // synchronous saved-source observation, after every asynchronous read.
@@ -324,19 +337,23 @@ impl Backend {
             .iter()
             .map(|source| (source.admission.as_ref(), source.bytes.as_slice()))
             .collect::<Vec<_>>();
-        DocumentPathAdmission::with_current_saved_sources(&selected, self.store.as_ref(), || {
-            let _retained_index = &index;
-            let mut seen = HashSet::new();
-            retained
-                .iter()
-                .filter_map(|(target, analysis, location)| {
-                    (location.uri() == target.uri.as_str()).then_some(())?;
-                    let span = location.validated_span(&target.document.text, analysis)?;
-                    seen.insert((target.uri.clone(), span)).then_some(())?;
-                    render(&target.uri, &target.document, analysis, span)
-                })
-                .collect()
-        })
+        DocumentPathAdmission::with_current_saved_sources(
+            &selected,
+            self.session.store.as_ref(),
+            || {
+                let _retained_index = &index;
+                let mut seen = HashSet::new();
+                retained
+                    .iter()
+                    .filter_map(|(target, analysis, location)| {
+                        (location.uri() == target.uri.as_str()).then_some(())?;
+                        let span = location.validated_span(&target.document.text, analysis)?;
+                        seen.insert((target.uri.clone(), span)).then_some(())?;
+                        render(&target.uri, &target.document, analysis, span)
+                    })
+                    .collect()
+            },
+        )
     }
 
     /// Resolve a list of `(target-uri, byte-span)` pairs to LSP

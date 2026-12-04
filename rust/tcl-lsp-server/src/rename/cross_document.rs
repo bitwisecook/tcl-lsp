@@ -98,6 +98,7 @@ impl Backend {
         // The commit below would put a buffer that is kept out of the index
         // (an orphan or a view) back into it.
         if self
+            .session
             .documents
             .lock("workspace_resolved_rename")
             .await

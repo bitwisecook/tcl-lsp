@@ -156,14 +156,18 @@ impl Backend {
         let Some(path) = admission.path().map(Path::to_path_buf) else {
             return Ok(None);
         };
-        let store = Arc::clone(&self.store);
+        let store = Arc::clone(&self.session.store);
         let selected_path = path.clone();
         let bytes = match crate::rt::spawn_blocking(move || store.read(&path)).await {
             Ok(Ok(source)) => source,
             Ok(Err(cause))
-                if Self::source_read_is_absent(self.store.as_ref(), &selected_path, &cause) =>
+                if Self::source_read_is_absent(
+                    self.session.store.as_ref(),
+                    &selected_path,
+                    &cause,
+                ) =>
             {
-                admission.check_for(uri, self.store.as_ref())?;
+                admission.check_for(uri, self.session.store.as_ref())?;
                 return Ok(None);
             }
             Ok(Err(cause)) => {
@@ -178,7 +182,7 @@ impl Backend {
             &bytes,
             self.declared_script_encoding(),
         );
-        admission.check_for(uri, self.store.as_ref())?;
+        admission.check_for(uri, self.session.store.as_ref())?;
         let mut document = DocumentState::new(text, String::new()).with_path_admission(admission);
         document.decode_report = Some(decode_report);
         document.saved_source_bytes = Some(bytes.into());
@@ -202,7 +206,11 @@ impl Backend {
             } = {
                 // `documents` → `workspace_index`, the lock order `did_open`
                 // establishes.
-                let docs = self.documents.lock("open_but_unindexed_symbols").await;
+                let docs = self
+                    .session
+                    .documents
+                    .lock("open_but_unindexed_symbols")
+                    .await;
                 let index = self.workspace_index.read().await;
                 Self::capture_open_workspace_symbol_snapshot(&docs, &index, query, limit)
             };
@@ -216,7 +224,13 @@ impl Backend {
                 // buffer has not created its first Salsa handle yet and is still
                 // authoritative for its own live symbols.
                 if doc.publication != DocumentPublication::Pending
-                    && !self.database.db_files.lock().await.contains_key(&uri)
+                    && !self
+                        .session
+                        .database
+                        .db_files
+                        .lock()
+                        .await
+                        .contains_key(&uri)
                 {
                     continue;
                 }

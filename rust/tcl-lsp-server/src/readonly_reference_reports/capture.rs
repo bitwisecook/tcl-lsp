@@ -65,8 +65,8 @@ impl Backend {
             return Ok(None);
         };
         let (file, configuration, input, external_call_sites, admission, database_revision) = {
-            let db = self.database.db.lock().await;
-            let files = self.database.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let files = self.session.database.db_files.lock().await;
             let Some(&file) = files.get(&uri) else {
                 diagnostic.record("source.no_db_file", &[]);
                 return Ok(None);
@@ -255,7 +255,13 @@ impl Backend {
             snapshot.clone().normalised_for_analysis()
         };
         if snapshot.publication == super::super::DocumentPublication::Indexed
-            && self.database.db_files.lock().await.contains_key(uri)
+            && self
+                .session
+                .database
+                .db_files
+                .lock()
+                .await
+                .contains_key(uri)
         {
             let Some(document) = self
                 .capture_readonly_reference_document_diagnostic(
@@ -314,13 +320,14 @@ impl Backend {
     ) -> DocumentSourceResult<Option<WorkspaceSymbolSourceAnalysis>> {
         let config = self.resolved_db_config(uri).await;
         let (configuration, database_revision) = {
-            let db = self.database.db.lock().await;
+            let db = self.session.database.db.lock().await;
             (
                 config.diagnostic_report_configuration(&*db),
                 tcl_lsp_db::database_revision(&db),
             )
         };
         let was_open = self
+            .session
             .documents
             .lock("workspace_symbol_source_capture")
             .await
@@ -345,7 +352,7 @@ impl Backend {
                     return Ok(None);
                 };
 
-                admission.check_for(uri, self.store.as_ref())?;
+                admission.check_for(uri, self.session.store.as_ref())?;
                 let sidecar_revision = self
                     .fresh_analysis_cache
                     .lock()

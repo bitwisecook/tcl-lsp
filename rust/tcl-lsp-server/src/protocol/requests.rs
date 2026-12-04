@@ -68,7 +68,8 @@ impl Backend {
             // every conformant client supports) — but warn so a genuine
             // UTF-8/UTF-32-only client's mis-mapped non-ASCII ranges are
             // diagnosable instead of silent.
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::WARNING,
                     "client advertised position encodings without UTF-16; this server \
@@ -92,11 +93,15 @@ impl Backend {
 
     pub(crate) async fn serve_initialized(&self, _: InitializedParams) {
         let _startup_guard = WorkspaceStartupGuard(&self.workspace_scan_ready);
-        self.client
+        self.session
+            .client
             .log_message(MessageType::INFO, "tcl-lsp-server initialised".to_owned())
             .await;
         if let Some(warning) = self.environment_notice.take_load_warning() {
-            self.client.log_message(MessageType::WARNING, warning).await;
+            self.session
+                .client
+                .log_message(MessageType::WARNING, warning)
+                .await;
         }
         // Pull the resolved `tclLsp` config once the client is ready so
         // feature toggles / optimiser switch / analyser knobs are in effect
@@ -104,7 +109,8 @@ impl Backend {
         match self.pull_and_apply_config().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -124,7 +130,8 @@ impl Backend {
         match self.reload_spec_packs(ReloadTrigger::Startup).await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -139,7 +146,8 @@ impl Backend {
         match self.scan_workspace_folders().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -173,7 +181,7 @@ impl Backend {
         // genuinely live.  Best-effort and idempotent, exactly as in
         // `did_change_configuration`: a client without refresh support
         // rejects the request, which is harmless.
-        let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
     }
 
     pub(crate) async fn serve_shutdown(&self) -> jsonrpc::Result<()> {

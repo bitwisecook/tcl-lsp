@@ -101,7 +101,7 @@ impl Backend {
         loop {
             let admission = self.document_path_admission(uri).await?;
             let (language_id, old_dialect, text, revision, generation) = {
-                let docs = self.documents.lock(operation).await;
+                let docs = self.session.documents.lock(operation).await;
                 let Some(doc) = docs.get(uri) else {
                     return Ok(());
                 };
@@ -118,7 +118,7 @@ impl Backend {
             };
             let new_dialect = self.dialect_for_open(uri, &language_id, &text).await;
             let changed = {
-                let mut docs = self.documents.lock(operation).await;
+                let mut docs = self.session.documents.lock(operation).await;
                 let Some(doc) = docs.get_mut(uri) else {
                     return Ok(());
                 };
@@ -131,7 +131,7 @@ impl Backend {
                 }
                 DocumentPathAdmission::with_current(
                     &[admission.as_ref()],
-                    self.store.as_ref(),
+                    self.session.store.as_ref(),
                     || {
                         doc.resolved_dialect_generation = generation;
                         if new_dialect == old_dialect {
@@ -172,13 +172,17 @@ impl Backend {
     ) -> DocumentSourceResult<()> {
         let admission = self.document_path_admission(uri).await?;
         {
-            let mut docs = self.documents.lock("reresolve_open_document_dialect").await;
+            let mut docs = self
+                .session
+                .documents
+                .lock("reresolve_open_document_dialect")
+                .await;
             let Some(doc) = docs.get_mut(uri) else {
                 return Ok(());
             };
             DocumentPathAdmission::with_current(
                 &[admission.as_ref()],
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || {
                     doc.mark_dialect_resolution_dirty();
                 },
@@ -197,6 +201,7 @@ impl Backend {
     pub(super) async fn reresolve_open_document_dialects(&self) -> DocumentSourceResult<()> {
         let uris = {
             let mut docs = self
+                .session
                 .documents
                 .lock("reresolve_open_document_dialects")
                 .await;
@@ -206,14 +211,14 @@ impl Backend {
                 .map(|(uri, doc)| {
                     let admission = match &doc.path_admission {
                         Some(retained) => retained.as_ref().clone(),
-                        None => DocumentPathAdmission::capture(uri, self.store.as_ref())?,
+                        None => DocumentPathAdmission::capture(uri, self.session.store.as_ref())?,
                     };
                     admission.check_uri(uri)?;
                     Ok(admission)
                 })
                 .collect::<DocumentSourceResult<Vec<_>>>()?;
             let retained = admissions.iter().collect::<Vec<_>>();
-            DocumentPathAdmission::with_current(&retained, self.store.as_ref(), || {
+            DocumentPathAdmission::with_current(&retained, self.session.store.as_ref(), || {
                 for doc in docs.values_mut() {
                     doc.mark_dialect_resolution_dirty();
                 }
@@ -257,7 +262,7 @@ impl Backend {
             return;
         };
         if let Some(trust) = workspace_trust_in(opts) {
-            let _inputs = self.database.analyser_inputs_gate.write().await;
+            let _inputs = self.session.database.analyser_inputs_gate.write().await;
             *self.workspace_trust.lock().await = trust;
         }
         *self
@@ -426,10 +431,10 @@ impl Backend {
         if !self.environment_notice.wants(&resolved.definition) {
             return;
         }
-        crate::rt::spawn(
-            Arc::clone(&self.environment_notice)
-                .offer(self.client.clone(), Arc::clone(&resolved.definition)),
-        );
+        crate::rt::spawn(Arc::clone(&self.environment_notice).offer(
+            self.session.client.clone(),
+            Arc::clone(&resolved.definition),
+        ));
     }
 
     /// Look up the per-folder dialect override for `uri`,
