@@ -880,7 +880,7 @@ fn compiled_interpolated_and_switch_paths_match_real_tclsh() {
 }
 
 /// An **array index** carrying a `${…}` substitution is the route that reaches
-/// `codegen::helpers::parse_subst_template` — the compiler's *other* `${…}`
+/// `codegen_helpers::parse_subst_template` — the compiler's *other* `${…}`
 /// decoder, the one that hard-coded the 8.x first-close rule while
 /// `parse_simple_var_ref` hard-coded the 9.x nesting rule.
 ///
@@ -1256,7 +1256,7 @@ fn compiled_backslash_braced_var_names_match_real_tclsh() {
 }
 
 /// A **composite** array key — one carrying literal text alongside the `${…}` —
-/// is what reaches `codegen::helpers::parse_subst_template`'s `${…}` arm.
+/// is what reaches `codegen_helpers::parse_subst_template`'s `${…}` arm.
 ///
 /// This distinction is easy to lose. Before `push_array_key` was routed through
 /// the shared decoder, a *whole* `${…}` key reached `parse_subst_template` too,

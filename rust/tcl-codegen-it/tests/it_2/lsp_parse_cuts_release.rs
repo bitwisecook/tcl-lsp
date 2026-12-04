@@ -95,7 +95,7 @@ fn assert_native_grammar(interpreter: &std::path::Path, jim: bool) {
         ("puts {[list {a}b]}", None),
         ("puts [list {a b} c]", None),
     ] {
-        let word = tcl_codegen::codegen::helpers::tcl_list_element(source);
+        let word = tcl_native_plan::codegen_helpers::tcl_list_element(source);
         let script =
             format!("set completion [catch {word} message]\nputs [list $completion $message]\n");
         let outcome = tcl_test_support::run_script(interpreter, script.as_bytes()).unwrap();

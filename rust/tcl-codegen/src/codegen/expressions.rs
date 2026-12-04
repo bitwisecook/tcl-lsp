@@ -227,7 +227,8 @@ impl CodegenCtx<'_> {
                 self.push_decoded_literal(inner);
                 return false;
             }
-            match super::helpers::parse_subst_template(inner, self.lexer_config()) {
+            match tcl_native_plan::codegen_helpers::parse_subst_template(inner, self.lexer_config())
+            {
                 Some(parts) => self.emit_subst_parts(&parts),
                 // Unparseable template (e.g. a bare `$` with no name): literal.
                 None => self.push_decoded_literal(inner),
@@ -247,8 +248,8 @@ impl CodegenCtx<'_> {
     /// the stack: each part pushes its value (literal / variable load / command
     /// substitution), and >1 part is joined with `strConcat`. Mirrors the
     /// command-argument interpolation path, reused for `"…"` expr operands.
-    fn emit_subst_parts(&mut self, parts: &[super::helpers::SubstPart]) {
-        use super::helpers::SubstPart;
+    fn emit_subst_parts(&mut self, parts: &[tcl_native_plan::codegen_helpers::SubstPart]) {
+        use tcl_native_plan::codegen_helpers::SubstPart;
         if parts.is_empty() {
             self.push_lit("");
             return;
