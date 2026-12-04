@@ -299,19 +299,15 @@ impl Backend {
         // Resolve a hint dirtied by this edit **or any superseded predecessor**.
         // The helper is a no-op when no generation is pending, so the ordinary
         // no-hint keystroke path still avoids a whole-document detector pass.
-        if language_id == "tcl" {
-            match self
+        if language_id == "tcl"
+            && let Err(error) = self
                 .resolve_dirty_open_document_dialect(&uri, "did_change_dialect")
                 .await
-            {
-                Ok(value) => value,
-                Err(error) => {
-                    session
-                        .client
-                        .log_message(MessageType::WARNING, error.to_string())
-                        .await;
-                }
-            }
+        {
+            session
+                .client
+                .log_message(MessageType::WARNING, error.to_string())
+                .await;
         }
     }
 

@@ -21,6 +21,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tcl_lsp_session::db_state::sync_evaluator_epoch;
 use tcl_lsp_workspace::pack_configuration::{
     self, LoadedPackConfigurationInputs, install_pack_overlays,
 };
@@ -32,7 +33,6 @@ use super::{
     PublishedPackSet, ReloadTrigger,
 };
 use crate::client_sink::{Refresh, bounded_client_request};
-use crate::diagnostics::sync_evaluator_epoch;
 use crate::documents::DocumentSourceResult;
 use crate::semantic_tokens::SemanticTokensRefreshReason;
 use crate::uri_norm::DocumentPath as _;

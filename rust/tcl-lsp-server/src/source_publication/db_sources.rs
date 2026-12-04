@@ -19,15 +19,16 @@
 //! The query database's source inputs and project membership.
 
 use super::super::Backend;
-use super::super::configuration::longest_folder_match;
 use super::super::documents::DocumentPathAdmission;
 #[cfg(test)]
 use super::super::documents::DocumentSourceResult;
 #[cfg(test)]
 use super::super::vfs;
 use super::{PublishedSourcePath, PublishedSourcePaths};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
+#[cfg(test)]
+use tcl_lsp_session::project_configuration::sync_db_project_with_configurations;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -227,7 +228,7 @@ impl Backend {
             let mut project = self.session.database.db_project.lock().await;
             let global_config = *self.session.database.db_config.lock().await;
             let folder_configs = self.session.database.folder_db_configs.lock().await;
-            Self::sync_db_project_with_configurations(
+            sync_db_project_with_configurations(
                 &mut db,
                 &files,
                 &members,
@@ -244,7 +245,6 @@ impl Backend {
     /// rare event deliberately advances every loaded source instead of trying
     /// to maintain a second, fallible ancestor dependency graph.
     pub(in super::super) async fn invalidate_sidecar_stubs(&self) {
-        use salsa::Setter as _;
         let inputs = self.session.database.analyser_inputs_gate.write().await;
         self.invalidate_diag_inputs();
         let sidecar_revision = {
@@ -255,17 +255,7 @@ impl Backend {
             cache.clear();
             cache.revision()
         };
-        let tracked: Vec<Uri> = {
-            let mut db = self.session.database.db.lock().await;
-            let files = self.session.database.db_files.lock().await;
-            let mut uris = Vec::with_capacity(files.len());
-            for (uri, file) in files.iter() {
-                let next = file.sidecar_stubs_epoch(&*db).wrapping_add(1);
-                file.set_sidecar_stubs_epoch(&mut *db).to(next);
-                uris.push(uri.clone());
-            }
-            uris
-        };
+        let tracked = self.session.database.invalidate_sidecar_stubs().await;
         self.fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -310,7 +300,7 @@ impl Backend {
             let mut project = self.session.database.db_project.lock().await;
             let global_config = *self.session.database.db_config.lock().await;
             let folder_configs = self.session.database.folder_db_configs.lock().await;
-            Self::sync_db_project_with_configurations(
+            sync_db_project_with_configurations(
                 &mut db,
                 &files,
                 &members,
@@ -391,85 +381,5 @@ impl Backend {
             file.set_workspace_class_factories(db).to(oracle);
         }
         file
-    }
-
-    /// Publish each admitted member's resolved configuration alongside its
-    /// source handle. The caller owns the source publication or configuration
-    /// transaction; semantic-token readers never mutate this input.
-    pub(in super::super) fn sync_db_project_with_configurations(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-        members: &HashSet<Uri>,
-        project: &mut Option<tcl_lsp_db::Project>,
-        global_config: tcl_lsp_db::AnalyserConfig,
-        folder_configs: &[(Uri, tcl_lsp_db::AnalyserConfig)],
-    ) {
-        use salsa::Setter as _;
-        let mut entries = files
-            .iter()
-            .filter(|(uri, _)| members.contains(*uri))
-            .collect::<Vec<_>>();
-        entries.sort_by(|a, b| a.0.cmp(b.0));
-        let configurations = entries
-            .into_iter()
-            .map(|(uri, &file)| {
-                let config = longest_folder_match(folder_configs, uri)
-                    .copied()
-                    .unwrap_or(global_config);
-                (file, config)
-            })
-            .collect::<Vec<_>>();
-        let sources = configurations.iter().map(|&(file, _)| file).collect();
-        match *project {
-            Some(handle) => {
-                handle.set_files(db).to(sources);
-                handle.set_token_configurations(db).to(Some(configurations));
-            }
-            None => {
-                *project = Some(tcl_lsp_db::Project::with_token_configurations(
-                    &*db,
-                    sources,
-                    Some(configurations),
-                ));
-            }
-        }
-    }
-
-    /// Apply admitted project membership changes together with each member's
-    /// actual folder/global configuration. Input handles stay reusable across
-    /// source edits and configuration changes.
-    pub(super) fn sync_db_project_membership_with_configurations<'a>(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-        members: &mut HashSet<Uri>,
-        project: &mut Option<tcl_lsp_db::Project>,
-        configurations: (
-            tcl_lsp_db::AnalyserConfig,
-            &[(Uri, tcl_lsp_db::AnalyserConfig)],
-        ),
-        changes: (
-            impl IntoIterator<Item = &'a Uri>,
-            impl IntoIterator<Item = &'a Uri>,
-            bool,
-        ),
-    ) {
-        let (removals, additions, source_membership_changed) = changes;
-        let mut membership_changed = false;
-        for uri in removals {
-            membership_changed = members.remove(uri) || membership_changed;
-        }
-        for uri in additions {
-            membership_changed = members.insert(uri.clone()) || membership_changed;
-        }
-        if source_membership_changed || membership_changed {
-            Self::sync_db_project_with_configurations(
-                db,
-                files,
-                members,
-                project,
-                configurations.0,
-                configurations.1,
-            );
-        }
     }
 }

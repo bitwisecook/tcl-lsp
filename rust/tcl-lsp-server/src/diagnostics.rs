@@ -64,7 +64,6 @@ pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
     PreparedCompletenessInput, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, report_analysis_worker_panic,
-    sync_evaluator_epoch,
 };
 #[cfg(test)]
 pub(super) use closed_files::CLOSED_DIAG_BADGE_CAP;

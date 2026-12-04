@@ -4163,6 +4163,7 @@ dependencies = [
  "ls-types",
  "salsa",
  "serde_json",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",

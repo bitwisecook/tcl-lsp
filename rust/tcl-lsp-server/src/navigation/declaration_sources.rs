@@ -114,35 +114,29 @@ impl Backend {
             .iter()
             .map(|(admission, bytes)| (admission.as_ref(), bytes.as_slice()))
             .collect::<Vec<_>>();
-        let mut result = Vec::new();
-        DocumentPathAdmission::with_current_saved_sources(
-            &selected,
-            session.store.as_ref(),
-            || {
-                let mut seen = HashSet::new();
-                result = targets
-                    .iter()
-                    .filter_map(|target| {
-                        let (source, analysis) = documents.get(target.uri())?.as_ref()?;
-                        let span = target.validated_span(&source.document.text, analysis)?;
-                        seen.insert((source.uri.clone(), span)).then_some(())?;
-                        let range = lift_lsp_range(tcl_ide_model::positions::span_to_range(
-                            &source.document.text,
-                            &source.document.line_index,
-                            span,
-                        ));
-                        Some((
-                            target.clone(),
-                            Location {
-                                uri: source.uri.clone(),
-                                range,
-                            },
-                        ))
-                    })
-                    .collect();
-            },
-        )?;
-        Ok(result)
+        DocumentPathAdmission::with_current_saved_sources(&selected, session.store.as_ref(), || {
+            let mut seen = HashSet::new();
+            targets
+                .iter()
+                .filter_map(|target| {
+                    let (source, analysis) = documents.get(target.uri())?.as_ref()?;
+                    let span = target.validated_span(&source.document.text, analysis)?;
+                    seen.insert((source.uri.clone(), span)).then_some(())?;
+                    let range = lift_lsp_range(tcl_ide_model::positions::span_to_range(
+                        &source.document.text,
+                        &source.document.line_index,
+                        span,
+                    ));
+                    Some((
+                        target.clone(),
+                        Location {
+                            uri: source.uri.clone(),
+                            range,
+                        },
+                    ))
+                })
+                .collect()
+        })
     }
 
     pub(in super::super) async fn resolve_original_indexed_locations(

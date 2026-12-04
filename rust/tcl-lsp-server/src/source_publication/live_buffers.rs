@@ -28,6 +28,7 @@ use super::{
 };
 use std::future::Future;
 use std::sync::Arc;
+use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -612,7 +613,7 @@ impl Backend {
             } else {
                 (Some(uri), None)
             };
-            Self::sync_db_project_membership_with_configurations(
+            sync_db_project_membership_with_configurations(
                 &mut db,
                 &files,
                 &mut project_members,

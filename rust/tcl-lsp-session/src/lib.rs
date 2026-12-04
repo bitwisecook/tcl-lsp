@@ -21,6 +21,7 @@
 #![recursion_limit = "256"]
 #![forbid(unsafe_code)]
 
+pub mod analyser_inputs;
 pub mod analysis_cooperation;
 pub mod client_sink;
 mod database_queries;
@@ -32,6 +33,7 @@ pub mod edit_order;
 pub mod environment_notice;
 pub mod path_glob;
 pub mod positions;
+pub mod project_configuration;
 pub mod rt;
 pub mod serve_error;
 pub mod token_state;

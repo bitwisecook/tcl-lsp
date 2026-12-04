@@ -112,12 +112,34 @@ impl DbState {
         }
     }
 
+    /// Advance the tracked inputs for a changed sidecar stub and return the affected URIs.
+    pub async fn invalidate_sidecar_stubs(&self) -> Vec<Uri> {
+        use salsa::Setter as _;
+        let mut db = self.db.lock().await;
+        let files = self.db_files.lock().await;
+        let mut uris = Vec::with_capacity(files.len());
+        for (uri, file) in files.iter() {
+            let next = file.sidecar_stubs_epoch(&*db).wrapping_add(1);
+            file.set_sidecar_stubs_epoch(&mut *db).to(next);
+            uris.push(uri.clone());
+        }
+        uris
+    }
+
     /// Bring the database's pack overlay input to the registry's current epoch.
     pub async fn sync_overlay_epoch(&self) {
         let epoch = tcl_registry::overlay_epoch();
         let mut db = self.db.lock().await;
         tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
     }
+}
+
+/// Sync the query database with the process's current pack evaluator epoch.
+/// The database setter invalidates analysis only when the epoch changed.
+pub async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
+    let epoch = tcl_registry::pack_hooks::evaluator_epoch();
+    let mut db = db.lock().await;
+    tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
 }
 
 /// Build source advice from the analysis's retained registry and exact text.

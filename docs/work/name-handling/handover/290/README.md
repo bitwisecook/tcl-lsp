@@ -73,7 +73,8 @@ existing registry lookup and pack reload together.
   policy for their existing selections.
 - `tcl-lsp-session` owns the client interface, source provider, open
   document map, edit order, workspace roots, readiness, index and package
-  resolver, database state and tracked reads, registry overlay epoch updates,
+  resolver, database state and tracked reads, per-folder analyser inputs and
+  project membership, sidecar and registry epoch updates,
   token convergence, environment notices, runtime and path and coordinate
   helpers. The server still owns live source publication and several raw
   database call sites.

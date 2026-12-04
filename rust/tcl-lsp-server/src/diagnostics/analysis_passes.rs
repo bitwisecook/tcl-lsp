@@ -30,7 +30,7 @@ use super::SalsaAnalysisCtx;
 use crate::client_sink::ClientSink;
 use crate::configuration::ResourceAnalyserInputs;
 use crate::recovery_source::{RecoveryWidenCtx, compute_recovery_analysis};
-use crate::tracked_locks::{TrackedMutex, cancellable_catch};
+use crate::tracked_locks::cancellable_catch;
 use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, diagnostic_read_cancellation};
 
@@ -125,24 +125,6 @@ pub(in super::super) async fn report_analysis_worker_panic(
     );
     eprintln!("{message}");
     client.log_message(MessageType::ERROR, message).await;
-}
-
-/// Take the process's evaluator epoch into the query database.
-///
-/// The memoised lattices are shared by every worker while each worker's hook
-/// host is its own (built on its first hook dispatch), so a hook quarantined on whichever
-/// worker ran it changes what an analysis there would answer without changing
-/// anything a query reads, and a plan [`Backend::reload_spec_packs`]
-/// publishes reaches the workers before the pack key it installs reaches the
-/// database. `tcl_registry::pack_hooks::evaluator_epoch` moves for both, and
-/// this makes it the salsa input `tcl_lsp_db::EvaluatorEpoch`, which every
-/// memoised lattice is keyed by. Compare-then-set: a sync that finds the
-/// evaluators unchanged writes nothing and invalidates nothing, so the steady
-/// state costs one lock.
-pub(in super::super) async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
-    let epoch = tcl_registry::pack_hooks::evaluator_epoch();
-    let mut db = db.lock().await;
-    tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
 }
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off

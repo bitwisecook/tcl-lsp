@@ -26,6 +26,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
 use tower_lsp_server::ls_types::Uri;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -269,7 +270,7 @@ impl Backend {
                     .map(|(row, admission)| (admission.as_ref(), row.1.as_str(), row.2.as_str())),
                 published_paths,
             );
-            Self::sync_db_project_membership_with_configurations(
+            sync_db_project_membership_with_configurations(
                 &mut db,
                 &files,
                 &mut project_members,

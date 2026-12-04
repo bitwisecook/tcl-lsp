@@ -70,37 +70,30 @@ impl Backend {
         params: SemanticTokensRangeParams,
     ) -> jsonrpc::Result<Option<SemanticTokensRangeResult>> {
         let session = &self.session;
+        let client = session.client.as_ref();
+        let uri = &params.text_document.uri;
         // Gate on the same `semanticTokens` toggle as `full` / `full_delta`, so
         // disabling semantic tokens also silences viewport (range) requests —
         // otherwise range-request clients keep rendering highlights the user
         // turned off (issue 174).
-        if !self
-            .feature_enabled("semanticTokens", &params.text_document.uri)
-            .await
-        {
+        if !self.feature_enabled("semanticTokens", uri).await {
             return Ok(None);
         }
-        let Some(doc) = self
-            .read_document_for_semantic_tokens(&params.text_document.uri)
-            .await?
-        else {
+        let Some(doc) = self.read_document_for_semantic_tokens(uri).await? else {
             return Ok(None);
         };
         // `S-semantic-tokens-rich`: filter tokens to those that
         // start inside the requested range.  Editors call this
         // when only the visible viewport needs colouring.
         let core_range = core_semantic_range(params.range);
-        if let Some(tokens) = self
-            .non_tcl_range_tokens(&params.text_document.uri, &doc, core_range)
-            .await
-        {
+        if let Some(tokens) = self.non_tcl_range_tokens(uri, &doc, core_range).await {
             // Settle here too: an APL / BIG-IP viewport never touches the Tcl
             // compilation unit, so there is no enriched tier to converge to —
             // and an observer waiting on the marker must not be left waiting for
             // a decision that will never be made.
             log_range_convergence_settled(
-                session.client.as_ref(),
-                params.text_document.uri.as_str(),
+                client,
+                uri.as_str(),
                 false,
                 RangeSettleOutcome::NoAnalysis,
             )
@@ -111,7 +104,6 @@ impl Backend {
             })));
         }
         let registry = self.registry_for_dialect(&doc.dialect).await;
-        let uri = &params.text_document.uri;
         // Race the memoised unit + analysis against the fast-path budget; on
         // timeout `pending` carries the still-running reads to the convergence
         // continuation below (see `race_range_enriched_reads`).
@@ -189,7 +181,7 @@ impl Backend {
                 // *this* request's decision would wait for a line that never
                 // comes.
                 log_range_convergence_settled(
-                    session.client.as_ref(),
+                    client,
                     uri.as_str(),
                     false,
                     RangeSettleOutcome::Coalesced,
@@ -204,13 +196,7 @@ impl Backend {
             // recorded in `outcome`.
             let (refreshed, outcome) =
                 self.inline_range_settlement(served_enriched, had_analysis_handles);
-            log_range_convergence_settled(
-                session.client.as_ref(),
-                uri.as_str(),
-                refreshed,
-                outcome,
-            )
-            .await;
+            log_range_convergence_settled(client, uri.as_str(), refreshed, outcome).await;
         }
 
         Ok(Some(SemanticTokensRangeResult::Tokens(LspSemanticTokens {
