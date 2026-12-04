@@ -129,41 +129,6 @@ pub(in super::super) fn lift_bigip_range(r: tcl_bigip::Range) -> Range {
     }
 }
 
-/// The wire severity for a shared [`tcl_core_types::Severity`], as every
-/// lift publishes it: `Hint` and `Suggestion` both render as `HINT`.
-pub(in super::super) fn lsp_severity(
-    severity: tcl_core_types::Severity,
-) -> tower_lsp_server::ls_types::DiagnosticSeverity {
-    use tower_lsp_server::ls_types::DiagnosticSeverity;
-    match severity {
-        tcl_core_types::Severity::Error => DiagnosticSeverity::ERROR,
-        tcl_core_types::Severity::Warning => DiagnosticSeverity::WARNING,
-        tcl_core_types::Severity::Info => DiagnosticSeverity::INFORMATION,
-        tcl_core_types::Severity::Hint | tcl_core_types::Severity::Suggestion => {
-            DiagnosticSeverity::HINT
-        }
-    }
-}
-
-pub(in super::super) fn lift_span(
-    source: &str,
-    line_index: &tcl_lexer::LineIndex,
-    span: tcl_lexer::Span,
-) -> Range {
-    let start = line_index.position_at_utf16(span.start(), source);
-    let end = line_index.position_at_utf16(span.end(), source);
-    Range {
-        start: Position {
-            line: start.line,
-            character: start.character.get(),
-        },
-        end: Position {
-            line: end.line,
-            character: end.character.get(),
-        },
-    }
-}
-
 fn lift_parameter_information(p: CoreParameterInformation) -> ParameterInformation {
     ParameterInformation {
         label: ParameterLabel::Simple(p.label),

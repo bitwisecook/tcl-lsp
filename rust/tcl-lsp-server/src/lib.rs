@@ -400,9 +400,8 @@ use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
     client_supports_show_document, lift_bigip_range, lift_completion_item, lift_document_symbol,
-    lift_folding_range, lift_hover, lift_lsp_range, lift_signature_help, lift_span,
-    line_col_to_byte_offset, materialise_selection_range, negotiate_position_encoding,
-    position_within_line,
+    lift_folding_range, lift_hover, lift_lsp_range, lift_signature_help, line_col_to_byte_offset,
+    materialise_selection_range, negotiate_position_encoding, position_within_line,
 };
 #[cfg(test)]
 use protocol::{lift_symbol_kind, semantic_tokens_capability};
@@ -432,6 +431,7 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
+use tcl_lsp_session::positions::lift_span;
 use tcl_lsp_session::tracked_locks;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]

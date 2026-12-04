@@ -56,7 +56,6 @@ tcl-native-model = { path = "../tcl-native-model" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-bigip = { path = "../tcl-bigip" }
-f5-xc = { path = "../f5-xc" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
@@ -66,6 +65,7 @@ tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-lsp-commands = { path = "../tcl-lsp-commands" }
+tcl-lsp-diagnostics = { path = "../tcl-lsp-diagnostics" }
 tcl-lsp-documents = { path = "../tcl-lsp-documents" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
 # Same minimal set as `tcl-lsp-db`, and for the same reason: salsa's

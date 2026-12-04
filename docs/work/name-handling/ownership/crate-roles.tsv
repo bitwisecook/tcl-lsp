@@ -266,6 +266,9 @@ tcl-cli	entry
 tcl-debugger	entry
 tcl-explorer-wasm	entry
 tcl-fuzz	entry
+tcl-lsp-commands	entry
+tcl-lsp-diagnostics	entry
+tcl-lsp-documents	entry
 tcl-lsp-server	entry
 tcl-lsp-server-wasi	entry
 tcl-lsp-server-wasm	entry

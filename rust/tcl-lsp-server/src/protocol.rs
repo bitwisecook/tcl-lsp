@@ -37,7 +37,7 @@ pub(super) use capabilities::{
 pub(super) use lifts::lift_symbol_kind;
 pub(super) use lifts::{
     lift_bigip_range, lift_completion_item, lift_document_symbol, lift_folding_range, lift_hover,
-    lift_signature_help, lift_span, lsp_severity, materialise_selection_range,
+    lift_signature_help, materialise_selection_range,
 };
 
 /// The protocol's reading of a position whose character lies beyond its

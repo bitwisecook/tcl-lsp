@@ -310,6 +310,7 @@ tcl-lsp-it	11	1	test
 tcl-lsp-db	7	7	generic
 tcl-lsp-db-it	11	1	test
 tcl-lsp-commands	10	5	entry
+tcl-lsp-diagnostics	10	4	entry
 tcl-lsp-documents	10	2	entry
 tcl-lsp-server	10	6	entry
 tcl-lsp-server-it	11	1	test

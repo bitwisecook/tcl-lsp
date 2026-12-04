@@ -112,3 +112,13 @@ impl DbState {
         }
     }
 }
+
+/// Build source advice from the analysis's retained registry and exact text.
+#[must_use]
+pub fn retained_source_unit(
+    source: &str,
+    analysis: &tcl_compiler::analyser::AnalysisResult,
+) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+    let registry = analysis.resolved_registry()?;
+    tcl_lsp_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
+}

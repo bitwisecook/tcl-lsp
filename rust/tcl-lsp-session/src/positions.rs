@@ -60,3 +60,20 @@ pub fn line_col_to_byte_offset_indexed(
     }
     Some(index.offset_at_utf16(line, tcl_lexer::Utf16Col::new(col), source) as usize)
 }
+
+/// Convert a source byte span to the client's UTF-16 coordinate range.
+#[must_use]
+pub fn lift_span(source: &str, line_index: &tcl_lexer::LineIndex, span: tcl_lexer::Span) -> Range {
+    let start = line_index.position_at_utf16(span.start(), source);
+    let end = line_index.position_at_utf16(span.end(), source);
+    Range {
+        start: Position {
+            line: start.line,
+            character: start.character.get(),
+        },
+        end: Position {
+            line: end.line,
+            character: end.character.get(),
+        },
+    }
+}

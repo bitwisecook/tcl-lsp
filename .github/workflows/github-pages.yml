@@ -82,6 +82,7 @@ on:
       - "rust/tcl-lsp-server-wasm/**"
       - "rust/tcl-lsp-server/**"
       - "rust/tcl-lsp-commands/**"
+      - "rust/tcl-lsp-diagnostics/**"
       - "rust/tcl-lsp-documents/**"
       - "rust/tcl-lsp-session/**"
       - "rust/tcl-session/**"
