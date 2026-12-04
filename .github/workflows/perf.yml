@@ -687,7 +687,7 @@ jobs:
           cache: false
       - name: Install cargo-nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: nextest@0.9.152
       - name: Validate revision and record original source
@@ -1804,7 +1804,7 @@ jobs:
           cache: false
       - name: Install original pinned Wasmtime CLI
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasmtime@51.0.0
       - name: Install original pinned wasi-sdk
@@ -1954,11 +1954,11 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasm-bindgen CLI
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
       - name: Set up original Node.js host
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Run exact original browser make command with bounded capture
@@ -2008,13 +2008,13 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasmtime CLI
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasmtime@51.0.0
       - name: Install original binaryen dependency
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binaryen
       - name: Set up original Node.js host
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Run exact original wasi make command with bounded capture
@@ -2334,7 +2334,7 @@ jobs:
             candidate/editors/jetbrains/*.gradle*
             candidate/editors/jetbrains/gradle/wrapper/gradle-wrapper.properties
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
