@@ -263,11 +263,13 @@ use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
 #[cfg(test)]
-use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
+use source_publication::{LivePublicationRetry, LivePublicationWait};
 use spec_packs::ReloadTrigger;
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+#[cfg(test)]
+use tcl_lsp_documents::live_source_publication::LiveSourceContents;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]
 use tcl_lsp_session::setting_parsers::{
