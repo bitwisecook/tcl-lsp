@@ -497,6 +497,20 @@ Not changed: `bigip-report-gen-rust`'s own build script still watches the git
 refs for its report footer; it is outside `tcl-lsp-server`'s graph and
 rebuilds only itself and its binary.
 
+### Diagnostics fixtures (item 316)
+
+On 4 December 2026 at `1a63110b`, the native `tcl-lsp-it`,
+`tcl-lsp-db-it` and `tcl-lsp-server-it` run and the subsequent optimized
+test-profile build of `tcl-cli` and `tcl-mcp` each compiled
+`tcl-ide-diagnostics` once. Cargo recorded the same empty feature set
+for both. The two selections created distinct compilation units as
+their resolved dependency units differed, including `serde`,
+`serde_json` and `tcl-compiler`. The shared fixture crate appears in
+the integration build through dev dependencies.
+
+The [item 316 handover](../name-handling/handover/316/README.md) records
+the fixture consumers and wire checks.
+
 ## 1. CLI start-ups in tests
 
 What changed:
