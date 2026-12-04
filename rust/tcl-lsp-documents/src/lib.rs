@@ -26,6 +26,7 @@ pub mod disk_publication;
 pub mod document_state;
 pub mod file_rename_publication_custody;
 pub mod fresh_analysis;
+pub mod live_source_publication;
 pub mod path_admission;
 pub mod provider_source;
 pub mod transform_receipts;

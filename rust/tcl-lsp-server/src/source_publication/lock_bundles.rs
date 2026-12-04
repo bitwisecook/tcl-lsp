@@ -161,7 +161,7 @@ impl Backend {
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
-        Ok(LiveSourceLocks {
+        Ok(LiveSourceLocks::new(
             db,
             files,
             tombstones,
@@ -169,7 +169,7 @@ impl Backend {
             project,
             global_config,
             folder_configs,
-        })
+        ))
     }
 
     pub(super) fn try_open_publication_locks(

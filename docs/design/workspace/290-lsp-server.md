@@ -420,7 +420,10 @@ disk batches to the database source maps, project and index under one path
 lease, using the existing session helpers and the workspace index type from
 `tcl-ide-workspace`. The transport schedules disk publication, acquires the
 guards, classifies candidates against the open document map and reports the
-outcome.
+outcome. For live edits, opens and dialect changes, the documents crate owns
+the source and project write and runs the host's derived-state callback under
+the same path lease. The host acquires the guards, schedules retries and
+analysis, and updates document readiness for the current revision.
 
 The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
@@ -454,10 +457,9 @@ model validation, object references and document links.
 The server schedules Studio reloads and diagnostics, checks reload currency
 and publishes pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
-omits the SpecTcl loader. The transport owns live document publication
-transactions, configuration application and other handlers. The transport still names
-`tcl-lsp-db` across those transactions. Its direct Salsa dependency and
-Salsa source references have moved into the session.
+omits the SpecTcl loader. The transport applies configuration and still names
+`tcl-lsp-db` when assembling publication locks. The session owns the direct
+Salsa dependency.
 The session prepares checked analysis input for completeness and runs the
 incomplete-source recovery workers. It owns semantic-token refresh coalescing,
 repeat suppression and per-document convergence claims. The documents crate captures configured

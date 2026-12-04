@@ -1,6 +1,6 @@
-# Second level of `lib.toml`. The facade keeps the live lock bundles, `LiveSourceContents`,
-# the published-path types and `DiskRemovalPolicy`. The disk write set and transaction
-# live in rust/tcl-lsp-documents/src/disk_publication.rs.
+# Second level of `lib.toml`. The facade keeps the host lock bundles, the published-path
+# types and `DiskRemovalPolicy`. The source write sets and mutations live in
+# tcl-lsp-documents: `disk_publication` and `live_source_publication`.
 file = "rust/tcl-lsp-server/src/source_publication.rs"
 
 [[module]]
@@ -50,7 +50,8 @@ items = [
 
 [[module]]
 name = "live_buffers"
-doc = "Publication of an editor buffer: its source, a dialect change and its close."
+doc = "Publication scheduling and readiness for edits, dialect changes, opens and closes."
+# The source adapter forwards the held guards and callback and converts the path error.
 items = [
     "impl:Backend::commit_open_document..impl:Backend::commit_closed_live_state",
     "impl:Backend::set_live_db_source_locked",

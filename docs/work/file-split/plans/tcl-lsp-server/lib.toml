@@ -35,10 +35,9 @@ name = "source_publication"
 doc = "Publishing sources to the query database and the workspace index: lock bundles, live buffers and disk files."
 items = [
     "struct:PublishedSourcePath..struct:IndexPublicationSites",
-    "struct:LiveSourceContents",
     "enum:DiskPublicationOutcome..struct:AdmittedDiskBatch",
     "const:INDEX_SEED_DEBOUNCE",
-    "struct:PublicationLocks..enum:DiskRemovalPolicy",
+    "struct:OpenPublicationLocks..enum:DiskRemovalPolicy",
     "impl:Backend::set_db_sources_locked..impl:Backend::revive_or_create_db_source",
     "impl:Backend::try_publication_locks..impl:Backend::mark_live_dialect_publication",
     "impl:Backend::commit_live_dialect..impl:Backend::commit_closed_live_state",

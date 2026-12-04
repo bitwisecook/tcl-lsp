@@ -22,14 +22,13 @@ use super::super::documents::{DocumentPathAdmission, DocumentPublication, Docume
 use super::super::{Backend, DocumentState, vfs};
 use super::dependency_waits::{LivePublicationRetry, LivePublicationWait};
 use super::{
-    ClosePublicationLocks, LiveSourceContents, LiveSourceLocks, OpenPublicationLocks,
-    PublishedSourcePaths, ReopenPublicationLocks, project_source_admission,
+    ClosePublicationLocks, LiveSourceLocks, OpenPublicationLocks, PublishedSourcePaths,
+    ReopenPublicationLocks,
 };
 use crate::FreshAnalysisSeed;
 use std::future::Future;
 use std::sync::Arc;
-use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
-use tcl_lsp_session::source_inputs::set_admitted_db_sources_locked;
+use tcl_lsp_documents::live_source_publication::{self, LiveSourceContents};
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -568,8 +567,7 @@ impl Backend {
         }
     }
 
-    /// Publish one live source while keeping local Salsa handles distinct from
-    /// cross-document project membership for edited open orphans.
+    /// Adapt the documents owner's path refusal to the host's source error.
     pub(in super::super) fn set_live_db_source_locked(
         locks: LiveSourceLocks<'_>,
         source: LiveSourceContents<'_>,
@@ -577,47 +575,13 @@ impl Backend {
         publish_derived: &mut dyn FnMut(),
         published_paths: &PublishedSourcePaths,
     ) -> DocumentSourceResult<()> {
-        let LiveSourceContents {
-            admission,
-            text,
-            dialect,
-            project_member,
-        } = source;
-        admission.check_current(store)?;
-        let uri = admission.uri();
-        let LiveSourceLocks {
-            mut db,
-            mut files,
-            mut tombstones,
-            mut project_members,
-            mut project,
-            global_config,
-            folder_configs,
-        } = locks;
-        DocumentPathAdmission::with_current(&[admission], store, || {
-            let source_membership_changed = set_admitted_db_sources_locked(
-                &mut db,
-                &mut files,
-                &mut tombstones,
-                std::iter::once((admission, text, dialect)),
-                published_paths,
-                project_source_admission,
-            );
-            let (removals, additions) = if project_member {
-                (None, Some(uri))
-            } else {
-                (Some(uri), None)
-            };
-            sync_db_project_membership_with_configurations(
-                &mut db,
-                &files,
-                &mut project_members,
-                &mut project,
-                (*global_config, &folder_configs),
-                (removals, additions, source_membership_changed),
-            );
-            publish_derived();
-        })?;
-        Ok(())
+        live_source_publication::set_live_db_source_locked(
+            locks,
+            source,
+            store,
+            publish_derived,
+            published_paths,
+        )
+        .map_err(Into::into)
     }
 }
