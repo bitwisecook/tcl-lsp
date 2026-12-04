@@ -288,7 +288,7 @@ impl Backend {
                 }
                 parsed.push((url, dialect.to_owned()));
             }
-            *self.folder_dialects.lock().await = parsed;
+            *self.session.dialects.folder_dialects.lock().await = parsed;
         }
         // Diagnostic settings (`tclLsp.style.nonAscii` /
         // `tclLsp.diagnostics.<CODE>`), accepted in either the nested or
@@ -334,7 +334,9 @@ impl Backend {
     /// The deliberate per-document dialect in force for `uri`, if a host
     /// installed one with `tcl-lsp.setDocumentDialectOverride`.
     async fn document_dialect_override(&self, uri: &Uri) -> Option<String> {
-        self.document_dialect_overrides
+        self.session
+            .dialects
+            .document_dialect_overrides
             .lock()
             .await
             .get(uri.as_str())
@@ -344,17 +346,29 @@ impl Backend {
     /// One snapshot of every per-document override, for a caller resolving
     /// many URIs off-lock (the watched-files batch reindex).
     pub(super) async fn document_dialect_override_snapshot(&self) -> Arc<HashMap<String, String>> {
-        Arc::new(self.document_dialect_overrides.lock().await.clone())
+        Arc::new(
+            self.session
+                .dialects
+                .document_dialect_overrides
+                .lock()
+                .await
+                .clone(),
+        )
     }
 
     /// The session-wide fallback dialect: the deliberate
-    /// [`crate::BackendState::session_dialect_override`] when one is in force, otherwise
-    /// the configured [`crate::BackendState::default_dialect`].
+    /// [`session_dialect_override`][tcl_lsp_session::dialect_state::DialectState::session_dialect_override]
+    /// when one is in force, otherwise the configured
+    /// [`default_dialect`][tcl_lsp_session::dialect_state::DialectState::default_dialect].
     ///
     /// The one read point for that tier, so a configuration pull rewriting
     /// `default_dialect` cannot silently revert an override.
     pub(super) async fn session_dialect(&self) -> String {
-        session_dialect_from(&self.session_dialect_override, &self.default_dialect).await
+        session_dialect_from(
+            &self.session.dialects.session_dialect_override,
+            &self.session.dialects.default_dialect,
+        )
+        .await
     }
 
     /// Every per-folder dialect override in effect, as the
@@ -378,7 +392,11 @@ impl Backend {
     /// still picks the longest matching folder prefix, so a nested folder
     /// shadows its parent whichever source each of them came from.
     pub(super) async fn folder_dialect_overrides(&self) -> Vec<(Uri, String)> {
-        merged_folder_dialect_overrides(&self.folder_dialects, &self.folder_configs).await
+        merged_folder_dialect_overrides(
+            &self.session.dialects.folder_dialects,
+            &self.folder_configs,
+        )
+        .await
     }
 
     /// Adapt an open document and settings snapshot to the shared policy.

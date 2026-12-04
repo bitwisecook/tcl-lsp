@@ -143,6 +143,9 @@ impl Backend {
     ///   claim released by [`ConvergenceGuard`] on drop), and `workspace_index`
     ///   (URI-keyed, but the cross-document index — removed under its own write
     ///   lock, batched where the caller has several URIs).
+    /// - **Per-document settings owned by the host session.** Entries in
+    ///   `document_dialect_overrides` survive retirement and are cleared by
+    ///   the command that set them.
     /// - **Keyed by *folder* URI, not document URI** — untouched by a document
     ///   retirement: `workspace_folders`, `folder_dialects`, `folder_configs`,
     ///   `folder_db_configs`, `folder_db_config_tombstones`.
@@ -172,24 +175,16 @@ impl Backend {
             pull_diag_cache: _,
             closed_diag_gen: _,
             closed_diag_order: _,
-            // Owned by the host session that installed it, not by any one
-            // document lifetime — cleared only by the command that set it.
-            document_dialect_overrides: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
             // Keyed by folder URI.
-            folder_dialects: _,
             folder_configs: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
             diagnostic_publisher: _,
             document_transforms: _,
-            default_dialect: _,
-            default_dialect_explicit: _,
-            warned_session_dialect: _,
-            session_dialect_override: _,
             non_ascii_mode: _,
             disabled_diagnostics: _,
             diagnostics_exclude: _,
@@ -272,6 +267,18 @@ impl Backend {
                     db: _,
                     db_project: _,
                     db_config: _,
+                },
+            dialects:
+                tcl_lsp_session::dialect_state::DialectState {
+                    // Owned by the host session that installed it.
+                    document_dialect_overrides: _,
+                    // Keyed by folder URI.
+                    folder_dialects: _,
+                    // Session-wide settings and warning state.
+                    default_dialect: _,
+                    default_dialect_explicit: _,
+                    warned_session_dialect: _,
+                    session_dialect_override: _,
                 },
             documents: _,
             client: _,

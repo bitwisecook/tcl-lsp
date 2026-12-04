@@ -28,6 +28,7 @@ pub mod configuration;
 mod database_queries;
 pub mod db_state;
 pub mod diagnostic_read_cancellation;
+pub mod dialect_state;
 pub mod document_path;
 pub mod document_store;
 pub mod edit_order;
@@ -53,6 +54,7 @@ use std::sync::Arc;
 use client_sink::ClientSink;
 use configuration::ConfigurationReload;
 use db_state::DbState;
+use dialect_state::DialectState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
 use environment_notice::EnvironmentNotice;
@@ -77,6 +79,8 @@ pub struct Session<D, P, C> {
     pub tokens: TokenState,
     /// Project indexing and scan readiness.
     pub workspace: WorkspaceState,
+    /// Dialect configuration and overrides for this editor connection.
+    pub dialects: DialectState,
     /// The published workspace pack set and its watcher registrations.
     pub packs: PackState<P>,
     /// Configuration and dismissal state for tool environment notices.
@@ -105,6 +109,7 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
             database,
             tokens: TokenState::default(),
             workspace: WorkspaceState::new(workspace_index),
+            dialects: DialectState::new(),
             packs: PackState::default(),
             environment_notice,
             configuration_reload: Arc::default(),

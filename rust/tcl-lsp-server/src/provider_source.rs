@@ -50,12 +50,13 @@ pub(super) struct ProviderDialectSources {
 
 impl ProviderDialectSources {
     pub(super) fn of(backend: &Backend) -> Self {
+        let dialects = &backend.session.dialects;
         Self {
-            document_overrides: Arc::clone(&backend.document_dialect_overrides),
-            folder_dialects: Arc::clone(&backend.folder_dialects),
+            document_overrides: Arc::clone(&dialects.document_dialect_overrides),
+            folder_dialects: Arc::clone(&dialects.folder_dialects),
             folder_configs: Arc::clone(&backend.folder_configs),
-            session_override: Arc::clone(&backend.session_dialect_override),
-            default_dialect: Arc::clone(&backend.default_dialect),
+            session_override: Arc::clone(&dialects.session_dialect_override),
+            default_dialect: Arc::clone(&dialects.default_dialect),
         }
     }
 

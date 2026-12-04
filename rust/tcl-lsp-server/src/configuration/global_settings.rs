@@ -324,15 +324,16 @@ impl Backend {
         &self,
         dialect: &str,
     ) -> Option<String> {
-        let mut warned = self.warned_session_dialect.lock().await;
+        let mut warned = self.session.dialects.warned_session_dialect.lock().await;
         if is_known_dialect_name(dialect) {
-            *self.default_dialect.lock().await = dialect.to_owned();
-            *self.default_dialect_explicit.lock().await = true;
+            *self.session.dialects.default_dialect.lock().await = dialect.to_owned();
+            *self.session.dialects.default_dialect_explicit.lock().await = true;
             *warned = None;
             return None;
         }
-        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
-        *self.default_dialect_explicit.lock().await = false;
+        DEFAULT_SESSION_DIALECT
+            .clone_into(&mut *self.session.dialects.default_dialect.lock().await);
+        *self.session.dialects.default_dialect_explicit.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;

@@ -110,12 +110,18 @@ impl Backend {
         // dialect", and a caller tracing a surprising dialect must be able to
         // see it.
         let iruleslx_plugins = self.reported_ilx_plugin_roots().await;
-        let session_override = self.session_dialect_override.lock().await.clone();
+        let session_override = self
+            .session
+            .dialects
+            .session_dialect_override
+            .lock()
+            .await
+            .clone();
         let dialect_explicitly_set = parsed_uri
             .as_ref()
             .is_some_and(|uri| folder_dialect_for(uri, &folder_overrides).is_some())
             || session_override.is_some()
-            || *self.default_dialect_explicit.lock().await;
+            || *self.session.dialects.default_dialect_explicit.lock().await;
         let extra_commands = match &parsed_uri {
             Some(uri) => self.resolved_extra_commands(uri).await,
             None => self.extra_commands.lock().await.clone(),

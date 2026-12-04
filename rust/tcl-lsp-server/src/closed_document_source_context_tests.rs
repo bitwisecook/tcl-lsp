@@ -29,8 +29,13 @@ async fn closed_read_uses_detected_configured_and_document_override_dialect() {
     );
     let mut backend = tests::test_backend();
     backend.state_mut_for_test().session.store = store.clone();
-    *backend.session_dialect_override.lock().await = Some("tcl9.0".to_owned());
-    *backend.folder_dialects.lock().await = vec![(
+    *backend
+        .session
+        .dialects
+        .session_dialect_override
+        .lock()
+        .await = Some("tcl9.0".to_owned());
+    *backend.session.dialects.folder_dialects.lock().await = vec![(
         Uri::from_str("file:///workspace/").unwrap(),
         "tcl8.5".to_owned(),
     )];
@@ -58,12 +63,20 @@ async fn closed_read_uses_detected_configured_and_document_override_dialect() {
         backend.read_document(&uri).await.unwrap().unwrap().dialect,
         "tcl8.5"
     );
-    backend.folder_dialects.lock().await.clear();
+    backend
+        .session
+        .dialects
+        .folder_dialects
+        .lock()
+        .await
+        .clear();
     assert_eq!(
         backend.read_document(&uri).await.unwrap().unwrap().dialect,
         "tcl9.0"
     );
     backend
+        .session
+        .dialects
         .document_dialect_overrides
         .lock()
         .await

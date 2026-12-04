@@ -101,7 +101,10 @@ async fn config_file_settings_apply_through_global_config() {
     .unwrap();
     let global = read_ini_layer(&vfs::NativeStore, Some(path), config_ini::Layer::Global);
     backend.apply_global_config(&global).await.unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
     assert!(!*backend.optimiser_enabled.lock().await);
 }
 
@@ -116,7 +119,10 @@ async fn config_precedence_project_over_editor_over_global() {
         config_ini::settings_from_ini("[project]\ndialect = tcl9.0\n", config_ini::Layer::Project);
     let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
 }
 
 /// The off-lock project read may finish after
@@ -216,7 +222,10 @@ async fn apply_global_config_applies_every_knob() {
     );
     assert_eq!(*backend.line_length.lock().await, 120);
     assert_eq!(*backend.workspace_scan_max_files.lock().await, 6000);
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
     assert_eq!(*backend.non_ascii_mode.lock().await, NonAsciiMode::Strict);
     assert!(backend.disabled_diagnostics.lock().await.contains("W211"));
     // The interpreter's starting `package prefer`
@@ -328,5 +337,8 @@ async fn apply_global_config_ignores_non_object() {
         .apply_global_config(&serde_json::Value::Null)
         .await
         .unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl8.6");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl8.6"
+    );
 }

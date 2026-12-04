@@ -228,9 +228,11 @@ use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider
 use diagnostics::{
     FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
 };
-use dialects::{DEFAULT_SESSION_DIALECT, merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
-use dialects::{LanguageDialect, folder_dialect_for, unknown_dialect_error};
+use dialects::{
+    DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
+};
+use dialects::{merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
 use documents::DocumentStore;
 pub use documents::canonical_file_uri;
@@ -356,68 +358,6 @@ pub struct BackendState {
     /// reload that reschedules every open document queues them instead of
     /// running them all side by side on the blocking pool.
     diagnostics_admission: Arc<tcl_lsp_diagnostics::admission::AnalysisAdmission>,
-    /// Fallback dialect string used when ``did_open`` cannot derive
-    /// one from the ``languageId`` and no per-session
-    /// ``workspace/didChangeConfiguration`` has been received yet.
-    /// Updated by ``did_change_configuration`` so editor reconfigures
-    /// take effect for subsequently-opened documents.
-    default_dialect: Arc<Mutex<String>>,
-    /// Whether [`crate::BackendState::default_dialect`] was set by an explicit
-    /// `tclLsp.dialect` — a pulled/pushed configuration value or the
-    /// `tcl-lsp.setDialect` command — rather than still being the built-in
-    /// fallback.  Reported as `dialect_explicitly_set` by
-    /// `tcl-lsp.getEffectiveConfig` so a caller tracing a surprising dialect can
-    /// tell "nobody configured one" from "someone configured exactly this".
-    default_dialect_explicit: Mutex<bool>,
-    /// The configured `tclLsp.dialect` last warned about as naming no
-    /// environment, so a value that persists across configuration pulls is
-    /// reported once rather than on every pull.
-    warned_session_dialect: Mutex<Option<String>>,
-    /// A deliberate, temporary session dialect that outranks
-    /// [`crate::BackendState::default_dialect`] and is **immune to configuration**.
-    ///
-    /// The chat commands run a buffer under a fixed dialect (`f5-irules`) and
-    /// restore the previous one afterwards.  Doing that by pushing a
-    /// `didChangeConfiguration` that rewrote `default_dialect` would let the
-    /// very next `workspace/configuration` pull re-apply the user's configured
-    /// `tclLsp.dialect` and silently revert the override, giving it a lifetime
-    /// of "until anything touches settings".  Held in its own slot, the
-    /// override survives every pull and is cleared only by the command that set
-    /// it (`tcl-lsp.setSessionDialect` with a `null` argument).
-    ///
-    /// Same *tier* as `default_dialect` — the last-resort fallback, below an
-    /// explicit language id, a BIG-IP basename, and a folder override — so
-    /// setting one changes nothing about which documents it can reach; it only
-    /// changes how long it lasts.
-    session_dialect_override: Arc<Mutex<Option<String>>>,
-    /// Deliberate per-document dialect overrides, keyed by document URI
-    /// string, installed by `tcl-lsp.setDocumentDialectOverride`.
-    ///
-    /// The strongest tier in the ladder: a host that names a URI and a dialect
-    /// outright has made a choice no inference should second-guess, so this is
-    /// consulted ahead of the language id, the BIG-IP basename, and the
-    /// in-source `# tcl-dialect:` directive.  Every other override is either
-    /// session-wide ([`crate::BackendState::session_dialect_override`]) or folder-wide
-    /// ([`crate::BackendState::folder_dialects`]); re-tagging one buffer through either of
-    /// those re-tags every other buffer with it, which is precisely what a
-    /// per-document override must not do.
-    ///
-    /// Keyed by URI *string* rather than [`Uri`], matching how
-    /// `folder_dialect_for` compares folder URIs.  Survives a document
-    /// retirement: the entry belongs to the host session that installed it
-    /// (the Spec Studio panel), not to any one `didOpen`/`didClose` cycle, and
-    /// is removed only by a `null` argument to the command that set it.
-    /// A per-document override is an analyser input even for a closed URI;
-    /// mutations join the same epoch/gate as all other analyser inputs.
-    document_dialect_overrides: Arc<Mutex<HashMap<String, String>>>,
-    /// Optional per-folder dialect override map keyed on the
-    /// folder URL prefix (typically `file://...`).  Populated
-    /// from the `initializationOptions.folderDialects` JSON
-    /// object when present.  Enables multi-folder workspaces
-    /// with mixed dialects to parse correctly by selecting the
-    /// longest-prefix folder's dialect when a document is
-    /// opened.
-    folder_dialects: Arc<Mutex<Vec<(Uri, String)>>>,
     /// Per-folder editor configuration overrides (diagnostics, optimiser,
     /// formatting, feature toggles), keyed by folder URI and resolved by
     /// longest prefix at read time.  Populated by the per-folder
@@ -787,12 +727,6 @@ impl Backend {
             ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
-            default_dialect: Arc::new(Mutex::new(DEFAULT_SESSION_DIALECT.to_owned())),
-            default_dialect_explicit: Mutex::new(false),
-            warned_session_dialect: Mutex::new(None),
-            session_dialect_override: Arc::new(Mutex::new(None)),
-            document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
-            folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),

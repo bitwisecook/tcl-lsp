@@ -173,8 +173,8 @@ pub(super) enum FolderGenericPatterns {
 /// carry its own diagnostics, optimiser, formatting, dialect, and feature
 /// settings.  The other source of a per-folder dialect —
 /// `initializationOptions.folderDialects` — lives in
-/// [`crate::BackendState::folder_dialects`]; [`Backend::folder_dialect_overrides`] merges
-/// the two.
+/// [`folder_dialects`][tcl_lsp_session::dialect_state::DialectState::folder_dialects].
+/// [`Backend::folder_dialect_overrides`] merges the two.
 #[derive(Clone, Default)]
 pub(super) struct FolderConfig {
     /// `tclLsp.dialect` scoped to this folder.  `None` when the
