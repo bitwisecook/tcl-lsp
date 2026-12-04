@@ -105,7 +105,7 @@ pub(in super::super) fn client_supports_pull_diagnostics(params: &InitializePara
 /// directory, and on a real repository dies with `File watching not
 /// possible, no file descriptor left` (kqueue spends a descriptor per watch,
 /// so macOS hits the ceiling first). An absolute pattern is not portably
-/// declinable, so [`Backend::refresh_external_pack_watchers`] sends none.
+/// declinable, so external pack watchers require relative-pattern support.
 pub(in super::super) fn client_supports_relative_watch_patterns(params: &InitializeParams) -> bool {
     params
         .capabilities
