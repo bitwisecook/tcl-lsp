@@ -38,7 +38,6 @@ use tcl_lsp_diagnostics::workspace_diagnostic_sources as diagnostic_sources;
 use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
 use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
-use tcl_lsp_session::token_state::TokenState;
 use tcl_lsp_workspace::studio_source::StudioSources;
 use tcl_session::config_ini;
 mod current_diagnostics;
