@@ -819,21 +819,18 @@ mod my_method_dispatch {
 mod next_dispatch {
     use super::*;
 
-    /// FN→TP: `next` inside `Bar::getOptions`'s own body is a polymorphic
-    /// reference to `Bar::getOptions` itself (the established attribution:
-    /// a `next`/`nextto` site counts toward whichever method's body it is
-    /// *written inside*, not the ancestor it dispatches to at runtime —
-    /// `next` never mentions a method name for a rename to rewrite, so
-    /// there is nothing there to attribute to the ancestor). This must be
-    /// found however deeply the `next` call is nested in control flow.
+    /// TP: `next` inside `Bar::getOptions`'s own body dispatches to the
+    /// *overridden* `Base::getOptions` (tclsh 8.6.18 / 9.0.4), so it is a
+    /// reference to the ancestor it reaches, never to the method it is
+    /// written inside (#2596 — these tests used to pin the opposite
+    /// attribution). Found however deeply the call is nested.
     #[test]
     fn tp_next_dispatch_nested_in_if() {
         let src = "oo::class create Base {\n    method getOptions {key} { return $key }\n}\noo::class create Bar {\n    superclass Base\n    method getOptions {key} {\n        if {1} {\n            next $key\n        }\n    }\n}\n";
-        // cursor on Bar's own `getOptions` declaration (line 5, col 11).
         assert_eq!(
-            refs_at(src, 5, 11),
-            vec![5, 7],
-            "Bar decl + nested `next` site"
+            refs_at(src, 1, 11),
+            vec![1, 7],
+            "Base decl + nested `next` site"
         );
     }
 
@@ -841,19 +838,18 @@ mod next_dispatch {
     #[test]
     fn tp_nextto_dispatch_top_level() {
         let src = "oo::class create Base {\n    method getOptions {key} { return $key }\n}\noo::class create Bar {\n    superclass Base\n    method getOptions {key} {\n        nextto Base $key\n    }\n}\n";
-        assert_eq!(refs_at(src, 5, 11), vec![5, 6], "Bar decl + `nextto` site");
+        assert_eq!(refs_at(src, 1, 11), vec![1, 6], "Base decl + `nextto` site");
     }
 
-    /// FP guard: cursor on the *superclass*'s own declaration does not pick
-    /// up a subclass override's `next` call — `Base::getOptions`'s own
-    /// body has no `next`/`nextto` of its own.
+    /// FP guard: cursor on the *override*'s own declaration does not pick
+    /// up its own `next` call — that call never re-enters `Bar::getOptions`.
     #[test]
-    fn fp_superclass_declaration_excludes_subclass_next_site() {
+    fn fp_override_declaration_excludes_its_own_next_site() {
         let src = "oo::class create Base {\n    method getOptions {key} { return $key }\n}\noo::class create Bar {\n    superclass Base\n    method getOptions {key} {\n        next $key\n    }\n}\n";
         assert_eq!(
-            refs_at(src, 1, 11),
-            vec![1],
-            "Base decl only — Bar's `next` is not Base's own"
+            refs_at(src, 5, 11),
+            vec![5],
+            "Bar decl only — its `next` reaches Base"
         );
     }
 }

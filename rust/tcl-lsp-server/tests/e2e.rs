@@ -158,6 +158,8 @@ mod structure;
 mod tcl91;
 #[path = "e2e/tcloo_class_references.rs"]
 mod tcloo_class_references;
+#[path = "e2e/tcloo_dispatch_references.rs"]
+mod tcloo_dispatch_references;
 #[path = "e2e/tcloo_navigation.rs"]
 mod tcloo_navigation;
 #[path = "e2e/tk_dialect.rs"]

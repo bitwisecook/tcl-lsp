@@ -1,0 +1,77 @@
+# Indirect dispatch that reaches a TclOO member or a proc: `next` / `nextto`
+# chains (#2596), object-receiver callbacks (#2598), class-object receivers
+# (#2599), `namespace code` callbacks (#2610) and exported ensemble
+# subcommands (#2611).
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-dispatch.toml
+
+[[case]]
+name = "next-reaches-overridden-method"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create Base {
+    method greet {} { return b }
+}
+oo::class create Kid {
+    superclass Base
+    method greet {} { return [next] }
+}
+oo::class create Kid2 {
+    superclass Base
+    method greet {} { nextto Base }
+}
+puts [[Kid new] greet][[Kid2 new] greet]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method greet#1+7"
+expect = ["method greet#1+7", "next]#1", "nextto Base#1"]
+
+[[case.lsp]]
+op = "references"
+at = "method greet#2+7"
+expect = ["method greet#2+7"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "method greet#1+7"
+expect_title = "2 references"
+expect_agree = true
+
+[[case.lsp]]
+op = "definition"
+at = "next]#1"
+expect = ["method greet#1+7"]
+
+[[case]]
+name = "cross-file-next"
+dialects = ["tcl8.6"]
+main = "a.tcl"
+oracle = "ok"
+
+[case.files]
+"a.tcl" = '''
+oo::class create Shape {
+    method area {} { return 0 }
+}
+'''
+"b.tcl" = '''
+oo::class create Sq {
+    superclass Shape
+    method area {} { return [next] }
+}
+'''
+
+[[case.lsp]]
+op = "references"
+at = "a.tcl:method area#1+7"
+expect = ["a.tcl:method area#1+7", "b.tcl:next]#1"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "a.tcl:method area#1+7"
+expect_title = "1 reference"
+expect_agree = true

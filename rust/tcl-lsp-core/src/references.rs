@@ -1830,12 +1830,19 @@ pub(crate) fn property_references_for_class(
     Some((decl_span, call_spans))
 }
 
-/// The `next` / `nextto` super-dispatch spans inside `class_q`'s own `method`
-/// body — polymorphic **references** to `method`.  Kept out of
-/// [`method_references_for_class`] because that set also drives *rename*, and
-/// `next` / `nextto` are keywords that must never be rewritten to the new
-/// name; only the reference paths add these.  Empty when `class_q` does not
-/// define `method` as a member of the stated kind.
+/// The `next` / `nextto` super-dispatch spans in this document that reach
+/// `class_q`'s own `method` — polymorphic **references** to it.  A `next`
+/// inside an override invokes the *overridden* implementation, never the
+/// enclosing method itself (tclsh 8.6.18 / 9.0.4: `Kid::greet`'s `[next]`
+/// runs `Base::greet`), so the sites credited here sit in *other* classes'
+/// same-named member bodies and are resolved with the same
+/// [`ClassHierarchy::member_next_provider`](tcl_compiler::analyser::class_hierarchy::ClassHierarchy::member_next_provider)
+/// walk go-to-definition uses (#2596).
+///
+/// Kept out of [`method_references_for_class`] because that set also drives
+/// *rename*, and `next` / `nextto` are keywords that must never be rewritten
+/// to the new name; only the reference paths add these.  Empty when
+/// `class_q` does not define `method` as a member of the stated kind.
 #[must_use]
 pub fn method_next_dispatch_spans(
     analysis: &AnalysisResult,
@@ -1845,25 +1852,101 @@ pub fn method_next_dispatch_spans(
     method: &str,
     is_classmethod: bool,
 ) -> Vec<tcl_lexer::Span> {
+    use tcl_compiler::analyser::class_hierarchy::{CONSTRUCTOR_MEMBER, DESTRUCTOR_MEMBER};
+    // The two nameless slots have their own chain resolvers.
+    let nameless = match method {
+        CONSTRUCTOR_MEMBER => Some(constructor_next_chain_references(
+            source, dialect, analysis, class_q,
+        )),
+        DESTRUCTOR_MEMBER => Some(destructor_next_chain_references(
+            source, dialect, analysis, class_q,
+        )),
+        _ => None,
+    };
+    if let Some(found) = nameless {
+        return found.map_or_default(|(_, calls)| calls);
+    }
+    let bucket = |cd: &tcl_compiler::analyser::ClassDef| {
+        if is_classmethod {
+            cd.class_methods.get(method)
+        } else {
+            cd.methods.get(method)
+        }
+        .map(|m| m.body_span)
+    };
+    if analysis.all_classes.get(class_q).and_then(bucket).is_none() {
+        return Vec::new();
+    }
+    let hierarchy = analysis.class_hierarchy();
+    let mut out = Vec::new();
+    for (other_q, other_cd) in &analysis.all_classes {
+        if other_q == class_q {
+            continue;
+        }
+        let Some(body) = bucket(other_cd) else {
+            continue;
+        };
+        for (span, target) in scan_next_dispatch_sites_with_target(source, dialect, body) {
+            let start_from = target.map(|t| canonicalise_class_name(analysis, other_q, &t));
+            // The chain a `next` walks is the *receiver's*: a mixin's `next`
+            // continues into the class it is mixed into (tclsh 8.6.18 /
+            // 9.0.4), which the mixin's own MRO never lists.  So every class
+            // whose linearisation passes through `other_q` is a candidate
+            // receiver.
+            let reaches = hierarchy.mro_map.keys().any(|receiver| {
+                hierarchy.member_next_provider(
+                    receiver,
+                    method,
+                    other_q,
+                    start_from.as_deref(),
+                    source,
+                ) == Some(class_q)
+            });
+            if reaches {
+                out.push(span);
+            }
+        }
+    }
+    out.sort_by_key(|s| (s.start(), s.end()));
+    out
+}
+
+/// Every `next` / `nextto` site inside `class_q`'s own `method` body, each
+/// paired with `nextto`'s target class as written (`None` for `next`).
+///
+/// For the cross-document family pass: the document holding an override
+/// often cannot resolve where its `next` lands (the overridden class lives
+/// elsewhere), so the server resolves each site against the workspace
+/// dispatch chain and keeps only those reaching the requested class (#2596).
+#[must_use]
+pub fn own_next_dispatch_sites(
+    analysis: &AnalysisResult,
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Vec<(tcl_lexer::Span, Option<String>)> {
     let Some(class_def) = analysis.all_classes.get(class_q) else {
         return Vec::new();
     };
-    // `<constructor>` / `<destructor>` name the two slots that have no
-    // method-table entry of their own; every other name is looked up in the
-    // bucket the caller selected. Without the synthetic labels, references
-    // to a constructor never surface an inheriting subclass's `next` call.
-    let member = match method {
-        tcl_compiler::analyser::class_hierarchy::CONSTRUCTOR_MEMBER => {
-            class_def.constructors.last()
-        }
-        tcl_compiler::analyser::class_hierarchy::DESTRUCTOR_MEMBER => class_def.destructor.as_ref(),
-        _ if is_classmethod => class_def.class_methods.get(method),
-        _ => class_def.methods.get(method),
+    let member = if is_classmethod {
+        class_def.class_methods.get(method)
+    } else {
+        class_def.methods.get(method)
     };
     let Some(m) = member else {
         return Vec::new();
     };
-    scan_next_dispatch_sites(source, dialect, m.body_span)
+    scan_next_dispatch_sites_with_target(source, dialect, m.body_span)
+        .into_iter()
+        .map(|(span, target)| {
+            (
+                span,
+                target.map(|t| canonicalise_class_name(analysis, class_q, &t)),
+            )
+        })
+        .collect()
 }
 
 /// Canonicalise a written class name (`nextto`'s argument) to the qualified
@@ -2884,39 +2967,14 @@ fn exact_self_receiver_call(ctx: MyMethodScan<'_>, receiver: &str) -> bool {
     }
 }
 
-/// Re-segment a single `method`-named method `body` and return the head-token
-/// span of every `next` / `nextto` command.  `TclOO`'s super-dispatch invokes
-/// the next `method` of the same name up the MRO, so a `next` / `nextto` inside
-/// a `method` body is a polymorphic reference to `method` itself.
-///
-/// Recurses into `[...]` command substitutions and same-frame (`Plain`
-/// `BodyKind`) control-flow / `eval` bodies via [`nested_dispatch_regions`],
-/// exactly like [`scan_my_method_region`] / [`scan_obj_method_region`] — a
-/// `next` inside an `if` / `while` / `foreach` / `switch` / `try` / `catch`
-/// body is found too.
-///
-/// Thin wrapper over [`scan_next_dispatch_sites_with_target`] that drops the
-/// `nextto` target argument — a method's `next`/`nextto` is flagged as a
-/// reference purely by presence, never MRO-resolved, so the target is
-/// irrelevant here (unlike the constructor/destructor next-chain resolvers,
-/// which need it to disambiguate `nextto`).
-fn scan_next_dispatch_sites(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    body: tcl_lexer::Span,
-) -> Vec<tcl_lexer::Span> {
-    scan_next_dispatch_sites_with_target(source, dialect, body)
-        .into_iter()
-        .map(|(span, _target)| span)
-        .collect()
-}
-
-/// [`scan_next_dispatch_sites`], but paired with `nextto`'s target-class
-/// argument as written (`None` for plain `next`, which takes no argument, or
-/// for a malformed `nextto` with no argument token). Feeds the
-/// constructor/destructor next-chain resolvers
-/// ([`constructor_next_chain_references`] / [`destructor_next_chain_references`]),
-/// which must know *which* class a `nextto` names to decide whether it
+/// Re-segment a member `body` and return the head-token span of every
+/// `next` / `nextto` command, paired with `nextto`'s target-class argument as
+/// written (`None` for plain `next`, which takes no argument, or for a
+/// malformed `nextto` with no argument token). Recurses into `[...]`
+/// substitutions and same-frame control-flow / `eval` bodies via
+/// [`nested_dispatch_regions`]. Feeds the next-chain resolvers
+/// ([`method_next_dispatch_spans`], [`constructor_next_chain_references`] /
+/// [`destructor_next_chain_references`]), which must know *which* class a `nextto` names to decide whether it
 /// chains to the class under a given lens.
 fn scan_next_dispatch_sites_with_target(
     source: &str,
@@ -5765,26 +5823,26 @@ mod tests {
 
     #[test]
     fn method_references_include_next_dispatch() {
-        // `Sub::greet`'s body invokes the super via `next`; that dispatch is a
-        // polymorphic reference to `greet` and must appear among its
-        // references.
+        // `Sub::greet`'s body invokes the super via `next`; that dispatch
+        // reaches `Base::greet` (tclsh 8.6.18 / 9.0.4: `[[Sub new] greet]`
+        // runs Base's body), so it is a reference to `Base::greet` and never
+        // to the enclosing `Sub::greet` (#2596 — this test used to pin the
+        // `next` on the enclosing method).
         let src = "oo::class create Base {\n    method greet {} {}\n}\noo::class create Sub {\n    superclass Base\n    method greet {} { next }\n}\n";
         let analysis = analyse(src);
-        // Cursor on `greet` in Sub's declaration (line 5).
-        let refs = references(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            5,
-            13,
-            &analysis,
-            true,
-        );
-        // The `next` token sits on line 5, past the method's own `greet` name
-        // (col 11) — inside the `{ next }` body.
+        let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
+        let is_next = |r: &LspRange| r.start_line == 5 && r.start_character > 15;
+        // Cursor on `greet` in Base's declaration (line 1).
+        let base = references(src, profile, 1, 13, &analysis, true);
         assert!(
-            refs.iter()
-                .any(|r| r.start_line == 5 && r.start_character > 15),
-            "expected the `next` dispatch among refs: {refs:?}",
+            base.iter().any(is_next),
+            "expected the `next` dispatch among Base::greet's refs: {base:?}",
+        );
+        // Cursor on `greet` in Sub's declaration (line 5).
+        let sub = references(src, profile, 5, 13, &analysis, true);
+        assert!(
+            !sub.iter().any(is_next),
+            "`next` must not be credited to the enclosing Sub::greet: {sub:?}",
         );
     }
 

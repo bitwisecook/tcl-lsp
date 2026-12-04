@@ -29,7 +29,7 @@ use crate::common::{Lsp, unique_uri};
 use serde_json::Value;
 
 /// `source` with every edit of `edits` that targets `uri` applied.
-fn apply_edits(
+pub(crate) fn apply_edits(
     source: &str,
     edits: &std::collections::BTreeMap<String, Vec<Value>>,
     uri: &str,
@@ -47,7 +47,7 @@ fn apply_edits(
 }
 
 /// Every `(uri, line, character)` start in a references / lens payload.
-fn sites(result: &Value) -> std::collections::BTreeSet<(String, i64, i64)> {
+pub(crate) fn sites(result: &Value) -> std::collections::BTreeSet<(String, i64, i64)> {
     locations(result)
         .iter()
         .filter_map(|l| {
@@ -63,7 +63,7 @@ fn sites(result: &Value) -> std::collections::BTreeSet<(String, i64, i64)> {
 
 /// Resolve the code lens anchored at `line` in `uri`, returning its
 /// `command` object (`{title, command, arguments}`).
-fn resolve_lens_on_line(lsp: &mut Lsp, uri: &str, line: i64) -> Value {
+pub(crate) fn resolve_lens_on_line(lsp: &mut Lsp, uri: &str, line: i64) -> Value {
     let all = match lsp.code_lens(uri) {
         Value::Array(a) => a,
         _ => Vec::new(),
@@ -77,7 +77,7 @@ fn resolve_lens_on_line(lsp: &mut Lsp, uri: &str, line: i64) -> Value {
 }
 
 /// The resolved lens's displayed title and the locations it opens.
-fn lens_title_and_sites(
+pub(crate) fn lens_title_and_sites(
     command: &Value,
 ) -> (String, std::collections::BTreeSet<(String, i64, i64)>) {
     let title = command["title"].as_str().unwrap_or_default().to_owned();

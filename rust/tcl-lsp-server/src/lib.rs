@@ -8991,12 +8991,28 @@ struct FamilySpanScan<'a> {
 /// Which span set a **definer** in this document contributes — the one place
 /// the two cross-file legs differ.
 #[derive(Clone, Copy)]
-enum DefinerSpans {
+enum DefinerSpans<'a> {
     /// Everything renaming the member must rewrite, declaration included.
     Rename,
-    /// Everything Find All References reports, with the declaration included
-    /// only when the client asked for it.
-    References { include_declaration: bool },
+    /// Everything Find All References reports.  Only the requested class's
+    /// own declaration is one — an override's declaration is not a reference
+    /// to it — and only when the client asked for it.  A definer's own
+    /// `next` / `nextto` sites count only where they reach the requested
+    /// class (#2596).
+    References {
+        include_declaration: bool,
+        seed_class: &'a str,
+        /// See [`MethodFamily::next_reaches_seed`].
+        next_reaches_seed: &'a std::collections::HashSet<String>,
+    },
+}
+
+/// Whether a `nextto` target, as the definer's document canonicalised it,
+/// names `seed_class`.  The document may not know the class (it lives
+/// elsewhere), so an unresolved relative spelling is compared by its
+/// global-namespace form.
+fn nextto_names_class(target: &str, seed_class: &str) -> bool {
+    target.trim_start_matches("::") == seed_class.trim_start_matches("::")
 }
 
 /// Every span one document contributes to a method family: its **definers'**
@@ -9010,7 +9026,7 @@ fn family_spans_in_document(
     scan: FamilySpanScan<'_>,
     definers: &[String],
     inheritors: &[String],
-    definer_spans: DefinerSpans,
+    definer_spans: DefinerSpans<'_>,
 ) -> Vec<tcl_lexer::Span> {
     let mut all: Vec<tcl_lexer::Span> = Vec::new();
     for cq in definers {
@@ -9025,15 +9041,53 @@ fn family_spans_in_document(
             )),
             DefinerSpans::References {
                 include_declaration,
-            } => all.extend(core_references::method_reference_spans_in_document(
-                scan.source,
-                scan.profile,
-                scan.analysis,
-                cq,
-                scan.method,
-                include_declaration,
-                scan.is_classmethod,
-            )),
+                seed_class,
+                next_reaches_seed,
+            } => {
+                let is_seed = cq == seed_class;
+                let mut spans = core_references::method_reference_spans_in_document(
+                    scan.source,
+                    scan.profile,
+                    scan.analysis,
+                    cq,
+                    scan.method,
+                    include_declaration && is_seed,
+                    scan.is_classmethod,
+                );
+                if !is_seed {
+                    // A `next` reaching another family member is a reference
+                    // to *that* member, not to the seed: only the sites
+                    // whose chain lands on the seed are kept, below.
+                    let to_other = core_references::method_next_dispatch_spans(
+                        scan.analysis,
+                        scan.source,
+                        scan.profile,
+                        cq,
+                        scan.method,
+                        scan.is_classmethod,
+                    );
+                    spans.retain(|s| !to_other.contains(s));
+                }
+                all.extend(spans);
+                if !is_seed {
+                    all.extend(
+                        core_references::own_next_dispatch_sites(
+                            scan.analysis,
+                            scan.source,
+                            scan.profile,
+                            cq,
+                            scan.method,
+                            scan.is_classmethod,
+                        )
+                        .into_iter()
+                        .filter(|(_, target)| match target {
+                            None => next_reaches_seed.contains(cq),
+                            Some(t) => nextto_names_class(t, seed_class),
+                        })
+                        .map(|(span, _)| span),
+                    );
+                }
+            }
         }
     }
     for cq in inheritors {
@@ -9083,6 +9137,10 @@ struct MethodFamily {
     /// internal dispatch, which ignores the export flag entirely (tclsh
     /// 8.6.16 / 9.0.4).
     external_callback_receivers: std::collections::HashSet<String>,
+    /// The definers whose plain `next` (from inside their own copy of the
+    /// method) reaches the seed class's implementation, per the workspace
+    /// dispatch chain — the provider after the definer on its own chain.
+    next_reaches_seed: std::collections::HashSet<String>,
 }
 
 /// One memoised workspace-class-oracle analysis — see
@@ -15624,11 +15682,36 @@ impl Backend {
             method,
             is_classmethod,
         );
+        let next_reaches_seed = definer_names
+            .iter()
+            .filter(|cq| {
+                let chain = if is_classmethod {
+                    index.class_method_dispatch_chain(
+                        cq,
+                        method,
+                        core_workspace_index::MethodAccess::Internal,
+                    )
+                } else {
+                    index.method_dispatch_chain(
+                        cq,
+                        method,
+                        core_workspace_index::MethodAccess::Internal,
+                    )
+                };
+                chain
+                    .iter()
+                    .position(|wc| wc.qualified_name == **cq)
+                    .and_then(|at| chain.get(at + 1))
+                    .is_some_and(|next| next.qualified_name == seed_class)
+            })
+            .map(|cq| (*cq).to_owned())
+            .collect();
         drop(index);
         MethodFamily {
             by_uri: by_uri.into_iter().collect(),
             classmethod_cmd_names,
             external_callback_receivers,
+            next_reaches_seed,
         }
     }
     /// The cross-file **override-family** method rename, or `None` when the
@@ -16316,6 +16399,7 @@ impl Backend {
             .await;
         let external_callback_receivers = family.external_callback_receivers;
         let classmethod_cmd_names = family.classmethod_cmd_names;
+        let next_reaches_seed = family.next_reaches_seed;
         let mut out = Vec::new();
         for (
             u,
@@ -16342,6 +16426,8 @@ impl Backend {
             let method_owned = method.to_owned();
             let classmethod_cmd_names_cl = classmethod_cmd_names.clone();
             let external_receivers_cl = external_callback_receivers.clone();
+            let next_reaches_seed_cl = next_reaches_seed.clone();
+            let seed_class_cl = seed_class.to_owned();
             let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
                 family_spans_in_document(
                     FamilySpanScan {
@@ -16360,6 +16446,8 @@ impl Backend {
                     &inheritors,
                     DefinerSpans::References {
                         include_declaration,
+                        seed_class: &seed_class_cl,
+                        next_reaches_seed: &next_reaches_seed_cl,
                     },
                 )
             })
@@ -51866,8 +51954,10 @@ proc p {} {
 
     #[tokio::test]
     async fn cross_file_method_references_span_override_family() {
-        // References on `Animal::speak` reach the override declaration and the
-        // `$d speak` call site in the sibling dog.tcl.
+        // References on `Animal::speak` reach the `$d speak` call site in the
+        // sibling dog.tcl, but not the override's declaration: a declaration
+        // is never a reference to another class's method (#2596 — this test
+        // used to require it).
         let (backend, animal, dog) = register_method_family_workspace().await;
         let refs = backend
             .cross_file_method_references(
@@ -51885,8 +51975,8 @@ proc p {} {
             .map(|l| l.range.start.line)
             .collect();
         assert!(
-            dog_lines.contains(&2),
-            "override decl (l2) missing: {refs:?}"
+            !dog_lines.contains(&2),
+            "override decl (l2) is not a reference: {refs:?}"
         );
         assert!(dog_lines.contains(&5), "`$d speak` (l5) missing: {refs:?}");
         // The current document is excluded — the single-document provider
