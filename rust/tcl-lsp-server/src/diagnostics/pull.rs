@@ -116,7 +116,8 @@ impl Backend {
             CrossFileCalls::default()
         } else {
             let index = self.session.workspace.workspace_index.read().await;
-            let registry = self.registry_for_dialect(inputs.dialect.name).await;
+            let registry =
+                crate::registry_for_dialect(&self.session.packs, inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
         let dialects = self.provider_dialect_sources();

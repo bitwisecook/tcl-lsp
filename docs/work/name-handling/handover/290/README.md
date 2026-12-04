@@ -662,7 +662,10 @@ Workspace also checks the settled pack generation's configured sources,
 Studio snapshot and installed overlays, and builds the report from inputs
 that still match the source store. The host retains its lock order and the
 database generation check. The catalogue-callers ledger now follows the
-pack extension projection to the workspace.
+pack extension projection to the workspace. The workspace also resolves
+commands from the installed pack snapshot for navigation, diagnostics and
+execute-command callers. The empty pack set uses the same default registry
+cache as the tracked query. Per-pack tracked facts still depend on item 484.
 
 Documents owns the fresh-analysis driver and its path receipt, including
 ordinary, controlled, read-only, source-point and conditional-region analysis.

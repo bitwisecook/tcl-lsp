@@ -49,12 +49,12 @@ impl Backend {
             CommandRoute::DescribeIruleEvent => Ok(Some(
                 catalogue_queries::describe_irule_event(
                     arguments,
-                    self.registry_for_dialect("f5-irules"),
+                    crate::registry_for_dialect(&self.session.packs, "f5-irules"),
                 )
                 .await,
             )),
             CommandRoute::DescribeIruleCommand => {
-                let registry = self.registry_for_dialect("f5-irules").await;
+                let registry = crate::registry_for_dialect(&self.session.packs, "f5-irules").await;
                 Ok(Some(catalogue_queries::describe_irule_command(
                     arguments, &registry,
                 )))
@@ -84,7 +84,7 @@ impl Backend {
             CommandRoute::FixAllSafeIssues => self.fix_all_safe_issues_command(arguments).await,
             CommandRoute::ListSubcommands => {
                 let dialect = self.session_dialect().await;
-                let registry = self.registry_for_dialect(&dialect).await;
+                let registry = crate::registry_for_dialect(&self.session.packs, &dialect).await;
                 Ok(Some(catalogue_queries::list_subcommands(
                     arguments, &dialect, &registry,
                 )))

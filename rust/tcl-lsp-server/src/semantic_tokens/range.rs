@@ -99,7 +99,7 @@ impl Backend {
         range: CoreLspRange,
     ) -> Option<core_semantic_tokens::SemanticTokens> {
         if is_apl_source(uri, &doc.language_id) {
-            let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IAPPS_DIALECT).await;
             return Some(tcl_ide_f5::config_tokens::apl_range(
                 &doc.text,
                 range,
@@ -108,7 +108,7 @@ impl Backend {
             ));
         }
         if Self::is_bigip_dialect(&doc.dialect) {
-            let registry = self.registry_for_dialect(IRULES_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IRULES_DIALECT).await;
             return Some(tcl_ide_f5::config_tokens::bigip_conf_range(
                 &doc.text,
                 range,

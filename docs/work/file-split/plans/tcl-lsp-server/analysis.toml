@@ -15,9 +15,8 @@ items = [
 
 [[module]]
 name = "analysers"
-doc = "The configured analyser, the dialect registry and the analyser configuration input."
+doc = "Synchronising editor analyser configuration with the database."
 items = [
     "impl:Backend::sync_db_config",
-    "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
     "fn:default_analyser_config",
 ]

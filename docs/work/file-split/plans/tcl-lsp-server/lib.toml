@@ -54,7 +54,6 @@ items = [
     "impl:Backend::published_class_factories",
     "impl:Backend::sync_db_config",
     "impl:Backend::analysis_for..impl:Backend::fresh_index_generation_is_current",
-    "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
     "fn:default_analyser_config",
 ]
 

@@ -217,7 +217,8 @@ impl Backend {
             let index = self.session.workspace.workspace_index.read().await;
             // Pack-aware: a call site settled against the workspace index must
             // see the same command universe hover and diagnostics do.
-            let registry = self.registry_for_dialect(&analysis.dialect).await;
+            let registry =
+                crate::registry_for_dialect(&self.session.packs, &analysis.dialect).await;
             if workspace_reporting_context(analysis, &registry).is_none() {
                 return Ok(WorkspaceSymbolSelection::Miss);
             }

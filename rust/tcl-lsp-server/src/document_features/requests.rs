@@ -203,7 +203,7 @@ impl Backend {
         // analyser surfaces.  Threads through as
         // Completion here only knows user procs / vars, not the
         // registry's command set.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -385,7 +385,7 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         // Build analysis on a worker so the inlay-hints provider can surface
         // inferred-type hints (`inlayTypeHints`) and parameter-name hints at
         // user-proc call sites plus built-in command synopsis hints

@@ -292,7 +292,7 @@ impl Backend {
         };
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;

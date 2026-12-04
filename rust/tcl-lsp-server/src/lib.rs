@@ -264,10 +264,9 @@ use source_publication::{
 };
 #[cfg(test)]
 use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
+use spec_packs::ReloadTrigger;
 #[cfg(test)]
 use spec_packs::whole_line_range;
-use spec_packs::ReloadTrigger;
-use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]
@@ -278,6 +277,8 @@ use tcl_lsp_session::setting_parsers::{
 use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
+use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_workspace::source_graph::new_workspace_index;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
