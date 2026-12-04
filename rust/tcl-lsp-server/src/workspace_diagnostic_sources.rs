@@ -18,10 +18,11 @@
 //! Actual source declarations consulted by the workspace diagnostic refinement.
 //! These inputs are not runtime command lookup or a complete declaration census.
 
+use crate::documents::DocumentPathUnavailable;
+
 use super::{
     Arc, DiagnosticUnavailable, DocumentPathAdmission, DocumentPublication, DocumentSourceResult,
-    DocumentSourceUnavailable, DocumentState, HashMap, PublishedSourcePath, Uri,
-    core_workspace_index, vfs,
+    DocumentState, HashMap, PublishedSourcePath, Uri, core_workspace_index, vfs,
 };
 
 pub(super) struct WorkspaceDiagnosticSource {
@@ -239,12 +240,7 @@ impl WorkspaceDiagnosticSources {
         let mut saved = Vec::new();
         for selected in &self.selected {
             selected.admission.check_for(&selected.uri, store)?;
-            if selected.document.is_some()
-                && matches!(
-                    selected.admission.as_ref(),
-                    DocumentPathAdmission::NoFilesystemPath { .. }
-                )
-            {
+            if selected.document.is_some() && !selected.admission.has_filesystem_path() {
                 continue;
             }
             let path = selected.admission.current_saved_source_path(store)?;
@@ -327,13 +323,14 @@ impl WorkspaceDiagnosticSources {
         mut publish: impl FnMut() -> T,
     ) -> DocumentSourceResult<T> {
         if sources.iter().all(|sources| sources.is_empty()) {
-            return DocumentPathAdmission::with_current(admissions, store, publish);
+            return DocumentPathAdmission::with_current(admissions, store, publish)
+                .map_err(Into::into);
         }
         let mut mappings = Vec::new();
         let mut saved = Vec::new();
         for admission in admissions {
             admission.check_current(store)?;
-            if !matches!(admission, DocumentPathAdmission::NoFilesystemPath { .. }) {
+            if admission.has_filesystem_path() {
                 mappings.push(admission.current_saved_source_path(store)?);
             }
         }
@@ -361,13 +358,15 @@ impl WorkspaceDiagnosticSources {
         let mut result = None;
         store
             .with_current_source_inputs(&mappings, &saved, &[], &mut || result = Some(publish()))
-            .map_err(|cause| DocumentSourceUnavailable::Store {
+            .map_err(|cause| DocumentPathUnavailable::Store {
                 uri: uri.clone(),
                 cause,
             })?;
-        result.ok_or_else(|| DocumentSourceUnavailable::Store {
-            uri: uri.clone(),
-            cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
-        })
+        result
+            .ok_or_else(|| DocumentPathUnavailable::Store {
+                uri: uri.clone(),
+                cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
+            })
+            .map_err(Into::into)
     }
 }

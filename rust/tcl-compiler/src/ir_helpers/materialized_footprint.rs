@@ -615,7 +615,7 @@ fn immediate_values(
             .traits
             .contains(Traits::PERFORMS_SUBSTITUTION)
         {
-            match crate::value_transfer::source_template_plan(
+            match crate::command_binding::source_word_plans::source_template_plan(
                 &schema,
                 context.registry,
                 context.metadata,

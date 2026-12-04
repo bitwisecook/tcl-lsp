@@ -157,7 +157,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-ide-nav/src/call_hierarchy.rs` | 4 |
 | `rust/tcl-ide-symbols/src/document_symbols.rs` | 1 |
 | `rust/tcl-ide-views/src/tk_preview.rs` | 1 |
-| `rust/tcl-ide-workspace/src/config_ini.rs` | 2 |
 | `rust/tcl-ide-workspace/src/package_resolver.rs` | 1 |
 | `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |

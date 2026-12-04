@@ -22,7 +22,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
-use tcl_ide_views::tk_preview::analyse_tk_ui_with_analysis;
+use tcl_lsp_commands::document_views;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -149,17 +149,21 @@ impl Backend {
         let text = Arc::clone(&doc.text);
         let document_uri = uri_str.to_owned();
         let document_version = doc.version;
-        let mut model =
-            crate::rt::spawn_blocking(move || analyse_tk_ui_with_analysis(&text, &analysis))
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("Tk preview worker panicked: {err}").into(),
-                    data: None,
-                })?;
-        model.document_uri = Some(document_uri);
-        model.document_version = document_version;
-        model.document_sha256 = Some(document_sha256);
+        let model = crate::rt::spawn_blocking(move || {
+            document_views::tk_preview(
+                &text,
+                &analysis,
+                document_uri,
+                document_version,
+                document_sha256,
+            )
+        })
+        .await
+        .map_err(|err| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InternalError,
+            message: format!("Tk preview worker panicked: {err}").into(),
+            data: None,
+        })?;
         serde_json::to_value(model)
             .map(Some)
             .map_err(|err| jsonrpc::Error {
@@ -180,7 +184,7 @@ impl Backend {
         let source = args.first().and_then(serde_json::Value::as_str)?;
         let dialect = "f5-irules";
         let registry = self.registry_for_dialect(dialect).await;
-        Some(tcl_diagram::diagram_data_for_dialect(
+        Some(document_views::irule_diagram(
             source,
             &registry,
             tcl_catalogue::profile_for_dialect(dialect),
@@ -200,9 +204,10 @@ impl Backend {
 
         let uri = Uri::from_str(owner.get("uri")?.as_str()?).ok()?;
         let version: i32 = owner.get("version")?.as_i64()?.try_into().ok()?;
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let inputs_epoch = self.diag_inputs_epoch();
         let document = self
+            .session
             .documents
             .lock("capture_explorer_document_input")
             .await
@@ -213,9 +218,21 @@ impl Backend {
         {
             return None;
         }
-        let file = self.db_files.lock().await.get(&uri).copied()?;
-        let config = self.resolved_db_config(&uri).await;
-        let db = self.db.snapshot("capture_explorer_document_input").await;
+        let file = self
+            .session
+            .database
+            .db_files
+            .lock()
+            .await
+            .get(&uri)
+            .copied()?;
+        let config = self.session.database.resolved_db_config(&uri).await;
+        let db = self
+            .session
+            .database
+            .db
+            .snapshot("capture_explorer_document_input")
+            .await;
         if file.text(&*db) != source || file.dialect(&*db) != dialect {
             return None;
         }
@@ -225,6 +242,7 @@ impl Backend {
             return None;
         }
         let current = self
+            .session
             .documents
             .lock("capture_explorer_document_input")
             .await
@@ -251,18 +269,35 @@ impl Backend {
     /// Rejoin the retained document, Salsa handle, configuration epoch, and
     /// actual resolved-input Arc after Explorer's asynchronous CPU pass.
     async fn explorer_document_input_is_current(&self, expected: &ExplorerDocumentInput) -> bool {
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != expected.inputs_epoch {
             return false;
         }
-        let Some(file) = self.db_files.lock().await.get(&expected.uri).copied() else {
+        let Some(file) = self
+            .session
+            .database
+            .db_files
+            .lock()
+            .await
+            .get(&expected.uri)
+            .copied()
+        else {
             return false;
         };
         if file != expected.file {
             return false;
         }
-        let config = self.resolved_db_config(&expected.uri).await;
-        let db = self.db.snapshot("explorer_document_input_is_current").await;
+        let config = self
+            .session
+            .database
+            .resolved_db_config(&expected.uri)
+            .await;
+        let db = self
+            .session
+            .database
+            .db
+            .snapshot("explorer_document_input_is_current")
+            .await;
         if file.text(&*db) != &expected.source || file.dialect(&*db) != &expected.dialect {
             return false;
         }
@@ -275,7 +310,8 @@ impl Backend {
         {
             return false;
         }
-        self.documents
+        self.session
+            .documents
             .lock("explorer_document_input_is_current")
             .await
             .get(&expected.uri)
@@ -332,13 +368,7 @@ impl Backend {
         let input = bound.as_ref().map(|bound| Arc::clone(&bound.input));
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let result = match input.as_deref() {
-                    Some(input) => {
-                        tcl_explorer::run_pipeline_with_analysis_input(&source, &dialect, input)
-                    }
-                    None => tcl_explorer::run_pipeline(&source, &dialect),
-                };
-                tcl_explorer::serialise_result(&result)
+                document_views::compiler_explorer(&source, &dialect, input.as_deref())
             }))
         })
         .await;
@@ -368,7 +398,7 @@ impl Backend {
     /// editor panes and still navigate from it: the pane holds `text`, and a
     /// caret on line *n* resolves through `lines[n]` back into the user's
     /// file. Rendering it here rather than in each host keeps one renderer —
-    /// the same [`tcl_explorer::render`] the `tcl explore --text` CLI and the
+    /// the same tcl-explorer renderer the `tcl explore --text` CLI and the
     /// TUI use — and keeps the line map produced by the code that produced the
     /// lines, so the two cannot drift.
     pub(in super::super) async fn compiler_explorer_view_command(
@@ -412,19 +442,7 @@ impl Backend {
         let input = bound.as_ref().map(|bound| Arc::clone(&bound.input));
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let result = match input.as_deref() {
-                    Some(input) => {
-                        tcl_explorer::run_pipeline_with_analysis_input(&source, &dialect, input)
-                    }
-                    None => tcl_explorer::run_pipeline(&source, &dialect),
-                };
-                let data = tcl_explorer::serialise_result(&result);
-                let rendered = tcl_explorer::render::render_view_mapped(&view, &data, false);
-                serde_json::json!({
-                    "view": view,
-                    "text": rendered.text,
-                    "lines": rendered.lines,
-                })
+                document_views::compiler_explorer_view(&source, &dialect, input.as_deref(), &view)
             }))
         })
         .await;

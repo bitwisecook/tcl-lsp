@@ -210,7 +210,7 @@ impl Backend {
         is_classmethod: bool,
     ) -> DocumentSourceResult<Vec<Location>> {
         let chain: Vec<(String, String)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if is_classmethod {
                 index.class_method_dispatch_chain(class_q, method, access)
             } else {
@@ -306,7 +306,7 @@ impl Backend {
             return Ok(None);
         };
         let chain: Vec<(String, String)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if is_classmethod {
                 index.class_method_dispatch_chain(&class_q, &method, access)
             } else {

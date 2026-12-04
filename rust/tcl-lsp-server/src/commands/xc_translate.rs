@@ -20,6 +20,7 @@
 
 use std::sync::Arc;
 
+use tcl_lsp_commands::xc_translate;
 use tower_lsp_server::jsonrpc;
 
 use crate::{Backend, document_transform};
@@ -52,21 +53,17 @@ impl Backend {
         if source.trim().is_empty() {
             return None;
         }
-        let output_format =
-            f5_xc::OutputFormat::from_arg(args.get(1).and_then(serde_json::Value::as_str));
+        let output_format = args
+            .get(1)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned);
         // Translation lowers the whole document to IR — pure CPU work that
         // belongs off the LSP event loop.  A panic in the walk is contained
         // and surfaced as the `{error}` object the clients already render.
         let registry = self.registry_for_dialect("f5-irules").await;
         let value = crate::rt::spawn_blocking(move || {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let result = f5_xc::translate_irule_with_registry(&source, registry.facts());
-                f5_xc::translation_payload(
-                    &result,
-                    f5_xc::DEFAULT_NAMESPACE,
-                    f5_xc::DEFAULT_LB_NAME,
-                    output_format,
-                )
+                xc_translate::translate_source(&source, registry.facts(), output_format.as_deref())
             }))
         })
         .await;
@@ -84,10 +81,9 @@ impl Backend {
     /// Arguments are `[{uri, version, source}, output_format?]`. The snapshot
     /// must still be the server's copy of the document; the translation then
     /// walks the document's retained analysis, registry and a unit built from
-    /// that analysis ([`f5_xc::translate_irule_for_document`]), and is
-    /// published only while the same version and source are current. The
-    /// payload is [`Self::xc_translate_command`]'s, plus `source` naming the
-    /// document, version and dialect it describes.
+    /// that analysis. The server publishes the result only while the same
+    /// version, source and dialect are current. The payload is
+    /// [`Self::xc_translate_command`]'s, plus `source` identifying the snapshot.
     ///
     /// Anything else answers `{unavailable: reason}` — `request`, `notOpen`,
     /// `stale`, `notIrules` or `analysis` — never a standalone reparse: the
@@ -106,8 +102,10 @@ impl Backend {
         else {
             return unavailable("request");
         };
-        let output_format =
-            f5_xc::OutputFormat::from_arg(args.get(1).and_then(serde_json::Value::as_str));
+        let output_format = args
+            .get(1)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned);
         let Some(doc) = self.read_local_document(&uri).await? else {
             return unavailable("notOpen");
         };
@@ -130,13 +128,7 @@ impl Backend {
                 let unit = tcl_lsp_db::compilation_unit_uncached_from_analysis(
                     &text, registry, &analysis, None,
                 )?;
-                let result = f5_xc::translate_irule_for_document(&text, &unit, &analysis)?;
-                Some(f5_xc::translation_payload(
-                    &result,
-                    f5_xc::DEFAULT_NAMESPACE,
-                    f5_xc::DEFAULT_LB_NAME,
-                    output_format,
-                ))
+                xc_translate::translate_document(&text, &unit, &analysis, output_format.as_deref())
             }))
         })
         .await;

@@ -16,10 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Discovery of Tcl installations on disk and the `libraryPaths` config the
-//! package resolver scans as its `auto_path`.
-//!
-//! Two concerns, both filesystem-only — **`tclsh` is never executed**:
+//! Filesystem discovery of Tcl installations and per-user notice state.
 //!
 //! * [`discover`] finds Tcl installations by looking in common install
 //!   locations ([`default_search_bases`]) for a Tcl *library* directory (one
@@ -29,12 +26,8 @@
 //!   The list is offered to the user so they can pick one (or supply their own
 //!   path).
 //!
-//! * [`library_paths_from_ini`] / [`user_config_path`] / [`project_config_path`]
-//!   read the LSP's own config: the `libraryPaths`
-//!   key in the platform-native user config (`config.ini`, `[global]` section)
-//!   and the per-workspace `.tcl-lsp.ini` (`[project]` section), plus the
-//!   editor's `tclLsp.libraryPaths`. [`user_notices_dir`] is the sibling
-//!   per-user *state* directory: the server writes it, the user does not edit it.
+//! * [`user_notices_dir`] locates the per-user state directory where the
+//!   server records notice dismissals.
 
 use std::path::{Path, PathBuf};
 use tcl_dialect::TclVersion;
@@ -284,62 +277,6 @@ fn tcllibpath_value_dirs(raw: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The platform-native user config file (`config.ini`):
-///
-/// * `$XDG_CONFIG_HOME/tcl-lsp/config.ini` when `XDG_CONFIG_HOME` is set,
-/// * Windows (native): `%APPDATA%\tcl-lsp\config.ini`,
-/// * Windows under MSYS2 / Cygwin (`MSYSTEM` set): `~/.config/tcl-lsp/config.ini`,
-/// * macOS: `~/Library/Application Support/tcl-lsp/config.ini`,
-/// * else (Linux/BSD/WSL): `~/.config/tcl-lsp/config.ini`.
-///
-/// `None` when the home/appdata directory can't be determined.
-#[must_use]
-pub fn user_config_path() -> Option<PathBuf> {
-    config_path_for(
-        std::env::var_os("XDG_CONFIG_HOME").as_deref(),
-        std::env::var_os("APPDATA").as_deref(),
-        std::env::var_os("HOME").as_deref(),
-        cfg!(target_os = "windows"),
-        cfg!(target_os = "macos"),
-        std::env::var_os("MSYSTEM").is_some(),
-    )
-}
-
-/// Pure core of [`user_config_path`] — resolves the config file from the
-/// relevant environment values and platform flags, so the precedence is
-/// testable without mutating process environment. `posix_compat_windows` is
-/// `true` under an MSYS2 / Cygwin shell (`MSYSTEM` set), where the XDG `~/.config`
-/// convention is used instead of `%APPDATA%`.
-fn config_path_for(
-    xdg_config_home: Option<&std::ffi::OsStr>,
-    appdata: Option<&std::ffi::OsStr>,
-    home: Option<&std::ffi::OsStr>,
-    is_windows: bool,
-    is_macos: bool,
-    posix_compat_windows: bool,
-) -> Option<PathBuf> {
-    if let Some(xdg) = xdg_config_home
-        && !xdg.is_empty()
-    {
-        return Some(PathBuf::from(xdg).join("tcl-lsp").join("config.ini"));
-    }
-    // Native Windows → %APPDATA%; under MSYS2 / Cygwin fall through to the XDG
-    // `~/.config` default below.
-    if is_windows && !posix_compat_windows {
-        return appdata.map(|a| PathBuf::from(a).join("tcl-lsp").join("config.ini"));
-    }
-    let home = PathBuf::from(home?);
-    if is_macos {
-        return Some(
-            home.join("Library")
-                .join("Application Support")
-                .join("tcl-lsp")
-                .join("config.ini"),
-        );
-    }
-    Some(home.join(".config").join("tcl-lsp").join("config.ini"))
-}
-
 /// Name of the per-user notice state directory.
 pub const NOTICES_DIRNAME: &str = "notices";
 
@@ -369,9 +306,8 @@ pub fn user_notices_dir() -> Option<PathBuf> {
     )
 }
 
-/// Pure core of [`user_notices_dir`], with the same shape as
-/// [`config_path_for`]: the environment values and platform flags are
-/// arguments, so the precedence is testable without mutating the process
+/// Pure core of [`user_notices_dir`]. Explicit environment values and
+/// platform flags make precedence testable without mutating the process
 /// environment.
 fn notices_dir_for(
     xdg_state_home: Option<&std::ffi::OsStr>,
@@ -404,23 +340,6 @@ fn notices_dir_for(
             .join("tcl-lsp")
             .join(NOTICES_DIRNAME),
     )
-}
-
-/// Filename of the per-project config.
-pub const PROJECT_CONFIG_FILENAME: &str = ".tcl-lsp.ini";
-
-/// The per-project config file for `workspace_root` (`<root>/.tcl-lsp.ini`).
-#[must_use]
-pub fn project_config_path(workspace_root: &Path) -> PathBuf {
-    workspace_root.join(PROJECT_CONFIG_FILENAME)
-}
-
-/// Parse the `libraryPaths` list from `section` of an INI `content`: a
-/// newline-separated list (with indented continuation lines), falling back to
-/// comma-split for a one-liner. Returns the paths in order; empty when absent.
-#[must_use]
-pub fn library_paths_from_ini(content: &str, section: &str) -> Vec<String> {
-    crate::config_ini::library_paths_from_section(content, section)
 }
 
 #[cfg(test)]

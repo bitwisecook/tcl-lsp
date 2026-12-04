@@ -48,7 +48,8 @@ mod hosted_source_bodies;
 mod installed_bodies;
 #[doc(hidden)]
 pub mod source_body_syntax;
-pub use execution_regions::{declared_surface_package_loader, stock_body_provider_loader};
+pub use crate::command_binding::declared_surface_package_loader;
+pub use execution_regions::stock_body_provider_loader;
 pub use source_body_syntax::{
     SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
 };

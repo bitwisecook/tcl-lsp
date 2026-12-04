@@ -19,13 +19,11 @@
 //! Coalesced `workspace/semanticTokens/refresh` requests and the convergence claims behind them.
 
 use super::super::Backend;
-use super::super::protocol::bounded_client_request;
 use super::SemanticTokensRefreshCtx;
 use super::full::{EnrichedDelivery, FullSettleOutcome, log_full_convergence_settled};
-use std::collections::HashMap;
+use crate::client_sink::{ClientSink, Refresh, bounded_client_request};
+use ls_types::{MessageType, Uri};
 use std::sync::Arc;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageType, Uri};
 
 /// Debounce window for coalescing `workspace/semanticTokens/refresh` pushes
 /// (see [`SemanticTokensRefreshCtx::request_refresh_coalesced`]). Comparable
@@ -108,7 +106,7 @@ pub(in super::super) fn describe_refresh_reasons(bits: u8) -> String {
 /// reason: an observer needs a message-passing signal for *which* subsystem's
 /// refresh reached the client, rather than a wall-clock guess that any refresh
 /// arriving in its window must be its own.
-async fn log_semantic_tokens_refresh_fired(client: &Client, reasons: u8) {
+async fn log_semantic_tokens_refresh_fired(client: &dyn ClientSink, reasons: u8) {
     client
         .log_message(
             MessageType::LOG,
@@ -120,17 +118,7 @@ async fn log_semantic_tokens_refresh_fired(client: &Client, reasons: u8) {
         .await;
 }
 
-/// URIs whose detached semantic-token convergence continuation is still in
-/// flight — the dedup map behind [`ConvergenceGuard`].
-///
-/// The value records whether any later request was **coalesced** onto that
-/// claim, so the claim holder knows it is answering for more than itself (see
-/// [`ConvergenceGuard::release`]).
-///
-/// A `std::sync::Mutex`: every critical section is a single map insert, lookup,
-/// or remove, never held across an await, and the remove has to happen from
-/// [`ConvergenceGuard`]'s `Drop`, which cannot await.
-pub(in super::super) type ConvergenceInFlight = Arc<std::sync::Mutex<HashMap<Uri, bool>>>;
+use tcl_lsp_session::token_state::ConvergenceInFlight;
 
 /// A claim on one URI's convergence continuation: at most one may be detached
 /// per document at a time.
@@ -264,7 +252,7 @@ impl SemanticTokensRefreshCtx {
     /// enrichment (regex-source retagging, user-class object-method
     /// resolution) reaches the editor without waiting for the next edit.
     /// Deliberately does **not** write the cache itself — only a served
-    /// `full`/`full/delta` response does that (see [`crate::BackendState::last_semantic_tokens`]);
+    /// `full`/`full/delta` response does that (see [`crate::TokenState::last_semantic_tokens`]);
     /// this only decides whether a refresh is worth asking for. Best-effort:
     /// a client without `workspace/semanticTokens/refresh` support rejects the
     /// request, which is harmless.
@@ -315,7 +303,7 @@ impl SemanticTokensRefreshCtx {
         refreshed: bool,
         enriched: FullSettleOutcome,
     ) {
-        log_full_convergence_settled(&self.client, uri, refreshed, enriched).await;
+        log_full_convergence_settled(self.client.as_ref(), uri, refreshed, enriched).await;
     }
 
     /// Coalesce concurrent refresh asks into one debounced
@@ -354,8 +342,8 @@ impl SemanticTokensRefreshCtx {
             // this point schedules its own fire rather than being folded into a
             // marker already written.
             let reasons = pending.swap(0, std::sync::atomic::Ordering::AcqRel);
-            log_semantic_tokens_refresh_fired(&client, reasons).await;
-            let _ = bounded_client_request(client.semantic_tokens_refresh()).await;
+            log_semantic_tokens_refresh_fired(client.as_ref(), reasons).await;
+            let _ = bounded_client_request(client.refresh(Refresh::SemanticTokens)).await;
         });
     }
 }
@@ -367,6 +355,11 @@ impl Backend {
     /// enriched serve re-arms it, so a client stuck on the coarse tier still
     /// gets at most one ask per distinct stream.
     pub(super) async fn rearm_enriched_refresh(&self, uri: &Uri) {
-        self.semantic_tokens_refresh_asked.lock().await.remove(uri);
+        self.session
+            .tokens
+            .semantic_tokens_refresh_asked
+            .lock()
+            .await
+            .remove(uri);
     }
 }

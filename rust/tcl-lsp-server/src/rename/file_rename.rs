@@ -81,8 +81,8 @@ impl Backend {
     pub(in super::super) async fn file_rename_input_snapshot(
         &self,
     ) -> Option<FileRenameInputSnapshot> {
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let factory_generation = self.class_factory_generation.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let factory_generation = self.session.workspace.class_factory_generation.read().await;
         let sidecar_revision = self
             .fresh_analysis_cache
             .lock()
@@ -101,10 +101,14 @@ impl Backend {
         site: &'static str,
     ) -> Result<Option<FileRenamePublicationGuards<'a>>, FileRenamePublicationWait> {
         let inputs = self
+            .session
+            .database
             .analyser_inputs_gate
             .try_read()
             .map_err(|_| FileRenamePublicationWait::Inputs)?;
         let factory = self
+            .session
+            .workspace
             .class_factory_generation
             .try_read()
             .map_err(|_| FileRenamePublicationWait::Factory)?;
@@ -120,6 +124,7 @@ impl Backend {
             return Ok(None);
         }
         let documents = self
+            .session
             .documents
             .try_lock(site)
             .ok_or(FileRenamePublicationWait::Documents)?;
@@ -136,11 +141,19 @@ impl Backend {
         site: &'static str,
     ) {
         match wait {
-            FileRenamePublicationWait::Inputs => drop(self.analyser_inputs_gate.read().await),
-            FileRenamePublicationWait::Factory => drop(self.class_factory_generation.read().await),
-            FileRenamePublicationWait::Documents => drop(self.documents.lock(site).await),
-            FileRenamePublicationWait::IndexRead => drop(self.workspace_index.read().await),
-            FileRenamePublicationWait::IndexWrite => drop(self.workspace_index.write().await),
+            FileRenamePublicationWait::Inputs => {
+                drop(self.session.database.analyser_inputs_gate.read().await);
+            }
+            FileRenamePublicationWait::Factory => {
+                drop(self.session.workspace.class_factory_generation.read().await);
+            }
+            FileRenamePublicationWait::Documents => drop(self.session.documents.lock(site).await),
+            FileRenamePublicationWait::IndexRead => {
+                drop(self.session.workspace.workspace_index.read().await);
+            }
+            FileRenamePublicationWait::IndexWrite => {
+                drop(self.session.workspace.workspace_index.write().await);
+            }
         }
         crate::rt::yield_now().await;
     }
@@ -232,7 +245,7 @@ impl Backend {
             {
                 return Ok(ControlFlow::Break(()));
             }
-            let Ok(mut index) = self.workspace_index.try_write() else {
+            let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
                 drop(guards);
                 self.wait_for_file_rename_publication(FileRenamePublicationWait::IndexWrite, site)
                     .await;
@@ -267,7 +280,7 @@ impl Backend {
                 return Ok(None);
             };
             {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 if !edits.iter().all(|edit| {
                     uri_norm::file_action_path(&uri)
                         .is_some_and(|path| edit.matches_current(&index, &analysis, &path))
@@ -318,7 +331,7 @@ impl Backend {
                     continue;
                 }
             };
-            let Ok(index) = self.workspace_index.try_read() else {
+            let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                 drop(guards);
                 self.wait_for_file_rename_publication(FileRenamePublicationWait::IndexRead, site)
                     .await;

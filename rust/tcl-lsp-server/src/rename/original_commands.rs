@@ -405,7 +405,7 @@ impl Backend {
             })
             .collect();
         let items = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             tcl_ide_nav::original_call_hierarchy::prepare(
                 uri.as_str(),
                 pos.line,

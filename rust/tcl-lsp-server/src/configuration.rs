@@ -20,7 +20,7 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tower_lsp_server::ls_types::Uri;
 
@@ -34,6 +34,8 @@ mod reload;
 mod requests;
 mod resolved_settings;
 mod setting_parsers;
+
+pub(super) use tcl_lsp_session::analyser_inputs::ResourceAnalyserInputs;
 
 pub(super) use feature_toggles::FeatureToggles;
 #[cfg(test)]
@@ -171,64 +173,6 @@ pub(super) enum FolderGenericPatterns {
 /// value.  In a multi-root workspace each root can
 /// carry its own diagnostics, optimiser, formatting, dialect, and feature
 /// settings.  The other source of a per-folder dialect —
-/// The analyser inputs `VS Code` declares `"scope": "resource"` — settings whose
-/// value belongs to the document rather than the session.
-///
-/// Bundled rather than passed as three more positional arguments: wired one at
-/// a time, each reaches only a subset of the analyser construction sites, and a
-/// resource-scoped input missing from a site is silently off for every analysis
-/// that does not go through salsa. A single value that every site applies makes
-/// the *next* resource-scoped input a one-line change here instead of an audit.
-///
-/// Resolve with [`Backend::resource_analyser_inputs`], which answers per
-/// document: a folder override wins, else the process-global value.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct ResourceAnalyserInputs {
-    /// `tclLsp.packages.provides` / `[packages.provides]` — what a package's
-    /// loader additionally brings up.
-    pub(super) package_provides: Vec<(String, Vec<String>)>,
-    /// `tclLsp.bigipVersion` — the keyed library-version axis; `None` is the
-    /// oldest-supported default.
-    pub(super) bigip_version: Option<String>,
-    /// `tclLsp.targets` — declared version-target ranges as
-    /// `(provider, range)`. Empty leaves range mode off.
-    pub(super) declared_targets: Vec<(String, String)>,
-    /// `tclLsp.sourceEncoding` — session-wide, carried with the rest so every
-    /// analyser a document is built with reads its text the same way.
-    pub(super) script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
-}
-
-impl ResourceAnalyserInputs {
-    /// Read every input off a salsa [`AnalyserConfig`](tcl_lsp_db::AnalyserConfig)
-    /// handle.
-    ///
-    /// The handle a document resolves to is already folder-scoped
-    /// (`Backend::resolved_db_config`), so a branch that has one needs no
-    /// further resolution — and reading all three here keeps it from carrying
-    /// some and dropping others.
-    pub(super) fn from_db_config(
-        config: tcl_lsp_db::AnalyserConfig,
-        db: &dyn salsa::Database,
-    ) -> Self {
-        Self {
-            package_provides: config.package_provides(db).clone(),
-            bigip_version: config.bigip_version(db).clone(),
-            declared_targets: config.targets(db).clone(),
-            script_encoding: config.script_encoding(db),
-        }
-    }
-
-    /// Hand every input to `analyser`. The one place a new resource-scoped
-    /// input has to be wired for all construction sites to carry it.
-    pub(super) fn apply(self, analyser: Analyser) -> Analyser {
-        analyser
-            .with_package_provides(self.package_provides)
-            .with_bigip_version(self.bigip_version)
-            .with_declared_targets(self.declared_targets)
-            .with_script_encoding(self.script_encoding)
-    }
-}
-
 /// `initializationOptions.folderDialects` — lives in
 /// [`crate::BackendState::folder_dialects`]; [`Backend::folder_dialect_overrides`] merges
 /// the two.
@@ -338,13 +282,10 @@ pub(super) fn deepest_folder_containing(uri: &Uri, folders: &[Uri]) -> Option<St
 /// Pick the value associated with the **longest** folder URI that `uri` sits
 /// under.
 pub(super) fn longest_folder_match<'a, T>(entries: &'a [(Uri, T)], uri: &Uri) -> Option<&'a T> {
-    let mut best: Option<&'a (Uri, T)> = None;
-    for entry in entries {
-        if uri_under_folder(uri.as_str(), entry.0.as_str())
-            && best.is_none_or(|b| entry.0.as_str().len() > b.0.as_str().len())
-        {
-            best = Some(entry);
-        }
-    }
-    best.map(|(_, value)| value)
+    tcl_session::dialects::longest_folder_match(
+        uri.as_str(),
+        entries
+            .iter()
+            .map(|(folder, value)| (folder.as_str(), value)),
+    )
 }

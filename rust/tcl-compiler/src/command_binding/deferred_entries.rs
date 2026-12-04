@@ -110,7 +110,7 @@ fn deferred_source_frame(
             ),
         }
     } else if let Some(event) = &root.event {
-        let mut entry = crate::connection_scope::event_resolve_context(event);
+        let mut entry = crate::var_resolve::event_resolve_context(event);
         entry.invocation_dialect = branch.baseline.dialect;
         entry.expression_parser = branch.baseline.expression_parser;
         entry.source_read_configuration = parent.source_read_configuration;

@@ -19,12 +19,12 @@
 //! Publishing sources to the query database and the workspace index: lock bundles, live buffers and disk files.
 
 use super::diagnostics::DiagSlot;
-use super::documents::DocumentPathAdmission;
 use super::method_families::WorkspaceClassAnalysis;
 use super::tracked_locks::{TrackedMutexGuard, TrackedWriteGuard};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::path_admission::DocumentPathAdmission;
 use tower_lsp_server::ls_types::Uri;
 
 mod db_sources;

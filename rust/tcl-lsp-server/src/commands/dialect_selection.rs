@@ -49,7 +49,7 @@ impl Backend {
             })));
         }
         {
-            let _analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+            let _analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
             let mut default_dialect = self.default_dialect.lock().await;
             if *default_dialect != dialect {
                 dialect.clone_into(&mut default_dialect);
@@ -92,7 +92,7 @@ impl Backend {
             })));
         }
         {
-            let _analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+            let _analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
             let mut override_dialect = self.session_dialect_override.lock().await;
             let requested = requested.map(str::to_owned);
             if *override_dialect != requested {
@@ -149,7 +149,7 @@ impl Backend {
             })));
         }
         {
-            let _analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+            let _analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
             let mut overrides = self.document_dialect_overrides.lock().await;
             let current = overrides.get(uri.as_str()).map(String::as_str);
             let changed = match requested {

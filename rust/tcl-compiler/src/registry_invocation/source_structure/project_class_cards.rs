@@ -221,7 +221,7 @@ pub struct OriginalProjectReceiverClass {
     owners: Vec<ClassCard>,
     classes: std::collections::HashMap<String, ClassDef>,
     method: NativeWord,
-    collection: Option<crate::object_types::OriginalObjectCollectionSourceCandidates>,
+    collection: Option<super::OriginalObjectCollectionSourceCandidates>,
     constructor_body: Option<crate::command_binding::OriginalSourceConstructorBodyAttempt>,
 }
 impl OriginalProjectReceiverClass {
@@ -240,7 +240,7 @@ impl OriginalProjectReceiverClass {
     #[must_use]
     pub const fn collection_source(
         &self,
-    ) -> Option<&crate::object_types::OriginalObjectCollectionSourceCandidates> {
+    ) -> Option<&super::OriginalObjectCollectionSourceCandidates> {
         self.collection.as_ref()
     }
     /// The actual selected class metadata, independent of its report label.
@@ -403,28 +403,12 @@ pub fn original_project_receiver_class(
     segment: &tcl_source::segment::SegmentedCommand,
     providers: &[OriginalProjectClassCards],
 ) -> Option<OriginalProjectReceiverClass> {
-    original_project_receiver_class_in_unit(source, analysis, segment, providers, None)
-}
-
-/// Source display with an independently retained original CU for collection
-/// insertion/extraction associations. Missing CU supplies no element hint.
-#[must_use]
-pub fn original_project_receiver_class_in_unit(
-    source: &str,
-    analysis: &dyn BodyReport,
-    segment: &tcl_source::segment::SegmentedCommand,
-    providers: &[OriginalProjectClassCards],
-    unit: Option<&crate::compilation_unit::CompilationUnit>,
-) -> Option<OriginalProjectReceiverClass> {
-    let sources = unit.and_then(|unit| {
-        crate::object_types::OriginalObjectCollectionSources::capture(source, analysis, unit)
-    });
     original_project_receiver_class_with_sources(
         source,
         analysis,
         segment,
         providers,
-        sources.as_ref(),
+        None::<&dyn super::OriginalCollectionReceiverSources>,
     )
 }
 
@@ -462,13 +446,16 @@ fn project_receiver_invocation_is_static(
 
 /// The same source display over a once-captured actual CU collection inventory.
 #[must_use]
-pub fn original_project_receiver_class_with_sources(
+pub fn original_project_receiver_class_with_sources<S>(
     source: &str,
     analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     providers: &[OriginalProjectClassCards],
-    sources: Option<&crate::object_types::OriginalObjectCollectionSources>,
-) -> Option<OriginalProjectReceiverClass> {
+    sources: Option<&S>,
+) -> Option<OriginalProjectReceiverClass>
+where
+    S: super::OriginalCollectionReceiverSources + ?Sized,
+{
     let offset = segment.argv.first()?.span.start();
     let (input, realm, words) = super::registered_original_words_at(source, analysis, offset)?;
     let binding = realm.invocation_at_source("", offset);

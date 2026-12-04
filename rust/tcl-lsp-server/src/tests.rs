@@ -32,7 +32,6 @@ mod rename;
 mod semantic_tokens;
 mod source_publication;
 mod spec_packs;
-mod tracked_locks;
 mod workspace;
 
 use tower_lsp_server::ls_types::Range;
@@ -73,10 +72,8 @@ fn pos(line: u32, character: u32) -> Position {
 // F5 dialect diagnostics
 
 /// Build a fresh `Backend` for unit tests that only
-/// exercise the dialect-resolution helpers.  `Client`
-/// isn't publicly constructible, so we build via
-/// `LspService::new` and copy the wrapped `Client` into a
-/// fresh `Backend` with reset state.
+/// exercise the dialect-resolution helpers. Construct the client and backend
+/// through `LspService::new`.
 pub(super) fn test_backend() -> Backend {
     test_backend_over(tcl_lsp_db::TclDatabase::with_token_highlighter(
         crate::semantic_tokens::IRULES_TOKENS,
@@ -89,29 +86,39 @@ pub(super) fn test_backend() -> Backend {
 /// against the same database, which is why it cannot simply be swapped in
 /// after the fact.
 fn test_backend_over(db: tcl_lsp_db::TclDatabase) -> Backend {
-    let (service, _socket) = tower_lsp_server::LspService::new(Backend::new);
-    let client = service.inner().client.clone();
-    let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
-    let db_config = default_analyser_config(&db);
-    Backend::from_state(test_backend_state_over(
-        db,
-        client,
-        diagnostic_publisher,
-        db_config,
-    ))
+    let (service, _socket) = tower_lsp_server::LspService::new(|client| {
+        let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
+        let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));
+        let db_config = default_analyser_config(&db);
+        Backend::from_state(test_backend_state_over(
+            db,
+            client,
+            diagnostic_publisher,
+            db_config,
+        ))
+    });
+    service.inner().clone()
 }
 
 fn test_backend_state_over(
     db: tcl_lsp_db::TclDatabase,
-    client: Client,
+    client: Arc<dyn ClientSink>,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     db_config: tcl_lsp_db::AnalyserConfig,
 ) -> BackendState {
     BackendState {
-        client,
+        session: Session::new(
+            client,
+            Arc::new(vfs::NativeStore),
+            DbState::new(db, db_config),
+            new_workspace_index(),
+            Arc::new(environment_notice::EnvironmentNotice::load(
+                &vfs::NativeStore,
+                None,
+            )),
+        ),
         diagnostic_publisher,
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
-        documents: Arc::new(DocumentStore::default()),
         diag_slots: Arc::new(Mutex::new(HashMap::new())),
         diagnostics_admission: crate::diagnostics::AnalysisAdmission::shared(),
         default_dialect: Arc::new(Mutex::new("tcl8.6".to_owned())),
@@ -120,25 +127,16 @@ fn test_backend_state_over(
         session_dialect_override: Arc::new(Mutex::new(None)),
         document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
         config_reload: Mutex::new(ConfigReloadSlot::default()),
-        workspace_folders: Mutex::new(Vec::new()),
         folder_dialects: Arc::new(Mutex::new(Vec::new())),
         folder_configs: Arc::new(Mutex::new(Vec::new())),
-        folder_db_configs: Arc::new(Mutex::new(Vec::new())),
-        folder_db_config_tombstones: Arc::new(Mutex::new(HashMap::new())),
         non_ascii_mode: Mutex::new(NonAsciiMode::Default),
         disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
         diagnostics_exclude: Mutex::new(Vec::new()),
         policy_layers: Mutex::new(PolicyLayers::default()),
-        workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
         original_declaration_registry: Mutex::new(
             tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
-        package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
         recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-        workspace_scan_gate: tokio::sync::Mutex::new(()),
-        workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
-        autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
-        rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
         rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_views: Arc::new(std::sync::Mutex::new(
@@ -175,33 +173,19 @@ fn test_backend_state_over(
         optimiser_enabled: Mutex::new(true),
         diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         fresh_analysis_cache: std::sync::Mutex::default(),
-        analyser_inputs_gate: Arc::new(tokio::sync::RwLock::new(())),
         edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
         optimiser_profile: Mutex::new(default_optimiser_profile()),
         line_length: Mutex::new(80),
         style_line_length: Mutex::new(120),
-        db: Arc::new(TrackedMutex::new("db", db)),
-        db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
         source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
-        db_tombstones: Arc::new(Mutex::new(HashMap::new())),
-        db_project_members: Arc::new(Mutex::new(HashSet::new())),
-        db_project: Arc::new(Mutex::new(None)),
-        db_config: Arc::new(Mutex::new(db_config)),
         pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
         closed_diag_gen: Arc::new(Mutex::new(HashMap::new())),
         closed_diag_order: Arc::new(Mutex::new(VecDeque::new())),
         client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
         client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
         conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
-        environment_notice: Arc::new(environment_notice::EnvironmentNotice::in_memory()),
-        last_semantic_tokens: Arc::new(Mutex::new(HashMap::new())),
-        semantic_tokens_refresh_asked: Arc::new(Mutex::new(HashMap::new())),
         workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
-        class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
-        semantic_tokens_refresh_pending: Arc::new(std::sync::atomic::AtomicU8::new(0)),
-        semantic_tokens_convergence: Arc::new(std::sync::Mutex::new(HashMap::new())),
         warm_task: std::sync::Mutex::new(None),
-        edit_order: EditOrder::default(),
         watched_file_change_gate: Arc::new(Mutex::new(())),
         disk_publication_gate: Mutex::new(()),
         live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
@@ -209,7 +193,6 @@ fn test_backend_state_over(
         live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
         live_publication_gate: Arc::new(Mutex::new(())),
-        store: Arc::new(vfs::NativeStore),
     }
 }
 
@@ -269,21 +252,29 @@ fn unique_scratch_dir(tag: &str) -> ScratchDir {
 /// on whichever member a given retirement path happens to miss.
 async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
     backend
+        .session
+        .workspace
         .autoloaded_library_uris
         .lock()
         .await
         .insert(uri.as_str().to_owned());
     backend
+        .session
+        .workspace
         .rehomed_source_seeds
         .lock()
         .await
         .insert(uri.as_str().to_owned(), vec!["::seeded".to_owned()]);
     backend
+        .session
+        .tokens
         .last_semantic_tokens
         .lock()
         .await
         .insert(uri.clone(), ("st-1".to_owned(), Vec::new()));
     backend
+        .session
+        .tokens
         .semantic_tokens_refresh_asked
         .lock()
         .await
@@ -304,17 +295,29 @@ async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
 async fn per_uri_cache_hits(backend: &Backend, uri: &Uri) -> [bool; 5] {
     [
         backend
+            .session
+            .workspace
             .autoloaded_library_uris
             .lock()
             .await
             .contains(uri.as_str()),
         backend
+            .session
+            .workspace
             .rehomed_source_seeds
             .lock()
             .await
             .contains_key(uri.as_str()),
-        backend.last_semantic_tokens.lock().await.contains_key(uri),
         backend
+            .session
+            .tokens
+            .last_semantic_tokens
+            .lock()
+            .await
+            .contains_key(uri),
+        backend
+            .session
+            .tokens
             .semantic_tokens_refresh_asked
             .lock()
             .await

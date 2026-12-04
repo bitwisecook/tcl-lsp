@@ -33,14 +33,15 @@
 // Long linear fail-closed guard chains and scenario tests; splitting them is
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
-/// The INI parse and the three-layer merge, shared with every surface
-/// through `tcl-ide-workspace`.
-pub use tcl_ide_workspace::config_ini;
+use tcl_lsp_session::client_sink;
+use tcl_lsp_session::db_state::DbState;
+use tcl_lsp_session::environment_notice;
+use tcl_lsp_session::token_state::TokenState;
+use tcl_session::config_ini;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
 use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-pub mod analysis_cooperation;
 mod document_transform;
 mod fresh_analysis_cache;
 mod package_source;
@@ -48,7 +49,6 @@ mod proposal_diagnostics;
 mod rewrite_wire;
 mod studio_source;
 use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
-mod environment_notice;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
@@ -58,12 +58,11 @@ pub mod exit_watchdog;
 mod original_document_metadata_tests;
 #[cfg(test)]
 mod original_document_path_admission_tests;
-pub mod path_glob;
 mod provider_source;
 mod readonly_reference_reports;
 mod recovery_source;
 use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};
-pub mod rt;
+pub use tcl_lsp_session::{analysis_cooperation, path_glob, rt};
 pub mod service;
 /// The stdout decoupling pump the native binary serves through. Native only:
 /// it is `tokio::io::Stdout` end to end, and a browser worker has no stdio.
@@ -79,17 +78,15 @@ mod policy_truth_table;
 
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::future::Future;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
-use std::pin::Pin;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::task::Poll;
 #[cfg(test)]
 use tcl_compiler::compiler_checks::DiagCode;
 
-use crate::package_source::PackageResolver;
+use crate::client_sink::ClientSink;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
@@ -123,6 +120,7 @@ use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 use tower_lsp_server::jsonrpc;
@@ -173,7 +171,7 @@ use tower_lsp_server::{Client, LanguageServer};
 /// # Snapshot ownership and revision currency
 ///
 /// This type is both the **mutable owner** of an open document (under
-/// `crate::BackendState::documents`' mutex) and the **immutable snapshot** every request
+/// `Session::documents`' mutex) and the **immutable snapshot** every request
 /// handler works from ([`Backend::read_document`] clones one out and drops the
 /// lock). Those two roles are what make the sharing rules below load-bearing:
 ///
@@ -189,7 +187,7 @@ use tower_lsp_server::{Client, LanguageServer};
 /// * `text` and `line_index` are **one snapshot**, not two fields: they must be
 ///   installed together, so no reader can ever pair text from revision `N` with
 ///   an index from revision `N-1` and resolve a position against the wrong
-///   offsets. [`apply_content_change_indexed`] is the single place that
+///   offsets. [`tcl_lsp_documents::apply_content_changes`] is the single place that
 ///   replaces them, and it replaces both.
 ///
 /// Cloning is otherwise unchanged: `dialect` and `language_id` are short
@@ -204,7 +202,7 @@ struct DocumentState {
     /// snapshot handed to a request handler ([`Backend::read_document`]) is a
     /// reference-count bump rather than a copy of the whole buffer.
     ///
-    /// Inside [`crate::BackendState::documents`] this is byte-for-byte what the client
+    /// Inside [`Session::documents`] this is byte-for-byte what the client
     /// sent (the shadow buffer every incremental `didChange` splices into).
     /// [`Backend::read_document`] hands out a snapshot whose lone `\r`s have
     /// been rewritten to `\n` ([`tcl_lexer::normalise_lone_cr`]) and stashes
@@ -215,7 +213,7 @@ struct DocumentState {
     /// rewrite is byte-length preserving, so spans and offsets are
     /// interchangeable between the two.
     ///
-    /// Mutated by build-and-swap, never in place: [`apply_content_change_indexed`]
+    /// Mutated by build-and-swap, never in place: [`tcl_lsp_documents::apply_content_changes`]
     /// splices into an owned `String` and installs a **new** `Arc`, so a
     /// snapshot taken before the edit keeps the exact bytes it was given.
     /// That, and not a lock, is what lets an in-flight request finish against
@@ -236,12 +234,12 @@ struct DocumentState {
     /// ([`tcl_lexer::LineIndex::new_lsp`]) so the server's `(line, character)`
     /// coordinates match the client's (`\n`, `\r\n`, and lone `\r` all break a
     /// line). Kept in lock-step with `text`: every mutation of `text` rebuilds
-    /// this alongside it (see [`apply_content_change_indexed`]).
+    /// this alongside it (see [`tcl_lsp_documents::apply_content_changes`]).
     line_index: tcl_lexer::LineIndex,
     /// Whether `text` contains a bare `\r` — [`tcl_lexer::LineIndex::contains_bare_cr`]
     /// at the last point `line_index` was rebuilt from scratch. `did_change`
     /// uses this to decide whether [`tcl_lexer::LineIndex::apply_edit`] remains
-    /// sound for the next incremental edit (see [`apply_content_change_indexed`]).
+    /// sound for the next incremental edit (see [`tcl_lsp_documents::apply_content_changes`]).
     has_bare_cr: bool,
     /// Byte-level decoding evidence from the selected closed-file read, or
     /// a backing file that decoded to this exact buffer at `didOpen`. The
@@ -325,7 +323,6 @@ mod rename;
 mod semantic_tokens;
 mod source_publication;
 mod spec_packs;
-mod tracked_locks;
 mod workspace;
 
 use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
@@ -370,26 +367,22 @@ use diagnostics::{
     FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
     stable_diagnostics_generation,
 };
-use dialects::{
-    DEFAULT_SESSION_DIALECT, change_could_affect_dialect_hint, merged_folder_dialect_overrides,
-    session_dialect_from,
-};
+use dialects::{DEFAULT_SESSION_DIALECT, merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
 use dialects::{LanguageDialect, folder_dialect_for, unknown_dialect_error};
 #[cfg(test)]
-use documents::apply_content_change_indexed;
+use documents::DocumentStore;
 pub use documents::canonical_file_uri;
 #[cfg(test)]
 use documents::constructed_file_uri;
 #[cfg(test)]
 use documents::{
-    DOCUMENTS_CONTENTION_SAMPLE_GAP, DocumentReadiness, DocumentsContention, HeldFor,
-    WaiterSnapshot, WaiterTelemetry, apply_content_change, describe_documents_contention,
-    describe_documents_waiters, edit_introduces_bare_cr,
+    DOCUMENTS_CONTENTION_SAMPLE_GAP, DocumentReadiness, describe_documents_contention,
+    describe_documents_waiters,
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
-    DocumentStore, DocumentsGuard, EditOrder, SavedSourceBytes,
+    DocumentsGuard, SavedSourceBytes,
 };
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
@@ -404,16 +397,14 @@ use navigation::{
 #[cfg(test)]
 use protocol::rename_file_operation_options;
 use protocol::{
-    FoldingRangeRefreshRequest, bounded_client_request, build_server_capabilities,
-    client_lacks_utf16_support, client_supports_message_action_items,
+    build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
-    client_supports_show_document, lift_bigip_range, lift_completion_item, lift_document_symbol,
-    lift_folding_range, lift_hover, lift_lsp_range, lift_signature_help, lift_span,
-    line_col_to_byte_offset, materialise_selection_range, negotiate_position_encoding,
-    position_within_line,
+    client_supports_show_document, lift_completion_item, lift_document_symbol, lift_folding_range,
+    lift_hover, lift_lsp_range, lift_signature_help, line_col_to_byte_offset,
+    materialise_selection_range, negotiate_position_encoding, position_within_line,
 };
 #[cfg(test)]
-use protocol::{bounded_client_request_with_timeout, lift_symbol_kind, semantic_tokens_capability};
+use protocol::{lift_symbol_kind, semantic_tokens_capability};
 use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
 use rename::{
@@ -421,8 +412,8 @@ use rename::{
     describe_variable_collision,
 };
 use semantic_tokens::{
-    ConvergenceGuard, ConvergenceInFlight, EnrichedRefreshAsked, RangeConvergenceInputs,
-    RangeSettleOutcome, SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
+    ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
+    SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
     lift_semantic_token_data, log_range_convergence_settled, range_token_data,
 };
 #[cfg(test)]
@@ -440,18 +431,16 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
-#[cfg(test)]
-use tracked_locks::cancellable_catch;
-#[cfg(test)]
-use tracked_locks::{SnapshotCancellation, SnapshotCensus};
+use tcl_lsp_session::tracked_locks;
+use tcl_lsp_session::{Session, positions::lift_span};
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
 use workspace::{
     CLASS_FACTORY_SYNC_ROUNDS, CrossFileEvidenceSnapshot, EvidenceHandles,
     LibraryPublicationSource, RehomingDocumentSnapshot, WORKSPACE_SCAN_FILE_CAP,
-    WatchedFileChanges, WorkspaceScanReadiness, WorkspaceStartupGuard,
-    capture_cross_file_evidence_snapshot, new_workspace_index, partition_watched_file_changes,
+    WatchedFileChanges, capture_cross_file_evidence_snapshot, new_workspace_index,
+    partition_watched_file_changes,
 };
 #[cfg(test)]
 use workspace::{
@@ -464,7 +453,7 @@ use workspace::{effective_auto_path, entry_point_uri, is_tcl_source, uri_under_f
 
 /// LSP server backend.
 ///
-/// Holds the LSP `Client` for outbound notifications, a document
+/// Holds the editor client sink for outbound messages, a document
 /// store keyed on URL, and a per-dialect [`CommandRegistry`]
 /// cache. Constructed once per LSP session by
 /// [`tower_lsp_server::LspService::new`].
@@ -491,14 +480,12 @@ impl std::ops::Deref for Backend {
 /// Backend clones retain this allocation, without cloning any input or cache.
 #[doc(hidden)]
 pub struct BackendState {
-    client: Client,
+    session: Session<DocumentState>,
     /// Actual source-bound transform results awaiting a final editor admission.
     document_transforms: std::sync::Mutex<document_transform::TransformLedger>,
     /// Persistent latest-wins diagnostics delivery, isolated from every
     /// request-critical lock.
     diagnostic_publisher: Arc<DiagnosticPublisher>,
-    /// Open documents. `Arc` so the detached diagnostics task can hold it.
-    documents: Arc<DocumentStore>,
     /// Per-URI coalescing diagnostics scheduler state.  Each edit marks the
     /// document dirty and, if no worker is running, starts one; the single
     /// worker debounces, then repeatedly analyses the document's **latest**
@@ -567,13 +554,6 @@ pub struct BackendState {
     /// Coalescing state for `workspace/didChangeConfiguration` — see
     /// [`Backend::coalesced_config_reload`].
     config_reload: Mutex<ConfigReloadSlot>,
-    /// Workspace folder roots received from `initialize` /
-    /// `workspace/didChangeWorkspaceFolders`.  Stored as
-    /// `Uri` (typically `file://...` directories).
-    /// The folder list
-    /// supports cross-document features (workspace symbols
-    /// already walks every cached document).
-    workspace_folders: Mutex<Vec<Uri>>,
     /// Optional per-folder dialect override map keyed on the
     /// folder URL prefix (typically `file://...`).  Populated
     /// from the `initializationOptions.folderDialects` JSON
@@ -588,22 +568,6 @@ pub struct BackendState {
     /// `workspace/configuration` pull.  Empty in a single-root workspace, where
     /// every read falls back to the process-global fields below.
     folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
-    /// Per-folder salsa `AnalyserConfig` input handles, present only for folders
-    /// that override the disabled-diagnostics set or non-ASCII mode.  The
-    /// diagnostics path resolves the handle by longest prefix so a folder's
-    /// W-code suppression reaches the cached `file_analysis` query, not just the
-    /// server-side lift.  Folders without such overrides fall back to
-    /// [`crate::BackendState::db_config`].
-    folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
-    /// Retired per-folder `AnalyserConfig` handles, keyed by folder URI.
-    ///
-    /// The `AnalyserConfig` half of [`crate::BackendState::db_tombstones`], and there for
-    /// the same reason: a folder whose override set empties (or which leaves the
-    /// workspace) drops its handle, and re-enabling an override would allocate a
-    /// second one salsa can never reclaim.  A `.tcl-lsp.ini` watcher re-pulls the
-    /// whole layered config on every save, so the churn is per keystroke-save,
-    /// not per session.
-    folder_db_config_tombstones: Arc<Mutex<HashMap<Uri, tcl_lsp_db::AnalyserConfig>>>,
     /// W108 non-ASCII detection mode (`tclLsp.style.nonAscii`).
     /// [`NonAsciiMode::Default`] until an editor configures it via
     /// `initializationOptions` or `workspace/didChangeConfiguration`.
@@ -624,57 +588,14 @@ pub struct BackendState {
     /// that a document's diagnostic policy is built from when its folder has
     /// no layers of its own ([`FolderConfig::policy_layers`]).
     policy_layers: Mutex<PolicyLayers>,
-    /// Cross-document proc / class definition index, maintained
-    /// incrementally as documents open / change / close.  Lets
-    /// completion enumerate procs from sibling files.
-    /// `Arc` so the detached diagnostics task can update it off the event loop.
-    workspace_index: Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
         Mutex<tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry>,
-    /// Tcl package database scanned from the workspace + `TCLLIBPATH`: the
-    /// `pkgIndex.tcl` / `tclIndex` index used to resolve a `package require`
-    /// to the files it loads (and transitively what *they* require). The
-    /// diagnostics worker consults it to refine W120 — e.g. to see that a
-    /// `package require myTkPackage` (transitively) pulls in Tk.
-    /// Rebuilt by `scan_workspace_folders`.
-    package_resolver: Arc<RwLock<PackageResolver>>,
     /// The malformed-document recognition memo shares workspace/index labels
     /// across edits. Its package layer additionally retains the complete caller
     /// input, typed requirements/preferences and each captured provider's source,
     /// configuration or unavailable status. Recognition grants no binding.
     recovery_names: Arc<Mutex<RecoveryNameCache>>,
-    /// Held for the duration of every `scan_workspace_folders` call (the
-    /// blocking tree walk + analysis that rebuilds `package_resolver`).
-    /// `ensure_autoload_indexed` acquires (and immediately releases) this
-    /// before consulting `package_resolver`, so a request that lands while a
-    /// scan is in flight waits for that scan rather than reading a
-    /// possibly-still-empty resolver — otherwise a rename / go-to-definition
-    /// fired shortly after startup (or a workspace-folder / config change)
-    /// could race the scan and silently find nothing, even though the same
-    /// request moments later would have resolved correctly.
-    workspace_scan_gate: tokio::sync::Mutex<()>,
-    /// Released once the first `scan_workspace_folders` pass has completed —
-    /// the "the scan has not started yet" half of the startup race
-    /// `workspace_scan_gate` alone cannot cover.  See
-    /// [`WorkspaceScanReadiness`].
-    workspace_scan_ready: Arc<WorkspaceScanReadiness>,
-    /// Library files the autoload tier has merged into the workspace
-    /// index on demand, so references / rename keep reaching them.  Cleared
-    /// (and their index entries dropped) whenever the package database is
-    /// rebuilt, so a `libraryPaths` change cannot leave stale library
-    /// definitions behind.
-    autoloaded_library_uris: Arc<Mutex<HashSet<String>>>,
-    /// Per-document source-site namespace seeds currently merged into the
-    /// index (`uri → sorted seeds`; `"::"` = the standalone view).  `source`
-    /// evaluates a file in the caller's namespace, so a document sourced from
-    /// `namespace eval ::x` is indexed under a `::x`-seeded analysis; this
-    /// map records what is applied so [`Backend::refresh_source_rehoming`]
-    /// only re-analyses on change, and so declaration-side queries can map a
-    /// standalone name to its re-homed twin.
-    ///
-    /// URI retirement clears these retained namespace-seed records.
-    rehomed_source_seeds: Arc<Mutex<HashMap<String, Vec<String>>>>,
     /// Serialises [`Backend::refresh_source_rehoming`] passes.
     ///
     /// A dozen request handlers (references, definition, hover, rename, …)
@@ -871,10 +792,6 @@ pub struct BackendState {
     /// (Server108). A bounded LRU, validated against the full key on every
     /// hit; see [`fresh_analysis_cache`].
     fresh_analysis_cache: std::sync::Mutex<fresh_analysis_cache::FreshAnalysisCache>,
-    /// Serialises analyser-input mutations with the final standalone-index
-    /// epoch check and replacement. Writers hold this across the mutation and
-    /// epoch bump; seed publishers hold a reader through their no-await commit.
-    analyser_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     /// The `now_serving` position the last document-sync barrier stall was
     /// reported at, so a wedge logs once rather than once per blocked request.
     /// See [`Backend::report_edit_barrier_stall`].
@@ -892,45 +809,8 @@ pub struct BackendState {
     /// Default 120, matching
     /// [`tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH`].
     style_line_length: Mutex<u32>,
-    /// Incremental query database (salsa 0.28) — the single memoised store of
-    /// derived facts that is replacing the hand-maintained caches above.  The
-    /// `db` handle is the write side (set inputs); reads clone it onto a
-    /// worker thread and catch `salsa::Cancelled` when a newer edit supersedes
-    /// the request.
-    db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    /// Per-URI salsa `SourceFile` input handles — the input-of-record the
-    /// query graph reads.  Kept current by `did_open` / `did_change`.
-    db_files: Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
     /// Original provider receipt paired with the actual published `SourceFile`.
     source_path_admissions: Arc<PublishedSourcePaths>,
-    /// Retired `SourceFile` handles, keyed by the URI they belonged to.
-    ///
-    /// Salsa never reclaims an input: `SourceFile::new` only ever allocates, so
-    /// a URI that is removed and later re-created would strand its old input —
-    /// full text and every memo keyed on it — for the process's life.  A watched
-    /// `DELETED`→`CREATED` pair (a `git checkout` retriggers one per file), an
-    /// untitled buffer closing, a workspace folder being removed and re-added,
-    /// and a rename's [`Backend::retire_renamed_uri`] all take that path.
-    ///
-    /// So a removal *retires* the handle here with its payload cleared instead
-    /// of dropping it, and [`Backend::db_set_source`] revives it rather than
-    /// allocating a second one.  The cost is one input per distinct URI the
-    /// session ever saw, each holding near-nothing while retired.  Retired
-    /// handles are never in `db_files`, so they never reach the salsa
-    /// [`tcl_lsp_db::Project`] file set either.
-    db_tombstones: Arc<Mutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
-    /// URIs admitted to the Salsa project. An edited open orphan keeps its
-    /// local `db_files` handle but is deliberately absent here, so its dead
-    /// path cannot contribute cross-document facts.
-    db_project_members: Arc<Mutex<HashSet<Uri>>>,
-    /// The salsa `Project` input — the cross-document workspace file set,
-    /// re-set only when `db_project_members` changes.
-    /// `None` until the first document is tracked.
-    db_project: Arc<Mutex<Option<tcl_lsp_db::Project>>>,
-    /// The salsa `AnalyserConfig` input (disabled diagnostics + non-ASCII
-    /// mode); `set_*` on `workspace/didChangeConfiguration`.  Used as the
-    /// fallback when no per-folder override applies to the document.
-    db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
     /// Last-published diagnostics per open document, keyed by URI, for the
     /// pull-diagnostic path.  Written by the push pipeline and read by the
     /// `textDocument/diagnostic` / `workspace/diagnostic` handlers; evicted on
@@ -960,31 +840,6 @@ pub struct BackendState {
     /// [`Backend::refresh_external_pack_watchers`] long after `initialize`.
     client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool,
     conditional_variable_rename_supported: std::sync::atomic::AtomicBool,
-    /// The one-time explanation shown when a document resolves to a tool
-    /// environment (Vivado, Quartus, …), with the state that keeps it to once
-    /// per environment per session and never again after a dismissal. Shared
-    /// with the task that presents it, so no lock of the backend's is held
-    /// while the client is awaited. See [`environment_notice`].
-    environment_notice: Arc<environment_notice::EnvironmentNotice>,
-    /// Per-URI cache of the last semantic-token stream we served — its
-    /// `resultId` and the packed integer data.  Lets
-    /// `textDocument/semanticTokens/full/delta` answer with a minimal
-    /// token-aligned [`core_semantic_tokens::diff`] edit instead of resending
-    /// the whole stream, the incremental behaviour rust-analyzer / clangd use.
-    /// Every editor that speaks `full/delta` (`VS Code`, Zed, Neovim, eglot, …)
-    /// benefits: a keystroke transmits a few changed tokens rather than the
-    /// entire document, which keeps the client's token round-trip — and, for
-    /// eglot, its stale-repaint window — small on large files.
-    /// Keyed by URI; the entry is refreshed on every `full` / `full/delta`
-    /// response and evicted on `did_close`.  `Arc` so the detached
-    /// semantic-tokens background continuation (see
-    /// [`Backend::semantic_tokens_core_data`]) can compare the enriched result
-    /// it lands against what was last served, without borrowing `Backend`.
-    last_semantic_tokens: SemanticTokensCache,
-    /// Per-URI hash of the enriched token stream a convergence continuation has
-    /// already asked the client to re-pull — the termination bound on the
-    /// converge → refresh → re-request cycle.  See [`EnrichedRefreshAsked`].
-    semantic_tokens_refresh_asked: EnrichedRefreshAsked,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
     /// analysis that resolves a cross-file constructor (`set d [::other::Cls
     /// new]`) by feeding the workspace class set to instance inference.
@@ -999,30 +854,6 @@ pub struct BackendState {
     /// however the document or the index changed; the URI key just keeps the
     /// map small and evictable on `did_close`.
     workspace_class_analyses: Arc<Mutex<HashMap<Uri, WorkspaceClassAnalysis>>>,
-    /// Oracle currency shared with every project-wide class-factory publisher.
-    /// A standalone analysis carries this generation and holds a read guard
-    /// through its index commit, so an older oracle can never overwrite facts
-    /// published after the analysis started.
-    class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
-    /// Set while a debounced `workspace/semanticTokens/refresh` fire is
-    /// scheduled (see [`SemanticTokensRefreshCtx::request_refresh_coalesced`]).
-    /// The refresh carries no data — a client that receives it simply
-    /// re-pulls current tokens for every document it has open — so any
-    /// number of enriched results landing while a fire is already scheduled
-    /// ride along with it; there is nothing to lose by not scheduling a
-    /// second one. Without this, many cold large tabs finishing their
-    /// enriched computation around the same time (e.g. on startup) would
-    /// each fire their own workspace-wide refresh, and a client that does
-    /// not coalesce them itself (`VS Code` does; eglot may not) would re-pull
-    /// every open document once per refresh.
-    semantic_tokens_refresh_pending: Arc<std::sync::atomic::AtomicU8>,
-    /// URIs with a detached semantic-token convergence continuation in flight.
-    /// `semantic_tokens_refresh_pending` above coalesces the resulting
-    /// *notification*; this bounds the **work**, which is what holds a document
-    /// copy and a queued blocking job.  Shared by the `range` and `full` timeout
-    /// paths, since both settle into the same workspace-scoped refresh — see
-    /// [`ConvergenceGuard`].
-    semantic_tokens_convergence: ConvergenceInFlight,
     /// Abort handle for the most recent [`Backend::spawn_workspace_warm`] task, so
     /// a fresh warm (from `initialize` / folder-add / config-change) supersedes any
     /// still-running one. Without it, overlapping warms each hold their own
@@ -1030,10 +861,6 @@ pub struct BackendState {
     /// would hold only per-warm. A `std::sync::Mutex`: locked only briefly (swap +
     /// abort) from the sync `spawn_workspace_warm`, never across an await.
     warm_task: std::sync::Mutex<Option<crate::rt::AbortHandle>>,
-    /// Sequences the document-sync notification handlers (`did_open` /
-    /// `did_change` / `did_close`) so their buffer mutations apply in the exact
-    /// order the client sent them. See [`EditOrder`].
-    edit_order: EditOrder,
     /// Serialises watched-file batches. Notification handlers run
     /// concurrently, but an older delete must not retire a path after a later
     /// create has already revived and republished its open buffer.
@@ -1062,12 +889,6 @@ pub struct BackendState {
     /// request barrier or retaining the document map while Salsa cancels old
     /// snapshots.
     live_publication_gate: Arc<Mutex<()>>,
-    /// Selected source provider for document URI paths and closed-file I/O — see
-    /// [`crate::vfs`]. Natively this is [`vfs::NativeStore`], a direct
-    /// delegation to `std::fs`; a browser worker supplies a
-    /// [`vfs::MemoryStore`] the host fills in over `postMessage`. `Arc` so a
-    /// blocking task can carry it.
-    store: Arc<dyn vfs::SourceStore>,
 }
 
 impl std::fmt::Debug for Backend {
@@ -1084,11 +905,11 @@ struct BackendInitialState {
 }
 
 impl BackendInitialState {
-    fn new(client: &Client, store: &dyn vfs::SourceStore) -> Self {
+    fn new(client: &Arc<dyn ClientSink>, store: &dyn vfs::SourceStore) -> Self {
         let db =
             tcl_lsp_db::TclDatabase::with_token_highlighter(crate::semantic_tokens::IRULES_TOKENS);
         let db_config = default_analyser_config(&db);
-        let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
+        let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(client)));
         // What the user asked not to be told again is read once, here.
         let environment_notice = Arc::new(environment_notice::EnvironmentNotice::load(
             store,
@@ -1151,12 +972,20 @@ impl Backend {
     #[must_use]
     #[allow(clippy::too_many_lines)] // one initialiser per BackendState field
     pub fn with_store(client: Client, store: Arc<dyn vfs::SourceStore>) -> Self {
+        let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let initial = BackendInitialState::new(&client, store.as_ref());
         Self::from_state(BackendState {
-            client,
+            session: Session::new(
+                client,
+                store,
+                DbState::new(initial.db, initial.db_config),
+                new_workspace_index(),
+                initial.environment_notice,
+            ),
             diagnostic_publisher: initial.diagnostic_publisher,
-            document_transforms: std::sync::Mutex::default(),
-            documents: Arc::new(DocumentStore::default()),
+            document_transforms: std::sync::Mutex::new(
+                document_transform::TransformLedger::default(),
+            ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: diagnostics::AnalysisAdmission::shared(),
             default_dialect: Arc::new(Mutex::new(DEFAULT_SESSION_DIALECT.to_owned())),
@@ -1165,25 +994,16 @@ impl Backend {
             session_dialect_override: Arc::new(Mutex::new(None)),
             document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
             config_reload: Mutex::new(ConfigReloadSlot::default()),
-            workspace_folders: Mutex::new(Vec::new()),
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
-            folder_db_configs: Arc::new(Mutex::new(Vec::new())),
-            folder_db_config_tombstones: Arc::new(Mutex::new(HashMap::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),
             policy_layers: Mutex::new(PolicyLayers::default()),
-            workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
             original_declaration_registry: Mutex::new(
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
-            package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
             recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            workspace_scan_gate: tokio::sync::Mutex::new(()),
-            workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
-            autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
-            rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_views: Arc::new(std::sync::Mutex::new(
@@ -1214,33 +1034,19 @@ impl Backend {
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             fresh_analysis_cache: std::sync::Mutex::default(),
-            analyser_inputs_gate: Arc::new(tokio::sync::RwLock::new(())),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
             line_length: Mutex::new(80),
             style_line_length: Mutex::new(120),
-            db: Arc::new(TrackedMutex::new("db", initial.db)),
-            db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
-            db_tombstones: Arc::new(Mutex::new(HashMap::new())),
-            db_project_members: Arc::new(Mutex::new(HashSet::new())),
-            db_project: Arc::new(Mutex::new(None)),
-            db_config: Arc::new(Mutex::new(initial.db_config)),
             pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
             closed_diag_gen: Arc::new(Mutex::new(HashMap::new())),
             closed_diag_order: Arc::new(Mutex::new(VecDeque::new())),
             client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
-            environment_notice: initial.environment_notice,
-            last_semantic_tokens: Arc::new(Mutex::new(HashMap::new())),
-            semantic_tokens_refresh_asked: Arc::new(Mutex::new(HashMap::new())),
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
-            class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
-            semantic_tokens_refresh_pending: Arc::new(std::sync::atomic::AtomicU8::new(0)),
-            semantic_tokens_convergence: Arc::new(std::sync::Mutex::new(HashMap::new())),
             warm_task: std::sync::Mutex::new(None),
-            edit_order: EditOrder::default(),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),
             live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
@@ -1248,7 +1054,6 @@ impl Backend {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store,
         })
     }
 }

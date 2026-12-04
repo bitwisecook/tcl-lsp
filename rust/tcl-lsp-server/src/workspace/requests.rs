@@ -37,8 +37,8 @@ impl Backend {
         // added folders, and re-pulls config.
         let removed: Vec<Uri> = params.event.removed.iter().map(|f| f.uri.clone()).collect();
         {
-            let _inputs = self.analyser_inputs_gate.write().await;
-            let mut folders = self.workspace_folders.lock().await;
+            let _inputs = self.session.database.analyser_inputs_gate.write().await;
+            let mut folders = self.session.workspace.workspace_folders.lock().await;
             for uri in &removed {
                 folders.retain(|f| f != uri);
             }
@@ -56,7 +56,8 @@ impl Backend {
             match self.drop_index_under_folders(&removed).await {
                 Ok(value) => value,
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return;
@@ -70,7 +71,8 @@ impl Backend {
             match self.scan_workspace_folders().await {
                 Ok(value) => value,
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return;
@@ -95,7 +97,8 @@ impl Backend {
         match self.pull_and_apply_config().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
             }
@@ -135,7 +138,8 @@ impl Backend {
             && (match self.reload_spec_packs(ReloadTrigger::WatchedFile).await {
                 Ok(value) => value,
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return;
@@ -177,7 +181,8 @@ impl Backend {
         {
             Ok(result) => result,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -216,7 +221,8 @@ impl Backend {
         {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -276,7 +282,7 @@ impl Backend {
             .is_enabled("workspaceSymbols")
         {
             diagnostic.record("endpoint.disabled", &[]);
-            diagnostic.emit(&self.client, "none").await;
+            diagnostic.emit(self.session.client.as_ref(), "none").await;
             return Ok(None);
         }
         // Answered from the workspace index, not from the open-document map.
@@ -325,7 +331,7 @@ impl Backend {
         .map_err(Into::into);
         diagnostic
             .emit(
-                &self.client,
+                self.session.client.as_ref(),
                 match &result {
                     Ok(Some(_)) => "some",
                     Ok(None) => "none",
@@ -371,7 +377,7 @@ impl Backend {
         // The roster schedules work only. Refresh each document from its
         // genuine current analysis, then derive proposals from that same owner.
         let (candidates, mut generation) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut candidates: Vec<_> = index.sources().map(|row| row.uri.clone()).collect();
             candidates.sort();
             candidates.dedup();
@@ -388,7 +394,7 @@ impl Backend {
             }
         }
         let raw_edits: Vec<core_file_ops::RenameEdit> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if index.generation() != generation {
                 return Ok(None);
             }
@@ -461,7 +467,8 @@ impl Backend {
                 let parsed = match Uri::from_str(raw) {
                     Ok(uri) => uri,
                     Err(error) => {
-                        self.client
+                        self.session
+                            .client
                             .log_message(
                                 MessageType::WARNING,
                                 format!("file rename URI is unavailable: {error}"),
@@ -473,7 +480,8 @@ impl Backend {
                 match self.document_path_admission(&parsed).await {
                     Ok(admission) => pair.push((parsed, admission)),
                     Err(error) => {
-                        self.client
+                        self.session
+                            .client
                             .log_message(MessageType::WARNING, error.to_string())
                             .await;
                         return;
@@ -484,8 +492,9 @@ impl Backend {
         }
         for pair in &prepared {
             for (uri, admission) in pair {
-                if let Err(error) = admission.check_for(uri, self.store.as_ref()) {
-                    self.client
+                if let Err(error) = admission.check_for(uri, self.session.store.as_ref()) {
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return;
@@ -499,7 +508,8 @@ impl Backend {
                 .expect("the prepared pair includes the original URI");
             let (new, new_admission) = pair.next().expect("the prepared pair includes the new URI");
             if let Err(error) = self.retire_renamed_uri(&old, old_admission).await {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -508,7 +518,8 @@ impl Backend {
                 .reindex_index_from_disk_using(&new, Some(new_admission))
                 .await
             {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;

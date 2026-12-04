@@ -51,7 +51,6 @@ mod warm;
 mod watched_files;
 
 pub(super) use class_factories::CLASS_FACTORY_SYNC_ROUNDS;
-pub(super) use folder_scan::{WorkspaceScanReadiness, WorkspaceStartupGuard};
 pub(super) use library_indexing::LibraryPublicationSource;
 pub(super) use package_database::effective_auto_path;
 pub(super) use project_inputs::{

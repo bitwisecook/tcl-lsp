@@ -310,7 +310,7 @@ async fn resolved_generic_variable_patterns_three_state() {
     let folder_replace = Uri::from_str("file:///replace").unwrap();
     let folder_builtin = Uri::from_str("file:///builtin").unwrap();
     let folder_inherit = Uri::from_str("file:///inherit").unwrap();
-    *backend.workspace_folders.lock().await = vec![
+    *backend.session.workspace.workspace_folders.lock().await = vec![
         folder_replace.clone(),
         folder_builtin.clone(),
         folder_inherit.clone(),

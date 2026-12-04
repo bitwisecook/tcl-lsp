@@ -403,7 +403,7 @@ rust/tcl-ide-edit/src/rename_safety.rs	source-walk	walk_document:walk_document	-
 rust/tcl-ide-edit/src/rename_safety.rs	source-walk	walk_self_dispatch:walk_self_dispatch	-	1
 rust/tcl-ide-workspace/src/workspace_index/command_settlement.rs	name-resolution	resolve_command_target:resolve_command_target	-	1
 rust/tcl-ide-workspace/src/workspace_index/namespace_imports.rs	name-resolution	resolve_wildcard_import_for_binding:resolve_wildcard_import_for_binding	-	1
-rust/tcl-lsp-server/src/commands/bigip_objects.rs	source-walk	walk_linked_objects:walk_linked_objects	-	1
+rust/tcl-lsp-commands/src/bigip_objects.rs	source-walk	walk_linked_objects:walk_linked_objects	-	1
 rust/tcl-lsp-server/src/method_families/family.rs	name-resolution	resolve_method_rename_target:resolve_method_rename_target	-	1
 rust/tcl-lsp-server/src/navigation/logical_declarations.rs	name-resolution	resolve_logical_namespace_sources:resolve_logical_namespace_sources	-	1
 rust/tcl-lsp-server/src/navigation/symbol_resolution.rs	name-resolution	resolve_workspace_symbols_for_binding:resolve_workspace_symbols_for_binding	-	1

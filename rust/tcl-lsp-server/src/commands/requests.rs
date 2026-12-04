@@ -18,6 +18,8 @@
 
 //! The `workspace/executeCommand` request handler.
 
+use tcl_lsp_commands::catalogue_queries;
+
 use crate::{Backend, ExecuteCommandParams, jsonrpc};
 
 impl Backend {
@@ -41,13 +43,21 @@ impl Backend {
             }
             "tcl-lsp.optimiseDocument" => self.optimise_document_command(&params.arguments).await,
             "tcl-lsp.unminifyError" => Ok(Self::unminify_error_command(&params.arguments)),
-            "tcl-lsp.describeIruleEvent" => {
-                self.describe_irule_event_command(&params.arguments).await
-            }
+            "tcl-lsp.describeIruleEvent" => Ok(Some(
+                catalogue_queries::describe_irule_event(
+                    &params.arguments,
+                    self.registry_for_dialect("f5-irules"),
+                )
+                .await,
+            )),
             "tcl-lsp.describeIruleCommand" => {
-                self.describe_irule_command_command(&params.arguments).await
+                let registry = self.registry_for_dialect("f5-irules").await;
+                Ok(Some(catalogue_queries::describe_irule_command(
+                    &params.arguments,
+                    &registry,
+                )))
             }
-            "tcl-lsp.listIruleEvents" => Ok(Some(Self::list_irule_events_command())),
+            "tcl-lsp.listIruleEvents" => Ok(Some(catalogue_queries::list_irule_events())),
             "tcl-lsp.diagramData" => Ok(self.diagram_data_command(&params.arguments).await),
             "tcl-lsp.xcTranslate" => Ok(self.xc_translate_command(&params.arguments).await),
             "tcl-lsp.xcTranslateDocument" => {
@@ -78,13 +88,21 @@ impl Backend {
                 self.get_effective_config_command(&params.arguments).await
             }
             "tcl-lsp.fixAllSafeIssues" => self.fix_all_safe_issues_command(&params.arguments).await,
-            "tcl-lsp.listSubcommands" => Ok(self.list_subcommands_command(&params.arguments).await),
+            "tcl-lsp.listSubcommands" => {
+                let dialect = self.session_dialect().await;
+                let registry = self.registry_for_dialect(&dialect).await;
+                Ok(Some(catalogue_queries::list_subcommands(
+                    &params.arguments,
+                    &dialect,
+                    &registry,
+                )))
+            }
             "tcl-lsp.insertPackageRequire" => {
                 self.insert_package_require_command(&params.arguments).await
             }
-            "tcl-lsp.listKnownPackages" => Ok(Some(Self::list_known_packages_command())),
+            "tcl-lsp.listKnownPackages" => Ok(Some(catalogue_queries::list_known_packages())),
             "tcl-lsp.suggestPackagesForSymbol" => Ok(Some(
-                Self::suggest_packages_for_symbol_command(&params.arguments),
+                catalogue_queries::suggest_packages_for_symbol(&params.arguments),
             )),
             "tcl-lsp.exportConfig" => Ok(Some(self.export_config_command().await)),
             "tcl-lsp.listTclInstallations" => Ok(Some(self.list_tcl_installations_command().await)),

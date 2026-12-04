@@ -173,7 +173,7 @@ fn original_expression_operand_advice_selected_word(
     if source.provenance != tcl_source::words::Provenance::Source {
         return None;
     }
-    let base = crate::lowering_hooks::word_content_base(
+    let base = crate::word_subst::word_content_base(
         *tokens.argv.get(index)?,
         *tokens.single_token_word.get(index)?,
         text,

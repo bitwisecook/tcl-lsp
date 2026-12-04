@@ -266,7 +266,12 @@ tcl-cli	entry
 tcl-debugger	entry
 tcl-explorer-wasm	entry
 tcl-fuzz	entry
+tcl-lsp-commands	entry
+tcl-lsp-diagnostics	entry
+tcl-lsp-documents	entry
+tcl-lsp-navigation	entry
 tcl-lsp-server	entry
+tcl-lsp-workspace	entry
 tcl-lsp-server-wasi	entry
 tcl-lsp-server-wasm	entry
 tcl-mcp	entry
@@ -336,6 +341,7 @@ tcl-ide-tokens	generic
 tcl-ide-views	generic
 tcl-ide-workspace	generic
 tcl-lsp-db	generic
+tcl-lsp-session	generic
 tcl-lsp-zed	generic
 tcl-names	generic
 tcl-pkg	generic
@@ -343,6 +349,7 @@ tcl-pkg-model	generic
 tcl-sandbox	generic
 tcl-source	generic
 tcl-source-store	generic
+tcl-session	generic
 tcl-spec-hooks	generic
 tcl-spec-studio	generic
 tcl-spectcl	generic

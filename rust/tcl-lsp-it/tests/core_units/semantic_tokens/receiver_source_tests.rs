@@ -48,9 +48,8 @@ use std::sync::Arc;
 use tcl_compiler::{
     analyser::{Analyser, AnalysisResult},
     compilation_unit::{CompilationUnit, UnitBuildOptions},
-    registry_invocation::source_structure::{
-        OriginalProjectClassCards, original_project_receiver_class_in_unit,
-    },
+    object_types::original_project_receiver_class_in_unit,
+    registry_invocation::source_structure::OriginalProjectClassCards,
 };
 use tcl_model::input::ResolvedAnalysisInput;
 

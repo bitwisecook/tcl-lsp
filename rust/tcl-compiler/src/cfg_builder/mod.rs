@@ -50,6 +50,7 @@ mod embedded_substitutions;
 mod flow_facts;
 mod function_entry_points;
 mod guaranteed_iteration;
+mod logical_frame_body;
 mod opaque_constructs;
 mod prepared_context;
 mod release_compiled_control;
@@ -105,6 +106,7 @@ pub mod global_write_info;
 #[doc(hidden)]
 pub mod summary_candidates;
 pub mod upvar_info;
+pub(crate) use logical_frame_body::LogicalFrameSourceBody;
 
 /// Mutable block used during construction, frozen into [`Block`] at the end.
 struct MutableBlock {

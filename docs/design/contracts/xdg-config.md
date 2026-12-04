@@ -393,10 +393,10 @@ max_files = 6000
 
 | Concern | Where |
 |---|---|
-| INI parsing, layer sections, deep merge | `rust/tcl-ide-workspace/src/config_ini.rs` — `settings_from_ini`, `Layer`, `merge_settings` |
+| INI parsing, layer sections, deep merge | `rust/tcl-session/src/config_ini.rs` — `settings_from_ini`, `Layer`, `merge_settings` |
 | Config-path resolution | `rust/tcl-ide-workspace/src/tcl_install.rs` — `user_config_path`, `project_config_path`, `config_path_for`, `library_paths_from_ini` |
 | Notice state directory | `rust/tcl-ide-workspace/src/tcl_install.rs` — `user_notices_dir`, `notices_dir_for` |
-| Dismissal markers, notice text, presentation | `rust/tcl-lsp-server/src/environment_notice.rs` |
+| Dismissal markers, notice text, presentation | `rust/tcl-lsp-session/src/environment_notice.rs` |
 | Layer application | `rust/tcl-lsp-server/src/lib.rs` — `Backend::apply_global_config`, and the folder-scoped overlay `Backend::resolved_feature_toggles` |
 | Effective-config query | `rust/tcl-lsp-server/src/lib.rs` — `get_effective_config_command` |
 | Inline / file-level suppression | `rust/tcl-compiler/src/analyser/utils.rs` — `parse_noqa_line_suppressions`, `apply_preceding_noqa` |

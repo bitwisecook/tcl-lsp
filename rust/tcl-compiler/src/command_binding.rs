@@ -70,7 +70,7 @@ pub mod ir_facts;
 mod ir_tests;
 mod source_bpf;
 pub use allocation_relocation::CommandTokensAllocationSites;
-pub use body_report::BodyReport;
+pub use body_report::{BodyReport, OriginalSourceRequestIdentity};
 pub use byte_source_namespace::ModuleByteSourceNamespace;
 pub(crate) use definition_script::ModuleDefinitionScriptRetention;
 pub use definition_script::ModuleDefinitionScripts;
@@ -99,6 +99,7 @@ mod logical_operation;
 mod logical_prefix;
 mod logical_word_values;
 mod materialized_footprint;
+pub(crate) use materialized_footprint::OriginalFunctionMetadataOwner;
 mod native_list_assignment;
 mod original_callback_lookup;
 mod original_compiler_effects;
@@ -167,8 +168,8 @@ pub(crate) use logical_variable_scope::OriginalLogicalVariableScope;
 mod declaration_preview;
 mod source_read_scope;
 pub(crate) use declaration_preview::{
-    OriginalAuthoredProcedureSourceGeometry, OriginalProcedureReadDeclaration,
-    OriginalProcedureStaticReadAlternatives,
+    DirectSourceReadPoint, OriginalAuthoredProcedureSourceGeometry,
+    OriginalProcedureReadDeclaration, OriginalProcedureStaticReadAlternatives,
 };
 pub(crate) use source_read_scope::{SourceReadScope, source_targets_match_advice};
 mod scalar_body_alpha;
@@ -237,7 +238,15 @@ pub use original_literal_argv_rewrite::{
 pub(crate) use original_literal_argv_rewrite::{
     configured_expression_syntax_gaps, hosted_operator_rewrite_holds,
 };
+pub(crate) mod argument_slots;
+mod diagnostic_advice;
 mod expression_operand_advice;
+mod fixpoint;
+pub use fixpoint::{ProvedOperands, ProvedValue, with_proved_operands};
+mod source_may_writes;
+pub(crate) mod source_word_plans;
+pub(crate) use diagnostic_advice::DiagnosticReadAdvice;
+pub(crate) use source_may_writes::OriginalSourceCallMayWrites;
 mod formal_call_advice;
 mod lifecycle_advice;
 mod trusted_package_transfer;
@@ -857,7 +866,9 @@ pub use source_walk::{
     SourceBodyPhase, SourceBodyPhaseReachability, SourceImplicitMathInvocation,
     undeclared_transitions_leave_command_world_closed,
 };
-pub use trusted_packages::{TrustedCommandLookup, TrustedPackageLoader};
+pub use trusted_packages::{
+    TrustedCommandLookup, TrustedPackageLoader, declared_surface_package_loader,
+};
 use trusted_packages::{
     apply_package_transition, trusted_loader_is_selected, trusted_package_loader,
 };

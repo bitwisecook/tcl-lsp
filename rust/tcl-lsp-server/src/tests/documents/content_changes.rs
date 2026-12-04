@@ -19,6 +19,35 @@
 //! Incremental content changes and the bare-CR check.
 
 use super::*;
+use ls_types::TextDocumentContentChangeEvent;
+
+fn apply_content_change(text: &str, range: Option<Range>, new_text: &str) -> String {
+    let mut index = tcl_lexer::LineIndex::new_lsp(text);
+    let mut has_bare_cr = tcl_lexer::LineIndex::contains_bare_cr(text);
+    apply_content_change_indexed(text, range, new_text, &mut index, &mut has_bare_cr)
+}
+
+fn apply_content_change_indexed(
+    text: &str,
+    range: Option<Range>,
+    new_text: &str,
+    index: &mut tcl_lexer::LineIndex,
+    has_bare_cr: &mut bool,
+) -> String {
+    tcl_lsp_documents::apply_content_changes(
+        text.into(),
+        index,
+        has_bare_cr,
+        &[TextDocumentContentChangeEvent {
+            range,
+            range_length: None,
+            text: new_text.to_owned(),
+        }],
+        false,
+    )
+    .0
+    .to_string()
+}
 
 #[test]
 fn apply_content_change_full_replacement() {
@@ -177,27 +206,56 @@ fn apply_content_change_indexed_handles_bare_cr_document() {
     }
 }
 
-/// An edit on a document already free of a bare CR takes the incremental
-/// `LineIndex::apply_edit` path from then on, only falling back for the
-/// *specific* edit that would introduce one — [`edit_introduces_bare_cr`]
-/// is the decision function that draws that line.
+/// LSP edits that leave a lone carriage return retain the correct line starts.
 #[test]
 fn edit_introduces_bare_cr_detects_boundary_and_internal_lone_cr() {
-    // A `\r` inside `new_text` with no following `\n` is bare.
-    assert!(edit_introduces_bare_cr("abc", 1, 1, "\rX"));
-    // `\r\n` inside `new_text` is a valid pair, not bare.
-    assert!(!edit_introduces_bare_cr("abc", 1, 1, "\r\nX"));
-    // A trailing `\r` in `new_text` that lands right before a pre-existing
-    // `\n` (at `end`) is not bare — the pair straddles the edit boundary.
-    assert!(!edit_introduces_bare_cr("a\nb", 1, 1, "\r"));
-    // The same trailing `\r`, but nothing follows it, is bare.
-    assert!(edit_introduces_bare_cr("ab", 1, 1, "\r"));
-    // A `\r` already sitting just before `start`, still paired with the
-    // `\n` that follows the edit, is not bare.
-    assert!(!edit_introduces_bare_cr("a\r\nb", 2, 2, ""));
-    // The same `\r`, once the edit removes the `\n` it was paired with,
-    // becomes bare.
-    assert!(edit_introduces_bare_cr("a\r\nb", 2, 3, ""));
-    // No `\r` anywhere near the edit.
-    assert!(!edit_introduces_bare_cr("abcdef", 2, 3, "XY"));
+    let at = |line, character| Range {
+        start: pos(line, character),
+        end: pos(line, character),
+    };
+    let cases = [
+        ("abc", at(0, 1), "\rX", "a\rXbc", true),
+        ("abc", at(0, 1), "\r\nX", "a\r\nXbc", false),
+        ("a\nb", at(0, 1), "\r", "a\r\nb", false),
+        ("ab", at(0, 1), "\r", "a\rb", true),
+        ("a\r\nb", at(0, 1), "", "a\r\nb", false),
+        (
+            "a\r\nb",
+            Range {
+                start: pos(0, 1),
+                end: pos(1, 0),
+            },
+            "\r",
+            "a\rb",
+            true,
+        ),
+        (
+            "abcdef",
+            Range {
+                start: pos(0, 2),
+                end: pos(0, 3),
+            },
+            "XY",
+            "abXYdef",
+            false,
+        ),
+    ];
+    for (source, range, replacement, expected, expected_bare_cr) in cases {
+        let mut index = tcl_lexer::LineIndex::new_lsp(source);
+        let mut has_bare_cr = false;
+        let text = apply_content_change_indexed(
+            source,
+            Some(range),
+            replacement,
+            &mut index,
+            &mut has_bare_cr,
+        );
+        assert_eq!(text, expected);
+        assert_eq!(has_bare_cr, expected_bare_cr, "{text:?}");
+        let rebuilt = tcl_lexer::LineIndex::new_lsp(&text);
+        assert_eq!(index.line_count(), rebuilt.line_count(), "{text:?}");
+        for line in 0..u32::try_from(rebuilt.line_count()).unwrap() {
+            assert_eq!(index.line_start(line), rebuilt.line_start(line), "{text:?}");
+        }
+    }
 }

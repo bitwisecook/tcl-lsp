@@ -561,3 +561,46 @@ pub fn bigip_code_actions(
 
     actions
 }
+
+/// An object reference with a UTF-16 source range and optional target line.
+pub struct ConfigDocumentLink {
+    pub range: LspRange,
+    pub target_line: Option<u32>,
+    pub tooltip: String,
+}
+
+/// Resolve the same-document occurrences of the object token at the cursor.
+#[must_use]
+pub fn references_at(
+    text: &str,
+    line: u32,
+    character: u32,
+    include_declaration: bool,
+) -> Vec<LspRange> {
+    tcl_bigip::refs::references_at(text, line, character, include_declaration)
+        .into_iter()
+        .map(exclusive_range)
+        .collect()
+}
+
+/// Resolve configuration links in the document's own object table.
+#[must_use]
+pub fn document_links(text: &str) -> Vec<ConfigDocumentLink> {
+    tcl_bigip::links::document_links(text)
+        .into_iter()
+        .map(|link| ConfigDocumentLink {
+            range: exclusive_range(link.range),
+            target_line: link.target_line,
+            tooltip: link.tooltip,
+        })
+        .collect()
+}
+
+fn exclusive_range(range: tcl_bigip::Range) -> LspRange {
+    LspRange {
+        start_line: range.start.line,
+        start_character: range.start.character,
+        end_line: range.end.line,
+        end_character: range.end.character + 1,
+    }
+}

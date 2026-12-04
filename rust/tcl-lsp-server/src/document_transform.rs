@@ -23,8 +23,9 @@
 
 use super::current_diagnostics::CurrentDiagnosticInput;
 use super::{
-    AnalysisResult, Arc, Backend, DocumentPathAdmission, DocumentSourceResult, DocumentState,
-    FromStr, HashSet, NonAsciiMode, PolicyLayers, ResourceAnalyserInputs, Uri, jsonrpc,
+    AnalysisResult, Arc, Backend, DocumentPathAdmission, DocumentSourceResult,
+    DocumentSourceUnavailable, DocumentState, FromStr, HashSet, NonAsciiMode, PolicyLayers,
+    ResourceAnalyserInputs, Uri, jsonrpc,
 };
 use std::collections::VecDeque;
 use tcl_ide_model::wire_session::EditorWireSession;
@@ -262,17 +263,20 @@ impl Backend {
         if doc.version != Some(*version) || doc.raw() != source.as_str() {
             return Err(stale_transform());
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let admission = doc.path_admission.clone().ok_or_else(stale_transform)?;
-        admission.check_for(uri, self.store.as_ref())?;
+        admission
+            .check_for(uri, self.session.store.as_ref())
+            .map_err(DocumentSourceUnavailable::from)?;
         let input = self
             .current_diagnostic_input_parts(uri, source, &admission)
             .await
             .map_err(|_| stale_transform())?;
-        let config = self.resolved_db_config(uri).await;
-        let configuration = config.diagnostic_report_configuration(&*self.db.lock().await);
+        let config = self.session.database.resolved_db_config(uri).await;
+        let configuration =
+            config.diagnostic_report_configuration(&*self.session.database.db.lock().await);
         let policy = self.resolved_policy_layers(uri).await;
         Ok(Some(Arc::new(TransformSource {
             uri: uri.clone(),
@@ -301,9 +305,9 @@ impl Backend {
         purpose: SourcePublication<'_>,
         mut publish: impl FnMut() -> Option<T>,
     ) -> DocumentSourceResult<Option<T>> {
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
-        let config = self.resolved_db_config(&source.uri).await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
+        let config = self.session.database.resolved_db_config(&source.uri).await;
         let policy = self.resolved_policy_layers(&source.uri).await;
         let current = self
             .current_diagnostic_input_parts(&source.uri, &source.source, &source.admission)
@@ -355,6 +359,7 @@ impl Backend {
             }
         }
         let documents = self
+            .session
             .documents
             .lock("document_transform_current_source")
             .await;
@@ -369,10 +374,10 @@ impl Backend {
         {
             return Ok(None);
         }
-        let Ok(db) = self.db.try_lock() else {
+        let Ok(db) = self.session.database.db.try_lock() else {
             return Ok(None);
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.session.database.db_files.try_lock() else {
             return Ok(None);
         };
         let published = self
@@ -392,9 +397,10 @@ impl Backend {
         }
         DocumentPathAdmission::with_current(
             &[source.admission.as_ref()],
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             &mut publish,
         )
+        .map_err(Into::into)
     }
 
     pub(super) async fn finish_document_transform(

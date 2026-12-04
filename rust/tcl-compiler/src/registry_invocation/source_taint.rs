@@ -52,8 +52,13 @@ pub(crate) enum OriginalSourceReadSites<'a> {
 }
 
 impl OriginalSourceTaintReadOperands {
-    pub(crate) fn matches_source_point(&self, point: crate::ssa::SsaSourceView<'_>) -> bool {
-        point.source_tokens() == Some(self.point_tokens.as_ref())
+    /// Whether `point`, a point's source tokens, are the tokens this read
+    /// projection was joined at.
+    pub(crate) fn matches_source_point(
+        &self,
+        point: Option<&crate::command_binding::ir::CommandTokens>,
+    ) -> bool {
+        point == Some(self.point_tokens.as_ref())
     }
 
     /// Lexical occurrences from the exact original argv and its actual
@@ -307,10 +312,10 @@ pub(crate) fn original_compiled_list_head(
 pub(crate) fn original_source_taint_read_operands(
     registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
-    point: crate::ssa::SsaSourceView<'_>,
+    point: Option<&crate::command_binding::ir::CommandTokens>,
     tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<OriginalSourceTaintReadOperands> {
-    let parent = point.source_tokens()?;
+    let parent = point?;
     // A proved wrapper's argument boundary reads as its own invocation; the
     // retained marker keeps the argument-evaluation word owner.
     let wrapper_arguments = parent

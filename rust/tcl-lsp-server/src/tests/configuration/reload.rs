@@ -68,8 +68,8 @@ async fn the_session_skip_is_the_layers_production_skip() {
 #[tokio::test]
 async fn a_failed_scoped_pull_refreshes_what_a_folder_inherits() {
     async fn inherited_bigip(backend: &Backend, uri: &Uri) -> Option<String> {
-        let config = backend.resolved_db_config(uri).await;
-        let db = backend.db.lock().await;
+        let config = backend.session.database.resolved_db_config(uri).await;
+        let db = backend.session.database.db.lock().await;
         ResourceAnalyserInputs::from_db_config(config, &*db).bigip_version
     }
 
@@ -123,7 +123,8 @@ async fn primary_project_signature_exclusions_do_not_leak_into_sibling_root() {
     let folder_b = Uri::from_str("file:///proj-b").unwrap();
     let file_a = Uri::from_str("file:///proj-a/file.tcl").unwrap();
     let file_b = Uri::from_str("file:///proj-b/file.tcl").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder_a.clone(), folder_b.clone()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![folder_a.clone(), folder_b.clone()];
 
     let global_editor = serde_json::json!({});
     let primary_merged = serde_json::json!({
@@ -169,7 +170,8 @@ async fn scoped_pull_failure_keeps_primary_project_signature_exclusions_isolated
     let folder_b = Uri::from_str("file:///proj-b").unwrap();
     let file_a = Uri::from_str("file:///proj-a/file.tcl").unwrap();
     let file_b = Uri::from_str("file:///proj-b/file.tcl").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder_a.clone(), folder_b.clone()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![folder_a.clone(), folder_b.clone()];
     *backend.signature_help_disabled_commands.lock().await = vec!["::format".to_owned()];
 
     // A prior successful scoped pull for the sibling must survive a later

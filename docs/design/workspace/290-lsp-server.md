@@ -382,3 +382,33 @@ Record:
   `tcl-db`'s `UserPack` inputs (packs, document stubs, lockfile tiers), and
   `registry_for -> Arc<CommandRegistry>` becomes a generation from which
   handlers build a `FactView` (decision D-C).
+
+## As built
+
+On 4 December 2026 the shared dialect precedence, INI configuration stack
+and rename tier order moved into `tcl-session`. The LSP host, CLI and MCP
+call the shared policy where they resolve those inputs. The language-server
+session owns the outbound client interface, runtime, source provider,
+tracked document store, edit ordering, workspace roots and scan readiness,
+workspace index and package resolver, database state and memoised document
+reads, per-folder analyser inputs and project membership, sidecar and
+registry epochs, environment notices and semantic-token convergence state.
+
+The transport calls the documents crate for ordered UTF-16 edit batches,
+checked path admission, canonical file URIs and store-backed publication guards,
+the workspace crate for candidate discovery, bounded scans and SpecTcl pack
+discovery, loading and overlay installation, diagnostics
+for report assembly, rendering and outbound coalescing, navigation for
+snapshot hover, and commands for registry queries, BIG-IP, XC, Explorer and
+diagram computation. Source and version checks still surround those calls. The
+F5 adapter owns model validation, object references and document links.
+The server still admits Studio sources, checks reload currency and publishes
+pack changes. It also owns live document publication transactions,
+language-server configuration requests and other handlers. The transport
+still has direct database and Salsa dependencies.
+
+The native normal dependency cone contains 461 dependencies at this stage
+and contained 454 immediately before item 290. The design's earlier
+202-dependency target, rebuild measurements and release latency checks
+remain open. The seven owners and their host verification are tracked in
+the [handover](../../work/name-handling/handover/290/README.md).

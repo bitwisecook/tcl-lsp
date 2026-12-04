@@ -195,7 +195,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-irules/src/lib.rs", 26),
     ("rust/tcl-ide-nav/src/call_hierarchy.rs", 4),
     ("rust/tcl-ide-assist/src/completion.rs", 2),
-    ("rust/tcl-ide-workspace/src/config_ini.rs", 2),
     ("rust/tcl-ide-diagnostics/src/diagnostic_policy.rs", 3),
     ("rust/tcl-ide-symbols/src/document_symbols.rs", 1),
     ("rust/tcl-ide-assist/src/hover.rs", 2),

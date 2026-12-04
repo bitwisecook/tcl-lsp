@@ -46,10 +46,13 @@
 //! tables: `docs/design/compiler/object-type-lattice.md`.
 
 mod original_collection_sources;
-pub use original_collection_sources::{
+pub use crate::registry_invocation::source_structure::{
     OriginalCollectionElementSource, OriginalCollectionReceiverPath,
-    OriginalObjectCollectionSourceCandidates, OriginalObjectCollectionSources,
-    original_object_collection_sources_at,
+    OriginalObjectCollectionSourceCandidates,
+};
+pub use original_collection_sources::{
+    OriginalObjectCollectionSources, original_object_collection_sources_at,
+    original_project_receiver_class_in_unit,
 };
 
 use std::collections::{HashMap, HashSet};

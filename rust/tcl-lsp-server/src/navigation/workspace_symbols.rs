@@ -24,15 +24,15 @@ use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
-use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{
+use ls_types::{
     Location, MessageType, Position, Range, SymbolInformation, SymbolKind, Uri,
     WorkspaceSymbolResponse,
 };
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
+use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
 
+use crate::client_sink::ClientSink;
 use crate::documents::{DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable};
 use crate::workspace::new_workspace_index;
 use crate::{Backend, DocumentState};
@@ -94,7 +94,7 @@ impl WorkspaceSymbolDiagnostic {
         );
     }
 
-    pub(in super::super) async fn emit(&self, client: &Client, verdict: &'static str) {
+    pub(in super::super) async fn emit(&self, client: &dyn ClientSink, verdict: &'static str) {
         static ISSUED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let Some(events) = &self.0 else { return };
         let message = {
@@ -156,14 +156,18 @@ impl Backend {
         let Some(path) = admission.path().map(Path::to_path_buf) else {
             return Ok(None);
         };
-        let store = Arc::clone(&self.store);
+        let store = Arc::clone(&self.session.store);
         let selected_path = path.clone();
         let bytes = match crate::rt::spawn_blocking(move || store.read(&path)).await {
             Ok(Ok(source)) => source,
             Ok(Err(cause))
-                if Self::source_read_is_absent(self.store.as_ref(), &selected_path, &cause) =>
+                if Self::source_read_is_absent(
+                    self.session.store.as_ref(),
+                    &selected_path,
+                    &cause,
+                ) =>
             {
-                admission.check_for(uri, self.store.as_ref())?;
+                admission.check_for(uri, self.session.store.as_ref())?;
                 return Ok(None);
             }
             Ok(Err(cause)) => {
@@ -178,7 +182,7 @@ impl Backend {
             &bytes,
             self.declared_script_encoding(),
         );
-        admission.check_for(uri, self.store.as_ref())?;
+        admission.check_for(uri, self.session.store.as_ref())?;
         let mut document = DocumentState::new(text, String::new()).with_path_admission(admission);
         document.decode_report = Some(decode_report);
         document.saved_source_bytes = Some(bytes.into());
@@ -202,8 +206,12 @@ impl Backend {
             } = {
                 // `documents` → `workspace_index`, the lock order `did_open`
                 // establishes.
-                let docs = self.documents.lock("open_but_unindexed_symbols").await;
-                let index = self.workspace_index.read().await;
+                let docs = self
+                    .session
+                    .documents
+                    .lock("open_but_unindexed_symbols")
+                    .await;
+                let index = self.session.workspace.workspace_index.read().await;
                 Self::capture_open_workspace_symbol_snapshot(&docs, &index, query, limit)
             };
 
@@ -216,7 +224,13 @@ impl Backend {
                 // buffer has not created its first Salsa handle yet and is still
                 // authoritative for its own live symbols.
                 if doc.publication != DocumentPublication::Pending
-                    && !self.db_files.lock().await.contains_key(&uri)
+                    && !self
+                        .session
+                        .database
+                        .db_files
+                        .lock()
+                        .await
+                        .contains_key(&uri)
                 {
                     continue;
                 }
@@ -275,7 +289,7 @@ impl Backend {
             // picker. After the small bound, omit unstable closed documents
             // rather than ever map a stale byte span through mismatched text.
             let unstable: HashSet<String> = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 closed_revisions
                     .iter()
                     .filter(|(uri, revision)| index.document_revision(uri) != Some(**revision))
@@ -369,7 +383,7 @@ impl Backend {
     ) -> DocumentSourceResult<ControlFlow<Option<WorkspaceSymbolResponse>>> {
         let limit = core_workspace_symbols::MAX_WORKSPACE_SYMBOL_RESULTS;
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         // Open buffers the index does not currently hold, filled in from their
         // own analysis.  `did_open` drops a document's index entry (its
         // on-disk records stop being authoritative the moment a buffer exists)

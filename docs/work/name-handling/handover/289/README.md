@@ -144,3 +144,49 @@ ssl::tcl crates.
 | `tcl-ide-tokens` | 74 | 76 |
 | `tcl-ide-views` | 74 | 76 |
 | `tcl-ide-workspace` | 79 | 81 |
+
+## Completed native integration comparison on 4 December 2026
+
+The exact revision `1a63110b` ran all three requested native integration
+packages with Tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and
+the Tcl VM and Rust runtime runners built at that revision. The
+`tcl-lsp-it` package is compared under its former suite key.
+
+| Suite | Passed | Failed | Ignored | New vs. `fe504447` | New vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|
+| `tcl-lsp-core-it` | 4222 | 1017 | 0 | 16 | 20 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0 | 0 |
+| `tcl-lsp-server-it` | 241 | 37 | 0 | 0 | 1 |
+
+The 925 conformance cases have the same failing names as `fe504447`.
+Item 566 already covers the four conformance names relative to
+`2e1941cd`. Item 568 covers the server name relative to `2e1941cd`.
+The pack visibility case in item 567 and the XC diagnostic pull in
+item 569 passed in this run. The three ignored database cases are the
+existing opt-in cases.
+
+### Public core integration cases first failing in the item 289 comparison
+
+The comparison is against the complete named `fe504447` integration run.
+Several cases previously lived in internal unit targets outside that run.
+The wider public coverage accounts for new failure names without establishing
+that each failure was introduced by the crate move.
+
+| Public check | Observed at `1a63110b` | Plan item |
+|---|---|---:|
+| `code_actions::original_package_suggestions::logical_package_hint_keeps_shared_written_colon_geometry` | `tools::missing` receives no package import for the selected namespace. A separate public test already failed for this source at `fe504447`. The migrated case stops before the alternate colon spellings. | 580 |
+| `diagnostic_policy::default_off_codes_match_the_catalogue` | The default report disables W242. The catalogue declares both W155 and W242 off by default. The previous private test checked the existing constant outside the compared integration target. | 578 |
+| `formatting::engine_boundaries::original_lambda_spacing_checks_nested_formals_before_emission` | The public formatter preserves the Tcl 8.4 source. The test expects lambda formatting, although Tcl 8.4.20 has no `apply` command. Tcl 8.5–9.1 and Jim expose it. | 579 |
+| `package_resolver::command_offset_index_retains_the_first_complete_matching_segment` | The Tcl 8.4 public autoload request for the second entry `b` returns an empty file list. Tcl 8.4–9.1 and Jim construct both `auto_index` loader scripts. The old private offset-map assertion did not require the executed loader contract. | 580 |
+| `refactor::extract_proc::render_call_braces_a_non_bare_captured_name` | Public extraction refuses to select a fresh proc slot because the current source command table is unknown. The old direct renderer case supplied the capture operands. | 581 |
+| `refactor::if_to_switch::recheck_preserves_words_and_the_last_literal_default_pattern` | The conversion supplies no edits, leaving the `if` text and zero switch arms. The old fixture rendered and checked the postimage directly. The public path first checks for read traces. | 581 |
+| `refactor::switch_to_dict::checks_the_dictionary_initialisation_and_result_command` | The public selection returns no proposal before the fixture reaches the dictionary initialiser or result command. | 581 |
+| `refactor::switch_to_dict::switch_branch_values_keep_complete_original_variable_and_compound_words` | The public selection returns no proposal for the first variable-bearing arm. Preserve the source-word custody check without requiring eager evaluation of unselected values. | 581 |
+| `completion_provider::filter_candidates_fuzzy_ranks_by_distance_then_name` | The special-variable merge returns the list in label order. Fuzzy priority is carried by each item’s `sort_text`; the new fixture fails before checking those values. | 574 |
+| `completion_provider::literal_variable_completion_refuses_numeric_escape_donation_and_roundtrips_unicode` | The Tcl 8.4 item renders the four supplementary UTF-8 bytes as individual characters. Tcl 8.4.20 and 8.5.19 report that same stored variable name and resolve it. Tcl 8.6–9.1 and Jim retain the supplementary character. Exercise the applied edit against each oracle. | 574 |
+| `definition_receiver_contracts::configured_method_heads_require_the_whole_variable_operand` | The retained-source query returns a static receiver for unbraced `$箱`. Tcl 8.4–9.1 leave that spelling literal and resolve `${箱}`. Jim resolves both. Check receiver classification or the definition result under the selected dialect. | 574 |
+| `hover::irules_events::valid_events_apply_the_configured_release_lifecycle` | The first row expects an unconfigured heading. The public card uses the default BIG-IP placement floor of 16.1.0. The explicit release rows are unreached. | 575 |
+| `hover::irules_events::valid_events_for_asm_profile_requirement` | The ASM policy card lacks the unconfigured heading expected by the fixture. The public document uses a default BIG-IP placement floor of 16.1.0. | 575 |
+| `hover::variable_cards::var_hover_text_appends_proven_format_info` | The selected-variable card renders the inferred string type and omits format evidence. The baseline public hover already failed on the same script. | 576 |
+| `semantic_tokens::irules_document::is_event_name_matches_event_shape` | The public provider emits an event token for `when lowercase`. A token's syntax classification and a valid event's catalogue metadata have different contracts. | 575 |
+| `semantic_tokens::object_dispatch::loop_var_binding_uses_tcl_list_grammar_and_abstains_when_dynamic` | The public provider has no method token for the first `{pin other}` row. The fixture builds its unit separately from the retained analysis. A related collection-dispatch case already failed in the baseline. | 577 |

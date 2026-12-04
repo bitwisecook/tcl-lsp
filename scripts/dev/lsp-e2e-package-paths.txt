@@ -280,11 +280,17 @@ rust/tcl-lib-websocket
 rust/tcl-lib-yaml
 rust/tcl-lib-yencode
 rust/tcl-lib-zipfile-decode
+rust/tcl-lsp-commands
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it
+rust/tcl-lsp-diagnostics
+rust/tcl-lsp-documents
 rust/tcl-lsp-it
+rust/tcl-lsp-navigation
 rust/tcl-lsp-server
 rust/tcl-lsp-server-it
+rust/tcl-lsp-session
+rust/tcl-lsp-workspace
 rust/tcl-model
 rust/tcl-names
 rust/tcl-native-model
@@ -294,6 +300,7 @@ rust/tcl-platform
 rust/tcl-regex
 rust/tcl-registry
 rust/tcl-runtime-api
+rust/tcl-session
 rust/tcl-source
 rust/tcl-source-store
 rust/tcl-spec-hooks

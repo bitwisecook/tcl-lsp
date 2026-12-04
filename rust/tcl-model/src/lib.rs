@@ -46,6 +46,7 @@ pub mod bounded_set;
 pub mod class_def;
 pub mod class_factories;
 pub mod class_members;
+pub mod commit_state;
 pub mod completion;
 pub mod declaration_records;
 pub mod diagnostic;

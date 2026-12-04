@@ -23,14 +23,12 @@ use crate::command_binding::ir::CommandTokens;
 use std::borrow::Cow;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::value_transfer::{
-    AnalysisInputs, CaseArms, FactDomain, FactView, InvocationLayout, OperandView,
-    ResolvedInvocationView,
-};
-use tcl_registry::{
-    ArgRole, InvocationWord, InvocationWordKind, ResolvedInvocation, SemanticOperationId,
-};
+use tcl_registry::value_transfer::{AnalysisInputs, CaseArms, FactDomain, FactView};
+use tcl_registry::{InvocationWord, InvocationWordKind, SemanticOperationId};
 use tcl_syntax::word_rules::WordValueRules;
+
+pub(crate) use crate::command_binding::source_word_plans::view_of;
+pub(super) use crate::command_binding::source_word_plans::word_of;
 
 /// The commands a typed statement stands for: every registry command whose
 /// lowering `hook` produces it, shortest spelling first so the head a
@@ -55,16 +53,6 @@ pub(super) fn amount_word((text, braced): (&str, bool)) -> InvocationWord<'_> {
         InvocationWord::Literal(text)
     } else {
         word_of(text)
-    }
-}
-
-/// The source-word classification of one operand text: a literal unless
-/// it substitutes.
-pub(super) fn word_of(text: &str) -> InvocationWord<'_> {
-    if text.contains('$') || text.contains('[') {
-        InvocationWord::Dynamic
-    } else {
-        InvocationWord::Literal(text)
     }
 }
 
@@ -338,65 +326,5 @@ pub(super) fn plan_clause_count(
             let elements = rules.split_list(&text).ok()?.len();
             elements.is_multiple_of(2).then_some(elements / 2)
         }
-    }
-}
-
-/// The resolver's projection of `resolved` over `texts`: the canonical
-/// names, the layout, and the operands with their kinds and roles. Roles
-/// come from the effective descriptor — the resolver over literal words,
-/// else the static roles — as the resolver's owned facts compute them.
-pub(crate) fn view_of<'a>(
-    resolved: &ResolvedInvocation<'_, '_>,
-    texts: &[&'a str],
-    words: &[InvocationWord<'a>],
-    layout: InvocationLayout<'a>,
-) -> ResolvedInvocationView<'a> {
-    let semantics = &resolved.semantics;
-    let offset = semantics.argument_offset;
-    let literals: Option<Vec<&str>> = words.iter().map(|w| w.literal()).collect();
-    let roles: Vec<(u8, ArgRole)> = if semantics.arg_role_layout_resolver.is_some()
-        || semantics.arg_role_count_resolver.is_some()
-    {
-        // A layout resolver reads the structured operands themselves
-        // (`unset ?-nocomplain? ?--? name…`), and a count resolver only how
-        // many there are (`scan string format ?varName …?`), so the roles
-        // are the registry's own projection of this invocation.
-        resolved.argument_roles().0
-    } else {
-        match (semantics.arg_role_resolver, literals) {
-            (Some(role_resolver), Some(literals)) => literals
-                .get(offset..)
-                .map_or_else(|| semantics.arg_roles.to_vec(), role_resolver),
-            _ => semantics.arg_roles.to_vec(),
-        }
-    };
-    let role_at = |index: usize| {
-        index
-            .checked_sub(offset)
-            .and_then(|i| u8::try_from(i).ok())
-            .and_then(|i| roles.iter().find(|(at, _)| *at == i).map(|(_, role)| *role))
-    };
-    let operands = texts
-        .iter()
-        .zip(words)
-        .enumerate()
-        .map(|(index, (text, word))| OperandView {
-            text,
-            kind: word.kind(),
-            role: role_at(index),
-        })
-        .collect();
-    ResolvedInvocationView {
-        canonical_command: resolved.canonical_command,
-        subcommand: match resolved.subcommand {
-            tcl_registry::SubcommandResolution::Exact(sub)
-            | tcl_registry::SubcommandResolution::UniquePrefix(sub) => Some(sub.canonical_name),
-            _ => None,
-        },
-        form: resolved.form.as_ref().map(|form| form.name),
-        layout,
-        operands,
-        argument_offset: offset,
-        arity: Some(semantics.arity),
     }
 }

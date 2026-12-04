@@ -44,7 +44,7 @@ mod variable_frame;
 mod variable_symbols;
 
 pub(super) use invocation_advice::{
-    direct_declaration_operand_owner, local_read_scope_is_excluded, symbolic_version,
+    direct_declaration_operand_owner, local_read_scope_is_excluded,
 };
 pub(super) use variable_symbols::root_diagnostic_namespace;
 

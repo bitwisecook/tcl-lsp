@@ -40,6 +40,7 @@
 //! *proven* fact (index in range) into a diagnostic decision.
 
 use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::ssa::DiagnosticVersion;
 use std::collections::{HashMap, HashSet};
 
 #[cfg(test)]

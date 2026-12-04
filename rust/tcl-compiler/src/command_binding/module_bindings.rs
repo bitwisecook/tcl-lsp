@@ -27,7 +27,7 @@ use super::{
 };
 use crate::command_binding::ir::{Module, Script, Statement};
 use crate::command_binding::ir_facts::ModuleBinding;
-use crate::var_escape::helpers::invocation_facts;
+use crate::ir_helpers::invocation_facts;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::Arc;
@@ -327,7 +327,7 @@ pub(super) fn discarded_procedure_history(
         history: &mut DiscardedProcedureHistory,
         depth: u32,
     ) {
-        if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
             history.opaque = true;
             return;
         }

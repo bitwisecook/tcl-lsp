@@ -23,23 +23,26 @@ use super::*;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn environment_kind_setting_reaches_the_notice() {
     let backend = test_backend();
-    assert!(backend.environment_notice.enabled(), "on unless set off");
+    assert!(
+        backend.session.environment_notice.enabled(),
+        "on unless set off"
+    );
     backend
         .apply_global_config(&serde_json::json!({ "notifications": { "environmentKind": false } }))
         .await
         .unwrap();
-    assert!(!backend.environment_notice.enabled());
+    assert!(!backend.session.environment_notice.enabled());
     // A pull that does not carry the key leaves the last value in force.
     backend
         .apply_global_config(&serde_json::json!({}))
         .await
         .unwrap();
-    assert!(!backend.environment_notice.enabled());
+    assert!(!backend.session.environment_notice.enabled());
     backend
         .apply_global_config(&serde_json::json!({ "notifications": { "environmentKind": true } }))
         .await
         .unwrap();
-    assert!(backend.environment_notice.enabled());
+    assert!(backend.session.environment_notice.enabled());
 }
 
 /// A configured session dialect that resolves is kept as written and marks

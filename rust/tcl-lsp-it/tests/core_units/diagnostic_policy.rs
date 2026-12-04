@@ -83,7 +83,7 @@ fn severity_settings_are_case_insensitive_and_reject_unknown_values() {
 /// which `disabled =` alone could never say.
 #[test]
 fn a_per_code_key_turns_a_code_on_or_off() {
-    use tcl_ide_workspace::config_ini::{Layer, settings_from_ini};
+    use tcl_session::config_ini::{Layer, settings_from_ini};
 
     let ini = "[diagnostics]\ndisabled = W111\nW242 = true\nw111 = true\n";
     let s = settings_from_ini(ini, Layer::Project);

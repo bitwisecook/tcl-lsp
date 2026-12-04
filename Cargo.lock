@@ -4820,6 +4820,7 @@ dependencies = [
  "tcl-pkg",
  "tcl-registry",
  "tcl-sandbox",
+ "tcl-session",
  "tcl-source",
  "tcl-source-store",
  "tcl-spec-studio",
@@ -4855,6 +4856,7 @@ dependencies = [
  "tcl-model",
  "tcl-pkg",
  "tcl-registry",
+ "tcl-session",
  "tcl-source-store",
  "tcl-spec-studio",
  "tcl-spectcl",
@@ -5325,6 +5327,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-model",
  "tcl-registry",
+ "tcl-session",
  "tcl-source-store",
 ]
 
@@ -7320,6 +7323,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-commands"
+version = "0.1.0"
+dependencies = [
+ "f5-xc",
+ "serde_json",
+ "tcl-bigip",
+ "tcl-bigip-query",
+ "tcl-compiler",
+ "tcl-diagram",
+ "tcl-dialect",
+ "tcl-explorer",
+ "tcl-ide-diagnostics",
+ "tcl-ide-views",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
@@ -7372,6 +7394,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-ide-diagnostics",
+ "tcl-ide-sslictcl",
+ "tcl-lexer",
+ "tcl-lsp-session",
+ "tokio",
+]
+
+[[package]]
+name = "tcl-lsp-documents"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-source-store",
+]
+
+[[package]]
 name = "tcl-lsp-it"
 version = "0.1.0"
 dependencies = [
@@ -7411,6 +7458,7 @@ dependencies = [
  "tcl-platform",
  "tcl-regex",
  "tcl-registry",
+ "tcl-session",
  "tcl-source",
  "tcl-source-store",
  "tcl-spectcl",
@@ -7420,26 +7468,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-navigation"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-assist",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-lsp-session",
+]
+
+[[package]]
 name = "tcl-lsp-server"
 version = "0.1.0"
 dependencies = [
- "f5-xc",
  "futures-util",
- "gloo-timers",
- "js-sys",
+ "ls-types",
  "salsa",
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "tcl-bigip",
- "tcl-bigip-query",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
- "tcl-diagram",
  "tcl-dialect",
- "tcl-explorer",
  "tcl-ide-assist",
  "tcl-ide-diagnostics",
  "tcl-ide-diagnostics-fixtures",
@@ -7452,14 +7508,20 @@ dependencies = [
  "tcl-ide-sslictcl",
  "tcl-ide-symbols",
  "tcl-ide-tokens",
- "tcl-ide-views",
  "tcl-ide-workspace",
  "tcl-lexer",
+ "tcl-lsp-commands",
  "tcl-lsp-db",
+ "tcl-lsp-diagnostics",
+ "tcl-lsp-documents",
+ "tcl-lsp-navigation",
+ "tcl-lsp-session",
+ "tcl-lsp-workspace",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
+ "tcl-session",
  "tcl-source",
  "tcl-source-store",
  "tcl-spectcl",
@@ -7470,7 +7532,6 @@ dependencies = [
  "tokio",
  "tower",
  "tower-lsp-server",
- "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -7484,8 +7545,48 @@ dependencies = [
  "tcl-ide-workspace",
  "tcl-lsp-server",
  "tcl-registry",
+ "tcl-session",
  "tokio",
  "tower-lsp-server",
+]
+
+[[package]]
+name = "tcl-lsp-session"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "gloo-timers",
+ "js-sys",
+ "ls-types",
+ "salsa",
+ "serde_json",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-lsp-db",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-session",
+ "tcl-source-store",
+ "tempfile",
+ "tokio",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "tcl-lsp-workspace"
+version = "0.1.0"
+dependencies = [
+ "tcl-lsp-session",
+ "tcl-registry",
+ "tcl-source-store",
+ "tcl-spectcl",
+ "tokio",
 ]
 
 [[package]]
@@ -7521,6 +7622,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-model",
  "tcl-registry",
+ "tcl-session",
  "tcl-source",
  "tcl-spec-studio",
  "tcl-spectcl",
@@ -7742,6 +7844,17 @@ dependencies = [
  "serde",
  "tcl-host-native",
  "wait-timeout",
+]
+
+[[package]]
+name = "tcl-session"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
 ]
 
 [[package]]

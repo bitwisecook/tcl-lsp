@@ -28,18 +28,19 @@ use super::{
     lift_semantic_token_data, next_semantic_tokens_id, rearm_semantic_tokens_test_seam,
     semantic_tokens_test_seam_enabled,
 };
+use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
+use ls_types::{
+    MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
+    SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
+    SemanticTokensResult, Uri,
+};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
-use tower_lsp_server::ls_types::{
-    MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
-    SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
-    SemanticTokensResult, Uri,
-};
-use tower_lsp_server::{Client, jsonrpc};
+use tower_lsp_server::jsonrpc;
 
 pub(in super::super) fn configured_coarse_semantic_tokens(
     text: &str,
@@ -101,7 +102,7 @@ pub(in super::super) enum EnrichedDelivery {
 /// client can re-request without causing the server to repeat its bounded
 /// workspace refresh.
 pub(super) async fn log_full_convergence_settled(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &Uri,
     refreshed: bool,
     enriched: FullSettleOutcome,
@@ -186,8 +187,13 @@ impl Backend {
                 tcl_lsp_db::standalone_token_analysis,
             )
             .data;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         }
         if Self::is_bigip_dialect(&doc.dialect) {
@@ -200,8 +206,13 @@ impl Backend {
                 tcl_lsp_db::standalone_token_analysis,
             )
             .data;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         }
 
@@ -225,8 +236,13 @@ impl Backend {
                         message: format!("semantic_tokens worker panicked: {err}").into(),
                         data: None,
                     })?;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         };
 
@@ -243,7 +259,7 @@ impl Backend {
                         // settled, nothing to converge to.
                         self.rearm_enriched_refresh(uri).await;
                         log_full_convergence_settled(
-                            &self.client,
+                            self.session.client.as_ref(),
                             uri,
                             false,
                             FullSettleOutcome::ServedEnriched,
@@ -264,7 +280,7 @@ impl Backend {
                     // marker an observer waiting for the convergence decision would
                     // wait for something that is never coming.
                     log_full_convergence_settled(
-                        &self.client,
+                        self.session.client.as_ref(),
                         uri,
                         false,
                         FullSettleOutcome::Cancelled,
@@ -337,16 +353,23 @@ impl Backend {
         uri: &Uri,
         enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) {
-        let Some(guard) = ConvergenceGuard::claim(&self.semantic_tokens_convergence, uri) else {
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::Coalesced)
-                .await;
+        let Some(guard) =
+            ConvergenceGuard::claim(&self.session.tokens.semantic_tokens_convergence, uri)
+        else {
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::Coalesced,
+            )
+            .await;
             return;
         };
         let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
+            client: self.session.client.clone(),
+            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
         };
         let uri = uri.clone();
         let mut guard = guard;
@@ -397,7 +420,7 @@ impl Backend {
     /// generation-checked resolution, and a no-op when nothing is pending.
     async fn resolve_pending_token_dialect(&self, uri: &Uri) {
         let pending_tcl = {
-            let docs = self.documents.lock("semantic_tokens_dialect").await;
+            let docs = self.session.documents.lock("semantic_tokens_dialect").await;
             docs.get(uri)
                 .is_some_and(|doc| doc.language_id == "tcl" && doc.dialect_resolution_pending())
         };
@@ -406,7 +429,8 @@ impl Backend {
                 .resolve_dirty_open_document_dialect(uri, "semantic_tokens_dialect")
                 .await
         {
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::WARNING, error.to_string())
                 .await;
         }
@@ -432,7 +456,7 @@ impl Backend {
             let mut data = Some(core.data);
             return Ok(self
                 .coarse_semantic_source_transaction(&source, || {
-                    let Ok(mut cache) = self.last_semantic_tokens.try_lock() else {
+                    let Ok(mut cache) = self.session.tokens.last_semantic_tokens.try_lock() else {
                         return None;
                     };
 
@@ -450,7 +474,9 @@ impl Backend {
         let result_id = next_semantic_tokens_id();
         // Remember this stream so a later `full/delta` with this `resultId` can
         // diff against it.
-        self.last_semantic_tokens
+        self.session
+            .tokens
+            .last_semantic_tokens
             .lock()
             .await
             .insert(uri.clone(), (result_id.clone(), core_data.clone()));
@@ -477,6 +503,8 @@ impl Backend {
             // The same cache's unique issued id revalidates this baseline; a
             // concurrent cache change simply selects the full-stream response.
             let baseline = self
+                .session
+                .tokens
                 .last_semantic_tokens
                 .lock()
                 .await
@@ -490,7 +518,7 @@ impl Backend {
             let mut data = Some(core.data);
             return Ok(self
                 .coarse_semantic_source_transaction(&source, || {
-                    let Ok(mut cache) = self.last_semantic_tokens.try_lock() else {
+                    let Ok(mut cache) = self.session.tokens.last_semantic_tokens.try_lock() else {
                         return None;
                     };
 
@@ -524,7 +552,7 @@ impl Backend {
         // stream.  Doing the take-and-replace under one lock keeps concurrent
         // requests for the same URI consistent.
         let baseline = {
-            let mut cache = self.last_semantic_tokens.lock().await;
+            let mut cache = self.session.tokens.last_semantic_tokens.lock().await;
             let prev = cache
                 .remove(uri)
                 .filter(|(id, _)| *id == params.previous_result_id);

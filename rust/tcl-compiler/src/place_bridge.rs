@@ -26,8 +26,15 @@
 //! at each CFG site from registry transitions. Consumers share the same
 //! point-specific binding and lifetime state rather than rescanning declarations.
 
+#[path = "place_bridge/clobber.rs"]
+mod clobber;
 #[path = "place_bridge/original_read_source.rs"]
 mod original_read_source;
+pub use clobber::is_clobber;
+pub(crate) use clobber::{
+    command_tokens, has_projected_boundary_effects, is_clobber_with_metadata_context,
+    registry_resolution_with_metadata_context,
+};
 pub(crate) use original_read_source::{ArgumentReadInput, argument_calls, evaluates_arguments};
 
 use tcl_registry::facts::FactView;
@@ -1547,7 +1554,7 @@ pub fn write_observed_by_unknown_access(
                 return true;
             }
             if points.after_statement(block, index).dynamic_bindings
-                && crate::memory_ssa::is_clobber(
+                && is_clobber(
                     statement,
                     registry,
                     registry

@@ -24,7 +24,6 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
@@ -33,6 +32,7 @@ use tower_lsp_server::ls_types::{Hover, Position, Uri};
 
 use super::LogicalIndexedDefinitionTargets;
 use super::symbol_resolution::{WorkspaceSymbolPurpose, WorkspaceSymbolSelection};
+use crate::core_hover;
 use crate::documents::DocumentSourceResult;
 use crate::protocol::{lift_hover, line_col_to_byte_offset_indexed};
 use crate::uri_norm::DocumentPath as _;
@@ -50,9 +50,9 @@ impl Backend {
         uri: &Uri,
         caller: &DocumentState,
     ) -> Option<FactoryHoverSources> {
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
-        let project = *self.db_project.lock().await.as_ref()?;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
+        let project = *self.session.database.db_project.lock().await.as_ref()?;
         let file = *files.get(uri)?;
         if file.text(&*db).as_str() != caller.text.as_ref() || file.dialect(&*db) != &caller.dialect
         {
@@ -104,8 +104,8 @@ impl Backend {
         caller_analysis: &AnalysisResult,
     ) -> Option<CoreHover> {
         {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let files = self.session.database.db_files.lock().await;
             let file = *files.get(uri)?;
             if file
                 .workspace_class_factories(&*db)
@@ -123,8 +123,8 @@ impl Backend {
         ) {
             return None;
         }
-        let factory_generation = *self.class_factory_generation.read().await;
-        let config = self.resolved_db_config(uri).await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
+        let config = self.session.database.resolved_db_config(uri).await;
         let FactoryHoverSources {
             file,
             project,
@@ -141,9 +141,9 @@ impl Backend {
             );
         }
         let (snapshot, revision) = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
-            let current_project = self.db_project.lock().await;
+            let db = self.session.database.db.lock().await;
+            let files = self.session.database.db_files.lock().await;
+            let current_project = self.session.database.db_project.lock().await;
             let members: HashSet<_> = project.files(&*db).iter().copied().collect();
             if *current_project != Some(project)
                 || members.len() != sources.len()
@@ -157,6 +157,8 @@ impl Backend {
             }
             let revision = tcl_lsp_db::database_revision(&db);
             let snapshot = self
+                .session
+                .database
                 .db
                 .snapshot_from(&db, "conditional_foreign_factory_source_hover")?;
             (snapshot, revision)
@@ -339,7 +341,7 @@ impl Backend {
                 selected,
                 epoch,
                 |_, target, current_analysis, span| {
-                    let resolver = self.package_resolver.try_read().ok()?;
+                    let resolver = self.session.workspace.package_resolver.try_read().ok()?;
                     if resolver.revision() != resolver_revision {
                         return None;
                     }
@@ -381,7 +383,7 @@ impl Backend {
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), uri.as_str())
                     .filter_map(|(owner, occurrence)| {
@@ -428,7 +430,7 @@ impl Backend {
         };
         let rehoming_guard = self.rehomed_index_guard().await?;
         let target_uris: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .variable_definitions_qualified(&cell, uri.as_str())
                 .into_iter()
@@ -458,7 +460,7 @@ impl Backend {
         qualified: &str,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         let target_uris: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .proc_definitions_qualified(qualified, "")
                 .into_iter()

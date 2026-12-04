@@ -102,7 +102,7 @@ impl OriginalLogicalFrameInvocation {
             .then(|| name.to_owned())
     }
 
-    fn written_argument(&self, argument: usize) -> Option<usize> {
+    pub(crate) fn written_argument(&self, argument: usize) -> Option<usize> {
         match &self.selected {
             LogicalFrameSourceArguments::Layout(selected) => {
                 selected.effective.written_argument(argument)
@@ -203,22 +203,6 @@ impl OriginalLogicalFrameInvocation {
             }
         }
         Some(out)
-    }
-
-    /// Original direct child only. A captured or materialized script cannot
-    /// borrow another command's child source or a selected execution frame.
-    pub(crate) fn source_body(
-        &self,
-        module: &crate::command_binding::ir::Module,
-        registry: FactView<'_>,
-        tokens: &CommandTokens,
-        argument: usize,
-    ) -> Option<crate::command_binding::ir::Script> {
-        self.literal(argument)?;
-        let written = self.written_argument(argument)?;
-        crate::lowering::Lowerer::original_logical_body_for_module(
-            module, registry, tokens, written,
-        )
     }
 }
 

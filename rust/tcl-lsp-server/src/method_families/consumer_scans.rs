@@ -193,7 +193,7 @@ impl Backend {
             is_classmethod,
             coverage,
         } = target;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let definers = index.method_override_family(seed_class, method);
         let inheritors = index.method_inheritor_classes(seed_class, method);
         let classmethod_cmd_names = Self::classmethod_dispatch_names(

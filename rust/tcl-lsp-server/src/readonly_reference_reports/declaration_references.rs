@@ -75,7 +75,7 @@ impl Backend {
         include_declaration: bool,
     ) -> DocumentSourceResult<ControlFlow<Option<OriginalReadonlyReferenceReport>>> {
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let documents = self.original_declaration_documents(selected).await?;
         let mut retained = Vec::with_capacity(documents.len());
         for (owner, source, _) in documents {
@@ -119,7 +119,7 @@ impl Backend {
             )
             .collect::<Vec<_>>();
         let mut targets = {
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             tcl_ide_nav::original_call_hierarchy::references(identity, &inventory, Some(&workspace))
         };
         targets.extend(

@@ -600,7 +600,7 @@ fn original_index_expression(
     else {
         return None;
     };
-    let base = crate::lowering_hooks::word_content_base(
+    let base = crate::word_subst::word_content_base(
         *expression.argv.get(written)?,
         *expression.single_token_word.get(written)?,
         text,
