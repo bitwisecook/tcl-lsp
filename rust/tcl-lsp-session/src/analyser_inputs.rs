@@ -98,22 +98,44 @@ pub struct AnalyserConfigValues {
     pub resource: ResourceAnalyserInputs,
 }
 
-/// Build an `Analyser` carrying the configured disabled-diagnostics set
-/// and `W108` mode.
-#[must_use]
-pub fn configured_analyser(
-    disabled: HashSet<String>,
-    mode: NonAsciiMode,
-    extra_commands: HashSet<String>,
-    pack_key: u64,
-    resource: ResourceAnalyserInputs,
-) -> Analyser {
-    resource.apply(
-        Analyser::with_disabled_diagnostics(disabled)
-            .with_non_ascii_mode(mode)
-            .with_extra_commands(extra_commands)
-            .with_pack_overlay(pack_key),
-    )
+/// Policy, registry and resource inputs for standalone analysis.
+pub struct StandaloneAnalyserInputs<Commands> {
+    /// Diagnostics disabled at analysis time.
+    pub disabled: HashSet<String>,
+    /// Non-ASCII warning policy for this document.
+    pub mode: NonAsciiMode,
+    /// Commands supplied by the project or recovery analysis.
+    pub extra_commands: Commands,
+    /// The published SpecTcl overlay key.
+    pub pack_key: u64,
+    /// Resolved package, version and decoding policy.
+    pub resource: ResourceAnalyserInputs,
+}
+
+impl<Commands> StandaloneAnalyserInputs<Commands> {
+    fn configure(self, with_commands: impl FnOnce(Analyser, Commands) -> Analyser) -> Analyser {
+        let analyser = Analyser::with_disabled_diagnostics(self.disabled)
+            .with_non_ascii_mode(self.mode)
+            .with_pack_overlay(self.pack_key);
+        self.resource
+            .apply(with_commands(analyser, self.extra_commands))
+    }
+}
+
+impl StandaloneAnalyserInputs<HashSet<String>> {
+    /// Build the analyser for an owned command set.
+    #[must_use]
+    pub fn into_analyser(self) -> Analyser {
+        self.configure(Analyser::with_extra_commands)
+    }
+}
+
+impl StandaloneAnalyserInputs<Arc<HashSet<String>>> {
+    /// Build the recovery analyser while retaining its shared widened command set.
+    #[must_use]
+    pub fn into_recovery_analyser(self) -> Analyser {
+        self.configure(Analyser::with_shared_extra_commands)
+    }
 }
 
 /// Build the analyser for the database handle's resolved configuration.
@@ -122,34 +144,16 @@ pub fn configured_analyser_from_db_config(
     config: tcl_lsp_db::AnalyserConfig,
     db: &dyn salsa::Database,
 ) -> Analyser {
-    configured_analyser(
-        config.disabled_diagnostics(db).iter().cloned().collect(),
-        config.non_ascii_mode(db),
-        config.extra_commands(db).iter().cloned().collect(),
-        config.spec_pack_key(db),
-        ResourceAnalyserInputs::from_db_config(config, db),
-    )
-}
-
-/// Build the recovery analyser with its shared widened command set.
-#[must_use]
-pub fn recovery_analyser(
-    disabled: HashSet<String>,
-    mode: NonAsciiMode,
-    extra_commands: Arc<HashSet<String>>,
-    pack_key: u64,
-    resource: ResourceAnalyserInputs,
-) -> Analyser {
-    // The resource-scoped inputs must survive an incomplete buffer. They
-    // decide Tk activation, what `package_requires` contains and which
-    // release the version gate reads against, and this analysis is
-    // *published* — and indexed — so dropping them for the keystrokes
-    // between an opening brace and its match makes those diagnostics
-    // flicker and republishes a degraded index entry.
-    resource.apply(
-        Analyser::with_disabled_diagnostics(disabled)
-            .with_non_ascii_mode(mode)
-            .with_shared_extra_commands(extra_commands)
-            .with_pack_overlay(pack_key),
-    )
+    StandaloneAnalyserInputs {
+        disabled: config.disabled_diagnostics(db).iter().cloned().collect(),
+        mode: config.non_ascii_mode(db),
+        extra_commands: config
+            .extra_commands(db)
+            .iter()
+            .cloned()
+            .collect::<HashSet<_>>(),
+        pack_key: config.spec_pack_key(db),
+        resource: ResourceAnalyserInputs::from_db_config(config, db),
+    }
+    .into_analyser()
 }

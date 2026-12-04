@@ -19,7 +19,7 @@
 //! Editor settings requests and reload ordering for an LSP session.
 
 use std::future::Future;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ls_types::{ConfigurationItem, MessageType};
@@ -43,31 +43,49 @@ pub struct ConfigurationReload {
     slot: Mutex<ReloadSlot>,
 }
 
+/// Failure of the reload itself or its executor task.
+#[derive(Debug)]
+pub enum ReloadFailure<E> {
+    /// Applying a set of editor settings failed.
+    Apply(E),
+    /// The executor could not finish the coalesced reload.
+    Worker(crate::rt::JoinError),
+}
+
 impl ConfigurationReload {
-    /// Reload after a settings notification. The active caller pulls the
-    /// latest inputs, including changes delivered while a previous pull ran.
+    /// Accept a settings notification. The session keeps running the reload
+    /// after the caller stops waiting, so accepted changes are still applied.
     ///
     /// A failed reload returns its error after any queued change has run.
-    pub async fn run<E, F: Future<Output = Result<(), E>>>(
-        &self,
-        mut reload: impl FnMut() -> F,
-    ) -> Result<(), E> {
+    pub async fn run<E, F>(
+        self: &Arc<Self>,
+        mut reload: impl FnMut() -> F + Send + 'static,
+    ) -> Result<(), ReloadFailure<E>>
+    where
+        E: Send + Unpin + 'static,
+        F: Future<Output = Result<(), E>> + Send + 'static,
+    {
         let Some(mut leader) = self.begin() else {
             return Ok(());
         };
-        let mut failure = None;
-        loop {
-            crate::rt::sleep(CONFIG_RELOAD_DEBOUNCE).await;
-            if !leader.take_pending() {
-                return failure.map_or(Ok(()), Err);
+        crate::rt::spawn(async move {
+            let mut failure = None;
+            loop {
+                crate::rt::sleep(CONFIG_RELOAD_DEBOUNCE).await;
+                if !leader.take_pending() {
+                    return failure.map_or(Ok(()), Err);
+                }
+                if let Err(error) = reload().await {
+                    failure.get_or_insert(error);
+                }
             }
-            if let Err(error) = reload().await {
-                failure.get_or_insert(error);
-            }
-        }
+        })
+        .await
+        .map_err(ReloadFailure::Worker)?
+        .map_err(ReloadFailure::Apply)
     }
 
-    fn begin(&self) -> Option<ReloadLeader<'_>> {
+    fn begin(self: &Arc<Self>) -> Option<ReloadLeader> {
         let mut slot = self.slot();
         slot.dirty = true;
         if slot.running {
@@ -75,7 +93,7 @@ impl ConfigurationReload {
         }
         slot.running = true;
         Some(ReloadLeader {
-            reload: self,
+            reload: Arc::clone(self),
             active: true,
         })
     }
@@ -85,12 +103,12 @@ impl ConfigurationReload {
     }
 }
 
-struct ReloadLeader<'a> {
-    reload: &'a ConfigurationReload,
+struct ReloadLeader {
+    reload: Arc<ConfigurationReload>,
     active: bool,
 }
 
-impl ReloadLeader<'_> {
+impl ReloadLeader {
     fn take_pending(&mut self) -> bool {
         let mut slot = self.reload.slot();
         if std::mem::take(&mut slot.dirty) {
@@ -102,7 +120,7 @@ impl ReloadLeader<'_> {
     }
 }
 
-impl Drop for ReloadLeader<'_> {
+impl Drop for ReloadLeader {
     fn drop(&mut self) {
         if self.active {
             self.reload.slot().running = false;

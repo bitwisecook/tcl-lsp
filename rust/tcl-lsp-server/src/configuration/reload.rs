@@ -27,7 +27,7 @@ use super::setting_parsers::{collapse_inlay_alias, normalize_config_payload, rea
 use super::{FolderConfig, PolicyLayers};
 use crate::Backend;
 use crate::client_sink::{Refresh, bounded_client_request};
-use crate::documents::DocumentSourceResult;
+use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::spec_packs::ReloadTrigger;
 use crate::uri_norm::DocumentPath as _;
 
@@ -271,10 +271,22 @@ impl Backend {
     /// directly — they are one-shot events, not bursts, and start-up must not
     /// pay the window.
     pub(in super::super) async fn coalesced_config_reload(&self) -> DocumentSourceResult<()> {
+        use tcl_lsp_session::configuration::ReloadFailure;
+
+        let backend = self.clone();
         self.session
             .configuration_reload
-            .run(|| self.run_config_reload())
+            .run(move || {
+                let backend = backend.clone();
+                async move { backend.run_config_reload().await }
+            })
             .await
+            .map_err(|error| match error {
+                ReloadFailure::Apply(error) => error,
+                ReloadFailure::Worker(error) => DocumentSourceUnavailable::ConfigurationWorker {
+                    cause: error.to_string(),
+                },
+            })
     }
 
     /// One generation of the configuration reload: pull, apply, re-resolve

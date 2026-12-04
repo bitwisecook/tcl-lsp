@@ -16,29 +16,75 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! A failed configuration pull allows a later editor notification to apply settings.
+//! Public reload contracts for failed and cancelled settings notifications.
 
-use std::cell::Cell;
 use std::future::ready;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
-use super::ConfigurationReload;
+use tokio::sync::{mpsc, oneshot};
+
+use super::{ConfigurationReload, ReloadFailure};
 
 #[tokio::test]
 async fn failed_configuration_reload_allows_next_notification() {
-    let reload = ConfigurationReload::default();
-    assert_eq!(
+    let reload = Arc::new(ConfigurationReload::default());
+    assert!(matches!(
         reload
             .run(|| ready(Err("settings temporarily unavailable")))
             .await,
-        Err("settings temporarily unavailable"),
-    );
-    let applied = Cell::new(false);
+        Err(ReloadFailure::Apply("settings temporarily unavailable"))
+    ));
+    let applied = Arc::new(AtomicBool::new(false));
+    let record = Arc::clone(&applied);
     reload
-        .run(|| {
-            applied.set(true);
+        .run(move || {
+            record.store(true, Ordering::Relaxed);
             ready(Ok::<(), &str>(()))
         })
         .await
         .unwrap();
-    assert!(applied.get());
+    assert!(applied.load(Ordering::Relaxed));
+}
+
+#[tokio::test]
+async fn accepted_configuration_change_survives_cancellation_of_leaders_wait() {
+    let reload = Arc::new(ConfigurationReload::default());
+    let (passes, mut applied) = mpsc::unbounded_channel();
+    let (release, blocked) = oneshot::channel();
+    let leader = tokio::spawn({
+        let reload = Arc::clone(&reload);
+        let mut blocked = Some(blocked);
+        async move {
+            reload
+                .run(move || {
+                    let mut blocked = blocked.take();
+                    let passes = passes.clone();
+                    async move {
+                        passes.send(()).unwrap();
+                        if let Some(release) = blocked.take() {
+                            release.await.unwrap();
+                        }
+                        Ok::<(), &str>(())
+                    }
+                })
+                .await
+        }
+    });
+    tokio::time::timeout(Duration::from_secs(3), applied.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    reload
+        .run(|| ready(Err("only the active worker should apply queued settings")))
+        .await
+        .unwrap();
+    leader.abort();
+    assert!(leader.await.unwrap_err().is_cancelled());
+    release.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(3), applied.recv())
+        .await
+        .unwrap()
+        .unwrap();
 }

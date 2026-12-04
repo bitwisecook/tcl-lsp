@@ -19,7 +19,6 @@
 //! Project membership and resolved configuration in the language server database.
 
 use std::collections::{HashMap, HashSet};
-use std::future::Future;
 use std::hash::BuildHasher;
 
 use ls_types::Uri;
@@ -31,13 +30,18 @@ use crate::db_state::DbState;
 
 impl DbState {
     /// Publish editor-wide inputs and refresh the pack and encoding shared by
-    /// each folder. The resource settings are read inside the write transaction.
-    pub async fn sync_global_configuration(
-        &self,
-        policy: AnalyserPolicyValues,
-        pack_key: u64,
-        resource: impl Future<Output = ResourceAnalyserInputs>,
-    ) {
+    /// each folder. The caller resolves settings under the input write gate.
+    pub async fn sync_global_configuration(&self, values: AnalyserConfigValues, pack_key: u64) {
+        let AnalyserConfigValues {
+            policy,
+            resource:
+                ResourceAnalyserInputs {
+                    package_provides,
+                    bigip_version,
+                    declared_targets,
+                    script_encoding,
+                },
+        } = values;
         let folders: Vec<AnalyserConfig> = self
             .folder_db_configs
             .lock()
@@ -54,7 +58,7 @@ impl DbState {
             .set_non_ascii_mode(&mut *db)
             .to(policy.non_ascii_mode);
         config.set_spec_pack_key(&mut *db).to(pack_key);
-        for handle in folders {
+        for handle in &folders {
             handle.set_spec_pack_key(&mut *db).to(pack_key);
         }
         config
@@ -63,17 +67,11 @@ impl DbState {
         config
             .set_generic_variable_patterns(&mut *db)
             .to(policy.generic_variable_patterns);
-        let ResourceAnalyserInputs {
-            package_provides,
-            bigip_version,
-            declared_targets,
-            script_encoding,
-        } = resource.await;
         config.set_bigip_version(&mut *db).to(bigip_version);
         config.set_targets(&mut *db).to(declared_targets);
         config.set_package_provides(&mut *db).to(package_provides);
         config.set_script_encoding(&mut *db).to(script_encoding);
-        for (_, handle) in self.folder_db_configs.lock().await.iter() {
+        for handle in folders {
             handle.set_script_encoding(&mut *db).to(script_encoding);
         }
     }
@@ -82,12 +80,16 @@ impl DbState {
     /// transaction. Retired handles are reused on subsequent updates.
     pub async fn replace_folder_configurations(
         &self,
-        configurations: impl IntoIterator<Item = (Uri, AnalyserConfigValues)> + Send,
+        configurations: Vec<(Uri, AnalyserConfigValues)>,
         pack_key: u64,
     ) {
         let mut db = self.db.lock().await;
         let mut handles = self.folder_db_configs.lock().await;
         let mut tombstones = self.folder_db_config_tombstones.lock().await;
+        let files = self.db_files.lock().await;
+        let members = self.db_project_members.lock().await;
+        let mut project = self.db_project.lock().await;
+        let global_config = *self.db_config.lock().await;
         let mut reclaimable: HashMap<Uri, AnalyserConfig> = handles.drain(..).collect();
         for (folder, values) in configurations {
             let existing = reclaimable
@@ -100,10 +102,6 @@ impl DbState {
             clear_retired_folder_configuration(&mut db, handle);
             tombstones.insert(folder, handle);
         }
-        let files = self.db_files.lock().await;
-        let members = self.db_project_members.lock().await;
-        let mut project = self.db_project.lock().await;
-        let global_config = *self.db_config.lock().await;
         sync_db_project_with_configurations(
             &mut db,
             &files,

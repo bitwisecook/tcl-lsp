@@ -21,7 +21,7 @@
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_lsp_session::analyser_inputs::configured_analyser;
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
 use ls_types::{MessageType, Uri};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
@@ -67,12 +67,19 @@ pub(in super::super) async fn prepare_base_completeness_input(
             untracked_analyser: None,
         };
     }
-    let mut analyser = configured_analyser(disabled.clone(), mode, extra.clone(), packs, resource)
-        .with_file_path(
-            ctx.uri
-                .document_path()
-                .map(|path| path.display().to_string()),
-        );
+    let mut analyser = StandaloneAnalyserInputs {
+        disabled: disabled.clone(),
+        mode,
+        extra_commands: extra.clone(),
+        pack_key: packs,
+        resource,
+    }
+    .into_analyser()
+    .with_file_path(
+        ctx.uri
+            .document_path()
+            .map(|path| path.display().to_string()),
+    );
     let input = {
         analyser
             .prepare_analysis_input(ctx.dialect.name)

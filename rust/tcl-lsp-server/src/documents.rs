@@ -66,6 +66,9 @@ pub(super) enum DocumentSourceUnavailable {
         uri: Uri,
         cause: Arc<std::io::Error>,
     },
+    ConfigurationWorker {
+        cause: String,
+    },
     ScanWorker {
         cause: String,
     },
@@ -91,6 +94,9 @@ impl std::fmt::Display for DocumentSourceUnavailable {
                 uri.as_str()
             ),
             Self::Admission(error) => std::fmt::Display::fmt(error, out),
+            Self::ConfigurationWorker { cause } => {
+                write!(out, "configuration reload worker is unavailable: {cause}")
+            }
             Self::ScanWorker { cause } => write!(out, "source scan worker is unavailable: {cause}"),
             Self::PublishedPathUnavailable { uri } => write!(
                 out,
@@ -128,6 +134,7 @@ impl From<DocumentSourceUnavailable> for ServeError {
             code: if matches!(
                 error,
                 DocumentSourceUnavailable::Worker { .. }
+                    | DocumentSourceUnavailable::ConfigurationWorker { .. }
                     | DocumentSourceUnavailable::ScanWorker { .. }
             ) {
                 ServeErrorCode::InternalError

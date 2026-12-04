@@ -262,9 +262,13 @@ impl<Dependencies> DocumentState<Dependencies> {
     }
 
     /// Collect distinct checked saved sources retained by the snapshots.
+    #[must_use]
     pub fn saved_source_inputs<'a>(
         snapshots: impl IntoIterator<Item = &'a Self>,
-    ) -> Vec<(&'a DocumentPathAdmission, &'a [u8])> {
+    ) -> Vec<(&'a DocumentPathAdmission, &'a [u8])>
+    where
+        Dependencies: 'a,
+    {
         let mut retained: Vec<(&Arc<DocumentPathAdmission>, &Arc<[u8]>)> = Vec::new();
         for snapshot in snapshots {
             let (Some(admission), Some(bytes)) = (
@@ -367,8 +371,12 @@ impl<Dependencies> DocumentState<Dependencies> {
         // Prepare the next immutable buffer and its coordinate index together.
         let mut index = std::mem::replace(&mut self.line_index, tcl_lexer::LineIndex::new(""));
         let mut has_bare_cr = self.has_bare_cr;
+        let original = self
+            .raw_text
+            .take()
+            .unwrap_or_else(|| Arc::clone(&self.text));
         let (text, dialect_hint_may_have_changed) = crate::apply_content_changes(
-            Arc::clone(&self.text),
+            original,
             &mut index,
             &mut has_bare_cr,
             changes,
@@ -397,5 +405,39 @@ impl<Dependencies> DocumentState<Dependencies> {
         let language_id = self.language_id.clone();
         let revision = self.revision;
         (text, dialect, language_id, revision, index_needs_seed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use ls_types::{Position, Range, TextDocumentContentChangeEvent};
+    use tcl_source_store::vfs::MemoryStore;
+
+    use super::{DocumentPathAdmission, DocumentReadiness, DocumentState};
+
+    #[test]
+    fn editing_normalised_snapshot_preserves_client_line_endings() {
+        let uri = "untitled:scratch.tcl".parse().unwrap();
+        let admission =
+            Arc::new(DocumentPathAdmission::capture(&uri, &MemoryStore::default()).unwrap());
+        let mut document =
+            DocumentState::<()>::with_version("first\rsecond".into(), "tcl".into(), 3)
+                .normalised_for_analysis();
+
+        let change = TextDocumentContentChangeEvent {
+            range: Some(Range::new(Position::new(1, 0), Position::new(1, 6))),
+            range_length: None,
+            text: "edited".into(),
+        };
+        let (text, _, _, revision, _) =
+            document.apply_document_content_changes(&[change], &admission, 4);
+
+        assert_eq!(text.as_ref(), "first\redited");
+        assert_eq!(document.raw(), text.as_ref());
+        assert_eq!(document.version, Some(4));
+        assert!(document.matches_live_source_publication(&text, "tcl", revision));
+        assert!(!DocumentReadiness::Salsa.is_ready(&document));
     }
 }

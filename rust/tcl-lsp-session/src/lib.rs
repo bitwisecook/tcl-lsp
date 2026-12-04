@@ -77,7 +77,7 @@ pub struct Session<D> {
     /// Configuration and dismissal state for tool environment notices.
     pub environment_notice: Arc<EnvironmentNotice>,
     /// Coalesces bursts of settings changes for this editor connection.
-    pub configuration_reload: ConfigurationReload,
+    pub configuration_reload: Arc<ConfigurationReload>,
 }
 
 impl<D> Session<D> {
@@ -100,7 +100,7 @@ impl<D> Session<D> {
             workspace: WorkspaceState::new(workspace_index),
             packs: PackState::default(),
             environment_notice,
-            configuration_reload: ConfigurationReload::default(),
+            configuration_reload: Arc::default(),
         }
     }
 }

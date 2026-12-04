@@ -22,7 +22,9 @@ use super::super::Backend;
 use super::super::configuration::PolicyLayers;
 use std::sync::Arc;
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_session::analyser_inputs::{AnalyserPolicyValues, ResourceAnalyserInputs};
+use tcl_lsp_session::analyser_inputs::{
+    AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
+};
 use tcl_registry::CommandRegistry;
 
 impl Backend {
@@ -48,28 +50,26 @@ impl Backend {
         let extra_commands = self.extra_commands.lock().await.clone();
         let generic_variable_patterns = self.generic_variable_patterns.lock().await.clone();
         let pack_key = self.spec_packs().await.key;
+        let bigip_version = self.bigip_version.lock().await.clone();
+        let declared_targets = self.declared_targets.lock().await.clone();
+        let package_provides = self.package_provides.lock().await.clone();
+        let values = AnalyserConfigValues {
+            policy: AnalyserPolicyValues {
+                disabled_diagnostics: disabled,
+                non_ascii_mode: mode,
+                extra_commands,
+                generic_variable_patterns,
+            },
+            resource: ResourceAnalyserInputs {
+                package_provides,
+                bigip_version,
+                declared_targets,
+                script_encoding: self.declared_script_encoding(),
+            },
+        };
         self.session
             .database
-            .sync_global_configuration(
-                AnalyserPolicyValues {
-                    disabled_diagnostics: disabled,
-                    non_ascii_mode: mode,
-                    extra_commands,
-                    generic_variable_patterns,
-                },
-                pack_key,
-                async {
-                    let bigip_version = self.bigip_version.lock().await.clone();
-                    let declared_targets = self.declared_targets.lock().await.clone();
-                    let package_provides = self.package_provides.lock().await.clone();
-                    ResourceAnalyserInputs {
-                        package_provides,
-                        bigip_version,
-                        declared_targets,
-                        script_encoding: self.declared_script_encoding(),
-                    }
-                },
-            )
+            .sync_global_configuration(values, pack_key)
             .await;
     }
 

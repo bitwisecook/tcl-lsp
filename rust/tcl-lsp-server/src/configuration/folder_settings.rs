@@ -84,10 +84,13 @@ impl Backend {
                     script_encoding: encoding,
                 },
             };
-            let configurations = parsed.iter().filter_map(|(folder, config)| {
-                let resolved = folder_analyser_config(config, &global);
-                (resolved != global).then(|| (folder.clone(), resolved))
-            });
+            let configurations = parsed
+                .iter()
+                .filter_map(|(folder, config)| {
+                    let resolved = folder_analyser_config(config, &global);
+                    (resolved != global).then(|| (folder.clone(), resolved))
+                })
+                .collect();
             session
                 .database
                 .replace_folder_configurations(configurations, pack_key)
