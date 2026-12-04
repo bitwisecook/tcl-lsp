@@ -64,7 +64,7 @@ All four tests were surveyed registry readers; the file and private harness were
 - `the_pass_count_follows_the_profile_in_force`: exact private pass-count behavior and O126/O100 relationship; not retained because pass counts are implementation detail and not exposed by the public command result.
 - `xc_translate_document_uses_the_current_open_document`: current document source metadata, translation parity to standalone source, and stale version unavailable; public test preserves all three through executeCommand.
 
-Removed source test modules: `document_views.rs`, `fix_all.rs`, and `xc_translate.rs` (each contained only the moved test(s)). `catalogue_queries.rs` retains the four registry-independent tests; `source_transforms.rs` retains both registry-independent unminify tests.
+Removed source test modules: `document_views.rs`, `fix_all.rs`, and `xc_translate.rs` (each contained only the moved test(s)). `catalogue_queries.rs` retains the four registry-independent tests. Both registry-independent unminify tests live in `rust/tcl-lsp-commands/tests/source_transforms.rs`.
 
 ## conditional currency
 

@@ -25,4 +25,5 @@ pub mod config_export;
 pub mod document_views;
 pub mod minimize_diagnostic;
 pub mod routing;
+pub mod source_transforms;
 pub mod xc_translate;
