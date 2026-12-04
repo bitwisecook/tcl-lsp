@@ -399,6 +399,8 @@ tracked factory hover inputs, semantic-token convergence state, and the
 bounded fresh and structure-only analysis cache with sidecar currency.
 It also owns the live publication commit gate, progress notifications,
 invalidation epochs and per-URI currency guards.
+The session supplies tracked class factories and cross-file call sites to
+uncached analysis, and supplies namespace exports from the workspace index.
 Workspace state retains discovered Tcl installations, configured library
 paths and the scan budget.
 It also owns the dialect defaults, explicit settings and overrides, and
