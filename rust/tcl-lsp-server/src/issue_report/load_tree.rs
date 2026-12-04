@@ -399,7 +399,16 @@ impl<'a> Walker<'a> {
             Pending::Source {
                 raw_path,
                 is_literal,
+            }
+            | Pending::Load {
+                raw_path,
+                is_literal,
             } => {
+                // A binary is listed, never read, but its path resolves as
+                // a `source` path does.
+                let binary = matches!(site.pending, Pending::Load { .. });
+                let cause = if binary { "load" } else { "source" };
+                let edge = with(&base, json!({ "cause": cause }));
                 let target = crate::resolve_source_edge(
                     parent_uri,
                     raw_path,
@@ -407,14 +416,14 @@ impl<'a> Walker<'a> {
                     constants,
                     &HashMap::new(),
                 );
-                let edge = with(&base, json!({ "cause": "source" }));
                 match target {
+                    Some(uri) if binary => self.list_binary(edge, &uri).await,
                     Some(uri) => {
                         self.reach_workspace_file(edge, &uri, on_stack, &mut reached)
                             .await;
                     }
-                    None if *is_literal => self.unresolved(edge, Unresolved::FileNotFound, None),
-                    None => self.unresolved(edge, Unresolved::DynamicPath, None),
+                    None if *is_literal => self.unresolved(&edge, Unresolved::FileNotFound, None),
+                    None => self.unresolved(&edge, Unresolved::DynamicPath, None),
                 }
             }
             Pending::Require {
@@ -435,24 +444,6 @@ impl<'a> Walker<'a> {
                     &mut reached,
                 )
                 .await;
-            }
-            Pending::Load {
-                raw_path,
-                is_literal,
-            } => {
-                let edge = with(&base, json!({ "cause": "load" }));
-                let target = crate::resolve_source_edge(
-                    parent_uri,
-                    raw_path,
-                    *is_literal,
-                    constants,
-                    &HashMap::new(),
-                );
-                match target {
-                    Some(uri) => self.list_binary(edge, &uri).await,
-                    None if *is_literal => self.unresolved(edge, Unresolved::FileNotFound, None),
-                    None => self.unresolved(edge, Unresolved::DynamicPath, None),
-                }
             }
             Pending::Import { pattern, namespace } => {
                 let edge = with(
@@ -477,32 +468,46 @@ impl<'a> Walker<'a> {
                 }
             }
             Pending::Defined { command, uri } => {
-                let Some(path) = Uri::from_str(uri)
-                    .ok()
-                    .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
-                else {
-                    return reached;
-                };
-                // Reached already, by a `source` or an earlier call: the
-                // edge that read it says why.
-                if self.visited.contains_key(&path) {
-                    return reached;
-                }
-                let open = {
-                    let docs = self.backend.documents.lock("issue_report").await;
-                    Uri::from_str(uri).is_ok_and(|u| docs.contains_key(&u))
-                };
-                let cause = if open {
-                    "openDocument"
-                } else {
-                    "workspaceScan"
-                };
-                let edge = with(&base, json!({ "cause": cause, "command": command }));
-                self.reach_workspace_file(edge, uri, on_stack, &mut reached)
+                self.defined(&base, command, uri, on_stack, &mut reached)
                     .await;
             }
         }
         reached
+    }
+
+    /// Follow a call to the file the workspace scan or an open editor says
+    /// defines the command, unless something has already read that file.
+    async fn defined(
+        &mut self,
+        base: &Value,
+        command: &str,
+        uri: &str,
+        on_stack: &[usize],
+        reached: &mut Vec<(usize, ReadFile)>,
+    ) {
+        let Some(path) = Uri::from_str(uri)
+            .ok()
+            .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
+        else {
+            return;
+        };
+        // Reached already, by a `source` or an earlier call: the edge that
+        // read it says why.
+        if self.visited.contains_key(&path) {
+            return;
+        }
+        let open = {
+            let docs = self.backend.documents.lock("issue_report").await;
+            Uri::from_str(uri).is_ok_and(|u| docs.contains_key(&u))
+        };
+        let cause = if open {
+            "openDocument"
+        } else {
+            "workspaceScan"
+        };
+        let edge = with(base, json!({ "cause": cause, "command": command }));
+        self.reach_workspace_file(edge, uri, on_stack, reached)
+            .await;
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -563,7 +568,7 @@ impl<'a> Walker<'a> {
                 match &library_root {
                     None => self.reach_path(edge.clone(), file, on_stack, reached).await,
                     Some(root) => {
-                        self.reach_library(edge.clone(), file, &info, root, on_stack);
+                        self.reach_library(&edge, file, &info, root, on_stack);
                     }
                 }
             }
@@ -585,23 +590,39 @@ impl<'a> Walker<'a> {
             }
             let edge = with(&edge, json!({ "package": package(None, "none") }));
             let detail = format!("available: {}", offered.join(", "));
-            self.unresolved(edge, Unresolved::VersionConflict, Some(&detail));
+            self.unresolved(&edge, Unresolved::VersionConflict, Some(&detail));
             return;
         }
+        if let Some(provided) = self.provided_without_file(name, dialect).await {
+            let mut fields = json!({
+                "package": package(provided.version.as_deref(), provided.resolution),
+                "to": null,
+                "outcome": "provided",
+            });
+            if let Some(pack) = provided.pack {
+                fields["pack"] = pack;
+            }
+            self.record(with(&edge, fields));
+        } else {
+            let edge = with(&edge, json!({ "package": package(None, "none") }));
+            self.unresolved(&edge, Unresolved::PackageNotFound, None);
+        }
+    }
+
+    /// A package a program can require with no file to read: the
+    /// interpreter's own, one a spec pack describes, or one the registry
+    /// knows.
+    async fn provided_without_file(&self, name: &str, dialect: &str) -> Option<Provided> {
         // The interpreter's own package (`Tcl`) needs no search.
         let core = tcl_registry::model::resolve_known_environment(dialect)
             .and_then(|resolved| resolved.definition.core)
             .filter(|core| core.family.core_package() == Some(name));
         if let Some(core) = core {
-            self.record(with(
-                &edge,
-                json!({
-                    "package": package(Some(&core.default_release.to_string()), "interpreter"),
-                    "to": null,
-                    "outcome": "provided",
-                }),
-            ));
-            return;
+            return Some(Provided {
+                version: Some(core.default_release.to_string()),
+                resolution: "interpreter",
+                pack: None,
+            });
         }
         let packs = self.backend.spec_packs().await;
         if let Some(pack) = packs.packs.iter().find(|pack| {
@@ -611,40 +632,31 @@ impl<'a> Walker<'a> {
                     .iter()
                     .any(|command| command.spec.required_package == Some(name))
         }) {
-            let version = pack
-                .ambient_packages
-                .iter()
-                .find(|row| row.name == name)
-                .map(|row| row.version);
-            self.record(with(
-                &edge,
-                json!({
-                    "package": package(version, "specPack"),
-                    "to": null,
-                    "pack": { "name": pack.name, "tier": pack.tier.label(), "dslVersion": pack.dsl_version },
-                    "outcome": "provided",
-                }),
-            ));
-            return;
+            return Some(Provided {
+                version: pack
+                    .ambient_packages
+                    .iter()
+                    .find(|row| row.name == name)
+                    .map(|row| row.version.to_owned()),
+                resolution: "specPack",
+                pack: Some(
+                    json!({ "name": pack.name, "tier": pack.tier.label(), "dslVersion": pack.dsl_version }),
+                ),
+            });
         }
         let registry = self.backend.registry_for_dialect(dialect).await;
         if registry.is_ambient_package(name) {
-            self.record(with(
-                &edge,
-                json!({
-                    "package": package(registry.ambient_package_floor(name), "interpreter"),
-                    "to": null,
-                    "outcome": "provided",
-                }),
-            ));
-        } else if registry.provides_package(name) {
-            self.record(with(
-                &edge,
-                json!({ "package": package(None, "bundled"), "to": null, "outcome": "provided" }),
-            ));
+            Some(Provided {
+                version: registry.ambient_package_floor(name).map(str::to_owned),
+                resolution: "interpreter",
+                pack: None,
+            })
         } else {
-            let edge = with(&edge, json!({ "package": package(None, "none") }));
-            self.unresolved(edge, Unresolved::PackageNotFound, None);
+            registry.provides_package(name).then_some(Provided {
+                version: None,
+                resolution: "bundled",
+                pack: None,
+            })
         }
     }
 
@@ -682,8 +694,7 @@ impl<'a> Walker<'a> {
         }
         let wanted = absolute(pattern)
             .rsplit_once("::")
-            .map(|(ns, _)| ns.to_owned())
-            .unwrap_or_default();
+            .map_or_default(|(ns, _)| ns.to_owned());
         if let Some((node, _)) = self
             .namespaces
             .iter()
@@ -713,7 +724,7 @@ impl<'a> Walker<'a> {
                 self.reach_workspace_file(edge, &uri, on_stack, reached)
                     .await;
             }
-            None => self.unresolved(edge, Unresolved::NamespaceNotFound, None),
+            None => self.unresolved(&edge, Unresolved::NamespaceNotFound, None),
         }
     }
 
@@ -786,7 +797,7 @@ impl<'a> Walker<'a> {
             .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
         {
             Some(path) => self.reach_path(edge, &path, on_stack, reached).await,
-            None => self.unresolved(edge, Unresolved::FileNotFound, None),
+            None => self.unresolved(&edge, Unresolved::FileNotFound, None),
         }
     }
 
@@ -813,12 +824,12 @@ impl<'a> Walker<'a> {
         }
         if !path.starts_with(&self.root) {
             let edge = with(&edge, json!({ "target": relative_to(path, &self.root) }));
-            self.unresolved(edge, Unresolved::OutsideWorkspace, None);
+            self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
             return;
         }
         let Some(file) = self.read(path).await else {
             let edge = with(&edge, json!({ "target": relative_to(path, &self.root) }));
-            self.unresolved(edge, Unresolved::FileNotFound, None);
+            self.unresolved(&edge, Unresolved::FileNotFound, None);
             return;
         };
         let node = self.add_workspace_node(path, &file);
@@ -830,7 +841,7 @@ impl<'a> Walker<'a> {
     /// text only when asked for, and never walked.
     fn reach_library(
         &mut self,
-        edge: Value,
+        edge: &Value,
         file: &Path,
         info: &PackageInfo,
         root: &Path,
@@ -843,14 +854,14 @@ impl<'a> Walker<'a> {
                 "repeat"
             };
             self.record(with(
-                &edge,
+                edge,
                 json!({ "to": node, "outcome": "alreadyLoaded", "repeat": repeat }),
             ));
             return;
         }
         let Ok((text, _)) = self.backend.store.read_source(file) else {
-            let edge = with(&edge, json!({ "target": relative_to(file, root) }));
-            self.unresolved(edge, Unresolved::FileNotFound, None);
+            let edge = with(edge, json!({ "target": relative_to(file, root) }));
+            self.unresolved(&edge, Unresolved::FileNotFound, None);
             return;
         };
         let node = self.nodes.len();
@@ -867,7 +878,7 @@ impl<'a> Walker<'a> {
         }
         self.nodes.push(entry);
         self.visited.insert(file.to_path_buf(), node);
-        self.record(with(&edge, json!({ "to": node, "outcome": "read" })));
+        self.record(with(edge, json!({ "to": node, "outcome": "read" })));
     }
 
     /// List a binary `load` names: never read, hashed when it is there.
@@ -876,7 +887,7 @@ impl<'a> Walker<'a> {
             .ok()
             .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
         else {
-            self.unresolved(edge, Unresolved::FileNotFound, None);
+            self.unresolved(&edge, Unresolved::FileNotFound, None);
             return;
         };
         if let Some(&node) = self.visited.get(&path) {
@@ -888,7 +899,7 @@ impl<'a> Walker<'a> {
         }
         if !path.starts_with(&self.root) {
             let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
-            self.unresolved(edge, Unresolved::OutsideWorkspace, None);
+            self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
             return;
         }
         let store = Arc::clone(&self.backend.store);
@@ -899,7 +910,7 @@ impl<'a> Walker<'a> {
             .and_then(Result::ok);
         let Some(bytes) = bytes else {
             let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
-            self.unresolved(edge, Unresolved::FileNotFound, None);
+            self.unresolved(&edge, Unresolved::FileNotFound, None);
             return;
         };
         let node = self.nodes.len();
@@ -954,9 +965,9 @@ impl<'a> Walker<'a> {
         node
     }
 
-    fn unresolved(&mut self, edge: Value, reason: Unresolved, detail: Option<&str>) {
+    fn unresolved(&mut self, edge: &Value, reason: Unresolved, detail: Option<&str>) {
         let mut edge = with(
-            &edge,
+            edge,
             json!({ "to": null, "outcome": "unresolved", "reason": reason.word() }),
         );
         if let Some(detail) = detail {
@@ -968,6 +979,14 @@ impl<'a> Walker<'a> {
     fn record(&mut self, edge: Value) {
         self.edges.push(edge);
     }
+}
+
+/// A package satisfied without a file: the version it offers, how, and the
+/// spec pack that describes it.
+struct Provided {
+    version: Option<String>,
+    resolution: &'static str,
+    pack: Option<Value>,
 }
 
 /// `base` with `extra`'s fields added.
@@ -1026,7 +1045,7 @@ mod tests {
         let text = "set a 1\nputs \u{e9}x\n";
         assert_eq!(line_column(text, 0), (1, 1));
         assert_eq!(line_column(text, 8), (2, 1));
-        let x = text.find('x').unwrap() as u32;
+        let x = u32::try_from(text.find('x').unwrap()).unwrap();
         assert_eq!(line_column(text, x), (2, 7));
     }
 

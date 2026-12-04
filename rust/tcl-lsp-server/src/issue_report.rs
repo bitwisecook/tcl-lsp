@@ -250,6 +250,35 @@ impl Backend {
         text: &str,
         in_use: Option<&str>,
     ) -> Value {
+        let (dialect, in_use) = self.report_dialect(uri, language_id, text, in_use).await;
+        let environment = tcl_registry::model::resolve_known_environment(&in_use).map(|resolved| {
+            let definition = &*resolved.definition;
+            json!({
+                "id": definition.id.as_str(),
+                "displayName": definition.display_name.as_ref(),
+                "kind": definition.kind.word(),
+                "provenance": definition.provenance.word(),
+            })
+        });
+        let (auto_path, installations) = self.report_tcl_installations().await;
+        json!({
+            "dialect": dialect,
+            "environment": environment,
+            "autoPath": auto_path,
+            "tclInstallations": installations,
+            "specPacks": self.report_spec_packs().await,
+        })
+    }
+
+    /// How the dialect was picked, and the dialect the document was analysed
+    /// under.
+    async fn report_dialect(
+        &self,
+        uri: &Uri,
+        language_id: &str,
+        text: &str,
+        in_use: Option<&str>,
+    ) -> (Value, String) {
         let document_override = self.document_dialect_override(uri).await;
         let folder_dialects = self.folder_dialect_overrides().await;
         let session = self.session_dialect().await;
@@ -297,17 +326,12 @@ impl Backend {
         if choice.dialect != in_use {
             dialect["inUse"] = json!(in_use);
         }
+        (dialect, in_use.to_owned())
+    }
 
-        let environment = tcl_registry::model::resolve_known_environment(in_use).map(|resolved| {
-            let definition = &*resolved.definition;
-            json!({
-                "id": definition.id.as_str(),
-                "displayName": definition.display_name.as_ref(),
-                "kind": definition.kind.word(),
-                "provenance": definition.provenance.word(),
-            })
-        });
-
+    /// The library search path, less what `TCLLIBPATH` adds, and the Tcl
+    /// installations found.
+    async fn report_tcl_installations(&self) -> (Vec<Value>, Vec<Value>) {
         let installs = self.list_tcl_installations_command().await;
         // `TCLLIBPATH` is an environment variable, so the directories it adds
         // stay out of the report.
@@ -315,57 +339,50 @@ impl Backend {
             .iter()
             .map(|p| p.to_string_lossy().into_owned())
             .collect();
-        let auto_path: Vec<Value> = installs
+        let auto_path = installs
             .get("activeAutoPath")
             .and_then(Value::as_array)
-            .map(|dirs| {
+            .map_or_default(|dirs| {
                 dirs.iter()
                     .filter(|d| d.as_str().is_none_or(|d| !from_env.iter().any(|e| e == d)))
                     .cloned()
                     .collect()
-            })
-            .unwrap_or_default();
-        let installations: Vec<Value> = installs
+            });
+        let installations = installs
             .get("installations")
             .and_then(Value::as_array)
-            .map(|all| {
+            .map_or_default(|all| {
                 all.iter()
                     .map(|i| json!({ "version": i.get("version"), "tclLibrary": i.get("tclLibrary") }))
                     .collect()
-            })
-            .unwrap_or_default();
+            });
+        (auto_path, installations)
+    }
+
+    /// The spec packs loaded.
+    async fn report_spec_packs(&self) -> Vec<Value> {
         let (_, mut spec_packs, _) = self.spec_pack_report().await;
         // A bundled or user pack's directory is the install's or the
         // user's, not the workspace's: its file names say which pack it is.
         for pack in &mut spec_packs {
             if pack["tier"] == "bundled" || pack["tier"] == "user" {
-                let names: Vec<Value> = pack["files"]
-                    .as_array()
-                    .map(|files| {
-                        files
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .map(|f| {
-                                json!(
-                                    Path::new(f)
-                                        .file_name()
-                                        .map_or(f.into(), |n| n.to_string_lossy())
-                                )
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                let names: Vec<Value> = pack["files"].as_array().map_or_default(|files| {
+                    files
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(|f| {
+                            json!(
+                                Path::new(f)
+                                    .file_name()
+                                    .map_or(f.into(), |n| n.to_string_lossy())
+                            )
+                        })
+                        .collect()
+                });
                 pack["files"] = json!(names);
             }
         }
-
-        json!({
-            "dialect": dialect,
-            "environment": environment,
-            "autoPath": auto_path,
-            "tclInstallations": installations,
-            "specPacks": spec_packs,
-        })
+        spec_packs
     }
 
     /// The settings in effect for the document, and the configuration files

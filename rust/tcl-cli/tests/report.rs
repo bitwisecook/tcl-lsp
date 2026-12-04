@@ -204,6 +204,39 @@ fn every_edge(scratch: &Scratch) {
     );
 }
 
+/// Each way `package require` resolves: an index file, a module, the
+/// interpreter, a version conflict, and nothing at all.
+fn assert_package_edges(bundle: &Value) {
+    let greeter = edge(bundle, "packageRequire", "greeter");
+    assert_eq!(greeter["outcome"], "read");
+    assert_eq!(greeter["package"]["requested"], "1.0");
+    assert_eq!(greeter["package"]["version"], "1.2");
+    assert_eq!(greeter["package"]["resolution"], "pkgIndex");
+    assert_eq!(
+        greeter["package"]["declaredBy"],
+        "pkgs/greeter/pkgIndex.tcl"
+    );
+    assert_eq!(node(bundle, greeter)["path"], "pkgs/greeter/greeter.tcl");
+
+    let module = edge(bundle, "packageRequire", "text::fmt");
+    assert_eq!(module["package"]["resolution"], "module");
+    assert_eq!(module["package"]["version"], "0.3");
+    assert_eq!(node(bundle, module)["path"], "modules/text/fmt-0.3.tm");
+
+    let core = edge(bundle, "packageRequire", "Tcl");
+    assert_eq!(core["outcome"], "provided");
+    assert_eq!(core["package"]["resolution"], "interpreter");
+
+    let old = edge(bundle, "packageRequire", "old");
+    assert_eq!(
+        (&old["outcome"], &old["reason"]),
+        (&"unresolved".into(), &"versionConflict".into())
+    );
+    assert_eq!(old["detail"], "available: 1.0");
+    let missing = edge(bundle, "packageRequire", "nosuchpkg");
+    assert_eq!(missing["reason"], "packageNotFound");
+}
+
 #[test]
 fn every_edge_of_the_load_tree_is_recorded_and_replays() {
     let scratch = Scratch::new("edges");
@@ -230,34 +263,7 @@ fn every_edge_of_the_load_tree_is_recorded_and_replays() {
     );
     assert_eq!(node(&bundle, cycle)["path"], "main.tcl");
 
-    let greeter = edge(&bundle, "packageRequire", "greeter");
-    assert_eq!(greeter["outcome"], "read");
-    assert_eq!(greeter["package"]["requested"], "1.0");
-    assert_eq!(greeter["package"]["version"], "1.2");
-    assert_eq!(greeter["package"]["resolution"], "pkgIndex");
-    assert_eq!(
-        greeter["package"]["declaredBy"],
-        "pkgs/greeter/pkgIndex.tcl"
-    );
-    assert_eq!(node(&bundle, greeter)["path"], "pkgs/greeter/greeter.tcl");
-
-    let module = edge(&bundle, "packageRequire", "text::fmt");
-    assert_eq!(module["package"]["resolution"], "module");
-    assert_eq!(module["package"]["version"], "0.3");
-    assert_eq!(node(&bundle, module)["path"], "modules/text/fmt-0.3.tm");
-
-    let core = edge(&bundle, "packageRequire", "Tcl");
-    assert_eq!(core["outcome"], "provided");
-    assert_eq!(core["package"]["resolution"], "interpreter");
-
-    let old = edge(&bundle, "packageRequire", "old");
-    assert_eq!(
-        (&old["outcome"], &old["reason"]),
-        (&"unresolved".into(), &"versionConflict".into())
-    );
-    assert_eq!(old["detail"], "available: 1.0");
-    let missing = edge(&bundle, "packageRequire", "nosuchpkg");
-    assert_eq!(missing["reason"], "packageNotFound");
+    assert_package_edges(&bundle);
 
     assert_eq!(
         edge(&bundle, "source", "${::env(EXTRA)}")["reason"],

@@ -29,9 +29,9 @@ use std::path::{Component, Path, PathBuf};
 use futures_util::{SinkExt as _, StreamExt as _};
 use serde_json::{Value, json};
 use tower::{Service as _, ServiceExt as _};
-use tower_lsp_server::LspService;
 use tower_lsp_server::jsonrpc::{Request, Response};
 use tower_lsp_server::ls_types::Position;
+use tower_lsp_server::{ClientSocket, LspService};
 
 use crate::Backend;
 use crate::vfs::{NativeStore, SourceStore as _};
@@ -83,27 +83,10 @@ pub fn generate(request: &LocalRequest) -> Result<LocalReport, String> {
     result
 }
 
-async fn drive(request: &LocalRequest) -> Result<LocalReport, String> {
-    // A folder is reported on without a document: its environment and
-    // settings alone.
-    let text = if request.file.is_dir() {
-        None
-    } else {
-        let (text, _) = NativeStore
-            .read_source(&request.file)
-            .map_err(|err| format!("{}: {err}", request.file.display()))?;
-        Some(text)
-    };
-    let file_uri = crate::canonical_file_uri(&request.file)
-        .ok_or_else(|| format!("{}: not a file path", request.file.display()))?;
-    let root_uri = crate::canonical_file_uri(&request.root)
-        .ok_or_else(|| format!("{}: not a directory path", request.root.display()))?;
-    let language_id = tcl_registry::dialect_from_extension(file_uri.as_str()).unwrap_or("tcl");
-
-    let (mut service, socket) = LspService::new(Backend::new);
+/// The editor's half of the conversation: no settings of its own, and
+/// nothing to say to anything else the server asks.
+fn answer_as_a_bare_editor(socket: ClientSocket) {
     let (mut from_server, mut to_server) = socket.split();
-    // The editor's half of the conversation: no settings of its own, and
-    // nothing to say to anything else the server asks.
     crate::rt::spawn(async move {
         while let Some(message) = from_server.next().await {
             let (method, id, params) = message.into_parts();
@@ -125,6 +108,27 @@ async fn drive(request: &LocalRequest) -> Result<LocalReport, String> {
             }
         }
     });
+}
+
+async fn drive(request: &LocalRequest) -> Result<LocalReport, String> {
+    // A folder is reported on without a document: its environment and
+    // settings alone.
+    let text = if request.file.is_dir() {
+        None
+    } else {
+        let (text, _) = NativeStore
+            .read_source(&request.file)
+            .map_err(|err| format!("{}: {err}", request.file.display()))?;
+        Some(text)
+    };
+    let file_uri = crate::canonical_file_uri(&request.file)
+        .ok_or_else(|| format!("{}: not a file path", request.file.display()))?;
+    let root_uri = crate::canonical_file_uri(&request.root)
+        .ok_or_else(|| format!("{}: not a directory path", request.root.display()))?;
+    let language_id = tcl_registry::dialect_from_extension(file_uri.as_str()).unwrap_or("tcl");
+
+    let (mut service, socket) = LspService::new(Backend::new);
+    answer_as_a_bare_editor(socket);
 
     let folder_name = request.root.file_name().map_or_else(
         || "workspace".to_owned(),

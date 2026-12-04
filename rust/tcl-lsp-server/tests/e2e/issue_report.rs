@@ -49,10 +49,10 @@ impl Workspace {
         std::fs::write(&path, text).expect("write");
         path
     }
+}
 
-    fn uri(&self, path: &Path) -> String {
-        format!("file://{}", path.display())
-    }
+fn file_uri(path: &Path) -> String {
+    format!("file://{}", path.display())
 }
 
 impl Drop for Workspace {
@@ -73,7 +73,7 @@ fn editor_server(workspace: &Workspace) -> Lsp {
     lsp.set_client_capabilities(
         json!({ "workspace": { "configuration": true, "workspaceFolders": true } }),
     );
-    lsp.initialize_at(&workspace.uri(&workspace.0));
+    lsp.initialize_at(&file_uri(&workspace.0));
     lsp
 }
 
@@ -106,7 +106,7 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
     let position = json!({ "line": 3, "character": 15 });
 
     let mut lsp = editor_server(&workspace);
-    let uri = workspace.uri(&main);
+    let uri = file_uri(&main);
     lsp.open_ready(&uri, &text);
     let answer = lsp.execute_command(
         "tcl-lsp.generateIssueReport",
@@ -152,7 +152,7 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
 fn a_document_the_server_cannot_read_answers_null() {
     let workspace = Workspace::new("missing");
     let mut lsp = editor_server(&workspace);
-    let missing = workspace.uri(&workspace.0.join("no-such-file.tcl"));
+    let missing = file_uri(&workspace.0.join("no-such-file.tcl"));
     let answer = lsp.execute_command("tcl-lsp.generateIssueReport", json!([{ "uri": missing }]));
     assert_eq!(answer, Value::Null);
     let malformed = lsp.execute_command("tcl-lsp.generateIssueReport", json!(["not an object"]));

@@ -315,7 +315,7 @@ fn walk(
     by_id: &HashMap<u64, &Value>,
     shown: &mut HashSet<u64>,
 ) {
-    for edge in children.get(&node).map(Vec::as_slice).unwrap_or_default() {
+    for edge in children.get(&node).map_or_default(Vec::as_slice) {
         let _ = writeln!(out, "{}{}", "  ".repeat(depth), edge_line(edge, by_id));
         let Some(to) = edge["to"].as_u64() else {
             continue;
@@ -430,26 +430,23 @@ fn files(out: &mut String, load_tree: &Value) {
     for node in array(&load_tree["nodes"]) {
         let path = str_of(&node["path"]);
         let sha = str_of(&node["sha256"]);
-        match node["text"].as_str() {
-            Some(text) => {
-                let lang = match str_of(&node["kind"]) {
-                    "workspace" | "index" => "tcl",
-                    _ => "text",
-                };
-                let _ = writeln!(out, "\n### `{path}`\n");
-                out.push_str(&fenced(lang, text));
-            }
-            None => {
-                let what = match str_of(&node["kind"]) {
-                    "library" => format!(
-                        "library {} {}",
-                        str_of(&node["library"]),
-                        str_of(&node["version"])
-                    ),
-                    kind => kind.to_owned(),
-                };
-                let _ = writeln!(listed, "{path}  {what}  sha256:{sha}");
-            }
+        if let Some(text) = node["text"].as_str() {
+            let lang = match str_of(&node["kind"]) {
+                "workspace" | "index" => "tcl",
+                _ => "text",
+            };
+            let _ = writeln!(out, "\n### `{path}`\n");
+            out.push_str(&fenced(lang, text));
+        } else {
+            let what = match str_of(&node["kind"]) {
+                "library" => format!(
+                    "library {} {}",
+                    str_of(&node["library"]),
+                    str_of(&node["version"])
+                ),
+                kind => kind.to_owned(),
+            };
+            let _ = writeln!(listed, "{path}  {what}  sha256:{sha}");
         }
     }
     if !listed.is_empty() {

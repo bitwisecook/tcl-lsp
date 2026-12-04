@@ -19618,12 +19618,11 @@ impl Backend {
         {
             *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
         }
-        match cfg.get("dialect").and_then(serde_json::Value::as_str) {
-            Some(dialect) => self.apply_configured_session_dialect(dialect).await,
-            None => {
-                self.forget_configured_session_dialect().await;
-                None
-            }
+        if let Some(dialect) = cfg.get("dialect").and_then(serde_json::Value::as_str) {
+            self.apply_configured_session_dialect(dialect).await
+        } else {
+            self.forget_configured_session_dialect().await;
+            None
         }
     }
 
@@ -30370,6 +30369,43 @@ impl tower_lsp_server::ls_types::request::Request for FoldingRangeRefreshRequest
     const METHOD: &'static str = "workspace/foldingRange/refresh";
 }
 
+/// Every workspace command an editor may invoke. A command absent here is
+/// not offered by conforming clients, so this list and the `execute_command`
+/// dispatch move together.
+const EXECUTE_COMMANDS: &[&str] = &[
+    "tcl-lsp.minifyDocument",
+    "tcl-lsp.optimiseDocument",
+    "tcl-lsp.unminifyError",
+    "tcl-lsp.describeIruleEvent",
+    "tcl-lsp.describeIruleCommand",
+    "tcl-lsp.listIruleEvents",
+    "tcl-lsp.diagramData",
+    "tcl-lsp.xcTranslate",
+    "tcl-lsp.listRules",
+    "tcl-lsp.extractRule",
+    "tcl-lsp.writeRuleBack",
+    "tcl-lsp.extractLinkedObjects",
+    "tcl-lsp.bigipCleanup",
+    "tcl-lsp.minimizeDiagnostic",
+    issue_report::COMMAND,
+    "tcl-lsp.renamePartition",
+    "tcl-lsp.getEffectiveConfig",
+    "tcl-lsp.fixAllSafeIssues",
+    "tcl-lsp.listSubcommands",
+    "tcl-lsp.listKnownPackages",
+    "tcl-lsp.suggestPackagesForSymbol",
+    "tcl-lsp.exportConfig",
+    "tcl-lsp.listTclInstallations",
+    "tcl-lsp.listDialects",
+    "tcl-lsp.setDialect",
+    "tcl-lsp.setSessionDialectOverride",
+    "tcl-lsp.setDocumentDialectOverride",
+    "tcl-lsp.compilerExplorer",
+    "tcl-lsp.compilerExplorerView",
+    "tcl-lsp.tkPreview",
+    "tcl-lsp.ilxReferences",
+];
+
 /// Build the `ServerCapabilities` advertised in the response
 /// to `initialize`.  Kept as a free function so the
 /// `LanguageServer::initialize` handler stays focused on
@@ -30455,43 +30491,8 @@ fn build_server_capabilities(
         // channel. Switching models is an initialize-time client/server
         // contract, not a live feature toggle.
         diagnostic_provider: None,
-        // Every workspace command an editor may invoke. A command absent
-        // here is not offered by conforming clients, so this list and the
-        // `execute_command` dispatch move together.
         execute_command_provider: Some(ExecuteCommandOptions {
-            commands: vec![
-                "tcl-lsp.minifyDocument".to_owned(),
-                "tcl-lsp.optimiseDocument".to_owned(),
-                "tcl-lsp.unminifyError".to_owned(),
-                "tcl-lsp.describeIruleEvent".to_owned(),
-                "tcl-lsp.describeIruleCommand".to_owned(),
-                "tcl-lsp.listIruleEvents".to_owned(),
-                "tcl-lsp.diagramData".to_owned(),
-                "tcl-lsp.xcTranslate".to_owned(),
-                "tcl-lsp.listRules".to_owned(),
-                "tcl-lsp.extractRule".to_owned(),
-                "tcl-lsp.writeRuleBack".to_owned(),
-                "tcl-lsp.extractLinkedObjects".to_owned(),
-                "tcl-lsp.bigipCleanup".to_owned(),
-                "tcl-lsp.minimizeDiagnostic".to_owned(),
-                issue_report::COMMAND.to_owned(),
-                "tcl-lsp.renamePartition".to_owned(),
-                "tcl-lsp.getEffectiveConfig".to_owned(),
-                "tcl-lsp.fixAllSafeIssues".to_owned(),
-                "tcl-lsp.listSubcommands".to_owned(),
-                "tcl-lsp.listKnownPackages".to_owned(),
-                "tcl-lsp.suggestPackagesForSymbol".to_owned(),
-                "tcl-lsp.exportConfig".to_owned(),
-                "tcl-lsp.listTclInstallations".to_owned(),
-                "tcl-lsp.listDialects".to_owned(),
-                "tcl-lsp.setDialect".to_owned(),
-                "tcl-lsp.setSessionDialectOverride".to_owned(),
-                "tcl-lsp.setDocumentDialectOverride".to_owned(),
-                "tcl-lsp.compilerExplorer".to_owned(),
-                "tcl-lsp.compilerExplorerView".to_owned(),
-                "tcl-lsp.tkPreview".to_owned(),
-                "tcl-lsp.ilxReferences".to_owned(),
-            ],
+            commands: EXECUTE_COMMANDS.iter().map(|&c| c.to_owned()).collect(),
             work_done_progress_options: WorkDoneProgressOptions::default(),
         }),
         // Advertise willRename /
