@@ -28,7 +28,8 @@ use super::workspace::uri_under_folder;
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
-use tcl_lsp_core::{bigip as core_bigip, config_ini};
+use tcl_ide_f5::bigip as core_bigip;
+use tcl_ide_workspace::config_ini;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{InitializeParams, Range, Uri};
 
@@ -538,7 +539,7 @@ impl Backend {
         // validator: sweep-pinned to the profile's own point for every
         // catalogue environment, and the lenient sink (every unknown name)
         // carries no vendor package, exactly as `find` answering `None` did.
-        tcl_lsp_core::document_context_for_dialect(dialect)
+        tcl_catalogue::document_context_for_dialect(dialect)
             .authoring_query()
             .carries("bigip")
     }

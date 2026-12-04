@@ -23,10 +23,9 @@ use super::{
     DocumentPathAdmission, DocumentSourceResult, DocumentState, DocumentsGuard, FreshAnalysisSeed,
     FromStr, HashMap, InitializeParams, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf,
     Position, PrepareRenameResponse, Range, RenameFilesParams, TextDocumentEdit, TextEdit, Uri,
-    WorkspaceEdit, core_definition, core_file_ops, core_namespace_rename, core_namespace_symbol,
-    core_rename, core_rename_safety, core_workspace_index, fresh_analysis_cache,
-    implementation_inventory, jsonrpc, lift_lsp_range, lift_span, line_col_to_byte_offset,
-    uri_norm,
+    WorkspaceEdit, core_file_ops, core_namespace_rename, core_namespace_symbol, core_rename,
+    core_rename_safety, core_workspace_index, fresh_analysis_cache, implementation_inventory,
+    jsonrpc, lift_lsp_range, lift_span, line_col_to_byte_offset, uri_norm,
 };
 
 mod conditional_variables;
@@ -45,6 +44,22 @@ pub(super) use conditional_variables::{
 #[cfg(test)]
 pub(super) use namespace_cells::describe_variable_collision;
 pub(super) use original_commands::OriginalDocumentSnapshot;
+
+fn analyse_rename_source(
+    source: &str,
+    input: &tcl_model::input::ResolvedAnalysisInput,
+) -> AnalysisResult {
+    tcl_compiler::analyser::Analyser::new()
+        .with_resolved_input(input.clone())
+        .analyse(source, input.analyser_profile().name)
+}
+
+fn rename_analysis(current: &AnalysisResult) -> tcl_ide_edit::rename::RenameAnalysis<'_> {
+    tcl_ide_edit::rename::RenameAnalysis {
+        current,
+        analyse: &analyse_rename_source,
+    }
+}
 
 /// The rename call-site facts
 /// [`Backend::extend_rename_with_cross_document_edits`] needs, bundled to
@@ -80,7 +95,7 @@ pub(super) struct WorkspaceSourcePlanToken {
 /// program.  `InvalidRequest` with the gate's own reason puts that reason in
 /// front of the user.
 fn original_command_rename_refusal_error(
-    refusal: tcl_lsp_core::original_command_rename::OriginalCommandRenameRefusal,
+    refusal: tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal,
 ) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidParams,
@@ -90,7 +105,7 @@ fn original_command_rename_refusal_error(
 }
 
 fn original_member_rename_refusal_error(
-    refusal: tcl_lsp_core::original_member_rename::OriginalMemberRenameRefusal,
+    refusal: tcl_ide_edit::original_member_rename::OriginalMemberRenameRefusal,
 ) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidParams,

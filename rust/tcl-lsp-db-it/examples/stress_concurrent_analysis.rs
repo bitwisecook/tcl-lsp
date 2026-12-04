@@ -64,8 +64,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_lsp_db::{
-    AnalyserConfig, SourceFile, TclDatabase, TclDb as _, file_analysis_incremental, semantic_tokens,
+    AnalyserConfig, SourceFile, TclDatabase, file_analysis_incremental, semantic_tokens,
 };
 
 fn env_usize(name: &str, default: usize) -> usize {
@@ -190,7 +191,7 @@ fn dump_repro_bundle(tag: &str, text: &str, params: &RunParams, failure: &str) {
          let text = std::fs::read_to_string(\"fixture.tcl\").unwrap();\n\
          let file = SourceFile::new(&db, text, \"{dialect}\".to_owned());\n\
          let tokens = semantic_tokens(&db, file, cfg);\n\
-         // Compare `tokens` against tcl_lsp_core::semantic_tokens::full(..) or a\n\
+         // Compare `tokens` against a fresh TokenHighlighter::full(..) or a\n\
          // fresh Analyser::new().analyse(..) to reconstruct the exact assertion.\n\
          ```\n",
         procs = params.procs,
@@ -360,14 +361,8 @@ fn final_correctness_check(
     let final_result = salsa::Cancelled::catch(|| semantic_tokens(&db_final, file, cfg));
     let mut fresh_analyser = tcl_compiler::analyser::Analyser::new();
     let fresh = fresh_analyser.analyse(&final_text, &params.dialect);
-    let registry = db_final.registry(&params.dialect);
-    let fresh_tokens = tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
-        &final_text,
-        tcl_registry::model::ingress::resolve_environment(&params.dialect).analyser_profile(),
-        registry.facts(),
-        None,
-        Some(&fresh),
-    );
+    let fresh_tokens =
+        TokenHighlighter::default().full(&final_text, None, TokenAnalysis::Analysed(&fresh));
 
     match final_result {
         Ok(tokens) => {

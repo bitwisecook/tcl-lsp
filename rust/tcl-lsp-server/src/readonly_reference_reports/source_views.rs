@@ -165,19 +165,19 @@ struct OriginalSourceRegionWork {
 #[derive(Clone)]
 struct OriginalSourceViewDebt {
     owner: Arc<PublishedOriginalSourceView>,
-    edge: tcl_lsp_core::workspace_index::WorkspaceSource,
+    edge: tcl_ide_workspace::workspace_index::WorkspaceSource,
 }
 
 #[derive(Clone)]
 struct OriginalSourceViewEdges {
-    edges: Vec<tcl_lsp_core::workspace_index::WorkspaceSource>,
+    edges: Vec<tcl_ide_workspace::workspace_index::WorkspaceSource>,
     replayed: Vec<OriginalSourceViewDebt>,
 }
 
 struct OriginalSourceViewAssociation {
     target: Uri,
     owner: Arc<PublishedOriginalSourceView>,
-    edge: tcl_lsp_core::workspace_index::WorkspaceSource,
+    edge: tcl_ide_workspace::workspace_index::WorkspaceSource,
 }
 
 struct OriginalSourceViewWorkState {
@@ -195,7 +195,7 @@ enum OriginalSourceViewFrontierStep {
     NoCut,
     Pending,
     RetryCapture,
-    Cut(Box<tcl_lsp_core::workspace_index::WorkspaceSource>),
+    Cut(Box<tcl_ide_workspace::workspace_index::WorkspaceSource>),
 }
 
 enum SourceViewWork {

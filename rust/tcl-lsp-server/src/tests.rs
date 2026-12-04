@@ -78,7 +78,9 @@ fn pos(line: u32, character: u32) -> Position {
 /// `LspService::new` and copy the wrapped `Client` into a
 /// fresh `Backend` with reset state.
 pub(super) fn test_backend() -> Backend {
-    test_backend_over(tcl_lsp_db::TclDatabase::default())
+    test_backend_over(tcl_lsp_db::TclDatabase::with_token_highlighter(
+        crate::semantic_tokens::IRULES_TOKENS,
+    ))
 }
 
 /// [`test_backend`] over a caller-supplied query database, so a test can
@@ -129,7 +131,7 @@ fn test_backend_state_over(
         policy_layers: Mutex::new(PolicyLayers::default()),
         workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
         original_declaration_registry: Mutex::new(
-            tcl_lsp_core::original_declaration::OriginalDeclarationRegistry::default(),
+            tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
         package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
         recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),

@@ -284,7 +284,7 @@ fn pgo_not_listed_in_irule_help() {
 }
 
 // Native-stack safety — `irule minify` calls straight into
-// `tcl_lsp_core::minify`, which recurses into `tcl_compiler::analyser`
+// `tcl_cli_support::minify`, which recurses into `tcl_compiler::analyser`
 // (`Analyser::analyse`), on caller-supplied `.irule` file content. Without a
 // stack-size guard in `f5_cli::run` (matching `tcl-lsp-server`/`tcl-mcp`/the
 // `tcl` CLI), deeply nested iRule input would crash the process with an

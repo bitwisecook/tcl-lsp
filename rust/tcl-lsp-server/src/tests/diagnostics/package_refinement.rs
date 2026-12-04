@@ -70,7 +70,7 @@ fn placed_requires_are_only_available_after_the_source_statement() {
     let inheritance = SourceInheritance {
         original: None,
         ambient: Vec::new(),
-        placed: vec![tcl_lsp_core::source_graph::PlacedRequire {
+        placed: vec![tcl_ide_workspace::source_graph::PlacedRequire {
             name: "Tk".to_owned(),
             at: 20,
             enclosing_body: None,
@@ -95,7 +95,7 @@ fn a_load_level_source_covers_a_call_inside_a_proc_body() {
     let inheritance = SourceInheritance {
         original: None,
         ambient: Vec::new(),
-        placed: vec![tcl_lsp_core::source_graph::PlacedRequire {
+        placed: vec![tcl_ide_workspace::source_graph::PlacedRequire {
             name: "Tk".to_owned(),
             at: 90,
             enclosing_body: None,

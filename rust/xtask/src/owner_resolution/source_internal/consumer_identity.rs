@@ -23,12 +23,26 @@ use super::declarations::{
     source_attrs_preserve_routes, source_type_attrs_preserve_routes, supported_generics,
     supported_path_arguments,
 };
-use super::{ConsumerReferences, DeclaredFieldIdentity, TypedReference};
+use super::module_resolution::unsupported_binding;
+use super::{
+    ConsumerReferences, Declaration, DeclaredFieldIdentity, EXTERN_CALLER, TypedReference,
+};
 use std::collections::BTreeSet;
 use syn::visit;
 use syn::visit::Visit;
 
 impl ConsumerReferences<'_> {
+    pub(super) fn tracks_binding(&self, binding: &syn::PatIdent) -> bool {
+        !self.foreign
+            || (binding.by_ref.is_none()
+                && binding.mutability.is_none()
+                && super::super::route_attrs_are_plain(&binding.attrs))
+    }
+
+    pub(super) fn receiver_matches(&self, identity: &str, target: &str) -> bool {
+        identity == target || (!self.foreign && Self::unwrapped_pointer(identity) == Some(target))
+    }
+
     /// `Option::map(Owner::method)` applies the owner path to the same single
     /// value the closure form binds.
     pub(super) fn option_map_applies_target(&self, call: &syn::ExprMethodCall) -> bool {
@@ -39,6 +53,12 @@ impl ConsumerReferences<'_> {
             && let Some(syn::Expr::Path(path)) = call.args.first()
             && path.qself.is_none()
             && super::super::route_attrs_are_plain(&path.attrs)
+            && (!self.foreign || supported_path_arguments(&path.path))
+            && path
+                .path
+                .segments
+                .first()
+                .is_none_or(|head| !self.shadowed.contains(&head.ident.to_string()))
             && self
                 .modules
                 .resolve(&self.row.consumer_module, &path.path, 0)
@@ -50,7 +70,7 @@ impl ConsumerReferences<'_> {
                 .identity
                 .strip_prefix("Option<")
                 .and_then(|inner| inner.strip_suffix('>'))
-                .is_some_and(|inner| Self::unwrapped_pointer(inner).unwrap_or(inner) == target_type)
+                .is_some_and(|inner| self.receiver_matches(inner, target_type))
             && value.origin == self.row.route
         {
             return true;
@@ -58,7 +78,7 @@ impl ConsumerReferences<'_> {
         false
     }
 
-    fn parameter_origin_is_shadowed(&self, value: &TypedReference) -> bool {
+    fn type_is_shadowed(&self, ty: &syn::Type) -> bool {
         struct ShadowedType<'a> {
             names: &'a BTreeSet<String>,
             found: bool,
@@ -77,6 +97,15 @@ impl ConsumerReferences<'_> {
                 visit::visit_type_path(self, ty);
             }
         }
+        let mut query = ShadowedType {
+            names: &self.type_import_shadows,
+            found: false,
+        };
+        query.visit_type(ty);
+        query.found
+    }
+
+    fn parameter_origin_is_shadowed(&self, value: &TypedReference) -> bool {
         let name = value.origin.strip_prefix("parameter:").or_else(|| {
             value
                 .origin
@@ -96,12 +125,7 @@ impl ConsumerReferences<'_> {
         }) else { return true; };
         // A body import cannot donate a nominal type spelling to the bounded
         // parameter proof. Qualified declaration paths retain their own origin.
-        let mut query = ShadowedType {
-            names: &self.type_import_shadows,
-            found: false,
-        };
-        query.visit_type(&parameter.ty);
-        query.found
+        self.type_is_shadowed(&parameter.ty)
     }
 
     pub(super) fn clear_pattern(&mut self, pattern: &syn::Pat) {
@@ -116,16 +140,15 @@ impl ConsumerReferences<'_> {
     }
 
     fn standard_binding(item: &syn::Item, name: &str) -> bool {
-        item_name(item).as_deref() == Some(name)
-            || matches!(item, syn::Item::Union(item) if item.ident == name)
-            || matches!(item, syn::Item::Trait(item) if item.ident == name)
-            || matches!(item, syn::Item::TraitAlias(item) if item.ident == name)
-            || matches!(item, syn::Item::ExternCrate(item) if item.rename.as_ref().map_or(&item.ident, |(_, name)| name) == name)
+        item_name(item).as_deref() == Some(name) || unsupported_binding(item, name)
     }
 
     fn standard_path(&self, module: &str, path: &syn::Path, expected: &str) -> bool {
+        let Some((krate, module, _)) = self.modules.module_context(module) else {
+            return false;
+        };
         if path.leading_colon.is_some()
-            || self.modules.modules.contains_key("crate::std")
+            || krate.modules.contains_key("crate::std")
             || path
                 .segments
                 .iter()
@@ -134,11 +157,11 @@ impl ConsumerReferences<'_> {
         {
             return false;
         }
-        let Some(file) = self.modules.modules.get(module).map(|module| &module.file) else {
+        let Some(file) = krate.modules.get(module).map(|module| &module.file) else {
             return false;
         };
         if [module, "crate"].into_iter().any(|scope| {
-            self.modules.modules.get(scope).is_some_and(|module| module.file.items.iter().any(|item| {
+            krate.modules.get(scope).is_some_and(|module| module.file.items.iter().any(|item| {
                 Self::standard_binding(item, "std")
                     || matches!(item, syn::Item::Use(import) if super::super::use_declares(&import.tree, "std"))
             }))
@@ -217,7 +240,10 @@ impl ConsumerReferences<'_> {
         let syn::Pat::Ident(binding) = &pattern.elems[0] else {
             return;
         };
-        if binding.subpat.is_some() || !super::super::route_attrs_are_plain(&binding.attrs) {
+        if binding.subpat.is_some()
+            || !self.tracks_binding(binding)
+            || !super::super::route_attrs_are_plain(&binding.attrs)
+        {
             return;
         }
         let Some(inner) = value
@@ -246,15 +272,26 @@ impl ConsumerReferences<'_> {
         let syn::Pat::Ident(binding) = &pattern.elems[0] else {
             return;
         };
-        if binding.subpat.is_some() || !super::super::route_attrs_are_plain(&binding.attrs) {
+        if binding.subpat.is_some()
+            || !self.tracks_binding(binding)
+            || !super::super::route_attrs_are_plain(&binding.attrs)
+        {
             return;
         }
         let identity = Self::unwrapped_pointer(&value.identity).unwrap_or(&value.identity);
         let Some((module, name)) = identity.rsplit_once("::") else {
             return;
         };
-        let Some(source) = self.modules.modules.get(module) else {
+        let Some((krate, local, prefix)) = self.modules.module_context(module) else {
             return;
+        };
+        let Some(source) = krate.modules.get(local) else {
+            return;
+        };
+        let caller = if prefix.is_some() {
+            EXTERN_CALLER
+        } else {
+            &self.row.consumer_module
         };
         let mut enums = source.file.items.iter().filter_map(|item| match item {
             syn::Item::Enum(item) if item.ident == name => Some(item),
@@ -266,7 +303,7 @@ impl ConsumerReferences<'_> {
         if enums.next().is_some()
             || !source_type_attrs_preserve_routes(&item.attrs)
             || !supported_generics(&item.generics)
-            || !accessible(&item.vis, module, &self.row.consumer_module)
+            || !accessible(&item.vis, local, caller)
             || item.variants.iter().any(|variant| {
                 !source_attrs_preserve_routes(&variant.attrs)
                     || variant.discriminant.is_some()
@@ -331,7 +368,9 @@ impl ConsumerReferences<'_> {
         self_type: Option<&syn::Path>,
     ) -> Option<String> {
         match ty {
-            syn::Type::Reference(ty) => self.type_identity_in(module, &ty.elem, self_type),
+            syn::Type::Reference(ty) if !self.foreign || ty.mutability.is_none() => {
+                self.type_identity_in(module, &ty.elem, self_type)
+            }
             syn::Type::ImplTrait(ty) => {
                 let mut item = None;
                 for bound in &ty.bounds {
@@ -375,7 +414,7 @@ impl ConsumerReferences<'_> {
             }
             syn::Type::Path(ty) if ty.qself.is_none() => {
                 if ty.path.is_ident("Self") {
-                    return self.modules.resolve(module, self_type?, 0);
+                    return self.resolve_type_path(module, self_type?);
                 }
                 let last = ty.path.segments.last()?;
                 if let Some((wrapper, _expected)) = [
@@ -401,22 +440,65 @@ impl ConsumerReferences<'_> {
                     ));
                 }
                 supported_path_arguments(&ty.path).then_some(())?;
-                self.modules.resolve(module, &ty.path, 0)
+                self.resolve_type_path(module, &ty.path)
             }
             _ => None,
         }
     }
 
     pub(super) fn type_identity(&self, ty: &syn::Type) -> Option<String> {
+        if self.foreign && self.type_is_shadowed(ty) {
+            return None;
+        }
         self.type_identity_in(&self.row.consumer_module, ty, self.consumer.owner_type)
     }
 
-    fn function_result(&self, module: &str, entry: &str) -> Option<String> {
-        let declaration = declaration(&self.modules.modules.get(module)?.file, entry)?;
+    fn resolve_type_path(&self, module: &str, path: &syn::Path) -> Option<String> {
+        let (krate, local, prefix) = self.modules.module_context(module)?;
+        let identity = krate.resolve(local, path, 0)?;
+        Some(match prefix {
+            Some(name) => format!("{name}::{identity}"),
+            None => identity,
+        })
+    }
+
+    fn declared_result(&self, module: &str, declaration: &Declaration<'_>) -> Option<String> {
         let syn::ReturnType::Type(_, result) = &declaration.signature?.output else {
             return None;
         };
         self.type_identity_in(module, result, declaration.owner_type)
+    }
+
+    fn function_result(&self, module: &str, entry: &str) -> Option<String> {
+        let declaration = declaration(&self.modules.modules.get(module)?.file, entry)?;
+        if self.foreign
+            && (declaration.trait_impl
+                || !accessible(declaration.visibility, module, &self.row.consumer_module))
+        {
+            return None;
+        }
+        self.declared_result(module, &declaration)
+    }
+
+    fn producer_result(&self, target: &str) -> Option<String> {
+        let (prefix, identity) = target.split_once("::")?;
+        if prefix == "crate" {
+            let (index, _) = target
+                .rmatch_indices("::")
+                .find(|(index, _)| self.modules.modules.contains_key(&target[..*index]))?;
+            return self.function_result(&target[..index], &target[index + 2..]);
+        }
+        let krate = self.modules.externs.get(prefix)?;
+        let (module, entry) = identity.rsplit_once("::")?;
+        if let Some(source) = krate.modules.get(module) {
+            let declaration = declaration(&source.file, entry)?;
+            if !accessible(declaration.visibility, module, EXTERN_CALLER) {
+                return None;
+            }
+            return self.declared_result(&format!("{prefix}::{module}"), &declaration);
+        }
+        let (module, declaration) = krate.foreign_method(identity)?;
+        self.declared_result(&format!("{prefix}::{module}"), &declaration)
     }
 
     fn declared_field_identity(
@@ -426,7 +508,13 @@ impl ConsumerReferences<'_> {
     ) -> Option<DeclaredFieldIdentity> {
         let identity = Self::unwrapped_pointer(identity).unwrap_or(identity);
         let (module, owner) = identity.rsplit_once("::")?;
-        let file = &self.modules.modules.get(module)?.file;
+        let (krate, local, prefix) = self.modules.module_context(module)?;
+        let file = &krate.modules.get(local)?.file;
+        let caller = if prefix.is_some() {
+            EXTERN_CALLER
+        } else {
+            &self.row.consumer_module
+        };
         let mut structures = file.items.iter().filter_map(|item| match item {
             syn::Item::Struct(item) if item.ident == owner => Some(item),
             _ => None,
@@ -435,6 +523,7 @@ impl ConsumerReferences<'_> {
         if structures.next().is_some()
             || !source_type_attrs_preserve_routes(&structure.attrs)
             || !supported_generics(&structure.generics)
+            || (prefix.is_some() && !accessible(&structure.vis, local, caller))
         {
             return None;
         }
@@ -447,7 +536,7 @@ impl ConsumerReferences<'_> {
         };
         if fields.next().is_some()
             || !super::super::route_attrs_are_plain(&selected.attrs)
-            || !accessible(&selected.vis, module, &self.row.consumer_module)
+            || !accessible(&selected.vis, local, caller)
         {
             return None;
         }
@@ -740,10 +829,17 @@ impl ConsumerReferences<'_> {
                 origin: "self".into(),
             }),
             syn::Expr::Path(path) => {
+                if path.qself.is_some() || !super::super::route_attrs_are_plain(&path.attrs) {
+                    return None;
+                }
                 let value = self.locals.get(&path.path.get_ident()?.to_string())?;
                 (!self.parameter_origin_is_shadowed(value)).then(|| value.clone())
             }
-            syn::Expr::Reference(expression) => self.expression_identity(&expression.expr),
+            syn::Expr::Reference(expression)
+                if !self.foreign || expression.mutability.is_none() =>
+            {
+                self.expression_identity(&expression.expr)
+            }
             syn::Expr::Paren(expression) => self.expression_identity(&expression.expr),
             syn::Expr::Try(expression) => {
                 let mut value = self.expression_identity(&expression.expr)?;
@@ -762,6 +858,8 @@ impl ConsumerReferences<'_> {
                     return None;
                 };
                 if path.qself.is_some()
+                    || !super::super::route_attrs_are_plain(&call.attrs)
+                    || !super::super::route_attrs_are_plain(&path.attrs)
                     || path
                         .path
                         .segments
@@ -773,16 +871,13 @@ impl ConsumerReferences<'_> {
                 let target = self
                     .modules
                     .resolve(&self.row.consumer_module, &path.path, 0)?;
-                for index in target.rmatch_indices("::").map(|(index, _)| index) {
-                    let module = &target[..index];
-                    if self.modules.modules.contains_key(module) {
-                        return Some(TypedReference {
-                            identity: self.function_result(module, &target[index + 2..])?,
-                            origin: format!("producer:{target}"),
-                        });
-                    }
+                if !target.starts_with("crate::") && !supported_path_arguments(&path.path) {
+                    return None;
                 }
-                None
+                Some(TypedReference {
+                    identity: self.producer_result(&target)?,
+                    origin: format!("producer:{target}"),
+                })
             }
             syn::Expr::MethodCall(call) => self.method_expression_identity(call),
             _ => None,

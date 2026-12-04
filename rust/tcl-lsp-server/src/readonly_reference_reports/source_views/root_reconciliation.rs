@@ -508,9 +508,7 @@ impl Backend {
         let live = table
             .by_id
             .values()
-            .map(|view| {
-                tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(view.id)
-            })
+            .map(|view| tcl_ide_model::publication::OriginalSourceViewPublication::retain(view.id))
             .collect::<Vec<_>>();
         index
             .retain_original_source_view_publications(&live)
@@ -602,10 +600,11 @@ impl Backend {
     async fn original_source_candidate_edges(
         &self,
         candidate: &OriginalSourceRootCandidate,
-    ) -> DocumentSourceResult<Option<Vec<tcl_lsp_core::workspace_index::WorkspaceSource>>> {
+    ) -> DocumentSourceResult<Option<Vec<tcl_ide_workspace::workspace_index::WorkspaceSource>>>
+    {
         let draft = candidate.draft.clone();
         let edges = super::super::super::rt::spawn_blocking(move || {
-            tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
+            tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
                 draft.physical.uri.as_str(),
                 &draft.physical.source,
                 &draft.producer.seed.analysis,

@@ -21,9 +21,10 @@
 use std::ops::ControlFlow;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::Hover as CoreHover;
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
+use tcl_ide_assist::hover as core_hover;
+use tcl_ide_assist::hover::Hover as CoreHover;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
@@ -42,10 +43,10 @@ impl Backend {
         analysis: &AnalysisResult,
         position: Position,
     ) -> DocumentSourceResult<
-        std::ops::ControlFlow<Option<tcl_lsp_core::method_symbol::OriginalMethodCandidate>>,
+        std::ops::ControlFlow<Option<tcl_ide_names::method_symbol::OriginalMethodCandidate>>,
     > {
         use std::ops::ControlFlow;
-        let query = match tcl_lsp_core::method_symbol::select(
+        let query = match tcl_ide_names::method_symbol::select(
             source,
             analysis,
             position.line,
@@ -57,8 +58,8 @@ impl Backend {
         };
         let _rehoming = self.rehomed_index_guard().await?;
         let index = self.workspace_index.read().await;
-        Ok(tcl_lsp_core::method_symbol::candidate(
-            &index,
+        Ok(tcl_ide_names::method_symbol::candidate(
+            &*index,
             uri.as_str(),
             &query,
         ))
@@ -74,7 +75,7 @@ impl Backend {
         let Some(input) = analysis.resolved_input.as_ref() else {
             return Ok(ControlFlow::Break(None));
         };
-        let query = match tcl_lsp_core::method_symbol::select(
+        let query = match tcl_ide_names::method_symbol::select(
             &caller.1.text,
             analysis,
             position.line,
@@ -90,7 +91,7 @@ impl Backend {
             if index.source_analysis_input(caller.0.as_str()) != Some(input) {
                 return Ok(ControlFlow::Break(None));
             }
-            match tcl_lsp_core::method_symbol::candidate(&index, caller.0.as_str(), &query) {
+            match tcl_ide_names::method_symbol::candidate(&*index, caller.0.as_str(), &query) {
                 ControlFlow::Continue(()) => return Ok(ControlFlow::Continue(())),
                 ControlFlow::Break(None) => return Ok(ControlFlow::Break(None)),
                 ControlFlow::Break(Some(candidate)) => candidate,
@@ -112,14 +113,12 @@ impl Backend {
         if current.resolved_input.as_ref() != Some(input) {
             return Ok(ControlFlow::Break(None));
         }
-        let Some(identity) =
-            tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_member_candidate(
-                uri.as_str(),
-                &document.text,
-                &current,
-                &candidate,
-            )
-        else {
+        let Some(identity) = tcl_ide_names::declarations::member_candidate_identity(
+            uri.as_str(),
+            &document.text,
+            &current,
+            &candidate,
+        ) else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(context) =
@@ -179,7 +178,7 @@ impl Backend {
         // stays terminal. Only the local selector's own abstention can ask
         // the independently sealed Registry operand provider.
         if !matches!(
-            tcl_lsp_core::method_symbol::select(
+            tcl_ide_names::method_symbol::select(
                 &caller.1.text,
                 analysis,
                 position.line,

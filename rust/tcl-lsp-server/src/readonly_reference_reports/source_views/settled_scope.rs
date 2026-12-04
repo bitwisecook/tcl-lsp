@@ -222,7 +222,7 @@ impl Backend {
             table.contains_actual(view) && view.is_indexed(&index)
                 && index.original_source_views(view.draft.physical.uri.as_str()).iter().any(|row| {
                     Arc::ptr_eq(row.analysis(), &view.draft.producer.seed.analysis)
-                        && row.publication() == &tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(*id)
+                        && row.publication() == &tcl_ide_model::publication::OriginalSourceViewPublication::retain(*id)
                 })
             }))
         })
@@ -342,7 +342,7 @@ impl Backend {
                         && view.is_indexed(&index)
                         && index.original_source_views(view.draft.physical.uri.as_str()).iter().any(|row| {
                             Arc::ptr_eq(row.analysis(), &view.draft.producer.seed.analysis)
-                                && row.publication() == &tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(view.id)
+                                && row.publication() == &tcl_ide_model::publication::OriginalSourceViewPublication::retain(view.id)
                         })
                 })).then_some(())?;
                 render(&views)
@@ -352,17 +352,17 @@ impl Backend {
 
     pub(super) fn original_source_view_inventory<'a>(
         views: &'a [Arc<PublishedOriginalSourceView>],
-        publications: &'a [tcl_lsp_core::original_declaration::OriginalSourceViewPublication],
-        ancestors: &'a [Vec<tcl_lsp_core::original_declaration::OriginalSourceViewPublication>],
-    ) -> Vec<tcl_lsp_core::original_source_views::OriginalSourceViewDocument<'a>> {
+        publications: &'a [tcl_ide_model::publication::OriginalSourceViewPublication],
+        ancestors: &'a [Vec<tcl_ide_model::publication::OriginalSourceViewPublication>],
+    ) -> Vec<tcl_ide_names::original_source_views::OriginalSourceViewDocument<'a>> {
         views
             .iter()
             .zip(publications)
             .zip(ancestors)
             .map(|((view, publication), ancestors)| {
-                tcl_lsp_core::original_source_views::OriginalSourceViewDocument {
+                tcl_ide_names::original_source_views::OriginalSourceViewDocument {
                     publication,
-                    document: tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+                    document: tcl_ide_names::declarations::OriginalDeclarationDocument {
                         uri: view.draft.physical.uri.as_str(),
                         source: &view.draft.physical.source,
                         analysis: &view.draft.producer.seed.analysis,
@@ -377,10 +377,10 @@ impl Backend {
     pub(super) fn original_source_view_labels(
         views: &[Arc<PublishedOriginalSourceView>],
     ) -> Option<(
-        Vec<tcl_lsp_core::original_declaration::OriginalSourceViewPublication>,
-        Vec<Vec<tcl_lsp_core::original_declaration::OriginalSourceViewPublication>>,
+        Vec<tcl_ide_model::publication::OriginalSourceViewPublication>,
+        Vec<Vec<tcl_ide_model::publication::OriginalSourceViewPublication>>,
     )> {
-        use tcl_lsp_core::original_declaration::OriginalSourceViewPublication as Stamp;
+        use tcl_ide_model::publication::OriginalSourceViewPublication as Stamp;
         let publications = views.iter().map(|view| Stamp::retain(view.id)).collect();
         let ancestors = views
             .iter()

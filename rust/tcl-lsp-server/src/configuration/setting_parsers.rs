@@ -21,7 +21,7 @@
 use std::path::PathBuf;
 
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_core::config_ini;
+use tcl_ide_workspace::config_ini;
 
 use crate::vfs;
 

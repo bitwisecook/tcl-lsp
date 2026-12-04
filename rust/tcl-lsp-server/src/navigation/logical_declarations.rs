@@ -19,8 +19,8 @@
 //! Conditional cross-document declaration advice from the indexed source headers.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::DocumentSourceResult;
@@ -96,7 +96,7 @@ impl Backend {
             }
             Some(Location {
                 uri: uri.clone(),
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &document.line_index,
                     span,
@@ -109,7 +109,7 @@ impl Backend {
     pub(super) async fn capture_logical_declaration_targets(
         &self,
         call: &core_workspace_index::WorkspaceLogicalCommandCall,
-        targets: Vec<tcl_lsp_core::original_indexed_location::LogicalIndexedDeclarationLocation>,
+        targets: Vec<tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation>,
     ) -> DocumentSourceResult<Vec<ReadonlyDeclarationTarget>> {
         let mut selected = Vec::new();
         for location in targets {
@@ -145,7 +145,7 @@ impl Backend {
         epoch: u64,
         purpose: LogicalVariableLocationsPurpose,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let std::ops::ControlFlow::Break(Some(occurrence)) = tcl_lsp_core::variable_symbol::select(
+        let std::ops::ControlFlow::Break(Some(occurrence)) = tcl_ide_names::variable_symbol::select(
             &caller.1.text,
             analysis,
             position.line,
@@ -276,8 +276,8 @@ impl Backend {
     async fn resolve_logical_namespace_sources(
         &self,
         caller: (Uri, DocumentState, u64),
-        request: &tcl_lsp_core::original_indexed_location::LogicalIndexedNamespaceLocation,
-        locations: Vec<tcl_lsp_core::original_indexed_location::LogicalIndexedNamespaceLocation>,
+        request: &tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation,
+        locations: Vec<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation>,
         epoch: u64,
     ) -> DocumentSourceResult<Vec<Location>> {
         let mut targets = Vec::new();

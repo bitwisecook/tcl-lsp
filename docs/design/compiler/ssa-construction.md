@@ -397,7 +397,7 @@ injection model above.  They still lower to `Statement::Barrier`, so the
 per-consumer barrier rules apply as well.
 
 **The navigation view of the same facts.**  Navigation lives in
-[`tcl-lsp-core/src/caller_frame.rs`](../../../rust/tcl-lsp-core/src/caller_frame.rs)
+[`tcl-lsp-core/src/caller_frame.rs`](../../../rust/tcl-ide-names/src/caller_frame.rs)
 and consumes three facts on `ProcDef` rather than this summary, so a
 navigation provider reaches them without lowering the document to IR on
 every hover:

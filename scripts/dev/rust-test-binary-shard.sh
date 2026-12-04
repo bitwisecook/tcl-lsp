@@ -124,7 +124,7 @@ while IFS=$'\t' read -r field1 field2 field3 field4 field5 extra || [ -n "${fiel
     [ "$shard" = "$index" ] || continue
     shard_binaries[$binary_id]=1
 
-    if { [ "$package" = tcl-lsp-core ] && [ "$kind" = lib ]; } \
+    if { [ "$package" = tcl-lsp-it ] && [ "$target" = core_units ]; } \
         || { [ "$package" = tcl-lsp-db ] && [ "$target" = compiler_check_corpus ]; }; then
         needs_fixed_tcllib=1
     fi

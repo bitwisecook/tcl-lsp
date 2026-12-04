@@ -20,7 +20,7 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_lsp_core::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tower_lsp_server::ls_types::Uri;
 
 use super::delivery::DeliveryCtx;
@@ -169,7 +169,7 @@ pub(in super::super) fn model_findings(
 ) -> Vec<core_policy::Finding> {
     diagnostics
         .iter()
-        .filter_map(|d| core_policy::Finding::try_from(d).ok())
+        .filter_map(|d| tcl_ide_f5::diagnostics::configuration_finding(d).ok())
         .collect()
 }
 
@@ -236,7 +236,7 @@ impl Backend {
             .lock("refresh_data_group_diagnostics")
             .await
             .iter()
-            .filter(|(_, state)| tcl_lsp_core::profile_for_dialect(&state.dialect).is_irules())
+            .filter(|(_, state)| tcl_catalogue::profile_for_dialect(&state.dialect).is_irules())
             .filter(|(candidate, _)| {
                 data_group_workspace_root(&folders, candidate)
                     .is_some_and(|root| path.starts_with(root))
@@ -270,7 +270,7 @@ pub(in super::super) fn apl_presentation_findings(
     model_findings(&tcl_bigip::apl::validate_iapp_presentation(
         &model,
         impl_var_refs,
-        tcl_lsp_core::profile_for_dialect(IAPPS_DIALECT),
+        tcl_catalogue::profile_for_dialect(IAPPS_DIALECT),
     ))
 }
 

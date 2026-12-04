@@ -31,7 +31,7 @@ This is a Rust source-consumer contract. No executed interpreter or appliance ob
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `original_declaration_identity_at`: Select one current document-owned readonly identity through genuine original prepare and complete participating source inventory.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `original_declaration_reference_locations`: Retain the strong canonical reference kernel for its existing consumers, keep declaration inclusion explicit, and recheck each URI/source before projecting UTF-16 spans.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `reference_locations`: Route original namespace, variable, method and procedure/class queries through their typed source owners before compatibility resolution.
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `references`: Retain actual original lookups and canonical allocation/declaration owners for source occurrence enumeration; source advice grants no native dispatch.
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `references`: Retain actual original lookups and canonical allocation/declaration owners for source occurrence enumeration; source advice grants no native dispatch.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `tests::original_workspace_references_and_lenses_share_owned_byte_declarations` (linked): The shared source/reference path selects pD800 under its provider URI, excludes pD801 and namespace siblings, respects include-declaration and declines duplicate authentic providers.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `tests::original_workspace_reference_misses_never_reparse_reporting_names` (linked): Counterfactual reporting entries cannot repair a missing original query; changed source cannot reissue an existing provider identity.
 
@@ -46,4 +46,4 @@ This is a Rust source-consumer contract. No executed interpreter or appliance ob
 ## Evidence
 
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs)
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs)

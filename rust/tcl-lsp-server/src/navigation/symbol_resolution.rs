@@ -19,7 +19,8 @@
 //! Resolving the symbol at a cursor against the workspace index.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
+use tcl_ide_assist::hover as core_hover;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
 use crate::diagnostics::{settle_call_against_workspace, workspace_reporting_context};

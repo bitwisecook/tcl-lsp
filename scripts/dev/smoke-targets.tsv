@@ -10,8 +10,8 @@ rust/tcl-cshim-it/tests/it_5/pkga_e2e.rs	tcl-cshim-it	test	it_5
 rust/tcl-expr/src/expr/parser.rs	tcl-expr	lib	tcl_expr
 rust/tcl-irule-test/src/embedded.rs	tcl-irule-test	lib	tcl_irule_test
 rust/tcl-lexer/src/lexer/tests.rs	tcl-lexer	lib	tcl_lexer
-rust/tcl-lsp-core/src/hover/tests.rs	tcl-lsp-core	lib	tcl_lsp_core
-rust/tcl-lsp-core-it/tests/it_4/completion_residual.rs	tcl-lsp-core-it	test	it_4
+rust/tcl-ide-assist/src/hover/tests.rs	tcl-ide-assist	lib	tcl_ide_assist
+rust/tcl-lsp-it/tests/it_4/completion_residual.rs	tcl-lsp-it	test	it_4
 rust/tcl-lsp-server-it/tests/smoke.rs	tcl-lsp-server-it	test	smoke
 rust/tcl-lsp-server-it/tests/smoke/completion_smoke.rs	tcl-lsp-server-it	test	smoke
 rust/tcl-lsp-server-it/tests/smoke/definition_smoke.rs	tcl-lsp-server-it	test	smoke

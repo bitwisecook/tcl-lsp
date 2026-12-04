@@ -158,7 +158,7 @@ impl Backend {
                 .await?;
             let edits = core_namespace_rename::namespace_rename_edits(
                 &target_doc.text,
-                tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
+                tcl_catalogue::profile_for_dialect(&target_doc.dialect),
                 &target_analysis,
                 &cell,
                 new_name,
@@ -249,7 +249,7 @@ impl Backend {
             let target_analysis = target_analysis.as_deref().unwrap_or(analysis);
             let edits = core_namespace_rename::original_namespace_rename_edits(
                 &source,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_catalogue::profile_for_dialect(&dialect),
                 target_analysis,
                 symbol,
                 new_name,
@@ -336,11 +336,12 @@ impl Backend {
                 }
                 continue;
             }
-            let edits = match tcl_lsp_core::variable_symbol::original_variable_rename_edits(
+            let edits = match tcl_ide_edit::variable_rename::original_variable_rename_edits(
                 &source,
                 target_analysis,
                 symbol,
                 new_name,
+                &super::analyse_rename_source,
             ) {
                 Ok(edits) => edits,
                 Err(refusal) => {
@@ -385,7 +386,7 @@ fn computed_name_refusal(
 }
 
 fn occupied_variable_reason(
-    index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+    index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
     symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     proposed: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) -> Option<String> {

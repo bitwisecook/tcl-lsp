@@ -30,7 +30,7 @@ impl WorkspaceSymbolPublication<'_> {
     pub(super) fn current_rows(
         &self,
         state: &ReadonlySourceState<'_>,
-        index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
         view_guards: &source_views::WorkspaceSymbolViewGuards<'_>,
     ) -> Vec<usize> {
         let owners = self
@@ -294,7 +294,7 @@ fn workspace_symbol_index_snapshot_is_current(
     snapshot: &super::super::DocumentState,
     indexed_revision: Option<u64>,
     live: Option<&super::super::DocumentState>,
-    index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+    index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
 ) -> bool {
     let Some(advanced) = workspace_symbol_snapshot_advanced(snapshot, live) else {
         return false;

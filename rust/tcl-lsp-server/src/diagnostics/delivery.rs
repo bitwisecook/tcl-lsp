@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
 use tower_lsp_server::Client;

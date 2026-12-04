@@ -186,7 +186,7 @@ pub fn compiler_check_diagnostics_uncached(
     compiler_diagnostics_from_unit(
         &cu,
         registry,
-        tcl_lsp_core::stated_profile_for_dialect(dialect),
+        tcl_registry::model::ingress::stated_profile_for_dialect(dialect),
         generic_patterns,
     )
 }

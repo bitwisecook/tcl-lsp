@@ -174,9 +174,7 @@ impl Backend {
                     RangeConvergenceInputs {
                         uri: uri.as_str().to_owned(),
                         served: core_data.clone(),
-                        registry,
                         text,
-                        dialect,
                         range: core_range,
                     },
                     pending,

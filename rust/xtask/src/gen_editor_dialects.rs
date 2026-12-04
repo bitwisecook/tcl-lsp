@@ -334,7 +334,7 @@ fn sublime_semantic_token_keys(original: &str) -> Result<BTreeSet<String>> {
 fn render_sublime_settings(original: &str, _ds: &[Environment]) -> Result<String> {
     let rendered = set_string_value(original, 0, "dialect", DEFAULT_ENVIRONMENT_ID)?;
     let actual = sublime_semantic_token_keys(&rendered)?;
-    let expected: BTreeSet<String> = tcl_lsp_core::semantic_tokens::legend_custom_token_types()
+    let expected: BTreeSet<String> = tcl_ide_tokens::legend_custom_token_types()
         .context("Core semantic-token kind/legend order is inconsistent")?
         .into_iter()
         .map(str::to_owned)

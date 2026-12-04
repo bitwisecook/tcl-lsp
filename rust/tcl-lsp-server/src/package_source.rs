@@ -18,6 +18,29 @@
 
 //! Explicit, current source-bound package declaration authoring.
 use super::{Arc, Backend, core_code_actions, document_transform, jsonrpc};
+pub(crate) type PackageResolver =
+    tcl_ide_workspace::package_resolver::PackageResolver<LoaderIndexAnalyser>;
+
+#[derive(Debug)]
+pub(crate) struct LoaderIndexAnalyser;
+
+impl tcl_ide_workspace::package_resolver::LoaderIndexAnalysis for LoaderIndexAnalyser {
+    fn analyse_index(
+        source: &str,
+        input: tcl_model::input::ResolvedAnalysisInput,
+        structure_only: bool,
+    ) -> tcl_compiler::analyser::AnalysisResult {
+        let profile = input.analyser_profile();
+        let analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+        let mut analyser = if structure_only {
+            analyser.structure_only()
+        } else {
+            analyser
+        };
+        analyser.analyse(source, profile.name)
+    }
+}
+
 impl Backend {
     pub(super) async fn insert_package_require_command(
         &self,

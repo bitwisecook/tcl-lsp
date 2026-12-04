@@ -22,21 +22,21 @@
 //! `content[].text` and marks tool failures with `isError`.
 
 use serde_json::{Map, Value, json};
+use tcl_cli_support::diagnostics::{StandaloneDocument, StandaloneFindings, standalone_findings};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
+use tcl_ide_diagnostics::diagnostic_policy::{
+    Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,
+};
+use tcl_ide_diagnostics::diagnostic_report::{
+    DocumentSource, SourcePass, document_report_with_sources,
+};
+use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_workspace::config_ini;
 #[cfg(test)]
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{LineIndex, SourceMap, Span, Utf16Col};
-use tcl_lsp_core::config_ini;
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_policy::{
-    Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,
-};
-use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, StandaloneFindings,
-    document_report_with_analysis, standalone_findings,
-};
-use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 use tcl_registry::CommandRegistry;
 
 mod diagnostics;
@@ -284,7 +284,7 @@ impl Analysed {
     /// `produced` with the report's own producers under `policy`, the
     /// analyser's skip declared.
     fn report_under(&self, produced: Vec<Finding>, policy: &Policy) -> Report {
-        let mut report = document_report_with_analysis(
+        let mut report = document_report_with_sources(
             &DocumentSource {
                 text: &self.source,
                 analysis_text: &self.analysis_text,
@@ -297,6 +297,7 @@ impl Analysed {
             produced,
             policy,
             Some(&self.findings.analysis),
+            tcl_ide_sslictcl::FINDING_SOURCES,
         );
         report.declare_analyser_skip(policy);
         report
@@ -329,7 +330,11 @@ pub(crate) fn analyse(source: &str, dialect: &str) -> AnalysisResult {
 fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed {
     let registry = registry(dialect);
     let profile = crate::environment::profile_for_dialect(dialect);
-    let skip = inputs.builder().dialect(profile).build().production_skip();
+    let skip = inputs
+        .builder()
+        .dialect(profile, tcl_ide_sslictcl::FINDING_SOURCES)
+        .build()
+        .production_skip();
     let analysis_text = tcl_lexer::normalise_lone_cr(source).into_owned();
     let standalone = standalone_findings(
         &StandaloneDocument {
@@ -345,7 +350,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
     );
     let policy = inputs
         .builder()
-        .dialect(profile)
+        .dialect(profile, tcl_ide_sslictcl::FINDING_SOURCES)
         .directives(Directives::from_analysis(&standalone.analysis, source))
         .build();
     Analysed {
@@ -369,7 +374,7 @@ fn arg_bool(args: &Value, key: &str) -> bool {
 }
 
 fn span_range_json(sm: &SourceMap<'_>, span: Span) -> Value {
-    lsp_range_json(&tcl_lsp_core::definition::span_to_range(
+    lsp_range_json(&tcl_ide_model::positions::span_to_range(
         sm.source(),
         sm.line_index(),
         span,
@@ -402,12 +407,12 @@ fn unminify_error(args: &Value) -> Value {
     let symbol_map = arg_str(args, "symbol_map");
     let minified = arg_str(args, "minified_source");
     let original = arg_str(args, "original_source");
-    let map = tcl_lsp_core::minify::SymbolMap::parse(symbol_map);
+    let map = tcl_ide_format::minify::SymbolMap::parse(symbol_map);
     let mut translated = error_message.to_owned();
     if !minified.is_empty() && !original.is_empty() {
-        translated = tcl_lsp_core::minify::remap_line_references(&translated, minified, original);
+        translated = tcl_ide_format::minify::remap_line_references(&translated, minified, original);
     }
-    let translated = tcl_lsp_core::minify::unminify_error(&translated, &map);
+    let translated = tcl_ide_format::minify::unminify_error(&translated, &map);
     json!({
         "original_error": error_message,
         "translated_error": translated,

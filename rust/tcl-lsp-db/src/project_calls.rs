@@ -89,7 +89,7 @@ pub(super) fn conditional_source_links(
         .iter()
         .map(|target| {
             let load = target.original_source_load.as_ref()?;
-            let target = tcl_lsp_core::source_graph::conditional_project_source_target(
+            let target = tcl_ide_workspace::source_graph::conditional_project_source_target(
                 std::path::Path::new(path?),
                 load,
             )?;
@@ -295,7 +295,7 @@ pub fn file_call_site_evidence(
                 file,
                 db.registry(file.dialect(db)).facts(),
             )),
-            tcl_lsp_core::profile_for_dialect(file.dialect(db)),
+            tcl_registry::model::ingress::profile_for_dialect(file.dialect(db)),
             &known,
             &reach,
         ),

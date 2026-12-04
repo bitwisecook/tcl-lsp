@@ -19,7 +19,7 @@
 //! What the client supports and what the server advertises.
 
 use super::super::workspace::tcl_source_glob;
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
+use tcl_ide_tokens as core_semantic_tokens;
 use tower_lsp_server::ls_types::{
     CallHierarchyServerCapability, CodeActionProviderCapability, CodeLensOptions,
     CompletionOptions, DeclarationCapability, DocumentLinkOptions, ExecuteCommandOptions,

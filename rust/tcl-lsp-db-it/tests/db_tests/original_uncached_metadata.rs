@@ -174,6 +174,6 @@ fn uncached_compiler_advice_preserves_original_diagnostic_context() {
         original.registry().semantic_key(),
         context.commands().snapshot().semantic_key()
     );
-    let finding = tcl_lsp_core::diagnostic_policy::Finding::from(branch.clone());
+    let finding = tcl_ide_diagnostics::diagnostic_policy::Finding::from(branch.clone());
     assert_eq!(finding.original_compiler_diagnostic(), Some(branch));
 }

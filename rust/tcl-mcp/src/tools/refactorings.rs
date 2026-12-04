@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
 
-fn refactoring_json(source: &str, r: &tcl_lsp_core::refactor::Refactoring) -> Value {
+fn refactoring_json(source: &str, r: &tcl_ide_edit::refactor::Refactoring) -> Value {
     if let Some(reason) = &r.disabled {
         return refused(reason);
     }
@@ -46,7 +46,7 @@ fn refactor_at(
         u32,
         &AnalysisResult,
         &LineIndex,
-    ) -> Option<tcl_lsp_core::refactor::Refactoring>,
+    ) -> Option<tcl_ide_edit::refactor::Refactoring>,
 ) -> Value {
     let source = &analysis_source(args);
     let dialect = resolve_dialect(args, source);
@@ -70,7 +70,7 @@ pub(super) fn inline_variable(args: &Value) -> Value {
     else {
         return refused("The resolved analysis context is unavailable");
     };
-    match tcl_lsp_core::refactor::inline_variable(
+    match tcl_ide_edit::refactor::inline_variable(
         source,
         off,
         &analysis,
@@ -83,11 +83,11 @@ pub(super) fn inline_variable(args: &Value) -> Value {
 }
 
 pub(super) fn if_to_switch(args: &Value) -> Value {
-    refactor_at(args, tcl_lsp_core::refactor::if_to_switch)
+    refactor_at(args, tcl_ide_edit::refactor::if_to_switch)
 }
 
 pub(super) fn switch_to_dict(args: &Value) -> Value {
-    refactor_at(args, tcl_lsp_core::refactor::switch_to_dict)
+    refactor_at(args, tcl_ide_edit::refactor::switch_to_dict)
 }
 
 pub(super) fn brace_expr(args: &Value) -> Value {
@@ -95,7 +95,7 @@ pub(super) fn brace_expr(args: &Value) -> Value {
     let dialect = resolve_dialect(args, source);
     let (_idx, off) = cursor(source, arg_u32(args, "line"), arg_u32(args, "character"));
     let analysis = analyse(source, &dialect);
-    match tcl_lsp_core::refactor::brace_expr(source, off, &analysis) {
+    match tcl_ide_edit::refactor::brace_expr(source, off, &analysis) {
         Some(r) => refactoring_json(arg_str(args, "source"), &r),
         None => refused("No eligible refactoring at the requested position or selection"),
     }
@@ -122,7 +122,7 @@ pub(super) fn extract_variable(args: &Value) -> Value {
         "" => "result",
         v => v,
     };
-    match tcl_lsp_core::refactor::extract_variable(
+    match tcl_ide_edit::refactor::extract_variable(
         source,
         (start_off, end_off),
         var_name,
@@ -141,8 +141,8 @@ pub(super) fn datagroup_advice(
     name: &str,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-) -> Option<tcl_lsp_core::refactor::Refactoring> {
-    tcl_lsp_core::refactor::extract_to_datagroup_with_analysis(
+) -> Option<tcl_ide_edit::refactor::Refactoring> {
+    tcl_ide_edit::refactor::extract_to_datagroup_with_analysis(
         source, cursor, name, analysis, line_index,
     )
 }
@@ -174,7 +174,7 @@ pub(super) fn extract_datagroup(args: &Value) -> Value {
     json!({
         "title": r.title,
         "rewritten": rewritten,
-        "data_group_definition": tcl_lsp_core::refactor::data_group_tcl(dg),
+        "data_group_definition": tcl_ide_edit::refactor::data_group_tcl(dg),
         "data_group": {
             "name": dg.name,
             "value_type": dg.value_type,
@@ -206,7 +206,7 @@ pub(super) fn refactor(args: &Value) -> Value {
         .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands());
     let mut available: Vec<Value> = Vec::new();
-    let mut push = |tool: &str, r: Option<tcl_lsp_core::refactor::Refactoring>| {
+    let mut push = |tool: &str, r: Option<tcl_ide_edit::refactor::Refactoring>| {
         if let Some(r) = r {
             let mut candidate = json!({ "tool": tool, "title": r.title });
             if let Some(reason) = r.disabled {
@@ -219,7 +219,7 @@ pub(super) fn refactor(args: &Value) -> Value {
     if start_off != end_off {
         push(
             "extract_variable",
-            tcl_lsp_core::refactor::extract_variable(
+            tcl_ide_edit::refactor::extract_variable(
                 source,
                 (start_off, end_off),
                 "result",
@@ -231,7 +231,7 @@ pub(super) fn refactor(args: &Value) -> Value {
     if let Some(commands) = commands {
         push(
             "inline_variable",
-            tcl_lsp_core::refactor::inline_variable(
+            tcl_ide_edit::refactor::inline_variable(
                 source,
                 start_off,
                 &analysis,
@@ -242,23 +242,23 @@ pub(super) fn refactor(args: &Value) -> Value {
     }
     push(
         "if_to_switch",
-        tcl_lsp_core::refactor::if_to_switch(source, start_off, &analysis, &line_index),
+        tcl_ide_edit::refactor::if_to_switch(source, start_off, &analysis, &line_index),
     );
     push(
         "switch_to_dict",
-        tcl_lsp_core::refactor::switch_to_dict(source, start_off, &analysis, &line_index),
+        tcl_ide_edit::refactor::switch_to_dict(source, start_off, &analysis, &line_index),
     );
     push(
         "brace_expr",
-        tcl_lsp_core::refactor::brace_expr(source, start_off, &analysis),
+        tcl_ide_edit::refactor::brace_expr(source, start_off, &analysis),
     );
     push(
         "parenthesise_expression",
-        tcl_lsp_core::refactor::parenthesise_expression(source, start_off, &analysis),
+        tcl_ide_edit::refactor::parenthesise_expression(source, start_off, &analysis),
     );
     push(
         "remove_redundant_parens",
-        tcl_lsp_core::refactor::remove_redundant_parens(source, start_off, &analysis),
+        tcl_ide_edit::refactor::remove_redundant_parens(source, start_off, &analysis),
     );
     push(
         "extract_datagroup",

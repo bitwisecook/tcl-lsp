@@ -23,7 +23,7 @@
 //! as the user's `config.ini` is — never under the machine's.
 
 use super::*;
-use tcl_lsp_core::config_ini::{Layer, settings_from_ini};
+use tcl_ide_workspace::config_ini::{Layer, settings_from_ini};
 
 /// A read of a variable nothing set: W210.
 const UNSET_READ: &str = "puts $y\n";
@@ -279,7 +279,7 @@ fn a_check_emitted_rewrite_is_suppressed_not_missing() {
     assert!(
         report.suppressed().any(|(finding, reason)| {
             finding.code == tcl_compiler::compiler_checks::DiagCode::O100
-                && reason == tcl_lsp_core::diagnostic_policy::Reason::OptimiserOff
+                && reason == tcl_ide_diagnostics::diagnostic_policy::Reason::OptimiserOff
         }),
         "O100 stands in the report as an `OptimiserOff` suppression: {report:?}"
     );
@@ -342,7 +342,7 @@ fn the_diagnostics_tools_list_what_the_policy_hides() {
 #[test]
 fn the_diagnostics_tools_collapse_the_optimiser_into_one_entry() {
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_lsp_core::diagnostic_policy::PRODUCED_WITHOUT_THE_OPTIMISER;
+    use tcl_ide_diagnostics::diagnostic_policy::PRODUCED_WITHOUT_THE_OPTIMISER;
     crate::install_surfaces();
 
     let only_the_optimisers: Vec<&str> = DiagCode::ALL
@@ -798,10 +798,10 @@ fn code_actions_offer_a_shown_rewrite_as_a_quickfix() {
 /// observation per code it lists.
 fn observed_from_analyze(
     result: &Value,
-) -> Vec<tcl_lsp_core::diagnostic_policy::truth_table::Observed> {
+) -> Vec<tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::Observed> {
     use tcl_compiler::analyser::Severity;
     use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_lsp_core::diagnostic_policy::truth_table::{Observed, ObservedState};
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{Observed, ObservedState};
 
     fn severity_of(label: &str) -> Option<Severity> {
         match label {
@@ -863,7 +863,7 @@ fn observed_from_analyze(
 /// `Row::ini`, the slot as the call's `disable` / `enable` arguments.
 #[test]
 fn every_row_renders_through_analyze() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{ROWS, Row, Surface, check};
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{ROWS, Row, Surface, check};
     crate::install_surfaces();
 
     let mut failures: Vec<String> = Vec::new();
@@ -891,7 +891,7 @@ fn every_row_renders_through_analyze() {
 /// quick-fix, O101's fold).
 #[test]
 fn every_row_offers_fixes_for_shown_findings_only() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
         ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
     };
     crate::install_surfaces();
@@ -955,7 +955,7 @@ fn every_row_offers_fixes_for_shown_findings_only() {
 /// slot's `profile` and per-code keys as the call's own arguments.
 #[test]
 fn every_rewrite_row_renders_through_optimize() {
-    use tcl_lsp_core::diagnostic_policy::truth_table::{
+    use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
         Observed, ObservedState, ROWS, Row, Surface, check,
     };
     crate::install_surfaces();

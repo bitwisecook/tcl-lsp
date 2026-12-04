@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
@@ -595,7 +595,7 @@ pub(in super::super) fn source_diagnostic_consumers_with_sources(
 ) -> HashSet<String> {
     fn closure(
         initial: &str,
-        edges: &[tcl_lsp_core::source_graph::RunEdge],
+        edges: &[tcl_ide_names::source_graph::RunEdge],
         forward: bool,
     ) -> HashSet<String> {
         let mut seen: HashSet<String> = HashSet::new();
@@ -636,12 +636,12 @@ pub(in super::super) fn source_diagnostic_consumers_with_sources(
                 replaced.constants,
                 &index.imported_path_constants_for(&source.uri),
             )
-            .map(|child| tcl_lsp_core::source_graph::RunEdge {
+            .map(|child| tcl_ide_names::source_graph::RunEdge {
                 parent: source.uri.clone(),
                 child,
                 at: source.range.start(),
                 enclosing_body: source.enclosing_body,
-                kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             })
         }));
     }

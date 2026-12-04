@@ -30,7 +30,7 @@ vocabulary in use is:
   - `opt-in` — off unless the user turns it on. Name the exact setting
     and its default here, and give one sentence on why it is off by
     default. The opt-in set is `DEFAULT_OFF_CODES` in
-    `rust/tcl-lsp-server/src/lib.rs`; check the code is in it before
+    `rust/tcl-lsp-core/src/diagnostic_policy.rs`; check the code is in it before
     writing `opt-in`.
   - `dialect:irule` / `dialect:tcl` — the code only fires for that
     dialect. Combine with `default`, as in `default, dialect:irule`.

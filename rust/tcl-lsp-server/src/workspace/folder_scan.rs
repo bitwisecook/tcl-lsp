@@ -23,8 +23,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::tcl_install as core_tcl_install;
+use crate::package_source::PackageResolver;
+use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tokio::sync::Semaphore;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{MessageType, Uri};

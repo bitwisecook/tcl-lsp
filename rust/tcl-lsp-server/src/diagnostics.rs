@@ -22,9 +22,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 use tower_lsp_server::Client;
@@ -316,7 +316,7 @@ pub(super) struct DiagInputs {
     pub(super) live_publication_gate: Arc<Mutex<()>>,
     /// Package database for the W120 workspace-refinement post-filter.
     pub(super) package_resolver: Arc<RwLock<PackageResolver>>,
-    pub(super) package_prefer: tcl_lsp_core::package_resolver::PackagePrefer,
+    pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
     pub(super) provider_dialects: provider_source::ProviderDialectSources,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
@@ -409,7 +409,7 @@ pub(super) struct AnalyserPathInputs<'a> {
     /// Publication/query transaction gate; see [`crate::BackendState::rehoming_gate`].
     pub(super) rehoming_gate: &'a Arc<tokio::sync::Mutex<()>>,
     pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
-    pub(super) package_prefer: tcl_lsp_core::package_resolver::PackagePrefer,
+    pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
     pub(super) provider_capture: provider_source::ProviderCaptureInputs<'a>,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
@@ -507,7 +507,7 @@ pub(super) struct DiagnosticPublicationSources {
 /// W120 / W123 verdicts — both directions of the graph plus the abstention
 /// flag.
 ///
-/// See [`tcl_lsp_core::source_graph`] for why the two directions differ: the
+/// See [`tcl_ide_workspace::source_graph`] for why the two directions differ: the
 /// **down** direction (what my callers loaded before running me) is ambient
 /// over the whole document, while the **up** direction (what the files I
 /// `source` loaded for me) starts at the `source` statement and so is placed.
@@ -520,7 +520,7 @@ pub struct SourceInheritance {
     pub(super) ambient: Vec<String>,
     /// Requires this document acquires by `source`ing other files, each at the
     /// offset of the `source` statement that brings it in.
-    pub(super) placed: Vec<tcl_lsp_core::source_graph::PlacedRequire>,
+    pub(super) placed: Vec<tcl_ide_workspace::source_graph::PlacedRequire>,
     /// This document has a `source` whose target the server could not pin to
     /// an indexed document — a path it cannot fold statically, a file outside
     /// the workspace, or one that does not exist.
@@ -536,11 +536,11 @@ pub struct SourceInheritance {
 
 #[derive(Debug, Default, Clone)]
 pub(super) struct OriginalSourceInheritance {
-    pub(super) prefer: tcl_lsp_core::package_resolver::PackagePrefer,
-    ambient: Vec<tcl_lsp_core::package_resolver::PackageRequirementAdvice>,
+    pub(super) prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
+    ambient: Vec<tcl_ide_workspace::package_resolver::PackageRequirementAdvice>,
     pub(super) placed: Vec<
-        tcl_lsp_core::source_graph::PlacedRequirement<
-            tcl_lsp_core::package_resolver::PackageRequirementAdvice,
+        tcl_ide_workspace::source_graph::PlacedRequirement<
+            tcl_ide_workspace::package_resolver::PackageRequirementAdvice,
         >,
     >,
 }

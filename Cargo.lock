@@ -1516,9 +1516,9 @@ dependencies = [
  "tcl-cli-support",
  "tcl-dialect",
  "tcl-f5mku",
+ "tcl-ide-format",
  "tcl-irule-test",
  "tcl-irules",
- "tcl-lsp-core",
  "tcl-registry",
  "tcl-source-store",
  "tcl-version",
@@ -1534,8 +1534,8 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-syntax",
@@ -1551,8 +1551,8 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
 ]
@@ -4840,8 +4840,15 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-diagnostics",
+ "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-edit",
+ "tcl-ide-format",
+ "tcl-ide-names",
+ "tcl-ide-sslictcl",
+ "tcl-ide-symbols",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-pkg",
  "tcl-registry",
@@ -4867,10 +4874,17 @@ dependencies = [
  "tabled",
  "tcl-cmd-core",
  "tcl-compiler",
+ "tcl-core-types",
  "tcl-dialect",
  "tcl-host-native",
+ "tcl-ide-diagnostics",
+ "tcl-ide-edit",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-views",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-pkg",
  "tcl-registry",
@@ -5288,6 +5302,282 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+]
+
+[[package]]
+name = "tcl-ide-assist"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-diagnostics-fixtures"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source-store",
+]
+
+[[package]]
+name = "tcl-ide-edit"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-f5"
+version = "0.1.0"
+dependencies = [
+ "fluent-uri",
+ "rustc-hash",
+ "tcl-bigip",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-edit",
+ "tcl-ide-model",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+]
+
+[[package]]
+name = "tcl-ide-format"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
+name = "tcl-ide-model"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.2.17",
+ "serde",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-names"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-nav"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-sslictcl"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-sslictcl",
+]
+
+[[package]]
+name = "tcl-ide-symbols"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-tokens"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde_json",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-views"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-workspace"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde_json",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
 ]
 
 [[package]]
@@ -7063,69 +7353,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-core"
-version = "0.1.0"
-dependencies = [
- "fluent-uri",
- "getrandom 0.2.17",
- "regex",
- "rustc-hash",
- "serde",
- "serde_json",
- "tcl-bigip",
- "tcl-cmd-core",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-irules",
- "tcl-lexer",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-sslictcl",
- "tcl-syntax",
- "tcl-test-support",
- "tcl-values",
- "tower-lsp-server",
-]
-
-[[package]]
-name = "tcl-lsp-core-it"
-version = "0.1.0"
-dependencies = [
- "insta",
- "libtest-mimic",
- "regex",
- "rustc-hash",
- "serde_json",
- "tcl-catalogue",
- "tcl-cmd-core",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-irules",
- "tcl-lexer",
- "tcl-lib-itcl",
- "tcl-lib-sslictcl",
- "tcl-lsp-core",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-platform",
- "tcl-regex",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-syntax",
- "tcl-test-support",
- "tower-lsp-server",
-]
-
-[[package]]
 name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
@@ -7136,8 +7363,10 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-syntax",
@@ -7153,11 +7382,15 @@ dependencies = [
  "serde_json",
  "tcl-bytecode",
  "tcl-catalogue",
+ "tcl-cli-support",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-f5",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-lsp-db",
  "tcl-model",
  "tcl-native-model",
@@ -7169,6 +7402,54 @@ dependencies = [
  "tcl-test-support",
  "tcl-values",
  "tcl-vm",
+]
+
+[[package]]
+name = "tcl-lsp-it"
+version = "0.1.0"
+dependencies = [
+ "insta",
+ "libtest-mimic",
+ "regex",
+ "rustc-hash",
+ "serde_json",
+ "tcl-catalogue",
+ "tcl-cli-support",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-assist",
+ "tcl-ide-diagnostics",
+ "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-edit",
+ "tcl-ide-f5",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-sslictcl",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-views",
+ "tcl-ide-workspace",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-lib-itcl",
+ "tcl-lib-sslictcl",
+ "tcl-lsp-db",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-platform",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-spectcl",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tower-lsp-server",
 ]
 
 [[package]]
@@ -7192,8 +7473,21 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-assist",
+ "tcl-ide-diagnostics",
+ "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-edit",
+ "tcl-ide-f5",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-sslictcl",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-views",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-lsp-db",
  "tcl-model",
  "tcl-names",
@@ -7219,7 +7513,8 @@ dependencies = [
  "serde_json",
  "tcl-catalogue",
  "tcl-core-types",
- "tcl-lsp-core",
+ "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-workspace",
  "tcl-lsp-server",
  "tcl-registry",
  "tokio",
@@ -7244,9 +7539,19 @@ dependencies = [
  "tcl-compiler",
  "tcl-diagram",
  "tcl-dialect",
+ "tcl-ide-assist",
+ "tcl-ide-diagnostics",
+ "tcl-ide-diagnostics-fixtures",
+ "tcl-ide-edit",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-sslictcl",
+ "tcl-ide-symbols",
+ "tcl-ide-workspace",
  "tcl-irules",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-source",
@@ -7529,8 +7834,9 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-format",
+ "tcl-ide-names",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-native-model",
  "tcl-registry",
@@ -7596,7 +7902,6 @@ dependencies = [
  "tcl-lib-itcl",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-native-model",
  "tcl-pkg-model",
@@ -8973,8 +9278,9 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-host-native",
+ "tcl-ide-diagnostics",
+ "tcl-ide-tokens",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-runtime-api",

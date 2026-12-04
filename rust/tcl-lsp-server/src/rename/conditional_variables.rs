@@ -54,7 +54,7 @@ impl Backend {
                 &text,
                 pos.line,
                 pos.character,
-                &worker_analysis,
+                super::rename_analysis(&worker_analysis),
             )
         })
         .await
@@ -107,7 +107,7 @@ impl Backend {
                 tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
             )
             && let std::ops::ControlFlow::Break(Some(selected)) =
-                tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
+                tcl_ide_names::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
             && !analysis.original_variable_rename_is_complete(selected.symbol())
         {
             let Some(version) = doc.version else {
@@ -128,7 +128,7 @@ impl Backend {
                     pos.line,
                     pos.character,
                     &worker_name,
-                    &worker_analysis,
+                    super::rename_analysis(&worker_analysis),
                 )
             })
             .await

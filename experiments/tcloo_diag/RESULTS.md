@@ -7,10 +7,10 @@ the receiver is bound across the compilation unit. The histogram says which
 typing edge would move the needle next — it is the experiment that decides what
 the object-typing work should build, rather than guessing.
 
-Harness: `rust/tcl-lsp-core-it/examples/tcloo_diag.rs`.
+Harness: `rust/tcl-lsp-it/examples/tcloo_diag.rs`.
 
 ```sh
-cargo build --release -p tcl-lsp-core-it --example tcloo_diag
+cargo build --release -p tcl-lsp-it --example tcloo_diag
 ./target/release/examples/tcloo_diag <dir>...
 ```
 

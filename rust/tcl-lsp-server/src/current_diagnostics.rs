@@ -246,7 +246,7 @@ impl Backend {
     ) -> Arc<tcl_registry::CommandRegistry> {
         if packs.is_empty() {
             Arc::clone(
-                tcl_lsp_core::environment_for_dialect(dialect.name)
+                tcl_catalogue::environment_for_dialect(dialect.name)
                     .default_context_registry()
                     .commands(),
             )

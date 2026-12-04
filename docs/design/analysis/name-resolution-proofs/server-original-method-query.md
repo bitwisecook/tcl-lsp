@@ -39,4 +39,4 @@ This readonly editor integration is a Rust implementation invariant; no native p
 ## Evidence
 
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs)
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs)

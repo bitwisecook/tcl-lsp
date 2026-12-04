@@ -77,7 +77,7 @@ EDITS: tuple[Edit, ...] = (
         "tcl-compiler",
         "f9694053",
     ),
-    Edit("lsp", "rust/tcl-lsp-core/src/folding.rs", "tcl-lsp-core", "f9694053"),
+    Edit("lsp", "rust/tcl-ide-assist/src/hover.rs", "tcl-ide-assist", "f9694053"),
 )
 
 

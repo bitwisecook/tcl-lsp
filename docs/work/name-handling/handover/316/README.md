@@ -29,4 +29,18 @@ for consumption through public diagnostic payload projections.
 
 ## State on 3 December 2026
 
-Survey recorded before moving the fixtures or changing any feature flags.
+The local integration branch moves the shared truth table and payload
+constructors to `tcl-ide-diagnostics-fixtures`. Cargo metadata shows five
+consumers, all dev dependencies, and neither legacy flag. The fixture
+uses `tcl-ide-diagnostics` for wire payloads and the remaining core for
+policy and reporting. Compilation and the feature-variant measurement
+remain pending.
+
+## State on 4 December 2026
+
+The CLI, MCP and server tests share `tcl-ide-diagnostics-fixtures`. The
+fixtures use the public diagnostics policy output and the test host
+supplies standalone analysis. Locked Cargo metadata resolves an empty
+feature list for diagnostics. The five consumers of the fixture crate
+depend on it only through their dev dependencies. The native wire
+comparison and golden-output checks remain open.

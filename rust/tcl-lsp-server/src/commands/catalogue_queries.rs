@@ -21,7 +21,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tcl_lsp_core::tcl_install as core_tcl_install;
+use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;
@@ -105,7 +105,7 @@ impl Backend {
             .unwrap_or("")
             .to_owned();
         let registry = self.registry_for_dialect("f5-irules").await;
-        let context = tcl_lsp_core::context_for_dialect("f5-irules");
+        let context = tcl_catalogue::context_for_dialect("f5-irules");
         let resolved = context.context().resolve_spec_case_advice(&registry, &name);
         let value = match resolved {
             Some(spec) => serde_json::json!({
@@ -148,7 +148,7 @@ impl Backend {
         // either resolution, since they come from the name-keyed registry
         // above. Resolving through the ingress keeps the profile and that
         // registry describing the same dialect.
-        let mut subs: Vec<serde_json::Value> = tcl_lsp_core::document_context_for_dialect(&dialect)
+        let mut subs: Vec<serde_json::Value> = tcl_catalogue::document_context_for_dialect(&dialect)
             .resolve_spec(registry.facts(), &name)
             .map_or_default(|spec| {
                 spec.subcommands

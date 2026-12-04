@@ -129,14 +129,14 @@ impl Backend {
 
     fn source_view_target(
         parent: &PublishedOriginalSourceView,
-        edge: &tcl_lsp_core::workspace_index::WorkspaceSource,
+        edge: &tcl_ide_workspace::workspace_index::WorkspaceSource,
     ) -> Option<Uri> {
         Self::source_draft_target(&parent.draft, edge)
     }
 
     pub(super) fn source_draft_target(
         draft: &OriginalSourceViewDraft,
-        edge: &tcl_lsp_core::workspace_index::WorkspaceSource,
+        edge: &tcl_ide_workspace::workspace_index::WorkspaceSource,
     ) -> Option<Uri> {
         let expression = edge.original_path_expression.as_ref()?;
         let analysis = &draft.producer.seed.analysis;
@@ -175,7 +175,7 @@ impl Backend {
                 name,
             )
         })?;
-        let target = tcl_lsp_core::source_graph::resolve_source_target(path, &folded);
+        let target = tcl_ide_workspace::source_graph::resolve_source_target(path, &folded);
         super::super::super::canonical_file_uri(&target)
     }
 
@@ -189,8 +189,8 @@ impl Backend {
         let saved = Arc::clone(&view);
         let unknown = unknown.to_vec();
         let edges = super::super::super::rt::spawn_blocking(move || {
-            use tcl_lsp_core::original_declaration::OriginalSourceViewPublication;
-            use tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView;
+            use tcl_ide_model::publication::OriginalSourceViewPublication;
+            use tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView;
             let publication = OriginalSourceViewPublication::retain(saved.id);
             let source = Arc::clone(&saved.draft.physical.source);
             let analysis = Arc::clone(&saved.draft.producer.seed.analysis);
@@ -317,9 +317,12 @@ impl Backend {
                     // active prefix and then claim successful publication.
                     (!retired.contains(&parent.id)).then_some(())?;
                     table.retire_ids(retired);
-                    let live = table.by_id.keys().copied().map(
-                    tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain,
-                ).collect::<Vec<_>>();
+                    let live = table
+                        .by_id
+                        .keys()
+                        .copied()
+                        .map(tcl_ide_model::publication::OriginalSourceViewPublication::retain)
+                        .collect::<Vec<_>>();
                     index.retain_original_source_view_publications(&live)?;
                     Some(())
                 },
@@ -358,7 +361,7 @@ impl Backend {
     async fn source_view_child(
         &self,
         parent: &Arc<PublishedOriginalSourceView>,
-        edge: &tcl_lsp_core::workspace_index::WorkspaceSource,
+        edge: &tcl_ide_workspace::workspace_index::WorkspaceSource,
     ) -> DocumentSourceResult<OriginalSourceViewAttempt<Arc<PublishedOriginalSourceView>>> {
         let Some(uri) = Self::source_view_target(parent, edge) else {
             return Ok(OriginalSourceViewAttempt::Unavailable);

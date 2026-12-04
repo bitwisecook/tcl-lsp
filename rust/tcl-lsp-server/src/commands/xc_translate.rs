@@ -114,7 +114,7 @@ impl Backend {
         if doc.version != Some(version) || doc.raw() != source.as_str() {
             return unavailable("stale");
         }
-        if !tcl_lsp_core::profile_for_dialect(&doc.dialect).is_irules() {
+        if !tcl_catalogue::profile_for_dialect(&doc.dialect).is_irules() {
             return unavailable("notIrules");
         }
         let Ok(analysis) = self

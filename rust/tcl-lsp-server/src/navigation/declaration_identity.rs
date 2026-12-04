@@ -21,7 +21,7 @@
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{call_hierarchy as core_call_hierarchy, definition as core_definition};
+use tcl_ide_nav::call_hierarchy as core_call_hierarchy;
 use tower_lsp_server::ls_types::{CallHierarchyItem, Position, SymbolKind, Uri};
 
 use crate::diagnostics::is_apl_source;
@@ -37,7 +37,7 @@ impl Backend {
         uri: &Uri,
         source: &str,
         analysis: &tcl_compiler::analyser::AnalysisResult,
-        identity: Option<&tcl_lsp_core::original_declaration::OriginalDeclarationIdentity>,
+        identity: Option<&tcl_ide_model::source_declaration::OriginalDeclarationIdentity>,
     ) -> Option<serde_json::Value> {
         let identity = identity?.owned_by(uri.as_str(), source, analysis)?;
         let handle = self
@@ -54,7 +54,7 @@ impl Backend {
         uri: &Uri,
         source: &str,
         analysis: &tcl_compiler::analyser::AnalysisResult,
-    ) -> Option<tcl_lsp_core::original_declaration::OriginalDeclarationIdentity> {
+    ) -> Option<tcl_ide_model::source_declaration::OriginalDeclarationIdentity> {
         let handle = serde_json::from_value(data?.get("originalDeclaration")?.clone()).ok()?;
         self.original_declaration_registry.lock().await.resolve(
             handle,
@@ -180,8 +180,8 @@ impl Backend {
             return Ok(None);
         };
         let kind = match identity.role() {
-            tcl_lsp_core::original_declaration::OriginalDeclarationRole::Class => SymbolKind::CLASS,
-            tcl_lsp_core::original_declaration::OriginalDeclarationRole::Method(_) => {
+            tcl_ide_model::source_declaration::OriginalDeclarationRole::Class => SymbolKind::CLASS,
+            tcl_ide_model::source_declaration::OriginalDeclarationRole::Method(_) => {
                 SymbolKind::METHOD
             }
             _ => SymbolKind::FUNCTION,
@@ -206,7 +206,7 @@ impl Backend {
         source: &str,
         analysis: &AnalysisResult,
         position: Position,
-    ) -> DocumentSourceResult<Option<tcl_lsp_core::original_declaration::OriginalDeclarationIdentity>>
+    ) -> DocumentSourceResult<Option<tcl_ide_model::source_declaration::OriginalDeclarationIdentity>>
     {
         let inputs_epoch = self.diag_inputs_epoch();
         let Some(config) = analysis.body_lexer_config else {
@@ -217,7 +217,7 @@ impl Backend {
         {
             return Ok(None);
         }
-        if core_definition::original_autoload_request_at(
+        if tcl_ide_workspace::package_resolver::original_autoload_request_at(
             source,
             analysis,
             position.line,
@@ -240,7 +240,7 @@ impl Backend {
         let inventory = documents
             .iter()
             .map(|(owner, source, analysis)| {
-                tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                     uri: owner,
                     source,
                     analysis,
@@ -248,7 +248,7 @@ impl Backend {
             })
             .collect::<Vec<_>>();
         let workspace = self.workspace_index.read().await;
-        let mut selected = tcl_lsp_core::original_call_hierarchy::prepare(
+        let mut selected = tcl_ide_nav::original_call_hierarchy::prepare(
             uri.as_str(),
             position.line,
             position.character,

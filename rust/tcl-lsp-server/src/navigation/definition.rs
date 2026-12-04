@@ -23,9 +23,10 @@ use std::sync::Arc;
 use tcl_model::input::ResolvedAnalysisInput;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::original_declaration::{self, OriginalDeclarationRole};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_ide_model::source_declaration::OriginalDeclarationRole;
+use tcl_ide_names::declarations as original_declaration;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -41,7 +42,7 @@ use super::{
 /// Observations that can require reissuing a failed readonly autoload query.
 /// They confer no header, lookup, completion or source-currentness authority.
 struct AutoloadQueryObservation {
-    request: core_definition::OriginalAutoloadRequest,
+    request: tcl_ide_workspace::package_resolver::OriginalAutoloadRequest,
     pub(in super::super) inputs_epoch: u64,
     pub(in super::super) factory_generation: u64,
     sidecar: Arc<fresh_analysis_cache::SidecarRevision>,
@@ -57,13 +58,54 @@ impl Backend {
         position: Position,
     ) -> bool {
         !analysis.allows_lexical_declaration_advice()
-            && core_definition::original_autoload_request_at(
+            && tcl_ide_workspace::package_resolver::original_autoload_request_at(
                 source,
                 analysis,
                 position.line,
                 position.character,
             )
             .is_some()
+    }
+
+    /// Cross-file `TclOO` method definition: a `$obj method` / `my method`
+    /// call (or a method-name cursor in a class body) whose defining class
+    /// lives in another file — e.g. an inherited method declared in the
+    /// base class's own document.  A method call's head is `$obj`, not the
+    /// method token, so this is not gated on `on_command_head`.  Resolved
+    /// oracle-aware so a pure-consumer receiver (class defined elsewhere)
+    /// still identifies the method, and access-context-aware so an
+    /// external call resolves the exported dispatch entry only.
+    async fn appliance_method_definition(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> jsonrpc::Result<Vec<Location>> {
+        use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
+
+        let is_appliance = analysis.resolved_input.as_ref().is_some_and(|input| {
+            BigIpExecutionContext::for_environment(
+                &input.borrowed_context_registry().context().environment.id,
+            )
+            .is_some_and(BigIpExecutionContext::is_appliance_hosted)
+        });
+        if is_appliance
+            && let Some((class, method, is_classmethod, access)) = self
+                .resolve_method_target(
+                    uri,
+                    &doc.text,
+                    tcl_catalogue::profile_for_dialect(&doc.dialect),
+                    analysis,
+                    pos,
+                )
+                .await?
+        {
+            return Ok(self
+                .cross_file_method_definition(uri, &class, &method, access, is_classmethod)
+                .await?);
+        }
+        Ok(Vec::new())
     }
 
     pub(in super::super) async fn definition_workspace_fallback(
@@ -82,8 +124,13 @@ impl Backend {
         // result, which is indistinguishable from "no local answer" here —
         // without this gate the cross-file method tier below would resolve
         // the class's own member right past the mask.
-        if core_definition::object_dispatch_mask(analysis, &doc.text, pos.line, pos.character)
-            .withholds_workspace_fallback()
+        if tcl_ide_names::object_dispatch::object_dispatch_mask(
+            analysis,
+            &doc.text,
+            pos.line,
+            pos.character,
+        )
+        .withholds_workspace_fallback()
         {
             return Ok(Vec::new());
         }
@@ -100,35 +147,12 @@ impl Backend {
         {
             return Ok(locations);
         }
-        // Cross-file TclOO method definition: a `$obj method` / `my method`
-        // call (or a method-name cursor in a class body) whose defining class
-        // lives in another file — e.g. an inherited method declared in the
-        // base class's own document.  A method call's head is `$obj`, not the
-        // method token, so this is not gated on `on_command_head`.  Resolved
-        // oracle-aware so a pure-consumer receiver (class defined elsewhere)
-        // still identifies the method, and access-context-aware so an
-        // external call resolves the exported dispatch entry only.
-        if analysis
-            .resolved_input
-            .as_ref()
-            .is_some_and(|input| tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::for_environment(&input.borrowed_context_registry().context().environment.id).is_some_and(tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::is_appliance_hosted))
-            && let Some((class_q, method, is_classmethod, access)) = self
-                .resolve_method_target(
-                    uri,
-                    &doc.text,
-                    tcl_lsp_core::profile_for_dialect(&doc.dialect),
-                    analysis,
-                    pos,
-                )
-                .await?
-            {
-                let method_defs = self
-                    .cross_file_method_definition(uri, &class_q, &method, access, is_classmethod)
-                    .await?;
-                if !method_defs.is_empty() {
-                    return Ok(method_defs);
-                }
-            }
+        let method_defs = self
+            .appliance_method_definition(uri, doc, analysis, pos)
+            .await?;
+        if !method_defs.is_empty() {
+            return Ok(method_defs);
+        }
         // Cross-file namespace variable: `$::NS::var` whose declaring
         // `namespace eval NS { variable var }` is in another document.
         // Not gated on `on_command_head` — a `$var`
@@ -203,7 +227,7 @@ impl Backend {
     }
 
     /// Shared helper for the goto-definition family — runs the
-    /// pure-CPU `tcl_lsp_core::definition::definition` provider
+    /// pure-CPU `tcl_ide_nav::definition::definition` provider
     /// off the LSP event loop and returns the matched ranges.
     pub(in super::super) async fn compute_definition(
         &self,
@@ -231,12 +255,14 @@ impl Backend {
                 .await?;
             let observation = if analysis.allows_lexical_declaration_advice() {
                 None
-            } else if let Some(request) = core_definition::original_autoload_request_at(
-                &doc.text,
-                &analysis,
-                pos.line,
-                pos.character,
-            ) {
+            } else if let Some(request) =
+                tcl_ide_workspace::package_resolver::original_autoload_request_at(
+                    &doc.text,
+                    &analysis,
+                    pos.line,
+                    pos.character,
+                )
+            {
                 let resolver = self.package_resolver.read().await;
                 let resolver_revision = resolver.revision();
                 let candidates = request.files(&resolver);
@@ -320,7 +346,7 @@ impl Backend {
         let analysis = self
             .analysis_for(uri, current.text.clone(), current.dialect)
             .await?;
-        let Some(request) = core_definition::original_autoload_request_at(
+        let Some(request) = tcl_ide_workspace::package_resolver::original_autoload_request_at(
             &current.text,
             &analysis,
             position.line,
@@ -420,12 +446,12 @@ impl Backend {
         let exports = self.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let in_doc = crate::rt::spawn_blocking(move || {
-            core_definition::definition_with(
+            tcl_ide_nav::definition::definition_with(
                 &text,
                 pos.line,
                 pos.character,
                 &analysis_worker,
-                Some(core_definition::ProgramExports {
+                Some(tcl_ide_names::call_resolution::ProgramExports {
                     uri: &uri_key,
                     oracle: exports.as_ref(),
                 }),
@@ -500,7 +526,7 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> DocumentSourceResult<Vec<Location>> {
         if let std::ops::ControlFlow::Break(Some(occurrence)) =
-            tcl_lsp_core::variable_symbol::select(source, analysis, pos.line, pos.character)
+            tcl_ide_names::variable_symbol::select(source, analysis, pos.line, pos.character)
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
@@ -522,7 +548,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+            tcl_catalogue::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {
@@ -560,7 +586,7 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> jsonrpc::Result<Vec<Location>> {
         if !analysis.allows_retained_logical_declaration_advice() {
-            if core_definition::original_autoload_request_at(
+            if tcl_ide_workspace::package_resolver::original_autoload_request_at(
                 source,
                 analysis,
                 pos.line,
@@ -625,7 +651,7 @@ impl Backend {
             }
             return Ok(vec![Location {
                 uri: owner,
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &tcl_lexer::LineIndex::new(&document.text),
                     identity.span(),
@@ -745,7 +771,7 @@ impl Backend {
         position: Position,
         epoch: u64,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let Some(request) = core_definition::original_autoload_request_at(
+        let Some(request) = tcl_ide_workspace::package_resolver::original_autoload_request_at(
             &caller.1.text,
             analysis,
             position.line,
@@ -797,18 +823,19 @@ impl Backend {
         else {
             return Ok(Vec::new());
         };
-        let identity = original_declaration::declarations(owner.as_str(), &document.text, &current)
-            .and_then(|declarations| {
-                let mut matches = declarations.into_iter().filter(|declaration| {
-                    declaration.span() == span
-                        && matches!(
-                            declaration.role(),
-                            OriginalDeclarationRole::Procedure | OriginalDeclarationRole::Class
-                        )
+        let identity =
+            original_declaration::original_declarations(owner.as_str(), &document.text, &current)
+                .and_then(|declarations| {
+                    let mut matches = declarations.into_iter().filter(|declaration| {
+                        declaration.span() == span
+                            && matches!(
+                                declaration.role(),
+                                OriginalDeclarationRole::Procedure | OriginalDeclarationRole::Class
+                            )
+                    });
+                    let first = matches.next()?;
+                    matches.next().is_none().then_some(first)
                 });
-                let first = matches.next()?;
-                matches.next().is_none().then_some(first)
-            });
         let Some(location) = identity.as_ref().and_then(|identity| {
             OriginalIndexedSourceLocation::from_declaration(&context, identity)
         }) else {
@@ -832,7 +859,7 @@ impl Backend {
             }
             Some(Location {
                 uri: uri.clone(),
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &document.line_index,
                     span,
@@ -902,7 +929,8 @@ pub(in super::super) fn position_is_command_head(
     if actual_position.line != pos.line || actual_position.character.get() != pos.character {
         return false;
     }
-    let Some(commands) = tcl_lsp_core::SourceSyntaxStructure::capture_commands(source, analysis)
+    let Some(commands) =
+        tcl_ide_model::source_structure::SourceSyntaxStructure::capture_commands(source, analysis)
     else {
         return false;
     };
