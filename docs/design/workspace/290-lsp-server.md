@@ -343,7 +343,10 @@ Record:
 
 - rebuild count and time for an edit to `navigation/hover.rs` (today the
   whole server; target `tcl-lsp-navigation` and the transport);
-- each crate's cone; the transport's must not exceed today's 202;
+- each crate's deduplicated normal dependency cone, excluding the crate
+  itself. The native transport may have up to 463 dependencies with the
+  shipped catalogue installed. Measure it with locked Cargo on
+  `x86_64-unknown-linux-gnu` and record the browser and WASI counts too;
 - request latency on the LSP benchmark (the `lsp-client` skill), release
   build, before and after: free functions and the extra indirection through
   `ClientSink` must not show.
@@ -476,13 +479,13 @@ catalogue dependency is native-only. The transport has 238 browser-target
 dependencies and 231 WASI-target dependencies, excluding the package itself.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
-and contained 454 immediately before item 290. It reaches 463 after the
-concurrent extraction of `tcl-lowering` in item 254. The design's 202-dependency
-target remains open. At `479ca44d1`, 238 of the same 462 dependencies come
-exclusively through the native catalogue installation. This includes all
-235 `tcl-lib-*` packages. Omitting the catalogue edge from the measured
-native graph leaves 224 dependencies. Item 307 designs the move of those
-library surfaces to images. The measured hover edit
+and contained 454 immediately before item 290. The current count of 463
+includes the concurrent extraction of `tcl-lowering` in item 254.
+On 4 December 2026 the owner approved revising the native limit from 202
+to 463, with the shipped catalogue retained. At `479ca44d1`, 238 of the
+462 dependencies came exclusively through the catalogue, including all
+235 `tcl-lib-*` crates. Item 307 covers the separate, conditional move
+of library surfaces to images. The measured hover edit
 rebuilds navigation, transport and the server integration host. Item
 594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in

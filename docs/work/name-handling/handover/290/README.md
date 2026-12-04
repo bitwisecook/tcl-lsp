@@ -345,8 +345,8 @@ counts the following unique dependencies after excluding each root package.
 | `tcl-lsp-server` | 462 |
 
 The server depends on 235 `tcl-lib-*` crates through `tcl-catalogue`.
-The 202-dependency target therefore depends on the shipped catalogue
-representation. Item 307 owns the library-image move.
+The catalogue's library crates alone exceed the original limit of 202.
+Item 307 owns the library-image move.
 
 The hosted `cargo xtask crate-layer --write` at `2a7f57ca4` classified
 358 crates with 319 generated bans and 48 exceptions. Its complete output
@@ -451,8 +451,8 @@ remaining catalogue call in the server source is the native executable's
 installation of the shipped surfaces. The native normal tree at `479ca44d1`
 contains 462 deduplicated dependencies. The catalogue edge supplies 238
 exclusive dependencies, including 235 library packages. Removing just that
-edge from the measured graph leaves 224 dependencies. The design target is
-202.
+edge from the measured graph leaves 224 dependencies. The design then used
+the earlier limit of 202.
 
 The LSP session parses editor payloads and reads the shared INI grammar
 through the host's source store. The server applies the resulting settings
@@ -662,8 +662,14 @@ dependency counts below, excluding each root package.
 | `tcl-lsp-commands` | 158 | 169 | 160 |
 | `tcl-lsp-server` | 463 | 238 | 231 |
 
-The native catalogue contains 235 library crates. The exact immediate
-base still cannot build in release mode, so an additional same-runner
+On 4 December 2026 the owner approved revising the native dependency
+limit from 202 while retaining the shipped catalogue. The new maximum is
+the measured 463 at `45e10c0a` on `x86_64-unknown-linux-gnu`, deduplicating
+normal dependencies from locked Cargo and excluding the root package.
+The browser and WASI counts remain recorded separately. The conditional
+catalogue migration remains item 307.
+
+The immediate base still cannot build in release mode, so an additional same-runner
 release benchmark compares the original base `2e1941cd` with `33d777c79`
 across the earlier items as well.
 The small Linux run stopped because the original release build emits an
