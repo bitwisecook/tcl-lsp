@@ -28,7 +28,6 @@ use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use crate::current_diagnostics::DiagnosticSuppression;
-use crate::recovery_source::RecoveryWidenCtx;
 use crate::{DiagnosticUnavailable, provider_source, rewrite_wire};
 
 use super::analysis_passes::compute_base_analysis;
@@ -37,7 +36,10 @@ use super::delivery::DeliveryCtx;
 use super::f5_models::run_diagnostics_f5_dialect;
 use super::publisher::DiagnosticPublishOutcome;
 use super::report::{analyser_findings, lifted_report};
-use super::{AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, SalsaAnalysisCtx};
+use super::{
+    AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, RecoveryWidenCtx,
+    SalsaAnalysisCtx,
+};
 
 /// Upper bound the diagnostics pipeline waits for the full deep pass — the
 /// compiler / optimiser checks, the cross-file resolution, the W120 / W123

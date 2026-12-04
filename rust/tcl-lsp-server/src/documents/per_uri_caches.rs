@@ -189,7 +189,6 @@ impl Backend {
             disabled_diagnostics: _,
             diagnostics_exclude: _,
             policy_layers: _,
-            recovery_names: _,
             original_source_view_build_gate: _,
             original_source_views: _,
             package_prefer_latest_default: _,
@@ -290,6 +289,8 @@ impl Backend {
             // Every hit checks the document's full input revision. The LRU
             // bounds entries that are no longer read.
             fresh_analysis_cache: _,
+            // Recognition names are keyed by workspace and source inputs.
+            recovery_names: _,
         } = session;
     }
 

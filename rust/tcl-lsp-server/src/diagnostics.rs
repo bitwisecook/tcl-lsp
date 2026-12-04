@@ -26,13 +26,13 @@ use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
+use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 
 use super::WorkspaceDiagnosticSources;
 use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
-use super::recovery_source::RecoveryNameCache;
 use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
@@ -61,14 +61,12 @@ mod scheduling;
 #[cfg(test)]
 pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
-    PreparedCompletenessInput, compute_base_analysis,
-    compute_base_analysis_with_read_cancellations, report_analysis_worker_panic,
+    compute_base_analysis, compute_base_analysis_with_read_cancellations,
 };
 #[cfg(test)]
 pub(super) use closed_files::CLOSED_DIAG_BADGE_CAP;
 pub(super) use command_refinement::{
-    ProcArityUnion, defined_original_commands_from_analysis, settle_call_against_workspace,
-    workspace_reporting_context,
+    ProcArityUnion, settle_call_against_workspace, workspace_reporting_context,
 };
 pub(super) use consumers::{OrphanCommandDependencies, WorkspaceCommandQueries};
 #[cfg(test)]
@@ -322,16 +320,14 @@ pub(super) struct IssuedDiagnosticPublication {
     pub(super) receipt: tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome>,
 }
 
-/// The salsa handles + per-edit identity shared by the two cancellable analysis
-/// passes ([`compute_base_analysis`], [`compute_deep_diagnostic_report`]).  Borrows for
-/// the duration of one `run_diagnostics_core` call.
-pub(super) struct SalsaAnalysisCtx<'a> {
-    pub(super) db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    pub(super) uri: &'a Uri,
-    pub(super) file: Option<tcl_lsp_db::SourceFile>,
-    pub(super) config: tcl_lsp_db::AnalyserConfig,
-    pub(super) text: &'a str,
-    pub(super) dialect: &'static tcl_dialect::DialectProfile,
+/// Host handles used to capture configured providers for incomplete documents.
+pub(super) struct RecoveryWidenCtx<'a> {
+    pub(super) cache: &'a Arc<Mutex<RecoveryNameCache>>,
+    pub(super) registry: &'a CommandRegistry,
+    pub(super) workspace_index: &'a Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
+    pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
+    pub(super) provider_capture: &'a provider_source::ProviderCaptureInputs<'a>,
+    pub(super) prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
 }
 
 /// The non-document-buffer handles the analyser/compiler/publish path needs.
