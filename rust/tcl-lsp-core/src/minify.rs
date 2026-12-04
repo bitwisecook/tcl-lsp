@@ -3082,7 +3082,9 @@ fn reconstruct_raw(
             // literal vs `$x(k)` array element).
             if let Some(next) = next_tok
                 && let Some(c) = first_rendered_char(sm, next)
-                && (c.is_alphanumeric() || c == '_' || c == '(' || c == ':')
+                && (c.is_alphanumeric()
+                    || matches!(c, '_' | '(' | ':')
+                    || (!c.is_ascii() && env.dialect.grammar.var_syntax.name_allows_high_bytes()))
             {
                 return format!("${{{name}}}");
             }

@@ -905,6 +905,29 @@ fn braced_var_ref_kept_when_next_token_extends_name_in_quotes() {
 }
 
 #[test]
+fn jim_keeps_variable_boundaries_before_non_ascii_text() {
+    for suffix in ["😀", "\u{301}", "\u{fe0f}", "🏽", "\u{200d}💻"] {
+        let source = format!(
+            "set a A\nset {{a{suffix}}} WRONG\nputs \"${{a}}{suffix}\"\nputs ${{a}}{suffix}"
+        );
+        let output = min_dialect(&source, "jim");
+        assert_eq!(
+            output.matches(&format!("${{a}}{suffix}")).count(),
+            2,
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn jim_can_unbrace_a_variable_before_ascii_punctuation() {
+    assert_eq!(
+        min_dialect("set a A\nputs \"${a}!\"", "jim"),
+        "set a A;puts $a!"
+    );
+}
+
+#[test]
 fn multibyte_literal_passes_through_unquoted_word() {
     // A bare word containing a multibyte UTF-8 char drives `utf8_len`'s 2-byte
     // branch in `strip_braced_var_refs` / the catch-all copies. It must not be
