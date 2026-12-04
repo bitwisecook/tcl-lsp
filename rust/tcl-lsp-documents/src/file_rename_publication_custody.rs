@@ -120,8 +120,8 @@ pub fn try_file_rename_publication_guards<'a, D, P, A: PartialEq, S: Clone>(
 }
 
 /// Wait on the contested lock alone, release it and yield before retrying.
-pub async fn wait_for_file_rename_publication<D: Send, P, A: PartialEq, S: Clone>(
-    session: &Session<D, P, FreshAnalysisCache<A, S>>,
+pub async fn wait_for_file_rename_publication<D: Send, P, C>(
+    session: &Session<D, P, C>,
     wait: FileRenamePublicationWait,
     site: &'static str,
 ) {
