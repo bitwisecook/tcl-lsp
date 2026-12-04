@@ -16,6 +16,7 @@ on:
       - rust/tcl-lsp-server/src/spec_packs/reload.rs
       - rust/tcl-lsp-commands/src/source_transforms.rs
       - rust/tcl-lsp-*/src/code_actions.rs
+      - rust/tcl-lsp-session/src/analyser_inputs.rs
   workflow_dispatch:
 
 permissions:
