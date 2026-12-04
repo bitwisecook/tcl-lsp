@@ -132,8 +132,14 @@ pub fn inline_variable(
         if was_braced && inner.bytes().any(|b| matches!(b, b'$' | b'[' | b'\\')) {
             return None;
         }
-        let in_quoted_string = source.as_bytes().get(ctx.word_start as usize) == Some(&b'"');
-        if !in_quoted_string && inner.chars().any(char::is_whitespace) {
+        if ctx.var_tok.in_quote && inner.contains('"') {
+            return None;
+        }
+        if !ctx.var_tok.in_quote
+            && inner
+                .chars()
+                .any(|ch| ch.is_whitespace() || matches!(ch, ';' | ']' | '"' | '{' | '}'))
+        {
             return None;
         }
         inner.to_owned()
@@ -155,11 +161,10 @@ pub fn inline_variable(
 }
 
 /// Resolved reference context — the VAR token, whether it is its own
-/// word, and the enclosing word's start offset.
+/// word.
 struct RefContext {
     var_tok: Token,
     word_is_single: bool,
-    word_start: u32,
 }
 
 /// Resolve `ref_off` through the segmenter
@@ -211,15 +216,13 @@ fn resolve_in_command(
         if word_start <= var_tok.span.start() && var_tok.span.start() < word_end {
             return Some(RefContext {
                 var_tok,
-                word_is_single: is_single,
-                word_start,
+                word_is_single: is_single && !var_tok.in_quote,
             });
         }
     }
     Some(RefContext {
         var_tok,
-        word_is_single: true,
-        word_start: var_tok.span.start(),
+        word_is_single: !var_tok.in_quote,
     })
 }
 

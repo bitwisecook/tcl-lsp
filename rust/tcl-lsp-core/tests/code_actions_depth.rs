@@ -1621,3 +1621,18 @@ fn extract_variable_requires_the_delimiters_of_a_braced_word_2631() {
     let action = find(&whole, "Extract into variable").expect("extract complete braced word");
     assert_eq!(apply(action, source), "set result {hello}\nputs $result\n");
 }
+
+#[test]
+fn inline_variable_rejects_delimiters_in_the_destination_word_2633() {
+    for (value, word) in [("a;b", "pre${v}post"), ("a\"b", "\"pre${v}post\"")] {
+        let source = format!("proc p {{}} {{\n set v {{{value}}}\n puts {word}\n}}\np\n");
+        let analysis = analyse(&source);
+        let actions = code_actions(
+            &source,
+            cursor(1, 1),
+            Some(&analysis),
+            &report_of(&analysis, &source),
+        );
+        assert!(find(&actions, "Inline variable").is_none(), "{actions:?}");
+    }
+}
