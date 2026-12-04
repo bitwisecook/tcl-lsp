@@ -6,6 +6,10 @@ Builds on [step 8](08-tcl-binding.md) (`tcl-binding`) and on
 not empty: `tcl-lowering` is its own crate above `tcl-binding`.
 [Step 10](10-tcl-analysis.md) (`tcl-analysis`) builds on it.
 
+**State, 4 December 2026: built.** `rust/tcl-lowering` holds lowering, the
+lowering hooks, CFG building and the SSA family (item 254); `tcl-compiler`
+depends on it. See *As built* below.
+
 ## Problem
 
 Lowering, CFG building and the SSA family are about 45k production lines
@@ -209,6 +213,81 @@ flowchart LR
 - **`cfg_builder`'s size.** It is the largest module here and depends on
   binding, the kernel and the registry. If its compile time dominates the
   crate's, a later cut can split the summaries off (open question above).
+
+## As built
+
+### 254 (4 December 2026)
+
+Handover: [`handover/254`](../../../work/name-handling/handover/254/README.md).
+
+- **The crate.** `rust/tcl-lowering` holds `lowering`, `lowering_hooks`,
+  `cfg_builder`, `cfg_layout`, `loops`, `ssa` (with `ssa::uses`, which item
+  253 left with SSA), `memory_ssa`, `state_ssa`, `cell_state_ssa`,
+  `effect_ssa`, `def_use`, `slot_allocation`, `const_subst`,
+  `subst_nocommands`, `specialise_factories`, `var_observability`,
+  `native_byte_compilation` and (private) `deferred_writes`: every module
+  `module-layers.tsv` placed in the crate. `world_state_ssa` stays in the
+  compiler for step 10. `execution_region` and `ir_helpers` were already in
+  `tcl-binding` (item 253).
+- **Dependencies:** `tcl-binding`, `tcl-ir`, `tcl-model`, `tcl-values`,
+  `tcl-source`, `tcl-names`, `tcl-expr`, `tcl-dialect`, `tcl-lexer`,
+  `tcl-syntax`, `tcl-cmd-core`, `tcl-registry`, `tcl-native-model`,
+  `tcl-core-types`, `tcl-runtime-api`, no features and no dev-dependencies.
+  `cargo tree -p tcl-lowering -e normal` has 66 crates (20 of them workspace
+  crates) and no `tcl-compiler` or `tcl-catalogue`. `crate-layers.tsv` puts
+  it at layer 4a, rank 6, with `tcl-compiler` at rank 7.
+- **The back-edges, cleared:**
+  - `ssa::source_view` split in two. The SSA-only view (`SsaSourceView`, the
+    read and definition records, `original_written_source_variable_name`)
+    stays in `tcl_lowering::ssa`; the half that reads a built
+    `CompilationUnit` (`analysis_definitions`, `source_selectors` and
+    `original_source_definition_for_body`) is
+    `tcl_compiler::ssa_source_view`, because `tcl-unit` does not exist yet.
+    `original_source_definition_for_body` is a method of the extension trait
+    `UnitSourceView`, implemented for `SsaSourceView`, so callers keep the
+    method syntax.
+  - `function_source_entry` and `conditional_function_source_entry` moved
+    from `compilation_unit` into `tcl_lowering::ssa`; they read only the CFG
+    and the analysis input.
+  - `refreshed_bases` takes the invocation-metadata context as a lazy
+    closure instead of reading it from the unit's function, so the evaluation
+    order is unchanged.
+  - The recorded-word decoders (`literal_token_value`,
+    `recorded_word_value`) moved from `value_transfer` to
+    `tcl_lowering::word_values`; `InstanceClassState` moved from `taint` to
+    `tcl_model::class_factories`.
+- **Interface.** The module tree is unchanged, and consumers name
+  `tcl_lowering::<module>`. No `api` facade: about 87 declarations were
+  widened from `pub(crate)`, `pub(super)` or private to `pub` (71 items, 5
+  fields and 4 re-export lines across the moved files, and the 7 moved items
+  above), each with a doc comment because the crate denies
+  `missing_docs`; `SsaSourceView::point` is a new accessor. Nothing was
+  widened for a test. Narrowing to an `api` module is item 603's work for
+  this crate too.
+- **Consumers** name `tcl_lowering::<module>` directly: `tcl-compiler`,
+  `tcl-compiler-it` (153 files), `tcl-codegen` and `tcl-codegen-it`,
+  `tcl-vm-it` (27), `tcl-explorer`, `tcl-lsp-db`, `bpf-tcl-ir`, `tcl-cli`,
+  `tcl-vm-cli`, `tcl-spectcl` and the `tcl-ide-*` crates. `tcl-vm-it`
+  depends on `tcl-lowering` and no longer on `tcl-compiler`. `tcl-debugger`
+  depended on `tcl-compiler` without using it (one doc comment named
+  `lowering`), so it now depends on neither.
+- **Gates.** `deny.toml`, `crate-roles.tsv`, `crate-layers.tsv`, the
+  layering owners and source scans, `module-layers.tsv` (18 rows gone,
+  `ssa::source_view` renamed `ssa_source_view`), `module-back-edges.tsv`,
+  the owner-resolution manifest, the walker, memo, grammar and parser
+  ledgers, `test-cleanup.tsv`, `project-layout.md`, the eight host
+  lockfiles and the generated `registry-axes.md` and `value-transfers.md`
+  name the crate. `ANALYSIS_TIER_ROOTS` (the `value-transfers` and
+  `registry-axes` roots) includes `rust/tcl-lowering/src`, so the pins
+  moved with their files unchanged. `retired-api-gate` rejects
+  `tcl_compiler::<module>` for every moved module and the old item paths.
+- **Measured:** after a one-line edit inside `cfg_builder`, `cargo test -p
+  tcl-lowering --lib --no-run` recompiles 1 crate (7 s); 69 workspace crates
+  depend on `tcl-lowering`. `tcl dis` is identical before and after on 39
+  files at four releases, and the five `-it` suites show no failure caused by
+  the move (the handover has the sets). Release latency, VM benchmarks and
+  peak RSS are CI-only and were not taken. The edit-to-`sccp/` check waits
+  for step 10, since `sccp` is still in `tcl-compiler`, above lowering.
 
 ## Corrections to the overview
 
