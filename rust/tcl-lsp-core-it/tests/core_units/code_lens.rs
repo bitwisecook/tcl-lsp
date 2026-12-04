@@ -1732,3 +1732,29 @@ fn native_own_object_method_lens_keeps_identity_when_class_display_key_is_unavai
     assert_eq!(lens.qname, identity.label());
     assert_eq!(lens.identity.as_ref(), Some(&identity));
 }
+
+/// Each method of an `oo::define` body gets one lens, however many the body declares.
+#[test]
+fn one_lens_per_method_of_an_oo_define_body_2573() {
+    super::install_surfaces();
+    for methods in [1, 2, 3] {
+        use std::fmt::Write as _;
+        let mut src = String::from("oo::class create Browser\noo::define Browser {\n");
+        for index in 0..methods {
+            writeln!(src, "    method m{index} {{}} {{ return {index} }}").unwrap();
+        }
+        src.push_str("}\n");
+        let analysis = analyse(&src);
+        let lenses = code_lenses(
+            &src,
+            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+            Some(&analysis),
+            None,
+            "",
+        );
+        for line in 2..2 + methods {
+            let on_line = lenses.iter().filter(|l| l.range.start_line == line).count();
+            assert_eq!(on_line, 1, "{methods} methods, line {line}: {lenses:?}");
+        }
+    }
+}

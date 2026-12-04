@@ -1070,8 +1070,13 @@ pub fn declarations(
             )?);
         }
     }
-    rows.dedup();
-    Some(rows)
+    let mut unique = Vec::with_capacity(rows.len());
+    for row in rows {
+        if !unique.contains(&row) {
+            unique.push(row);
+        }
+    }
+    Some(unique)
 }
 
 #[cfg(test)]
