@@ -66,11 +66,9 @@ use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 
 #[path = "../core_units/fixtures/document_symbols.rs"]
 mod document_symbols_fixture;
-#[path = "../core_units/fixtures/linked_editing_range.rs"]
-mod linked_editing_range_fixture;
 
+use crate::linked_editing_range_fixture::linked_editing_ranges;
 use document_symbols_fixture::document_symbols;
-use linked_editing_range_fixture::linked_editing_ranges;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
