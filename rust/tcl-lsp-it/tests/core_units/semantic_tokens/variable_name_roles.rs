@@ -17,9 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::semantic_tokens::{
-    SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
-};
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }
@@ -457,12 +456,10 @@ fn user_proc_var_name_arg_highlights_array_element() {
         "no proc-role highlight without analysis; got {plain:?}"
     );
     // With analysis, the inferred `varName` role retags `arr(key)`.
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         decl_on_call(&toks),
@@ -485,12 +482,10 @@ fn user_proc_var_name_computed_subscript_survives() {
                myset arr($i) 1\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     let inner_i = toks
         .iter()
@@ -518,12 +513,10 @@ fn user_proc_var_read_arg_highlights_as_reference() {
                myexists arr(key)\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     let ref_on_call = toks
         .iter()
@@ -550,12 +543,10 @@ fn user_proc_dynamic_name_read_args_stay_uncoloured() {
                b aa foo\n";
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let analysis = Analyser::new().analyse(src, "tcl9.0");
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         !toks.iter().any(|&(line, col, _, k, _)| line == 4
@@ -596,12 +587,10 @@ fn user_proc_command_arg_highlights_as_function() {
         "no command role without analysis; got {plain:?}"
     );
     // With analysis, `greet` (col 9 on the call line) highlights as a command.
-    let toks = decode_semantic(&full_with_cu_and_analysis(
+    let toks = decode_semantic(&TokenHighlighter::default().full(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry.facts(),
         Some(&cu),
-        Some(&analysis),
+        TokenAnalysis::Analysed(&analysis),
     ));
     assert!(
         greet_fn(&toks),

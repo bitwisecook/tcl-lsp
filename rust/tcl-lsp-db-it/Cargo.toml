@@ -50,7 +50,9 @@ tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-cli-support = { path = "../tcl-cli-support" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
+tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }

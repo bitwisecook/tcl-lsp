@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, full_with_cu_and_analysis};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts};
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -78,12 +79,10 @@ fn method_at(
     cu: Option<&CompilationUnit>,
     needle: &str,
 ) -> bool {
-    let tokens = decode_semantic(&full_with_cu_and_analysis(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
         cu,
-        Some(analysis),
+        TokenAnalysis::Analysed(analysis),
     ));
     let offset = u32::try_from(source.rfind(needle).unwrap()).unwrap();
     let position = tcl_lexer::LineIndex::new(source).position_at_utf16(offset, source);
@@ -221,17 +220,18 @@ fn project_collection_receiver_refusal_is_not_recovered_without_providers() {
         )
         .is_none()
     );
-    let tokens = decode_semantic(&tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
         Some(&unit),
-        tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
-            classes: Some(analysis.class_hierarchy()),
-            proc_roles: None,
-            named_instances: None,
-            project_classes: Some(&providers),
-            analysis: Some(&analysis),
+        TokenAnalysis::Workspace {
+            facts: WorkspaceTokenFacts {
+                classes: Some(analysis.class_hierarchy()),
+                proc_roles: None,
+                named_instances: None,
+                project_classes: Some(&providers),
+                analysis: Some(&analysis),
+            },
+            standalone: None,
         },
     ));
     let offset = u32::try_from(source.rfind("ping").unwrap()).unwrap();
@@ -259,17 +259,18 @@ fn original_receiver_class_receipt_cannot_be_replaced_by_foreign_hierarchy_metad
             .method_target("::C", "ping")
             .is_some()
     );
-    let tokens = decode_semantic(&tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+    let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
-        current.resolved_profile().unwrap(),
-        current.resolved_registry().unwrap(),
         None,
-        tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
-            classes: Some(foreign.class_hierarchy()),
-            proc_roles: None,
-            named_instances: None,
-            project_classes: None,
-            analysis: Some(&current),
+        TokenAnalysis::Workspace {
+            facts: WorkspaceTokenFacts {
+                classes: Some(foreign.class_hierarchy()),
+                proc_roles: None,
+                named_instances: None,
+                project_classes: None,
+                analysis: Some(&current),
+            },
+            standalone: None,
         },
     ));
     let offset = u32::try_from(source.rfind("ping").unwrap()).unwrap();
@@ -335,26 +336,20 @@ fn original_receiver_public_tokens_refuse_populated_unavailable_and_stale_source
         },
     ] {
         assert_eq!(
-            full_with_cu_and_analysis(
-                source,
-                tcl_dialect::DialectProfile::plain_tcl(),
-                analysis.resolved_registry().unwrap(),
-                None,
-                Some(&withdrawn)
-            )
-            .data,
+            TokenHighlighter::default()
+                .full(source, None, TokenAnalysis::Analysed(&withdrawn))
+                .data,
             [] as [u32; 0]
         );
     }
     assert_eq!(
-        full_with_cu_and_analysis(
-            &source.replace("new]", "create other]"),
-            analysis.resolved_profile().unwrap(),
-            analysis.resolved_registry().unwrap(),
-            None,
-            Some(&analysis)
-        )
-        .data,
+        TokenHighlighter::default()
+            .full(
+                &source.replace("new]", "create other]"),
+                None,
+                TokenAnalysis::Analysed(&analysis)
+            )
+            .data,
         [] as [u32; 0]
     );
 }

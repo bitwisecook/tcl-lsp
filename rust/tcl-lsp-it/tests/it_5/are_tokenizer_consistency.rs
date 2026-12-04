@@ -27,7 +27,8 @@
 //! regression that drops a byte, overlaps two tokens, or mis-spans a construct
 //! (as the POSIX-bracket bug once did) fails here.
 
-use tcl_lsp_core::semantic_tokens::{full, legend_token_types};
+use crate::token_host::full;
+use tcl_ide_tokens::legend_token_types;
 use tcl_regex::Regex;
 use tcl_regex::defs::REG_ADVANCED;
 use tcl_registry::CommandRegistry;

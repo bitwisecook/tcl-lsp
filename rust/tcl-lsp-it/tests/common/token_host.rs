@@ -16,17 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, range_with_cu};
+use tcl_dialect::DialectProfile;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::facts::FactView;
 
-/// Highlight a viewport of standalone source using the compatibility host.
-#[must_use]
+pub fn full(
+    source: &str,
+    dialect: &'static DialectProfile,
+    registry: FactView<'_>,
+) -> SemanticTokens {
+    let analysis = standalone_token_analysis(source, dialect, registry);
+    TokenHighlighter::default().full(source, None, TokenAnalysis::Standalone(&analysis))
+}
+
 pub fn range(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    dialect: &'static DialectProfile,
     range: LspRange,
     registry: FactView<'_>,
 ) -> SemanticTokens {
-    range_with_cu(source, dialect, range, registry, None)
+    let analysis = standalone_token_analysis(source, dialect, registry);
+    TokenHighlighter::default().range(source, range, None, TokenAnalysis::Standalone(&analysis))
 }

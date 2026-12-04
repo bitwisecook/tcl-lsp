@@ -18,10 +18,10 @@
 
 use super::*;
 use tcl_dialect::model::{Family, SurfaceLayer};
-const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
-        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
-    );
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_lsp_db::standalone_token_analysis;
+const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
 
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
@@ -41,7 +41,11 @@ fn kinds(
     registry: &CommandRegistry,
 ) -> Vec<u32> {
     IRULES_TOKENS
-        .full(src, dialect, registry.facts())
+        .full(
+            src,
+            None,
+            TokenAnalysis::Standalone(&standalone_token_analysis(src, dialect, registry.facts())),
+        )
         .data
         .chunks(5)
         .map(|row| row[3])
@@ -127,16 +131,20 @@ fn is_event_name_matches_event_shape() {
         );
         assert_eq!(
             IRULES_TOKENS
-                .coarse_range(
+                .range(
                     &source,
-                    dialect,
                     tcl_ide_model::positions::LspRange {
                         start_line: 0,
                         start_character: 5,
                         end_line: 1,
                         end_character: 0,
                     },
-                    registry.facts(),
+                    None,
+                    TokenAnalysis::Analysed(&source_shell_analysis(
+                        &source,
+                        dialect,
+                        registry.facts()
+                    ))
                 )
                 .data
                 .chunks_exact(5)

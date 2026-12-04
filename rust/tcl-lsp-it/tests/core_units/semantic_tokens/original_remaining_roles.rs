@@ -18,11 +18,11 @@
 
 use super::*;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
-        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
-    );
-use tcl_lsp_core::semantic_tokens::legend_token_modifiers;
+use tcl_ide_tokens::legend_token_modifiers;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+
+const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
 
 fn colour_at(
     source: &str,
@@ -46,13 +46,7 @@ fn colour_at(
             .unwrap(),
     )
     .unwrap();
-    let tokens = IRULES_TOKENS.full_with_cu_and_analysis(
-        source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
-        None,
-        Some(analysis),
-    );
+    let tokens = IRULES_TOKENS.full(source, None, TokenAnalysis::Analysed(analysis));
     let (mut line, mut column) = (0, 0);
     for token in tokens.data.chunks(5) {
         if token[0] > 0 {

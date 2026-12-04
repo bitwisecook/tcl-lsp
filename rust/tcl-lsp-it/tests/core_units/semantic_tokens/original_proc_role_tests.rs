@@ -18,7 +18,8 @@
 
 use super::*;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::semantic_tokens::{full_with_cu_and_analysis, legend_token_modifiers};
+use tcl_ide_tokens::legend_token_modifiers;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 
 fn is_variable(source: &str, analysis: &AnalysisResult, needle: &str, declaration: bool) -> bool {
     let offset = u32::try_from(source.rfind(needle).unwrap()).unwrap();
@@ -35,14 +36,7 @@ fn is_variable(source: &str, analysis: &AnalysisResult, needle: &str, declaratio
             .iter()
             .position(|item| *item == "declaration")
             .unwrap();
-    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let tokens = full_with_cu_and_analysis(
-        source,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        registry.commands().facts(),
-        None,
-        Some(analysis),
-    );
+    let tokens = TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(analysis));
     let (mut line, mut col) = (0, 0);
     for token in tokens.data.chunks(5) {
         if token[0] > 0 {

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual-coverage tests for `tcl-lsp-core/src/semantic_tokens.rs`.
+//! Residual-coverage tests for `tcl-ide-tokens`.
 //!
 //! The sibling suites (`semantic_tokens.rs`, `lsp_core_residual.rs`)
 //! cover the common token kinds; this file drives the *less-common
@@ -49,18 +49,18 @@
 //! backref is meaningful), it is backed by `scripts/dev/tclsh_check.sh` against
 //! tclsh **8.6** + **9.0** and cited with a `// tclsh-proof:` comment.
 
-use crate::token_host::range;
+use crate::token_host::{full, range};
 use std::collections::HashSet;
 use tcl_dialect::model::{Family, SurfaceLayer};
-
-const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
-        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
-    );
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::semantic_tokens::{full, legend_token_types};
+use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{ArgRole, Arity, CommandRegistry, CommandSpec, Traits};
+
+const IRULES_TOKENS: TokenHighlighter<'static> =
+    TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
 
 fn reg() -> &'static CommandRegistry {
     static_context_for("tcl8.6").commands()
@@ -88,8 +88,12 @@ struct Tok {
 fn decode_with(source: &str, dialect: &str, registry: &CommandRegistry) -> Vec<Tok> {
     let st = IRULES_TOKENS.full(
         source,
-        tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-        registry.facts(),
+        None,
+        TokenAnalysis::Standalone(&standalone_token_analysis(
+            source,
+            tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
+            registry.facts(),
+        )),
     );
     assert_eq!(st.data.len() % 5, 0, "stream must be 5-int aligned");
     let legend = legend_token_types();
@@ -1473,13 +1477,11 @@ fn tokens_do_not_depend_on_the_analysis_tier() {
         } else {
             "tcl8.6"
         };
-        let registry = static_context_for(dialect).commands();
-        let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         let structure = Analyser::new().structure_only().analyse(&source, dialect);
         let full = Analyser::new().analyse(&source, dialect);
         let tokens = |analysis| {
             IRULES_TOKENS
-                .full_with_cu_and_analysis(&source, profile, registry.facts(), None, Some(analysis))
+                .full(&source, None, TokenAnalysis::Analysed(analysis))
                 .data
         };
         assert_eq!(tokens(&structure), tokens(&full), "{name}");

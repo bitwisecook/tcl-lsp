@@ -17,10 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::semantic_tokens::{
-    SemanticTokens, full_with_cu_and_analysis, legend_token_modifiers,
-};
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -57,12 +56,10 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult};
 fn declarations_at(source: &str, analysis: &AnalysisResult, spelling: &str) -> bool {
     let start = u32::try_from(source.rfind(spelling).unwrap()).unwrap();
     let expected = LineIndex::new(source).position_at_utf16(start, source);
-    decode_semantic(&full_with_cu_and_analysis(
+    decode_semantic(&TokenHighlighter::default().full(
         source,
-        analysis.resolved_profile().unwrap(),
-        analysis.resolved_registry().unwrap(),
         None,
-        Some(analysis),
+        TokenAnalysis::Analysed(analysis),
     ))
     .iter()
     .any(|&(line, column, _, kind, modifiers)| {

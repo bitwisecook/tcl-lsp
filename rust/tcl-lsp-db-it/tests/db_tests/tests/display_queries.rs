@@ -18,13 +18,22 @@
 
 //! The outline, folding ranges and semantic tokens against their direct computations, and the project token indexes.
 
-use tcl_ide_symbols::document_symbols::document_symbols_from_analysis;
-use tcl_ide_symbols::folding::folding_ranges_with_analysis;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for_profile};
 
 use super::*;
+use tcl_ide_symbols::document_symbols::document_symbols_from_analysis;
+use tcl_ide_symbols::folding::folding_ranges_with_analysis;
+use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts};
+
+fn standalone_tokens(source: &str, dialect: &str, db: &TclDatabase) -> SemanticTokens {
+    let profile = resolve_environment(dialect).analyser_profile();
+    let registry = db.registry(dialect);
+    let standalone = standalone_token_analysis(source, profile, registry.facts());
+    TokenHighlighter::default().full(source, None, TokenAnalysis::Standalone(&standalone))
+}
 
 fn original_db_token_is_variable(
     tokens: &SemanticTokens,
@@ -54,9 +63,6 @@ fn original_db_token_is_variable(
 fn original_db_token_roles_keep_opaque_declarations_and_full_caller_currency() {
     // Implementation contract: naming.database.original-token-role-consumer
     // docs/design/analysis/name-resolution-proofs/database-original-token-role-consumer.md
-    use tcl_lsp_core::semantic_tokens::{
-        WorkspaceTokenFacts, full_with_cu_and_facts, legend_token_types,
-    };
     crate::common::install_surfaces();
     let source = r"proc p\uD800 {target} {upvar 1 $target cell; set cell 1}
 proc p\uD801 {target} {return $target}
@@ -79,19 +85,18 @@ p\uD801 ordinary";
         invocation.name = "REPORT-COLLISION".to_owned();
         invocation.resolution_candidates = vec!["REPORT-COLLISION".to_owned()];
     }
-    let registry = db.registry(file.dialect(&db));
-    let profile = tcl_catalogue::profile_for_dialect(file.dialect(&db));
     let unit = document_compilation_unit(&db, file);
     let render = |image: &str, current: &AnalysisResult| {
-        full_with_cu_and_facts(
+        TokenHighlighter::default().full(
             image,
-            profile,
-            registry.facts(),
             Some(&unit),
-            WorkspaceTokenFacts {
-                proc_roles: Some(&roles),
-                analysis: Some(current),
-                ..Default::default()
+            TokenAnalysis::Workspace {
+                facts: WorkspaceTokenFacts {
+                    proc_roles: Some(&roles),
+                    analysis: Some(current),
+                    ..Default::default()
+                },
+                standalone: None,
             },
         )
     };
@@ -164,12 +169,7 @@ fn semantic_tokens_match_direct() {
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl".to_owned(), None);
     let got = semantic_tokens(&db, file, cfg(&db));
-    let reg = db.registry("tcl");
-    let expected = tcl_lsp_core::semantic_tokens::full(
-        SRC,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        reg.facts(),
-    );
+    let expected = standalone_tokens(SRC, "tcl", &db);
     assert_eq!(got, expected);
     assert_ne!(got.data.len(), 0);
 }
@@ -179,7 +179,7 @@ fn semantic_tokens_match_direct() {
 /// the `.*abc` literal at its originating `set` as regex source, because
 /// `regexp $my_re` provably reads that constant — see
 /// [`tcl_compiler::regex_source`]. The cheap coarse tier
-/// (`tcl_lsp_core::semantic_tokens::full`, no `CompilationUnit`) has no
+/// (standalone source structure, no `CompilationUnit`) has no
 /// SSA facts to do this with, so the two streams differ — proving the
 /// enrichment `semantic_tokens` performs over the coarse walk is real,
 /// not a no-op: the fast-path fallback in
@@ -192,12 +192,7 @@ fn semantic_tokens_retags_constant_regex_source_true_positive() {
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, src.to_owned(), "tcl9.0".to_owned(), None);
     let enriched = semantic_tokens(&db, file, cfg(&db));
-    let reg = db.registry("tcl9.0");
-    let coarse = tcl_lsp_core::semantic_tokens::full(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        reg.facts(),
-    );
+    let coarse = standalone_tokens(src, "tcl9.0", &db);
     assert_ne!(
         enriched, coarse,
         "the CompilationUnit-informed regex-source retag must change the \
@@ -217,12 +212,7 @@ fn semantic_tokens_skips_retag_for_non_constant_pattern_true_negative() {
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, src.to_owned(), "tcl9.0".to_owned(), None);
     let enriched = semantic_tokens(&db, file, cfg(&db));
-    let reg = db.registry("tcl9.0");
-    let coarse = tcl_lsp_core::semantic_tokens::full(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        reg.facts(),
-    );
+    let coarse = standalone_tokens(src, "tcl9.0", &db);
     assert_eq!(
         enriched, coarse,
         "a non-constant pattern source must not be retagged by either tier"
