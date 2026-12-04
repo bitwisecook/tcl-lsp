@@ -18,6 +18,9 @@
 
 //! Workspace paths and layered configuration for Tcl IDE features.
 
+// Source loader jobs carry the compiler’s nested shared binding and cache proofs.
+#![recursion_limit = "256"]
+
 pub mod config_ini;
 pub mod package_index;
 pub mod package_resolver;

@@ -115,7 +115,7 @@ impl WorkspaceIndex {
                 .or_default()
                 .push(required.name.clone());
         }
-        tcl_ide_names::source_graph::ancestor_requires(target_uri, &edges, &requires)
+        crate::source_graph::ancestor_requires(target_uri, &edges, &requires)
     }
 
     /// Source-order package preference advice over the installed, selected
@@ -140,7 +140,7 @@ impl WorkspaceIndex {
                 .or_default()
                 .push(prefer.at);
         }
-        tcl_ide_names::source_graph::ancestor_prefer_latest_raised(target_uri, edges, &raises)
+        crate::source_graph::ancestor_prefer_latest_raised(target_uri, edges, &raises)
     }
 
     /// Conditional source navigation order, retaining the exact original
@@ -576,7 +576,7 @@ impl WorkspaceIndex {
                     .push(key.clone());
             }
         }
-        tcl_ide_names::source_graph::ancestor_requirements(target_uri, &edges, &requirements)
+        crate::source_graph::ancestor_requirements(target_uri, &edges, &requirements)
     }
 
     /// The union of `package require` names from every document that
@@ -588,7 +588,7 @@ impl WorkspaceIndex {
     /// Only literal `source` targets are followed — a `source $dir/x.tcl` whose
     /// path is computed at runtime cannot be resolved statically.  The
     /// reachability walk and requires union live in
-    /// [`tcl_ide_names::source_graph::ancestor_requires`].
+    /// [`crate::source_graph::ancestor_requires`].
     #[must_use]
     pub fn source_ancestor_package_requires(
         &self,
@@ -608,7 +608,7 @@ impl WorkspaceIndex {
                 .or_default()
                 .push(pr.name.clone());
         }
-        tcl_ide_names::source_graph::ancestor_requires(target_uri, &edges, &requires)
+        crate::source_graph::ancestor_requires(target_uri, &edges, &requires)
     }
 
     /// Whether the interpreter-global `package prefer latest` latch is already
@@ -623,7 +623,7 @@ impl WorkspaceIndex {
     /// The state is interpreter-global, so this is genuinely *this* document's
     /// answer — it just is not a fact about this document's own text.  The
     /// order rule and the two ways the latch can already be up live in
-    /// [`tcl_ide_names::source_graph::ancestor_prefer_latest_raised`].
+    /// [`crate::source_graph::ancestor_prefer_latest_raised`].
     #[must_use]
     pub fn source_ancestor_prefers_latest(
         &self,
