@@ -137,18 +137,17 @@ fn constructed_product_alias_retains_the_original_counted_path_for_admission() {
     ] {
         let actual = Path::new(spelling);
         let constructed = constructed_file_uri(actual).unwrap();
-        assert_eq!(constructed.path.as_os_str(), actual.as_os_str());
-        assert_eq!(Some(constructed.uri.clone()), canonical_file_uri(actual));
+        assert_eq!(Some(constructed.uri().clone()), canonical_file_uri(actual));
         let admitted = constructed.admission(&vfs::NativeStore).unwrap();
         assert_eq!(admitted.path().unwrap().as_os_str(), actual.as_os_str());
         admitted
-            .check_for(&constructed.uri, &vfs::NativeStore)
+            .check_for(constructed.uri(), &vfs::NativeStore)
             .unwrap();
         // A virtual registration is an independent stronger owner. The
         // forward alias cannot replace its different selected Path.
         let virtual_store = vfs::MemoryStore::new();
         virtual_store.upsert_uri(
-            constructed.uri.as_str(),
+            constructed.uri().as_str(),
             "/different/source.tcl",
             Vec::new(),
         );

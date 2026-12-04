@@ -20,7 +20,7 @@
 
 use tcl_lsp_session::serve_error::{ServeError, ServeErrorCode};
 
-use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc, uri_norm, vfs};
+use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc};
 
 mod content_changes;
 mod edit_order;
@@ -33,11 +33,13 @@ mod state;
 mod unpark_watchdog;
 
 pub(super) use edit_order::EDIT_BARRIER_STALL_WARN;
-pub use path_admission::canonical_file_uri;
-pub(super) use path_admission::{DocumentPathAdmission, SavedSourceBytes, constructed_file_uri};
 #[cfg(test)]
 pub(super) use stall_report::{
     DOCUMENTS_CONTENTION_SAMPLE_GAP, describe_documents_contention, describe_documents_waiters,
+};
+pub use tcl_lsp_documents::path_admission::canonical_file_uri;
+pub(super) use tcl_lsp_documents::path_admission::{
+    DocumentPathAdmission, DocumentPathUnavailable, constructed_file_uri,
 };
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
@@ -56,21 +58,9 @@ pub(super) enum DocumentSourceUnavailable {
     ConditionalAdvice {
         uri: Uri,
     },
-    Path {
-        uri: Uri,
-        cause: uri_norm::DocumentFilePathUnavailable,
-    },
-    ForeignReceipt {
-        expected: Uri,
-        // Boxed so `DocumentSourceResult` stays small on every success path.
-        actual: Box<Uri>,
-    },
+    Admission(DocumentPathUnavailable),
     Worker {
         uri: Uri,
-    },
-    Store {
-        uri: Uri,
-        cause: vfs::SourceUriPathUnavailable,
     },
     Read {
         uri: Uri,
@@ -87,6 +77,9 @@ pub(super) enum DocumentSourceUnavailable {
     },
 }
 
+/// Saved document bytes paired with the admission used to read them.
+pub(super) type SavedSourceBytes = Vec<(Arc<DocumentPathAdmission>, Arc<[u8]>)>;
+
 pub(super) type DocumentSourceResult<T> = Result<T, DocumentSourceUnavailable>;
 
 impl std::fmt::Display for DocumentSourceUnavailable {
@@ -97,15 +90,7 @@ impl std::fmt::Display for DocumentSourceUnavailable {
                 "conditional source advice for {} is unavailable",
                 uri.as_str()
             ),
-            Self::Path { uri, cause } => {
-                write!(out, "source URI {} is unavailable: {cause:?}", uri.as_str())
-            }
-            Self::ForeignReceipt { expected, actual } => write!(
-                out,
-                "source path receipt for {} does not belong to {}",
-                actual.as_str(),
-                expected.as_str()
-            ),
+            Self::Admission(error) => std::fmt::Display::fmt(error, out),
             Self::ScanWorker { cause } => write!(out, "source scan worker is unavailable: {cause}"),
             Self::PublishedPathUnavailable { uri } => write!(
                 out,
@@ -120,9 +105,6 @@ impl std::fmt::Display for DocumentSourceUnavailable {
                 "source read for {} is unavailable: {cause}",
                 uri.as_str()
             ),
-            Self::Store { uri, cause } => {
-                write!(out, "source URI {} is unavailable: {cause}", uri.as_str())
-            }
             Self::Worker { uri } => write!(
                 out,
                 "source analysis worker for {} is unavailable",
@@ -133,6 +115,12 @@ impl std::fmt::Display for DocumentSourceUnavailable {
 }
 
 impl std::error::Error for DocumentSourceUnavailable {}
+
+impl From<DocumentPathUnavailable> for DocumentSourceUnavailable {
+    fn from(error: DocumentPathUnavailable) -> Self {
+        Self::Admission(error)
+    }
+}
 
 impl From<DocumentSourceUnavailable> for ServeError {
     fn from(error: DocumentSourceUnavailable) -> Self {

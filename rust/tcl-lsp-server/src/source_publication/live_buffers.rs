@@ -378,6 +378,7 @@ impl Backend {
                 DocumentPublication::Salsa
             };
         })
+        .map_err(Into::into)
     }
 
     /// Publish a dialect change for one already-visible live revision and

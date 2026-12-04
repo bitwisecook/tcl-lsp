@@ -30,7 +30,7 @@ use super::source_files::{is_tcl_source, tcl_source_watch_glob};
 use crate::client_sink::bounded_client_request;
 use crate::diagnostics::PullDiagEntry;
 use crate::documents::{
-    DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
+    DocumentPathAdmission, DocumentPathUnavailable, DocumentPublication, DocumentSourceResult,
 };
 use crate::source_publication::{AdmittedDiskBatch, DiskRemovalPolicy};
 use crate::spec_packs::ReloadTrigger;
@@ -327,7 +327,7 @@ impl Backend {
             let admission =
                 event_admissions
                     .get(uri)
-                    .ok_or_else(|| DocumentSourceUnavailable::Store {
+                    .ok_or_else(|| DocumentPathUnavailable::Store {
                         uri: uri.clone(),
                         cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
                     })?;
@@ -393,7 +393,7 @@ impl Backend {
                 (publications, deleted_revisions)
             });
         drop(docs);
-        result
+        result.map_err(Into::into)
     }
 
     /// Release pending local readers only after the watched-delete transaction
@@ -413,7 +413,7 @@ impl Backend {
             let admission =
                 event_admissions
                     .get(uri)
-                    .ok_or_else(|| DocumentSourceUnavailable::Store {
+                    .ok_or_else(|| DocumentPathUnavailable::Store {
                         uri: uri.clone(),
                         cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
                     })?;

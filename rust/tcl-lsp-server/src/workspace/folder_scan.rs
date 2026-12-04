@@ -475,7 +475,7 @@ impl Backend {
                     coverage_complete = false;
                     continue;
                 };
-                let uri = constructed.uri.clone();
+                let uri = constructed.uri().clone();
                 let admission = Arc::new(constructed.admission(self.session.store.as_ref())?);
                 let driver = self.fresh_analysis_driver(admission).await;
                 let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
@@ -592,6 +592,7 @@ impl Backend {
                     }
                 })?;
                 DocumentPathAdmission::capture(&uri, self.session.store.as_ref())
+                    .map_err(Into::into)
             })
             .collect::<DocumentSourceResult<Vec<_>>>()?;
         if !stale_library_uris.is_empty() {

@@ -207,7 +207,7 @@ impl Backend {
                     .write()
                     .await
                     .remove_document_if_revision(uri.as_str(), index_revision);
-                return committed;
+                return committed.map_err(Into::into);
             }
             self.live_publication_advanced.notify_waiters();
             return Ok(true);

@@ -23,8 +23,9 @@
 
 use super::current_diagnostics::CurrentDiagnosticInput;
 use super::{
-    AnalysisResult, Arc, Backend, DocumentPathAdmission, DocumentSourceResult, DocumentState,
-    FromStr, HashSet, NonAsciiMode, PolicyLayers, ResourceAnalyserInputs, Uri, jsonrpc,
+    AnalysisResult, Arc, Backend, DocumentPathAdmission, DocumentSourceResult,
+    DocumentSourceUnavailable, DocumentState, FromStr, HashSet, NonAsciiMode, PolicyLayers,
+    ResourceAnalyserInputs, Uri, jsonrpc,
 };
 use std::collections::VecDeque;
 use tcl_ide_model::wire_session::EditorWireSession;
@@ -266,7 +267,9 @@ impl Backend {
         let epoch = self.diag_inputs_epoch();
         let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let admission = doc.path_admission.clone().ok_or_else(stale_transform)?;
-        admission.check_for(uri, self.session.store.as_ref())?;
+        admission
+            .check_for(uri, self.session.store.as_ref())
+            .map_err(DocumentSourceUnavailable::from)?;
         let input = self
             .current_diagnostic_input_parts(uri, source, &admission)
             .await
@@ -397,6 +400,7 @@ impl Backend {
             self.session.store.as_ref(),
             &mut publish,
         )
+        .map_err(Into::into)
     }
 
     pub(super) async fn finish_document_transform(

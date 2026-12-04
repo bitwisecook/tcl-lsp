@@ -348,6 +348,7 @@ impl Backend {
                     .collect()
             },
         )
+        .map_err(Into::into)
     }
 
     /// Resolve a list of `(target-uri, byte-span)` pairs to LSP

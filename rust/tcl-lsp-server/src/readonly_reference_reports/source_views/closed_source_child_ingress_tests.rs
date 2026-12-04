@@ -21,7 +21,9 @@ async fn refused_closed_source_child_path_creates_no_publication() {
     let uri: Uri = "file:///source-%FF.tcl".parse().unwrap();
     assert!(matches!(
         backend.source_child_document_snapshot(&uri).await,
-        Err(crate::DocumentSourceUnavailable::Path { .. })
+        Err(crate::DocumentSourceUnavailable::Admission(
+            crate::documents::DocumentPathUnavailable::Path { .. }
+        ))
     ));
     assert!(
         !backend

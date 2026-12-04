@@ -25,7 +25,9 @@ use tokio::sync::Semaphore;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::analysis::FreshAnalysisDriver;
-use crate::documents::{DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable};
+use crate::documents::{
+    DocumentPathAdmission, DocumentPathUnavailable, DocumentSourceResult, DocumentSourceUnavailable,
+};
 use crate::source_publication::{AdmittedDiskBatch, DiskPublicationOutcome, DiskRemovalPolicy};
 use crate::{Backend, vfs};
 
@@ -166,7 +168,7 @@ impl Backend {
                 .path_admission
                 .check_for(&uri, driver.source_store.as_ref())
             {
-                return DiskScanOutcome::Unavailable(error);
+                return DiskScanOutcome::Unavailable(error.into());
             }
             let Some(path) = driver.path_admission.path() else {
                 return DiskScanOutcome::Absent(Arc::clone(&driver.path_admission));
@@ -176,7 +178,7 @@ impl Backend {
                 Err(cause) if Self::source_read_is_absent(store.as_ref(), path, &cause) => {
                     return match driver.path_admission.check_for(&uri, store.as_ref()) {
                         Ok(()) => DiskScanOutcome::Absent(Arc::clone(&driver.path_admission)),
-                        Err(error) => DiskScanOutcome::Unavailable(error),
+                        Err(error) => DiskScanOutcome::Unavailable(error.into()),
                     };
                 }
                 Err(cause) => {
@@ -244,7 +246,7 @@ impl Backend {
             .map(|uri| {
                 let admission = match retained {
                     Some(admissions) => Arc::clone(admissions.get(uri).ok_or_else(|| {
-                        DocumentSourceUnavailable::Store {
+                        DocumentPathUnavailable::Store {
                             uri: uri.clone(),
                             cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
                         }
