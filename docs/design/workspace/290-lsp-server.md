@@ -418,8 +418,9 @@ overlay installation. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
 outbound messages. The navigation crate
-answers snapshot and conditional factory hover and formats full, range and
-delta semantic tokens. The commands crate owns typed execute-command routing,
+answers snapshot and conditional factory hover, projects captured source-view
+definitions and references, and formats full, range and delta semantic tokens.
+The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries
 and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns

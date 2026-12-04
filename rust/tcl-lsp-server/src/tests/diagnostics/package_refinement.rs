@@ -18,6 +18,8 @@
 
 //! W120 against packages, declared provides and the `source` graph.
 
+use tcl_lsp_session::workspace_state::PackageResolver;
+
 use super::*;
 
 fn w120_diag(pkg: &str) -> tcl_compiler::analyser::Diagnostic {

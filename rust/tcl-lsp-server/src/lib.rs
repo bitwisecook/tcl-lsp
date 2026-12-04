@@ -119,9 +119,8 @@ use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_session::client_sink::ClientSink;
-use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::Mutex;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::request::{
     GotoDeclarationParams, GotoDeclarationResponse, GotoImplementationParams,
