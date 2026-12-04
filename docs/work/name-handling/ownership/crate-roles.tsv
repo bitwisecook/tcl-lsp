@@ -342,6 +342,7 @@ tcl-pkg-model	generic
 tcl-sandbox	generic
 tcl-source	generic
 tcl-source-store	generic
+tcl-session	generic
 tcl-spec-hooks	generic
 tcl-spec-studio	generic
 tcl-spectcl	generic

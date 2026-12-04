@@ -330,6 +330,7 @@ tcl-runtime-api	2	4	generic
 tcl-sandbox	0	1	vocabulary
 tcl-source	1	4	vocabulary
 tcl-source-store	2	6	generic
+tcl-session	7	1	generic
 tcl-spec-hooks	5	3	generic
 tcl-spec-hooks-it	11	1	test
 tcl-spec-studio	9	1	tool

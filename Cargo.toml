@@ -349,6 +349,7 @@ members = [
     "rust/tcl-ide-edit",
     "rust/tcl-ide-f5",
     "rust/tcl-ide-format",
+    "rust/tcl-session",
     "rust/tcl-ide-model",
     "rust/tcl-ide-names",
     "rust/tcl-ide-nav",
