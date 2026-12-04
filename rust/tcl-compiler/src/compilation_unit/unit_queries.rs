@@ -268,7 +268,10 @@ impl CompilationUnit {
                 .then(|| self.function_for_body(None))
                 .flatten();
         }
-        if let Some((id, _)) = self.ir_module.procedures.unique_display(name) {
+        let mut matching = (&self.ir_module.procedures)
+            .into_iter()
+            .filter(|(_, procedure)| procedure.qualified_name == name);
+        if let (Some((id, _)), None) = (matching.next(), matching.next()) {
             return self.function_for_body(Some(*id));
         }
         // An ambiguous primary fixture cannot borrow a different source body.
