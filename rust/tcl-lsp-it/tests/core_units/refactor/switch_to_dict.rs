@@ -143,3 +143,52 @@ fn dictionary_conversion_keeps_literal_command_name_data_intact() {
     let ordinary = "switch -exact -- {$x} {a {return one} b {return two}}";
     assert!(convert(ordinary).is_some());
 }
+
+#[test]
+fn checks_the_dictionary_initialisation_and_result_command() {
+    crate::install_surfaces();
+    let source = "switch -exact -- $x {a {return 1} b {return 2}}";
+    let output = run(source, 0).unwrap().try_apply(source).unwrap();
+    let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
+    let words =
+        tcl_ide_edit::refactor::source_rewrite::script_word_spellings(&output, config).unwrap();
+    assert_eq!(
+        words,
+        [
+            vec!["set", "result_map", "[dict create a 1 b 2]"],
+            vec!["return", "[dict get $result_map $x]"],
+        ]
+    );
+    for unsupported in [
+        "switch -exact -- $x {a {list 1} b {list 2}}",
+        "switch -exact -- $x {a {puts 1} b {puts 2}}",
+    ] {
+        assert!(run(unsupported, 0).is_none());
+    }
+}
+
+#[test]
+fn switch_branch_values_keep_complete_original_variable_and_compound_words() {
+    crate::install_surfaces();
+    for value in [
+        "${value}",
+        "prefix${value}suffix",
+        "\"prefix ${value} suffix\"",
+        "{}",
+    ] {
+        for (head, tail) in [
+            ("return", "return OTHER"),
+            ("set output", "set output OTHER"),
+        ] {
+            let source = format!("switch -exact -- $x {{a {{{head} {value}}} b {{{tail}}}}}");
+            let output = run(&source, 0).unwrap().try_apply(&source).unwrap();
+            assert!(
+                output.contains(&format!("[dict create a {value} b OTHER]")),
+                "{output}"
+            );
+        }
+    }
+
+    let invalid = r"switch -exact -- $x {a {return ${unterminated} b {return OTHER}}";
+    assert!(run(invalid, 0).is_none());
+}
