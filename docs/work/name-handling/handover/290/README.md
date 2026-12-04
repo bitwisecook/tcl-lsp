@@ -458,6 +458,8 @@ path admissions through the publication callback. The transport acquires
 the query and publication guards and maps any path failure to the existing
 protocol error. The earlier internal-test removal and the W156 replacement
 are recorded in the [test review](../../ownership/tcl-lsp-server-registry-test-changes.md).
+The staged move gives diagnostics 172 normal dependencies. Transport retains
+462 because the documents crate was already in its tree.
 
 Session startup constructs the tracked database and its initial analyser
 configuration from the host's semantic-token highlighter and diagnostic
