@@ -875,6 +875,68 @@ const COMPILED_SWITCH_SUBJECT_SCRIPT: &str = concat!(
 );
 
 #[test]
+fn switch_integer_nocase_distinguishes_compiled_and_runtime_calls() {
+    let literal = "proc literal {} {switch -integer -nocase -- 01 {1 {return numeric} default {return string}}}\n\
+                   puts [list [catch literal msg] $msg]\n";
+    let computed = "proc computed {} {set cmd switch; $cmd -integer -nocase -- 01 {1 {return numeric} default {return string}}}\n\
+                    puts [list [catch computed msg] $msg]\n";
+    let top_level = "switch -integer -nocase -- 01 {1 {puts numeric} default {puts string}}\n";
+    for version in TclVersion::ALL.into_iter().rev() {
+        let error = match version {
+            TclVersion::V8_4 => "bad option \"-integer\": must be -exact, -glob, -regexp, or --",
+            TclVersion::V9_1 => "-nocase option cannot be used with -integer option",
+            _ => {
+                "bad option \"-integer\": must be -exact, -glob, -indexvar, -matchvar, -nocase, -regexp, or --"
+            }
+        };
+        let caught = format!("1 {{{error}}}");
+        let expected = if version == TclVersion::V9_1 {
+            "0 numeric"
+        } else {
+            &caught
+        };
+        assert_vm_and_tclsh(literal, version, expected);
+        assert_vm_and_tclsh(
+            &literal.replacen("{switch", "{::switch", 1),
+            version,
+            expected,
+        );
+        assert_vm_and_tclsh(computed, version, &caught);
+        assert_direct_script_error(top_level, version, error);
+    }
+}
+
+fn assert_direct_script_error(script: &str, version: TclVersion, error: &str) {
+    let profile = tcl_registry::model::ingress::resolve_environment(version.dialect_name())
+        .analyser_profile();
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
+    vm.set_runtime_version(version);
+    let completion = vm.eval_source_directly(script).expect("script compiles");
+    assert_eq!(completion.code, tcl_runtime_api::Code::Error, "{version:?}");
+    assert_eq!(&*completion.result.to_str(), error, "{version:?}");
+}
+
+#[test]
+fn switch_integer_nocase_requires_compilable_arms() {
+    let script = "proc badPattern {} {switch -integer -nocase -- 1 {bad {return invalid} default {return fallback}}}\n\
+                  proc computedBody {arms} {switch -integer -nocase -- 1 $arms}\n\
+                  proc badSubject {} {switch -integer -nocase -- bad {1 {return numeric} default {return fallback}}}\n\
+                  proc fallthrough {subject} {switch -int -n -- $subject {0x1 - 2 {return numeric} default {return fallback}}}\n\
+                  puts [list [catch badPattern msg] $msg]\n\
+                  puts [list [catch {computedBody {1 {return numeric}}} msg] $msg]\n\
+                  puts [list [catch badSubject msg] $msg]\n\
+                  puts [list [catch {fallthrough 01} msg] $msg]\n";
+    assert_vm_and_tclsh(
+        script,
+        TclVersion::V9_1,
+        "1 {-nocase option cannot be used with -integer option}\n\
+         1 {-nocase option cannot be used with -integer option}\n\
+         1 {expected integer but got \"bad\"}\n0 numeric",
+    );
+}
+
+#[test]
 fn compiled_interpolated_and_switch_paths_follow_the_emulated_release() {
     for (label, script, ok) in [
         (

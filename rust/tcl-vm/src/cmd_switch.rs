@@ -48,7 +48,7 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     // Options + the `string` index are shared (the VM's argv is name-stripped).
     let version = vm.runtime_version();
-    let opts = match core_switch::parse_options(vm, args, version) {
+    let opts = match core_switch::parse_options_for_call(vm, args, version, compiled) {
         Ok(o) => o,
         Err(e) => return vm.cmd_error(e),
     };
