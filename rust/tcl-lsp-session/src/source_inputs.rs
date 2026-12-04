@@ -19,6 +19,7 @@
 //! Mutations and retained class information for tracked source inputs.
 
 use std::collections::HashMap;
+use std::hash::BuildHasher;
 use std::sync::{Arc, Mutex};
 
 use ls_types::Uri;
@@ -46,8 +47,8 @@ pub type PublishedSourcePaths<A> = Mutex<HashMap<Uri, PublishedSourcePath<A>>>;
 #[must_use]
 pub fn set_admitted_db_sources_locked<'a, A: Clone + 'a>(
     db: &mut TclDatabase,
-    files: &mut HashMap<Uri, SourceFile>,
-    tombstones: &mut HashMap<Uri, SourceFile>,
+    files: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
+    tombstones: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
     entries: impl IntoIterator<Item = (&'a A, &'a str, &'a str)>,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
@@ -86,7 +87,7 @@ pub fn set_admitted_db_sources_locked<'a, A: Clone + 'a>(
 // because writers keep both maps and the Salsa path in step under `db_files`.
 fn debug_assert_published_paths_in_step<A>(
     db: &TclDatabase,
-    files: &HashMap<Uri, SourceFile>,
+    files: &HashMap<Uri, SourceFile, impl BuildHasher>,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
 ) {
@@ -111,8 +112,8 @@ fn debug_assert_published_paths_in_step<A>(
 #[must_use]
 pub fn remove_db_sources_locked<'a, A>(
     db: &mut TclDatabase,
-    files: &mut HashMap<Uri, SourceFile>,
-    tombstones: &mut HashMap<Uri, SourceFile>,
+    files: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
+    tombstones: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
     uris: impl IntoIterator<Item = &'a Uri>,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
@@ -139,8 +140,8 @@ pub fn remove_db_sources_locked<'a, A>(
 /// retained handle and set its path and dialect from the new admission.
 fn retire_db_source<A>(
     db: &mut TclDatabase,
-    files: &mut HashMap<Uri, SourceFile>,
-    tombstones: &mut HashMap<Uri, SourceFile>,
+    files: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
+    tombstones: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
     uri: &Uri,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
