@@ -1218,6 +1218,9 @@ BIG-IP names and addresses (Q8; [BIG-IP names and addresses](bigip-addresses-des
 
 592. **[designed]** (item 290 hosted VS Code web verification, 4 December 2026) `the wasm language server publishes diagnostics` and `the diagnostics include the fixture's E001` fail in `npm run test:web` at `353ff6a9f`. Both passed in the local `144cd7f46` run. The hosted web workbench logs `ENOPRO` for `vscode-test-web://mount/`. Check provider registration and diagnostic publication for the original editor URI before attributing the timeouts to server analysis. [Hosted browser job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703531)
 
+
+593. **[designed]** (item 290 native integration comparison, 4 December 2026) `documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols` receives an empty result from the first `workspace/symbol` request at `ebb828fc8`, before sending the pair rename. It passed at `1a63110b` and `bcb0736c`. Establish whether publication of the two opened sources is still pending, then exercise both presence of the moved symbol and absence of both old paths through the public protocol.
+
 288. **[completed]** (beside item 90, after item 251; [design](../../design/workspace/288-spectcl-edge.md); retires [project-layout](../../design/contracts/project-layout.md) rule 4's exception) Remove the upward edge `tcl-spectcl` → `tcl-lsp-core`, which the [tidy plan](architecture-tidy-plan.md#crates)'s dependency rules forbid. 13 `src` files name `tcl-lsp-core` in production (`vfs` and the two spec-pack notice types), plus test modules, three `tests/` files and `SourceUriPathUnavailable` (`rg tcl_lsp_core rust/tcl-spectcl`, 26 November 2026).
    - A new crate below both, `tcl-source-store`, takes `vfs`, `file_uri` and the decoder half of `source_decode`.
    - `ScriptEncoding` moves to `tcl-cmd-core`.
