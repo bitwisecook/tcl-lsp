@@ -497,7 +497,7 @@ fn my_dispatch_arity_tp_2605() {
     };
     assert_eq!(oo_dispatch_codes(&own("my m")), vec!["E002"]);
     assert_eq!(oo_dispatch_codes(&own("my m 1 2")), vec!["E003"]);
-    assert!(oo_dispatch_codes(&own("my m 1")).is_empty());
+    assert_eq!(oo_dispatch_codes(&own("my m 1")), Vec::<String>::new());
     let inherited = "oo::class create A { method m {a} { return $a } }\n\
          oo::class create B {\n    superclass A\n    method go {} { my m 1 2 }\n}\n";
     assert_eq!(oo_dispatch_codes(inherited), vec!["E003"]);
@@ -509,7 +509,7 @@ fn my_dispatch_arity_tn_defaults_args_and_expansion_2605() {
     let src = "oo::class create C {\n    method m {a {b 2}} {}\n    method n {a args} {}\n    \
          method go {} {\n        my m 1 2\n        my n 1 2 3\n        set l {1}\n        \
          my m {*}$l\n    }\n}\n";
-    assert!(oo_dispatch_codes(src).is_empty());
+    assert_eq!(oo_dispatch_codes(src), Vec::<String>::new());
 }
 
 #[test]
