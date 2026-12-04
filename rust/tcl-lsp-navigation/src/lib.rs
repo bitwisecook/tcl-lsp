@@ -20,6 +20,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod semantic_tokens;
+
 use std::ops::ControlFlow;
 
 use ls_types::Position;
