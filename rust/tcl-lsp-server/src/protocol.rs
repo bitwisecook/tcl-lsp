@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Capability negotiation and lifts into LSP types.
+//! Capability negotiation, protocol requests and position handling.
 
 use ls_types::{Position, Range};
 
 mod capabilities;
-mod lifts;
 mod requests;
 
 #[cfg(test)]
@@ -33,13 +32,6 @@ pub(super) use capabilities::{
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
     client_supports_show_document, negotiate_position_encoding,
 };
-#[cfg(test)]
-pub(super) use lifts::lift_symbol_kind;
-pub(super) use lifts::{
-    lift_completion_item, lift_document_symbol, lift_folding_range, lift_hover,
-    lift_signature_help, materialise_selection_range,
-};
-
 /// The protocol's reading of a position whose character lies beyond its
 /// line: the end of that line. A line beyond the document stays as sent.
 pub(super) fn position_within_line(source: &str, position: Position) -> Position {

@@ -97,7 +97,6 @@ use tcl_ide_edit::file_ops as core_file_ops;
 use tcl_ide_edit::namespace_rename as core_namespace_rename;
 use tcl_ide_edit::rename as core_rename;
 use tcl_ide_edit::rename_safety as core_rename_safety;
-use tcl_ide_f5::bigip as core_bigip;
 use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::namespace_symbol as core_namespace_symbol;
@@ -110,11 +109,6 @@ use tcl_ide_nav::linked_editing_range as core_linked_editing_range;
 use tcl_ide_nav::references as core_references;
 use tcl_ide_nav::type_definition as core_type_definition;
 use tcl_ide_nav::type_hierarchy as core_type_hierarchy;
-use tcl_ide_symbols::document_symbols as core_symbols;
-#[cfg(test)]
-use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
-#[cfg(test)]
-use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
@@ -135,7 +129,7 @@ use tower_lsp_server::ls_types::{
     DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentChanges,
     DocumentDiagnosticParams, DocumentDiagnosticReportResult, DocumentFormattingParams,
     DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, DocumentLink,
-    DocumentLinkParams, DocumentRangeFormattingParams, DocumentSymbol, DocumentSymbolParams,
+    DocumentLinkParams, DocumentRangeFormattingParams, DocumentSymbolParams,
     DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeParams,
     GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverParams, InitializeParams,
     InitializeResult, InitializedParams, InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams,
@@ -153,12 +147,10 @@ use tower_lsp_server::ls_types::{
 #[cfg(test)]
 use tower_lsp_server::ls_types::{
     DidChangeWatchedFilesRegistrationOptions, FileChangeType, FileEvent, FileSystemWatcher,
-    GlobPattern, SymbolKind, WatchKind,
+    GlobPattern, WatchKind,
 };
 #[cfg(test)]
-use tower_lsp_server::ls_types::{
-    FoldingRangeKind, PositionEncodingKind, SemanticTokensFullOptions,
-};
+use tower_lsp_server::ls_types::{PositionEncodingKind, SemanticTokensFullOptions};
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
@@ -250,15 +242,13 @@ use navigation::{
 };
 #[cfg(test)]
 use protocol::rename_file_operation_options;
+#[cfg(test)]
+use protocol::semantic_tokens_capability;
 use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
-    client_supports_show_document, lift_completion_item, lift_document_symbol, lift_folding_range,
-    lift_hover, lift_signature_help, materialise_selection_range, negotiate_position_encoding,
-    position_within_line,
+    client_supports_show_document, negotiate_position_encoding, position_within_line,
 };
-#[cfg(test)]
-use protocol::{lift_symbol_kind, semantic_tokens_capability};
 use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
 use rename::{

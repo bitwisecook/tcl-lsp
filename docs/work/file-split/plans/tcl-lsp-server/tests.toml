@@ -268,12 +268,11 @@ items = [
 
 [[module]]
 name = "protocol"
-doc = "Capability negotiation, bounded client requests and lifts."
+doc = "Capability negotiation, bounded client requests and positions."
+# Navigation response tests are in `rust/tcl-lsp-navigation/tests/responses.rs`.
 items = [
     "fn:bounded_client_request_errors_once_its_deadline_elapses",
     "fn:semantic_tokens_capability_advertises_delta_and_range..fn:message_capability_detection",
     "fn:lsp_position_helpers_use_utf16_columns",
-    "fn:lift_folding_range_preserves_kind_and_lines..fn:lift_document_symbol_preserves_fields_and_recurses",
-    "fn:materialise_selection_range_none_falls_back_to_cursor",
     "fn:rename_filter_matches_case_insensitively",
 ]
