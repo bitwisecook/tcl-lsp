@@ -539,9 +539,23 @@ with 359 crates, 320 generated bans and 48 exceptions. The checkpoint
 is on `work`. Its native integration comparison uses pinned Tclsh and
 Jim plus both runtimes built from the checkpoint.
 
+The hosted `e71623e9d` gate check also passed all 50 gates and produced the
+same `deny.toml`. The database suite completed with 164 passes and 47
+failing names, identical to `2e1941cd`, `1a63110b` and both earlier 290
+checkpoints. All three previously ignored cases retained their status.
+[Hosted verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47342708606)
+
 The workspace crate now constructs and updates the external SpecTcl and
 pack-extension watchers. The host provides the current capability and
 canonical URI adapter under the existing reload guard. The session owns
 the 50 ms semantic-token refresh scheduler, duplicate refresh suppression
 and per-URI convergence claims. The server still computes token data and
 checks whether the result can be published.
+
+The documents crate captures file-rename input epochs and holds the
+analyser, class-factory and document guards while the host checks and applies
+the current source and index. On contention it waits for the contested lock
+alone and yields before retrying. Conditional variable rename uses the same
+guards. The diagnostics crate now issues result IDs and formats document and
+workspace pull responses. The host supplies the current reports with the
+version taken from the retained source.

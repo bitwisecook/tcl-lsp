@@ -419,7 +419,8 @@ overlay installation. The workspace crate also owns the external pack and
 pack-extension registrations. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
-outbound messages. The navigation crate
+outbound messages. It also issues pull result IDs and renders document and
+workspace pull replies from the currently admitted reports. The navigation crate
 answers snapshot and conditional factory hover, projects captured source-view
 definitions and references, and formats full, range and delta semantic tokens.
 The commands crate owns typed execute-command routing,
