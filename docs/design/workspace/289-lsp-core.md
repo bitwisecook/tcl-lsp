@@ -547,5 +547,8 @@ the adapters and integration tests. The truth table calls the real
 standalone analysis through a fixture host. Its test-only configuration
 does not enable features on `tcl-ide-diagnostics`.
 
-Full workspace Clippy, gate comparison, integration failure-name
-comparison and the CLI/MCP output captures are pending.
+Workspace Clippy passed with warnings denied at `1a63110b`, along
+with all 50 xtask gates and the host lockfile check. The integration
+failure-name comparison is running. The CLI and MCP golden captures
+remain open. Release latency measurement depends on the compiler
+release build fix tracked by item 570.

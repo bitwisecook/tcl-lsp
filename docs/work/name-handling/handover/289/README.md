@@ -117,8 +117,10 @@ The native server, CLI, MCP and database manifests omit the old core
 package. `tcl-lsp-db` keeps its tracked display queries above the feature
 projections at layer 7 rank 7. The source-route checks, crate rank
 preflight, host lockfile resolution and CI path checks accompany the
-extraction. Workspace Clippy, all gates and the integration failure-name
-comparison remain open.
+extraction. Workspace Clippy passed with warnings denied at
+`1a63110b`. All 50 xtask gates and the host lockfile check passed.
+The full integration comparison is running against the recorded
+native baselines `fe504447` and `2e1941cd`.
 
 ### Cargo dependency cones
 

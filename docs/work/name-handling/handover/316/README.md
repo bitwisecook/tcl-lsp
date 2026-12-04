@@ -38,4 +38,9 @@ remain pending.
 
 ## State on 4 December 2026
 
-The CLI, MCP and server tests share `tcl-ide-diagnostics-fixtures`. The fixtures use the public diagnostics policy output and the test host supplies standalone analysis. Cargo feature and golden-output checks remain pending.
+The CLI, MCP and server tests share `tcl-ide-diagnostics-fixtures`. The
+fixtures use the public diagnostics policy output and the test host
+supplies standalone analysis. Locked Cargo metadata resolves an empty
+feature list for diagnostics. The five consumers of the fixture crate
+depend on it only through their dev dependencies. The native wire
+comparison and golden-output checks remain open.
