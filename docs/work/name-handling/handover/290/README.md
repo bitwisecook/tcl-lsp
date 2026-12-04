@@ -329,3 +329,21 @@ the trailing-edge debounce. The session checks whether captured cross-file
 evidence can affect the next diagnostic result under the existing database
 and file-map lock order. The transport still assembles the jobs and
 coordinates publication and refreshes.
+
+At `2a7f57ca4`, `cargo tree --locked -e normal --prefix none --format '{p}'`
+counts the following unique dependencies after excluding each root package.
+
+| Owner | Dependencies |
+| --- | ---: |
+| `tcl-session` | 46 |
+| `tcl-lsp-session` | 111 |
+| `tcl-lsp-documents` | 81 |
+| `tcl-lsp-workspace` | 116 |
+| `tcl-lsp-diagnostics` | 171 |
+| `tcl-lsp-navigation` | 113 |
+| `tcl-lsp-commands` | 153 |
+| `tcl-lsp-server` | 462 |
+
+The server depends on 235 `tcl-lib-*` crates through `tcl-catalogue`.
+The 202-dependency target therefore depends on the shipped catalogue
+representation. Item 307 owns the library-image move.
