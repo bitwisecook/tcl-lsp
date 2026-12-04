@@ -332,7 +332,10 @@ impl ProviderCaptureInputs<'_> {
         let rows = {
             let db = self.db.lock().await;
             let files = self.files.lock().await;
-            let factories = Backend::published_class_factories(&db, &files);
+            let factories = tcl_lsp_session::source_inputs::published_class_factories(
+                &db,
+                files.values().copied(),
+            );
             let mut settings = HashMap::new();
             paths
                 .into_iter()

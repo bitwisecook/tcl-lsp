@@ -192,6 +192,8 @@ impl Backend {
                     edit_order: _,
                     environment_notice: _,
                     store: _,
+                    packs: _,
+                    configuration_reload: _,
                 },
             workspace_class_analyses,
             // Per-URI, owned by a dedicated path (see the doc comment).
