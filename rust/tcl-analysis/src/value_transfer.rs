@@ -45,8 +45,8 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisTier, BindingIdentity, BindingKind, Budget, CompletionOutcome,
     DeclineReason, DependencyEvidence, EvalRoute, ExactValueOrUnavailable, Existence,
-    ExistenceOutcome, FactBounds, FactView, InvocationOutcome, LiftedAnswer, NestedPolicy,
-    ParameterDefault, PlaceKind, PlaceRef, ResolvedInvocationView, StoreOutcome,
+    ExistenceOutcome, FactBounds, FactView, InvocationOutcome, NestedPolicy, ParameterDefault,
+    PlaceKind, PlaceRef, ResolvedInvocationView, StoreOutcome,
 };
 #[cfg(test)]
 use tcl_registry::value_transfer::{
@@ -70,6 +70,7 @@ mod existence;
 mod expressions;
 mod folded_type;
 mod lattice_inputs;
+mod lift;
 mod procedure_calls;
 mod protected_scripts;
 mod queries;
@@ -93,6 +94,7 @@ use lattice_inputs::Words;
 pub use lattice_inputs::format_constant_with_policy;
 pub(crate) use lattice_inputs::{const_into_exact, exact_to_const};
 pub use lattice_inputs::{const_text, const_to_exact, exact_to_lattice};
+pub use lift::{LiftedAnswer, PinnedInputs, evaluate_lifted, finite_inputs, validate_outcome};
 pub use procedure_calls::summary_steps;
 pub use queries::{
     DictBinder, WordForm, dict_body_operand_with_metadata_context, dict_body_with_metadata_context,

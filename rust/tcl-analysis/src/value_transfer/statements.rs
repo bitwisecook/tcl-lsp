@@ -27,6 +27,7 @@ use super::{
 use crate::sccp::{
     DefValues, RaisedDefs, extract_foreach_elements, resolve_foreach_list_via_lattice,
 };
+use crate::value_transfer::LiftedAnswer;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
@@ -37,7 +38,7 @@ use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
     BinderName, BindingKind, CompletionOutcome, Existence, InvocationLayout, IterableKind,
-    LiftedAnswer, PlanAnswer,
+    PlanAnswer,
 };
 use tcl_registry::{InvocationWord, ResolvedInvocation};
 use tcl_values::lattice::{ConstValue, LatticeValue};

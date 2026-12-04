@@ -7941,6 +7941,7 @@ dependencies = [
 name = "tcl-registry-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-analysis",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-core-types",
@@ -8151,6 +8152,7 @@ dependencies = [
 name = "tcl-spectcl-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-analysis",
  "tcl-binding",
  "tcl-catalogue",
  "tcl-codegen",

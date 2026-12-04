@@ -55,7 +55,7 @@ fn expression_services_forward_full_config_and_inclusive_unicode_child_positions
     };
     let identity = ValueIdentity(1);
     let member = ExactValue::from_literal("unused");
-    let pinned = tcl_registry::value_transfer::PinnedInputs::new(&inputs, identity, &member);
+    let pinned = crate::value_transfer::PinnedInputs::new(&inputs, identity, &member);
     assert_eq!(pinned.source_lexer_config(), Some(config));
     for (text, result, expected) in [
         ("[leaf] + 1", "8", Some((0, 5))),

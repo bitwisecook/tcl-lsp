@@ -119,7 +119,7 @@ fn lassign_lists_its_completion_paths() {
 /// and result variables, with its store targets checked by the driver's
 /// own validation before the answer is returned.
 fn regex_route(command: &str, words: &[(&str, bool)], budget: &mut Budget) -> EvalAnswer {
-    use tcl_registry::value_transfer::validate_outcome;
+    use tcl_analysis::value_transfer::validate_outcome;
     let reg = CommandRegistry::build_default();
     let semantics = resolve_semantics(reg.get(command).expect(command), None, None);
     let semantics = semantics.semantics().expect("the regexp owner's route");
@@ -412,7 +412,7 @@ pub(super) fn destructured(
     words: &[(&str, bool)],
     dialect: Option<&str>,
 ) -> Result<(String, Vec<String>), DeclineReason> {
-    use tcl_registry::value_transfer::validate_outcome;
+    use tcl_analysis::value_transfer::validate_outcome;
     let reg = CommandRegistry::build_default();
     let spec = reg.get(command).expect(command);
     let semantics = match sub {

@@ -26,14 +26,15 @@ use super::super::{
     lattice_of_outcomes, named_defs, result_of,
 };
 use crate::sccp::{DefValues, RaisedDefs};
+use crate::value_transfer::LiftedAnswer;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::source_word_plans::place_named;
 use tcl_expr::ast::ExprNode;
 use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_registry::value_transfer::{
-    AnalysisInputs, CommandSemantics, CompletionOutcome, EvalRoute, LiftedAnswer, NestedPolicy,
-    OperandId, PlaceRef, StoreOutcome, TargetId,
+    AnalysisInputs, CommandSemantics, CompletionOutcome, EvalRoute, NestedPolicy, OperandId,
+    PlaceRef, StoreOutcome, TargetId,
 };
 use tcl_values::lattice::LatticeValue;
 

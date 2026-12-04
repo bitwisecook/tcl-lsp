@@ -25,6 +25,7 @@ use super::{
     record_binding, result_of,
 };
 use crate::sccp::{BuiltinFoldInputs, DefValues};
+use crate::value_transfer::{LiftedAnswer, evaluate_lifted};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::CommandTokens;
@@ -36,9 +37,8 @@ use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, AnalysisTier, BindingIdentity, BodyRegion, Budget,
     CommandSemantics, CompletionOutcome, DeclineReason, DependencyEvidence, EvalAnswer, EvalRoute,
     EvaluationState, ExactValue, ExactValueOrUnavailable, Existence, FactBounds, FactDomain,
-    FactView, InvocationLayout, InvocationOutcome, LanguageProfileId, LiftedAnswer, NestedPolicy,
-    NumericValue, OperandId, PlaceRef, ResolvedInvocationView, RouteIdentity, TypeFacts,
-    WordStructure, evaluate_lifted,
+    FactView, InvocationLayout, InvocationOutcome, LanguageProfileId, NestedPolicy, NumericValue,
+    OperandId, PlaceRef, ResolvedInvocationView, RouteIdentity, TypeFacts, WordStructure,
 };
 use tcl_values::expr::{ExprAnswer, FoldPolicy, evaluate_expression};
 use tcl_values::lattice::{LatticeValue, MAX_CONSTSET_SIZE};

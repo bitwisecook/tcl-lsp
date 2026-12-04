@@ -322,8 +322,9 @@ fn the_cores_the_routes_call_read_only_admitted_axes() {
 /// driver composes them once they resolve to one place.
 #[test]
 fn validate_outcome_rejects_a_store_to_a_non_target() {
+    use tcl_analysis::value_transfer::validate_outcome;
     use tcl_registry::value_transfer::{
-        CompletionOutcome, DependencyEvidence, InvocationOutcome, TypeFacts, validate_outcome,
+        CompletionOutcome, DependencyEvidence, InvocationOutcome, TypeFacts,
     };
     crate::install_surfaces();
     let target = |index| TargetId(OperandId(index));

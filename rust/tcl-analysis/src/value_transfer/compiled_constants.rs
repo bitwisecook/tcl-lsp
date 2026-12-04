@@ -19,11 +19,12 @@
 //! The value a compiled site leaves where the bytecode compiler pushes a
 //! constant in place of the command it selected.
 
+use crate::value_transfer::LiftedAnswer;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::native_compilation::NativeCompilationSelection;
 use tcl_registry::native_scalar_compilation::NativeScalarCompiledConstant;
-use tcl_registry::value_transfer::{ExactValueOrUnavailable, LiftedAnswer, RepresentationEvidence};
+use tcl_registry::value_transfer::{ExactValueOrUnavailable, RepresentationEvidence};
 
 /// The representation of the constant the compiler pushes for `tokens`,
 /// whose site it compiled inline: the registry's

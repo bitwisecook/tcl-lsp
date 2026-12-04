@@ -25,6 +25,7 @@ use super::{
     binding_of, bound_to, literal_words, named_defs, record_binding, waiting,
 };
 use crate::sccp::{DefValues, FoldTrust, RaisedDefs};
+use crate::value_transfer::LiftedAnswer;
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -36,8 +37,8 @@ use tcl_registry::InvocationWordKind;
 use tcl_registry::value_transfer::{
     AnalysisInputs, AnalysisTier, BindingIdentity, BindingKind, CompletionOutcome, DeclineReason,
     DependencyEvidence, DomainFact, ExactValue, ExactValueOrUnavailable, Existence, FactDomain,
-    FactView, InvocationLayout, InvocationOutcome, LiftedAnswer, NestedPolicy, OperandId,
-    OperandView, PlaceRef, ResolvedInvocationView, StoreOutcome, TargetId, TypeFacts, WrittenPlace,
+    FactView, InvocationLayout, InvocationOutcome, NestedPolicy, OperandId, OperandView, PlaceRef,
+    ResolvedInvocationView, StoreOutcome, TargetId, TypeFacts, WrittenPlace,
 };
 use tcl_values::lattice::LatticeValue;
 

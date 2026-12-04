@@ -55,7 +55,6 @@ pub mod destructure;
 pub mod inputs;
 pub mod iteration;
 pub mod keyed_update;
-pub mod lift;
 pub mod list_update;
 pub mod literal;
 pub mod partial;
@@ -77,7 +76,6 @@ pub use answers::{
     NumericValue, PlanAnswer, RangeModel, Reconcile, RepresentationEvidence, RouteIdentity,
     ScopeAliasPlan, ScriptRegion, SegmentFacts, SelectionContract, SelectionFact, StoreOutcome,
     TaintTransfer, TemplateWordPlan, TransferAnswer, TypeFacts, ValueShape, VariableRead,
-    validate_outcome,
 };
 pub use conditional_list_append::{
     ConditionalSourceListAppend, ConditionalSourceListAppendDirectPhase,
@@ -102,7 +100,6 @@ pub use inputs::{
     written_in,
 };
 pub use iteration::{LOOP_ABSORBED, LoopResult, LoopStep};
-pub use lift::{LiftedAnswer, PinnedInputs, evaluate_lifted, finite_inputs};
 pub use literal::{LiteralInputs, evaluate_literal, with_declared_script_encoding};
 pub use route::{
     CompletionSupport, ContextDependency, DeclaredInput, EvalRoute, EvaluatorCapability,
@@ -260,7 +257,7 @@ pub trait CommandSemantics: Sync + Send {
     /// The targets this invocation's ordered stores may name, in operand
     /// order: every operand the resolver gives the `VarWrite` role, and the
     /// target a cell-update plan names. The driver validates each outcome
-    /// against them ([`answers::validate_outcome`]) before anything is
+    /// against them before anything is
     /// published.
     fn store_targets(&self, input: &dyn AnalysisInputs) -> Vec<TargetId> {
         let mut targets: Vec<TargetId> = input
@@ -281,7 +278,7 @@ pub trait CommandSemantics: Sync + Send {
     /// [`AnalysisInputs::variable`] rather than through an operand: the
     /// `$name` operands an expression reads itself. The lift counts their
     /// finite views among the evaluation's distinct inputs
-    /// ([`lift::finite_inputs`]). The default reads none.
+    /// (`tcl_analysis::value_transfer::finite_inputs`). The default reads none.
     fn variable_reads(&self, input: &dyn AnalysisInputs) -> Vec<String> {
         let _ = input;
         Vec::new()
