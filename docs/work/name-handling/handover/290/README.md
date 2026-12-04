@@ -413,9 +413,9 @@ fingerprint against the editor's raw bytes and each validation refusal.
 The native database integration targets at `99d5c1c0` completed with 164
 passes and 47 failing names. The failing set matches `2e1941cd`, `1a63110b`
 and `ebb828fc8` exactly. The three inherited corpus opt-ins are tracked in
-items 585, 590 and 596. Core verification continues at that revision with
-the same pinned interpreters and Tcllib corpus. The
-hosted database run produced the same counts and exact failing names.
+items 585, 590 and 596. The hosted database run used the same pinned
+interpreters and Tcllib corpus and produced the same counts and exact
+failing names.
 [Hosted database job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842495)
 
 The full local server integration comparison at `99d5c1c0` covered all 44
@@ -427,6 +427,16 @@ and `preview_tickets_e2e::document_features::a_pack_declared_configuration_membe
 were added (593 and 561) and one failure cleared. Against `ebb828fc8`,
 the diagnostic exclusion and workspace pack optimisation cases passed, with
 zero further failures. The local workspace-symbol case in item 597 passed.
+
+The complete hosted Core comparison at `99d5c1c0` recorded 4,222 passes and
+1,017 failing names. The ordinary run hit item 598's stack overflow. A full
+`core_units` retry with a 16 MiB stack supplied the completed results for
+that target. The same overflow and retry outcome occurred locally. The
+hosted comparison covers every Core target. Its failing names match
+`1a63110b` and `ebb828fc8`, including the 20 additions and one clearance
+already recorded against `2e1941cd`. After the hosted comparison completed,
+the duplicate local conformance run was stopped to verify the staged changes.
+[Hosted Core job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842285)
 
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
