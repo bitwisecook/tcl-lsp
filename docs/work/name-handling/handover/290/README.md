@@ -430,5 +430,11 @@ layered overrides and invalid settings through the LSP contract.
 Ordinary document reads and closed workspace-symbol reads share the same
 admitted-byte reader. The documents owner classifies absent paths and
 constructs the closed snapshot with the actual saved bytes, decoding report
-and normalised analysis text. Both hosts recheck the selected path before
+and normalised analysis text. Both callers recheck the selected path before
 publishing a snapshot.
+
+Both Explorer commands obtain their tracked source and resolved input from
+the database session. They check the document revision and configuration
+epoch before publishing the result. The native protocol test exercises
+both commands against the original source and then sends the same requests
+after an edit.

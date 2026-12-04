@@ -97,6 +97,47 @@ async fn tk_preview_checks_version_and_raw_document_fingerprint() {
 }
 
 #[tokio::test]
+async fn compiler_explorer_commands_check_the_open_source_revision() {
+    let mut session = Session::start().await;
+    let uri = uri("explorer-source-revision");
+    let source = "set answer 42\nputs $answer\n";
+    session.open(&uri, source, "tcl8.6").await;
+    let owner = serde_json::json!({ "uri": uri, "version": 1 });
+    let full_request = serde_json::json!([source, "tcl8.6", owner]);
+    let view_request = serde_json::json!([source, "tcl8.6", "ir", owner]);
+    let full = execute(
+        &mut session,
+        "tcl-lsp.compilerExplorer",
+        full_request.clone(),
+    )
+    .await;
+    assert!(full.is_object() && full.get("error").is_none(), "{full}");
+    let view = execute(
+        &mut session,
+        "tcl-lsp.compilerExplorerView",
+        view_request.clone(),
+    )
+    .await;
+    assert_eq!(view["view"], "ir", "{view}");
+    assert!(view["lines"].is_array(), "{view}");
+
+    session
+        .change(&uri, "set answer 43\nputs $answer\n", 2)
+        .await;
+    for (command, arguments) in [
+        ("tcl-lsp.compilerExplorer", full_request),
+        ("tcl-lsp.compilerExplorerView", view_request),
+    ] {
+        let stale = execute(&mut session, command, arguments).await;
+        assert_eq!(
+            stale["error"], "compiler explorer source document is stale or unavailable",
+            "{command}: {stale}"
+        );
+    }
+    session.stop().await;
+}
+
+#[tokio::test]
 async fn public_irule_command_queries_preserve_case_and_literal_input() {
     let mut session = Session::start().await;
     let found = execute(

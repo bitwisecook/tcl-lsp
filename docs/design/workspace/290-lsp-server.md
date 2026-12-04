@@ -404,11 +404,14 @@ captures their fallback and folder inputs for open and closed documents.
 It mutates the live source, published path and tombstone maps together
 under the transport's publication locks.
 It reads and normalises editor payloads before the host applies them. The
-shared session handles INI configuration layers and precedence.
+shared session handles INI configuration layers and precedence. The LSP
+session supplies the tracked analysis input for document-bound Explorer
+requests.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
-saved snapshot construction and bounded transform receipts. The workspace crate owns candidate discovery,
+saved snapshot construction and bounded transform receipts. The workspace
+crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The diagnostics crate folds diagnostic policy layers,

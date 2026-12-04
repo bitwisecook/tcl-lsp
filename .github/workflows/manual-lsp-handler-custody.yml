@@ -8,6 +8,7 @@ on:
       - deny.toml
       - rust/tcl-lsp-commands/src/document_views.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
+      - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
       - rust/tcl-lsp-session/src/setting_parsers.rs
