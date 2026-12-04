@@ -33,8 +33,8 @@ use super::LogicalIndexedDefinitionTargets;
 use super::symbol_resolution::{WorkspaceSymbolPurpose, WorkspaceSymbolSelection};
 use crate::core_hover;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::lift_hover;
 use crate::{Backend, DocumentState};
+use tcl_lsp_navigation::responses::lift_hover;
 use tcl_lsp_session::document_path::DocumentPath as _;
 use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
 

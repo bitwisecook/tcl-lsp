@@ -281,14 +281,12 @@ items = ["impl:LanguageServer for Backend"]
 
 [[module]]
 name = "protocol"
-doc = "The wire: capability negotiation, bounded client requests and lifts into LSP types."
+doc = "The wire: capability negotiation, request plumbing and positions."
 items = [
     "const:CLIENT_REQUEST_TIMEOUT..fn:bounded_client_request_with_timeout",
-    "fn:lift_completion_kind..fn:line_col_to_byte_offset_indexed",
     "fn:lift_lsp_range",
     "fn:lift_bigip_range",
     "fn:lsp_severity",
     "fn:lift_span",
     "fn:negotiate_position_encoding..fn:semantic_tokens_capability",
-    "fn:lift_parameter_information..fn:lift_folding_range",
 ]

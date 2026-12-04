@@ -16,8 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Conversions from core results into LSP types.
+//! Conversions from navigation results into LSP responses.
 
+use ls_types::{
+    CompletionItem, CompletionItemKind, CompletionTextEdit, Documentation, Hover, HoverContents,
+    InsertTextFormat, MarkupContent, MarkupKind, ParameterInformation, ParameterLabel, Position,
+    Range, SelectionRange, SignatureHelp, SignatureInformation, TextEdit,
+};
 use tcl_ide_assist::completion::{
     CompletionItem as CoreCompletionItem, CompletionKind as CoreCompletionKind,
 };
@@ -26,16 +31,8 @@ use tcl_ide_assist::signature_help::{
     ParameterInformation as CoreParameterInformation, SignatureHelp as CoreSignatureHelp,
     SignatureInformation as CoreSignatureInformation,
 };
-use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
-use tcl_ide_symbols::folding::FoldKind;
-use tcl_ide_symbols::{document_symbols as core_symbols, selection_range as core_selection_range};
+use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_lsp_session::positions::lift_lsp_range;
-use tower_lsp_server::ls_types::{
-    CompletionItem, CompletionItemKind, DocumentSymbol, Documentation, FoldingRange,
-    FoldingRangeKind, Hover, HoverContents, MarkupContent, MarkupKind, ParameterInformation,
-    ParameterLabel, Position, Range, SelectionRange, SignatureHelp, SignatureInformation,
-    SymbolKind,
-};
 
 fn lift_completion_kind(k: CoreCompletionKind) -> CompletionItemKind {
     match k {
@@ -46,24 +43,21 @@ fn lift_completion_kind(k: CoreCompletionKind) -> CompletionItemKind {
     }
 }
 
-pub(in super::super) fn lift_completion_item(
-    item: CoreCompletionItem,
-    line: u32,
-) -> CompletionItem {
+/// Convert a completion item, including its single-line replacement edit.
+#[must_use]
+pub fn lift_completion_item(item: CoreCompletionItem, line: u32) -> CompletionItem {
     // An explicit single-line replacement edit (var / switch / array) — the
     // editor applies it verbatim so the `$`/`-` prefix isn't dropped/duplicated.
     let text_edit = item.text_edit.map(|e| {
-        tower_lsp_server::ls_types::CompletionTextEdit::Edit(tower_lsp_server::ls_types::TextEdit {
-            range: tower_lsp_server::ls_types::Range {
-                start: tower_lsp_server::ls_types::Position::new(line, e.start_char),
-                end: tower_lsp_server::ls_types::Position::new(line, e.end_char),
+        CompletionTextEdit::Edit(TextEdit {
+            range: Range {
+                start: Position::new(line, e.start_char),
+                end: Position::new(line, e.end_char),
             },
             new_text: e.new_text,
         })
     });
-    let documentation = item
-        .documentation
-        .map(tower_lsp_server::ls_types::Documentation::String);
+    let documentation = item.documentation.map(Documentation::String);
     CompletionItem {
         label: item.label,
         kind: Some(lift_completion_kind(item.kind)),
@@ -73,9 +67,7 @@ pub(in super::super) fn lift_completion_item(
         sort_text: item.sort_text,
         // Snippet items carry VS Code tabstop syntax and
         // filter on their `tcl-…` prefix.
-        insert_text_format: item
-            .is_snippet
-            .then_some(tower_lsp_server::ls_types::InsertTextFormat::SNIPPET),
+        insert_text_format: item.is_snippet.then_some(InsertTextFormat::SNIPPET),
         filter_text: item.filter_text,
         text_edit,
         ..CompletionItem::default()
@@ -85,10 +77,15 @@ pub(in super::super) fn lift_completion_item(
 /// Materialise the selection provider's flat-vector
 /// representation into an `ls_types` `SelectionRange` tree.
 ///
-/// The chain in `core` is innermost first, with each link
+/// The chain is innermost first, with each link
 /// pointing at its parent index; the LSP wire shape recurses
 /// outward via `parent: Option<Box<SelectionRange>>`.
-pub(in super::super) fn materialise_selection_range(
+///
+/// # Panics
+///
+/// Panics if a parent index falls outside the supplied chain.
+#[must_use]
+pub fn materialise_selection_range(
     chain: &[core_selection_range::SelectionRange],
 ) -> Option<SelectionRange> {
     if chain.is_empty() {
@@ -137,7 +134,9 @@ fn lift_signature_information(s: CoreSignatureInformation) -> SignatureInformati
     }
 }
 
-pub(in super::super) fn lift_signature_help(h: CoreSignatureHelp) -> SignatureHelp {
+/// Convert the signatures and active parameter selected by the provider.
+#[must_use]
+pub fn lift_signature_help(h: CoreSignatureHelp) -> SignatureHelp {
     SignatureHelp {
         signatures: h
             .signatures
@@ -149,7 +148,9 @@ pub(in super::super) fn lift_signature_help(h: CoreSignatureHelp) -> SignatureHe
     }
 }
 
-pub(in super::super) fn lift_hover(h: CoreHover) -> Hover {
+/// Convert the Markdown hover produced by the provider.
+#[must_use]
+pub fn lift_hover(h: CoreHover) -> Hover {
     let kind = match h.kind {
         CoreHoverKind::Markdown => MarkupKind::Markdown,
     };
@@ -159,71 +160,5 @@ pub(in super::super) fn lift_hover(h: CoreHover) -> Hover {
             value: h.value,
         }),
         range: None,
-    }
-}
-
-fn lift_line_range(r: core_symbols::LineRange) -> Range {
-    Range {
-        start: Position {
-            line: r.start_line,
-            character: r.start_character,
-        },
-        end: Position {
-            line: r.end_line,
-            character: r.end_character,
-        },
-    }
-}
-
-pub(in super::super) fn lift_symbol_kind(k: CoreSymbolKind) -> SymbolKind {
-    match k {
-        // A tcltest case has no dedicated LSP kind; it lists as a function.
-        CoreSymbolKind::Function | CoreSymbolKind::Test => SymbolKind::FUNCTION,
-        CoreSymbolKind::Method => SymbolKind::METHOD,
-        CoreSymbolKind::Class => SymbolKind::CLASS,
-        CoreSymbolKind::Property => SymbolKind::PROPERTY,
-        CoreSymbolKind::Constructor => SymbolKind::CONSTRUCTOR,
-        CoreSymbolKind::Namespace => SymbolKind::NAMESPACE,
-        CoreSymbolKind::Variable => SymbolKind::VARIABLE,
-        // tcltest constraints / custom-match modes.
-        CoreSymbolKind::Constant => SymbolKind::CONSTANT,
-        CoreSymbolKind::Operator => SymbolKind::OPERATOR,
-        CoreSymbolKind::Module => SymbolKind::MODULE,
-        CoreSymbolKind::Event => SymbolKind::EVENT,
-    }
-}
-
-pub(in super::super) fn lift_document_symbol(s: core_symbols::DocumentSymbol) -> DocumentSymbol {
-    let children = if s.children.is_empty() {
-        None
-    } else {
-        Some(s.children.into_iter().map(lift_document_symbol).collect())
-    };
-    #[allow(deprecated)] // `deprecated` is required by lsp-types but unused.
-    DocumentSymbol {
-        name: s.name,
-        detail: s.detail,
-        kind: lift_symbol_kind(s.kind),
-        tags: None,
-        deprecated: None,
-        range: lift_line_range(s.range),
-        selection_range: lift_line_range(s.selection_range),
-        children,
-    }
-}
-
-pub(in super::super) fn lift_folding_range(
-    r: tcl_ide_symbols::folding::FoldingRange,
-) -> FoldingRange {
-    FoldingRange {
-        start_line: r.start_line,
-        start_character: None,
-        end_line: r.end_line,
-        end_character: None,
-        kind: Some(match r.kind {
-            FoldKind::Region => FoldingRangeKind::Region,
-            FoldKind::Comment => FoldingRangeKind::Comment,
-        }),
-        collapsed_text: None,
     }
 }
