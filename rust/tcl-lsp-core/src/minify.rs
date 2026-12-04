@@ -3583,7 +3583,9 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
         tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
             .into_iter()
             .filter(|token| {
-                token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{')
+                (token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{'))
+                    || (token.kind == tcl_lexer::ExprTokenType::Variable
+                        && token.text.starts_with("${"))
             })
             .map(|token| (token.start as usize, token.text))
             .collect();
@@ -3592,7 +3594,7 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
     let mut i = 0;
     while i < n {
         let c = bytes[i];
-        if c == b'{'
+        if matches!(c, b'{' | b'$')
             && let Some(literal) = braced_operands.remove(&i)
         {
             i += literal.len();

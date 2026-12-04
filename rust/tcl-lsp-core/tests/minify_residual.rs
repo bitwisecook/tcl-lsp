@@ -718,6 +718,21 @@ fn expr_minification_still_compacts_operator_whitespace() {
     assert_eq!(min("puts [expr {1 + 2}]"), "puts [expr {1+2}]");
 }
 
+#[test]
+fn expr_minification_preserves_braced_unicode_variables() {
+    let source = "set {متغير} yes\nputs [expr {${متغير} eq \"yes\"}]";
+    let expected = "set {متغير} yes;puts [expr {${متغير} eq \"yes\"}]";
+    assert_eq!(min(source), expected);
+    assert_eq!(compact(source, false).0, expected);
+    assert_eq!(compact(source, true).0, expected);
+}
+
+#[test]
+fn expr_minification_of_a_bare_variable_keeps_operator_boundaries() {
+    let source = "set plain yes\nputs [expr {  $plain  eq  \"yes\"  }]";
+    assert_eq!(min(source), "set plain yes;puts [expr {$plain eq \"yes\"}]");
+}
+
 // Ensemble-subcommand abbreviation.
 
 #[test]
