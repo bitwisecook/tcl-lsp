@@ -393,8 +393,8 @@ tracked document store, edit ordering, workspace roots and scan readiness,
 workspace index and package resolver, database state and memoised document
 reads, global and per-folder analyser inputs and project membership, sidecar and
 registry epochs, published packs and watcher records, environment notices,
-settings requests and coalescing, tracked factory hover inputs, and
-semantic-token convergence state.
+settings requests and coalescing, source input updates and retirement,
+tracked factory hover inputs, and semantic-token convergence state.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs and store-backed publication guards.

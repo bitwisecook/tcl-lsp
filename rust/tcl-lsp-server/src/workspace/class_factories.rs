@@ -67,7 +67,8 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     let (oracle, work) = {
         let db = handles.db.lock().await;
         let files = handles.db_files.lock().await;
-        let oracle = Backend::published_class_factories(&db, &files);
+        let oracle =
+            tcl_lsp_session::source_inputs::published_class_factories(&db, files.values().copied());
         let work = candidates
             .into_iter()
             .filter_map(|uri| {
@@ -339,7 +340,7 @@ pub(in super::super) async fn sync_workspace_class_factories(
 async fn published_factory_names(handles: &EvidenceHandles) -> HashSet<String> {
     let db = handles.db.lock().await;
     let files = handles.db_files.lock().await;
-    Backend::published_class_factories(&db, &files)
+    tcl_lsp_session::source_inputs::published_class_factories(&db, files.values().copied())
         .as_deref()
         .into_iter()
         .flat_map(|index| index.keys().cloned())

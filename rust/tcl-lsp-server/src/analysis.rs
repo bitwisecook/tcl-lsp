@@ -20,7 +20,6 @@
 
 use super::Backend;
 use super::documents::DocumentPathAdmission;
-use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
@@ -42,24 +41,6 @@ pub(super) struct FreshAnalysisSeed {
 }
 
 impl Backend {
-    /// The workspace class-factory oracle currently published to the project,
-    /// or `None` when the workspace has no metaclass (the overwhelmingly
-    /// common case, and the state every file starts in).
-    ///
-    /// One index serves every file, so any file carrying one carries *the* one.
-    /// Mid-round the publish is applied file by file, so a few may still hold
-    /// the previous, smaller index; the widest published index is the right
-    /// seed, and the next compare-then-set round corrects it either way.
-    pub(super) fn published_class_factories(
-        db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-    ) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
-        files
-            .values()
-            .filter_map(|file| file.workspace_class_factories(db).clone())
-            .max_by_key(|index| index.len())
-    }
-
     /// The workspace class-factory oracle this document is analysed under,
     /// cloned out of the salsa db so a `spawn_blocking` analysis can carry it.
     ///
@@ -92,7 +73,10 @@ impl Backend {
         let generation = self.session.workspace.class_factory_generation.read().await;
         let db = self.session.database.db.lock().await;
         let files = self.session.database.db_files.lock().await;
-        (*generation, Self::published_class_factories(&db, &files))
+        (
+            *generation,
+            tcl_lsp_session::source_inputs::published_class_factories(&db, files.values().copied()),
+        )
     }
 
     /// This document's cross-file call-site evidence, cloned out of the salsa

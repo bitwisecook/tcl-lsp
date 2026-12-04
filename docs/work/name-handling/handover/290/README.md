@@ -90,7 +90,8 @@ existing registry lookup and pack reload together.
   windows, SpecTcl pack discovery, loading and overlay installation, report
   assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,
   and registry, BIG-IP, XC and document-view commands. The session owns the
-  tracked factory hover census and currency receipt. Navigation renders the
+  tracked source input updates, retirement, factory hover census and
+  currency receipt. Navigation renders the
   result from the captured project inputs. The F5 adapter supplies
   configuration diagnostics and navigation ranges. The server still admits
   Studio sources, checks reload currency and publishes pack changes. Pack

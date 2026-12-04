@@ -29,6 +29,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 #[cfg(test)]
 use tcl_lsp_session::project_configuration::sync_db_project_with_configurations;
+use tcl_lsp_session::source_inputs::{
+    clear_retired_source, published_class_factories, replace_source_input,
+};
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -80,33 +83,22 @@ impl Backend {
         entries: impl IntoIterator<Item = (&'a DocumentPathAdmission, &'a str, &'a str)>,
         published_paths: &PublishedSourcePaths,
     ) -> bool {
-        use salsa::Setter as _;
-
-        let oracle = Self::published_class_factories(db, files);
+        let oracle = published_class_factories(db, files.values().copied());
         let mut membership_changed = false;
         for (admission, text, dialect) in entries {
             let uri = admission.uri();
-            // Salsa's `SourceFile.text` is the analyser's input, so it stores
-            // the analysis form on every ingress path.
-            let text = tcl_lexer::normalise_lone_cr(text).into_owned();
-            if let Some(&file) = files.get(uri) {
-                file.set_path(db)
-                    .to(admission.analyser_path().map(str::to_owned));
-                file.set_text(db).to(text);
-                file.set_dialect(db).to(dialect.to_owned());
+            let current = files.get(uri).copied();
+            let (previous, seed) = if current.is_some() {
+                (current, None)
             } else {
-                let file = Self::revive_or_create_db_source(
-                    db,
-                    tombstones,
-                    admission,
-                    text,
-                    dialect.to_owned(),
-                    oracle.clone(),
-                );
+                (tombstones.remove(uri), oracle.as_ref())
+            };
+            let file =
+                replace_source_input(db, previous, text, dialect, admission.analyser_path(), seed);
+            if current.is_none() {
                 files.insert(uri.clone(), file);
                 membership_changed = true;
             }
-            let file = *files.get(uri).expect("the source was just published");
             published_paths
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -329,7 +321,6 @@ impl Backend {
         uri: &Uri,
         published_paths: &PublishedSourcePaths,
     ) -> bool {
-        use salsa::Setter as _;
         let Some(file) = files.remove(uri) else {
             return false;
         };
@@ -337,50 +328,9 @@ impl Backend {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .remove(uri);
-        file.set_text(db).to(String::new());
-        file.set_external_call_sites(db).to(None);
+        clear_retired_source(db, file);
         tombstones.insert(uri.clone(), file);
         Self::debug_assert_published_paths_in_step(db, files, published_paths);
         true
-    }
-
-    /// The `SourceFile` handle to file under `uri`: its retired one revived with
-    /// the new text, or a fresh input when the session has never seen this URI
-    /// Reviving keeps one input per distinct URI however many
-    /// delete/re-create cycles the URI goes through.
-    fn revive_or_create_db_source(
-        db: &mut tcl_lsp_db::TclDatabase,
-        tombstones: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        admission: &DocumentPathAdmission,
-        text: String,
-        dialect: String,
-        oracle: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
-    ) -> tcl_lsp_db::SourceFile {
-        use salsa::Setter as _;
-        let uri = admission.uri();
-        let path = admission.analyser_path().map(str::to_owned);
-        let file = if let Some(file) = tombstones.remove(uri) {
-            file.set_path(db).to(path);
-            file.set_text(db).to(text);
-            file.set_dialect(db).to(dialect);
-            file
-        } else {
-            tcl_lsp_db::SourceFile::new(&*db, text, dialect, path)
-        };
-        // Hand the arriving file the workspace class-factory oracle the rest of
-        // the project already carries, rather than leaving it at `None` for
-        // `sync_workspace_class_factories` to correct a publish later. A
-        // default-`None` arrival is analysed — and *published* — as if the
-        // workspace declared no metaclass at all, so every class a cross-file
-        // metaclass manufactures in it is missing from that first result and
-        // from the workspace index built out of it, and only a second,
-        // rescheduled pass would repair it. The value is a project-wide fact
-        // every
-        // other file is already entitled to, so seeding it asserts nothing the
-        // next sync would not assert anyway.
-        if oracle.is_some() {
-            file.set_workspace_class_factories(db).to(oracle);
-        }
-        file
     }
 }

@@ -39,6 +39,7 @@ pub mod positions;
 pub mod project_configuration;
 pub mod rt;
 pub mod serve_error;
+pub mod source_inputs;
 pub mod token_state;
 pub mod tracked_locks;
 pub mod vfs;
