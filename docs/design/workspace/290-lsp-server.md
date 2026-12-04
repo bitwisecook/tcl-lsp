@@ -414,7 +414,8 @@ saved snapshot construction and bounded transform receipts. The workspace
 crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
-overlay installation. The diagnostics crate folds diagnostic policy layers,
+overlay installation. The workspace crate also owns the external pack and
+pack-extension registrations. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
 outbound messages. The navigation crate
@@ -433,7 +434,8 @@ transactions, configuration application and other handlers. The transport still 
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
 The session prepares checked analysis input for completeness and runs the
-incomplete-source recovery workers. The documents crate captures configured
+incomplete-source recovery workers. It owns semantic-token refresh coalescing,
+repeat suppression and per-document convergence claims. The documents crate captures configured
 package-provider inputs, retains their inventories, and checks proposal
 source currency. Normal, direct and proposal reports keep their existing
 choice of provider and cache lifetime. The host supplies the folder
