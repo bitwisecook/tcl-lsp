@@ -3842,3 +3842,19 @@ fn issue_2622_leave_calls_to_a_rebound_builtin_intact() {
     assert_c_tcl_round_trip(namespace, &optimised(namespace, TCL));
     assert!(opt_fires("if {1} {puts YES}", TCL, "O112"));
 }
+
+#[test]
+fn issue_2623_replace_the_whole_braced_variable_reference() {
+    let source = "proc p {} {set {a b} 7; puts ${a b}; set ::qualified Z; puts $::qualified}; p";
+    let rewritten = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(!rewritten.contains("${a b}"), "{rewritten}");
+
+    for source in [
+        "proc p {} {set x 7; puts ${x}}; p",
+        "proc p {} {set {a b} 7; puts \"${a b}\"}; p",
+        "proc p {} {set {} 7; puts ${}}; p",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
