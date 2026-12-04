@@ -541,8 +541,6 @@ jobs:
         with:
           toolchain: stable
           cache: false
-          # Historical commits can carry warnings that later revisions remove.
-          build-warnings: warn
 
       - name: Validate immutable revisions
         shell: bash
