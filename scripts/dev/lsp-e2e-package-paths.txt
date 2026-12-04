@@ -65,3 +65,6 @@ rust/tcl-userdirs
 rust/tcl-value-syntax
 rust/tcl-version
 rust/tcl-vm
+rust/tcl-ir
+rust/tcl-model
+rust/tcl-values

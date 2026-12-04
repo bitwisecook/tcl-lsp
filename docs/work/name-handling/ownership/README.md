@@ -35,9 +35,8 @@ regenerates the back-edge ledger and adds new modules as `unassigned`, which
 fails until a target is chosen. The same gate fails in both modes on
 [upward dev-dependencies](dev-edges.tsv) and on
 [test bodies behind `test-support`](test-support-bodies.tsv) beyond their
-known lists, which may only shrink. The [IDE module map](lsp-core-module-layers.tsv)
-reports [back-edges](lsp-core-module-back-edges.tsv) during the feature split
-in item 289.
+known lists, which may only shrink. The [crate rank ledger](crate-layers.tsv)
+records the IDE feature boundaries after item 289.
 
 [Native model](native-model.tsv) assigns each registry `native_*` module, and
 the runtime-protocol items split out of other core modules, to its destination

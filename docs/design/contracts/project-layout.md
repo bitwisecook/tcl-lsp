@@ -34,7 +34,8 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-regex` | Tcl regex engine port. |
 | `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
 | `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
-| `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
+| `tcl-ide-*` | Protocol-neutral editor features, workspace inventories and adapters for vendor extensions. |
+| `tcl-lsp-db` | Incremental LSP analysis, source publications and retained display queries. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
 | `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |
@@ -82,7 +83,7 @@ dependency graph (a crate can only use what it declares in
    `cargo tree -i tcl-bytecode -e normal`.
 3. **The compiler stack stays below the analyser-and-up stack.**
    `tcl-lexer`, `tcl-syntax`, `tcl-compiler`, `tcl-codegen` and
-   `tcl-registry` do not depend on `tcl-lsp-core`, `tcl-lsp-server`, or the
+   `tcl-registry` do not depend on `tcl-ide-*`, `tcl-lsp-server`, or the
    CLI/MCP crates. `tcl-codegen` sits above `tcl-compiler`: a new emitter
    need goes into `tcl-codegen`, and anything `tcl-compiler` itself needs
    from it (as constant folding needs the list/format folds) moves down into
@@ -104,15 +105,14 @@ dependency graph (a crate can only use what it declares in
    re-exports what moved at its old paths. A selector that reads specs or
    the registry's word view stays in the registry, under the same module
    name. Neither reaches into a compiler or analysis crate.
-4. **LSP feature logic lives in `tcl-lsp-core`; transport lives in
-   `tcl-lsp-server`.**  Feature providers are pure and reusable; the
-   server crate owns the `tower-lsp-server` wiring and the `ServerCapabilities`
-   advertised during `initialize`.
+4. **The `tcl-ide-*` crates own editor features.** Entry points supply current
+   analysis inputs. The server crate owns the `tower-lsp-server` wiring and
+   advertises `ServerCapabilities` during `initialize`.
 
    `tcl-source-store` supplies closed-file access, URI projection and script
    decoding to the LSP stack and the SpecTcl loader. The loader retains pack
-   notice geometry from `tcl-source`. LSP core selects code actions from
-   that geometry and its current document analysis.
+   notice geometry from `tcl-source`. `tcl-ide-edit` selects code actions from
+   that geometry and the host’s current document analysis.
 
 5. **Developer tools sit above the compiler, beside the server.**
    `tcl-cli`, `f5-cli`, `tcl-explorer`, `tcl-pkg`, `tcl-debugger`,
@@ -142,9 +142,9 @@ export with no Git revision supplied returns `null` for `sourceRevision`.
 - New parsing / analysis passes must expose stable, reusable facts.  Put
   them in the crate that matches what the code does, not where the caller
   lives (registry facts → `tcl-registry`; compiler passes →
-  `tcl-compiler`; LSP feature glue → `tcl-lsp-core`).
+  `tcl-compiler`; editor feature logic → the owning `tcl-ide-*` crate).
 - Editor- or transport-specific adaptation belongs in `tcl-lsp-server`
-  (or the editor package), not in `tcl-lsp-core` or `tcl-compiler`.
+  or the editor package.
 - A new developer command (CLI verb, codemod, debugger) belongs in the
   relevant tooling crate.  A brand-new binary gets its own crate with a
   `[[bin]]` and is added to `[workspace] members`.

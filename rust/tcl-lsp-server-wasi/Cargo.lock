@@ -2082,12 +2082,16 @@ dependencies = [
 name = "tcl-ide-edit"
 version = "0.1.0"
 dependencies = [
+ "rustc-hash",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-assist",
  "tcl-ide-diagnostics",
+ "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-model",
@@ -2184,6 +2188,7 @@ name = "tcl-ide-nav"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "serde",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -4009,40 +4014,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-core"
-version = "0.1.0"
-dependencies = [
- "regex",
- "rustc-hash",
- "serde",
- "serde_json",
- "tcl-cmd-core",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-ide-assist",
- "tcl-ide-diagnostics",
- "tcl-ide-edit",
- "tcl-ide-format",
- "tcl-ide-model",
- "tcl-ide-names",
- "tcl-ide-nav",
- "tcl-ide-tokens",
- "tcl-ide-views",
- "tcl-ide-workspace",
- "tcl-lexer",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-syntax",
- "tcl-values",
-]
-
-[[package]]
 name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
@@ -4051,8 +4022,10 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-syntax",
@@ -4079,16 +4052,20 @@ dependencies = [
  "tcl-diagram",
  "tcl-dialect",
  "tcl-explorer",
+ "tcl-ide-assist",
  "tcl-ide-diagnostics",
+ "tcl-ide-edit",
  "tcl-ide-f5",
  "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
  "tcl-ide-nav",
  "tcl-ide-sslictcl",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-views",
  "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-lsp-db",
  "tcl-model",
  "tcl-names",
