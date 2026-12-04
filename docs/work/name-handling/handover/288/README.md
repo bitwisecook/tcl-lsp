@@ -92,3 +92,9 @@ tier, ran a supplied hook on a cold and changed document, and loaded all
 eight shipped packs exactly once without a notice. The full host suite
 reported the navigation failures tracked in items 586 and 587. The
 VS Code web extension run is separate.
+
+The VS Code Chromium test passed eleven checks, including extension
+activation, direct and editor-routed tokens, diagnostics and restart.
+The two unopened-sibling navigation checks timed out and are recorded
+in item 588. The source boundary and the browser's supplied pack-byte
+contract are complete.
