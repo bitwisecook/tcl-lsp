@@ -431,6 +431,10 @@ omits the SpecTcl loader. The transport owns live document publication
 transactions, configuration application and other handlers. The transport still names
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
+The session prepares checked analysis input for completeness and runs the
+incomplete-source recovery workers. The host supplies the configured
+provider capture on demand. Normal, direct and proposal reports keep their
+existing choice of provider and cache lifetime.
 The native, browser and WASI hosts use the shared transport service.
 Only the transport package directly depends on `tower-lsp-server`.
 Handler lookups call the registry directly. The native executable is the

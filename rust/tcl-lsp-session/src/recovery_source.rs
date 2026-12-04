@@ -62,10 +62,8 @@ pub struct SalsaAnalysisCtx<'a> {
 
 /// Analysis inputs retained across the completeness gate.
 pub struct PreparedCompletenessInput {
-    /// The resolved source input or its overlay refusal.
-    pub checked_input: Result<Arc<ResolvedAnalysisInput>, OverlayMiss>,
-    /// The same configured analyser already used to prepare an untracked source.
-    pub untracked_analyser: Option<Analyser>,
+    checked_input: Result<Arc<ResolvedAnalysisInput>, OverlayMiss>,
+    untracked_analyser: Option<Analyser>,
 }
 
 impl PreparedCompletenessInput {
@@ -81,14 +79,23 @@ impl PreparedCompletenessInput {
     }
 }
 
+/// Diagnostic settings shared by completeness checking and source recovery.
+#[derive(Clone, Copy)]
+pub struct RecoveryOptions<'a> {
+    /// Diagnostic codes disabled for the selected source.
+    pub disabled: &'a HashSet<String>,
+    /// Additional command names recognised for the selected source.
+    pub extra_commands: &'a HashSet<String>,
+    /// The selected source's non-ASCII handling.
+    pub non_ascii_mode: NonAsciiMode,
+}
+
 /// Resolve the same producer used by the subsequent base or recovery walk.
 /// An indexed input comes from its actual salsa key; an untracked analyser is
 /// retained, including its checked input, rather than rebuilt after the gate.
 pub async fn prepare_base_completeness_input(
     ctx: &SalsaAnalysisCtx<'_>,
-    disabled: &HashSet<String>,
-    extra: &HashSet<String>,
-    mode: NonAsciiMode,
+    options: RecoveryOptions<'_>,
 ) -> PreparedCompletenessInput {
     let (supplied, packs, resource) = {
         let db = ctx.db.lock().await;
@@ -106,9 +113,9 @@ pub async fn prepare_base_completeness_input(
         };
     }
     let mut analyser = StandaloneAnalyserInputs {
-        disabled: disabled.clone(),
-        mode,
-        extra_commands: extra.clone(),
+        disabled: options.disabled.clone(),
+        mode: options.non_ascii_mode,
+        extra_commands: options.extra_commands.clone(),
         pack_key: packs,
         resource,
     }
@@ -195,9 +202,7 @@ pub struct RecoveryNameCache {
 pub async fn compute_recovery_analysis<Capture, Inventory>(
     client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
-    disabled: &HashSet<String>,
-    extra: &HashSet<String>,
-    mode: NonAsciiMode,
+    options: RecoveryOptions<'_>,
     recovery: RecoveryWorkspace<'_, Capture>,
     prepared: PreparedCompletenessInput,
 ) -> ControlFlow<bool, Arc<AnalysisResult>>
@@ -206,6 +211,11 @@ where
     Inventory:
         Fn(&Path, Option<tcl_dialect::TclVersion>, &PackageResolver) -> ProviderInventoryResult,
 {
+    let RecoveryOptions {
+        disabled,
+        extra_commands: extra,
+        non_ascii_mode: mode,
+    } = options;
     let PreparedCompletenessInput {
         checked_input,
         untracked_analyser,

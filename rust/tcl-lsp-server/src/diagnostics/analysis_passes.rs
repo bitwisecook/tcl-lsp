@@ -25,7 +25,7 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_lsp_session::recovery_source::{
-    PreparedCompletenessInput, RecoveryWorkspace, compute_recovery_analysis,
+    PreparedCompletenessInput, RecoveryOptions, RecoveryWorkspace, compute_recovery_analysis,
     prepare_base_completeness_input, report_analysis_worker_panic,
 };
 use tcl_lsp_session::workspace_state::PackageResolver;
@@ -87,8 +87,12 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
         dialect,
     } = ctx;
 
-    let prepared =
-        prepare_base_completeness_input(ctx, disabled, extra_commands, non_ascii_mode).await;
+    let options = RecoveryOptions {
+        disabled,
+        extra_commands,
+        non_ascii_mode,
+    };
+    let prepared = prepare_base_completeness_input(ctx, options).await;
 
     // A document with an unclosed delimiter needs a wider "known command"
     // universe than the folder/global-scoped `extra_commands` salsa input
@@ -115,9 +119,7 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
         return Box::pin(compute_recovery_analysis(
             client,
             ctx,
-            disabled,
-            extra_commands,
-            non_ascii_mode,
+            options,
             RecoveryWorkspace {
                 cache: recovery.cache,
                 registry: recovery.registry,

@@ -505,3 +505,9 @@ show 463 native dependencies, 238 for `wasm32-unknown-unknown`, and 231 for
 `wasm32-wasip1`, excluding the transport package. The target-specific edge
 removes 238 dependencies on each Wasm target and produces the same native
 dependency set.
+
+The session now checks source completeness and owns incomplete-source
+recovery, including the cache and the two worker passes. Push, direct
+and proposal diagnostics supply the same configured provider snapshot.
+The recovery path requests that snapshot only when package requirements
+need it.
