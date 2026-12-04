@@ -172,6 +172,21 @@ jobs:
           printf '%s\n' "$status" > "$receipt/status"
           tail -70 "$receipt/$SUITE.log"
           exit "$status"
+      - name: Recover the Core inventory after a test stack abort
+        if: failure() && matrix.suite == 'tcl-lsp-it'
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          receipt="$RUNNER_TEMP/full-suite"
+          if test -f "$receipt/$SUITE.log" && grep -q 'fatal runtime error: stack overflow' "$receipt/$SUITE.log"; then
+            status=0
+            RUST_MIN_STACK=16777216 cargo test --locked --no-fail-fast --color never \
+              --message-format=json-render-diagnostics -p "$SUITE" --test core_units \
+              > "$receipt/core-units-larger-stack.log" 2>&1 || status=$?
+            printf '%s\n' "$status" > "$receipt/core-units-larger-stack.status"
+            tail -40 "$receipt/core-units-larger-stack.log"
+            exit "$status"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
