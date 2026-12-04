@@ -41,3 +41,10 @@ outcome comparison remain pending.
 ## State on 4 December 2026
 
 The cross-feature tests, Tcl evidence corpus and receipt ownership now live in `tcl-lsp-it`. The native test shards and the dedicated conformance runner name the new package. The full suite comparison is pending.
+
+The exact `1a63110b` run completed every native integration target.
+All 925 conformance cases retain their prior failure-name set, and the
+three pack-boundary cases passed. The broader public core targets add
+16 failing names and lose one relative to `fe504447`. Items 574–581
+track the new names. The database and server add none against the
+same base. [Full comparison](../289/README.md#completed-native-integration-comparison-on-4-december-2026)

@@ -44,3 +44,9 @@ supplies standalone analysis. Locked Cargo metadata resolves an empty
 feature list for diagnostics. The five consumers of the fixture crate
 depend on it only through their dev dependencies. The native wire
 comparison and golden-output checks remain open.
+
+The exact LSP integration comparison at `1a63110b` finished and the
+server adds no failing name against `fe504447`. The migrated public
+diagnostics-default fixture exposes the W155 catalogue mismatch
+tracked in item 578. CLI and MCP golden captures remain open.
+[Full comparison](../289/README.md#completed-native-integration-comparison-on-4-december-2026)

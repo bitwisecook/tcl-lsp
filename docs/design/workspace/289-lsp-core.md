@@ -552,3 +552,12 @@ with all 50 xtask gates and the host lockfile check. The integration
 failure-name comparison is running. The CLI and MCP golden captures
 remain open. Release latency measurement depends on the compiler
 release build fix tracked by item 570.
+
+The 4 December native comparison completed for all three integration
+packages at `1a63110b`. The test-only host preserves the conformance
+failure-name set. The public core comparison has 16 new failing names
+and one fewer from the preceding suite. Items 574–581 record the new
+cases and their observed behavior. The database and server have no new
+failures against the preceding stage. CLI and MCP golden captures and
+release measurements remain open.
+[Verification evidence](../../work/name-handling/handover/289/README.md#completed-native-integration-comparison-on-4-december-2026)
