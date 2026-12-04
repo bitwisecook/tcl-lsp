@@ -54,3 +54,7 @@ integration crate paths. The moved fixtures and extracted source now
 carry the repository's canonical notice. Compared with `2e1941cd`,
 the license checker reports 80 inherited failures and zero additional
 failing paths.
+
+The required licence notice put the moved minifier test facade one line
+over the 2,000-line limit. Its existing `original` module moved into
+`minify/original.rs`. The module and test names stay the same.

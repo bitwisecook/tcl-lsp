@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use super::{source_origin::SourceOriginProjection, *};
 
 #[test]
 fn source_memos_do_not_change_identity_or_retain_dead_allocations() {
