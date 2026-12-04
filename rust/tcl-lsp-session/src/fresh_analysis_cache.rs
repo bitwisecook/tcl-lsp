@@ -37,6 +37,7 @@ use std::sync::Arc;
 use ls_types::Uri;
 use tcl_compiler::analyser::NonAsciiMode;
 
+use crate::Session;
 use crate::analyser_inputs::ResourceAnalyserInputs;
 use crate::db_state::SidecarRevision;
 
@@ -225,5 +226,16 @@ impl<A: PartialEq, S: Clone> FreshAnalysisCache<A, S> {
         {
             self.order.push_back(queued);
         }
+    }
+}
+
+impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
+    /// Capture the sidecar revision before preparing a source read.
+    #[must_use]
+    pub fn sidecar_revision(&self) -> Arc<SidecarRevision> {
+        self.fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .revision()
     }
 }

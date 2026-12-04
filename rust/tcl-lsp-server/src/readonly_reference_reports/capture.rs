@@ -355,12 +355,7 @@ impl Backend {
                 };
 
                 admission.check_for(uri, self.session.store.as_ref())?;
-                let sidecar_revision = self
-                    .session
-                    .fresh_analysis_cache
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .revision();
+                let sidecar_revision = self.session.sidecar_revision();
                 let mut driver = self
                     .fresh_analysis_driver(admission)
                     .await

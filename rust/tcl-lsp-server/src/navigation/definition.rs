@@ -238,12 +238,7 @@ impl Backend {
             let source_epoch = self.diag_inputs_epoch();
             let source_generation = self.live_publication_uri_generation(uri);
             let factory_generation = *self.session.workspace.class_factory_generation.read().await;
-            let sidecar = self
-                .session
-                .fresh_analysis_cache
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .revision();
+            let sidecar = self.session.sidecar_revision();
             let sidecar_published = sidecar.is_published_current();
             let Some(doc) = self.read_document(uri).await? else {
                 return Ok(Vec::new());
