@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
       - rust/tcl-lsp-diagnostics/src/pack_notices.rs
+      - rust/tcl-lsp-server/src/commands/config_reports.rs
       - rust/tcl-lsp-documents/src/fresh_analysis.rs
       - rust/tcl-lsp-documents/src/reads.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
