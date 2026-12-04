@@ -258,3 +258,9 @@ pack cache into the preopen and ran the non-tabulated host hook. Both
 hosts reproduced the opaque-command definition failure in item 587.
 The browser and web extension also reproduced items 586, 588 and 592.
 [Final host build and runtime checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296825686)
+
+The item 259 edit probes rebuilt `tcl-lsp-server` and
+`tcl-lsp-server-it` at `1a63110b`, and added `tcl-lsp-navigation` to
+that set at `59670f486`. The warmed runs took 35.3 and 363.7 seconds
+respectively on separate hosted runners. Item 594 tracks the timing.
+[Commands and measurements](../../../build-test-cost/current-state.md#server-and-navigation-hover-edits)
