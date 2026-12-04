@@ -24,7 +24,7 @@ use crate::{
     DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams, InlayHint,
     InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
     core_completion, core_document_links, core_formatting, core_inlay_hints, formatter_config_from,
-    jsonrpc, lift_lsp_range, position_within_line,
+    jsonrpc, lift_lsp_range,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
@@ -34,6 +34,7 @@ use tcl_lsp_navigation::document_features::{
 };
 use tcl_lsp_navigation::responses::lift_completion_item;
 use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
     pub(crate) async fn serve_folding_range(

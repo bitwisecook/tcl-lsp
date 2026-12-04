@@ -247,7 +247,7 @@ use protocol::semantic_tokens_capability;
 use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
-    client_supports_show_document, negotiate_position_encoding, position_within_line,
+    client_supports_show_document, negotiate_position_encoding,
 };
 use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
