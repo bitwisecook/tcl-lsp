@@ -19,7 +19,7 @@
 #![recursion_limit = "256"]
 #![cfg(not(target_family = "wasm"))]
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::{
@@ -29,10 +29,11 @@ use std::sync::{
 use std::time::Duration;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::{Analyser, NonAsciiMode};
 use tcl_lsp_documents::{
     fresh_analysis::FreshAnalysisDriver, path_admission::DocumentPathAdmission,
 };
+use tcl_lsp_session::analyser_inputs::ResourceAnalyserInputs;
 use tcl_lsp_session::fresh_analysis_cache::FreshAnalyserInputs;
 use tcl_lsp_workspace::{WorkspaceScanCandidate, WorkspaceScanTaskWindow, WorkspaceScanWorker};
 use tcl_source_store::{MemoryStore, SourceStore};
@@ -175,11 +176,11 @@ async fn workspace_candidate_passes_decoded_source_and_captured_override_to_anal
         3,
         5,
         FreshAnalyserInputs {
-            disabled: Default::default(),
-            non_ascii_mode: Default::default(),
-            extra_commands: Default::default(),
+            disabled: HashSet::new(),
+            non_ascii_mode: NonAsciiMode::default(),
+            extra_commands: HashSet::new(),
             pack_key: 0,
-            resource: Default::default(),
+            resource: ResourceAnalyserInputs::default(),
             workspace_declared_commands: None,
             workspace_source_modules: None,
         },

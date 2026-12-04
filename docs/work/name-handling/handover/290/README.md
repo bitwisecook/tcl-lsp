@@ -1117,6 +1117,11 @@ untracked base fallback and decides when to retry. The compiler
 worker reports recorded overlay misses through the host, using a
 diagnostics renderer checked through its public API.
 
+At `d154a7a3c`, the focused local run passed all 15 cases across the
+feature switches, folder settings, pack notice publication and
+workspace scan suites. The locked layer generator reproduced the
+committed dependency policy byte for byte.
+
 ## Local release measurements on 4 December 2026
 
 The same Linux runner built the release profile at `01330b1e` and at
