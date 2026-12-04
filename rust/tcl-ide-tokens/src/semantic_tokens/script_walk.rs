@@ -71,6 +71,9 @@ pub(super) struct WalkFacts<'a> {
     /// context's `analysis` is `None` and every command reads its written
     /// words.
     pub(super) shell: Option<&'a AnalysisResult>,
+    /// Source offsets admitted by the document token contributors.
+    pub(super) declaration_heads: FxHashSet<u32>,
+    pub(super) token_contributors: &'a [&'a dyn super::TokenContributor],
     /// Written command tails the analysed document itself rebinds (a
     /// procedure, an alias, either end of a `rename`). A head the analysis has
     /// no proof for keeps its descriptor's colours unless it is one of these.
@@ -92,6 +95,8 @@ impl<'a> WalkFacts<'a> {
     pub(super) fn new(
         shell: Option<&'a AnalysisResult>,
         analysis: Option<&AnalysisResult>,
+        declaration_heads: FxHashSet<u32>,
+        token_contributors: &'a [&'a dyn super::TokenContributor],
     ) -> Self {
         let rebound_tails = analysis.map_or_else(FxHashSet::default, |analysis| {
             analysis
@@ -105,6 +110,8 @@ impl<'a> WalkFacts<'a> {
         });
         Self {
             shell,
+            declaration_heads,
+            token_contributors,
             rebound_tails,
             entered_scripts: std::cell::RefCell::new(Vec::new()),
             procedure_formals: std::cell::OnceCell::new(),
@@ -198,9 +205,6 @@ pub(super) struct ScriptCtx<'a> {
     /// in a method body resolve against the enclosing class's MRO — the single
     /// most common `TclOO` dispatch form.  `None` outside any class body.
     pub(super) enclosing_class: Option<&'a str>,
-    /// Source offsets admitted by the document token contributors.
-    pub(super) declaration_heads: &'a FxHashSet<u32>,
-    pub(super) token_contributors: &'a [&'a dyn super::TokenContributor],
 }
 
 /// Emit one clause-list *pattern* element.
