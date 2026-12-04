@@ -152,6 +152,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/handler-test/pack-notice-publication.log"
           cargo test --locked -p tcl-session --test feature_toggles \
             2>&1 | tee "$RUNNER_TEMP/handler-test/shared-feature-settings.log"
+          cargo test --locked -p tcl-lsp-session --test folder_settings \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/folder-settings-contract.log"
           cargo test --locked -p tcl-lsp-server --test e2e config:: \
             2>&1 | tee "$RUNNER_TEMP/handler-test/folder-configuration.log"
       - name: Check admitted source analysis through the client
