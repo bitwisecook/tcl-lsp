@@ -237,12 +237,7 @@ impl Backend {
         dialect: String,
     ) -> DocumentSourceResult<FreshAnalysisSeed> {
         loop {
-            let sidecar_revision = self
-                .session
-                .fresh_analysis_cache
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .revision();
+            let sidecar_revision = self.session.sidecar_revision();
             let path_admission = self.document_path_admission(uri).await?;
             let mut driver = self.fresh_analysis_driver(path_admission).await;
             let resolved_input = driver.analyser.prepare_analysis_input(&dialect).ok();
