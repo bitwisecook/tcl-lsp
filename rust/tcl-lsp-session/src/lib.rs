@@ -42,6 +42,7 @@ pub mod project_configuration;
 pub mod proposal_diagnostics;
 pub mod rt;
 pub mod serve_error;
+pub mod setting_parsers;
 pub mod source_inputs;
 pub mod token_state;
 pub mod tracked_locks;

@@ -339,9 +339,9 @@ rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_folder_di
 rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_ilx_plugins:trim	-	2
 rust/tcl-lsp-server/src/configuration/global_settings.rs	scripts	apply_configured_session_dialect:trim	-	1
 rust/tcl-lsp-server/src/configuration/global_settings.rs	scripts	apply_global_analyser_knobs:trim	-	2
-rust/tcl-lsp-server/src/configuration/setting_parsers.rs	scripts	parse_bigip_version:trim	-	1
-rust/tcl-lsp-server/src/configuration/setting_parsers.rs	scripts	parse_declared_targets:trim	-	1
-rust/tcl-lsp-server/src/configuration/setting_parsers.rs	scripts	provided_package_names:trim	-	1
+rust/tcl-lsp-session/src/setting_parsers.rs	scripts	parse_bigip_version:trim	-	1
+rust/tcl-lsp-session/src/setting_parsers.rs	scripts	parse_declared_targets:trim	-	1
+rust/tcl-lsp-session/src/setting_parsers.rs	scripts	provided_package_names:trim	-	1
 rust/tcl-lsp-session/src/path_glob.rs	scripts	new:trim	-	1
 rust/tcl-lsp-server/src/spec_packs/reload.rs	scripts	HOLD:trim	-	1
 rust/tcl-mcp/src/datagroup.rs	scripts	analyse_switch:trim	-	2

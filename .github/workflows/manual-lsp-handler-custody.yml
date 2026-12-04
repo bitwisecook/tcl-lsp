@@ -9,6 +9,7 @@ on:
       - rust/tcl-lsp-commands/src/document_views.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
+      - rust/tcl-lsp-session/src/setting_parsers.rs
       - rust/tcl-lsp-session/src/source_inputs.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs

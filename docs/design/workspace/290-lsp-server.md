@@ -401,6 +401,8 @@ It also owns the dialect defaults, explicit settings and overrides, and
 captures their fallback and folder inputs for open and closed documents.
 It mutates the live source, published path and tombstone maps together
 under the transport's publication locks.
+It reads and normalises editor payloads before the host applies them. The
+shared session handles INI configuration layers and precedence.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards

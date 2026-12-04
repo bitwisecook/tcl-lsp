@@ -18,11 +18,12 @@
 
 //! The `workspace/didChangeConfiguration` request handler.
 
-use crate::{
-    Backend, DidChangeConfigurationParams, MessageType, ReloadTrigger, config_ini,
+use tcl_lsp_session::setting_parsers::{
     normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
     workspace_trust_in,
 };
+
+use crate::{Backend, DidChangeConfigurationParams, MessageType, ReloadTrigger, config_ini};
 
 impl Backend {
     pub(crate) async fn serve_did_change_configuration(

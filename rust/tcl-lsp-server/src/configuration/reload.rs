@@ -23,13 +23,15 @@ use tower_lsp_server::ls_types::{ConfigurationItem, Uri};
 
 use super::folder_settings::parse_folder_config;
 use super::folder_settings::signature_help_disabled_commands;
-use super::setting_parsers::{collapse_inlay_alias, normalize_config_payload, read_ini_layer};
 use super::{FolderConfig, PolicyLayers};
 use crate::Backend;
 use crate::client_sink::{Refresh, bounded_client_request};
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::spec_packs::ReloadTrigger;
 use crate::uri_norm::DocumentPath as _;
+use tcl_lsp_session::setting_parsers::{
+    collapse_inlay_alias, normalize_config_payload, read_ini_layer,
+};
 
 impl Backend {
     /// Pull the `tclLsp` configuration section from the client and apply it.

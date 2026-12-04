@@ -19,16 +19,16 @@
 //! Dialect resolution for open and closed documents: overrides, folder defaults, language ids and in-source hints.
 
 use super::Backend;
-use super::configuration::{
-    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
-    view_only_schemes_in, workspace_trust_in,
-};
 use super::documents::{DocumentPathAdmission, DocumentSourceResult};
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
 use tcl_ide_f5::bigip as core_bigip;
 use tcl_lsp_session::dialect_state::{merged_folder_dialect_overrides, session_dialect_from};
+use tcl_lsp_session::setting_parsers::{
+    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
+    view_only_schemes_in, workspace_trust_in,
+};
 use tcl_session::config_ini;
 use tcl_session::dialects::{self, DialectInputs};
 use tower_lsp_server::ls_types::{InitializeParams, Uri};

@@ -27,7 +27,7 @@ use crate::documents::DocumentSourceResult;
 #[cfg(test)]
 use super::PolicyLayers;
 use super::folder_settings::signature_help_disabled_commands;
-use super::setting_parsers::{
+use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_environment_kind_enabled, settings_non_ascii_mode,
 };

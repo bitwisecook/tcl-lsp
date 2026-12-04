@@ -22,6 +22,7 @@ use std::collections::HashSet;
 
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
+use tcl_lsp_session::setting_parsers::BigipVersionSetting;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::workspace::uri_under_folder;
@@ -33,7 +34,6 @@ mod global_settings;
 mod reload;
 mod requests;
 mod resolved_settings;
-mod setting_parsers;
 
 pub(super) use tcl_lsp_session::analyser_inputs::ResourceAnalyserInputs;
 
@@ -42,17 +42,6 @@ pub(super) use feature_toggles::FeatureToggles;
 pub(super) use folder_settings::parse_folder_config;
 pub(super) use folder_settings::resolve_ilx_specs;
 pub(super) use formatter_settings::{apply_formatting_object, formatter_config_from};
-#[cfg(test)]
-pub(super) use setting_parsers::collapse_inlay_alias;
-#[cfg(test)]
-pub(super) use setting_parsers::read_ini_layer;
-pub(super) use setting_parsers::{
-    BigipVersionSetting, default_optimiser_profile, normalize_config_payload,
-    settings_environment_kind_enabled, settings_non_ascii_mode, view_only_schemes_in,
-    workspace_trust_in,
-};
-#[cfg(test)]
-pub(super) use setting_parsers::{parse_bigip_version, parse_non_ascii_mode};
 
 /// The three configuration layers one scope resolves its diagnostic policy
 /// from, lowest first: the user's global `config.ini`, the editor's

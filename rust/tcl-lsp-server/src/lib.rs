@@ -201,17 +201,12 @@ use commands::{
 };
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
-#[cfg(test)]
-use configuration::{
-    BigipVersionSetting, FolderGenericPatterns, IlxPluginSpec, collapse_inlay_alias,
-    parse_bigip_version, parse_folder_config, parse_non_ascii_mode, read_ini_layer,
-};
 use configuration::{
     FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs, apply_formatting_object,
-    default_optimiser_profile, formatter_config_from, longest_folder_match,
-    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
-    workspace_trust_in,
+    formatter_config_from, longest_folder_match,
 };
+#[cfg(test)]
+use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
 pub use diagnostics::SourceInheritance;
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
@@ -293,6 +288,12 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, ReloadTrigger};
+use tcl_lsp_session::setting_parsers::default_optimiser_profile;
+#[cfg(test)]
+use tcl_lsp_session::setting_parsers::{
+    BigipVersionSetting, collapse_inlay_alias, normalize_config_payload, parse_bigip_version,
+    read_ini_layer, settings_environment_kind_enabled, settings_non_ascii_mode,
+};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
 use tcl_lsp_workspace::source_graph::new_workspace_index;
@@ -471,9 +472,9 @@ pub struct BackendState {
     ///
     /// Only the client says it: `initializationOptions.workspaceTrust` at
     /// start, and a top-level `workspaceTrust` in a `didChangeConfiguration`
-    /// push when the editor grants trust ([`workspace_trust_in`]). Never a
-    /// pulled or synchronised `tclLsp` setting, which a workspace's own
-    /// settings file can write. A client that says nothing is trusted.
+    /// push when the editor grants [trust](tcl_lsp_session::setting_parsers::workspace_trust_in).
+    /// The workspace can write pulled or synchronised `tclLsp` settings, so
+    /// those do not supply trust. A client that says nothing is trusted.
     workspace_trust: Mutex<tcl_dialect::model::WorkspaceTrust>,
     /// `initializationOptions.viewOnlySchemes`: URI schemes whose documents
     /// are read-only views of code outside the workspace (see

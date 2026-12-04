@@ -411,3 +411,8 @@ Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
 installation of the shipped surfaces. The package's dependency count still
 includes those surfaces.
+
+The LSP session parses editor payloads and reads the shared INI grammar
+through the host's source store. The server applies the resulting settings
+under the existing publication and reload guards. The non-ASCII coverage
+uses the session's public settings reader.
