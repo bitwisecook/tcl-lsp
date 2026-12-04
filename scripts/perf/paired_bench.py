@@ -73,7 +73,7 @@ ESCALATION = ((signal.SIGINT, 5), (signal.SIGTERM, 5), (signal.SIGKILL, 10))
 PINNED_HARNESS_FILES = {
     "scripts/perf/bench.py": "4d6dfd09a5c884b4f670f643c9cbbdb91ca9a8ed0e497b74bca67277ff53b01f",
     "scripts/perf/fetch_corpus.py": "b932f568c1194ae3858d54481c7e9568ca6987484e33677f12f41290ca4ba140",
-    ".claude/skills/lsp-client/lsp_client.py": "72fa92435d43a53fd5a4a3b42e1450db8d38090e6caa10202840bcd22e3324dc",
+    ".claude/skills/lsp-client/lsp_client.py": "10f24d1405854a21151fbcff65a972487fb9289d9dd1e5c3c26a8fe0cb486f81",
     "scripts/perf/MANIFEST.toml": "956a8a562484da5356bfe340ec82531f699a18c65a7ea4a9e4efbdd9540b1f58",
 }
 DIAGNOSTIC_FLAG = "TCL_LSP_DIAGNOSTIC_SOURCE_POINT_MEMO_BYPASS"
