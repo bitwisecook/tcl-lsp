@@ -84,7 +84,7 @@ existing registry lookup and pack reload together.
   processes any queued notification. The server still applies settings and
   refreshes affected document providers.
 - The five handler crates now have production callers. Their extracted
-  paths cover incremental source edits, checked document paths and publication
+  paths cover open-buffer state, incremental source edits, checked document paths and publication
   guards, workspace file discovery and scan
   windows, SpecTcl pack discovery, loading and overlay installation, report
   assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,

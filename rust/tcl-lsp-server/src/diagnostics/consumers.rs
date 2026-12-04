@@ -307,6 +307,7 @@ impl WorkspaceCommandQueries {
 /// Read-only dependency currency of one complete configured diagnostic pass.
 /// Original analysis input/image/Registry remain retained, not reconstructed
 /// from a report name. There is deliberately no runtime-body census here.
+#[derive(Clone)]
 pub(in super::super) struct OrphanCommandDependencies {
     pub(in super::super) uri: Uri,
     pub(in super::super) source: Arc<str>,
