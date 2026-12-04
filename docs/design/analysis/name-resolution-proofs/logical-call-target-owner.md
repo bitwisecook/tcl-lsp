@@ -64,9 +64,9 @@ No original bigip process tests the typed Logical source target contract. Author
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/call_hierarchy.rs), `LogicalCallTarget`: Borrow the unique actual current Logical procedure/member declaration with complete source/input/config/store correspondence. Reporting labels do not reconstruct a target, and Native/hosted purposes refuse.
-- [rust/tcl-lsp-core/src/call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/call_hierarchy.rs), `LogicalCallDeclaration`: Carry actual Procedure or Member plus independent MemberSide metadata; source labels and joined titles carry no original target identity.
-- [rust/tcl-lsp-core/src/call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/call_hierarchy.rs), `LogicalCallTarget::capture`: Require the actual unique name-token selection range and current source owner before exposing readonly Logical declaration metadata; missing or invalid supplied input is terminal.
+- [rust/tcl-ide-nav/src/call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/call_hierarchy.rs), `LogicalCallTarget`: Borrow the unique actual current Logical procedure/member declaration with complete source/input/config/store correspondence. Reporting labels do not reconstruct a target, and Native/hosted purposes refuse.
+- [rust/tcl-ide-nav/src/call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/call_hierarchy.rs), `LogicalCallDeclaration`: Carry actual Procedure or Member plus independent MemberSide metadata; source labels and joined titles carry no original target identity.
+- [rust/tcl-ide-nav/src/call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/call_hierarchy.rs), `LogicalCallTarget::capture`: Require the actual unique name-token selection range and current source owner before exposing readonly Logical declaration metadata; missing or invalid supplied input is terminal.
 - [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs), `logical_class_command_method_sites`: Retain original class-command source recipe, actual selected metadata and direct written selector geometry; alias/rename/capture and actual visibility guards remain independent.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `cross_document_incoming_calls`: Transport the opaque selected original source target across actual independently analysed workspace documents; actual member side/visibility and each document owner remain required.
 - `cross_document_instance_hierarchy_includes_constructor_and_destructor_frames` (linked): Actual Logical caller ingress retains constructor/destructor source frame inventory for cross-document instance advice; the range/side source contract does not establish physical entered frames. This is an unrun source-defined software control; no Native/provider or matching current Rust assertion result follows. [rust/tcl-lsp-it/tests/core_units/call_hierarchy.rs](../../../../rust/tcl-lsp-it/tests/core_units/call_hierarchy.rs)
@@ -87,7 +87,7 @@ No original bigip process tests the typed Logical source target contract. Author
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/call_hierarchy.rs)
+- [rust/tcl-ide-nav/src/call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/call_hierarchy.rs)
 - [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs)
 - [rust/tcl-ide-model/src/original_context.rs](../../../../rust/tcl-ide-model/src/original_context.rs)
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)

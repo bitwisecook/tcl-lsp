@@ -14,12 +14,10 @@ document_symbols	tcl-lsp-core	7
 folding	tcl-lsp-core	7
 selection_range	tcl-lsp-core	7
 minify	tcl-lsp-core	7
-call_hierarchy	tcl-ide-nav	5
 code_lens	tcl-ide-nav	5
 definition	tcl-lsp-core	7
 document_links	tcl-ide-nav	5
 linked_editing_range	tcl-lsp-core	7
-original_call_hierarchy	tcl-ide-nav	5
 references	tcl-lsp-core	7
 hover	tcl-lsp-core	7
 inlay_hints	tcl-lsp-core	7

@@ -28,11 +28,11 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `prepare`: Select original declaration or readonly source call candidates under current source/configuration and actual lookup ownership.
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `incoming`: Group source candidates by genuine caller declaration and URI rather than displayed names.
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `outgoing`: Retain independently owned selected target declarations without borrowing native dispatch.
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `prepare`: Select original declaration or readonly source call candidates under current source/configuration and actual lookup ownership.
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `incoming`: Group source candidates by genuine caller declaration and URI rather than displayed names.
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `outgoing`: Retain independently owned selected target declarations without borrowing native dispatch.
 - [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs), `invocation_calls_proc`: Use the shared original declaration predicate before explicit lexical compatibility advice.
-- [rust/tcl-lsp-core/src/call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/call_hierarchy.rs), `prepare_in_program`: Separate original variable cursor ownership from current canonical member declarations before admitting any independently Logical reporting compatibility.
+- [rust/tcl-ide-nav/src/call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/call_hierarchy.rs), `prepare_in_program`: Separate original variable cursor ownership from current canonical member declarations before admitting any independently Logical reporting compatibility.
 - [rust/tcl-lsp-it/tests/core_units/original_call_hierarchy.rs](../../../../rust/tcl-lsp-it/tests/core_units/original_call_hierarchy.rs#L148), `original_call_edges_keep_opaque_declarations_and_independent_source_owners` (linked): Separate opaque incoming edges, independent URI owners and missing/stale original lookups after reporting maps are cleared.
 - [rust/tcl-lsp-it/tests/core_units/call_hierarchy.rs](../../../../rust/tcl-lsp-it/tests/core_units/call_hierarchy.rs#L65), `original_hierarchy_preparation_keeps_variable_cursors_and_method_declarations_separate` (linked): Public prepare refuses a variable named like a method, admits the genuine original method declaration, and refuses stale source. Private declaration identity and reporting-map erasure lack direct coverage.
 
@@ -46,5 +46,5 @@ Original Native procedure-body command suggestions reborrow the existing retaine
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs)
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs)
 - [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs)

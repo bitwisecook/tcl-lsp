@@ -33,7 +33,7 @@ This precise Rust source contract has no native execution receipt.
 ## Consumer bindings
 
 - [rust/tcl-lsp-core/src/code_lens.rs](../../../../rust/tcl-lsp-core/src/code_lens.rs), `code_lenses`: Enumerate genuine original source declarations and retain independent lens identities and reference purpose.
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `references`: Gather canonical original reference locations under complete URI/source/configuration ownership and explicit duplicate-owner refusal.
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `references`: Gather canonical original reference locations under complete URI/source/configuration ownership and explicit duplicate-owner refusal.
 - [rust/tcl-lsp-it/tests/core_units/code_lens.rs](../../../../rust/tcl-lsp-it/tests/core_units/code_lens.rs#L118), `original_lenses_keep_repeated_and_opaque_source_declarations_without_ui_maps` (linked): Enumerate distinct opaque/repeated declarations with sealed identities after UI maps are cleared, and refuse stale complete source.
 
 - [rust/tcl-lsp-it/tests/core_units/code_lens.rs](../../../../rust/tcl-lsp-it/tests/core_units/code_lens.rs#L52), `original_logical_lenses_keep_complete_source_currency_and_actual_profile` (linked): Public lenses show the current Logical procedure under both actual releases despite a foreign caller profile. Changed source or grammar and missing, unavailable or foreign retained input withdraw the lens.
@@ -43,4 +43,4 @@ Current source linkage supplies no execution or assertion credit.
 ## Evidence
 
 - [rust/tcl-lsp-core/src/code_lens.rs](../../../../rust/tcl-lsp-core/src/code_lens.rs)
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs)
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs)

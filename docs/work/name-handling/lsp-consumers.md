@@ -55,10 +55,10 @@ Every row is retained from the accompanying sealed candidate-callsite snapshot; 
 | File/function | Exact source lines | Visible shared owner / syntax | Input/currentness and status |
 | --- | --- | --- | --- |
 | `editors/vscode/src/scaffold.ts::<module>` | 86 | `classification/rendering; inspect typed owner` | module binding/import; not a runtime consumer |
-| `rust/tcl-lsp-core/src/call_hierarchy.rs::method_item_name` | 154 | `classification/rendering; inspect typed owner` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
-| `rust/tcl-lsp-core/src/call_hierarchy.rs::method_outgoing_calls` | 1375, 1382 | `resolve_called_proc, tcl_syntax::naming::key_holder_and_tail` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
-| `rust/tcl-lsp-core/src/call_hierarchy.rs::segment_body_calls` | 439 | `source_registry_words` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
-| `rust/tcl-lsp-core/src/call_hierarchy.rs::unresolved_method_outgoing_calls` | 704, 705 | `resolve_called_proc, tcl_syntax::naming::key_holder_and_tail` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
+| `rust/tcl-ide-nav/src/call_hierarchy.rs::method_item_name` | 154 | `classification/rendering; inspect typed owner` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
+| `rust/tcl-ide-nav/src/call_hierarchy.rs::method_outgoing_calls` | 1375, 1382 | `resolve_called_proc, tcl_syntax::naming::key_holder_and_tail` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
+| `rust/tcl-ide-nav/src/call_hierarchy.rs::segment_body_calls` | 439 | `source_registry_words` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
+| `rust/tcl-ide-nav/src/call_hierarchy.rs::unresolved_method_outgoing_calls` | 704, 705 | `resolve_called_proc, tcl_syntax::naming::key_holder_and_tail` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-ide-names/src/caller_frame.rs::bindings_from_self_dispatch` | 561 | `classification/rendering; inspect typed owner` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-ide-names/src/caller_frame.rs::original_caller_read_spans` | 771 | `original_variable_symbols` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/code_actions.rs::head_is_unresolved` | 1146 | `resolve_called_proc` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
@@ -211,7 +211,7 @@ Every row is retained from the accompanying sealed candidate-callsite snapshot; 
 | `rust/tcl-lsp-core/src/namespace_symbol.rs::scope` | 162 | `tcl_syntax::naming::NamePolicyProtocol` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/namespace_symbol.rs::select_at_offset` | 235, 251 | `original_namespace_at_offset, original_variable_root_in_source` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/namespace_symbol.rs::source_word` | 173 | `tcl_syntax::naming::native_namespace_source_word` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
-| `rust/tcl-lsp-core/src/original_call_hierarchy.rs::prepare` | 58, 125 | `original_variable_cursor_retained` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
+| `rust/tcl-ide-nav/src/original_call_hierarchy.rs::prepare` | 58, 125 | `original_variable_cursor_retained` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/original_command_rename.rs::<module>` | 12 | `tcl_syntax::naming::NamePolicyProtocol` | module binding/import; not a runtime consumer |
 | `rust/tcl-lsp-core/src/original_command_rename.rs::document_requests` | 329, 337 | `original_command_lookup, original_command_reference` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/original_command_rename.rs::original_command_prepare_span` | 717, 722 | `original_command_prepare_span, original_command_prepare_span_in` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |

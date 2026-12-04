@@ -343,7 +343,7 @@ rust/tcl-ide-workspace/src/package_index.rs	source-walk	walk_command_words_with_
 rust/tcl-ide-workspace/src/package_index/reachability/original.rs	source-reader	script:native_script_words_in	-	1
 rust/tcl-ide-workspace/src/package_index/reachability/original.rs	source-reader	script:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-workspace/src/package_index/reachability/original.rs	source-walk	walk_body:walk_body	-	1
-rust/tcl-lsp-core/src/call_hierarchy.rs	source-reader	segment_body_calls:visit_analysis_executable_commands	-	1
+rust/tcl-ide-nav/src/call_hierarchy.rs	source-reader	segment_body_calls:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/caller_frame.rs	source-reader	substituted_read_spans:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/code_actions/context_diagnostics.rs	source-reader	selected_event_handlers:native_script_words_in	-	1
 rust/tcl-lsp-core/src/code_actions/expression_rewrites.rs	source-reader	original_operator_rewrite_allowed:segment_commands_with_offset_and_config	-	1

@@ -193,7 +193,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-diagram/src/attach.rs", 2),
     ("rust/tcl-irules/src/ilx.rs", 2),
     ("rust/tcl-irules/src/lib.rs", 26),
-    ("rust/tcl-lsp-core/src/call_hierarchy.rs", 4),
+    ("rust/tcl-ide-nav/src/call_hierarchy.rs", 4),
     ("rust/tcl-ide-assist/src/completion.rs", 2),
     ("rust/tcl-ide-workspace/src/config_ini.rs", 4),
     ("rust/tcl-ide-diagnostics/src/diagnostic_policy.rs", 1),

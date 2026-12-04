@@ -2199,6 +2199,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
