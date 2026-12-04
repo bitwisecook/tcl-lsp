@@ -4037,7 +4037,6 @@ dependencies = [
  "tcl-ide-model",
  "tcl-ide-names",
  "tcl-ide-nav",
- "tcl-ide-symbols",
  "tcl-ide-tokens",
  "tcl-ide-views",
  "tcl-ide-workspace",

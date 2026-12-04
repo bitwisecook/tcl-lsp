@@ -18,7 +18,7 @@
 
 mod tests {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lsp_core::signature_help::{
+    use tcl_ide_assist::signature_help::{
         SignatureHelpOptions, signature_help, signature_help_in_program_with_options,
     };
     use tcl_registry::CommandRegistry;
@@ -785,7 +785,7 @@ mod tests {
 
 mod original_schema_tests {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lsp_core::signature_help::{SignatureHelp, signature_help};
+    use tcl_ide_assist::signature_help::{SignatureHelp, signature_help};
 
     use tcl_compiler::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
@@ -916,7 +916,7 @@ mod original_schema_tests {
 
 mod original_logical_query_tests {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lsp_core::signature_help::{SignatureHelp, signature_help};
+    use tcl_ide_assist::signature_help::{SignatureHelp, signature_help};
 
     use tcl_compiler::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;

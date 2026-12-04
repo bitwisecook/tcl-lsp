@@ -40,6 +40,9 @@
 //! set t {plain $level here}              ;# prints: plain $level here
 //! ```
 
+#[path = "../core_units/fixtures/linked_editing_range.rs"]
+mod linked_editing_range_fixture;
+
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceQuery};
 use tcl_registry::model::ingress::static_context_for;
@@ -463,8 +466,7 @@ fn tp_call_hierarchy_and_linked_editing_reach_the_override() {
     // Linked editing anchors on the declaration whose body contains the
     // cursor; from the call site inside `use` it must not link the unrelated
     // global proc's name.
-    let ranges =
-        tcl_lsp_core::linked_editing_range::linked_editing_ranges(SWEEP, line, col, &analysis);
+    let ranges = linked_editing_range_fixture::linked_editing_ranges(SWEEP, line, col, &analysis);
     if let Some(r) = ranges {
         assert!(
             r.ranges.iter().all(|x| x.start_line != 8),

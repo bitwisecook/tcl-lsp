@@ -29,7 +29,11 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::selection_range::{SelectionRange, selection_range, selection_range_for_dialect};
+use tcl_ide_symbols::selection_range::SelectionRange;
+
+#[path = "../core_units/fixtures/selection_range.rs"]
+mod selection_range_fixture;
+use selection_range_fixture::{selection_range, selection_range_for_dialect};
 
 /// The chain ordered innermost → outermost by following `parent_index`.
 fn chain(source: &str, line: u32, character: u32) -> Vec<LspRange> {

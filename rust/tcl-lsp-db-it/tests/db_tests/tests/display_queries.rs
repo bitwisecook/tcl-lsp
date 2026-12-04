@@ -18,6 +18,12 @@
 
 //! The outline, folding ranges and semantic tokens against their direct computations, and the project token indexes.
 
+use tcl_ide_symbols::document_symbols::document_symbols_from_analysis;
+use tcl_ide_symbols::folding::folding_ranges_with_analysis;
+use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::ingress::{resolve_environment, static_context_for_profile};
+
 use super::*;
 
 fn original_db_token_is_variable(
@@ -146,10 +152,9 @@ fn document_symbols_match_direct() {
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl".to_owned(), None);
     let got = document_symbols(&db, file, cfg(&db));
-    let expected = tcl_lsp_core::document_symbols::document_symbols(
-        SRC,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-    );
+    let profile = resolve_environment("tcl").analyser_profile();
+    let analysis = Analyser::new().analyse(SRC, profile.name);
+    let expected = document_symbols_from_analysis(SRC, &analysis);
     assert_eq!(got, expected);
 }
 
@@ -235,11 +240,19 @@ fn folding_matches_direct() {
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl".to_owned(), None);
     let got = folding_ranges(&db, file, cfg(&db));
     let reg = db.registry("tcl");
-    let expected = tcl_lsp_core::folding::folding_ranges(
-        SRC,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        reg.facts(),
+    let profile = resolve_environment("tcl").analyser_profile();
+    let generation = static_context_for_profile(profile);
+    let context = Arc::new(generation.with_command_store(reg.facts().snapshot().shared_registry()));
+    let input = ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        LexerConfig::for_profile(Some(profile)),
     );
+    let analysis = Analyser::new()
+        .with_resolved_input(input)
+        .analyse(SRC, profile.name);
+    let expected = folding_ranges_with_analysis(SRC, &analysis);
     assert_eq!(got, expected);
 }
 

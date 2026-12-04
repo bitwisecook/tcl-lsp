@@ -38,6 +38,9 @@
 //! rendering is not done — the summary is surfaced verbatim.
 
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_ide_names::call_resolution::{
+    CallResolution, program_forced_import_abstains, resolve_called_proc,
+};
 use tcl_registry::facts::FactView;
 
 /// One element in a signature's parameter list.
@@ -84,32 +87,70 @@ pub struct SignatureHelpOptions<'a> {
     pub disabled_builtin_commands: &'a [String],
 }
 
-/// Compute signature help from the retained document analysis at a
-/// zero-based `(line, UTF-16 column)`.
+/// Compute signature help at a zero-based line and UTF-16 column.
 ///
-/// `call_is_shadowed` supplies the host's whole-program import decision at the
-/// command head's byte offset. A shadowed call receives no local advice.
-/// `resolve_procedure` supplies the reached procedure, if known, for the
-/// written head and byte offset outside retained Logical advice.
-/// `include_builtins` enables signatures from the retained registry.
+/// Returns `None` if the cursor is outside a recognised argument position or
+/// the command has no available signature. Supplying `registry` enables
+/// built-in signatures from the retained registry after user-proc lookup.
 #[must_use]
-pub fn signature_help<'a>(
+pub fn signature_help(
     source: &str,
-    position: (u32, u32),
-    analysis: &'a AnalysisResult,
-    include_builtins: bool,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: Option<FactView<'_>>,
+) -> Option<SignatureHelp> {
+    signature_help_in_program(
+        source,
+        line,
+        character,
+        analysis,
+        CallResolution {
+            registry,
+            program: None,
+        },
+    )
+}
+
+/// Compute signature help with the caller's whole-program export view.
+///
+/// An export in another file can make a forced import shadow a local
+/// procedure. The export view lets signature help suppress the local advice.
+#[must_use]
+pub fn signature_help_in_program(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    resolution: CallResolution<'_>,
+) -> Option<SignatureHelp> {
+    signature_help_in_program_with_options(
+        source,
+        line,
+        character,
+        analysis,
+        resolution,
+        SignatureHelpOptions::default(),
+    )
+}
+
+/// [`signature_help_in_program`] with per-request rendering controls.
+#[must_use]
+pub fn signature_help_in_program_with_options(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    resolution: CallResolution<'_>,
     options: SignatureHelpOptions<'_>,
-    call_is_shadowed: impl FnOnce(u32) -> bool,
-    resolve_procedure: impl FnOnce(&str, u32) -> Option<&'a ProcDef>,
 ) -> Option<SignatureHelp> {
     let structural_registry = analysis.resolved_registry()?;
-    let (line, character) = position;
     let context =
         command_context_with_args(source, line, character, analysis, structural_registry)?;
     let command = &context.command;
     let active_param = context.active_parameter;
     let call_offset = context.cursor.head_span().start();
-    if call_is_shadowed(call_offset) {
+    if program_forced_import_abstains(analysis, resolution.program, call_offset) {
         return None;
     }
     if analysis.allows_retained_logical_declaration_advice() {
@@ -128,10 +169,12 @@ pub fn signature_help<'a>(
                 call.has_unresolved_applicability(),
             );
         }
-    } else if let Some(proc_def) = resolve_procedure(command, call_offset) {
+    } else if let Some(proc_def) =
+        resolve_called_proc(analysis, source, "", command, call_offset, resolution)
+    {
         return Some(proc_signature_help(proc_def, active_param));
     }
-    if !include_builtins {
+    if resolution.registry.is_none() {
         return None;
     }
     if let Some(words) = &context.source_words {

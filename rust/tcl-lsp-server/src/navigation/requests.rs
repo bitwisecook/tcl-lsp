@@ -35,6 +35,7 @@ use crate::{
     type_definition_locations,
 };
 use std::str::FromStr;
+use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 
 impl Backend {
     pub(crate) async fn serve_goto_definition(
@@ -783,6 +784,12 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis,
+                |document, identity, cursor| {
+                    tcl_ide_edit::original_command_rename::original_command_prepare_span(
+                        document, identity, cursor,
+                    )
+                    .is_ok()
+                },
             )
         })
         .await
@@ -896,9 +903,9 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis,
-                tcl_ide_names::call_resolution::CallResolution {
+                CallResolution {
                     registry: Some(registry.facts()),
-                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
+                    program: Some(ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),

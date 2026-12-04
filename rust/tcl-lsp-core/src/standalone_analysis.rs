@@ -18,23 +18,8 @@
 
 //! Compatibility analysis of documents and Tcl loader indexes.
 
-use std::sync::Arc;
-
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
-use tcl_registry::facts::FactView;
-
-/// Explicit compatibility ingress retains the supplied store and full grammar
-/// before the analyser sees a presentation label. Existing analyses bypass it.
-pub(crate) fn analyse_document(
-    source: &str,
-    profile: &'static tcl_dialect::DialectProfile,
-    registry: FactView<'_>,
-    config: LexerConfig,
-) -> AnalysisResult {
-    document_analyser(profile, registry, config).analyse(source, profile.name)
-}
 
 /// Analyse source under the complete supplied input and its optional entry frame.
 #[must_use]
@@ -51,15 +36,4 @@ pub(crate) fn analyse_with_input(
         analyser
     };
     analyser.analyse(source, profile.name)
-}
-
-fn document_analyser(
-    profile: &'static tcl_dialect::DialectProfile,
-    registry: FactView<'_>,
-    config: LexerConfig,
-) -> Analyser {
-    let generation = crate::context_for_dialect_profile(profile);
-    let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-    let input = ResolvedAnalysisInput::new(profile, profile, context, config);
-    Analyser::new().with_resolved_input(input)
 }

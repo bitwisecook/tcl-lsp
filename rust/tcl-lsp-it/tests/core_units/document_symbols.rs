@@ -18,9 +18,13 @@
 
 use std::fmt::Write as _;
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::document_symbols::{
-    DocumentSymbol, LineRange, SymbolKind, document_symbols, document_symbols_from_analysis,
+use tcl_ide_symbols::document_symbols::{
+    DocumentSymbol, LineRange, SymbolKind, document_symbols_from_analysis,
 };
+
+#[path = "fixtures/document_symbols.rs"]
+mod document_symbols_fixture;
+use document_symbols_fixture::document_symbols;
 
 mod irule_outline;
 mod oo_outline;

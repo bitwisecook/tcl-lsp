@@ -81,14 +81,14 @@ fn original_parameter_hints_preserve_opaque_call_identity_and_source_currency() 
     );
     assert_eq!(
         parameter_hints(&format!("#{source}"), &analysis),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     for invocation in &mut analysis.command_invocations {
         invocation.original_lookup = None;
     }
     assert_eq!(
         parameter_hints_from(source, &analysis, start),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 
@@ -174,7 +174,7 @@ fn original_builtin_alias_and_expansion_hints_keep_effective_slots_and_original_
     let analysis = Analyser::new().analyse(source, "tcl8.6").clone();
     assert_eq!(
         builtin_hints(source, &analysis),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 
@@ -239,11 +239,11 @@ fn original_format_alias_expansion_and_escape_hints_use_the_template_producer() 
     );
     assert_eq!(
         hints(r#"interp alias {} fmt {} format "%d"; fmt 3"#),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     assert_eq!(
         hints("format {*}$unknown 3"),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 

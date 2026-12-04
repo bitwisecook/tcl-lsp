@@ -29,6 +29,7 @@ use crate::{
     lift_document_symbol, lift_folding_range, lift_lsp_range, position_within_line,
 };
 use std::str::FromStr;
+use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 
 impl Backend {
     pub(crate) async fn serve_folding_range(
@@ -402,9 +403,9 @@ impl Backend {
                 tcl_catalogue::profile_for_dialect(&doc.dialect),
                 range,
                 Some(&analysis),
-                tcl_ide_names::call_resolution::CallResolution {
+                CallResolution {
                     registry: Some(registry.facts()),
-                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
+                    program: Some(ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),

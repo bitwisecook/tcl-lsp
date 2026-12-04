@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Integration tests for the remaining `tcl-lsp-core` LSP providers:
+//! Integration tests for LSP providers:
 //! `code_lens`, `document_symbols`, `code_actions`, `declaration`,
 //! `type_definition`, `implementation`, `type_hierarchy`, and
 //! `linked_editing_range`.
@@ -55,12 +55,20 @@ use tcl_registry::CommandRegistry;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::declaration::declaration;
 use tcl_ide_nav::implementation::implementation;
+use tcl_ide_nav::linked_editing_range::WORD_PATTERN;
 use tcl_ide_nav::type_definition::type_definition;
 use tcl_ide_nav::type_hierarchy::prepare as type_hierarchy_prepare;
+use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
 use tcl_lsp_core::code_lens::{CodeLens, code_lenses};
-use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind, document_symbols};
-use tcl_lsp_core::linked_editing_range::{WORD_PATTERN, linked_editing_ranges};
+
+#[path = "../core_units/fixtures/document_symbols.rs"]
+mod document_symbols_fixture;
+#[path = "../core_units/fixtures/linked_editing_range.rs"]
+mod linked_editing_range_fixture;
+
+use document_symbols_fixture::document_symbols;
+use linked_editing_range_fixture::linked_editing_ranges;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.

@@ -16,28 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Standalone outline compatibility for current analysis hosts.
-
 use tcl_compiler::analyser::Analyser;
+use tcl_dialect::DialectProfile;
+use tcl_ide_symbols::document_symbols::{DocumentSymbol, document_symbols_from_analysis};
 
-pub use tcl_ide_symbols::document_symbols::{
-    DocumentSymbol, LineRange, SymbolKind, declaration_symbols, declaration_symbols_from_analysis,
-    document_symbols_from_analysis,
-};
-
-/// Compute document symbols for a Tcl source document.
-///
-/// Runs the Rust analyser internally and walks its scope tree.
-#[must_use]
-pub fn document_symbols(
+pub(super) fn document_symbols(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    dialect: &'static DialectProfile,
 ) -> Vec<DocumentSymbol> {
     if source.is_empty() {
         return Vec::new();
     }
-
-    let mut analyser = Analyser::new();
-    let analysis = analyser.analyse(source, dialect.name);
+    let analysis = Analyser::new().analyse(source, dialect.name);
     document_symbols_from_analysis(source, &analysis)
 }

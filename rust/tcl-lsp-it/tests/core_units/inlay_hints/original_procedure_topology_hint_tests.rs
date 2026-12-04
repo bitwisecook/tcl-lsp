@@ -106,6 +106,6 @@ fn original_procedure_hints_share_expanded_children_and_formal_binding_topology(
             false,
             true
         ),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }

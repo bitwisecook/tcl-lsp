@@ -14,10 +14,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::path::Path;
+pub use tcl_ide_nav::document_links::DocumentLink;
+use tcl_ide_nav::document_links::{LinkContext, document_links_from_analysis};
 use tcl_lexer::LineIndex;
-pub use tcl_lsp_core::document_links::DocumentLink;
-use tcl_lsp_core::document_links::*;
 pub use tcl_source_store::file_uri;
+
+#[path = "fixtures/document_links.rs"]
+mod document_links_fixture;
+use document_links_fixture::{document_links, document_links_in_context, document_links_with_home};
 
 fn profile_for_dialect(dialect: &str) -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile()

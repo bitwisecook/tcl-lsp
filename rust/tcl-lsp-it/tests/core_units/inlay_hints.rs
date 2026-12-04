@@ -18,8 +18,8 @@
 
 use std::fmt::Write as _;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_assist::inlay_hints::{InlayHint, InlayHintKind, inlay_hints};
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::inlay_hints::*;
 use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -67,6 +67,20 @@ fn type_labels_for_dialect(
     .filter(|h| h.kind == InlayHintKind::Type)
     .map(|h| (h.position_character, h.label))
     .collect()
+}
+
+#[test]
+fn empty_hints_when_analysis_is_none() {
+    let hints = inlay_hints(
+        "set x 1\n",
+        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+        whole_document_range("set x 1\n"),
+        None,
+        None,
+        false,
+        true,
+    );
+    assert_eq!(hints, [] as [InlayHint; 0]);
 }
 
 #[test]

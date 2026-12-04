@@ -16,28 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_edit::original_command_rename::original_command_prepare_span;
+use tcl_ide_nav::linked_editing_range::LinkedEditingRanges;
 
-fn whole_document_range(source: &str) -> LspRange {
-    let line_count = source.lines().count().max(1);
-    LspRange {
-        start_line: 0,
-        start_character: 0,
-        end_line: u32::try_from(line_count - 1).unwrap_or(0),
-        end_character: u32::MAX,
-    }
-}
-
-#[test]
-fn empty_hints_when_analysis_is_none() {
-    let hints = inlay_hints(
-        "set x 1\n",
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        whole_document_range("set x 1\n"),
-        None,
-        None,
-        false,
-        true,
-    );
-    assert_eq!(hints, [] as [crate::inlay_hints::InlayHint; 0]);
+pub(super) fn linked_editing_ranges(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> Option<LinkedEditingRanges> {
+    tcl_ide_nav::linked_editing_range::linked_editing_ranges(
+        source,
+        line,
+        character,
+        analysis,
+        |document, identity, cursor| {
+            original_command_prepare_span(document, identity, cursor).is_ok()
+        },
+    )
 }

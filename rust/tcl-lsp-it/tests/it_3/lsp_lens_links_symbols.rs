@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Behaviour-driven coverage of four `tcl-lsp-core` LSP providers:
+//! Behaviour-driven coverage of four LSP providers:
 //! `document_symbols`, `code_lens`, `document_links`, and `code_actions`.
 //!
-//! These tests are derived from each provider's public API (see
-//! `src/{document_symbols,code_lens,document_links,code_actions}.rs`) and from
-//! Tcl semantics, with the Tcl-semantic facts pinned to real C-Tcl
+//! These tests use each provider's public API and Tcl semantics, with the
+//! Tcl-semantic facts pinned to real C-Tcl
 //! (tclsh8.6 / tclsh9.0 via `scripts/dev/tclsh_check.sh`).
 //!
 //! The presentation/structure split (read this first)
@@ -51,10 +50,18 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::document_links::{DocumentLink, LinkContext};
+use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
 use tcl_lsp_core::code_lens::{CodeLens, code_lenses};
-use tcl_lsp_core::document_links::{DocumentLink, document_links, document_links_with_home};
-use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind, document_symbols};
+
+#[path = "../core_units/fixtures/document_links.rs"]
+mod document_links_fixture;
+#[path = "../core_units/fixtures/document_symbols.rs"]
+mod document_symbols_fixture;
+
+use document_links_fixture::{document_links, document_links_in_context, document_links_with_home};
+use document_symbols_fixture::document_symbols;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
@@ -654,7 +661,7 @@ fn links_none_for_non_source_commands() {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             None
         ),
-        [] as [tcl_lsp_core::document_links::DocumentLink; 0]
+        [] as [DocumentLink; 0]
     );
     assert_eq!(
         document_links(
@@ -662,7 +669,7 @@ fn links_none_for_non_source_commands() {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             None
         ),
-        [] as [tcl_lsp_core::document_links::DocumentLink; 0]
+        [] as [DocumentLink; 0]
     );
 }
 
@@ -712,7 +719,7 @@ fn links_relative_source_without_root_yields_none() {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             None
         ),
-        [] as [tcl_lsp_core::document_links::DocumentLink; 0]
+        [] as [DocumentLink; 0]
     );
 }
 
@@ -729,7 +736,7 @@ fn links_dynamic_source_path_yields_none() {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             None
         ),
-        [] as [tcl_lsp_core::document_links::DocumentLink; 0]
+        [] as [DocumentLink; 0]
     );
 }
 
@@ -833,10 +840,10 @@ fn links_source_uri_is_percent_encoded() {
 
 fn links_in(src: &str, script_path: &str) -> Vec<DocumentLink> {
     let root = script_path.rsplit_once('/').map_or("/", |(dir, _)| dir);
-    tcl_lsp_core::document_links::document_links_in_context(
+    document_links_in_context(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &tcl_lsp_core::document_links::LinkContext {
+        &LinkContext {
             imported_constants: None,
             workspace_root: Some(root),
             home: None,
@@ -866,10 +873,7 @@ fn fp_a_bare_variable_source_path_produces_no_link() {
     // FP guard — a whole-word `$var` is exactly one token, which is why the
     // old `single_token_word` test let it through as a "literal".
     let src = "source $dir\n";
-    assert_eq!(
-        links_in(src, "/proj/a.tcl"),
-        [] as [tcl_lsp_core::document_links::DocumentLink; 0]
-    );
+    assert_eq!(links_in(src, "/proj/a.tcl"), [] as [DocumentLink; 0]);
 }
 
 #[test]
@@ -901,10 +905,7 @@ fn fp_a_variable_assigned_twice_is_not_propagated() {
     // provider does not ask, so a re-assigned name is dropped entirely
     // rather than guessed at.
     let src = "set dir /one\nset dir /two\nsource [file join $dir x.tcl]\n";
-    assert_eq!(
-        links_in(src, "/proj/a.tcl"),
-        [] as [tcl_lsp_core::document_links::DocumentLink; 0]
-    );
+    assert_eq!(links_in(src, "/proj/a.tcl"), [] as [DocumentLink; 0]);
 }
 
 #[test]
