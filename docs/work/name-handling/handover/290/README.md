@@ -293,3 +293,10 @@ The server names added against `1a63110b` are
 (595). The three original-base additions are tracked in 568, 591 and
 595. The rest of the original-base additions in the core suite are
 recorded in 566 and 574–581, with the same names as the previous stage.
+
+The isolated reruns at the same revision passed the diagnostic exclusion
+and pack-backed constant-fold tests. The source-pair test again received
+an empty initial workspace symbol result before sending the rename.
+The comparison table retains the full-run outcomes. The inherited
+compiler-check corpus opt-in also timed out in a five-file retry starting
+at offset 525, as recorded in item 596.

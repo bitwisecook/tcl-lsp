@@ -1214,20 +1214,24 @@ BIG-IP names and addresses (Q8; [BIG-IP names and addresses](bigip-addresses-des
 
 
 591. **[designed]** (item 290 native integration comparison, 4 December 2026) `diagnostic_pipeline_public::global_exclude_glob_filters_only_matching_documents_and_can_be_cleared` receives JSON-RPC `-32801` with `reason: stale` on request 4 at `ebb828fc8`. The same named test passed at `bcb0736c`. Verify the publication barrier after opening the two real documents and determine whether the stale result is a permitted retry or a lost current diagnostic report. Preserve checks that the exclude globs apply only to the matched document and that clearing the exclusion restores W112.
+   - 4 December 2026. The exact `ebb828fc8` test passed on its isolated rerun.
 
 
 592. **[designed]** (item 290 hosted VS Code web verification, 4 December 2026) `the wasm language server publishes diagnostics` and `the diagnostics include the fixture's E001` fail in `npm run test:web` at `353ff6a9f`. Both passed in the local `144cd7f46` run. The hosted web workbench logs `ENOPRO` for `vscode-test-web://mount/`. Check provider registration and diagnostic publication for the original editor URI before attributing the timeouts to server analysis. [Hosted browser job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703531)
 
 
 593. **[designed]** (item 290 native integration comparison, 4 December 2026) `documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols` receives an empty result from the first `workspace/symbol` request at `ebb828fc8`, before sending the pair rename. It passed at `1a63110b` and `bcb0736c`. Establish whether publication of the two opened sources is still pending, then exercise both presence of the moved symbol and absence of both old paths through the public protocol.
+   - 4 December 2026. The isolated `ebb828fc8` rerun reproduced the empty first symbol result. This name also failed at `2e1941cd`.
 
 
 594. **[designed]** (item 259 measurement for item 290, 4 December 2026) The warmed workspace Clippy probe after a hover edit took 35.3 seconds at `1a63110b` and 363.7 seconds at `59670f486`, with 53 and 55 Cargo units rebuilt. The runs used separate hosted Ubuntu runners. Reproduce the pair on one runner and identify the cost of rebuilding `tcl-lsp-server` after a navigation-only edit. [Measurements](../build-test-cost/current-state.md#server-and-navigation-hover-edits)
 
 
 595. **[designed]** (item 290 native integration comparison, 4 December 2026) `spec_packs_public::syncing_a_workspace_pack_makes_an_open_document_analyzable` clears W123 for the newly available pack command at `ebb828fc8`, then `tcl-lsp.optimiseDocument` returns the unchanged source and an empty rewrite list. The test passed at `1a63110b` and `bcb0736c`. Tclsh 8.4–9.1 and Jim all print `3` for `puts [llength [list a b c]]`. Verify the analyser and optimiser use the same pack and document generation after reload, including the O129 rewrite and applied bytes.
+   - 4 December 2026. The exact `ebb828fc8` test passed on its isolated rerun, including the O129 assertion.
 
 596. **[designed]** (item 290 optional database corpus verification, 4 December 2026) The exact `bcb0736c` `compiler_check_memo_matches_uncached_over_corpus` run completed the first 525 of 895 files without mismatches. The bounded slice starting at 500 timed out after 25 minutes. The last progress marker names `tmp/tcllib-2.0/modules/page/gen_peg_hb.tcl`. Run the remaining range in smaller supported slices to isolate the slow analysis. The original unbounded opt-in also timed out.
+   - 4 December 2026. A repeat of the five-file range beginning at offset 525 reached its eight-minute timeout without another progress marker.
 
 288. **[completed]** (beside item 90, after item 251; [design](../../design/workspace/288-spectcl-edge.md); retires [project-layout](../../design/contracts/project-layout.md) rule 4's exception) Remove the upward edge `tcl-spectcl` → `tcl-lsp-core`, which the [tidy plan](architecture-tidy-plan.md#crates)'s dependency rules forbid. 13 `src` files name `tcl-lsp-core` in production (`vfs` and the two spec-pack notice types), plus test modules, three `tests/` files and `SourceUriPathUnavailable` (`rg tcl_lsp_core rust/tcl-spectcl`, 26 November 2026).
    - A new crate below both, `tcl-source-store`, takes `vfs`, `file_uri` and the decoder half of `source_decode`.
