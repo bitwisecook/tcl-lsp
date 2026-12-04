@@ -1664,6 +1664,13 @@ fn dict_lookup_rejects_duplicate_keys_and_unavailable_dict_2636() {
     assert_refactor_absent(&unique, cursor(1, 0), "tcl8.4", "Convert to dict lookup");
 }
 
+#[test]
+fn switch_conversion_rejects_numeric_equality_2637() {
+    let source =
+        "set x 01\nif {$x == 1} {puts one} elseif {$x == 2} {puts two} else {puts other}\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl9.0", "Convert to switch");
+}
+
 fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
     let analysis = analyse_dialect(source, dialect);
     let actions = code_actions(
