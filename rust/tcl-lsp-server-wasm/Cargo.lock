@@ -4185,6 +4185,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-db",
  "tcl-model",
+ "tcl-registry",
  "tcl-session",
  "tcl-source-store",
  "tokio",
@@ -4198,6 +4199,7 @@ dependencies = [
  "tcl-lsp-session",
  "tcl-registry",
  "tcl-source-store",
+ "tcl-spectcl",
 ]
 
 [[package]]

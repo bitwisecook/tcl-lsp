@@ -111,6 +111,13 @@ impl DbState {
             db_config: Arc::new(Mutex::new(config)),
         }
     }
+
+    /// Bring the database's pack overlay input to the registry's current epoch.
+    pub async fn sync_overlay_epoch(&self) {
+        let epoch = tcl_registry::overlay_epoch();
+        let mut db = self.db.lock().await;
+        tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
+    }
 }
 
 /// Build source advice from the analysis's retained registry and exact text.

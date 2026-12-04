@@ -7616,6 +7616,7 @@ dependencies = [
  "tcl-lsp-session",
  "tcl-registry",
  "tcl-source-store",
+ "tcl-spectcl",
  "tokio",
 ]
 

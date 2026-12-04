@@ -73,16 +73,18 @@ existing registry lookup and pack reload together.
   policy for their existing selections.
 - `tcl-lsp-session` owns the client interface, source provider, open
   document map, edit order, workspace roots, readiness, index and package
-  resolver, database
-  state and tracked reads, token convergence, environment notices, runtime
-  and path and coordinate helpers. The server
-  still owns live source publication and several raw database call sites.
+  resolver, database state and tracked reads, registry overlay epoch updates,
+  token convergence, environment notices, runtime and path and coordinate
+  helpers. The server still owns live source publication and several raw
+  database call sites.
 - The five handler crates now have production callers. Their extracted
   paths cover incremental source edits, workspace file discovery and scan
-  windows, report assembly, LSP rendering and coalesced diagnostic delivery,
-  snapshot hover, and BIG-IP, XC and document-view commands. The F5 adapter
-  supplies configuration diagnostics and navigation ranges. The remaining handler orchestration
-  stays in the server. Pack generation is pending item 484.
+  windows, SpecTcl pack discovery, loading and overlay installation, report
+  assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,
+  and BIG-IP, XC and document-view commands. The F5 adapter supplies
+  configuration diagnostics and navigation ranges. The server still admits
+  Studio sources, checks reload currency and publishes pack changes. Pack
+  generation is pending item 484.
 
 Native normal dependency counts from locked Cargo metadata for
 `x86_64-unknown-linux-gnu` are below. The root package is excluded and
@@ -93,7 +95,7 @@ dependency package identities are deduplicated.
 | `tcl-session` | 46 |
 | `tcl-lsp-session` | 110 |
 | `tcl-lsp-documents` | 52 |
-| `tcl-lsp-workspace` | 111 |
+| `tcl-lsp-workspace` | 115 |
 | `tcl-lsp-diagnostics` | 167 |
 | `tcl-lsp-navigation` | 112 |
 | `tcl-lsp-commands` | 152 |

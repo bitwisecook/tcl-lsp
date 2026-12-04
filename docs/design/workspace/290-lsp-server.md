@@ -390,18 +390,20 @@ and rename tier order moved into `tcl-session`. The LSP host, CLI and MCP
 call the shared policy where they resolve those inputs. The language-server
 session owns the outbound client interface, runtime, source provider,
 tracked document store, edit ordering, workspace roots and scan readiness,
-workspace index and package resolver, database state and memoised document reads, environment
-notices and semantic-token convergence state.
+workspace index and package resolver, database state and memoised document
+reads, environment notices and semantic-token convergence state.
 
 The transport calls the documents crate for ordered UTF-16 edit batches,
-the workspace crate for candidate discovery and bounded scans, diagnostics
+the workspace crate for candidate discovery, bounded scans and SpecTcl pack
+discovery, loading and overlay installation, diagnostics
 for report assembly, rendering and outbound coalescing, navigation for
 snapshot hover, and commands for BIG-IP, XC, Explorer and diagram
 computation. Source and version checks still surround those calls. The
 F5 adapter owns model validation, object references and document links.
-The remaining document publication transactions, pack reload,
-language-server configuration requests and other handlers still live in
-the server. The transport still has direct database and Salsa dependencies.
+The server still admits Studio sources, checks reload currency and publishes
+pack changes. It also owns live document publication transactions,
+language-server configuration requests and other handlers. The transport
+still has direct database and Salsa dependencies.
 
 The native normal dependency cone contains 461 dependencies at this stage
 and contained 454 immediately before item 290. The design's earlier

@@ -21,6 +21,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tcl_lsp_workspace::pack_configuration::{
+    self, LoadedPackConfigurationInputs, install_pack_overlays,
+};
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::ls_types::MessageType;
 
@@ -32,34 +35,8 @@ use crate::client_sink::{Refresh, bounded_client_request};
 use crate::diagnostics::sync_evaluator_epoch;
 use crate::documents::DocumentSourceResult;
 use crate::semantic_tokens::SemanticTokensRefreshReason;
-use crate::tracked_locks::TrackedMutex;
 use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, studio_source, vfs};
-
-/// Install `packs` as the overlay of every registry key the ingress can ask
-/// for: each catalogue profile and the permissive sink that `tk`, the lenient
-/// `tcl` and a pack-declared environment read their store from
-/// ([`tcl_registry::model::store_profiles`]). An environment left out would
-/// answer every compile query with an overlay miss for the life of the
-/// session.
-pub(in super::super) fn install_pack_overlays(packs: &tcl_spectcl::PackSet) {
-    for profile in tcl_registry::model::store_profiles() {
-        let _ = tcl_spectcl::install::registry_with_packs(profile, packs);
-    }
-}
-
-/// Make the registry cache's overlay epoch the salsa input
-/// `tcl_lsp_db::OverlayEpoch`, which every query that resolves a pack overlay
-/// reads. The cache is process-wide state the database cannot see change, so
-/// a unit memoised while a workspace's packs were not installed — or against a
-/// generation the cache has since retired — is asked again once the epoch
-/// moves. Compare-then-set, like [`sync_evaluator_epoch`]: a sync that finds
-/// the overlays unchanged writes nothing.
-pub(in super::super) async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
-    let epoch = tcl_registry::overlay_epoch();
-    let mut db = db.lock().await;
-    tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
-}
 
 impl Backend {
     fn load_pack_configuration(
@@ -71,29 +48,11 @@ impl Backend {
     ) -> LoadedPackConfiguration {
         let studio =
             studio_snapshot.retained_sources(pack_store.as_ref(), &options.workspace_roots);
-        let active_paths = studio
-            .iter()
-            .map(|(path, _)| path.clone())
-            .collect::<Vec<_>>();
-        let discovery = tcl_spectcl::discovery::discover_configuration_with_active_studio_in(
-            pack_store.as_ref(),
-            &options,
-            &active_paths,
-        );
-        // `load_discovered`, not `pack::load`: a bare `tcl-lsp-server`
-        // release binary (Zed, the standalone-editor instructions) has no
-        // `specs/` directory beside it, so discovery finds no bundled tier
-        // and the shipped EDA loadables have to come from the embedded
-        // copy. A plain load would leave every EDA command unknown in
-        // exactly those clients.
-
-        let (loaded, loader_inputs) =
-            tcl_spectcl::bundled::load_discovered_configuration_with_studio_sources_and_inputs_in(
-                Arc::clone(pack_store),
-                &discovery,
-                &studio,
-                options.workspace_trust,
-            );
+        let LoadedPackConfigurationInputs {
+            loaded,
+            loader_inputs,
+            discovery,
+        } = pack_configuration::load_pack_configuration(Arc::clone(pack_store), &options, &studio);
 
         // The test seam, and the only place it can go: the snapshot is
         // taken, the publish has not happened, so the world is free to
@@ -229,7 +188,7 @@ impl Backend {
             // before anything re-analyses, with the overlay epoch that says
             // the generations behind it are installed.
             self.sync_db_config().await;
-            sync_overlay_epoch(&self.session.database.db).await;
+            self.session.database.sync_overlay_epoch().await;
             installed
         })
     }

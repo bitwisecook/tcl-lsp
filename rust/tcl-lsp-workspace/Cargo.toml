@@ -31,6 +31,7 @@ authors.workspace = true
 tcl-lsp-session = { path = "../tcl-lsp-session" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }
+tcl-spectcl = { path = "../tcl-spectcl", default-features = false }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["macros", "rt", "sync", "time"] }
