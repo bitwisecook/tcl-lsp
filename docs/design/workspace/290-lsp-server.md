@@ -585,6 +585,17 @@ and built-in signature exclusions. The longest matching workspace folder
 supplies overrides. Commands read the global formatter width for effective
 configuration and INI export.
 
+
+On 4 December 2026 the seven-crate split and shipped host wiring were
+completed at the agreed scope. Native retains the catalogue at the
+approved 464-dependency ceiling. Browser and WASI measure 239 and 232.
+Workspace Clippy, the crate-layer generation check and 15 public
+contracts passed. The full gate set matched the concurrent base's two
+compiler failures. The named integration comparisons and release
+host results are recorded in the handover. Item 644 continues the
+remaining handler extraction and the release corpus measurement.
+[Close-out evidence](../../work/name-handling/handover/290/README.md#close-out-local-verification-on-4-december-2026)
+
 ## Remaining transport extraction (item 644)
 
 On 4 December 2026 the owner moved the remaining extraction to item 644.

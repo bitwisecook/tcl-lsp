@@ -1325,3 +1325,49 @@ the installed generation produced the unit and its rewrites. The same
 Database package sources and dependency tree passed that case at
 `c18b90a69`.
 [Final Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15893906545)
+
+The final hosted Core inventory at `d30cf71ad` has 4,230 passed,
+1,017 failed and zero ignored. Its failing names agree with
+`1a63110b`. It adds the same 20 names and clears one against
+`2e1941cd`. The ordinary `core_units` process again hit item 598.
+The comparison uses the archived 16 MiB retry of that complete
+test target.
+[Final Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15896007400)
+
+The final production tree at `4c22c52ca` also built the WASI release.
+All 27 unit tests passed, and all 12 EOF lifecycle runs returned the
+expected exit status 1 with unchanged module and source-manifest
+checksums. The supplied hook and its warm edit passed. The direct
+harness stopped at the tracked opaque-source naming assertion in
+item 587.
+[Final WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425595256/artifacts/15896296897)
+
+## Final comparison on 4 December 2026
+
+The core and database archives above ran at `d30cf71ad`. The complete
+local Server suite ran at `de3d6b298`, which has the same production
+code and the same three integration suites. The local run covered the
+library, every integration target and the doctests in batches sized
+for the available disk.
+
+| Suite | Passed | Failed | Ignored | Added vs. `1a63110b` | Cleared vs. `1a63110b` | Added vs. `2e1941cd` | Cleared vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Core | 4,230 | 1,017 | 0 | 0 | 0 | 20 | 1 |
+| Database | 163 | 48 | 3 | 1 | 0 | 1 | 0 |
+| Server | 242 | 38 | 0 | 3 | 2 | 2 | 4 |
+
+Items 601, 646 and 597 cover the three additional Server names against
+the immediate base. Items 601 and 597 cover both additional names
+against the original base. Item 645 records the additional Database
+name against each base. The Core difference against the original base
+has the same names as the earlier comparisons.
+
+The focused protocol run at `d30cf71ad` passed the new lone-CR
+formatting test. The formatting family ran as nine passed and one
+failed on the final tree and with the pre-290 release executable
+through the same public test client. In both local runs the 500-level
+test timed out waiting for workspace readiness. On the hosted final
+run it reached the formatting request and received null. The focused
+protocol inventory also reproduced items 619–621 and the previously
+observed navigation and range semantic-token failures.
+[Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15895654630)
