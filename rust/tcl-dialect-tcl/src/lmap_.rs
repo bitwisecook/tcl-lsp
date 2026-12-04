@@ -127,7 +127,7 @@ pub fn spec() -> CommandSpec {
             },
         )],
         lowering_hook: Some(tcl_registry::hooks::LoweringHookId::Lmap),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::iteration::LMAP),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::iteration::LMAP),
         return_type: Some(TclType::List),
         var_write_typing: VarWriteTyping::ElementsOf { container_arg: 0 },
         hover: Some(HoverSnippet {

@@ -23,6 +23,7 @@ use super::lattice_inputs::Words;
 use super::{
     ArgWord, LatticeDriver, LatticeInputs, ScriptRun, binding_of, record_binding, split_head,
 };
+use crate::value_transfer::LiftedAnswer;
 use std::cell::RefCell;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::source_word_plans::place_named;
@@ -31,8 +32,8 @@ use tcl_registry::value_transfer::{
     AnalysisInputs, BinderName, BindingKind, Budget, BudgetLimit, CompletionOutcome, DeclineReason,
     DependencyEvidence, DomainFact, EvalAnswer, EvaluationState, ExactValue,
     ExactValueOrUnavailable, Existence, ExitRule, FactDomain, FactView, InvocationLayout,
-    InvocationOutcome, IterableKind, IterationPlan, LiftedAnswer, LoopStep, NestedPolicy,
-    OperandId, PlaceRef, PlanAnswer, StoreOutcome, TargetId, TargetSemantics, TypeFacts,
+    InvocationOutcome, IterableKind, IterationPlan, LoopStep, NestedPolicy, OperandId, PlaceRef,
+    PlanAnswer, StoreOutcome, TargetId, TargetSemantics, TypeFacts,
 };
 use tcl_registry::{FrameLevel, ResolvedInvocation};
 

@@ -68,9 +68,7 @@ pub fn specs() -> Vec<CommandSpec> {
             &[],
         ),
         CommandSpec {
-            semantics: SemanticsDeclaration::Declared(
-                &tcl_registry::value_transfer::builtins::TK_OPTION_MENU,
-            ),
+            semantics: SemanticsDeclaration::Declared(&TK_OPTION_MENU),
             ..cmd(
                 "tk_optionMenu",
                 Arity::at_least(3),
@@ -123,3 +121,12 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
     ]
 }
+
+/// `tk_optionMenu pathName varName value ?value ...?`: the widget writes
+/// `varName` from the option the user picks.
+static TK_OPTION_MENU: tcl_registry::value_transfer::builtins::MayWriteSemantics =
+    tcl_registry::value_transfer::builtins::MayWriteSemantics {
+        targets: &[tcl_registry::arg_role::ArgRole::VarWrite],
+        reason: tcl_registry::value_transfer::NoRouteReason::Declared,
+        kind: Some(tcl_registry::value_transfer::BindingKind::Scalar),
+    };

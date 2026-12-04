@@ -73,7 +73,7 @@ const fn step_sub(name: &'static str, synopsis: &'static str, detail: &'static s
         side_effects: tcl_registry::knowledge::Knowledge::declared(VAR_EFFECTS),
         return_type: Some(TclType::String),
         semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::builtins::GRAPHEME_CURSOR,
+            &crate::value_transfer::builtins::GRAPHEME_CURSOR,
         ),
         ..SubCommand::DEFAULT
     }

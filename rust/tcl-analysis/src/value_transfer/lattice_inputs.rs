@@ -20,6 +20,7 @@
 
 use super::argument_words::OperandSource;
 use super::{LatticeInputs, record_binding};
+use crate::value_transfer::LiftedAnswer;
 use std::cell::RefCell;
 use tcl_binding::command_binding::source_word_plans::{place_named, word_parts};
 use tcl_expr::ast::ExprNode;
@@ -28,9 +29,9 @@ use tcl_lowering::ssa::ValueKey;
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, BindingIdentity, BindingKind, BodyRegion, CompletionOutcome,
     DeclineReason, DomainFact, EvalAnswer, EvalRoute, EvaluationState, ExactValue,
-    ExactValueOrUnavailable, Existence, FactDomain, FactView, LiftedAnswer, NestedPolicy,
-    NumericValue, OperandId, ParameterDefault, PlaceRef, ResolvedInvocationView, StoreOutcome,
-    ValueIdentity, WordPart, WordStructure, WrittenPlace, written_in,
+    ExactValueOrUnavailable, Existence, FactDomain, FactView, NestedPolicy, NumericValue,
+    OperandId, ParameterDefault, PlaceRef, ResolvedInvocationView, StoreOutcome, ValueIdentity,
+    WordPart, WordStructure, WrittenPlace, written_in,
 };
 use tcl_registry::{ArgRole, FrameLevel, InvocationWordKind, ResolvedInvocation};
 use tcl_values::expr::{FoldPolicy, TclValue, format_tcl_value_with_policy};

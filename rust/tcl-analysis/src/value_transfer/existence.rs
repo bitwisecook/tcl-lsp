@@ -20,14 +20,15 @@
 
 use super::argument_words::call_arguments;
 use super::{ExistenceStep, LatticeDriver};
+use crate::value_transfer::LiftedAnswer;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::ssa::{SsaFunction, Symbol};
 use tcl_registry::value_transfer::{
     BindingKind, CompletionOutcome, DeclineReason, DependencyEvidence, DomainFact, ExactValue,
-    ExactValueOrUnavailable, Existence, FactView, InvocationOutcome, LiftedAnswer, PlaceRef,
-    StoreOutcome, TypeFacts, WrittenPlace, written_in,
+    ExactValueOrUnavailable, Existence, FactView, InvocationOutcome, PlaceRef, StoreOutcome,
+    TypeFacts, WrittenPlace, written_in,
 };
 use tcl_registry::{ArgRole, InvocationWord, TclType};
 

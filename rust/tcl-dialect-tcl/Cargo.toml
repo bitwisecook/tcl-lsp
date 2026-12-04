@@ -36,6 +36,7 @@ tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-syntax = { path = "../tcl-syntax" }
+tcl-lexer = { path = "../tcl-lexer" }
 
 [dev-dependencies]
 tcl-test-support = { path = "../tcl-test-support" }

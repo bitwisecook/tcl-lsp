@@ -20,12 +20,13 @@
 
 use super::folded_type::FoldedType;
 use super::{LatticeDriver, PathCompletion, PathExplanation, RouteExplanation, RouteTally};
+use crate::value_transfer::LiftedAnswer;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
 use tcl_lowering::ssa::{ValueKey, Version};
 use tcl_registry::value_transfer::{
     AnalysisInputs, BindingKind, Budget, CompletionOutcome, DeclineReason, EvalRoute,
-    EvaluatorOwner, ExactValue, ExistenceOutcome, InvocationOutcome, LiftedAnswer, StoreOutcome,
+    EvaluatorOwner, ExactValue, ExistenceOutcome, InvocationOutcome, StoreOutcome,
 };
 
 /// One solver run's request budget: [`Budget::request`].

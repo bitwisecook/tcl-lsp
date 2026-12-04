@@ -238,8 +238,8 @@ const OPTIONS: &[OptionSpec] = &[
 /// `switch`'s selection contract: its case-list grammar and option table,
 /// with the command's own surface, read by the value-transfer layer's
 /// `Selection` transfer through the shared switch core.
-static SEMANTICS: tcl_registry::value_transfer::selection::SwitchSemantics =
-    tcl_registry::value_transfer::selection::SwitchSemantics {
+static SEMANTICS: crate::value_transfer::selection::SwitchSemantics =
+    crate::value_transfer::selection::SwitchSemantics {
         case_list: CaseListSpec::SWITCH,
         options: OPTIONS,
         surface: Some(SpecSurface::ALL_TCL_AND_IRULES),

@@ -39,7 +39,6 @@
 
 pub mod answers;
 pub mod base32;
-pub mod body;
 pub mod builtins;
 pub mod cell_update;
 pub mod cell_write;
@@ -51,22 +50,15 @@ pub mod context;
 pub mod declaration;
 pub mod declared;
 pub mod decline;
-pub mod destructure;
 pub mod inputs;
 pub mod iteration;
-pub mod keyed_update;
-pub mod lift;
-pub mod list_update;
 pub mod literal;
 pub mod partial;
 pub mod path;
-mod publication;
+pub mod publication;
 pub mod reference_body;
-pub mod regex;
 pub mod route;
 pub mod scope_alias;
-pub mod selection;
-pub mod template;
 pub mod unbind;
 
 pub use answers::{
@@ -77,7 +69,6 @@ pub use answers::{
     NumericValue, PlanAnswer, RangeModel, Reconcile, RepresentationEvidence, RouteIdentity,
     ScopeAliasPlan, ScriptRegion, SegmentFacts, SelectionContract, SelectionFact, StoreOutcome,
     TaintTransfer, TemplateWordPlan, TransferAnswer, TypeFacts, ValueShape, VariableRead,
-    validate_outcome,
 };
 pub use conditional_list_append::{
     ConditionalSourceListAppend, ConditionalSourceListAppendDirectPhase,
@@ -102,7 +93,6 @@ pub use inputs::{
     written_in,
 };
 pub use iteration::{LOOP_ABSORBED, LoopResult, LoopStep};
-pub use lift::{LiftedAnswer, PinnedInputs, evaluate_lifted, finite_inputs};
 pub use literal::{LiteralInputs, evaluate_literal, with_declared_script_encoding};
 pub use route::{
     CompletionSupport, ContextDependency, DeclaredInput, EvalRoute, EvaluatorCapability,
@@ -260,7 +250,7 @@ pub trait CommandSemantics: Sync + Send {
     /// The targets this invocation's ordered stores may name, in operand
     /// order: every operand the resolver gives the `VarWrite` role, and the
     /// target a cell-update plan names. The driver validates each outcome
-    /// against them ([`answers::validate_outcome`]) before anything is
+    /// against them before anything is
     /// published.
     fn store_targets(&self, input: &dyn AnalysisInputs) -> Vec<TargetId> {
         let mut targets: Vec<TargetId> = input
@@ -281,7 +271,7 @@ pub trait CommandSemantics: Sync + Send {
     /// [`AnalysisInputs::variable`] rather than through an operand: the
     /// `$name` operands an expression reads itself. The lift counts their
     /// finite views among the evaluation's distinct inputs
-    /// ([`lift::finite_inputs`]). The default reads none.
+    /// (`tcl_analysis::value_transfer::finite_inputs`). The default reads none.
     fn variable_reads(&self, input: &dyn AnalysisInputs) -> Vec<String> {
         let _ = input;
         Vec::new()
@@ -400,36 +390,7 @@ mod conditional_source_representation_tests {
     }
 
     #[test]
-    fn audited_result_relations_keep_source_value_and_arity_distinct() {
-        let unknown_length =
-            LiteralInputs::new("string", Some("length"), &["$s"], None).with_dynamic(OperandId(1));
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&unknown_length),
-            Some(ConditionalSourceRepresentation::IntegerResult { target: None })
-        );
-        let missing = LiteralInputs::new("string", Some("length"), &[], None);
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&missing),
-            None
-        );
-        let literal = LiteralInputs::new("string", Some("length"), &["abc"], None);
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&literal),
-            None,
-            "the native compiler can emit a pooled literal result"
-        );
-        let unproven_literal = LiteralInputs::new("string", Some("length"), &["abc"], None)
-            .with_unproven(OperandId(1));
-        assert_eq!(
-            builtins::STRING_LENGTH.conditional_source_representation(&unproven_literal),
-            None,
-            "unavailable value facts cannot change original word kind"
-        );
-        assert_eq!(
-            builtins::STRING_RANGE.conditional_source_representation(&unknown_length),
-            None
-        );
-
+    fn audited_cell_relations_keep_source_value_and_arity_distinct() {
         let write = LiteralInputs::new("set", None, &["x", "$value"], None)
             .with_role(OperandId(0), crate::ArgRole::VarWrite)
             .with_unproven(OperandId(1));

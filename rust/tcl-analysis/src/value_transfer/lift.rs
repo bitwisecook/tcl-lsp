@@ -33,13 +33,15 @@
 
 use tcl_cmd_core::partial_value::{FiniteLimit, finite_input};
 
-use super::CommandSemantics;
-use super::answers::{EvalAnswer, ExactValue, InvocationOutcome};
-use super::context::{AnalysisContext, BindingIdentity, Budget};
-use super::decline::DeclineReason;
-use super::inputs::{
+use tcl_registry::value_transfer::CommandSemantics;
+use tcl_registry::value_transfer::answers::{
+    CompletionOutcome, EvalAnswer, ExactValue, InvocationOutcome, PlanAnswer, Reconcile,
+};
+use tcl_registry::value_transfer::context::{AnalysisContext, BindingIdentity, Budget};
+use tcl_registry::value_transfer::decline::DeclineReason;
+use tcl_registry::value_transfer::inputs::{
     AnalysisInputs, BodyRegion, EvaluationState, FactDomain, FactView, OperandId, PlaceRef,
-    ResolvedInvocationView, ValueIdentity, WordStructure,
+    ResolvedInvocationView, TargetId, ValueIdentity, WordStructure,
 };
 
 /// `inner` with one finite value pinned to one of its members: every fact
@@ -222,4 +224,60 @@ pub fn evaluate_lifted(
             LiftedAnswer::Declined(DeclineReason::CorrelatedSets)
         }
     }
+}
+
+/// The driver's structural checks on one outcome before anything publishes:
+/// every store names a target the invocation declares — one of `targets`,
+/// or the place a plan itself names — and no target has two outcomes; the
+/// type facts name only those targets; and an error completion ran no more
+/// stores than it lists. Two targets resolving to one place (`lassign …
+/// a a`) are two outcomes composed in order once the driver resolves them
+/// to places, which is also where an element and its array's base, or a
+/// traced or escaping place, are refused.
+///
+/// # Errors
+///
+/// `MalformedAnswer` for an outcome that fails a check: a pack or
+/// implementation failure, never a partial lattice update.
+pub fn validate_outcome(
+    plan: &PlanAnswer,
+    targets: &[TargetId],
+    outcome: &InvocationOutcome,
+) -> Result<(), DeclineReason> {
+    let planned = match plan {
+        PlanAnswer::CellReadModifyWrite { target, .. } => Some(*target),
+        PlanAnswer::Body {
+            reconcile: Reconcile::WriteBackKeys(dict),
+            ..
+        } => Some(TargetId(*dict)),
+        _ => None,
+    };
+    let declared = |target: &TargetId| targets.contains(target) || planned == Some(*target);
+    // One outcome per place the answer names: a target's own place, or one
+    // element of it for an element write.
+    let mut seen: Vec<(TargetId, Option<&str>)> = Vec::with_capacity(outcome.ordered_stores.len());
+    for store in &outcome.ordered_stores {
+        let slot = (store.target(), store.element());
+        if !declared(&slot.0) || seen.contains(&slot) {
+            return Err(DeclineReason::MalformedAnswer);
+        }
+        seen.push(slot);
+    }
+    let typed = outcome
+        .types
+        .per_target
+        .iter()
+        .map(|(target, _)| target)
+        .chain(outcome.types.shapes.iter().map(|(target, _)| target));
+    for target in typed {
+        if !declared(target) {
+            return Err(DeclineReason::MalformedAnswer);
+        }
+    }
+    if let CompletionOutcome::Error { written, .. } = outcome.completion
+        && written > outcome.nested_writes.len() + outcome.ordered_stores.len()
+    {
+        return Err(DeclineReason::MalformedAnswer);
+    }
+    Ok(())
 }

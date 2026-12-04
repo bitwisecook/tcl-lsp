@@ -36,22 +36,24 @@
 
 use tcl_syntax::value::ValueOps;
 
-use crate::arg_role::ArgRole;
-use crate::completion::{CompletionCode, CompletionCodeDomain};
-use crate::types::TclType;
+use tcl_registry::arg_role::ArgRole;
+use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
+use tcl_registry::types::TclType;
 
-use super::CommandSemantics;
-use super::answers::{
+use tcl_registry::value_transfer::CommandSemantics;
+use tcl_registry::value_transfer::answers::{
     BindingKind, CompletionOutcome, CompletionPath, DependencyEvidence, EvalAnswer, ExactValue,
     ExactValueOrUnavailable, Existence, ExistenceOutcome, ExistenceTransfer, InvocationOutcome,
     RouteIdentity, StoreOutcome, TransferAnswer, TypeFacts,
 };
-use super::const_ops::{ConstOps, ConstValue, Needs};
-use super::context::Budget;
-use super::decline::DeclineReason;
-use super::inputs::{AnalysisInputs, DomainFact, FactDomain, FactView, OperandId, TargetId};
-use super::publication::stopped;
-use super::route::{EvalRoute, NativeEvalId};
+use tcl_registry::value_transfer::const_ops::{ConstOps, ConstValue, Needs};
+use tcl_registry::value_transfer::context::Budget;
+use tcl_registry::value_transfer::decline::DeclineReason;
+use tcl_registry::value_transfer::inputs::{
+    AnalysisInputs, DomainFact, FactDomain, FactView, OperandId, TargetId,
+};
+use tcl_registry::value_transfer::publication::stopped;
+use tcl_registry::value_transfer::route::{EvalRoute, NativeEvalId};
 
 const NORMAL: &[CompletionCode] = &[CompletionCode::Ok];
 

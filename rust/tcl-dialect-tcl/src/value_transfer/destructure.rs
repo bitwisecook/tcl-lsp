@@ -32,19 +32,21 @@ use tcl_dialect::TclVersion;
 use tcl_dialect::model::SpecSurface;
 use tcl_syntax::value::ValueOps as _;
 
-use crate::types::TclType;
+use tcl_registry::types::TclType;
 
-use super::CommandSemantics;
-use super::answers::{EvalAnswer, TransferAnswer};
-use super::const_ops::{ConstOps, ConstValue, Needs, Raised, Representation};
-use super::context::Budget;
-use super::decline::{Axis, DeclineReason};
-use super::inputs::{AnalysisInputs, FactDomain, OperandId, TargetId};
-use super::publication::{
+use tcl_registry::value_transfer::CommandSemantics;
+use tcl_registry::value_transfer::answers::{EvalAnswer, TransferAnswer};
+use tcl_registry::value_transfer::const_ops::{
+    ConstOps, ConstValue, Needs, Raised, Representation,
+};
+use tcl_registry::value_transfer::context::Budget;
+use tcl_registry::value_transfer::decline::{Axis, DeclineReason};
+use tcl_registry::value_transfer::inputs::{AnalysisInputs, FactDomain, OperandId, TargetId};
+use tcl_registry::value_transfer::publication::{
     ArrayWrite, Checked, PendingStore, Publication, open_words, ordered_writes_transfer,
     raised_outcome, stopped, targets_are,
 };
-use super::route::{EvalRoute, NativeEvalId};
+use tcl_registry::value_transfer::route::{EvalRoute, NativeEvalId};
 
 /// The revision of the four destructuring routes.
 const DESTRUCTURE_REVISION: u64 = 1;

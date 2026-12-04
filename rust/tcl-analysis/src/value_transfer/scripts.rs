@@ -29,6 +29,7 @@ use super::{
     lattice_const_text, lattice_of_outcomes, result_of, split_head,
 };
 use crate::procedure_summaries::NativeValueRefusal;
+use crate::value_transfer::{LiftedAnswer, evaluate_lifted, validate_outcome};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
@@ -39,7 +40,7 @@ use tcl_registry::value_transfer::builtins::ExpressionRoute;
 use tcl_registry::value_transfer::{
     AnalysisInputs, BindingIdentity, Budget, BudgetLimit, CommandSemantics, DeclineReason,
     EvalAnswer, EvalRoute, EvaluationState, EvaluatorOwner, ExactValue, InvocationLayout,
-    LiftedAnswer, NestedPolicy, PlaceRef, StoreOutcome, evaluate_lifted, validate_outcome,
+    NestedPolicy, PlaceRef, StoreOutcome,
 };
 use tcl_registry::{InvocationWordKind, ResolvedInvocation};
 use tcl_values::lattice::{LatticeValue, MAX_CONSTSET_SIZE};

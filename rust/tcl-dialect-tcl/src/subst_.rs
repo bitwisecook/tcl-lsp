@@ -133,8 +133,8 @@ const RELATIONS: &[OptionRelation] = &[
 
 /// The template-word plan over this command's own switch table
 /// (`docs/design/compiler/value-transfers.md` § *The template-word plan*).
-static TEMPLATE: tcl_registry::value_transfer::template::TemplateSemantics =
-    tcl_registry::value_transfer::template::TemplateSemantics::new(
+static TEMPLATE: crate::value_transfer::template::TemplateSemantics =
+    crate::value_transfer::template::TemplateSemantics::new(
         "template:subst",
         OPTIONS,
         FAMILIES,

@@ -5193,6 +5193,7 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-lexer",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
@@ -7940,10 +7941,12 @@ dependencies = [
 name = "tcl-registry-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-analysis",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-dialect-tcl",
  "tcl-lexer",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
@@ -8150,6 +8153,7 @@ dependencies = [
 name = "tcl-spectcl-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-analysis",
  "tcl-binding",
  "tcl-catalogue",
  "tcl-codegen",

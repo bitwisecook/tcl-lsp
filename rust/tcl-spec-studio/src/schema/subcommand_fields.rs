@@ -325,7 +325,7 @@ pub const SUBCOMMAND_FIELDS: &[FieldSchema] = &[
         "Value-transfer declaration",
         HOOKS,
         FieldKind::RustExpr {
-            hint: "SemanticsDeclaration::Declared(&value_transfer::builtins::STRING_LENGTH)",
+            hint: "SemanticsDeclaration::Declared(&tcl_dialect_tcl::value_transfer::builtins::STRING_LENGTH)",
         },
         "The value-transfer specialisation declared for this subcommand, overriding the command's, or an explicit abstention that stops the command's from applying here. Its route is edited below.",
     ),
