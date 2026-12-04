@@ -505,3 +505,226 @@ fn w308_2603_a_call_before_a_class_is_recreated_abstains() {
         );
     }
 }
+
+// ---- #2604: method visibility ---------------------------------------------
+
+fn assert_w308_at_on(dialects: &[&str], src: &str, line: usize, col: usize, needle: &str) {
+    for dialect in dialects {
+        let got = w308(src, dialect);
+        assert!(
+            got.len() == 1 && got[0].0 == line && got[0].1 == col && got[0].2.contains(needle),
+            "{dialect}: expected one W308 at {line}:{col} containing {needle:?}, got {got:?}\n{src}"
+        );
+    }
+}
+
+fn assert_no_w308_on(dialects: &[&str], src: &str) {
+    for dialect in dialects {
+        let got = w308(src, dialect);
+        assert!(
+            got.is_empty(),
+            "{dialect}: expected no W308, got {got:?}\n{src}"
+        );
+    }
+}
+
+#[test]
+fn w308_2604_uppercase_method_from_a_variable() {
+    // tclsh: unknown method "Hidden": must be destroy
+    assert_w308_at(
+        "oo::class create C { method Hidden {} {} }\n\
+         set o [C new]\n\
+         $o Hidden\n",
+        3,
+        4,
+        "'Hidden' of class '::C' is not exported",
+    );
+}
+
+#[test]
+fn w308_2604_uppercase_method_from_a_named_instance() {
+    assert_w308_at(
+        "oo::class create C { method Hidden {} {} }\n\
+         C create o\n\
+         o Hidden\n",
+        3,
+        3,
+        "not exported",
+    );
+}
+
+#[test]
+fn w308_2604_uppercase_method_from_an_inline_instance() {
+    assert_w308_at(
+        "oo::class create C { method Hidden {} {} }\n\
+         [C new] Hidden\n",
+        2,
+        9,
+        "not exported",
+    );
+}
+
+#[test]
+fn w308_2604_explicit_unexport() {
+    // tclsh: unknown method "m": must be destroy
+    assert_w308_at(
+        "oo::class create C { method m {} {}\n\
+         unexport m }\n\
+         set o [C new]\n\
+         $o m\n",
+        4,
+        4,
+        "not exported",
+    );
+}
+
+#[test]
+fn w308_2604_self_command_receiver() {
+    // tclsh: unknown method "Start": must be destroy or go
+    assert_w308_at(
+        "oo::class create C {\n\
+         \x20   method Start {} {}\n\
+         \x20   method go {} { [self] Start }\n\
+         }\n\
+         [C new] go\n",
+        3,
+        27,
+        "not exported",
+    );
+}
+
+#[test]
+fn w308_2604_unexported_class_side_method() {
+    // tclsh: unknown method "Mk": must be create, destroy or new
+    assert_w308_at(
+        "oo::class create C { self method Mk {} {} }\n\
+         C Mk\n",
+        2,
+        3,
+        "not exported",
+    );
+}
+
+#[test]
+fn w308_2604_private_method_from_outside_90() {
+    // tclsh 9.0: unknown method "p": must be destroy
+    assert_w308_at_on(
+        &["tcl9.0"],
+        "oo::class create C { private method p {} {} }\n\
+         set o [C new]\n\
+         $o p\n",
+        3,
+        4,
+        "'p' is private to class '::C'",
+    );
+}
+
+#[test]
+fn w308_2604_private_method_from_a_subclass_my_90() {
+    // tclsh 9.0: unknown method "p": must be <cloned>, destroy, eval, go, ...
+    assert_w308_at_on(
+        &["tcl9.0"],
+        "oo::class create A { private method p {} {} }\n\
+         oo::class create B { superclass A; method go {} { my p } }\n\
+         [B new] go\n",
+        2,
+        54,
+        "private to class '::A'",
+    );
+}
+
+#[test]
+fn w308_2604_a_mixin_export_does_not_reach_the_spine() {
+    // tclsh 8.6.18 / 9.0.4: unknown method "Hidden": must be Hidden or
+    // destroy — the mixin's body-less `export` decides only its own branch.
+    assert_w308_at(
+        "oo::class create C { method Hidden {} {} }\n\
+         oo::class create M { export Hidden }\n\
+         oo::class create D { superclass C; mixin M }\n\
+         [D new] Hidden\n",
+        4,
+        9,
+        "not exported",
+    );
+}
+
+#[test]
+fn w308_2604_export_in_the_class_body_is_reachable() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {}; export Hidden }\n\
+         [C new] Hidden\n",
+    );
+}
+
+#[test]
+fn w308_2604_spread_export_is_reachable() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {} }\n\
+         oo::define C export Hidden\n\
+         [C new] Hidden\n",
+    );
+}
+
+#[test]
+fn w308_2604_objdefine_export_is_reachable() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {} }\n\
+         set o [C new]\n\
+         oo::objdefine $o export Hidden\n\
+         $o Hidden\n",
+    );
+}
+
+#[test]
+fn w308_2604_subclass_export_is_reachable() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {} }\n\
+         oo::class create Sub { superclass C; export Hidden }\n\
+         [Sub new] Hidden\n",
+    );
+}
+
+#[test]
+fn w308_2604_my_reaches_unexported_methods() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {}; method go {} { my Hidden } }\n\
+         oo::class create Sub { superclass C; method go2 {} { my Hidden } }\n\
+         [Sub new] go\n\
+         [Sub new] go2\n",
+    );
+}
+
+#[test]
+fn w308_2604_my_reaches_a_private_method_in_its_own_class_90() {
+    assert_no_w308_on(
+        &["tcl9.0"],
+        "oo::class create A { private method p {} {}; method go {} { my p } }\n\
+         [A new] go\n",
+    );
+}
+
+#[test]
+fn w308_2604_unknown_handler_abstains() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {}; method unknown {args} {} }\n\
+         [C new] Hidden\n",
+    );
+}
+
+#[test]
+fn w308_2604_external_ancestor_abstains() {
+    assert_no_w308(
+        "oo::class create C { superclass Ext; method Hidden {} {} }\n\
+         [C new] Hidden\n",
+    );
+}
+
+#[test]
+fn w308_2604_dynamic_method_name_abstains() {
+    assert_no_w308(
+        "oo::class create C { method Hidden {} {} }\n\
+         set m Hidden\n\
+         set o [C new]\n\
+         $o $m\n",
+    );
+}

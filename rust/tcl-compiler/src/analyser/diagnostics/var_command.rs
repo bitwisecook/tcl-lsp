@@ -36,6 +36,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 mod class_object;
+mod visibility;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -401,7 +402,17 @@ impl Analyser {
         }
         let mut found = false;
         let mut has_local_class = false;
+        let mut hidden: Option<visibility::HiddenMethod> = None;
+        let (reach, bucket) = (
+            site.receiver.method_reach(),
+            super::class_hierarchy::MethodBucket::Instance,
+        );
         for cls in class_names {
+            if let Some(why) = self.hidden_method(cls, method_name, hierarchy, reach, bucket) {
+                has_local_class |= self.result.all_classes.contains_key(cls);
+                hidden.get_or_insert(why);
+                continue;
+            }
             if let Some(provider) = hierarchy.method_target(cls, method_name) {
                 found = true;
                 // Arity-check only when the receiver's class is
@@ -448,38 +459,13 @@ impl Analyser {
                 }
             }
         }
-        // Inherited fallback handler via MRO.  Its name belongs to the
-        // class-system grammar, not this consumer.
-        if !found && has_local_class {
-            for cls in class_names {
-                let fallback = self
-                    .class_definer_grammar(cls)
-                    .and_then(|grammar| grammar.unknown_dispatch_method);
-                if fallback.is_some_and(|name| hierarchy.method_target(cls, name).is_some()) {
-                    found = true;
-                    break;
-                }
-            }
-        }
-        // The class's method set cannot be enumerated — an external
-        // superclass or mixin, opaque metaclass-spliced inheritance, or
-        // members installed reflectively — so a method might exist that this
-        // index cannot see.
-        if !found && has_local_class {
-            found = class_names.iter().any(|cls| {
-                self.result.all_classes.contains_key(cls)
-                    && self.method_set_unknowable(cls, Some(hierarchy))
-            });
-        }
-        // A method the class system generates from the class's declared
-        // properties (`oo::configurable`'s `configure`); no member table or
-        // MRO provider entry carries one.
-        if !found
-            && class_names.iter().any(|cls| {
-                hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
-            })
-        {
-            found = true;
+        if !found {
+            found = self.method_found_without_a_provider(
+                class_names,
+                method_name,
+                hierarchy,
+                has_local_class,
+            );
         }
         // ``oo::objdefine`` adds per-instance methods we can't see at the
         // class level.
@@ -502,6 +488,9 @@ impl Analyser {
             && Self::method_word_is_literal(method_name)
             && !self.disabled_diagnostics.contains("W308")
         {
+            if let Some(why) = hidden {
+                return Some(Self::w308_hidden(method_name, &why, site.into()));
+            }
             let mut classes_sorted: Vec<&str> = class_names.iter().map(String::as_str).collect();
             classes_sorted.sort_unstable();
             let cls_display = classes_sorted.join(", ");
@@ -572,6 +561,21 @@ impl Analyser {
             }
         }
         candidates
+    }
+
+    /// Render a W308 for a method that exists but is not callable from the
+    /// site (#2604), anchored like every other W308.
+    fn w308_hidden(
+        method: &str,
+        why: &visibility::HiddenMethod,
+        site: W308DiagnosticSite,
+    ) -> super::types::Diagnostic {
+        crate::analyser::types::Diagnostic::new(
+            DiagCode::W308,
+            site.method_span.unwrap_or(site.cmd_span),
+            why.message(method),
+            Severity::Warning,
+        )
     }
 
     /// Render a W308 for `method` with a "did you mean…?" drawn from
@@ -918,6 +922,43 @@ impl Analyser {
     fn site_in_child_interp(&self, off: u32) -> bool {
         crate::analyser::scope::command_resolution_namespace_at(&self.result.global_scope, off)
             .contains("@interp@")
+    }
+
+    /// The W308 abstentions that hold without a method provider: an
+    /// inherited `unknown`-style handler, a method set that cannot be
+    /// enumerated, or a property accessor the class system generates.
+    fn method_found_without_a_provider(
+        &self,
+        class_names: &HashSet<String>,
+        method_name: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+        has_local_class: bool,
+    ) -> bool {
+        // Inherited fallback handler via MRO.  Its name belongs to the
+        // class-system grammar, not this consumer.
+        let inherited_fallback = has_local_class
+            && class_names.iter().any(|cls| {
+                self.class_definer_grammar(cls)
+                    .and_then(|grammar| grammar.unknown_dispatch_method)
+                    .is_some_and(|name| hierarchy.method_target(cls, name).is_some())
+            });
+        // The class's method set cannot be enumerated — an external
+        // superclass or mixin, opaque metaclass-spliced inheritance, or
+        // members installed reflectively — so a method might exist that this
+        // index cannot see.
+        let unknowable = has_local_class
+            && class_names.iter().any(|cls| {
+                self.result.all_classes.contains_key(cls)
+                    && self.method_set_unknowable(cls, Some(hierarchy))
+            });
+        // A method the class system generates from the class's declared
+        // properties (`oo::configurable`'s `configure`); no member table or
+        // MRO provider entry carries one.
+        inherited_fallback
+            || unknowable
+            || class_names.iter().any(|cls| {
+                hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
+            })
     }
 
     /// Whether a bareword instance command (`Cc create E`) also names a class
@@ -1714,7 +1755,7 @@ impl Analyser {
                     let cd = self.result.all_classes.get(&cls_qn).cloned();
                     // `[Dog new] m` dispatches through the produced object's
                     // own command, so only its exported surface is reachable.
-                    let method_ok = self.validate_method_on_class(
+                    let verdict = self.validate_method_on_class(
                         &cls_qn,
                         method,
                         cd.as_ref(),
@@ -1724,19 +1765,25 @@ impl Analyser {
                             ReceiverKind::Instance,
                         ),
                     );
-                    if !method_ok && Self::method_word_is_literal(method) {
-                        let diag = self.w308_diagnostic(
-                            method,
-                            class_name,
-                            &[cls_qn.as_str()],
-                            hierarchy,
-                            W308DiagnosticSite {
-                                reach: tcl_registry::definer::MethodReach::ObjectCommand,
-                                receiver: ReceiverKind::Instance,
-                                method_span: site.method_span,
-                                cmd_span: site.cmd_span,
-                            },
-                        );
+                    if let Err(hidden) = verdict
+                        && Self::method_word_is_literal(method)
+                    {
+                        let w308_site = W308DiagnosticSite {
+                            reach: tcl_registry::definer::MethodReach::ObjectCommand,
+                            receiver: ReceiverKind::Instance,
+                            method_span: site.method_span,
+                            cmd_span: site.cmd_span,
+                        };
+                        let diag = match hidden {
+                            Some(why) => Self::w308_hidden(method, &why, w308_site),
+                            None => self.w308_diagnostic(
+                                method,
+                                class_name,
+                                &[cls_qn.as_str()],
+                                hierarchy,
+                                w308_site,
+                            ),
+                        };
                         self.result.diagnostics.push(diag);
                     }
                 }
@@ -1898,15 +1945,15 @@ impl Analyser {
         }
         let class_def = self.enclosing_class_at_offset(cmd_span.start())?;
         let cls_qn = class_def.qualified_name.as_str();
-        if self.validate_method_on_class(
+        let Err(hidden) = self.validate_method_on_class(
             cls_qn,
             method,
             Some(class_def),
             hierarchy,
             (reach, ReceiverKind::Either),
-        ) {
+        ) else {
             return None;
-        }
+        };
         // Template-method pattern: a base-class body calling
         // `my M` where `M` is written only by subclasses runs fine — `my`
         // late-binds on the actual receiver, always a subclass instance,
@@ -1925,18 +1972,16 @@ impl Analyser {
         {
             return None;
         }
-        Some(self.w308_diagnostic(
-            method,
-            cls_qn,
-            &[cls_qn],
-            hierarchy,
-            W308DiagnosticSite {
-                reach,
-                receiver: ReceiverKind::Either,
-                method_span,
-                cmd_span,
-            },
-        ))
+        let w308_site = W308DiagnosticSite {
+            reach,
+            receiver: ReceiverKind::Either,
+            method_span,
+            cmd_span,
+        };
+        Some(match hidden {
+            Some(why) => Self::w308_hidden(method, &why, w308_site),
+            None => self.w308_diagnostic(method, cls_qn, &[cls_qn], hierarchy, w308_site),
+        })
     }
 
     /// Whether a recorded method word is a **literal** name the static
@@ -2267,15 +2312,54 @@ impl Analyser {
         cd: Option<&super::types::ClassDef>,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
         (reach, receiver): (tcl_registry::definer::MethodReach, ReceiverKind),
+    ) -> Result<(), Option<visibility::HiddenMethod>> {
+        if self.method_on_class_found(class_name, method, cd, hierarchy, (reach, receiver)) {
+            return Ok(());
+        }
+        // Declared but not callable from here (#2604): unexported through
+        // the object's command, or `private` outside its own class.
+        Err(hierarchy.and_then(|h| {
+            self.hidden_method(
+                class_name,
+                method,
+                h,
+                reach,
+                super::class_hierarchy::MethodBucket::Instance,
+            )
+        }))
+    }
+
+    /// The `bool` half of [`Self::validate_method_on_class`]: whether the
+    /// method is callable, or W308 must abstain.
+    fn method_on_class_found(
+        &self,
+        class_name: &str,
+        method: &str,
+        cd: Option<&super::types::ClassDef>,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+        (reach, receiver): (tcl_registry::definer::MethodReach, ReceiverKind),
     ) -> bool {
-        if hierarchy.is_some_and(|h| h.method_target(class_name, method).is_some()) {
+        let hidden = hierarchy.and_then(|h| {
+            self.hidden_method(
+                class_name,
+                method,
+                h,
+                reach,
+                super::class_hierarchy::MethodBucket::Instance,
+            )
+        });
+        if hidden.is_none()
+            && hierarchy.is_some_and(|h| h.method_target(class_name, method).is_some())
+        {
             return true;
         }
         let Some(cd) = cd else {
             // External class — can't validate.
             return true;
         };
-        if cd.methods.contains_key(method) || cd.class_methods.contains_key(method) {
+        if hidden.is_none()
+            && (cd.methods.contains_key(method) || cd.class_methods.contains_key(method))
+        {
             return true;
         }
         if self.builtin_object_method_reachable(cd, method, reach, receiver, hierarchy) {

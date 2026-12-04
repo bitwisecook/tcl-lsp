@@ -1106,28 +1106,8 @@ pub(crate) fn enclosing_class_at(analysis: &AnalysisResult, offset: u32) -> Opti
 /// via [`receiver_method_bucket`], by every other consumer of
 /// [`receiver_instance_class`] that also needs its own method lookup
 /// restricted to the matching bucket (`completion.rs`'s `method_items`).
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MethodBucket {
-    /// `$obj method` / `my method` — dispatch on an *instance*:
-    /// `methods` only, never `class_methods` (a class-side method is
-    /// never itself instance-callable — real tclsh raises `unknown
-    /// method` for it, so `ActiveRecord create rec1; rec1 find` must not
-    /// resolve to the class-side `find`).
-    Instance,
-    /// `CLASS method` — dispatch on the class's own bound command:
-    /// `class_methods` only (a class-side method is never
-    /// itself instance-callable — `completion.rs`'s `method_items` already
-    /// documents and implements this same exclusion for its instance-side
-    /// suggestions). An ancestor-provided entry is accepted only when it
-    /// is NOT `is_self_method` — a plain `TclOO` `self method` is visible
-    /// only on the exact class that declared it (confirmed against
-    /// tclsh: a subclass with no override does not gain it), unlike
-    /// `ooutil`'s `classmethod` keyword, which does propagate to a
-    /// subclass's own bound command via its `Delegate`-mixin machinery. A
-    /// provider matching the receiver class itself is always accepted
-    /// regardless (it's not "inherited" there, it's the direct owner).
-    Class,
-}
+/// Owned by the compiler's class hierarchy, whose dispatch walk takes it.
+pub(crate) use tcl_compiler::analyser::class_hierarchy::MethodBucket;
 
 /// Go-to-definition for a method call dispatched on an instance of
 /// `class_q`: the **first applicable implementation** on the class's

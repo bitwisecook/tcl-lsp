@@ -35,7 +35,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use crate::analyser::class_hierarchy::ClassHierarchy;
+use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::analyser::state::{Analyser, DispatchReceiver, ReceiverKind, VarCommandSite};
 use crate::analyser::types::{ClassDef, Diagnostic};
 use tcl_registry::definer::{DefinerFamily, MethodReach};
@@ -124,6 +124,16 @@ impl Analyser {
             method_span: site.method_span,
             cmd_span: site.cmd_span,
         };
+        // Declared on the class side but unexported (#2604).
+        if let Some(why) = self.hidden_method(
+            class_q,
+            method,
+            hierarchy,
+            MethodReach::ObjectCommand,
+            MethodBucket::Class,
+        ) {
+            return Some(Self::w308_hidden(method, &why, w308_site));
+        }
         let candidates = self.class_object_candidates(cd, hierarchy);
         Some(Self::w308_with_candidates(
             method,
@@ -201,11 +211,12 @@ impl Analyser {
         })
     }
 
-    /// Whether `cd`'s class object answers `method`: a class-side method of
-    /// its own, a `classmethod` inherited from a superclass (a plain `self
-    /// method` is not inherited — tclsh 8.6.18 / 9.0.4: `B make` fails for
-    /// `B superclass A`, `A self method make`), a class-object built-in of
-    /// its class system, or an instance method of its user metaclass.
+    /// Whether `cd`'s class object answers `method`: an exported class-side
+    /// method of its own, or a `classmethod` inherited from a superclass (a
+    /// plain `self method` is not inherited — tclsh 8.6.18 / 9.0.4: `B make`
+    /// fails for `B superclass A`, `A self method make`), a class-object
+    /// built-in of its class system, or an instance method of its user
+    /// metaclass.
     fn class_object_has_method(
         &self,
         cd: &ClassDef,
@@ -213,14 +224,9 @@ impl Analyser {
         hierarchy: &ClassHierarchy,
     ) -> bool {
         let class_q = cd.qualified_name.as_str();
-        let class_side = hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
-            self.result
-                .all_classes
-                .get(ancestor)
-                .and_then(|a| a.class_methods.get(method))
-                .is_some_and(|md| ancestor == class_q || !md.is_self_method)
-        });
-        class_side
+        hierarchy
+            .dispatch_provider(class_q, method, true, MethodBucket::Class)
+            .is_some()
             || self
                 .class_definer_grammar(class_q)
                 .and_then(|g| g.builtin_object_method(method, MethodReach::ObjectCommand))
