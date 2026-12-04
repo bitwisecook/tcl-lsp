@@ -31,7 +31,7 @@ This is a Rust source-consumer contract. No executed interpreter or appliance ob
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `OriginalRegistryWords::active_argument_at`: Select one effective Registry argument from its own written or expanded source origin; captured values supply no cursor extent.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `effective_argument_at`: Check procedure argument cardinality, frozen original values and exact expanded-child extents before returning a cursor ordinal.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `selected_registry_words`: Retain unanimous effective command advice, exact frozen operand values and independent original producers under current complete source/configuration.
-- [rust/tcl-lsp-core/src/signature_help.rs](../../../../rust/tcl-lsp-core/src/signature_help.rs), `signature_help`: Project the checked original call vector into a readonly selected parameter using the retained Registry and source profile.
+- [rust/tcl-ide-assist/src/signature_help.rs](../../../../rust/tcl-ide-assist/src/signature_help.rs), `signature_help`: Project the checked original call vector into a readonly selected parameter using the retained Registry and source profile.
 - Captured builtin/procedure prefixes shift the active parameter without creating written source positions. [`original_signature_argument_mapping_keeps_captured_prefixes_without_source_anchors`](../../../../rust/tcl-lsp-it/tests/core_units/signature_help.rs#L94)
 - Each original expansion child selects its own effective parameter for Registry and procedure advice. [`original_signature_expansion_cursor_selects_its_own_list_child`](../../../../rust/tcl-lsp-it/tests/core_units/signature_help.rs#L116)
 - Reporting-map/dialect changes cannot replace the retained Registry; changed full source or grammar declines advice. [`original_signature_currency_and_registry_survive_reporting_counterfactuals`](../../../../rust/tcl-lsp-it/tests/core_units/signature_help.rs#L141)
@@ -39,4 +39,4 @@ This is a Rust source-consumer contract. No executed interpreter or appliance ob
 ## Evidence
 
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs)
-- [rust/tcl-lsp-core/src/signature_help.rs](../../../../rust/tcl-lsp-core/src/signature_help.rs)
+- [rust/tcl-ide-assist/src/signature_help.rs](../../../../rust/tcl-ide-assist/src/signature_help.rs)

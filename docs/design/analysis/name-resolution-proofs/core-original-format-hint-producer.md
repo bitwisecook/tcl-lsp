@@ -28,10 +28,10 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/inlay_hints.rs](../../../../rust/tcl-lsp-core/src/inlay_hints.rs), `format_args`: Select the genuine template operand through complete effective argument ownership.
-- [rust/tcl-lsp-core/src/inlay_hints.rs](../../../../rust/tcl-lsp-core/src/inlay_hints.rs), `collect_format_string_hints`: Map specifier offsets through the original template content and escape extent.
+- [rust/tcl-ide-assist/src/inlay_hints.rs](../../../../rust/tcl-ide-assist/src/inlay_hints.rs), `format_args`: Select the genuine template operand through complete effective argument ownership.
+- [rust/tcl-ide-assist/src/inlay_hints.rs](../../../../rust/tcl-ide-assist/src/inlay_hints.rs), `collect_format_string_hints`: Map specifier offsets through the original template content and escape extent.
 - [rust/tcl-lsp-it/tests/core_units/inlay_hints/original_hint_tests.rs](../../../../rust/tcl-lsp-it/tests/core_units/inlay_hints/original_hint_tests.rs#L182), `original_format_alias_expansion_and_escape_hints_use_the_template_producer` (linked): Template origins, captured prefix refusal and escape geometry remain distinct.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/inlay_hints.rs](../../../../rust/tcl-lsp-core/src/inlay_hints.rs)
+- [rust/tcl-ide-assist/src/inlay_hints.rs](../../../../rust/tcl-ide-assist/src/inlay_hints.rs)

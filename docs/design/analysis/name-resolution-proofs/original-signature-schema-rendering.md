@@ -28,8 +28,8 @@ This is an editor source-schema/candidate implementation contract. No native pro
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/signature_help.rs](../../../../rust/tcl-lsp-core/src/signature_help.rs), `SignatureCommandContext`: retains the whole shared source receipt alongside independent reporting and cursor geometry.
-- [rust/tcl-lsp-core/src/signature_help.rs](../../../../rust/tcl-lsp-core/src/signature_help.rs), `source_signature_help`: renders selected source metadata through its exact full availability context; conditional applicability stays reporting advice.
+- [rust/tcl-ide-assist/src/signature_help.rs](../../../../rust/tcl-ide-assist/src/signature_help.rs), `SignatureCommandContext`: retains the whole shared source receipt alongside independent reporting and cursor geometry.
+- [rust/tcl-ide-assist/src/signature_help.rs](../../../../rust/tcl-ide-assist/src/signature_help.rs), `source_signature_help`: renders selected source metadata through its exact full availability context; conditional applicability stays reporting advice.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `OriginalRegistryWords`: adapts the Compiler-owned effective original vector, origins and sealed source schema without reconstructing a command or argv.
 - [rust/tcl-compiler/src/registry_invocation/source_structure.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_structure.rs), `OriginalRegistryWords`: owns complete original source/configuration/context correspondence and source-only schema selection.
 - [rust/tcl-lsp-it/tests/core_units/signature_help.rs](../../../../rust/tcl-lsp-it/tests/core_units/signature_help.rs#L795), `original_signature_keeps_conditional_source_schema_and_alias_prefixes` (linked): Five C source fixtures assert the public deferred signature and unresolved-availability documentation, and the alias signature’s active parameter. Private prefix origins lack direct coverage.

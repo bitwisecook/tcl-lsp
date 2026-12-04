@@ -855,7 +855,10 @@ fn original_extract_name_search_refuses_unknown_or_fully_occupied_slots() {
     }
     full.push_str(selected);
     let action = at_dialect(&full, selected, "tcl").expect("the selection remains available");
-    assert!(action.edits.is_empty());
+    assert_eq!(
+        action.edits,
+        [] as [tcl_ide_names::refactor_edit::RefactorEdit; 0]
+    );
     assert!(
         action
             .disabled

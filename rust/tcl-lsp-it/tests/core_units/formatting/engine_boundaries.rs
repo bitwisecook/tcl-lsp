@@ -161,7 +161,10 @@ fn original_param_spacing_declines_foreign_word_and_full_config() {
     assert!(output.starts_with("proc p {a    b} "), "{output:?}");
 
     let shifted = " proc p {a    b} {return}\n";
-    assert!(formatting_with_analysis(shifted, &config, &analysis).is_empty());
+    assert_eq!(
+        formatting_with_analysis(shifted, &config, &analysis),
+        [] as [tcl_ide_model::positions::TextEdit; 0]
+    );
     let output = fmt_dialect(shifted, profile);
     assert!(output.starts_with("proc p {a b} "), "{output:?}");
 

@@ -28,20 +28,20 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `naming_refusals`: Separate each missing Native naming/effect-changing purpose without deriving permission from isolation or SSA labels.
-- [rust/tcl-lsp-core/src/minify.rs](../../../../rust/tcl-lsp-core/src/minify.rs), `minify_with_profile`: Retain exact driver profile/store before the analyser sees its presentation label.
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `naming_refusals`: Separate each missing Native naming/effect-changing purpose without deriving permission from isolation or SSA labels.
+- [rust/tcl-cli-support/src/minify.rs](../../../../rust/tcl-cli-support/src/minify.rs#L113), `minify_with_profile`: Retain exact driver profile/store before the analyser sees its presentation label.
 - [rust/tcl-cli/src/commands/transform.rs](../../../../rust/tcl-cli/src/commands/transform.rs), `run_minify`: Surface requested-pass refusal reasons and the independent syntax result.
 - [rust/f5-cli/src/commands/irule.rs](../../../../rust/f5-cli/src/commands/irule.rs), `run_minify`: Surface each actual document minifier result and refusal.
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `minify_with_analysis`: Use current original analysis/source syntax for compact presentation while independently requiring the alpha-renaming contract for name changes.
-- [rust/tcl-lsp-core/src/minify.rs](../../../../rust/tcl-lsp-core/src/minify.rs), `find_proc_call_sites`: Descriptive call-site compatibility preserves complete colon components and existing indirect/dedup guards; its selected labels do not supply alpha-renaming permission.
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `minify_with_analysis`: Use current original analysis/source syntax for compact presentation while independently requiring the alpha-renaming contract for name changes.
+- [rust/tcl-ide-format/src/minify/name_compaction.rs](../../../../rust/tcl-ide-format/src/minify/name_compaction.rs#L210), `current_proc_call_sites`: Select current original call sites through the shared procedure reader, excluding indirect heads and deduplicating exact spans. Call-site selection supplies no alpha-renaming permission.
 - Cleared reporting maps, counterfactual dialect label and both isolation flags leave Native missing contracts terminal. [`original_minifier_refuses_naming_insertion_and_keywords_without_promoting_isolation`](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs#L859)
 - A genuine scalar receipt does not donate public naming, inserted stores, semantic transfer or keyword selection. [`original_scalar_minification_keeps_isolation_and_other_pass_permissions_separate`](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs#L998)
 - A genuine hosted source minification context permits source formatting while MissingAlphaRenameContract preserves every name and an empty rename map; hosted syntax does not supply Native alpha permission. [`original_hosted_minifier_keeps_source_syntax_without_native_alpha_permission`](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs#L732)
-- Implementation reference for compatibility call-site labels and exclusion of indirect heads. The removed private inventory assertions have no direct public replacement. [minify.rs](../../../../rust/tcl-lsp-core/src/minify.rs)
+- Implementation reference for current original call-site selection and exclusion of indirect heads. The removed private inventory assertions have no direct public replacement. [name_compaction.rs](../../../../rust/tcl-ide-format/src/minify/name_compaction.rs#L210)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs)
-- [rust/tcl-lsp-core/src/minify.rs](../../../../rust/tcl-lsp-core/src/minify.rs)
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs#L161)
+- [rust/tcl-ide-format/src/minify/name_compaction.rs](../../../../rust/tcl-ide-format/src/minify/name_compaction.rs#L210)
 - [rust/tcl-cli/src/commands/transform.rs](../../../../rust/tcl-cli/src/commands/transform.rs)
 - [rust/f5-cli/src/commands/irule.rs](../../../../rust/f5-cli/src/commands/irule.rs)

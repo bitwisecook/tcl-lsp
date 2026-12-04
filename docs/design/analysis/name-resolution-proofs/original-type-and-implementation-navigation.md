@@ -29,10 +29,10 @@ This precise Rust source contract has no native execution receipt.
 ## Consumer bindings
 
 - [rust/tcl-ide-nav/src/type_definition.rs](../../../../rust/tcl-ide-nav/src/type_definition.rs), `type_definition`: Select a canonical declaring-class source range from a genuine current original method or independently retained object read.
-- [rust/tcl-lsp-core/src/implementation.rs](../../../../rust/tcl-lsp-core/src/implementation.rs), `method_implementations_in_inventory`: Keep canonical own declarations and exact instance descendants under independent current URI/source/configuration; class-object candidates use their own class table.
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `OriginalMethodCandidate::declaring_class_in`: Revalidate canonical declaration, metadata and receiver side in the owning current source, independently of effective moved selector spelling.
+- [rust/tcl-ide-nav/src/implementation.rs](../../../../rust/tcl-ide-nav/src/implementation.rs), `method_implementations_in_inventory`: Keep canonical own declarations and exact instance descendants under independent current URI/source/configuration; class-object candidates use their own class table.
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs), `OriginalMethodCandidate::declaring_class_in`: Revalidate canonical declaration, metadata and receiver side in the owning current source, independently of effective moved selector spelling.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `goto_implementation`: Gather the complete current declaration inventory and return each implementation in its independently revalidated owning document.
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `OriginalClassInventory::from_documents`: Validate complete current original class and occupied non-class headers under independent URI/source/configuration; duplicate URIs and stale headers refuse the inventory.
+- [rust/tcl-ide-names/src/declarations.rs](../../../../rust/tcl-ide-names/src/declarations.rs#L171), `OriginalClassInventory::from_documents`: Validate complete current original class and occupied non-class headers under independent URI/source/configuration; duplicate URIs and stale headers refuse the inventory.
 - `original_method_type_navigation_uses_opaque_declaring_class_without_reporting_maps` (linked): Cleared class maps do not erase two opaque member selections; stale complete source refuses class navigation. [rust/tcl-lsp-it/tests/core_units/type_definition.rs](../../../../rust/tcl-lsp-it/tests/core_units/type_definition.rs)
 - `original_implementation_uses_opaque_method_identity_and_exact_descendant_relations` (linked): Separate two opaque member keys, include only the exact instance descendant override, and reject stale source. [rust/tcl-lsp-it/tests/core_units/implementation.rs](../../../../rust/tcl-lsp-it/tests/core_units/implementation.rs)
 - `original_method_implementations_keep_cross_document_owners_and_block_ambiguous_parents` (linked): Keep base and child URI owners; duplicate parent providers do not yield a child target and stale inventory refuses. [rust/tcl-lsp-it/tests/core_units/implementation.rs](../../../../rust/tcl-lsp-it/tests/core_units/implementation.rs)
@@ -43,7 +43,7 @@ This precise Rust source contract has no native execution receipt.
 ## Evidence
 
 - [rust/tcl-ide-nav/src/type_definition.rs](../../../../rust/tcl-ide-nav/src/type_definition.rs)
-- [rust/tcl-lsp-core/src/implementation.rs](../../../../rust/tcl-lsp-core/src/implementation.rs)
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs)
+- [rust/tcl-ide-nav/src/implementation.rs](../../../../rust/tcl-ide-nav/src/implementation.rs)
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs)
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs)
+- [rust/tcl-ide-names/src/declarations.rs](../../../../rust/tcl-ide-names/src/declarations.rs#L171)

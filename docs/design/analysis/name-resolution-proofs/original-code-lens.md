@@ -32,7 +32,7 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/code_lens.rs](../../../../rust/tcl-lsp-core/src/code_lens.rs), `code_lenses`: Enumerate genuine original source declarations and retain independent lens identities and reference purpose.
+- [rust/tcl-ide-nav/src/code_lens.rs](../../../../rust/tcl-ide-nav/src/code_lens.rs), `code_lenses`: Enumerate genuine original source declarations and retain independent lens identities and reference purpose.
 - [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `references`: Gather canonical original reference locations under complete URI/source/configuration ownership and explicit duplicate-owner refusal.
 - [rust/tcl-lsp-it/tests/core_units/code_lens.rs](../../../../rust/tcl-lsp-it/tests/core_units/code_lens.rs#L118), `original_lenses_keep_repeated_and_opaque_source_declarations_without_ui_maps` (linked): Enumerate distinct opaque/repeated declarations with sealed identities after UI maps are cleared, and refuse stale complete source.
 
@@ -42,5 +42,5 @@ Current source linkage supplies no execution or assertion credit.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/code_lens.rs](../../../../rust/tcl-lsp-core/src/code_lens.rs)
+- [rust/tcl-ide-nav/src/code_lens.rs](../../../../rust/tcl-ide-nav/src/code_lens.rs)
 - [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs)
