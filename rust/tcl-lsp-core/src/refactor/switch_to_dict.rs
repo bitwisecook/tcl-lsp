@@ -125,7 +125,8 @@ pub fn switch_to_dict(
     if layout.mode != CaseMatchMode::Exact || layout.nocase {
         return None;
     }
-    let subject = args[layout.subject_index?];
+    let subject_token = cmd.argv[layout.subject_index? + 1];
+    let subject = source.get(word_span_at(source, subject_token.span).as_range())?;
     let pairs = literal_case_pairs(source, &cmd, layout, config)?;
     let arms = parse_arms(
         &pairs,
@@ -142,7 +143,17 @@ pub fn switch_to_dict(
         .split('\n')
         .nth(line_index.line_at(cmd.span.start()) as usize)
         .map_or("", super::line_indent);
-    let replacement = build_dict_replacement(&arms, subject, indent);
+    let stem = if arms.use_return {
+        "result"
+    } else {
+        &arms.target_var
+    };
+    let dict_name = format!("{stem}_map");
+    let key_name = format!("{stem}_key");
+    if source.contains(&dict_name) || source.contains(&key_name) {
+        return None;
+    }
+    let replacement = build_dict_replacement(&arms, subject, &dict_name, &key_name, indent);
 
     let (start, end) = super::command_span_offsets(source, &cmd);
     let title = if arms.use_return {
@@ -278,46 +289,36 @@ fn parse_arms(
 }
 
 /// Build the `dict create` + lookup replacement from the parsed arms.
-fn build_dict_replacement(arms: &ParsedArms, subject: &str, indent: &str) -> String {
+fn build_dict_replacement(
+    arms: &ParsedArms,
+    subject: &str,
+    dict_name: &str,
+    key_name: &str,
+    indent: &str,
+) -> String {
     let dict_items = arms
         .dict_entries
         .iter()
-        .map(|(k, v)| format!("{k} {v}"))
+        .map(|(key, value)| format!("{key} {value}"))
         .collect::<Vec<_>>()
         .join(" ");
-    let dict_name = if arms.use_return {
-        "result_map".to_owned()
+    let action = if arms.use_return {
+        "return".to_owned()
     } else {
-        format!("{}_map", arms.target_var)
+        format!("set {}", arms.target_var)
     };
-    let target_var = &arms.target_var;
-
-    let mut parts: Vec<String> = vec![format!("set {dict_name} [dict create {dict_items}]")];
+    // Evaluate the subject once, even when a read trace supplies its value.
+    let mut parts = vec![
+        format!("set {key_name} {subject}"),
+        format!("{indent}set {dict_name} [dict create {dict_items}]"),
+        format!("{indent}if {{[dict exists ${dict_name} ${key_name}]}} {{"),
+        format!("{indent}    {action} [dict get ${dict_name} ${key_name}]"),
+    ];
     if let Some(default) = &arms.default_value {
-        parts.push(format!(
-            "{indent}if {{[dict exists ${dict_name} {subject}]}} {{"
-        ));
-        if arms.use_return {
-            parts.push(format!(
-                "{indent}    return [dict get ${dict_name} {subject}]"
-            ));
-            parts.push(format!("{indent}}} else {{"));
-            parts.push(format!("{indent}    return {default}"));
-        } else {
-            parts.push(format!(
-                "{indent}    set {target_var} [dict get ${dict_name} {subject}]"
-            ));
-            parts.push(format!("{indent}}} else {{"));
-            parts.push(format!("{indent}    set {target_var} {default}"));
-        }
-        parts.push(format!("{indent}}}"));
-    } else if arms.use_return {
-        parts.push(format!("{indent}return [dict get ${dict_name} {subject}]"));
-    } else {
-        parts.push(format!(
-            "{indent}set {target_var} [dict get ${dict_name} {subject}]"
-        ));
+        parts.push(format!("{indent}}} else {{"));
+        parts.push(format!("{indent}    {action} {default}"));
     }
+    parts.push(format!("{indent}}}"));
     parts.join("\n")
 }
 
@@ -338,11 +339,10 @@ mod tests {
         let r = run(source, 0).expect("result");
         assert!(r.title.to_lowercase().contains("dict"));
         let applied = r.apply(source);
-        // The segmenter canonicalises the `$method` subject to
-        // `${method}`.
+        // #2641: Tcl 8.6 and 9.0 return an empty result for a switch miss.
         assert_eq!(
             applied,
-            "set handler_map [dict create GET handle_get POST handle_post PUT handle_put]\nset handler [dict get $handler_map ${method}]"
+            "set handler_key $method\nset handler_map [dict create GET handle_get POST handle_post PUT handle_put]\nif {[dict exists $handler_map $handler_key]} {\n    set handler [dict get $handler_map $handler_key]\n}"
         );
         assert!(applied.contains("dict create"), "{applied:?}");
         assert!(applied.contains("dict get"), "{applied:?}");
@@ -377,8 +377,10 @@ mod tests {
         let source = "switch -exact -- $m {\n    a { set out 1 }\n    b { set out 2 }\n    c { set out 3 }\n}";
         let applied = run(source, 0).expect("result").apply(source);
         let applied = applied.trim();
-        assert!(applied.ends_with(']'), "{applied:?}");
-        assert!(!applied.ends_with("]}"), "{applied:?}");
+        // #2641: the closing brace belongs to the lookup guard. Tcl 8.6
+        // and 9.0 report a missing key for the old unguarded lookup.
+        assert!(applied.ends_with("]\n}"), "{applied:?}");
+        assert!(!applied.ends_with("}}"), "{applied:?}");
     }
 
     #[test]

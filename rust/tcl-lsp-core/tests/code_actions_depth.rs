@@ -1679,6 +1679,23 @@ fn dict_lookup_rejects_eager_evaluation_of_unselected_arms_2638() {
     assert_refactor_absent(&variable, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
 }
 
+#[test]
+fn dict_lookup_preserves_a_switch_miss_2641() {
+    let source = "set x c\nswitch -exact -- $x {a {set y 1} b {set y 2}}\nputs ok\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        cursor(1, 0),
+        Some(&analysis),
+        &report_of(&analysis, source),
+    );
+    let action = find(&actions, "Convert to dict lookup").expect("convert literal arms");
+    assert!(
+        apply(action, source).contains("if {[dict exists"),
+        "{action:?}"
+    );
+}
+
 fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
     let analysis = analyse_dialect(source, dialect);
     let actions = code_actions(
