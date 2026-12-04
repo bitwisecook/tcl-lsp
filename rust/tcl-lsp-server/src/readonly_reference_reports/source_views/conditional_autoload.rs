@@ -128,7 +128,8 @@ impl Backend {
             let mut files = Vec::new();
             let mut request_files = Vec::new();
             for request in requests {
-                let candidates = request.files(&resolver);
+                let candidates =
+                    resolver.resolve_conditional_native_autoload_source(request.advice());
                 if candidates.is_empty() {
                     return Ok(None);
                 }

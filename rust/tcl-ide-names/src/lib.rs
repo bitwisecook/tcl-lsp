@@ -38,6 +38,7 @@ pub mod oo_dispatch;
 pub mod original_indexed_location;
 pub mod original_name_edit;
 pub mod original_oo;
+pub mod original_source_views;
 pub mod package_advice;
 pub mod procedure_symbol;
 pub mod receiver_identity;

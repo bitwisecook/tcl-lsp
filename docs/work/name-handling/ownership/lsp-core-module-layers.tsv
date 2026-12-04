@@ -3,7 +3,7 @@
 # mode: reporting
 # module	crate	rank
 original_declaration	tcl-ide-names	2
-original_source_views	tcl-ide-names	2
+original_source_views	tcl-lsp-core	7
 oo_body	tcl-lsp-core	7
 method_symbol	tcl-ide-names	2
 variable_symbol	tcl-ide-names	2

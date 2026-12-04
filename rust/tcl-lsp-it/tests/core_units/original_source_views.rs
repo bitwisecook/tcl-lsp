@@ -669,7 +669,7 @@ mod conditional_external_autoload_tests {
             let mut resolver = tcl_lsp_core::package_resolver::PackageResolver::default();
             resolver.add_original_tcl_index("# Tcl autoload index file, version 2.0\nset auto_index(mypkg_autoloaded) [list source [file join $dir impl.tcl]]\n",std::path::Path::new("/library"),&|path|store.is_file(path));
             assert_eq!(
-                requests[0].files(&resolver),
+                resolver.resolve_conditional_native_autoload_source(requests[0].advice()),
                 [std::path::PathBuf::from("/library/impl.tcl")]
             );
             let provider = Analyser::new().analyse(PROVIDER, "tcl8.6");

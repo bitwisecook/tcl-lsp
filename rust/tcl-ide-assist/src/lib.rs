@@ -26,3 +26,4 @@ pub mod inlay_hints;
 pub mod irules_context;
 pub mod signature_help;
 pub mod snippets;
+pub mod source_view_hover;
