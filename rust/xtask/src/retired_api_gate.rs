@@ -564,7 +564,8 @@ const RETIRED: &[RetiredPattern] = &[
     // configuration is named from `tcl_model` directly.
     anywhere("tcl_codegen::compile_service"),
     anywhere("tcl_codegen::inlining"),
-    anywhere("codegen::wasm::SemanticOptimisation"),
+    anywhere("codegen::wasm::SemanticOptimisationConfig"),
+    anywhere("codegen::wasm::SemanticOptimisationPassId"),
     anywhere("codegen::helpers::"),
 ];
 

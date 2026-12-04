@@ -382,7 +382,7 @@ Handover: [`handover/292`](../../work/name-handling/handover/292/README.md).
   `SemanticOptimisationConfig`/`SemanticOptimisationPassId` re-export (users
   name `tcl_model::semantic_optimisation`). `retired-api-gate` rejects
   `tcl_codegen::compile_service`, `tcl_codegen::inlining`,
-  `codegen::wasm::SemanticOptimisation` and `codegen::helpers::`.
+  `codegen::wasm::SemanticOptimisation{Config,PassId}` and `codegen::helpers::`.
 - **Consumers.** `tcl-engine-tclvm`, `tcl-debugger`, `tcl-irule-test` and
   `tcl-vm-wasm` swapped `tcl-codegen` for `tcl-compile`; `tcl-explorer`,
   `tcl-fuzz`, `tcl-codegen-it`, `tcl-vm-it` and `tcl-spectcl-it` name both;
