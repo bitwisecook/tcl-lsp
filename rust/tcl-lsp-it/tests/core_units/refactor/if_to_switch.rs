@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lexer::LineIndex;
+use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_lsp_core::refactor::{Refactoring, if_to_switch};
 
 fn run(source: &str, cursor: u32) -> Option<Refactoring> {

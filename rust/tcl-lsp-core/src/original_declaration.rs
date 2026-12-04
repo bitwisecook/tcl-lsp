@@ -21,9 +21,6 @@
 //! A wire locator reselects a retained identity; it cannot manufacture an
 //! original operand, command installation, dispatch entry or edit capability.
 
-#[cfg(test)]
-use tcl_ide_model::wire_session::EditorWireSession;
-
 pub use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 pub use tcl_ide_names::declarations::{
     OriginalClassInventory, OriginalDeclarationDocument, invocation_targets_declaration,
@@ -33,18 +30,11 @@ pub use tcl_ide_names::declarations::{
 };
 
 mod readonly_references;
-mod registry;
 
 pub use readonly_references::{
     ReadonlyReferenceCoverage, ReadonlyReferenceReport, readonly_reference_report, reference_spans,
 };
-pub use registry::{
+pub use tcl_ide_nav::declaration_registry::{
     LogicalCallHostPublication, OriginalDeclarationHandle, OriginalDeclarationRegistry,
     OriginalSourceViewPublication,
 };
-
-#[cfg(test)]
-mod logical_session_tests;
-
-#[cfg(test)]
-mod source_view_publication_tests;

@@ -18,21 +18,22 @@
 
 //! Session storage of issued declaration receipts, the wire handle that locates one and host publication stamps.
 
-use super::{OriginalDeclarationDocument, OriginalDeclarationIdentity};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_model::wire_session::EditorWireSession;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
 
 /// Compact editor data locating a sealed readonly receipt. Decoding the token
 /// supplies no declaration or native authority until the registry reselects it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OriginalDeclarationHandle {
-    pub(super) schema: u8,
-    pub(super) token: u64,
+    schema: u8,
+    token: u64,
     // Lossless JSON bytes identify this registry allocation only. Legacy
     // Native/TYPE wire objects retain exactly their existing two fields.
-    pub(super) session: Option<EditorWireSession>,
+    session: Option<EditorWireSession>,
 }
 
 impl Serialize for OriginalDeclarationHandle {
@@ -125,7 +126,7 @@ impl<'de> Deserialize<'de> for OriginalDeclarationHandle {
 pub use tcl_ide_model::publication::{LogicalCallHostPublication, OriginalSourceViewPublication};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum RetainedDeclaration {
+enum RetainedDeclaration {
     Original(OriginalDeclarationIdentity),
     OriginalInSourceView {
         identity: OriginalDeclarationIdentity,
@@ -146,13 +147,13 @@ pub(super) enum RetainedDeclaration {
 /// evicted record and full source equality is checked on every resolution.
 #[derive(Debug)]
 pub struct OriginalDeclarationRegistry {
-    pub(super) next: u64,
-    pub(super) rows: BTreeMap<u64, RetainedDeclaration>,
-    pub(super) order: VecDeque<u64>,
+    next: u64,
+    rows: BTreeMap<u64, RetainedDeclaration>,
+    order: VecDeque<u64>,
     // Real OS/Web Crypto allocation randomness, never source/name authority.
     // Failure withholds the new session-scoped kinds independently of legacy
     // Native/TYPE issuance and resolution.
-    pub(super) session: Option<EditorWireSession>,
+    session: Option<EditorWireSession>,
 }
 
 impl Default for OriginalDeclarationRegistry {

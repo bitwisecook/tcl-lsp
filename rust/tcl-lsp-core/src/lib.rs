@@ -103,7 +103,6 @@ pub use source_structure::{
     SourceSyntaxStructure,
 };
 pub(crate) use tcl_ide_model::source_structure;
-pub(crate) use tcl_ide_model::source_walk;
 mod standalone_analysis;
 pub mod tk_preview;
 pub use tcl_ide_nav::type_definition;

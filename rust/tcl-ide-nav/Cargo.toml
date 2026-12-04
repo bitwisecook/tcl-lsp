@@ -15,6 +15,7 @@ authors.workspace = true
 
 [dependencies]
 rustc-hash = { workspace = true }
+serde = { workspace = true }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }

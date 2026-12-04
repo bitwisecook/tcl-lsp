@@ -35,6 +35,7 @@ mod completion_provider;
 mod conditional_user_signature_transport_controls;
 mod declaration;
 mod declaration_outline;
+mod declaration_wire;
 mod definition;
 mod definition_receiver_contracts;
 mod diagnostic_policy;

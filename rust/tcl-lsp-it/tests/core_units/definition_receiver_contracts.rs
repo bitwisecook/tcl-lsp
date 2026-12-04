@@ -18,17 +18,16 @@
 
 //! Current receiver syntax and navigation through the public providers.
 
-use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_names::method_receivers::original_instance_method_at_cursor;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
-use tcl_registry::model::ingress::{profile_for_dialect, static_context_for_profile};
+use tcl_registry::model::ingress::{context_for_profile, profile_for_dialect};
 
 fn analyse(source: &str, config: LexerConfig) -> AnalysisResult {
     crate::install_surfaces();
     let profile = profile_for_dialect("tcl");
-    let registry = Arc::new(static_context_for_profile(profile).clone());
+    let registry = context_for_profile(profile);
     let input = ResolvedAnalysisInput::new(profile, profile, registry, config);
     Analyser::new()
         .with_resolved_input(input)

@@ -21,6 +21,7 @@
 pub mod call_hierarchy;
 pub mod code_lens;
 pub mod declaration;
+pub mod declaration_registry;
 pub mod definition;
 pub mod document_links;
 pub mod implementation;
