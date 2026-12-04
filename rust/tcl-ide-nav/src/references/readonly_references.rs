@@ -326,33 +326,7 @@ pub fn readonly_reference_report(
         coverage: ReadonlyReferenceCoverage::ExistingInventory,
     };
     if matches!(identity.role(), OriginalDeclarationRole::Property(_)) {
-        match tcl_compiler::analyser::class_hierarchy::original_metadata::
-            original_source_self_property_references(source, analysis)
-        {
-            Some(references) => {
-                if let Some(occurrences) = complete_property_source_occurrences(
-                    identity, source, analysis, &references,
-                ) {
-                    report.coverage = ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus;
-                    report.extend(occurrences);
-                } else {
-                    report.coverage = ReadonlyReferenceCoverage::Partial;
-                    report.extend(references.into_iter().filter_map(|reference| {
-                        (OriginalDeclarationIdentity::for_property(
-                            identity.uri(),
-                            source,
-                            analysis,
-                            reference.declaring_class(),
-                            reference.property(),
-                        )
-                        .as_ref()
-                            == Some(identity))
-                        .then_some(reference.selector_span())
-                    }));
-                }
-            }
-            None => report.coverage = ReadonlyReferenceCoverage::Unavailable,
-        }
+        add_property_reference_occurrences(&mut report, identity, source, analysis);
         return Some(report);
     }
     if identity.role() == OriginalDeclarationRole::Class {
@@ -419,4 +393,39 @@ pub fn readonly_reference_report(
         }
     }
     Some(report)
+}
+
+fn add_property_reference_occurrences(
+    report: &mut ReadonlyReferenceReport,
+    identity: &OriginalDeclarationIdentity,
+    source: &str,
+    analysis: &AnalysisResult,
+) {
+    match tcl_compiler::analyser::class_hierarchy::original_metadata::
+        original_source_self_property_references(source, analysis)
+    {
+        Some(references) => {
+            if let Some(occurrences) = complete_property_source_occurrences(
+                identity, source, analysis, &references,
+            ) {
+                report.coverage = ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus;
+                report.extend(occurrences);
+            } else {
+                report.coverage = ReadonlyReferenceCoverage::Partial;
+                report.extend(references.into_iter().filter_map(|reference| {
+                    (OriginalDeclarationIdentity::for_property(
+                        identity.uri(),
+                        source,
+                        analysis,
+                        reference.declaring_class(),
+                        reference.property(),
+                    )
+                    .as_ref()
+                        == Some(identity))
+                    .then_some(reference.selector_span())
+                }));
+            }
+        }
+        None => report.coverage = ReadonlyReferenceCoverage::Unavailable,
+    }
 }
