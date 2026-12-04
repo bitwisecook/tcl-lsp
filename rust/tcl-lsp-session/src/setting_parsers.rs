@@ -30,6 +30,7 @@ use tcl_source_store::SourceStore;
 /// `full` profile), else the editor default
 /// ([`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]).
 /// A `tclLsp.optimiser.profile` config pull overrides it at runtime.
+#[must_use]
 pub fn default_optimiser_profile() -> tcl_compiler::optimiser::profiles::OptimisationProfile {
     std::env::var("TCL_LSP_OPTIMISER_PROFILE").map_or(
         tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE,
@@ -53,6 +54,7 @@ fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
 /// Read an INI config file at `path` (if present/readable) into the
 /// editor-shape `tclLsp` settings JSON for its `layer`. Missing or unreadable
 /// files yield an empty object, so a layer simply contributes nothing.
+#[must_use]
 pub fn read_ini_layer(
     store: &dyn SourceStore,
     path: Option<PathBuf>,
@@ -81,6 +83,7 @@ pub fn collapse_inlay_alias(settings: &mut serde_json::Value) {
 /// Normalise a settings payload to the contents of the `tclLsp` object.
 /// Nested objects, flat dotted keys, and unwrapped top-level settings may
 /// appear together. Dotted children replace scalar prefixes when required.
+#[must_use]
 pub fn normalize_config_payload(payload: &serde_json::Value) -> serde_json::Value {
     use serde_json::{Map, Value};
     let mut out = Map::new();
@@ -136,6 +139,7 @@ pub fn normalize_config_payload(payload: &serde_json::Value) -> serde_json::Valu
 /// Extract `tclLsp.style.nonAscii` from an LSP settings payload, accepting
 /// both the nested (`{"tclLsp":{"style":{"nonAscii":"…"}}}`) and the
 /// flat-dotted (`{"tclLsp.style.nonAscii":"…"}`) shapes editors send.
+#[must_use]
 pub fn settings_non_ascii_mode(settings: &serde_json::Value) -> Option<NonAsciiMode> {
     let nested = settings
         .get("tclLsp")
@@ -152,6 +156,7 @@ pub fn settings_non_ascii_mode(settings: &serde_json::Value) -> Option<NonAsciiM
 /// the unwrapped (`{"notifications":{"environmentKind":false}}`) and the
 /// flat-dotted (`{"tclLsp.notifications.environmentKind":false}`) shapes.
 /// `None` when the payload does not carry it, so the current value stands.
+#[must_use]
 pub fn settings_environment_kind_enabled(settings: &serde_json::Value) -> Option<bool> {
     let nested = settings
         .get("tclLsp")
@@ -166,6 +171,7 @@ pub fn settings_environment_kind_enabled(settings: &serde_json::Value) -> Option
 /// The `viewOnlySchemes` list a client states in `initializationOptions`,
 /// lower-cased. `file` and `untitled` are the workspace itself and are
 /// dropped, so a stray entry cannot take real files out of the index.
+#[must_use]
 pub fn view_only_schemes_in(payload: &serde_json::Value) -> Vec<String> {
     payload
         .get("viewOnlySchemes")
@@ -181,6 +187,7 @@ pub fn view_only_schemes_in(payload: &serde_json::Value) -> Vec<String> {
 /// Read the top-level `workspaceTrust` value set by the editor itself.
 /// The `tclLsp` section also accepts project settings, so it cannot supply
 /// trust. Missing or unrecognised values leave the current trust unchanged.
+#[must_use]
 pub fn workspace_trust_in(
     payload: &serde_json::Value,
 ) -> Option<tcl_dialect::model::WorkspaceTrust> {
@@ -207,6 +214,7 @@ pub enum BigipVersionSetting {
 }
 
 /// Read `tclLsp.bigipVersion` from one configuration layer.
+#[must_use]
 pub fn parse_bigip_version(cfg: &serde_json::Value) -> BigipVersionSetting {
     let Some(version) = cfg.get("bigipVersion").and_then(serde_json::Value::as_str) else {
         return BigipVersionSetting::Absent;
@@ -220,6 +228,7 @@ pub fn parse_bigip_version(cfg: &serde_json::Value) -> BigipVersionSetting {
 /// Shared by the global and per-folder parses. Sorted for the same reason as
 /// [`parse_package_provides`]: it feeds a salsa input where a map-iteration
 /// order change must not look like an edit.
+#[must_use]
 pub fn parse_declared_targets(
     map: &serde_json::Map<String, serde_json::Value>,
 ) -> Vec<(String, String)> {
@@ -239,6 +248,7 @@ pub fn parse_declared_targets(
 /// Shared by the global and per-folder parses so the two cannot disagree
 /// about normalisation or ordering. Sorted because it feeds a salsa input,
 /// where a map-iteration-order change must not look like an edit.
+#[must_use]
 pub fn parse_package_provides(
     map: &serde_json::Map<String, serde_json::Value>,
 ) -> Vec<(String, Vec<String>)> {

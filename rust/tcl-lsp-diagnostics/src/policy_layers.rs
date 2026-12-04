@@ -41,6 +41,7 @@ pub struct PolicyLayers {
 
 impl PolicyLayers {
     /// A builder with the three layers applied, lowest first.
+    #[must_use]
     pub fn builder(&self) -> core_policy::PolicyBuilder {
         core_policy::PolicyBuilder::new()
             .layer(core_policy::PolicyLayer::Global, &self.global)
@@ -52,6 +53,7 @@ impl PolicyLayers {
     /// the per-code decision turns off, which it need not compute
     /// ([`core_policy::Policy::production_skip`]). The host applies the same
     /// skip to session and folder analyser settings.
+    #[must_use]
     pub fn production_skip(&self) -> HashSet<String> {
         self.builder()
             .build()
@@ -63,6 +65,7 @@ impl PolicyLayers {
 
     /// [`Self::production_skip`] sorted, as the salsa `AnalyserConfig` input
     /// holds it: a stable order, so an unchanged set never reads as an edit.
+    #[must_use]
     pub fn sorted_production_skip(&self) -> Vec<String> {
         let mut skip: Vec<String> = self.production_skip().into_iter().collect();
         skip.sort();
@@ -73,6 +76,7 @@ impl PolicyLayers {
     /// disables ([`core_policy::Policy::disabled_codes`]), a fact code the
     /// analyser still computes included. What the INI export writes; the
     /// analyser's skip is [`Self::production_skip`].
+    #[must_use]
     pub fn disabled_codes(&self) -> Vec<String> {
         let mut codes: Vec<String> = self
             .builder()
@@ -95,6 +99,7 @@ impl PolicyLayers {
     /// for a code to leave the list knows the analyser computes it again. A
     /// fact code needs no such wait — the analyser computes it whatever the
     /// layers say, and only the policy, which reads the layers, decides it.
+    #[must_use]
     pub fn reported_disabled<'a>(&self, skip: impl IntoIterator<Item = &'a String>) -> Vec<String> {
         let mut codes: std::collections::BTreeSet<String> = skip.into_iter().cloned().collect();
         codes.extend(
