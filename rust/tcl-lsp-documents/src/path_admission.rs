@@ -22,10 +22,79 @@ use std::borrow::Cow;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
+use std::sync::Arc;
 
 use ls_types::Uri;
+use tcl_lsp_session::db_state::DbState;
+use tcl_lsp_session::document_store::DocumentStore;
+use tcl_lsp_session::source_inputs::PublishedSourcePaths;
 use tcl_source_store as vfs;
 use tcl_source_store::file_uri::FileUriPathUnavailable;
+
+use crate::document_state::DocumentState;
+
+/// Failure to select a current path receipt for a document.
+#[derive(Debug)]
+pub enum DocumentPathLookupError {
+    Admission(DocumentPathUnavailable),
+    PublishedPathUnavailable { uri: Uri },
+}
+
+impl From<DocumentPathUnavailable> for DocumentPathLookupError {
+    fn from(error: DocumentPathUnavailable) -> Self {
+        Self::Admission(error)
+    }
+}
+
+/// Find and validate the receipt paired with the published source.
+///
+/// # Errors
+/// Returns an error if the live file has no matching receipt or its path is refused.
+pub(crate) async fn published_document_path_admission(
+    database: &DbState,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    store: &dyn vfs::SourceStore,
+    uri: &Uri,
+) -> Result<Option<Arc<DocumentPathAdmission>>, DocumentPathLookupError> {
+    let selected = database
+        .published_source_path(uri, published_paths)
+        .await
+        .map_err(|_| DocumentPathLookupError::PublishedPathUnavailable { uri: uri.clone() })?;
+    if let Some(admission) = &selected {
+        admission.check_for(uri, store)?;
+    }
+    Ok(selected)
+}
+
+/// Admit the URI, preferring the receipt of an open buffer or published source.
+///
+/// # Errors
+/// Returns a path refusal or a mismatched published receipt before source or cache access.
+pub async fn document_path_admission<D: Send + Sync>(
+    documents: &DocumentStore<DocumentState<D>>,
+    database: &DbState,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    store: &dyn vfs::SourceStore,
+    uri: &Uri,
+) -> Result<Arc<DocumentPathAdmission>, DocumentPathLookupError> {
+    let checked = DocumentPathAdmission::capture(uri, store)?;
+    let retained = documents
+        .lock("source_path_admission")
+        .await
+        .get(uri)
+        .and_then(|state| state.path_admission.clone());
+    if let Some(retained) = retained {
+        retained.check_for(uri, store)?;
+        return Ok(retained);
+    }
+    if let Some(published) =
+        published_document_path_admission(database, published_paths, store, uri).await?
+    {
+        return Ok(published);
+    }
+    checked.check_for(uri, store)?;
+    Ok(Arc::new(checked))
+}
 
 /// Classify a failed read of a selected path as absence when the file is
 /// missing or the selected path names a directory. The caller still checks

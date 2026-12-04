@@ -30,6 +30,8 @@ use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 
+use crate::db_state::DbState;
+
 /// A live database source paired with the receipt used to publish its path.
 #[derive(Clone)]
 pub struct PublishedSourcePath<A> {
@@ -41,6 +43,37 @@ pub struct PublishedSourcePath<A> {
 
 /// The admission map paired with the database's live-file map.
 pub type PublishedSourcePaths<A> = Mutex<HashMap<Uri, PublishedSourcePath<A>>>;
+
+/// A live file has no matching retained path receipt.
+#[derive(Debug)]
+pub struct PublishedSourcePathUnavailable;
+
+impl DbState {
+    /// Read the receipt paired with the live file, if the URI has a live file.
+    ///
+    /// # Errors
+    /// Returns an error if the live file and the retained receipt disagree.
+    pub async fn published_source_path<A: Send + Sync>(
+        &self,
+        uri: &Uri,
+        published_paths: &PublishedSourcePaths<A>,
+    ) -> Result<Option<Arc<A>>, PublishedSourcePathUnavailable> {
+        // Writers keep both maps in step under db_files. Pair them without
+        // waiting for the database or retaining either guard for path validation.
+        let files = self.db_files.lock().await;
+        let Some(file) = files.get(uri) else {
+            return Ok(None);
+        };
+        let paths = published_paths
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let retained = paths
+            .get(uri)
+            .filter(|retained| retained.file == *file)
+            .ok_or(PublishedSourcePathUnavailable)?;
+        Ok(Some(Arc::clone(&retained.admission)))
+    }
+}
 
 /// Replace admitted sources while the database, live-file map and tombstones
 /// are locked. Returns whether the live-file set grew.

@@ -16,98 +16,45 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Fresh analysis input capture, worker scheduling and cache currency checks.
+//! Host wiring for document analysis.
 
-use super::super::documents::{DocumentSourceResult, DocumentSourceUnavailable};
-use super::super::{Backend, analysis_cooperation};
-use crate::{FreshAnalysisDriver, FreshAnalysisSeed};
 use std::sync::Arc;
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_documents::fresh_analysis;
 use tcl_lsp_documents::path_admission::DocumentPathAdmission;
-use tcl_lsp_session::fresh_analysis_cache;
 use tower_lsp_server::ls_types::Uri;
 
+use super::super::Backend;
+use super::super::documents::DocumentSourceResult;
+use crate::{FreshAnalysisDriver, FreshAnalysisSeed};
+
 impl Backend {
-    /// Resolve an analysis for the document.  Consults the
-    /// cache first; computes a fresh analysis when no entry
-    /// exists.  Returns a shared `Arc` the caller can move into
-    /// a `spawn_blocking` worker (providers deref it via `&`).
-    ///
-    /// `text` is the document snapshot's shared handle, not a copy: the
-    /// overwhelmingly common path is a cache hit, which never reads it at all,
-    /// and the cache-miss path moves the handle into the blocking worker and
-    /// analyses through a deref.  Taking `Arc<str>` is what keeps the ~30
-    /// `analysis_for` call sites from each copying the whole document per
-    /// request.
     pub(in super::super) async fn analysis_for(
         &self,
         uri: &Uri,
         text: Arc<str>,
         dialect: String,
-    ) -> DocumentSourceResult<Arc<tcl_compiler::analyser::AnalysisResult>> {
-        let admission = self.document_path_admission(uri).await?;
-        let sidecar_revision = self
-            .session
-            .fresh_analysis_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .published_revision();
-        let epoch = self.diag_inputs_epoch();
-        if let Some(sidecar_revision) = sidecar_revision
-            && let Some(cached) = self.session.cached_analysis(uri).await
-        {
-            let published = self
-                .published_document_path_admission(uri)
-                .await?
-                .ok_or_else(|| DocumentSourceUnavailable::PublishedPathUnavailable {
-                    uri: uri.clone(),
-                })?;
-            if published.as_ref() != admission.as_ref() {
-                return Err(DocumentSourceUnavailable::PublishedPathUnavailable {
-                    uri: uri.clone(),
-                });
-            }
-            admission.check_for(uri, self.session.store.as_ref())?;
-            let mut driver = self.fresh_analysis_driver(admission).await;
-            if let Ok(input) = driver.prepare_analysis_input(&dialect) {
-                let generation = self.session.workspace.class_factory_generation.read().await;
-                if epoch == driver.analyser_inputs_epoch()
-                    && self.diag_inputs_epoch() == driver.analyser_inputs_epoch()
-                    && *generation == driver.class_factory_generation()
-                    && self
-                        .session
-                        .fresh_analysis_cache
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .published_revision_is_current(&sidecar_revision)
-                    && cached.resolved_input.as_ref() == Some(&input)
-                    && cached.accepts_source_analyser_settings(
-                        &text,
-                        input.borrowed_context_registry().commands().facts(),
-                        driver.analyser(),
-                    )
-                {
-                    driver
-                        .path_admission()
-                        .check_for(uri, self.session.store.as_ref())?;
-                    return Ok(cached);
-                }
-            }
-        }
-        self.fresh_analysis_for(uri, text, dialect).await
+    ) -> DocumentSourceResult<Arc<AnalysisResult>> {
+        fresh_analysis::analysis_for(
+            &self.session,
+            &self.source_path_admissions,
+            &self.diag_inputs_epoch,
+            self.analysis_cooperation.as_ref(),
+            uri,
+            text,
+            dialect,
+        )
+        .await
+        .map_err(Into::into)
     }
 
-    /// Analyse `text` without taking a Salsa snapshot.
-    ///
-    /// Most request paths should use [`Self::analysis_for`] so they share the
-    /// memoised query. The cold `didOpen` index seed deliberately uses this
-    /// path: a newer edit must be able to publish to Salsa and supersede that
-    /// seed instead of waiting for its old-revision snapshot to retire.
     pub(in super::super) async fn fresh_analysis_for(
         &self,
         uri: &Uri,
         text: Arc<str>,
         dialect: String,
-    ) -> DocumentSourceResult<Arc<tcl_compiler::analyser::AnalysisResult>> {
+    ) -> DocumentSourceResult<Arc<AnalysisResult>> {
         Ok(self.fresh_analysis_seed(uri, text, dialect).await?.analysis)
     }
 
@@ -117,112 +64,36 @@ impl Backend {
         text: Arc<str>,
         dialect: String,
     ) -> DocumentSourceResult<FreshAnalysisSeed> {
-        loop {
-            let sidecar_revision = self.session.sidecar_revision();
-            let path_admission = self.document_path_admission(uri).await?;
-            let mut driver = self.fresh_analysis_driver(path_admission).await;
-            let resolved_input = driver.prepare_analysis_input(&dialect).ok();
-            if let Some(input) = &resolved_input {
-                driver = driver.with_resolved_input(input.clone());
-            }
-            let key = fresh_analysis_cache::FreshAnalysisKey {
-                text: Arc::clone(&text),
-                dialect: dialect.clone(),
-                path_admission: Arc::clone(driver.path_admission()),
-                analyser_inputs_epoch: driver.analyser_inputs_epoch(),
-                class_factory_generation: driver.class_factory_generation(),
-                inputs: driver.inputs().clone(),
-                resolved_input,
-            };
-            let cached = key.resolved_input.as_ref().and_then(|_| {
-                self.session
-                    .fresh_analysis_cache
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .get(uri, &key)
-            });
-            let reused = cached.is_some();
-            let seed = if let Some(mut seed) = cached {
-                seed.path_admission = Arc::clone(&key.path_admission);
-                seed.path_admission
-                    .check_current(self.session.store.as_ref())?;
-                seed
-            } else {
-                let original_uri = uri.clone();
-                let source = Arc::clone(&text);
-                let dialect = dialect.clone();
-                if let Some(cooperation) = &self.analysis_cooperation {
-                    let ticket = cooperation.ticket();
-                    let control = cooperation.control();
-                    let attempt = crate::rt::spawn_blocking(move || {
-                        driver.analyse_controlled(&source, &dialect, control)
-                    })
-                    .await
-                    .map_err(|_| DocumentSourceUnavailable::Worker { uri: original_uri })?;
-                    if let Ok(seed) = attempt {
-                        seed?
-                    } else {
-                        if cooperation.wait_after(ticket).await
-                            == analysis_cooperation::TransportProgress::Stopped
-                        {
-                            // The driver owns terminal completion. No warning,
-                            // empty analysis or cache/index result is published.
-                            return std::future::pending().await;
-                        }
-                        continue;
-                    }
-                } else {
-                    crate::rt::spawn_blocking(move || driver.analyse(&source, &dialect, None))
-                        .await
-                        .map_err(|_| DocumentSourceUnavailable::Worker { uri: original_uri })??
-                }
-            };
-            seed.path_admission
-                .check_for(uri, self.session.store.as_ref())?;
-            if !self.fresh_index_generation_is_current(&seed).await {
-                continue;
-            }
-            seed.path_admission
-                .check_for(uri, self.session.store.as_ref())?;
-            let mut cache = self
-                .session
-                .fresh_analysis_cache
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !cache.is_current(&sidecar_revision) {
-                continue;
-            }
-            if !reused && key.resolved_input.is_some() {
-                cache.insert(uri, key, seed.clone());
-            }
-            return Ok(seed);
-        }
+        fresh_analysis::fresh_analysis_seed(
+            &self.session,
+            &self.source_path_admissions,
+            &self.diag_inputs_epoch,
+            self.analysis_cooperation.as_ref(),
+            uri,
+            text,
+            dialect,
+        )
+        .await
+        .map_err(Into::into)
     }
 
     pub(in super::super) async fn fresh_analysis_driver(
         &self,
         path_admission: Arc<DocumentPathAdmission>,
     ) -> Box<FreshAnalysisDriver> {
-        let snapshot = self
-            .session
-            .capture_fresh_analyser(path_admission.uri(), &self.diag_inputs_epoch)
-            .await;
-        Box::new(FreshAnalysisDriver::new(
+        fresh_analysis::fresh_analysis_driver(
+            &self.session,
+            &self.diag_inputs_epoch,
             path_admission,
-            Arc::clone(&self.session.store),
-            snapshot.analyser,
-            snapshot.analyser_inputs_epoch,
-            snapshot.class_factory_generation,
-            snapshot.cache_inputs,
-        ))
+        )
+        .await
     }
 
     pub(in super::super) async fn fresh_index_generation_is_current(
         &self,
         seed: &FreshAnalysisSeed,
     ) -> bool {
-        let generation = self.session.workspace.class_factory_generation.read().await;
-        self.diag_inputs_epoch() == seed.analyser_inputs_epoch
-            && *generation == seed.class_factory_generation
+        fresh_analysis::fresh_seed_inputs_are_current(&self.session, &self.diag_inputs_epoch, seed)
+            .await
     }
 }

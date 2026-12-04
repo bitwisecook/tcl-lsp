@@ -18,6 +18,8 @@
 
 //! Open documents: their state, the map that holds them, the order edits apply in and the reads requests take.
 
+use tcl_lsp_documents::fresh_analysis::FreshAnalysisError;
+use tcl_lsp_documents::path_admission::DocumentPathLookupError;
 use tcl_lsp_session::serve_error::{ServeError, ServeErrorCode};
 
 use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc};
@@ -125,6 +127,26 @@ impl std::error::Error for DocumentSourceUnavailable {}
 impl From<DocumentPathUnavailable> for DocumentSourceUnavailable {
     fn from(error: DocumentPathUnavailable) -> Self {
         Self::Admission(error)
+    }
+}
+
+impl From<DocumentPathLookupError> for DocumentSourceUnavailable {
+    fn from(error: DocumentPathLookupError) -> Self {
+        match error {
+            DocumentPathLookupError::Admission(error) => Self::Admission(error),
+            DocumentPathLookupError::PublishedPathUnavailable { uri } => {
+                Self::PublishedPathUnavailable { uri }
+            }
+        }
+    }
+}
+
+impl From<FreshAnalysisError> for DocumentSourceUnavailable {
+    fn from(error: FreshAnalysisError) -> Self {
+        match error {
+            FreshAnalysisError::Path(error) => error.into(),
+            FreshAnalysisError::Worker { uri } => Self::Worker { uri },
+        }
     }
 }
 

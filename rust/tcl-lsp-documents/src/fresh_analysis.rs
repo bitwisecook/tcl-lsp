@@ -19,19 +19,263 @@
 //! Fresh analysis of admitted documents and their original source regions.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use ls_types::Uri;
 use tcl_binding::command_binding::{OriginalSourceConditionalRegion, OriginalSourcePointEntry};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::unit_scope::CallSiteEvidence;
-use tcl_lsp_session::fresh_analysis_cache::FreshAnalyserInputs;
+use tcl_lsp_session::Session;
+use tcl_lsp_session::analysis_cooperation::{AnalysisCooperation, TransportProgress};
+use tcl_lsp_session::fresh_analysis_cache::{
+    FreshAnalyserInputs, FreshAnalysisCache, FreshAnalysisKey,
+};
+use tcl_lsp_session::rt;
+use tcl_lsp_session::source_inputs::PublishedSourcePaths;
 use tcl_model::analysis_control::{AnalysisControl, AnalysisInterrupted};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 use tcl_source_store::SourceStore;
 
-use crate::path_admission::{DocumentPathAdmission, DocumentPathUnavailable};
+use crate::document_state::DocumentState;
+use crate::path_admission::{
+    DocumentPathAdmission, DocumentPathLookupError, DocumentPathUnavailable,
+    document_path_admission, published_document_path_admission,
+};
+
+/// Failure to analyse the supplied source.
+#[derive(Debug)]
+pub enum FreshAnalysisError {
+    Path(DocumentPathLookupError),
+    Worker { uri: Uri },
+}
+
+impl From<DocumentPathLookupError> for FreshAnalysisError {
+    fn from(error: DocumentPathLookupError) -> Self {
+        Self::Path(error)
+    }
+}
+
+impl From<DocumentPathUnavailable> for FreshAnalysisError {
+    fn from(error: DocumentPathUnavailable) -> Self {
+        Self::Path(error.into())
+    }
+}
+
+/// Resolve analysis for the supplied source and dialect, reusing a tracked result
+/// only while its publication and source inputs are current.
+///
+/// The shared source can go straight to the fallback worker without a copy.
+///
+/// # Errors
+/// Returns a path refusal, an unavailable published path or a failed worker join.
+pub async fn analysis_for<D: Send + Sync, P>(
+    session: &Session<
+        DocumentState<D>,
+        P,
+        FreshAnalysisCache<DocumentPathAdmission, FreshAnalysisSeed>,
+    >,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    inputs_epoch: &AtomicU64,
+    cooperation: Option<&Arc<AnalysisCooperation>>,
+    uri: &Uri,
+    text: Arc<str>,
+    dialect: String,
+) -> Result<Arc<AnalysisResult>, FreshAnalysisError> {
+    let store = session.store.as_ref();
+    let admission = document_path_admission(
+        &session.documents,
+        &session.database,
+        published_paths,
+        store,
+        uri,
+    )
+    .await?;
+    let sidecar_revision = session.published_sidecar_revision();
+    let epoch = inputs_epoch.load(Ordering::Acquire);
+    if let Some(sidecar_revision) = sidecar_revision
+        && let Some(cached) = session.cached_analysis(uri).await
+    {
+        let published =
+            published_document_path_admission(&session.database, published_paths, store, uri)
+                .await?
+                .ok_or_else(|| DocumentPathLookupError::PublishedPathUnavailable {
+                    uri: uri.clone(),
+                })?;
+        if published.as_ref() != admission.as_ref() {
+            return Err(
+                DocumentPathLookupError::PublishedPathUnavailable { uri: uri.clone() }.into(),
+            );
+        }
+        admission.check_for(uri, store)?;
+        let mut driver = fresh_analysis_driver(session, inputs_epoch, admission).await;
+        if let Ok(input) = driver.prepare_analysis_input(&dialect) {
+            let generation = session.workspace.class_factory_generation.read().await;
+            if epoch == driver.analyser_inputs_epoch()
+                && inputs_epoch.load(Ordering::Acquire) == driver.analyser_inputs_epoch()
+                && *generation == driver.class_factory_generation()
+                && session
+                    .fresh_analysis_cache
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .published_revision_is_current(&sidecar_revision)
+                && cached.resolved_input.as_ref() == Some(&input)
+                && cached.accepts_source_analyser_settings(
+                    &text,
+                    input.borrowed_context_registry().commands().facts(),
+                    driver.analyser(),
+                )
+            {
+                driver.check_for(uri)?;
+                return Ok(cached);
+            }
+        }
+    }
+    Ok(fresh_analysis_seed(
+        session,
+        published_paths,
+        inputs_epoch,
+        cooperation,
+        uri,
+        text,
+        dialect,
+    )
+    .await?
+    .analysis)
+}
+
+/// Reuse or compute fresh analysis without taking a Salsa snapshot.
+///
+/// A newer edit can publish while a cold index seed is still running.
+///
+/// # Errors
+/// Returns a path refusal, an unavailable published path or a failed worker join.
+pub async fn fresh_analysis_seed<D: Send + Sync, P>(
+    session: &Session<
+        DocumentState<D>,
+        P,
+        FreshAnalysisCache<DocumentPathAdmission, FreshAnalysisSeed>,
+    >,
+    published_paths: &PublishedSourcePaths<DocumentPathAdmission>,
+    inputs_epoch: &AtomicU64,
+    cooperation: Option<&Arc<AnalysisCooperation>>,
+    uri: &Uri,
+    text: Arc<str>,
+    dialect: String,
+) -> Result<FreshAnalysisSeed, FreshAnalysisError> {
+    let store = session.store.as_ref();
+    loop {
+        let sidecar_revision = session.sidecar_revision();
+        let path_admission = document_path_admission(
+            &session.documents,
+            &session.database,
+            published_paths,
+            store,
+            uri,
+        )
+        .await?;
+        let mut driver = fresh_analysis_driver(session, inputs_epoch, path_admission).await;
+        let resolved_input = driver.prepare_analysis_input(&dialect).ok();
+        if let Some(input) = &resolved_input {
+            driver = driver.with_resolved_input(input.clone());
+        }
+        let key = FreshAnalysisKey {
+            text: Arc::clone(&text),
+            dialect: dialect.clone(),
+            path_admission: Arc::clone(driver.path_admission()),
+            analyser_inputs_epoch: driver.analyser_inputs_epoch(),
+            class_factory_generation: driver.class_factory_generation(),
+            inputs: driver.inputs().clone(),
+            resolved_input,
+        };
+        let cached = key.resolved_input.as_ref().and_then(|_| {
+            session
+                .fresh_analysis_cache
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get(uri, &key)
+        });
+        let reused = cached.is_some();
+        let seed = if let Some(mut seed) = cached {
+            seed.path_admission = Arc::clone(&key.path_admission);
+            seed.path_admission.check_current(store)?;
+            seed
+        } else {
+            let original_uri = uri.clone();
+            let source = Arc::clone(&text);
+            let dialect = dialect.clone();
+            if let Some(cooperation) = cooperation {
+                let ticket = cooperation.ticket();
+                let control = cooperation.control();
+                let attempt = rt::spawn_blocking(move || {
+                    driver.analyse_controlled(&source, &dialect, control)
+                })
+                .await
+                .map_err(|_| FreshAnalysisError::Worker { uri: original_uri })?;
+                if let Ok(seed) = attempt {
+                    seed?
+                } else {
+                    if cooperation.wait_after(ticket).await == TransportProgress::Stopped {
+                        // The transport owns terminal completion.
+                        return std::future::pending().await;
+                    }
+                    continue;
+                }
+            } else {
+                rt::spawn_blocking(move || driver.analyse(&source, &dialect, None))
+                    .await
+                    .map_err(|_| FreshAnalysisError::Worker { uri: original_uri })??
+            }
+        };
+        seed.path_admission.check_for(uri, store)?;
+        if !fresh_seed_inputs_are_current(session, inputs_epoch, &seed).await {
+            continue;
+        }
+        seed.path_admission.check_for(uri, store)?;
+        let mut cache = session
+            .fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !cache.is_current(&sidecar_revision) {
+            continue;
+        }
+        if !reused && key.resolved_input.is_some() {
+            cache.insert(uri, key, seed.clone());
+        }
+        return Ok(seed);
+    }
+}
+
+/// Bind fresh analyser inputs captured by Session to a checked path.
+pub async fn fresh_analysis_driver<D, P, C>(
+    session: &Session<D, P, C>,
+    inputs_epoch: &AtomicU64,
+    path_admission: Arc<DocumentPathAdmission>,
+) -> Box<FreshAnalysisDriver> {
+    let snapshot = session
+        .capture_fresh_analyser(path_admission.uri(), inputs_epoch)
+        .await;
+    Box::new(FreshAnalysisDriver::new(
+        path_admission,
+        Arc::clone(&session.store),
+        snapshot.analyser,
+        snapshot.analyser_inputs_epoch,
+        snapshot.class_factory_generation,
+        snapshot.cache_inputs,
+    ))
+}
+
+/// Check the analyser-input epoch and factory generation used to compute a seed.
+pub async fn fresh_seed_inputs_are_current<D, P, C>(
+    session: &Session<D, P, C>,
+    inputs_epoch: &AtomicU64,
+    seed: &FreshAnalysisSeed,
+) -> bool {
+    let generation = session.workspace.class_factory_generation.read().await;
+    inputs_epoch.load(Ordering::Acquire) == seed.analyser_inputs_epoch
+        && *generation == seed.class_factory_generation
+}
 
 /// Analysis and its path and configuration receipts for host publication.
 #[derive(Clone)]
