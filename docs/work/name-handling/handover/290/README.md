@@ -1045,6 +1045,18 @@ The transport still owns source admission and several shared
 transactions. The non-test-named server Rust paths total 51,087
 lines, with 115 paths containing inherent `Backend` methods.
 
+## Workspace scan candidate custody on 4 December 2026
+
+Workspace dispatches each scan candidate using the captured settings
+and source admission. It holds the candidate's semaphore permit
+through the blocking read and analysis, normalises line endings
+through the existing lexer helper, and distinguishes confirmed
+absence from incomplete coverage. It also converts admitted
+analysis into the row used by publication. The host still captures
+the discovery inputs and guards final publication and scan readiness.
+The moved scan uses the existing lexer dependency already present
+in each host's normal dependency tree.
+
 ## Local release measurements on 4 December 2026
 
 The same Linux runner built the release profile at `01330b1e` and at

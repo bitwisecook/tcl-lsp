@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ls_types::Uri;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 use tcl_lsp_documents::path_admission::{DocumentPathUnavailable, source_read_is_absent};
 use tcl_lsp_documents::provider_source::ClosedProviderDialect;
@@ -40,6 +41,23 @@ pub struct ScannedDocument {
     pub expected_analyser_inputs_epoch: Option<u64>,
     pub expected_class_factory_generation: Option<u64>,
     pub seed: FreshAnalysisSeed,
+}
+
+impl ScannedDocument {
+    /// Convert the admitted scan result into the row used by source publication.
+    #[must_use]
+    pub fn into_index_row(self) -> (Uri, String, String, AnalysisResult) {
+        let analysis = match self.seed.analysis.analysis_context_unavailable.as_ref() {
+            Some(miss) => {
+                let mut result = AnalysisResult::default();
+                result.dialect.clone_from(&self.dialect);
+                result.analysis_context_unavailable = Some(miss.clone());
+                result
+            }
+            None => self.seed.analysis.as_ref().clone(),
+        };
+        (self.uri, self.text, self.dialect, analysis)
+    }
 }
 
 /// The admitted candidate and the scan inputs captured by the host.

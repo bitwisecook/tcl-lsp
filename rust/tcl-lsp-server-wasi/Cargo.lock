@@ -4338,6 +4338,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-ide-workspace",
+ "tcl-lexer",
  "tcl-lsp-documents",
  "tcl-lsp-session",
  "tcl-registry",
