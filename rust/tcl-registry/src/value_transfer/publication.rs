@@ -83,6 +83,7 @@ impl ArrayWrite {
     }
 
     /// The error the write to the array `name` raises.
+    #[must_use]
     pub fn raised(self, name: &str, target: &TargetSemantics) -> Raised {
         Raised::unanimous(target, |release| self.worded(name, release))
     }
@@ -232,6 +233,7 @@ pub fn stopped(
 
 /// The outcome of a route that raised before any store ran: the error its
 /// core reported, with no value and nothing written.
+#[must_use]
 pub fn raised_outcome(
     id: NativeEvalId,
     revision: u64,
@@ -288,6 +290,7 @@ pub fn open_words<'b>(
 /// `first` on, `count` of them, in order: the places a destructuring core
 /// writes by position. When they are not, the stores would land on other
 /// places than the command's, so the route declines.
+#[must_use]
 pub fn targets_are(targets: &[OperandId], first: usize, count: usize) -> bool {
     targets.len() == count
         && targets
@@ -363,6 +366,7 @@ pub struct Publication {
 impl Publication {
     /// A result and a `Preserve` for every declared target: the call wrote
     /// nothing.
+    #[must_use]
     pub fn preserving(result: ConstValue, result_type: TclType, targets: &[OperandId]) -> Self {
         Self {
             result,
