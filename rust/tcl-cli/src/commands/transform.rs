@@ -18,23 +18,23 @@
 
 //! Source-transformation verbs: `format`, `minify`, `unminify-error`.
 //!
-//! Drive the formatter / minifier engines in `tcl-lsp-core`.
+//! Drive Tcl formatting and minification for native CLI inputs.
 
 use std::path::Path;
 
 use anyhow::Context;
+use tcl_cli_support::minify::minify_with_profile;
+use tcl_cli_support::optimise::optimise_under_policy_at;
 use tcl_cli_support::{
     OutputTarget, combine_sources, combine_texts, combined_effective_dialect, registry_for_dialect,
     write_highlighted_output, write_text_output,
 };
-use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle};
-use tcl_lsp_core::minify::{
-    MinifyOptions as CoreMinifyOptions, MinifyTier as CoreMinifyTier, SymbolMap,
-    minify_with_profile, remap_line_references, unminify_error,
-};
-
 use tcl_compiler::optimiser::profiles::OptimisationProfile;
-use tcl_lsp_core::diagnostic_report::optimise_under_policy_at;
+use tcl_ide_format::formatting::{FormatterConfig, IndentStyle};
+use tcl_ide_format::minify::{
+    MinifyOptions as CoreMinifyOptions, MinifyTier as CoreMinifyTier, SymbolMap,
+    remap_line_references, unminify_error,
+};
 
 use crate::cli::{ColourArgs, InputArgs};
 use crate::commands::policy::{ConfigLayers, invocation_layer};
@@ -99,10 +99,11 @@ pub fn run_format(
             let profile = document.effective_dialect(input.dialect_profile()?);
             let registry = registry_for_dialect(profile.name);
             let config = format_config(profile.name, indent_size, indent_style, max_line_length);
-            Ok(tcl_lsp_core::formatting::format_tcl(
+            Ok(tcl_ide_format::formatting::format_tcl(
                 &document.source,
                 &config,
                 registry.facts(),
+                tcl_cli_support::environment::analyse_with_input,
             ))
         })
         .collect::<anyhow::Result<Vec<_>>>()?
@@ -196,7 +197,7 @@ pub fn run_opt(
             .builder_for(document.path.as_deref())
             .requested_profile(requested)
             .default_profile(OptimisationProfile::Full)
-            .dialect(dialect)
+            .dialect(dialect, tcl_ide_sslictcl::FINDING_SOURCES)
             .build();
 
         // Profile spec (`profile_spec`): only `aggressive` is multi-pass (max 5
@@ -465,7 +466,7 @@ mod tests {
         assert_eq!(cfg.indent_size, 2);
         assert_eq!(
             cfg.indent_style,
-            tcl_lsp_core::formatting::IndentStyle::Tabs
+            tcl_ide_format::formatting::IndentStyle::Tabs
         );
         assert_eq!(cfg.max_line_length, 70);
     }

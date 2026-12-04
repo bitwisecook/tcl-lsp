@@ -22,8 +22,8 @@ use super::{RenameContext, WorkspaceRenameCaller, WorkspaceSourcePlanToken, rena
 use crate::uri_norm::DocumentPath as _;
 use crate::{
     AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, DocumentSourceResult,
-    DocumentState, Position, RenameParams, TextEdit, Uri, WorkspaceEdit, core_definition,
-    core_rename, core_rename_safety, jsonrpc, lift_lsp_range, vfs,
+    DocumentState, Position, RenameParams, TextEdit, Uri, WorkspaceEdit, core_rename,
+    core_rename_safety, jsonrpc, lift_lsp_range, vfs,
 };
 
 impl Backend {
@@ -72,14 +72,14 @@ impl Backend {
         crate::rt::spawn_blocking(move || {
             core_rename::rename_in_program(
                 &text,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_catalogue::profile_for_dialect(&dialect),
                 pos.line,
                 pos.character,
                 &new_name_worker,
-                &analysis_for_worker,
-                core_definition::CallResolution {
+                super::rename_analysis(&analysis_for_worker),
+                tcl_ide_names::call_resolution::CallResolution {
                     registry: Some(registry_worker.facts()),
-                    program: Some(core_definition::ProgramExports {
+                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),
@@ -138,7 +138,7 @@ impl Backend {
             ))));
         }
         if let std::ops::ControlFlow::Break(selected) =
-            tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
+            tcl_ide_names::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
         {
             let Some(occurrence) = selected else {
                 return Ok(Some(Err(rename_refusal_error(

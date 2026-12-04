@@ -18,7 +18,7 @@
 
 //! The configuration pull and the coalesced reload a `didChangeConfiguration` burst runs.
 
-use tcl_lsp_core::{config_ini, tcl_install as core_tcl_install};
+use tcl_ide_workspace::{config_ini, tcl_install as core_tcl_install};
 use tower_lsp_server::ls_types::{ConfigurationItem, MessageType, Uri};
 
 use super::folder_settings::parse_folder_config;

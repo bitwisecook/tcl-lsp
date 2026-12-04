@@ -24,6 +24,7 @@ use super::{
     OriginalSourceViewDraft, PublishedOriginalSourceView,
 };
 use std::collections::HashSet;
+use tcl_compiler::auto_path_eval::SourceCutPathAdvice;
 use tcl_compiler::auto_path_eval::{
     FoldedPathConstants, PathConstantAssignments, PathConstantValue,
 };
@@ -35,7 +36,7 @@ impl IncomingSourcePathAdvice {
             && self.cut.point() == inherited.point.as_ref()
             && self
                 .cut
-                .matches_parent_analysis(&self.parent.draft.producer.seed.analysis)
+                .matches_parent_analysis(self.parent.draft.producer.seed.analysis.as_ref())
     }
 
     pub(super) fn same_request(&self, other: &Self) -> bool {
@@ -91,21 +92,21 @@ impl OriginalSourceViewDraft {
             return self.inherited.is_none()
                 && region.chain.regions().contains(&region.region)
                 && region.region.matches_dependencies(
-                    &region.parent.draft.producer.seed.analysis,
-                    &region.child_prefix.draft.producer.seed.analysis,
+                    region.parent.draft.producer.seed.analysis.as_ref(),
+                    region.child_prefix.draft.producer.seed.analysis.as_ref(),
                 )
                 && region
                     .region
-                    .matches_region_analysis(&producer.seed.analysis);
+                    .matches_region_analysis(producer.seed.analysis.as_ref());
         }
         match &self.inherited {
             Some(inherited) => {
                 inherited
                     .point
-                    .matches_parent_analysis(&inherited.parent.draft.producer.seed.analysis)
+                    .matches_parent_analysis(inherited.parent.draft.producer.seed.analysis.as_ref())
                     && inherited
                         .point
-                        .matches_child_analysis(&producer.seed.analysis)
+                        .matches_child_analysis(producer.seed.analysis.as_ref())
             }
             // Only the private initial-root producer constructor can mint
             // this variant; inherited/missing-point work cannot call it.

@@ -19,7 +19,7 @@
 //! The exact single-cut declaration keeps its deferred syntax and world separate.
 
 use super::OriginalSourceCutProcedureDeclaration;
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir::CommandTokens;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{
@@ -59,7 +59,7 @@ impl<'a> OriginalSourceCutBodyLayout<'a> {
     pub fn stamp_original_tokens(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         tokens: &mut CommandTokens,
     ) -> Option<()> {
         self.current_rows(source, analysis)?.stamp(tokens)
@@ -72,7 +72,7 @@ impl<'a> OriginalSourceCutBodyLayout<'a> {
     pub fn source_command_reference<'b>(
         &'b self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         tokens: &CommandTokens,
     ) -> Option<OriginalSourceCutBodyReference<'b, 'a>> {
         let reference = self
@@ -90,10 +90,10 @@ impl<'a> OriginalSourceCutBodyLayout<'a> {
     pub fn result_completion_coverage<'b>(
         &'b self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         tokens: &CommandTokens,
     ) -> Option<OriginalSourceCutBodyResultCoverage<'b, 'a>> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let rows = self.current_rows(source, analysis)?;
         let registry = analysis.resolved_registry()?;
         let realm = analysis.retained_command_realm()?;
@@ -141,10 +141,10 @@ impl<'a> OriginalSourceCutBodyLayout<'a> {
     fn current_rows(
         &self,
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
     ) -> Option<&crate::command_binding::OriginalSourceCutBodyRows> {
         let declaration = &self.declaration;
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let realm = analysis.retained_command_realm()?;
         let image = realm.original_source_image()?;
         if !declaration.is_for_analysis(analysis)
@@ -183,7 +183,7 @@ pub struct OriginalSourceCutBodyReference<'layout, 'analysis> {
 impl OriginalSourceCutBodyReference<'_, '_> {
     /// Retain the exact declaration analysis; equal text is insufficient.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &AnalysisResult) -> bool {
+    pub fn is_for_analysis(&self, analysis: &dyn BodyReport) -> bool {
         self.layout.declaration.is_for_analysis(analysis)
     }
 
@@ -205,7 +205,7 @@ pub struct OriginalSourceCutBodyResultCoverage<'layout, 'analysis> {
 impl OriginalSourceCutBodyResultCoverage<'_, '_> {
     /// Exact declaration analysis; source equality alone cannot attach it.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &AnalysisResult) -> bool {
+    pub fn is_for_analysis(&self, analysis: &dyn BodyReport) -> bool {
         self.layout.declaration.is_for_analysis(analysis)
     }
 

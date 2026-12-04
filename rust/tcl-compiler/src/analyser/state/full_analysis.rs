@@ -47,21 +47,12 @@ impl Analyser {
         {
             return None;
         }
-        region.configure_analyser(self);
+        super::super::source_settings::apply(&region.analyser_source_settings(), self);
         self.resolved_input = Some(region.input().clone());
         let source = region.source_image().try_text().ok()?;
         let entry = region.entry()?;
-        let contracts = crate::command_binding::SourceDeclaredCommandContracts::for_document(
-            source,
-            self.file_path.as_deref(),
-            region.input(),
-            Some(&entry),
-            self.workspace_declared_commands.as_deref(),
-            self.workspace_source_modules
-                .as_deref()
-                .map_or(&[][..], Vec::as_slice),
-        );
-        if !region.accepts_analyser(self)
+        let contracts = self.declared_command_contracts(source, region.input(), Some(&entry));
+        if !region.accepts_source_settings(&super::super::source_settings::capture(self))
             || !entry
                 .source_point_entry
                 .as_ref()?
@@ -101,7 +92,7 @@ impl Analyser {
             || self.cu_override.is_some()
             || self.seed_namespace_key.is_some()
             || point.namespace_scope().is_none()
-            || !point.accepts_analyser_source_settings(self)
+            || !point.accepts_source_settings(&super::super::source_settings::capture(self))
         {
             return None;
         }
@@ -109,16 +100,7 @@ impl Analyser {
         let input = self.resolved_analysis_input();
         let context = input.context_registry();
         let entry = point.source_analysis_entry(context.commands().facts(), &input)?;
-        let contracts = crate::command_binding::SourceDeclaredCommandContracts::for_document(
-            source,
-            self.file_path.as_deref(),
-            &input,
-            Some(&entry),
-            self.workspace_declared_commands.as_deref(),
-            self.workspace_source_modules
-                .as_deref()
-                .map_or(&[][..], Vec::as_slice),
-        );
+        let contracts = self.declared_command_contracts(source, &input, Some(&entry));
         if !point.accepts_child_contracts(contracts.with_options(entry.options())) {
             return None;
         }
@@ -598,5 +580,27 @@ impl Analyser {
         // After the walk, so the path inventory reads each command's words
         // under the same recorded head metadata as every later consumer.
         self.record_path_constant_candidates(commands);
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Analyser {
+    /// Analyse `source` as an embedding host that registers its own native
+    /// commands enters it: its object types may carry conversion hooks.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn analyse_in_extensible_host_for_test(source: &str, dialect: &str) -> AnalysisResult {
+        let input = Self::new()
+            .analyse(source, dialect)
+            .resolved_input
+            .expect("a supplied document resolves its input");
+        let entry = crate::command_binding::SourceAnalysisEntry::extensible_host_for_test(
+            input.borrowed_context_registry().commands().facts(),
+            &input,
+        );
+        Self::new()
+            .with_resolved_input(input.clone())
+            .with_source_analysis_entry(Arc::new(entry))
+            .analyse(source, dialect)
     }
 }

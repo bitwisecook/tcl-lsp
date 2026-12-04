@@ -24,7 +24,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::ilx_navigation as core_ilx;
+use tcl_ide_f5::ilx_navigation as core_ilx;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::configuration::{FolderConfig, resolve_ilx_specs};
@@ -50,7 +50,7 @@ struct OpenDocumentTexts {
     pub(in super::super) analyses: HashMap<PathBuf, Arc<AnalysisResult>>,
 }
 
-impl tcl_lsp_core::ilx_navigation::OpenDocuments for OpenDocumentTexts {
+impl tcl_ide_f5::ilx_navigation::OpenDocuments for OpenDocumentTexts {
     fn text(&self, path: &Path) -> Option<Arc<str>> {
         self.texts.get(path).map(Arc::clone)
     }
@@ -430,7 +430,7 @@ impl Backend {
                 } else {
                     Arc::clone(&doc.text)
                 };
-                if tcl_lsp_core::profile_for_dialect(&doc.dialect).is_irules() {
+                if tcl_catalogue::profile_for_dialect(&doc.dialect).is_irules() {
                     rules.push((
                         uri.clone(),
                         path.clone(),

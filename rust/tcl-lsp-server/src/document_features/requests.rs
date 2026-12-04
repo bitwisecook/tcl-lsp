@@ -24,12 +24,12 @@ use crate::{
     DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
     DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams,
     InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
-    core_bigip, core_completion, core_definition, core_document_links, core_formatting,
-    core_inlay_hints, core_symbols, formatter_config_from, jsonrpc, lift_bigip_range,
-    lift_completion_item, lift_document_symbol, lift_folding_range, lift_lsp_range,
-    position_within_line,
+    core_bigip, core_completion, core_document_links, core_formatting, core_inlay_hints,
+    core_symbols, formatter_config_from, jsonrpc, lift_bigip_range, lift_completion_item,
+    lift_document_symbol, lift_folding_range, lift_lsp_range, position_within_line,
 };
 use std::str::FromStr;
+use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 
 impl Backend {
     pub(crate) async fn serve_folding_range(
@@ -88,7 +88,7 @@ impl Backend {
                 )
                 .await?;
             crate::rt::spawn_blocking(move || {
-                tcl_lsp_core::folding::folding_ranges_with_analysis(&doc.text, &analysis)
+                tcl_ide_symbols::folding::folding_ranges_with_analysis(&doc.text, &analysis)
             })
             .await
             .map_err(|err| jsonrpc::Error {
@@ -145,7 +145,7 @@ impl Backend {
                 )
                 .await?;
             let text = doc.text.clone();
-            if tcl_lsp_core::declaration_outline::is_declaration_document_from_analysis(
+            if tcl_ide_names::declaration_outline::is_declaration_document_from_analysis(
                 &text, &analysis,
             ) {
                 crate::rt::spawn_blocking(move || {
@@ -223,7 +223,7 @@ impl Backend {
                 &analysis,
                 Some(registry.facts()),
                 Some(&*workspace),
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
             )
         })
         .await
@@ -400,12 +400,12 @@ impl Backend {
         let hints = crate::rt::spawn_blocking(move || {
             core_inlay_hints::inlay_hints_in_program(
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
                 range,
                 Some(&analysis),
-                core_definition::CallResolution {
+                CallResolution {
                     registry: Some(registry.facts()),
-                    program: Some(core_definition::ProgramExports {
+                    program: Some(ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),
@@ -466,7 +466,7 @@ impl Backend {
         let config = formatter_config_from(
             &formatting,
             &params.options,
-            tcl_lsp_core::profile_for_dialect(&doc.dialect),
+            tcl_catalogue::profile_for_dialect(&doc.dialect),
         );
         // Pure-CPU formatting on a worker so a parser panic is contained as
         // a JSON-RPC error.  The formatter is one of the two consumers that
@@ -521,7 +521,7 @@ impl Backend {
         let config = formatter_config_from(
             &formatting,
             &params.options,
-            tcl_lsp_core::profile_for_dialect(&doc.dialect),
+            tcl_catalogue::profile_for_dialect(&doc.dialect),
         );
         // Pure-CPU formatting on a worker so a parser panic is contained as
         // a JSON-RPC error.

@@ -310,7 +310,7 @@ impl Analyser {
         module: Option<&crate::command_binding::ir::Module>,
     ) -> Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName> {
         let select = || {
-            crate::source_graph::current_analysis(&self.source, &self.result)?;
+            crate::command_binding::body_report::current_analysis(&self.source, &self.result)?;
             if fu.source_metadata_input() != self.result.resolved_input.as_ref() {
                 return None;
             }
@@ -351,7 +351,7 @@ impl Analyser {
         procedure: &crate::command_binding::ir::Procedure,
         module: Option<&crate::command_binding::ir::Module>,
     ) -> Option<std::collections::BTreeSet<String>> {
-        crate::source_graph::current_analysis(&self.source, &self.result)?;
+        crate::command_binding::body_report::current_analysis(&self.source, &self.result)?;
         if fu.source_metadata_input() != self.result.resolved_input.as_ref() {
             return None;
         }
@@ -509,7 +509,9 @@ impl Analyser {
         module: &crate::command_binding::ir::Module,
     ) -> FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer> {
         let mut peers = FxHashMap::default();
-        if crate::source_graph::current_analysis(&self.source, &self.result).is_none() {
+        if crate::command_binding::body_report::current_analysis(&self.source, &self.result)
+            .is_none()
+        {
             return peers;
         }
         for declaration in self.result.original_procedure_declarations() {

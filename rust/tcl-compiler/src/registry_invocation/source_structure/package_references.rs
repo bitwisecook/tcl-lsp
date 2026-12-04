@@ -20,7 +20,7 @@
 
 use super::source_registry_words::source_registry_words;
 use super::{OriginalRegistryWords, OriginalSourcePackageReference};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 
 fn selected_source_package_reference(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
@@ -35,17 +35,17 @@ fn selected_source_package_reference(
 #[must_use]
 pub fn original_package_require_insert_offset(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<u32> {
     // naming.core.original-package-source-action-context
     // docs/design/analysis/name-resolution-proofs/core-original-package-source-action-context.md
     use tcl_registry::source_navigation::SourcePackageReferenceKind as Kind;
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     let image = tcl_lexer::SourceImage::document(source);
     analysis
         .matches_original_source_image(&image, config)
         .then_some(())?;
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     let source_end = u32::try_from(source.len()).ok()?;
     let original_commands = tcl_lexer::native_script_words_in(
         image.clone(),

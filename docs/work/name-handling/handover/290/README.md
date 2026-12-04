@@ -45,3 +45,23 @@ Generation-backed pack inputs and file facts follow items 480 and 484.
 
 Initial survey only. Update against the item 289 tree before moving
 server code.
+
+## Survey refresh on 4 December 2026
+
+The item 289 draft still has 120 server source files with inherent `Backend`
+methods and 21 that name `salsa::`. The database keeps its tracked display
+queries above the IDE providers at layer 7 rank 7. The layer 10 session can
+own that database handle while item 286 prepares the lower `tcl-db`.
+Browser and WASI hosts continue to reach the server through the transport
+crate. The browser release failure from item 570 remains open.
+
+The shared configuration utilities currently live in
+`tcl-ide-workspace::config_ini`. The CLI and MCP use its global settings
+reader, and the CLI adds the project layer through its policy host. The
+LSP open and closed routes still have separate wrappers around dialect
+selection. Move their policy into the shared `tcl-session` with the
+existing precedence and keep editor-specific requests in the LSP host.
+
+Item 480 supplies `FactView`. The pack loader and file-input query work in
+item 484 is still planned, so the first session split preserves the
+existing registry lookup and pack reload together.

@@ -95,12 +95,12 @@ impl Backend {
     pub(super) fn conditional_autoload_provider_headers<'a>(
         providers: &'a [ConditionalAutoloadProvider],
         files: &[Uri],
-    ) -> Vec<tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'a>> {
+    ) -> Vec<tcl_ide_names::declarations::OriginalDeclarationDocument<'a>> {
         providers
             .iter()
             .filter(|provider| files.contains(&provider.source.uri))
             .map(
-                |provider| tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+                |provider| tcl_ide_names::declarations::OriginalDeclarationDocument {
                     uri: provider.source.uri.as_str(),
                     source: &provider.source.source,
                     analysis: provider.owner.analysis(),
@@ -115,7 +115,7 @@ impl Backend {
         &self,
         projection: &OriginalSourceScopeProjection,
         owners: &[Arc<PublishedOriginalSourceView>],
-        requests: &[tcl_lsp_core::original_source_views::ConditionalExternalAutoloadRequest],
+        requests: &[tcl_ide_names::original_source_views::ConditionalExternalAutoloadRequest],
     ) -> DocumentSourceResult<Option<Vec<tower_lsp_server::ls_types::Location>>> {
         if requests.is_empty() {
             return Ok(None);
@@ -128,7 +128,8 @@ impl Backend {
             let mut files = Vec::new();
             let mut request_files = Vec::new();
             for request in requests {
-                let candidates = request.files(&resolver);
+                let candidates =
+                    resolver.resolve_conditional_native_autoload_source(request.advice());
                 if candidates.is_empty() {
                     return Ok(None);
                 }
@@ -169,10 +170,10 @@ impl Backend {
                     // borrow a header from another request's indexed file.
                     let headers = Self::conditional_autoload_provider_headers(&providers, files);
                     let header =
-                        tcl_lsp_core::original_source_views::conditional_external_autoload_header(
+                        tcl_ide_names::original_source_views::conditional_external_autoload_header(
                             request, &inventory, &headers,
                         )?;
-                    if selected.as_ref().is_some_and(|old: &tcl_lsp_core::original_source_views::ConditionalExternalSourceHeader| old.declaration() != header.declaration()) {
+                    if selected.as_ref().is_some_and(|old: &tcl_ide_names::original_source_views::ConditionalExternalSourceHeader| old.declaration() != header.declaration()) {
                         return None;
                     }
                     selected = Some(header);
@@ -185,7 +186,7 @@ impl Backend {
                 identity
                     .is_current(identity.uri(), &provider.source.source, provider.owner.analysis())
                     .then_some(())?;
-                let range = tcl_lsp_core::definition::span_to_range(
+                let range = tcl_ide_model::positions::span_to_range(
                     &provider.source.source,
                     &tcl_lexer::LineIndex::new_lsp(&provider.source.source),
                     identity.span(),

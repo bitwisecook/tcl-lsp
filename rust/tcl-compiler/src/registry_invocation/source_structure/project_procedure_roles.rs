@@ -19,8 +19,9 @@
 //! Conditional cross-document procedure roles with original formal ownership.
 
 use super::{OriginalOperandSource, effective_operand_sources};
+use crate::analyser::ProcDef;
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
-use crate::analyser::{AnalysisResult, ProcDef};
+use crate::command_binding::BodyReport;
 use crate::command_binding::SourceOriginLexical;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::EffectiveInvocationWord;
@@ -53,13 +54,13 @@ impl OriginalProjectProcedureRoles {
     /// Capture from the declaring analysis's actual immutable source and input.
     /// Missing formal ownership retains a blocking declaration, never roles.
     #[must_use]
-    pub fn capture(analysis: &AnalysisResult) -> Option<Self> {
-        let input = analysis.resolved_input.as_ref()?;
+    pub fn capture(analysis: &dyn BodyReport) -> Option<Self> {
+        let input = analysis.resolved_input()?;
         let realm = analysis.retained_command_realm()?;
         let image = realm.original_source_image()?;
         if !analysis.matches_original_source_image(image, input.lexer_config())
             || !realm.matches_resolved_analysis_input(input)
-            || !analysis.command_aliases.is_empty()
+            || !analysis.command_aliases().is_empty()
         {
             return None;
         }
@@ -256,12 +257,12 @@ fn project_procedure_has_duplicate_formals(formals: &SignatureSourceFormalParame
 #[must_use]
 pub fn original_project_procedure_arguments<'a>(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     providers: &'a [OriginalProjectProcedureRoles],
 ) -> Option<OriginalProjectProcedureArguments<'a>> {
-    let input = analysis.resolved_input.as_ref()?;
-    let config = analysis.body_lexer_config?;
+    let input = analysis.resolved_input()?;
+    let config = analysis.body_lexer_config()?;
     let image = SourceImage::document(source);
     if config != input.lexer_config()
         || !analysis.matches_original_source_image(&image, config)
@@ -368,13 +369,13 @@ pub fn original_project_procedure_arguments<'a>(
 }
 
 fn select_project_procedure_header<'a>(
-    call: (&str, &AnalysisResult, u32),
+    call: (&str, &dyn BodyReport, u32),
     tokens: &crate::command_binding::ir::CommandTokens,
     native: &[tcl_lexer::NativeWord],
     providers: &'a [OriginalProjectProcedureRoles],
 ) -> Option<&'a ProcedureHeader> {
     let (source, analysis, offset) = call;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let registry = analysis.resolved_registry()?;
     let binding = tokens.source_binding()?;
     if providers

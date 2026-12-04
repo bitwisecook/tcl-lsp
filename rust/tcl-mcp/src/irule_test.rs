@@ -315,7 +315,7 @@ fn extract_test_paths(source: &str) -> Vec<PathInfo> {
     let data = tcl_diagram::diagram_data_for_dialect(
         source,
         registry,
-        tcl_lsp_core::profile_for_dialect(IRULES_DIALECT),
+        tcl_catalogue::profile_for_dialect(IRULES_DIALECT),
     );
     if data.get("error").is_some() {
         return Vec::new();
@@ -728,7 +728,7 @@ fn collect_taints(source: &str) -> Vec<Taint> {
         return Vec::new();
     };
     let context = input.context_registry();
-    let Ok(graph) = tcl_lsp_core::graphs::dataflow_graph_with_source_input(
+    let Ok(graph) = tcl_cli_support::graphs::dataflow_graph_with_source_input(
         source,
         context.commands().facts(),
         Some(input),

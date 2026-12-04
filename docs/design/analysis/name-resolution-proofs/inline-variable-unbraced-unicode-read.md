@@ -68,5 +68,5 @@ No implementation binding is claimed by this observation record.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/file](../../../../rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/file)
-- [rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/stdin](../../../../rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/stdin)
+- [rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/file](../../../../rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/file)
+- [rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/stdin](../../../../rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/stdin)

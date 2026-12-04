@@ -21,10 +21,10 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
-use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::RwLock;
 
@@ -114,12 +114,12 @@ pub(in super::super) fn defined_original_commands_from_analysis(
 /// error for a hint whose whole purpose is precision.
 pub(in super::super) fn refine_original_w123_diagnostics(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
-    available: &[tcl_lsp_core::package_resolver::PackageRequirementAdvice],
+    available: &[tcl_ide_workspace::package_resolver::PackageRequirementAdvice],
     resolver: &PackageResolver,
     sources: &provider_source::ProviderSourceAccess<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    use tcl_lsp_core::package_resolver::{
+    use tcl_ide_workspace::package_resolver::{
         PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
     };
     let target = tcl_native_model::InvocationDialect::of_profile(dialect).tcl_version;
@@ -136,7 +136,7 @@ pub(in super::super) fn refine_original_w123_diagnostics(
                 .map(|required| {
                     Requirement::from_source_requirement(
                         required,
-                        tcl_lsp_core::package_resolver::package_prefer_at(
+                        tcl_ide_workspace::package_resolver::package_prefer_at(
                             analysis,
                             required.range.start(),
                             parent.prefer(),
@@ -215,14 +215,14 @@ pub(in super::super) fn settle_call_against_workspace<'a>(
     registry: &CommandRegistry,
     uri: &str,
     inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    exports: &dyn tcl_lsp_core::namespace_import::NamespaceExportOracle,
+    exports: &dyn tcl_ide_names::namespace_import::NamespaceExportOracle,
     call_off: u32,
 ) -> Option<&'a str> {
     let context = workspace_reporting_context(analysis, registry)?;
-    if core_definition::forced_import_shadows_call(
+    if tcl_ide_names::call_resolution::forced_import_shadows_call(
         analysis,
-        core_definition::CallResolution::document_only().in_program(
-            core_definition::ProgramExports {
+        tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
+            tcl_ide_names::call_resolution::ProgramExports {
                 uri,
                 oracle: exports,
             },
@@ -238,7 +238,8 @@ pub(in super::super) fn settle_call_against_workspace<'a>(
         .map(String::as_str)
         .find(|candidate| {
             let has_builtin = context.resolve_command(candidate).is_some();
-            if core_definition::indirection_pending_at(analysis, candidate, call_off) {
+            if tcl_ide_names::call_resolution::indirection_pending_at(analysis, candidate, call_off)
+            {
                 return false;
             }
             index.workspace_command_exists_for_call(candidate, has_builtin)
@@ -278,9 +279,11 @@ pub(in super::super) fn settle_cross_file_calls(
     for invocation in &analysis.command_invocations {
         let key = (invocation.range.start(), invocation.range.end());
         if invocation.is_mathfunc_call {
-            let Some(occurrence) =
-                analysis.logical_math_function_at(source, invocation.range.start())
-            else {
+            let Some(occurrence) = tcl_compiler::command_binding::logical_math_function_at(
+                analysis,
+                source,
+                invocation.range.start(),
+            ) else {
                 continue;
             };
             let Some(candidates) = index.logical_math_source_cards(&occurrence, analysis, uri)
@@ -495,14 +498,14 @@ pub(in super::super) async fn refine_workspace_w123(
             .collect();
     }
     if let Some(inherited) = &inheritance.original {
-        use tcl_lsp_core::package_resolver::PackageRequirementAdvice as Requirement;
+        use tcl_ide_workspace::package_resolver::PackageRequirementAdvice as Requirement;
         let mut available = analysis
             .package_requires
             .iter()
             .map(|required| {
                 Requirement::from_source_requirement(
                     required,
-                    tcl_lsp_core::package_resolver::package_prefer_at(
+                    tcl_ide_workspace::package_resolver::package_prefer_at(
                         analysis,
                         required.range.start(),
                         inherited.prefer,
@@ -546,9 +549,9 @@ pub(in super::super) async fn refine_workspace_w123(
     let roots = available
         .iter()
         .map(|name| {
-            tcl_lsp_core::package_resolver::PackageRequirementAdvice::authored_metadata(
+            tcl_ide_workspace::package_resolver::PackageRequirementAdvice::authored_metadata(
                 name,
-                tcl_lsp_core::package_resolver::PackagePrefer::Stable,
+                tcl_ide_workspace::package_resolver::PackagePrefer::Stable,
             )
         })
         .collect::<Vec<_>>();

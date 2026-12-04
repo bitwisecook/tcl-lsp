@@ -238,7 +238,7 @@ pub fn proc_taint_solve<'db>(
         registry,
         cu,
         &lattice_keys,
-        tcl_lsp_core::stated_profile_for_dialect(&dialect),
+        tcl_registry::model::ingress::stated_profile_for_dialect(&dialect),
     ))
 }
 

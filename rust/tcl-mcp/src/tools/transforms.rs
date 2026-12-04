@@ -20,8 +20,9 @@
 
 use super::{PolicyInputs, ToolResult, arg_str, registry, resolve_dialect, tool_error};
 use serde_json::{Value, json};
+use tcl_cli_support::optimise::optimise_under_policy;
+use tcl_compiler::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::diagnostic_report::optimise_under_policy;
 
 pub(super) fn format_source(args: &Value) -> Value {
     let source = arg_str(args, "source");
@@ -29,7 +30,7 @@ pub(super) fn format_source(args: &Value) -> Value {
     // The tool's resolved dialect drives the formatter as one fact:
     // lexer grammar, rewrite-candidate release, and forward range —
     // otherwise every dialect would format as modern Tcl.
-    let mut config = tcl_lsp_core::formatting::FormatterConfig::for_dialect(&dialect);
+    let mut config = tcl_ide_format::formatting::FormatterConfig::for_dialect(&dialect);
     if let Some(n) = args.get("indent_size").and_then(Value::as_u64) {
         config.indent_size = usize::try_from(n).unwrap_or(config.indent_size);
     }
@@ -37,10 +38,18 @@ pub(super) fn format_source(args: &Value) -> Value {
         config.max_line_length = usize::try_from(n).unwrap_or(config.max_line_length);
     }
     if arg_str(args, "indent_style").eq_ignore_ascii_case("tabs") {
-        config.indent_style = tcl_lsp_core::formatting::IndentStyle::Tabs;
+        config.indent_style = tcl_ide_format::formatting::IndentStyle::Tabs;
     }
-    let formatted =
-        tcl_lsp_core::formatting::engine::format_tcl(source, &config, registry(&dialect).facts());
+    let formatted = tcl_ide_format::formatting::format_tcl(
+        source,
+        &config,
+        registry(&dialect).facts(),
+        |source, input| {
+            Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, input.analyser_profile().name)
+        },
+    );
     json!({ "formatted": formatted, "changed": formatted != source })
 }
 
@@ -80,7 +89,7 @@ fn optimize_under(args: &Value, inputs: &PolicyInputs) -> ToolResult {
         .builder()
         .requested_profile(requested)
         .default_profile(OptimisationProfile::Full)
-        .dialect(dialect_profile)
+        .dialect(dialect_profile, tcl_ide_sslictcl::FINDING_SOURCES)
         .build();
     let profile = policy.optimiser.profile;
     let registry = registry(&dialect);

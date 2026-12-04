@@ -516,7 +516,7 @@ impl OriginalSourceVariableAliasOperands {
     pub(crate) fn target_namespace_scope(
         &self,
         source: &str,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         operands: (tcl_lexer::Span, tcl_lexer::Span),
         target_input: &crate::signature_scan::scope::SignatureSourceNameInput,
         current: &tcl_names::namespace::SignatureNamespaceScope,
@@ -532,7 +532,7 @@ impl OriginalSourceVariableAliasOperands {
         }
         self.target_namespace_scope_for_original_words(
             &original,
-            analysis.resolved_input.as_ref()?,
+            analysis.resolved_input()?,
             operands,
             target_input,
             current,

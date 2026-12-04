@@ -230,7 +230,7 @@ The segmenter derives from the tree, and everything downstream of
   its own `Lexer::new(source).tokenise_all()` and hands the raw token slice to
   `parse_commands`, and `collect_string_literals` runs a second private loop
   with an explicit descent stack over `Str` / `Cmd` inner text.
-- The **formatter** (`rust/tcl-lsp-core/src/formatting/engine.rs`) — lexes the
+- The **formatter** (`rust/tcl-ide-format/src/formatting/engine.rs`) — lexes the
   document and each nested body with `Lexer::with_source_map(…)
   .tokenise_all()`.
 

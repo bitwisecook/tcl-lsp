@@ -286,13 +286,13 @@ impl SourceConditionalContinuationPayload {
 impl OriginalSourceConditionalContinuation {
     /// Actual compiler source attachment; host publication retirement is separate.
     #[must_use]
-    pub fn matches_parent_analysis(&self, parent: &crate::analyser::AnalysisResult) -> bool {
+    pub fn matches_parent_analysis(&self, parent: &dyn crate::command_binding::BodyReport) -> bool {
         self.0.point.matches_parent_analysis(parent)
     }
 
     /// Same child source view and complete input, never a byte-equal substitute.
     #[must_use]
-    pub fn matches_child_analysis(&self, child: &crate::analyser::AnalysisResult) -> bool {
+    pub fn matches_child_analysis(&self, child: &dyn crate::command_binding::BodyReport) -> bool {
         self.0.point.matches_child_analysis(child)
             && child.retained_command_realm().is_some_and(|realm| {
                 let bindings = realm.source_bindings_ref();
@@ -308,8 +308,8 @@ impl super::SourceCommandBindings {
     pub(crate) fn conditional_source_continuation(
         &self,
         point: super::OriginalSourcePointEntry,
-        parent: &crate::analyser::AnalysisResult,
-        child: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
+        child: &dyn crate::command_binding::BodyReport,
     ) -> Option<OriginalSourceConditionalContinuation> {
         self.conditional_source_continuation_with_outcome(point, parent, child, None)
     }
@@ -317,8 +317,8 @@ impl super::SourceCommandBindings {
     pub(crate) fn conditional_source_continuation_with_outcome(
         &self,
         point: super::OriginalSourcePointEntry,
-        parent: &crate::analyser::AnalysisResult,
-        child: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
+        child: &dyn crate::command_binding::BodyReport,
         conditional_outcome: Option<&OriginalSourceConditionalOutcome>,
     ) -> Option<OriginalSourceConditionalContinuation> {
         type Memo = std::collections::HashMap<u64, Vec<Weak<SourceConditionalContinuationPayload>>>;
@@ -336,7 +336,7 @@ impl super::SourceCommandBindings {
         let grammar = dialect.source_file_grammar()?;
         let child_bindings = child.retained_command_realm()?.source_bindings_ref();
         let owner = child_bindings.original_analysis_owner()?;
-        let input = child.resolved_input.as_ref()?;
+        let input = child.resolved_input()?;
         owner.matches(child_bindings, input).then_some(())?;
         let outcomes = match conditional_outcome {
             Some(outcome) => outcome.outcomes_for(child)?,
@@ -412,7 +412,10 @@ impl OriginalSourceFiniteCut {
     pub(crate) fn point(&self) -> &super::OriginalSourcePointEntry {
         &self.point
     }
-    pub(crate) fn matches_parent_analysis(&self, parent: &crate::analyser::AnalysisResult) -> bool {
+    pub(crate) fn matches_parent_analysis(
+        &self,
+        parent: &dyn crate::command_binding::BodyReport,
+    ) -> bool {
         self.point.matches_parent_analysis(parent)
             && parent.retained_command_realm().is_some_and(|realm| {
                 realm
@@ -438,10 +441,10 @@ impl super::SourceCommandBindings {
 
     pub(crate) fn source_frontier_parent_view_matches(
         &self,
-        parent: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
     ) -> bool {
         let partial = self.has_conditional_source_region();
-        match parent.original_source_region.as_ref() {
+        match parent.retained_source_region() {
             Some(region) => partial && region.matches_region_analysis(parent),
             None => !partial,
         }
@@ -450,7 +453,7 @@ impl super::SourceCommandBindings {
     pub(crate) fn original_source_finite_cut(
         &self,
         point: super::OriginalSourcePointEntry,
-        parent: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
     ) -> Option<OriginalSourceFiniteCut> {
         point.matches_parent_analysis(parent).then_some(())?;
         point.source_file_dialect()?.source_file_grammar()?;

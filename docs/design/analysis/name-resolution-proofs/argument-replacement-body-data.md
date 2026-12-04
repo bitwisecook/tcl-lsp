@@ -40,15 +40,15 @@ No appliance capture for this exact source-handler replacement and proposed-body
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `SourceStructure`: Keep measured body-as-data discriminator separate from source geometry and closed descendant traversal.
-- Implementation reference for body-alike data and closed syntax traversal. The removed private original-region assertion has no direct public replacement. [source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs)
+- [rust/tcl-ide-model/src/source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs), `SourceStructure`: Keep measured body-as-data discriminator separate from source geometry and closed descendant traversal.
+- Implementation reference for body-alike data and closed syntax traversal. The removed private original-region assertion has no direct public replacement. [source_structure.rs](../../../../rust/tcl-ide-model/src/source_structure.rs)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role)
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl8.4](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl8.4)
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl8.5](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl8.5)
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl8.6](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl8.6)
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl9.0](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl9.0)
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl9.1](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role/tcl9.1)
-- [rust/tcl-lsp-core/tests/data/native_minifier_script_role/jim](../../../../rust/tcl-lsp-core/tests/data/native_minifier_script_role/jim)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl8.4](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl8.4)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl8.5](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl8.5)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl8.6](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl8.6)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl9.0](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl9.0)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl9.1](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role/tcl9.1)
+- [rust/tcl-lsp-it/tests/data/native_minifier_script_role/jim](../../../../rust/tcl-lsp-it/tests/data/native_minifier_script_role/jim)

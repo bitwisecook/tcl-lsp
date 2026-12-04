@@ -25,7 +25,8 @@ use super::{
 };
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::original_declaration::{OriginalDeclarationIdentity, ReadonlyReferenceCoverage};
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 impl Backend {
@@ -98,18 +99,19 @@ impl Backend {
         if !original_declaration_owner_is_unique(identity, &retained) {
             return Ok(ControlFlow::Break(None));
         }
-        let Some(report) = tcl_lsp_core::original_declaration::readonly_reference_report(
+        let Some(report) = tcl_ide_nav::references::readonly_reference_report(
             identity,
             &owner.source,
             &owner.analysis,
             true,
+            Some(tcl_ide_edit::original_member_rename::original_member_occurrence_census),
         ) else {
             return Ok(ControlFlow::Break(None));
         };
         let inventory = retained
             .iter()
             .map(
-                |document| tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                |document| tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                     uri: document.uri.as_str(),
                     source: &document.source,
                     analysis: &document.analysis,
@@ -118,11 +120,7 @@ impl Backend {
             .collect::<Vec<_>>();
         let mut targets = {
             let workspace = self.workspace_index.read().await;
-            tcl_lsp_core::original_call_hierarchy::references(
-                identity,
-                &inventory,
-                Some(&workspace),
-            )
+            tcl_ide_nav::original_call_hierarchy::references(identity, &inventory, Some(&workspace))
         };
         targets.extend(
             report
@@ -175,7 +173,7 @@ impl Backend {
         let current = self
             .analysis_for(&owner, document.text.clone(), document.dialect)
             .await?;
-        let Some(identity) = OriginalDeclarationIdentity::for_member_candidate(
+        let Some(identity) = tcl_ide_names::declarations::member_candidate_identity(
             owner.as_str(),
             &document.text,
             &current,
@@ -229,7 +227,7 @@ fn original_declaration_owner_is_unique(
     documents
         .iter()
         .filter(|document| {
-            tcl_lsp_core::original_declaration::declarations(
+            tcl_ide_names::declarations::original_declarations(
                 document.uri.as_str(),
                 &document.source,
                 &document.analysis,

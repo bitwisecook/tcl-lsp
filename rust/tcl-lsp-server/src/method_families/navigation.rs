@@ -24,8 +24,9 @@ use super::family::{DefinerSpans, family_spans_in_document};
 use super::{FamilyClasses, FamilySpanScan};
 use std::str::FromStr;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::Hover as CoreHover;
-use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
+use tcl_ide_assist::hover as core_hover;
+use tcl_ide_assist::hover::Hover as CoreHover;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 impl Backend {
@@ -88,7 +89,7 @@ impl Backend {
                         // Resolved once: the profile is a pure function of
                         // `dialect`, so re-resolving it per class only repeats
                         // the lookup.
-                        profile: tcl_lsp_core::profile_for_dialect(&dialect),
+                        profile: tcl_catalogue::profile_for_dialect(&dialect),
                         analysis: &analysis,
                         method: &method_owned,
                         is_classmethod,
@@ -145,7 +146,7 @@ impl Backend {
             .resolve_method_target(
                 uri,
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
                 analysis,
                 pos,
             )
@@ -158,7 +159,7 @@ impl Backend {
                     &method,
                     include_decl,
                     is_classmethod,
-                    tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                    tcl_catalogue::profile_for_dialect(&doc.dialect),
                 )
                 .await?,
             );
@@ -169,7 +170,7 @@ impl Backend {
                 self.cross_file_consumer_method_references(
                     uri,
                     &doc.text,
-                    tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                    tcl_catalogue::profile_for_dialect(&doc.dialect),
                     &seed_class,
                     &method,
                     is_classmethod,
@@ -296,7 +297,7 @@ impl Backend {
             .resolve_method_target(
                 uri,
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
                 analysis,
                 pos,
             )

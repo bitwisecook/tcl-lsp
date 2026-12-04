@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Conditional original factory and blocking declaration headers.
-use crate::analyser::{AnalysisResult, ClassDef, ProcDef};
+use crate::analyser::{ClassDef, ProcDef};
+use crate::command_binding::BodyReport;
 use crate::command_binding::SourceOriginLexical;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
@@ -61,13 +62,13 @@ pub struct OriginalProjectFactoryHeaders {
 impl OriginalProjectFactoryHeaders {
     /// Retain original source headers only when their analysis input and realm agree.
     #[must_use]
-    pub fn capture(analysis: &AnalysisResult) -> Option<Self> {
-        let input = analysis.resolved_input.as_ref()?;
+    pub fn capture(analysis: &dyn BodyReport) -> Option<Self> {
+        let input = analysis.resolved_input()?;
         let realm = analysis.retained_command_realm()?;
         let image = realm.original_source_image()?;
         if !analysis.matches_original_source_image(image, input.lexer_config())
             || !realm.matches_resolved_analysis_input(input)
-            || !analysis.command_aliases.is_empty()
+            || !analysis.command_aliases().is_empty()
         {
             return None;
         }
@@ -89,7 +90,12 @@ impl OriginalProjectFactoryHeaders {
             };
             let factory_provider = record.metadata().factory.as_ref().and_then(|factory| {
                 let context = input.borrowed_context_registry();
-                let provider = crate::analyser::class_hierarchy::original_metadata::original_registry_metaclass_provider(analysis, record.metadata(), context)?;
+                let provider =
+                    crate::command_binding::class_metadata::original_registry_metaclass_provider(
+                        analysis,
+                        record.metadata(),
+                        context,
+                    )?;
                 let descriptor = provider.registry_descriptor(context)?;
                 (descriptor.name == factory.root_metaclass).then_some(provider)
             });
@@ -331,7 +337,7 @@ pub struct OriginalForeignFactoryBody {
 impl OriginalForeignFactoryBody {
     fn source_call<'a>(
         source: &str,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
         caller_document: u64,
         providers: &[(u64, OriginalProjectFactoryHeaders)],
@@ -341,8 +347,8 @@ impl OriginalForeignFactoryBody {
         crate::command_binding::ir::CommandTokens,
         std::sync::Arc<crate::registry_invocation::OriginalSourceCommandProjection>,
     )> {
-        let input = analysis.resolved_input.as_ref()?;
-        let config = analysis.body_lexer_config?;
+        let input = analysis.resolved_input()?;
+        let config = analysis.body_lexer_config()?;
         let image = SourceImage::document(source);
         let mut caller_headers = providers
             .iter()
@@ -451,7 +457,7 @@ impl OriginalForeignFactoryBody {
     /// header, using the caller's retained source graph and complete vector.
     fn capture(
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         segment: &tcl_source::segment::SegmentedCommand,
         caller_document: u64,
         providers: &[(u64, OriginalProjectFactoryHeaders)],
@@ -592,8 +598,8 @@ impl OriginalForeignFactoryBody {
     /// input and one unique original declaration. Snapshot generation remains
     /// independently checked by the project host.
     #[must_use]
-    pub fn matches_declaring(&self, analysis: &AnalysisResult) -> bool {
-        if analysis.resolved_input.as_ref() != Some(&self.provider.input)
+    pub fn matches_declaring(&self, analysis: &dyn BodyReport) -> bool {
+        if analysis.resolved_input() != Some(&self.provider.input)
             || !analysis
                 .retained_command_realm()
                 .is_some_and(|realm| std::ptr::eq(realm, self.provider.realm.as_ref()))
@@ -606,9 +612,16 @@ impl OriginalForeignFactoryBody {
             return false;
         }
         let context = self.provider.input.borrowed_context_registry();
-        if crate::analyser::class_hierarchy::original_metadata::original_registry_metaclass_provider(
-            analysis, self.declaration.metadata(), context,
-        ).as_ref() != Some(&self.factory_provider) { return false; }
+        if crate::command_binding::class_metadata::original_registry_metaclass_provider(
+            analysis,
+            self.declaration.metadata(),
+            context,
+        )
+        .as_ref()
+            != Some(&self.factory_provider)
+        {
+            return false;
+        }
         let mut matches = analysis
             .original_class_declarations()
             .filter(|record| *record == &self.declaration);
@@ -616,8 +629,8 @@ impl OriginalForeignFactoryBody {
     }
     /// Recheck the exact caller source, input and retained realm.
     #[must_use]
-    pub fn matches_caller(&self, analysis: &AnalysisResult) -> bool {
-        analysis.resolved_input.as_ref() == Some(&self.caller_input)
+    pub fn matches_caller(&self, analysis: &dyn BodyReport) -> bool {
+        analysis.resolved_input() == Some(&self.caller_input)
             && analysis
                 .retained_command_realm()
                 .is_some_and(|realm| std::ptr::eq(realm, self.caller_realm.as_ref()))
@@ -835,14 +848,14 @@ impl OriginalForeignFactoryBody {
 #[must_use]
 pub fn original_foreign_factory_bodies(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     caller_document: u64,
     headers: &[(u64, OriginalProjectFactoryHeaders)],
 ) -> Vec<OriginalForeignFactoryBody> {
-    let Some(input) = analysis.resolved_input.as_ref() else {
+    let Some(input) = analysis.resolved_input() else {
         return Vec::new();
     };
-    if crate::source_graph::current_analysis(source, analysis).is_none() {
+    if crate::command_binding::body_report::current_analysis(source, analysis).is_none() {
         return Vec::new();
     }
     tcl_source::segment::segment_commands_with_offset_and_config(source, 0, input.lexer_config())

@@ -18,8 +18,9 @@ the same site before removing their rows.
 
 [Analysis memos](memos.tsv) tracks independent caches until the memo is
 deleted or its query moves into the database. [Release tables](release-tables.tsv) tracks potential
-hand-written release facts outside `tcl-dialect` and the registry. The dependency
-check reads the protected crate layers from the wrapper lists in `deny.toml`. [cargo-deny wrapper configuration](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html#wrappers)
+hand-written release facts outside `tcl-dialect` and the registry. The
+[crate ranks](crate-layers.tsv) and [exceptions](crate-layer-exceptions.tsv)
+drive the dependency check and the generated Cargo deny rules.
 
 [Module layers](module-layers.tsv) maps each `tcl-compiler` module to its
 target crate and rank for the crate split
@@ -34,7 +35,8 @@ regenerates the back-edge ledger and adds new modules as `unassigned`, which
 fails until a target is chosen. The same gate fails in both modes on
 [upward dev-dependencies](dev-edges.tsv) and on
 [test bodies behind `test-support`](test-support-bodies.tsv) beyond their
-known lists, which may only shrink.
+known lists, which may only shrink. The [crate rank ledger](crate-layers.tsv)
+records the IDE feature boundaries after item 289.
 
 [Native model](native-model.tsv) assigns each registry `native_*` module, and
 the runtime-protocol items split out of other core modules, to its destination
@@ -111,7 +113,7 @@ Add each behavioural claim with a link to its test declaration or vector row.
 - **Claim** A contract claim with no linked test or vector fails validation. [Evidence](../../../../rust/xtask/src/semantic_ownership/evidence.rs#an_unlinked_claim_fails_even_if_the_other_claims_have_evidence)
 - **Claim** A waiver applies only to its own tag in an attached comment. [Evidence](../../../../rust/xtask/src/util/waivers.rs#site_tags_are_exact_and_comment_scoped)
 - **Claim** Literal SslicTcl words with unmatched braces keep the enclosing script balanced. [Evidence](../../../../rust/tcl-sslictcl/src/emit.rs#words_keep_the_enclosing_document_balanced)
-- **Claim** The version 2.0 autoload writer preserves literal names and filenames. [Evidence](../../../../rust/tcl-lsp-core-it/tests/core_units/package_resolver/package_resolution.rs#tcl_index_writer_preserves_literal_names_and_paths)
+- **Claim** The version 2.0 autoload writer preserves literal names and filenames. [Evidence](../../../../rust/tcl-lsp-it/tests/core_units/package_resolver/package_resolution.rs#tcl_index_writer_preserves_literal_names_and_paths)
 - **Claim** Only the first byte of an open filename selects the pipeline grammar. [Evidence](../../../../rust/tcl-syntax/src/pipeline.rs#only_the_first_byte_selects_the_open_pipeline_grammar)
 - **Claim** External `TCLLIBPATH` discovery reads braced directories as single list elements. [Evidence](../../../../rust/tcl-pkg/src/venv.rs#inherited_tcllibpath_uses_tcl_list_boundaries_for_external_builds)
 

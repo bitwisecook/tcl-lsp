@@ -28,12 +28,11 @@ use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::definition::LspRange as CoreLspRange;
-use tcl_lsp_core::{
-    code_actions as core_code_actions, definition as core_definition,
-    diagnostic_policy as core_policy, diagnostic_report as core_report,
-    formatting as core_formatting, workspace_index as core_workspace_index,
-};
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_edit::code_actions as core_code_actions;
+use tcl_ide_format::formatting as core_formatting;
+use tcl_ide_model::positions::LspRange as CoreLspRange;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
@@ -90,7 +89,7 @@ pub(super) fn code_action_report(
         text: doc.raw(),
         analysis_text: &doc.text,
         decode: doc.decode_report.as_ref(),
-        dialect: tcl_lsp_core::profile_for_dialect(&doc.dialect),
+        dialect: tcl_catalogue::profile_for_dialect(&doc.dialect),
         pass: core_report::SourcePass::Tcl {
             line_length: inputs.style_line_length as usize,
         },
@@ -113,13 +112,13 @@ pub(super) fn code_action_report(
 /// additionally gets the `# Profiles:` header source action, and an authoring
 /// dialect whose loader dropped a word gets the did-you-mean rewrite for it.
 fn push_dialect_code_actions(
-    actions: &mut Vec<core_code_actions::CodeAction>,
+    actions: &mut Vec<tcl_ide_edit::CodeAction>,
     source: &str,
-    range: core_definition::LspRange,
+    range: tcl_ide_model::positions::LspRange,
     inputs: &DialectActionInputs<'_>,
 ) {
     if Backend::is_bigip_dialect(inputs.dialect.name) {
-        actions.extend(core_code_actions::bigip_code_actions(
+        actions.extend(tcl_ide_f5::bigip::bigip_code_actions(
             source,
             range,
             inputs.uri,
@@ -135,7 +134,7 @@ fn push_dialect_code_actions(
     // A pack's load notices reach here on the request's context diagnostics,
     // like any other finding the editor is showing: they are published on the
     // pack file's own URI, merged into its set by the publisher.
-    actions.extend(core_code_actions::spec_pack_quick_fixes(
+    actions.extend(tcl_ide_edit::spec_pack_quick_fixes(
         source,
         inputs.analysis,
         inputs.context_diags,
@@ -167,18 +166,18 @@ struct DialectActionInputs<'a> {
 /// W123 this analysis has not re-emitted.  Passing neither is what let it fire
 /// anywhere an identifier-shaped word appears.
 fn push_context_code_actions(
-    actions: &mut Vec<core_code_actions::CodeAction>,
+    actions: &mut Vec<tcl_ide_edit::CodeAction>,
     source: &str,
-    range: core_definition::LspRange,
+    range: tcl_ide_model::positions::LspRange,
     registry: &tcl_registry::CommandRegistry,
-    program: core_definition::ProgramExports<'_>,
+    program: tcl_ide_names::call_resolution::ProgramExports<'_>,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     context_diags: &[core_code_actions::ContextDiagnostic],
 ) {
     actions.extend(core_code_actions::package_require_actions_in_program(
         source,
         range,
-        core_definition::CallResolution {
+        tcl_ide_names::call_resolution::CallResolution {
             registry: Some(registry.facts()),
             program: Some(program),
         },
@@ -254,7 +253,7 @@ impl Backend {
             uri,
             &doc.text,
             analysis,
-            tcl_lsp_core::profile_for_dialect(&doc.dialect),
+            tcl_catalogue::profile_for_dialect(&doc.dialect),
             disabled_codes,
         )
         .await
@@ -262,7 +261,7 @@ impl Backend {
 
     fn build_document_code_actions(
         inputs: &CodeActionWorkerInputs<'_>,
-    ) -> Vec<core_code_actions::CodeAction> {
+    ) -> Vec<tcl_ide_edit::CodeAction> {
         let CodeActionWorkerInputs {
             uri_key,
             exports,
@@ -276,7 +275,7 @@ impl Backend {
             uri_str,
             dialect,
         } = *inputs;
-        let program = core_definition::ProgramExports {
+        let program = tcl_ide_names::call_resolution::ProgramExports {
             uri: uri_key,
             oracle: exports.as_ref(),
         };
@@ -290,6 +289,11 @@ impl Backend {
             &report,
             Some(program),
             docstring_style,
+            |source, input| {
+                tcl_compiler::analyser::Analyser::new()
+                    .with_resolved_input(input.clone())
+                    .analyse(source, "tcl")
+            },
         );
         push_context_code_actions(
             &mut actions,
@@ -303,7 +307,7 @@ impl Backend {
         let dialect_inputs = DialectActionInputs {
             uri: uri_str,
             version: doc.version.and_then(|version| u32::try_from(version).ok()),
-            dialect: tcl_lsp_core::profile_for_dialect(dialect),
+            dialect: tcl_catalogue::profile_for_dialect(dialect),
             analysis,
             registry,
             context_diags,
@@ -374,7 +378,7 @@ impl Backend {
         // (`published_findings`, `published_report`): the style line length
         // and the XC switch feed the same producers, so a fix is decided
         // against the exact set the document publishes.
-        let xc_for_irules = tcl_lsp_core::profile_for_dialect(&dialect).is_irules()
+        let xc_for_irules = tcl_catalogue::profile_for_dialect(&dialect).is_irules()
             && self.xc_diagnostics_enabled(uri).await;
         let policy_layers = self.resolved_policy_layers(uri).await;
         let report_inputs = CodeActionReportInputs {
@@ -427,7 +431,7 @@ impl Backend {
         if actions.is_empty() {
             return Ok(ControlFlow::Break(None));
         }
-        core_code_actions::retarget_newlines(&mut actions, &line_ending);
+        tcl_ide_edit::retarget_newlines(&mut actions, &line_ending);
         let lifted = if let Some(source) = &source {
             match self
                 .code_action_response_transaction(source, actions, params.context.only.as_ref())
@@ -489,7 +493,7 @@ fn lift_context_diagnostics(
 /// Filter the computed actions by the client's `only` kinds and lift each into
 /// an LSP [`CodeActionOrCommand`] for document `uri`.
 fn lift_code_actions(
-    actions: Vec<core_code_actions::CodeAction>,
+    actions: Vec<tcl_ide_edit::CodeAction>,
     uri: &Uri,
     only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
 ) -> Vec<CodeActionOrCommand> {
@@ -569,7 +573,7 @@ fn lift_code_actions(
 /// Retain edit versions for LSP clients and the original source for the
 /// checked editor adapter. The caller holds source/input/provider currency.
 pub(super) fn lift_versioned_code_actions(
-    actions: Vec<core_code_actions::CodeAction>,
+    actions: Vec<tcl_ide_edit::CodeAction>,
     uri: &Uri,
     version: i32,
     source: &str,
@@ -609,7 +613,7 @@ fn attach_source_action_data(action: &mut CodeActionOrCommand, intent: serde_jso
     }
 }
 
-/// Convert a core [`ActionCommand`](core_code_actions::ActionCommand) into an
+/// Convert a core [`ActionCommand`](tcl_ide_edit::ActionCommand) into an
 /// LSP [`Command`](tower_lsp_server::ls_types::Command), forwarding **both**
 /// argument kinds.
 ///
@@ -628,7 +632,7 @@ fn attach_source_action_data(action: &mut CodeActionOrCommand, intent: serde_jso
 /// the editor argument-less.
 pub(super) fn action_command_to_lsp(
     title: String,
-    c: core_code_actions::ActionCommand,
+    c: tcl_ide_edit::ActionCommand,
 ) -> tower_lsp_server::ls_types::Command {
     let mut arguments: Vec<serde_json::Value> = c
         .string_args

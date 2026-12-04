@@ -91,16 +91,7 @@ impl OriginalSourceRegistryContext {
         ) {
             return None;
         }
-        let (commands, expressions) = crate::analyser::utils::document_stub_declarations(
-            source,
-            None,
-            input.analyser_profile().name,
-        );
-        if !commands.is_empty()
-            || !expressions.is_empty()
-            || !crate::analyser::utils::parse_supports_directives(source).is_empty()
-            || !crate::analyser::utils::parse_provides_directives(source).is_empty()
-        {
+        if self.declares_directives {
             return None;
         }
         let config = input.lexer_config();

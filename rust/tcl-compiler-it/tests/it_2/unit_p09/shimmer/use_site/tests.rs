@@ -513,11 +513,10 @@ fn an_unknown_abstract_input_does_not_close_the_result_store() {
     crate::install_surfaces();
     // Entered by an embedding host that registers its own native commands:
     // its object types may carry conversion hooks that run anything.
-    let result =
-        tcl_compiler::command_binding::SourceAnalysisEntry::analyse_in_extensible_host_for_test(
-            "proc f {lst} {set x [llength $lst]; lindex $x 0}",
-            "tcl9.1",
-        );
+    let result = tcl_compiler::analyser::Analyser::analyse_in_extensible_host_for_test(
+        "proc f {lst} {set x [llength $lst]; lindex $x 0}",
+        "tcl9.1",
+    );
     let shimmers: Vec<_> = result
         .diagnostics
         .iter()
@@ -1357,6 +1356,26 @@ fn no_shimmer_iterating_an_lsearch_all_result() {
     assert!(
         on_hits.is_empty(),
         "lsearch -all returns a list of indices: {on_hits:?}"
+    );
+}
+
+/// An element of an `lsearch -all` result is an index, so `lindex` reads it
+/// as one without converting a string.
+#[test]
+fn no_shimmer_indexing_with_an_lsearch_all_element_2575() {
+    crate::install_surfaces();
+    let src = "proc f {map} {\n\
+                   foreach index [lsearch -all $map *Series*] {\n\
+                   lappend cmd [lindex $map $index]\n\
+                   }\n\
+                   return $cmd\n\
+                   }";
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
+    let warnings = use_site_shimmers(&cu, &registry());
+    let on_index: Vec<_> = warnings.iter().filter(|w| w.variable == "index").collect();
+    assert!(
+        on_index.is_empty(),
+        "lsearch -all yields indices: {on_index:?}"
     );
 }
 

@@ -124,11 +124,7 @@ impl Analyser {
         let proposed_source = format!("{head} {variable} {piece}");
         // This is a separately authored stock-destination premise, not a new
         // interpretation of the original call or a claim about current lookup.
-        let destination =
-            crate::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(
-                &proposed_source,
-                input,
-            );
+        let destination = crate::analyser::registry_context::capture(&proposed_source, input);
         let segments = tcl_source::segment::segment_commands_with_offset_and_config(
             &proposed_source,
             0,

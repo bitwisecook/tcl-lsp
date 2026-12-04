@@ -74,7 +74,8 @@ fn command_at(source: &str, offset: usize) -> Option<tcl_source::segment::Segmen
 fn query(source: &str, analysis: &AnalysisResult) -> Option<OriginalDeclaredSelfMethodTemplate> {
     let offset = source.rfind("my ")?;
     let command = command_at(source, offset)?;
-    analysis.original_declared_self_method_template(
+    tcl_compiler::command_binding::original_declared_self_method_template(
+        analysis,
         source,
         &command,
         u32::try_from(source.rfind("puts")?).ok()?,

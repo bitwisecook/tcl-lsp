@@ -48,6 +48,20 @@ rust/tcl-f5mku
 rust/tcl-fuzz
 rust/tcl-host-c-abi
 rust/tcl-host-native
+rust/tcl-ide-assist
+rust/tcl-ide-diagnostics
+rust/tcl-ide-diagnostics-fixtures
+rust/tcl-ide-edit
+rust/tcl-ide-f5
+rust/tcl-ide-format
+rust/tcl-ide-model
+rust/tcl-ide-names
+rust/tcl-ide-nav
+rust/tcl-ide-sslictcl
+rust/tcl-ide-symbols
+rust/tcl-ide-tokens
+rust/tcl-ide-views
+rust/tcl-ide-workspace
 rust/tcl-irule-test
 rust/tcl-irule-test-it
 rust/tcl-ir
@@ -290,8 +304,7 @@ rust/tcl-lib-spectcl
 rust/tcl-lib-sslictcl
 rust/tcl-lib-thread
 rust/tcl-lib-ticklecharts
-rust/tcl-lsp-core
-rust/tcl-lsp-core-it
+rust/tcl-lsp-it
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it
 rust/tcl-lsp-server
@@ -329,3 +342,6 @@ rust/tcl-vm-cli
 rust/tcl-vm-it
 rust/xtask
 rust/xtask-backing
+rust/tcl-ir
+rust/tcl-model
+rust/tcl-values

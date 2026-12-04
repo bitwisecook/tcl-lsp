@@ -90,8 +90,8 @@ dependencies = [
  "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-ide-format",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-registry",
  "tcl-version",
  "wasm-bindgen",
@@ -1531,6 +1531,47 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-numeric",
+]
+
+[[package]]
+name = "tcl-ide-format"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
+name = "tcl-ide-model"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.2.17",
+ "serde",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]
@@ -3251,35 +3292,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-core"
-version = "0.1.0"
-dependencies = [
- "fluent-uri",
- "getrandom 0.2.17",
- "regex",
- "rustc-hash",
- "serde",
- "serde_json",
- "tcl-bigip",
- "tcl-cmd-core",
- "tcl-compiler",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-irules",
- "tcl-lexer",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
- "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-sslictcl",
- "tcl-syntax",
- "tcl-values",
-]
-
-[[package]]
 name = "tcl-model"
 version = "0.1.0"
 dependencies = [
@@ -3388,16 +3400,6 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-syntax",
-]
-
-[[package]]
-name = "tcl-source-store"
-version = "0.1.0"
-dependencies = [
- "fluent-uri",
- "tcl-cmd-core",
- "tcl-dialect",
- "tcl-platform",
 ]
 
 [[package]]

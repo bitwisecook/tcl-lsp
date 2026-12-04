@@ -37,7 +37,7 @@ pub use logical_name_reference::OriginalLogicalNameReference;
 mod logical_procedure_invocation;
 pub use logical_procedure_invocation::OriginalLogicalProcedureCall;
 mod logical_navigation;
-pub use logical_math::OriginalLogicalMathFunctionOccurrence;
+pub use logical_math::{OriginalLogicalMathFunctionOccurrence, logical_math_function_at};
 mod logical_word_geometry;
 pub use logical_navigation::{
     LogicalExternalClassMemberSelector, OriginalLogicalAbsoluteCommandCandidate,

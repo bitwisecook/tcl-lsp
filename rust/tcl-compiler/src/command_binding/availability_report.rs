@@ -24,7 +24,7 @@ impl SourceInvocationBinding {
     pub(crate) fn authenticated_availability_report_eq(
         &self,
         other: &Self,
-        output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
+        output: &dyn crate::command_binding::body_report::ReportOutputPair,
     ) -> Option<()> {
         if !output.analysis_owners(
             self.original_analysis_owner.as_ref()?,

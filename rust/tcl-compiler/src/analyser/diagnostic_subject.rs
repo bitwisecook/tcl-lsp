@@ -20,8 +20,8 @@
 
 mod callback;
 pub use callback::{
-    SourceCallbackArgumentCounts, SourceCallbackArityIssue, SourceCallbackAritySubject,
-    SourceCallbackSignatureLookup,
+    InvocationCallbackSignature, SourceCallbackArgumentCounts, SourceCallbackArityIssue,
+    SourceCallbackAritySubject, SourceCallbackSignatureLookup,
 };
 
 use crate::command_binding::{

@@ -41,7 +41,7 @@ impl Backend {
     pub(in super::super) async fn db_document_symbols(
         &self,
         uri: &Uri,
-    ) -> Option<Vec<tcl_lsp_core::document_symbols::DocumentSymbol>> {
+    ) -> Option<Vec<tcl_ide_symbols::document_symbols::DocumentSymbol>> {
         let file = (*self.db_files.lock().await).get(uri).copied()?;
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_document_symbols").await;
@@ -65,7 +65,7 @@ impl Backend {
     pub(in super::super) async fn db_folding_ranges(
         &self,
         uri: &Uri,
-    ) -> Option<Vec<tcl_lsp_core::folding::FoldingRange>> {
+    ) -> Option<Vec<tcl_ide_symbols::folding::FoldingRange>> {
         let file = (*self.db_files.lock().await).get(uri).copied()?;
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_folding_ranges").await;
@@ -221,7 +221,7 @@ impl Backend {
     pub(in super::super) async fn db_semantic_tokens(
         &self,
         uri: &Uri,
-    ) -> Option<crate::rt::JoinHandle<Option<tcl_lsp_core::semantic_tokens::SemanticTokens>>> {
+    ) -> Option<crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>> {
         let sidecar_revision = self
             .fresh_analysis_cache
             .lock()

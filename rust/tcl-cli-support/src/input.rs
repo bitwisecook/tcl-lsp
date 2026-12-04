@@ -71,7 +71,7 @@ pub struct InputDocument {
     /// the caller already had — `--source`, stdin — because there were no bytes
     /// to mis-decode; for a file it is the real verdict, and is what lets the
     /// byte-integrity pass
-    /// ([`tcl_lsp_core::source_style::encoding_integrity_diagnostics`]) name a
+    /// (`tcl_ide_diagnostics::source_style::encoding_integrity_diagnostics`) name a
     /// byte offset and a malformation class instead of guessing from the
     /// U+FFFDs left behind.
     pub decode: DecodeReport,

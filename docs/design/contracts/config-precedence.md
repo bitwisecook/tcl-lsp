@@ -41,7 +41,7 @@ is an ordinary layer-2 setting, under the project file.
 states it with the rest of the policy resolution.
 
 Implementation: for a diagnostic, optimiser or shimmer decision,
-`PolicyBuilder` (`rust/tcl-lsp-core/src/diagnostic_policy.rs`) resolves the
+`PolicyBuilder` (`rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`) resolves the
 three layers per code, on every surface that decides one — the server,
 `tcl diag` / `lint` / `validate` / `opt`, and the MCP tools — rather than
 merging them first and reading the merged value back. A surface's own
@@ -53,7 +53,7 @@ under the project's own per-code key too
 Every non-policy setting — formatting, features, and the rest of the
 server's configuration — is still resolved through
 `Backend::apply_global_config` over `config_ini::merge_settings`
-(`rust/tcl-lsp-core/src/config_ini.rs`), which deep-merges the three layers,
+(`rust/tcl-ide-workspace/src/config_ini.rs`), which deep-merges the three layers,
 later winning, sections merged key by key; each file layer is parsed by
 `settings_from_ini` into the same JSON shape the editor's
 `workspace/configuration` payload has, so a file layer is applied through

@@ -454,7 +454,7 @@ pub fn run_diff(
     // Both sides are the same whole-document kind (a combined `--left`/
     // `--right` source), so both lex under the one resolved grammar.
     let config = LexerConfig::for_file_grammar(dialect.grammar);
-    let context = tcl_lsp_core::context_for_dialect_profile(dialect);
+    let context = tcl_catalogue::context_for_dialect_profile(dialect);
     let input = ResolvedAnalysisInput::new(
         dialect,
         dialect,

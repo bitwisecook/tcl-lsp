@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tcl_lsp_core::code_actions as core_code_actions;
+use tcl_ide_edit::code_actions as core_code_actions;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use crate::diagnostics::{
@@ -183,7 +183,7 @@ impl Backend {
         // files rejoin the installed pack publication and provider source at
         // the synchronous enqueue boundary below.
         let session_dialect = self.session_dialect().await;
-        let session_profile = tcl_lsp_core::profile_for_dialect(&session_dialect);
+        let session_profile = tcl_catalogue::profile_for_dialect(&session_dialect);
         let registry = overlays
             .iter()
             .find(|(profile, _)| profile.name == session_profile.name)
@@ -302,7 +302,7 @@ impl Backend {
                     .analyse_with_workspace_classes(
                         &uri,
                         source,
-                        tcl_lsp_core::profile_for_dialect("spectcl"),
+                        tcl_catalogue::profile_for_dialect("spectcl"),
                     )
                     .await?;
                 core_code_actions::ContextDiagnosticData::from_spec_pack_notice(subject, &analysis)

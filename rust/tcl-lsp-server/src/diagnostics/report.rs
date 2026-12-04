@@ -22,7 +22,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 
 use crate::configuration::PolicyLayers;
 use crate::protocol::{lift_span, lsp_severity};
@@ -49,7 +49,7 @@ pub(in super::super) fn document_policy(
         .builder()
         .reporting(true)
         .decode(decode_report)
-        .dialect(dialect)
+        .dialect(dialect, tcl_ide_sslictcl::FINDING_SOURCES)
         .directives(directives)
         .build()
 }
@@ -100,7 +100,13 @@ pub(in super::super) fn published_report(
     analysis: Option<&AnalysisResult>,
 ) -> core_policy::Report {
     let policy = document_policy(layers, doc.decode, doc.dialect, directives);
-    let mut report = core_report::document_report_with_analysis(doc, produced, &policy, analysis);
+    let mut report = core_report::document_report_with_sources(
+        doc,
+        produced,
+        &policy,
+        analysis,
+        tcl_ide_sslictcl::FINDING_SOURCES,
+    );
     if analysis.is_some() {
         report.declare_analyser_skip(&policy);
     }
@@ -297,7 +303,7 @@ pub(in super::super) fn published_findings(
     analysis_text: &str,
 ) -> Vec<core_policy::Finding> {
     let mut produced = analyser_findings(analyser_diags);
-    let hints = core_report::brace_expr_hints(&produced);
+    let hints = tcl_ide_diagnostics::diagnostic_report::brace_expr_hints(&produced);
     produced.extend(hints);
     produced.extend(compiler_findings(compiler_diags));
     if let Some(analysis) = xc_document {

@@ -42,8 +42,10 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     analysis.command_invocations.clear();
     analysis.global_scope.variables.clear();
     let offset = u32::try_from(source.find("set second").unwrap()).unwrap();
-    let metadata = analysis
-        .original_conditional_registry_metadata_in_source(&image, config, offset)
+    let metadata =
+        tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+            &analysis, &image, config, offset,
+        )
         .unwrap();
     assert_eq!(metadata.original_words().len(), 3);
     assert!(metadata.roles_complete());
@@ -51,21 +53,22 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     assert_eq!(metadata.original_words()[1].span().start(), offset + 4);
     let stale = SourceImage::document(&source.replace("second", "absent"));
     assert!(
-        analysis
-            .original_conditional_registry_metadata_in_source(&stale, config, offset)
-            .is_none()
+        tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+            &analysis, &stale, config, offset
+        )
+        .is_none()
     );
     assert!(
-        analysis
-            .original_conditional_registry_metadata_in_source(
-                &image,
-                tcl_lexer::LexerConfig {
-                    expand_syntax: !config.expand_syntax,
-                    ..config
-                },
-                offset,
-            )
-            .is_none()
+        tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+            &analysis,
+            &image,
+            tcl_lexer::LexerConfig {
+                expand_syntax: !config.expand_syntax,
+                ..config
+            },
+            offset,
+        )
+        .is_none()
     );
 
     for source in [
@@ -75,13 +78,13 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
         let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("set second").unwrap()).unwrap();
         assert!(
-            analysis
-                .original_conditional_registry_metadata_in_source(
-                    &SourceImage::document(source),
-                    analysis.body_lexer_config.unwrap(),
-                    offset,
-                )
-                .is_none()
+            tcl_compiler::registry_invocation::original_conditional_registry_metadata_in_source(
+                &analysis,
+                &SourceImage::document(source),
+                analysis.body_lexer_config.unwrap(),
+                offset,
+            )
+            .is_none()
         );
     }
 }

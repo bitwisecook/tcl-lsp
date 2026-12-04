@@ -22,7 +22,7 @@ use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublica
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage;
+use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -112,7 +112,7 @@ pub(super) struct OriginalCodeActionSource {
     inputs_epoch: u64,
     factory_generation: u64,
     index_generation: u64,
-    exports: Arc<tcl_lsp_core::workspace_index::NamespaceExportSnapshot>,
+    exports: Arc<tcl_ide_workspace::workspace_index::NamespaceExportSnapshot>,
 }
 
 impl OriginalCodeActionSource {
@@ -139,7 +139,9 @@ impl OriginalCodeActionSource {
         range.start <= range.end && exact(range.start) && exact(range.end)
     }
 
-    pub(super) fn exports(&self) -> Arc<tcl_lsp_core::workspace_index::NamespaceExportSnapshot> {
+    pub(super) fn exports(
+        &self,
+    ) -> Arc<tcl_ide_workspace::workspace_index::NamespaceExportSnapshot> {
         Arc::clone(&self.exports)
     }
 }
@@ -336,7 +338,7 @@ impl OriginalReadonlyReferenceReport {
         uri: &Uri,
         position: Position,
     ) -> tower_lsp_server::ls_types::Command {
-        let title = tcl_lsp_core::code_lens::readonly_reference_count_title(
+        let title = tcl_ide_nav::code_lens::readonly_reference_count_title(
             self.locations.len(),
             self.coverage,
         );

@@ -256,7 +256,7 @@
 @exclude	tcl-lib-thread
 @exclude	tcl-lib-ticklecharts
 @exclude	tcl-lib-argparse
-@dedicated	tcl-lsp-core-it::conformance	test	tcl-lsp-core-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
+@dedicated	tcl-lsp-it::conformance	test	tcl-lsp-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
@@ -272,7 +272,28 @@
 2	tcl-engine-tclvm-it	lib	tcl-engine-tclvm-it	tcl_engine_tclvm_it
 2	tcl-engine-tclvm-it::it_2	test	tcl-engine-tclvm-it	it_2
 2	tcl-lexer::it_2	test	tcl-lexer	it_2
-2	tcl-lsp-core	lib	tcl-lsp-core	tcl_lsp_core
+2	tcl-ide-assist	lib	tcl-ide-assist	tcl_ide_assist
+2	tcl-ide-assist::snippets	test	tcl-ide-assist	snippets
+2	tcl-ide-diagnostics	lib	tcl-ide-diagnostics	tcl_ide_diagnostics
+2	tcl-ide-diagnostics::diagnostic_subject	test	tcl-ide-diagnostics	diagnostic_subject
+2	tcl-ide-edit	lib	tcl-ide-edit	tcl_ide_edit
+2	tcl-ide-f5	lib	tcl-ide-f5	tcl_ide_f5
+2	tcl-ide-f5::bigip	test	tcl-ide-f5	bigip
+2	tcl-ide-f5::config_diagnostics	test	tcl-ide-f5	config_diagnostics
+2	tcl-ide-model	lib	tcl-ide-model	tcl_ide_model
+2	tcl-ide-model::positions	test	tcl-ide-model	positions
+2	tcl-ide-names	lib	tcl-ide-names	tcl_ide_names
+2	tcl-ide-names::run_order	test	tcl-ide-names	run_order
+2	tcl-ide-nav	lib	tcl-ide-nav	tcl_ide_nav
+2	tcl-ide-sslictcl	lib	tcl-ide-sslictcl	tcl_ide_sslictcl
+2	tcl-ide-sslictcl::diagnostics	test	tcl-ide-sslictcl	diagnostics
+2	tcl-ide-workspace	lib	tcl-ide-workspace	tcl_ide_workspace
+2	tcl-ide-format	lib	tcl-ide-format	tcl_ide_format
+2	tcl-ide-symbols	lib	tcl-ide-symbols	tcl_ide_symbols
+2	tcl-ide-tokens	lib	tcl-ide-tokens	tcl_ide_tokens
+2	tcl-ide-tokens::wire	test	tcl-ide-tokens	wire
+2	tcl-ide-views	lib	tcl-ide-views	tcl_ide_views
+2	tcl-ide-diagnostics-fixtures	lib	tcl-ide-diagnostics-fixtures	tcl_ide_diagnostics_fixtures
 2	tcl-lsp-db-it	lib	tcl-lsp-db-it	tcl_lsp_db_it
 2	tcl-lsp-db-it::it_2	test	tcl-lsp-db-it	it_2
 2	tcl-pkg	lib	tcl-pkg	tcl_pkg
@@ -519,11 +540,12 @@
 4	tcl-explorer-it::snapshots	test	tcl-explorer-it	snapshots
 4	tcl-explorer-it::view_tree	test	tcl-explorer-it	view_tree
 4	tcl-explorer-it::wasm	test	tcl-explorer-it	wasm
-2	tcl-lsp-core-it::it_2	test	tcl-lsp-core-it	it_2
-3	tcl-lsp-core-it::it_3	test	tcl-lsp-core-it	it_3
-4	tcl-lsp-core-it::it_4	test	tcl-lsp-core-it	it_4
-5	tcl-lsp-core-it::it_5	test	tcl-lsp-core-it	it_5
-4	tcl-lsp-core-it::core_units	test	tcl-lsp-core-it	core_units
+2	tcl-lsp-it::it_2	test	tcl-lsp-it	it_2
+3	tcl-lsp-it::it_3	test	tcl-lsp-it	it_3
+4	tcl-lsp-it::it_4	test	tcl-lsp-it	it_4
+5	tcl-lsp-it::it_5	test	tcl-lsp-it	it_5
+5	tcl-lsp-it::spectcl_boundaries	test	tcl-lsp-it	spectcl_boundaries
+4	tcl-lsp-it::core_units	test	tcl-lsp-it	core_units
 4	tcl-lsp-server-it::smoke	test	tcl-lsp-server-it	smoke
 4	tcl-lsp-server-it::preview_tickets_e2e	test	tcl-lsp-server-it	preview_tickets_e2e
 2	tcl-lsp-db-it::compiler_check_corpus	test	tcl-lsp-db-it	compiler_check_corpus
@@ -574,5 +596,5 @@
 4	tcl-lsp-server-it::command_refinement_workspace_public	test	tcl-lsp-server-it	command_refinement_workspace_public
 4	tcl-lsp-server-it::policy_truth_table_public	test	tcl-lsp-server-it	policy_truth_table_public
 4	tcl-lsp-server-it::library_shadow_public	test	tcl-lsp-server-it	library_shadow_public
-4	tcl-lsp-core-it	lib	tcl-lsp-core-it	tcl_lsp_core_it
+4	tcl-lsp-it	lib	tcl-lsp-it	tcl_lsp_it
 4	tcl-lsp-server-it	lib	tcl-lsp-server-it	tcl_lsp_server_it

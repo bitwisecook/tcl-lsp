@@ -22,7 +22,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
-use tcl_lsp_core::tk_preview as core_tk_preview;
+use tcl_ide_views::tk_preview::analyse_tk_ui_with_analysis;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -149,15 +149,14 @@ impl Backend {
         let text = Arc::clone(&doc.text);
         let document_uri = uri_str.to_owned();
         let document_version = doc.version;
-        let mut model = crate::rt::spawn_blocking(move || {
-            core_tk_preview::analyse_tk_ui_with_analysis(&text, &analysis)
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("Tk preview worker panicked: {err}").into(),
-            data: None,
-        })?;
+        let mut model =
+            crate::rt::spawn_blocking(move || analyse_tk_ui_with_analysis(&text, &analysis))
+                .await
+                .map_err(|err| jsonrpc::Error {
+                    code: jsonrpc::ErrorCode::InternalError,
+                    message: format!("Tk preview worker panicked: {err}").into(),
+                    data: None,
+                })?;
         model.document_uri = Some(document_uri);
         model.document_version = document_version;
         model.document_sha256 = Some(document_sha256);
@@ -184,7 +183,7 @@ impl Backend {
         Some(tcl_diagram::diagram_data_for_dialect(
             source,
             &registry,
-            tcl_lsp_core::profile_for_dialect(dialect),
+            tcl_catalogue::profile_for_dialect(dialect),
         ))
     }
 

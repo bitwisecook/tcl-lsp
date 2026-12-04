@@ -125,7 +125,7 @@ dispatches nothing and is excluded.
   words, one at the end of the block it dispatches from.
 - `Function::caller_frame_barrier` / `alias_observed_vars` — whole-function
   blindness and "a callee may observe this store" facts for O109/O126.
-- The LSP navigation half lives in `rust/tcl-lsp-core/src/caller_frame.rs`
+- The LSP navigation half lives in `rust/tcl-ide-names/src/caller_frame.rs`
   (per-parameter and literal caller-frame bindings on
   `ProcDef::caller_frame_params` / `caller_frame_literals`) —
   same frame table, independent computation from source text in the

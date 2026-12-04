@@ -23,7 +23,7 @@ use super::super::documents::DocumentSourceResult;
 use super::{ConsumerScan, ConsumerTarget};
 use std::str::FromStr;
 use std::sync::Arc;
-use tcl_lsp_core::references as core_references;
+use tcl_ide_nav::references as core_references;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 /// How wide a document set a pure-consumer method scan covers.
@@ -262,7 +262,7 @@ impl Backend {
             .analyse_with_workspace_classes(
                 &doc.uri,
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
             )
             .await?;
         let source = doc.text.clone();
@@ -273,7 +273,7 @@ impl Backend {
         let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
-            let profile = tcl_lsp_core::profile_for_dialect(&dialect);
+            let profile = tcl_catalogue::profile_for_dialect(&dialect);
             let mut all: Vec<tcl_lexer::Span> = Vec::new();
             for cq in &family {
                 all.extend(core_references::obj_method_call_sites(

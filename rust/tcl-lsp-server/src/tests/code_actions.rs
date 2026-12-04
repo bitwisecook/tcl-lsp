@@ -26,7 +26,7 @@ fn action_command_forwards_string_args_for_bigip_rename_partition() {
     // with `string_args = [uri, partition]`.  The server conversion must
     // forward those — dropping `string_args` left the rename action
     // argument-less and the client could not run it.
-    let cmd = core_code_actions::ActionCommand {
+    let cmd = tcl_ide_edit::ActionCommand {
         command: "tclLsp.renamePartition".to_string(),
         args: Vec::new(),
         string_args: vec!["file:///c.conf".to_string(), "MyPartition".to_string()],
@@ -45,7 +45,7 @@ fn action_command_forwards_string_args_for_bigip_rename_partition() {
 #[test]
 fn action_command_forwards_string_args_for_editor_rename() {
     // `editor.action.rename` carries just `[uri]`.
-    let cmd = core_code_actions::ActionCommand {
+    let cmd = tcl_ide_edit::ActionCommand {
         command: "editor.action.rename".to_string(),
         args: Vec::new(),
         string_args: vec!["file:///c.conf".to_string()],
@@ -63,7 +63,7 @@ fn action_command_preserves_integer_position_args() {
     // integer position args `[line, start, end]` and no string args —
     // the existing behaviour must be unchanged by the string_args
     // forwarding (the ints stay JSON numbers, in order).
-    let cmd = core_code_actions::ActionCommand {
+    let cmd = tcl_ide_edit::ActionCommand {
         command: "tclLsp.renameSymbolAtPosition".to_string(),
         args: vec![0, 4, 11],
         string_args: Vec::new(),

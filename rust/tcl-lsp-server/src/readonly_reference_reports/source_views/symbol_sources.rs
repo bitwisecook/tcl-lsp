@@ -23,7 +23,7 @@ use super::super::{ReadonlySourceState, WorkspaceSymbolRow};
 use super::{
     Arc, Backend, OriginalSourceViewAttempt, OriginalSourceViewTable, PublishedOriginalSourceView,
 };
-use tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol;
+use tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol;
 
 /// Ownership captured from the current index/table, not a lasting lease.
 /// The final source transaction rejoins every owner and ancestor atomically.
@@ -99,7 +99,7 @@ impl WorkspaceSymbolViewGuards<'_> {
         proof: &WorkspaceSymbolSourceView,
         row: &WorkspaceSymbolRow,
         state: &ReadonlySourceState<'_>,
-        index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
         epochs: (u64, u64),
     ) -> bool {
         let Some(table) = &self.table else {

@@ -28,7 +28,7 @@ impl Backend {
     /// and publication owners. Missing is unavailable, never namespace absence.
     pub(in super::super) async fn finish_conditional_namespace_advice(
         &self,
-        advice: &tcl_lsp_core::workspace_index::ConditionalNamespaceImportAdvice,
+        advice: &tcl_ide_workspace::workspace_index::ConditionalNamespaceImportAdvice,
     ) -> DocumentSourceResult<Option<Vec<String>>> {
         retry_readonly_attempt(None, move || {
             self.finish_conditional_namespace_advice_attempt(advice)
@@ -38,7 +38,7 @@ impl Backend {
 
     async fn finish_conditional_namespace_advice_attempt(
         &self,
-        advice: &tcl_lsp_core::workspace_index::ConditionalNamespaceImportAdvice,
+        advice: &tcl_ide_workspace::workspace_index::ConditionalNamespaceImportAdvice,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<String>>>> {
         let inputs_epoch = self.diag_inputs_epoch();
         let factory_generation = *self.class_factory_generation.read().await;

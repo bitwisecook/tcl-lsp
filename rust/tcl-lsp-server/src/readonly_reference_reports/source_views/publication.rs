@@ -145,22 +145,22 @@ impl Backend {
     /// Build ownership carriers; the caller retains every host publication lock.
     fn original_source_view_rows(
         staged: &[(OriginalSourceViewId, OriginalSourceViewDraft)],
-    ) -> Option<Vec<tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView>> {
+    ) -> Option<Vec<tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView>> {
         staged
             .iter()
             .map(|(id, draft)| {
                 let publication =
-                    tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(*id);
+                    tcl_ide_model::publication::OriginalSourceViewPublication::retain(*id);
                 let source = Arc::clone(&draft.physical.source);
                 let analysis = Arc::clone(&draft.producer.seed.analysis);
                 match &draft.region {
-                    None => tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::capture(
+                    None => tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::capture(
                         publication,
                         source,
                         analysis,
                     ),
                     Some(owned) => {
-                        tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::capture_region(
+                        tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::capture_region(
                             publication,
                             source,
                             analysis,
@@ -181,7 +181,7 @@ impl Backend {
         ancestors: &[Vec<Arc<PublishedOriginalSourceView>>],
         validation_drafts: &[OriginalSourceViewDraft],
         table: &mut OriginalSourceViewTable,
-        index: &mut tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &mut tcl_ide_workspace::workspace_index::WorkspaceIndex,
     ) -> Option<OriginalSourceViewAttempt<Vec<Arc<PublishedOriginalSourceView>>>> {
         if ancestors
             .iter()

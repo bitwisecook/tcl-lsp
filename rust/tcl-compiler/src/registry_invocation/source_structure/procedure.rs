@@ -19,7 +19,8 @@
 //! Original selected procedure signatures before successful argc binding.
 
 use super::{OriginalOperandSource, effective_operand_sources};
-use crate::analyser::{AnalysisResult, ProcDef};
+use crate::analyser::ProcDef;
+use crate::command_binding::BodyReport;
 use crate::command_binding::SourceCommandReference;
 use crate::command_binding::SourceOriginLexical;
 use crate::command_binding::ir_facts::CommandTokensBinding;
@@ -100,13 +101,13 @@ impl<'a> OriginalProcedureSourceDescriptor<'a> {
 #[must_use]
 pub fn original_procedure_source_descriptor<'a>(
     source: &str,
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalProcedureSourceDescriptor<'a>> {
     // naming.source.original-procedure-argument-topology
     // docs/design/analysis/name-resolution-proofs/original-procedure-argument-topology.md
-    let config = analysis.body_lexer_config?;
-    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config()?;
+    let input = analysis.resolved_input()?;
     (input.lexer_config() == config).then_some(())?;
     let image = tcl_lexer::SourceImage::document(source);
     analysis
@@ -135,7 +136,7 @@ pub fn original_procedure_source_descriptor<'a>(
     // and silently borrow the realm's other receipt. Reporting rows may be
     // absent entirely; the retained binding then remains the genuine owner.
     for invocation in analysis
-        .command_invocations
+        .command_invocations()
         .iter()
         .filter(|invocation| invocation.range.start() == lookup.site().offset)
     {
@@ -281,11 +282,11 @@ fn original_procedure_segment_geometry_matches(
 #[must_use]
 pub fn original_logical_procedure_arguments<'a>(
     source: &str,
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalLogicalProcedureArguments<'a>> {
-    let config = analysis.body_lexer_config?;
-    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config()?;
+    let input = analysis.resolved_input()?;
     (input.has_logical_source_name_context() && input.lexer_config() == config).then_some(())?;
     let image = SourceImage::document(source);
     analysis

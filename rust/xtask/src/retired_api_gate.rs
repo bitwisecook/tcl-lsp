@@ -116,25 +116,9 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "tcl_registry::commands::",
         outside_registry_only: false,
     },
-    // The source store, pack notice geometry and script encoding have lower owners.
+    // The old feature facade and its SpecTcl edge were removed by 288 and 289.
     RetiredPattern {
-        needle: "tcl_lsp_core::vfs",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::file_uri",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::source_decode",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::code_actions::SpecPackNoticeKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::code_actions::SpecPackNoticeSubject",
+        needle: "tcl_lsp_core",
         outside_registry_only: false,
     },
     RetiredPattern {
@@ -417,6 +401,55 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::MAX_EXACT_COMPLETION_CODES",
+        outside_registry_only: false,
+    },
+    // Item 250: binding reads a finished report through `BodyReport` and never
+    // names the analyser. Its report helpers, class metadata and current-image
+    // check live under `command_binding`; the readonly realm captures live in
+    // `analyser::registry_context`; the analyser configures itself for a source
+    // point.
+    RetiredPattern {
+        needle: "source_graph::current_analysis",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::original_instance_metadata_order",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::original_direct_metadata_relations_for_records",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::OriginalInstanceClassMetadata",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::OriginalInstanceMethodDisplay",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::original_instance_method_display",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "OriginalSourceRegistryContext::capture",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "OriginalPackageIndexSourceSurvey::capture",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "SourceAnalysisEntry::analyse_in_extensible_host_for_test",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "configure_analyser",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "accepts_analyser_source_settings",
         outside_registry_only: false,
     },
     RetiredPattern {
@@ -713,11 +746,11 @@ const RETIRED: &[RetiredPattern] = &[
     },
     // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
     RetiredPattern {
-        needle: "tcl_lsp_core::diagnostic_policy::Producer",
+        needle: "tcl_ide_diagnostics::diagnostic_policy::Producer",
         outside_registry_only: false,
     },
     RetiredPattern {
-        needle: "tcl_lsp_core::diagnostic_policy::Fix",
+        needle: "tcl_ide_diagnostics::diagnostic_policy::Fix",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -1132,7 +1165,7 @@ const OWNED: &[OwnedPattern] = &[
         owners: &[
             "rust/tcl-compiler/src/",
             "rust/tcl-codegen/src/",
-            "rust/tcl-lsp-core/src/tk_preview.rs",
+            "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
     // **May a trace observe this?** — the binding trace owner. A consumer
@@ -1174,7 +1207,7 @@ const OWNED: &[OwnedPattern] = &[
     // contracts; binding and invocation consumers still query only the surface.
     // `optimiser/branch_folding.rs` is on the list for a test fixture that
     // hand-builds a `CompilationUnit` and so has to name the field's type.
-    // `tcl-lsp-core`'s `minify.rs` is a carrier too (its rename-barrier walk
+    // `tcl-ide-format`'s `minify.rs` is a carrier too (its rename-barrier walk
     // hands `build_declared_surface`'s set to `DocumentCommandSurface`), but
     // it never spells `DeclaredSurface` itself, so it is not listed as an
     // owner: an inert entry would silence a future hand-built
@@ -1474,8 +1507,8 @@ mod tests {
             "use tcl_compiler::side_effects::SideEffectTarget;",
             "use tcl_compiler::analyses::DeadStore;",
             "use tcl_compiler::irules_checks::CodeFix;",
-            "use tcl_lsp_core::diagnostic_policy::Producer;",
-            "use tcl_lsp_core::diagnostic_policy::Fix;",
+            "use tcl_ide_diagnostics::diagnostic_policy::Producer;",
+            "use tcl_ide_diagnostics::diagnostic_policy::Fix;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }
@@ -1487,7 +1520,7 @@ mod tests {
             "use tcl_model::class_members::MemberSide;",
             "use tcl_compiler::side_effects::classify_side_effects;",
             "use tcl_compiler::analyser::DefinedSymbol;",
-            "use tcl_lsp_core::diagnostic_policy::FixSafety;",
+            "use tcl_ide_diagnostics::diagnostic_policy::FixSafety;",
             "use tcl_model::diagnostic::Producer;",
             "use crate::completion::CompletionItem;",
         ] {
@@ -1722,7 +1755,7 @@ mod tests {
             0
         );
         assert_eq!(
-            scan_owned(line, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(line, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             1
         );
         #[cfg(unix)]
@@ -1784,12 +1817,12 @@ mod tests {
     fn owned_answer_citations_are_exempt() {
         let prose = "/// Answered by `builtin_command_names`, the one oracle.\n";
         assert_eq!(
-            scan_owned(prose, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(prose, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             0
         );
         let code = "let names = self.builtin_command_names();\n";
         assert_eq!(
-            scan_owned(code, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(code, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             1
         );
     }
@@ -1800,7 +1833,7 @@ mod tests {
     fn the_two_waivers_do_not_substitute_for_each_other() {
         let owned =
             "// one-oracle-ok: ledger §3 row, reviewed\nlet n = self.builtin_command_names();\n";
-        let hits = scan_owned(owned, Path::new("rust/tcl-lsp-core/src/completion.rs"));
+        let hits = scan_owned(owned, Path::new("rust/tcl-ide-assist/src/completion.rs"));
         assert_eq!(hits.len(), 1);
         assert!(
             crate::util::waivers::Waivers::new(owned)
@@ -1815,7 +1848,7 @@ mod tests {
 
         let wrong =
             "// retired-api-ok: not the right hatch\nlet n = self.builtin_command_names();\n";
-        let hits = scan_owned(wrong, Path::new("rust/tcl-lsp-core/src/completion.rs"));
+        let hits = scan_owned(wrong, Path::new("rust/tcl-ide-assist/src/completion.rs"));
         assert_eq!(hits.len(), 1);
         assert!(
             crate::util::waivers::Waivers::new(wrong)

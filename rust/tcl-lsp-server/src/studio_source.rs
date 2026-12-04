@@ -22,7 +22,7 @@ use super::{
     Arc, Backend, DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, HashMap,
     Path, PathBuf, ReloadTrigger, Uri, jsonrpc, uri_norm, vfs,
 };
-use tcl_lsp_core::wire_session::EditorWireSession;
+use tcl_ide_model::wire_session::EditorWireSession;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]

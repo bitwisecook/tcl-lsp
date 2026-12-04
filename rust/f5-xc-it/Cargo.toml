@@ -37,7 +37,7 @@ tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-core-types = { path = "../tcl-core-types" }
 serde_json = "1"
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-dialect = { path = "../tcl-dialect" }

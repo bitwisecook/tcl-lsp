@@ -42,7 +42,7 @@ impl OriginalCommandSourceWorldCapture {
             let completion = scope.completion.as_ref()?;
             let prefix = &completion.prefix.draft;
             let analysis = &prefix.producer.seed.analysis;
-            let context = tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(&document.2)?;
+            let context = tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(&document.2)?;
             if scope.root != Some(completion.prefix.id)
                 || prefix.inherited.is_some() || prefix.region.is_some()
                 || prefix.physical.uri.as_str() != document.0.as_str()
@@ -50,8 +50,8 @@ impl OriginalCommandSourceWorldCapture {
                 || prefix.producer.seed.path_admission.as_ref() != prefix.physical.admission.as_ref()
                 || !prefix.matches_producer()
                 || !original_readonly_analysis_matches_input(&document.1, &document.2, &prefix.producer.input)
-                || tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(analysis) != Some(context)
-                || !completion.outcome.matches_prefix_analysis(analysis)
+                || tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(analysis) != Some(context)
+                || !completion.outcome.matches_prefix_analysis(analysis.as_ref())
             {
                 return None;
             }
@@ -61,14 +61,14 @@ impl OriginalCommandSourceWorldCapture {
 
     pub(crate) fn worlds(
         &self,
-    ) -> Vec<tcl_lsp_core::original_command_rename::OriginalConditionalCommandWorld<'_>> {
+    ) -> Vec<tcl_ide_edit::original_command_rename::OriginalConditionalCommandWorld<'_>> {
         self.settlement
             .scopes
             .iter()
             .filter_map(|scope| {
                 let completion = scope.completion.as_ref()?;
                 Some(
-                    tcl_lsp_core::original_command_rename::OriginalConditionalCommandWorld {
+                    tcl_ide_edit::original_command_rename::OriginalConditionalCommandWorld {
                         uri: scope.root_uri.as_str(),
                         outcome: &completion.outcome,
                     },
@@ -108,21 +108,21 @@ impl Backend {
     /// interpretation publication leases. No borrowed view escapes rendering.
     pub(crate) async fn original_command_plan_with_source_views(
         &self,
-        documents: &[tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'_>],
-        identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
+        documents: &[tcl_ide_names::declarations::OriginalDeclarationDocument<'_>],
+        identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
         new_tail: &str,
         cursor: (&str, u32),
         capture: Option<&OriginalCommandSourceWorldCapture>,
     ) -> DocumentSourceResult<
         Option<
             Result<
-                Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
-                tcl_lsp_core::original_command_rename::OriginalCommandRenameRefusal,
+                Vec<tcl_ide_edit::rename::WorkspaceTextEdit>,
+                tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal,
             >,
         >,
     > {
         let Some(capture) = capture else {
-            return Ok(Some(tcl_lsp_core::original_command_rename::original_command_rename_edits_with_conditional_worlds(
+            return Ok(Some(tcl_ide_edit::original_command_rename::original_command_rename_edits_with_conditional_worlds(
                 documents, identity, new_tail, &[],
             )));
         };
@@ -144,7 +144,7 @@ impl Backend {
         self.with_selected_original_source_views(&ids, Some(capture.settlement.revision), |views| {
             let (publications, ancestors) = Self::original_source_view_labels(views)?;
             let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
-            Some(tcl_lsp_core::original_command_rename::original_command_rename_edits_with_selected_source_view(
+            Some(tcl_ide_edit::original_command_rename::original_command_rename_edits_with_selected_source_view(
                 documents, identity, new_tail, cursor.0, cursor.1, &worlds, &inventory,
             ))
         }).await
@@ -154,15 +154,15 @@ impl Backend {
     /// indexed source-view revision used by the subsequent rename planner.
     pub(crate) async fn original_command_prepare_with_source_views(
         &self,
-        documents: &[tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'_>],
-        identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
+        documents: &[tcl_ide_names::declarations::OriginalDeclarationDocument<'_>],
+        identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
         cursor_uri: &str,
         cursor: u32,
         capture: Option<&OriginalCommandSourceWorldCapture>,
     ) -> DocumentSourceResult<Option<tcl_lexer::Span>> {
         let Some(capture) = capture else {
             return Ok(
-                tcl_lsp_core::original_command_rename::original_command_prepare_span_in(
+                tcl_ide_edit::original_command_rename::original_command_prepare_span_in(
                     documents, identity, cursor_uri, cursor,
                 )
                 .ok(),
@@ -186,7 +186,7 @@ impl Backend {
         self.with_selected_original_source_views(&ids, Some(capture.settlement.revision), |views| {
             let (publications, ancestors) = Self::original_source_view_labels(views)?;
             let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
-            tcl_lsp_core::original_command_rename::original_command_prepare_span_in_with_selected_source_view(
+            tcl_ide_edit::original_command_rename::original_command_prepare_span_in_with_selected_source_view(
                 documents, identity, cursor_uri, cursor, &worlds, &inventory,
             ).ok()
         }).await
@@ -195,7 +195,7 @@ impl Backend {
     pub(crate) async fn capture_original_command_source_worlds_if_needed(
         &self,
         member: bool,
-        owners: &[tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'_>],
+        owners: &[tcl_ide_names::declarations::OriginalDeclarationDocument<'_>],
     ) -> DocumentSourceResult<Option<OriginalCommandSourceWorldCapture>> {
         if !member
             && owners
@@ -246,7 +246,7 @@ impl Backend {
                                     && view.draft.same_live_producer(&dependency.draft)
                             })
                         }) && completion.outcome.matches_prefix_analysis(
-                            &completion.prefix.draft.producer.seed.analysis,
+                            completion.prefix.draft.producer.seed.analysis.as_ref(),
                         ))
                         .then_some(())
                     },

@@ -20,9 +20,9 @@
 
 use std::path::PathBuf;
 
+use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::tcl_install as core_tcl_install;
+use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::uri_norm::DocumentPath as _;
@@ -214,7 +214,7 @@ pub(in super::super) fn document_module_paths(
             if path.is_empty() {
                 continue;
             }
-            let root = tcl_lsp_core::source_graph::resolve_source_target(&file, &path);
+            let root = tcl_ide_workspace::source_graph::resolve_source_target(&file, &path);
             if !roots.contains(&root) {
                 roots.push(root);
             }
@@ -274,7 +274,7 @@ pub(in super::super) fn document_auto_path_dirs(
             // Anchor a rootless fold on the document's own directory (see
             // this function's doc comment); an already-rooted one passes
             // through unchanged.
-            let dir = tcl_lsp_core::source_graph::resolve_source_target(&file_path, &folded);
+            let dir = tcl_ide_workspace::source_graph::resolve_source_target(&file_path, &folded);
             if !dirs.contains(&dir) {
                 dirs.push(dir);
             }

@@ -27,7 +27,7 @@ use super::{
     FromStr, HashSet, NonAsciiMode, PolicyLayers, ResourceAnalyserInputs, Uri, jsonrpc,
 };
 use std::collections::VecDeque;
-use tcl_lsp_core::wire_session::EditorWireSession;
+use tcl_ide_model::wire_session::EditorWireSession;
 
 pub(super) enum TransformRequest {
     Legacy(Uri),
@@ -117,7 +117,7 @@ impl TransformWorkerSource {
         analysis: &AnalysisResult,
         purpose: TransformWorkerPurpose,
     ) -> Option<Self> {
-        tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
         Some(Self {
             source: Arc::from(source),
             input: analysis.resolved_input.clone()?,

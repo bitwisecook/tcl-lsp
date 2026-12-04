@@ -592,9 +592,9 @@ impl OriginalLogicalCallbackCandidates {
     #[must_use]
     pub fn procedure_declaration<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<&'a crate::analyser::types::LogicalSourceProcedureDeclaration> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let head = self.registration.original_words().first()?;
         self.matches_source(head.image(), input).then_some(())?;
         let current = analysis
@@ -617,9 +617,9 @@ impl OriginalLogicalCallbackCandidates {
     #[must_use]
     pub fn class_declaration<'a>(
         &self,
-        analysis: &'a crate::analyser::AnalysisResult,
+        analysis: &'a dyn crate::command_binding::BodyReport,
     ) -> Option<&'a crate::analyser::ClassDef> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         self.matches_source(self.registration.original_words().first()?.image(), input)
             .then_some(())?;
         analysis

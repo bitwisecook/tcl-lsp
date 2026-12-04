@@ -28,12 +28,12 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/refactor/inline_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs), `original_inline_body`: Join canonical declaration, exact original formals and complete effective arguments before body substitution.
-- [rust/tcl-lsp-core/src/refactor/inline_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs), `inline_proc_in_program`: Require authentic current document context before the original or explicit lexical branch.
-- [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L656), `original_inline_uses_opaque_allocation_formals_and_absolute_body_with_reports_cleared` (linked): Opaque allocation and actual formals survive cleared reporting maps with absolute body geometry.
-- [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L669), `original_inline_keeps_inert_braced_data_and_refuses_erased_reads_or_free_cells` (linked): Braced data remains inert and observable argument reads/free cells refuse.
-- [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L696), `original_inline_bindings_keep_alias_prefix_expansion_defaults_and_arity` (linked): Public inline output substitutes the captured alias argument and default, and separately substitutes the two static expansion children. Excess arguments yield a disabled action with no edits.
-- Private single-command body geometry, BOM, source/configuration mismatch, and parent correspondence lack a retained assertion. [Implementation](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs)
+- [rust/tcl-ide-edit/src/refactor/inline_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_proc.rs), `original_inline_body`: Join canonical declaration, exact original formals and complete effective arguments before body substitution.
+- [rust/tcl-ide-edit/src/refactor/inline_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_proc.rs), `inline_proc_in_program`: Require authentic current document context before the original or explicit lexical branch.
+- [rust/tcl-lsp-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-it/tests/core_units/refactor.rs#L656), `original_inline_uses_opaque_allocation_formals_and_absolute_body_with_reports_cleared` (linked): Opaque allocation and actual formals survive cleared reporting maps with absolute body geometry.
+- [rust/tcl-lsp-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-it/tests/core_units/refactor.rs#L669), `original_inline_keeps_inert_braced_data_and_refuses_erased_reads_or_free_cells` (linked): Braced data remains inert and observable argument reads/free cells refuse.
+- [rust/tcl-lsp-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-it/tests/core_units/refactor.rs#L696), `original_inline_bindings_keep_alias_prefix_expansion_defaults_and_arity` (linked): Public inline output substitutes the captured alias argument and default, and separately substitutes the two static expansion children. Excess arguments yield a disabled action with no edits.
+- Private single-command body geometry, BOM, source/configuration mismatch, and parent correspondence lack a retained assertion. [Implementation](../../../../rust/tcl-ide-edit/src/refactor/inline_proc.rs)
 
 ## Exact original-source347 software outcomes
 
@@ -53,4 +53,4 @@ Exact original body hashes and raw harness outcomes join the full unchanged rece
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/refactor/inline_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs)
+- [rust/tcl-ide-edit/src/refactor/inline_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_proc.rs)

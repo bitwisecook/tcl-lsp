@@ -26,7 +26,7 @@ use super::{
 };
 use crate::uri_norm::DocumentPath as _;
 use provider_source::{ProviderCaptureInputs, ProviderSourceUnavailable};
-use tcl_lsp_core::package_resolver::{
+use tcl_ide_workspace::package_resolver::{
     PackagePrefer, PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
 };
 use tcl_model::input::ResolvedAnalysisInput;
@@ -192,8 +192,8 @@ pub(super) async fn widen_recovery_extra_commands(
     text: &str,
     analysis: &AnalysisResult,
 ) -> RecoveryNames {
-    let Some(input) =
-        tcl_compiler::source_graph::current_analysis(text, analysis).and_then(|(_, config)| {
+    let Some(input) = tcl_compiler::command_binding::body_report::current_analysis(text, analysis)
+        .and_then(|(_, config)| {
             analysis.resolved_input.as_ref().filter(|input| {
                 tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
                     ctx.registry.facts(),
@@ -272,7 +272,7 @@ fn requirements(analysis: &AnalysisResult, prefer: PackagePrefer) -> Vec<Require
         .map(|required| {
             Requirement::from_source_requirement(
                 required,
-                tcl_lsp_core::package_resolver::package_prefer_at(
+                tcl_ide_workspace::package_resolver::package_prefer_at(
                     analysis,
                     required.range.start(),
                     prefer,

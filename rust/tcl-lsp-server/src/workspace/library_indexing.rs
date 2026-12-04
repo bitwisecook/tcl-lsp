@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
 use super::package_database::{document_auto_path_dirs, document_module_paths};
@@ -142,7 +142,7 @@ impl Backend {
             .analysis_for(uri, current.text.clone(), current.dialect.clone())
             .await?;
         let Some(current_request) = tcl_compiler::registry_invocation::source_structure::
-            source_logical_command_candidates_at(source, &current_analysis, offset)
+            source_logical_command_candidates_at(source, current_analysis.as_ref(), offset)
         else {
             return Ok(None);
         };
@@ -234,7 +234,7 @@ impl Backend {
             .await
             .source_ancestor_prefers_latest_from_resolved(uri.as_str())
         {
-            tcl_lsp_core::package_resolver::PackagePrefer::Latest
+            tcl_ide_workspace::package_resolver::PackagePrefer::Latest
         } else {
             self.default_package_prefer().await
         };
@@ -255,12 +255,12 @@ impl Backend {
                 // position**, so a document that raised the interpreter to
                 // `latest` above it navigates into the prerelease it really
                 // loads.
-                let prefer = tcl_lsp_core::package_resolver::package_prefer_at(
+                let prefer = tcl_ide_workspace::package_resolver::package_prefer_at(
                     analysis,
                     req.range.start(),
                     inherited_prefer,
                 );
-                let requirement = tcl_lsp_core::package_resolver::PackageRequirementAdvice::from_source_requirement(req, prefer);
+                let requirement = tcl_ide_workspace::package_resolver::PackageRequirementAdvice::from_source_requirement(req, prefer);
                 let target = analysis.resolved_profile().and_then(|profile| {
                     tcl_native_model::InvocationDialect::of_profile(profile).tcl_version
                 });
@@ -371,7 +371,7 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
     ) -> DocumentSourceResult<bool> {
-        let Some(request) = core_definition::original_autoload_request_at(
+        let Some(request) = tcl_ide_workspace::package_resolver::original_autoload_request_at(
             source,
             analysis,
             pos.line,
@@ -423,7 +423,7 @@ impl Backend {
             .await?;
         if document.text.as_ref() != source
             || self.diag_inputs_epoch() != epoch
-            || core_definition::original_autoload_request_at(
+            || tcl_ide_workspace::package_resolver::original_autoload_request_at(
                 &document.text,
                 &current,
                 pos.line,

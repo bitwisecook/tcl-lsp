@@ -39,7 +39,7 @@ pub use crate::command_binding::{
     source_native_deferred_autoload_advice_at,
 };
 
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use tcl_registry::facts::FactView;
 
 mod advice_queries;
@@ -297,7 +297,7 @@ fn first_tail_command(
 
 pub(crate) fn original_query_document_image(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     config: tcl_lexer::LexerConfig,
 ) -> tcl_lexer::SourceImage {
     analysis
@@ -420,6 +420,9 @@ pub struct OriginalSourceRegistryContext {
     input: tcl_model::input::ResolvedAnalysisInput,
     realm: crate::realm::CommandBindingRealm,
     purpose: OriginalRegistryCapturePurpose,
+    /// Whether the document holds stub, `supports` or `provides` directives;
+    /// read by the standalone structural purpose only.
+    declares_directives: bool,
 }
 
 /// One effective operand's original source geometry. Captured prefix operands

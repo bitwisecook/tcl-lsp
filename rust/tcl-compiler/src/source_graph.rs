@@ -21,34 +21,11 @@
 //! no editable range, runtime dispatch, entered frame or completion receipt.
 
 use crate::analyser::{AnalysisResult, ProcDef};
+use crate::command_binding::body_report::current_analysis;
 use crate::command_binding::ir::{Module, Procedure, ProcedureId, SourceIrulesEventBody};
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_lexer::{LexerConfig, SourceImage};
-
-/// Complete current analysis image and lexer configuration, without execution.
-#[must_use]
-pub fn current_analysis(
-    source: &str,
-    analysis: &AnalysisResult,
-) -> Option<(SourceImage, LexerConfig)> {
-    if analysis.original_source_region.is_some()
-        || analysis
-            .retained_command_realm()
-            .is_some_and(|realm| realm.source_bindings_ref().has_conditional_source_region())
-    {
-        return None;
-    }
-    let image = analysis.retained_command_realm()?.original_source_image()?;
-    if image.channel() != tcl_lexer::SourceChannel::Document || image.bytes() != source.as_bytes() {
-        return None;
-    }
-    let image = image.clone();
-    let config = analysis.body_lexer_config?;
-    analysis
-        .matches_original_source_image(&image, config)
-        .then_some((image, config))
-}
+use tcl_lexer::SourceImage;
 
 /// Conditional new-source publication proposal under the actual whole document
 /// and its source-transition owner. This supplies source collision advice only;

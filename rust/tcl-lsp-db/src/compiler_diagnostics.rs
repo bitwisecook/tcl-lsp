@@ -186,7 +186,7 @@ pub fn compiler_check_diagnostics_uncached(
     compiler_diagnostics_from_unit(
         &cu,
         registry,
-        tcl_lsp_core::stated_profile_for_dialect(dialect),
+        tcl_registry::model::ingress::stated_profile_for_dialect(dialect),
         generic_patterns,
     )
 }
@@ -251,7 +251,8 @@ pub fn compilation_unit_uncached_from_analysis(
     if analysis.analysis_context_unavailable.is_some() {
         return None;
     }
-    let (_image, config) = tcl_compiler::source_graph::current_analysis(text, analysis)?;
+    let (_image, config) =
+        tcl_compiler::command_binding::body_report::current_analysis(text, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),

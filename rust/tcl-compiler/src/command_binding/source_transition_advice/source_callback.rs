@@ -24,7 +24,8 @@ use super::{
     OriginalSourceTransitionAdviceTape, SourceAdviceNameInput, SourceAdviceWord,
     SourceCommandTransitionObligation,
 };
-use crate::analyser::{AnalysisResult, ProcDef};
+use crate::analyser::ProcDef;
+use crate::command_binding::BodyReport;
 use crate::command_binding::OriginalCallbackPrefix;
 use crate::command_binding::ir_facts::ModuleBinding;
 use crate::registry_invocation::{EffectiveInvocationWord, InvocationWordOrigin};
@@ -453,9 +454,9 @@ impl OriginalSourceCallbackProcedureTarget {
     #[must_use]
     pub fn source_procedure<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a SourceDeclarationMetadata<ProcDef>> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let original = self.declaration_name_input()?.original_word()?;
         self.matches_source_context(
             original.image(),

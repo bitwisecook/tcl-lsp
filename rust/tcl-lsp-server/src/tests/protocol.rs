@@ -236,7 +236,7 @@ fn lsp_position_helpers_use_utf16_columns() {
 /// because the core provider returns line-only ranges.
 #[test]
 fn lift_folding_range_preserves_kind_and_lines() {
-    let r = tcl_lsp_core::folding::FoldingRange {
+    let r = tcl_ide_symbols::folding::FoldingRange {
         start_line: 2,
         end_line: 5,
         kind: FoldKind::Region,
@@ -248,7 +248,7 @@ fn lift_folding_range_preserves_kind_and_lines() {
     assert!(lifted.start_character.is_none());
     assert!(lifted.end_character.is_none());
 
-    let comment = tcl_lsp_core::folding::FoldingRange {
+    let comment = tcl_ide_symbols::folding::FoldingRange {
         start_line: 0,
         end_line: 3,
         kind: FoldKind::Comment,

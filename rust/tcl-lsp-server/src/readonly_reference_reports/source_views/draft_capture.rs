@@ -132,7 +132,7 @@ impl Backend {
         if self
             .with_current_original_source_view(parent.id, |current| {
                 (current.draft.same_live_producer(&parent.draft)
-                    && point.matches_parent_analysis(&current.draft.producer.seed.analysis))
+                    && point.matches_parent_analysis(current.draft.producer.seed.analysis.as_ref()))
                 .then_some(())
             })
             .await?
@@ -154,7 +154,10 @@ impl Backend {
         driver.analyser = driver
             .analyser
             .with_resolved_input(parent.draft.producer.input.as_ref().clone());
-        if !point.configure_analyser(&parent.draft.producer.seed.analysis, &mut driver.analyser) {
+        if !driver
+            .analyser
+            .configure_for_source_point(&point, &parent.draft.producer.seed.analysis)
+        {
             return Ok(OriginalSourceViewAttempt::Unavailable);
         }
         let text = Arc::clone(&physical.source);

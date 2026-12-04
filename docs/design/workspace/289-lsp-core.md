@@ -506,3 +506,49 @@ Record:
   findings.
 - **W5:** dialect selection, configuration and the rename tier plan are
   `tcl-session`'s, not a feature crate's.
+
+
+## As built on 4 December 2026
+
+### Items 289 and 315
+
+The workspace contains eleven protocol-neutral feature crates and the
+`tcl-ide-f5` and `tcl-ide-sslictcl` adapters. Native and WASM servers,
+the CLI and MCP use the feature owners directly. The old core crate and
+its module map are gone. Entry points select the profile, and the providers
+use the retained analysis and resolved source inputs. Loader surveys,
+rename afterimages, formatter analysis and optimisation use host callbacks
+or entry-point analysis. Readonly lens and reference providers receive the
+existing exact member occurrence census from the host.
+
+The current `tcl-lsp-db` retains its tracked display queries, including
+their cancellation and input keys. It sits above the feature projections
+at layer 7 rank 7. The compiler split still owns the generic lower
+`tcl-db` boundary. No generic IDE provider depends on the LSP database or
+a domain adapter.
+
+`tcl-lsp-it` owns the cross-feature and loader integration tests and the
+conformance corpus with its oracle receipts. The dedicated conformance
+runner still invokes the Tcl and Jim releases separately from ordinary
+Rust test shards. Moved tests use the public providers and the retained
+source contracts.
+
+A default-feature inverse Cargo tree for `tcl-ide-assist` leads to the
+native server and MCP, plus the server integration package. Rename and
+hover share lexical cursor geometry from `tcl-ide-model`, so the CLI and
+F5 command entry points do not acquire the assist crate through edit.
+
+### Item 316
+
+`tcl-ide-diagnostics` wraps the `tcl-model` diagnostic in `Finding` for
+the payload and policy projections. `tcl-ide-diagnostics-fixtures`
+supplies the truth table and transport families as a dev-dependency of
+the adapters and integration tests. The truth table calls the real
+standalone analysis through a fixture host. Its test-only configuration
+does not enable features on `tcl-ide-diagnostics`.
+
+Workspace Clippy passed with warnings denied at `1a63110b`, along
+with all 50 xtask gates and the host lockfile check. The integration
+failure-name comparison is running. The CLI and MCP golden captures
+remain open. Release latency measurement depends on the compiler
+release build fix tracked by item 570.

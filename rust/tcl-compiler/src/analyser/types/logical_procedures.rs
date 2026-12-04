@@ -207,7 +207,7 @@ impl LogicalSourceProcedureDeclaration {
     }
     pub(crate) fn matches_original_source_transition(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         transition: &crate::command_binding::OriginalSourceCommandTransition,
     ) -> bool {
         if !self.matches_context(analysis) || self.body.site() != transition.site() {
@@ -239,9 +239,9 @@ impl LogicalSourceProcedureDeclaration {
         image == &self.image && input == &self.input && self.body.matches_source(image, input)
     }
 
-    fn matches_context(&self, analysis: &AnalysisResult) -> bool {
+    fn matches_context(&self, analysis: &dyn crate::command_binding::BodyReport) -> bool {
         analysis.allows_retained_logical_declaration_advice()
-            && analysis.resolved_input.as_ref() == Some(&self.input)
+            && analysis.resolved_input() == Some(&self.input)
             && analysis.matches_original_source_image(&self.image, self.input.lexer_config())
             && analysis
                 .retained_command_realm()

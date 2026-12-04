@@ -111,7 +111,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/value_transfer.rs",
     "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
     "rust/tcl-compiler/src/word_subst.rs",
-    "rust/tcl-lsp-core/src/document_links.rs",
+    "rust/tcl-ide-nav/src/document_links.rs",
 ];
 
 /// The ratchet over every other scanned file: the pinned count of unwaived

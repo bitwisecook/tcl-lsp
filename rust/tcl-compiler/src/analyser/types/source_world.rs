@@ -43,7 +43,7 @@ impl AnalysisResult {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
-        crate::source_graph::current_analysis(source, self)?;
+        crate::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         let origin = self.optimiser_source_origin.as_ref()?;
         origin.source_analysis_entry_for_current_analysis(source, registry, input, None)?;
@@ -64,7 +64,7 @@ impl AnalysisResult {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
-        crate::source_graph::current_analysis(source, self)?;
+        crate::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         self.optimiser_source_origin
             .as_ref()?
@@ -83,7 +83,7 @@ impl AnalysisResult {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
-        crate::source_graph::current_analysis(source, self)?;
+        crate::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         let realm = self.retained_command_realm()?;
         realm.matches_resolved_analysis_input(input).then_some(())?;

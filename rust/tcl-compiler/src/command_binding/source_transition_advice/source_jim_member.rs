@@ -24,7 +24,8 @@ use super::{
     SourceCommandTransitionObligation, source_procedure::OriginalSourceProcedureBody,
 };
 use crate::{
-    analyser::{AnalysisResult, ClassDef},
+    analyser::ClassDef,
+    command_binding::BodyReport,
     signature_scan::{original_name::SourceDeclarationMetadata, scope::SignatureSourceNameInput},
 };
 use std::sync::{Arc, Weak};
@@ -47,12 +48,12 @@ pub struct OriginalAuthoredJimProcedureMember {
     owner: Weak<crate::command_binding::OriginalSourceAnalysisOwner>,
 }
 impl OriginalAuthoredJimProcedureMember {
-    fn matches_analysis(&self, analysis: &AnalysisResult) -> Option<()> {
+    fn matches_analysis(&self, analysis: &dyn BodyReport) -> Option<()> {
         let retained = self.owner.upgrade()?;
         let realm = analysis.retained_command_realm()?;
         let current = realm.source_bindings_ref().original_analysis_owner()?;
         Arc::ptr_eq(&retained, current).then_some(())?;
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         realm
             .authenticates_authored_jim_procedure_member(input, self)
             .then_some(())?;
@@ -83,13 +84,13 @@ impl OriginalAuthoredJimProcedureMember {
                 .matches_context(&input.context_registry()))
         .then_some(())
     }
-    pub(crate) fn class_metadata<'a>(&self, analysis: &'a AnalysisResult) -> Option<&'a ClassDef> {
+    pub(crate) fn class_metadata<'a>(&self, analysis: &'a dyn BodyReport) -> Option<&'a ClassDef> {
         self.matches_analysis(analysis)?;
         self.recipe.class.metadata(analysis)
     }
     pub(crate) fn source_procedure<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a SourceDeclarationMetadata<crate::analyser::ProcDef>> {
         self.matches_analysis(analysis)?;
         self.recipe.procedure.source_procedure(analysis)
@@ -105,14 +106,14 @@ impl OriginalAuthoredJimProcedureMember {
     }
     pub(crate) fn class_grammar(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
     ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
         self.matches_analysis(analysis)?;
         self.recipe
             .class
-            .grammar(&analysis.resolved_input.as_ref()?.context_registry())
+            .grammar(&analysis.resolved_input()?.context_registry())
     }
-    pub(crate) fn supports_member_association(&self, analysis: &AnalysisResult) -> bool {
+    pub(crate) fn supports_member_association(&self, analysis: &dyn BodyReport) -> bool {
         crate::registry_invocation::source_structure::trace_jim_source_option(
             "jim.own_member.association_owner",
             self.matches_analysis(analysis),

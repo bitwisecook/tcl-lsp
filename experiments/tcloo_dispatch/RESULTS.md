@@ -6,11 +6,11 @@ colours the method a callable (resolved) vs leaves a plain string. The
 quantitative counterpart to the `tcloo_dispatch_pattern_fixture` golden test:
 run before/after an object-typing change to prove a resolution-rate delta.
 
-Harness: `rust/tcl-lsp-core-it/examples/tcloo_dispatch.rs`. Design context:
+Harness: `rust/tcl-lsp-it/examples/tcloo_dispatch.rs`. Design context:
 `docs/design/analysis/tcloo-object-typing.md`.
 
 ```sh
-cargo build --release -p tcl-lsp-core-it --example tcloo_dispatch
+cargo build --release -p tcl-lsp-it --example tcloo_dispatch
 # local single-file mode (each file's own hierarchy):
 ./target/release/examples/tcloo_dispatch <dir>...
 # project mode (workspace-merged class hierarchy, the shipping server mode):

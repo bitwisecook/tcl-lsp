@@ -177,7 +177,7 @@ impl Backend {
         // directly also spares the db mutex a lock on a path that only ever
         // forwarded.
         Arc::clone(
-            tcl_lsp_core::environment_for_dialect(dialect)
+            tcl_catalogue::environment_for_dialect(dialect)
                 .default_context_registry()
                 .commands(),
         )

@@ -110,7 +110,7 @@ const ROUTES: &[Route] = &[
         selected: &[(0, "source")],
     },
     Route {
-        file: "rust/tcl-lsp-core/src/tcl_install.rs",
+        file: "rust/tcl-ide-workspace/src/tcl_install.rs",
         function: "tcllibpath_value_dirs",
         owner: "tcl_syntax::tcllibpath::discovery_directories",
         selected: &[(0, "raw")],

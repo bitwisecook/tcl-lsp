@@ -195,7 +195,8 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
     )
     .with_interprocedural(
         registry.facts(),
-        tcl_lsp_core::optional_profile_for_dialect(dialect),
+        (!dialect.is_empty())
+            .then(|| tcl_registry::model::resolve_environment(dialect).unit_profile()),
     )
 }
 
@@ -688,7 +689,7 @@ pub fn import_package(files: &[SourceFile], dialect: &str) -> Import {
             out.version.clone_from(&provide.version);
         }
 
-        let Some(declarations) = tcl_lsp_core::procedure_symbol::declarations(&file.text, &result)
+        let Some(declarations) = tcl_ide_names::procedure_symbol::declarations(&file.text, &result)
         else {
             out.warnings.push(format!(
                 "{}: current source declaration inventory unavailable",

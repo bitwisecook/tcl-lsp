@@ -28,18 +28,18 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `scalar_alpha_compaction`: Compose the exact independently sealed scalar equivalence receipt and complete source-edit plan.
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `naming_refusals`: Preserve isolated/public naming and other missing pass permissions independently of a supported scalar pass.
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `scalar_alpha_compaction`: Compose the exact independently sealed scalar equivalence receipt and complete source-edit plan.
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `naming_refusals`: Preserve isolated/public naming and other missing pass permissions independently of a supported scalar pass.
 - [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `original_scalar_body_alpha_rename`: Require canonical declaration membership and unanimous exact scalar/body ownership.
 - [rust/tcl-compiler/src/command_binding/scalar_body_alpha.rs](../../../../rust/tcl-compiler/src/command_binding/scalar_body_alpha.rs), `OriginalScalarBodyAlphaRename`: Retain the genuine conditional frame/topology/return-target and quiet observer equivalence.
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs), `original_variable_rename_edits`: Authenticate complete original formal/list-child and lexical-root source coverage independently from semantic equivalence.
-- `original_scalar_minification_requires_equivalence_and_complete_edit_geometry` (linked): ASCII/Unicode and cleared reports use actual receipts; unavailable geometry does not acquire equivalence from labels. [rust/tcl-lsp-core-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/minify.rs)
-- `original_scalar_minification_keeps_isolation_and_other_pass_permissions_separate` (linked): The bounded formal change succeeds without public renaming, alias insertion, semantic rewrite or keyword grants. [rust/tcl-lsp-core-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/minify.rs)
-- `original_scalar_minification_declines_observers_stores_and_open_source` (linked): Extra source/body commands, observers, links, default/rest arguments, concatenation and changed handler topology decline. [rust/tcl-lsp-core-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/minify.rs)
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs), `original_variable_rename_edits`: Authenticate complete original formal/list-child and lexical-root source coverage independently from semantic equivalence.
+- `original_scalar_minification_requires_equivalence_and_complete_edit_geometry` (linked): ASCII/Unicode and cleared reports use actual receipts; unavailable geometry does not acquire equivalence from labels. [rust/tcl-lsp-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs)
+- `original_scalar_minification_keeps_isolation_and_other_pass_permissions_separate` (linked): The bounded formal change succeeds without public renaming, alias insertion, semantic rewrite or keyword grants. [rust/tcl-lsp-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs)
+- `original_scalar_minification_declines_observers_stores_and_open_source` (linked): Extra source/body commands, observers, links, default/rest arguments, concatenation and changed handler topology decline. [rust/tcl-lsp-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs)
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs)
 - [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs)
 - [rust/tcl-compiler/src/command_binding/scalar_body_alpha.rs](../../../../rust/tcl-compiler/src/command_binding/scalar_body_alpha.rs)
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs)
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs)

@@ -33,13 +33,13 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 
 use serde_json::{Value, json};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::SourceSyntaxStructure;
-use tcl_lsp_core::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
-use tcl_lsp_core::refactor::{
-    OriginalExactSwitchSource, extract_to_datagroup_with_analysis,
-    original_exact_switch_source_at_analysis,
+use tcl_ide_edit::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
+use tcl_ide_edit::refactor::extract_to_datagroup_with_analysis;
+use tcl_ide_edit::refactor::source_subject::{
+    OriginalExactSwitchSource, original_exact_switch_source_at_analysis,
 };
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
+use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::ArgRole;
 use tcl_source::segment::segment_script_image_with_offset_and_config;
 
@@ -94,7 +94,9 @@ fn suggest(source: &str) -> Vec<Value> {
 
 /// Heuristic report candidates and independent current extraction eligibility.
 fn suggest_for_analysis(source: &str, analysis: &AnalysisResult) -> Vec<Value> {
-    let Some((_, config)) = tcl_compiler::source_graph::current_analysis(source, analysis) else {
+    let Some((_, config)) =
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
+    else {
         return Vec::new();
     };
     let Some(input) = analysis.resolved_input.as_ref() else {

@@ -53,3 +53,26 @@ fn a_comparison_result_is_not_tainted_2506() {
     let boolean = t100_operands("set n [gets stdin]\nset m [expr {$n eq {}}]\nif {$m} {puts y}\n");
     assert!(!boolean.iter().any(|operand| operand == "m"), "{boolean:?}");
 }
+
+/// A loop counter linked by `global` or `variable` and stepped by `incr` holds
+/// a number this procedure wrote; a tainted value stepped the same way still reports.
+#[test]
+fn a_linked_loop_counter_is_not_tainted_2577() {
+    crate::install_surfaces();
+    for src in [
+        "proc p {} {\n  global i\n  for {set i 0} {$i < 10} {incr i} {}\n}\n",
+        "proc p {} {\n  global i\n  set i 10\n  while {$i > 0} {incr i -1}\n}\n",
+        "namespace eval ns {}\nproc ns::p {} {\n  variable i\n  for {set i 0} {$i < 10} {incr i} {}\n}\n",
+        "for {set i 10} {$i > 0} {incr i -1} {}\n",
+    ] {
+        let operands = t100_operands(src);
+        assert!(
+            !operands.iter().any(|operand| operand == "i"),
+            "{src:?}: {operands:?}"
+        );
+    }
+    let control = t100_operands(
+        "proc p {} {\n  global g\n  set g [gets stdin]\n  while {$g < 10} {incr g}\n}\n",
+    );
+    assert!(control.iter().any(|operand| operand == "g"), "{control:?}");
+}

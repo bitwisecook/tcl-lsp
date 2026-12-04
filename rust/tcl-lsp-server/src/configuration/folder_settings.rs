@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use tcl_lsp_core::ilx_navigation as core_ilx;
+use tcl_ide_f5::ilx_navigation as core_ilx;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
@@ -288,7 +288,7 @@ fn normalise_disabled_signature_commands(values: &[serde_json::Value]) -> Vec<St
         .filter_map(serde_json::Value::as_str)
         .map(str::trim)
         .filter(|command| !command.is_empty())
-        .map(tcl_lsp_core::normalise_qualified_command_name)
+        .map(tcl_syntax::naming::normalise_qualified_name)
         .collect();
     commands.sort();
     commands.dedup();
@@ -441,11 +441,11 @@ pub(in super::super) fn resolve_ilx_specs(
         .iter()
         .map(|spec| core_ilx::IlxPluginRoot {
             plugin: spec.plugin.clone(),
-            workspace: tcl_lsp_core::source_graph::resolve_under(root, &spec.workspace),
+            workspace: tcl_ide_workspace::source_graph::resolve_under(root, &spec.workspace),
             extra_rule_dirs: spec
                 .extra_rule_dirs
                 .iter()
-                .map(|dir| tcl_lsp_core::source_graph::resolve_under(root, dir))
+                .map(|dir| tcl_ide_workspace::source_graph::resolve_under(root, dir))
                 .collect(),
         })
         .collect()

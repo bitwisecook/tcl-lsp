@@ -200,7 +200,7 @@ pub struct OriginalSourceHandleClassAdvice {
 impl OriginalSourceHandleClassAdvice {
     pub(super) fn capture(
         source: &str,
-        analysis: &crate::analyser::types::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
         setter: OriginalRegistryWords,
         context: &ContextRegistry,
     ) -> Option<Self> {

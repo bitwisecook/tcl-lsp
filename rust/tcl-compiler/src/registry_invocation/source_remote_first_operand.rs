@@ -21,7 +21,7 @@
 //! These receipts issue no runtime cell, handle, handler, RPC or Normal result.
 
 use super::source_structure::{OriginalRegistrySource, OriginalRegistryWords};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::signature_scan::vendor_variable::{
     VendorSourceVariableAdvice, VendorSourceVariableBody, VendorSourceVariableBodyKind,
     vendor_variable_source_reference,
@@ -71,8 +71,10 @@ impl OriginalSourceRemoteResultAssociation {
     /// Reborrow the same original source/input/body/advice; reporting maps do
     /// not supply this owner, and changed original carriers cannot reuse it.
     #[must_use]
-    pub fn matches_source_analysis(&self, source: &str, analysis: &AnalysisResult) -> bool {
-        let Some((image, config)) = crate::source_graph::current_analysis(source, analysis) else {
+    pub fn matches_source_analysis(&self, source: &str, analysis: &dyn BodyReport) -> bool {
+        let Some((image, config)) =
+            crate::command_binding::body_report::current_analysis(source, analysis)
+        else {
             return false;
         };
         let Some(realm) = analysis.retained_command_realm() else {
@@ -85,7 +87,7 @@ impl OriginalSourceRemoteResultAssociation {
             return false;
         }
         let context = self.input.context_registry();
-        analysis.resolved_input.as_ref() == Some(&self.input)
+        analysis.resolved_input() == Some(&self.input)
             && self.body.matches_source(&image, config)
             && self.body.metadata().context() == context.context()
             && self.body.metadata().registry()
@@ -152,11 +154,13 @@ impl OriginalSourceRemoteFirstOperandAssociation {
     /// Same supplied source/input and original lexical body at this call.
     /// This is correspondence only, independently of runtime handle contents.
     #[must_use]
-    pub fn matches_source_analysis(&self, source: &str, analysis: &AnalysisResult) -> bool {
+    pub fn matches_source_analysis(&self, source: &str, analysis: &dyn BodyReport) -> bool {
         if !self.binding.matches_source_analysis(source, analysis) {
             return false;
         }
-        let Some((image, config)) = crate::source_graph::current_analysis(source, analysis) else {
+        let Some((image, config)) =
+            crate::command_binding::body_report::current_analysis(source, analysis)
+        else {
             return false;
         };
         self.body_path.iter().all(|parent| {
@@ -208,7 +212,7 @@ impl OriginalSourceRemoteFirstOperandAssociation {
 
 struct RemoteBodyScan<'a> {
     source: &'a str,
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     input: &'a ResolvedAnalysisInput,
     image: &'a SourceImage,
     config: LexerConfig,
@@ -245,10 +249,10 @@ macro_rules! remote_source_guard {
 #[must_use]
 pub fn source_remote_first_operand_associations(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<Vec<OriginalSourceRemoteFirstOperandAssociation>> {
-    let (image, config) = crate::source_graph::current_analysis(source, analysis)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let (image, config) = crate::command_binding::body_report::current_analysis(source, analysis)?;
+    let input = analysis.resolved_input()?;
     if !input.has_hosted_source_name_context() || input.lexer_config() != config {
         return None;
     }

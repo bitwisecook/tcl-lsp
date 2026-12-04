@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The `module-layers` gate: the module-to-crate map for splitting
-//! `tcl-compiler`, the back-edges that block each target crate, dependency
+//! the compiler and IDE features, back-edges that block each target crate, dependency
 //! cycles through dev edges, and test bodies behind `test-support`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -510,9 +510,9 @@ impl Tree {
     }
 }
 
-fn compiler_tree(root: &Path) -> Result<Tree> {
+fn module_tree(root: &Path, source: &str) -> Result<Tree> {
     let mut tree = Tree::default();
-    let mut pending = vec![(format!("{COMPILER}/lib.rs"), String::new())];
+    let mut pending = vec![(format!("{source}/lib.rs"), String::new())];
     while let Some((rel, module)) = pending.pop() {
         if test_sources::is_test_module_file(&rel) {
             continue;
@@ -536,27 +536,27 @@ fn compiler_tree(root: &Path) -> Result<Tree> {
     Ok(tree)
 }
 
-fn parse_layers(text: &str) -> Result<Ledger> {
+fn parse_layers(text: &str, name: &str) -> Result<Ledger> {
     let mode = match text.lines().find_map(|line| line.strip_prefix("# mode: ")) {
         None | Some("reporting") => Mode::Reporting,
         Some("enforcing") => Mode::Enforcing,
-        Some(other) => bail!("{LAYERS}: unknown mode {other}"),
+        Some(other) => bail!("{name}: unknown mode {other}"),
     };
     let mut rows = BTreeMap::new();
     for row in tsv::rows(text) {
         let fields: Vec<_> = tsv::fields(row).collect();
         let [module, krate, rank] = fields.as_slice() else {
-            bail!("{LAYERS}: invalid row: {row}");
+            bail!("{name}: invalid row: {row}");
         };
         let layer = Layer {
             krate: (*krate).to_owned(),
             rank: rank
                 .parse()
-                .with_context(|| format!("{LAYERS}: rank in {row}"))?,
+                .with_context(|| format!("{name}: rank in {row}"))?,
         };
         ensure!(
             rows.insert((*module).to_owned(), layer).is_none(),
-            "{LAYERS}: duplicate module {module}"
+            "{name}: duplicate module {module}"
         );
     }
     Ok(Ledger { mode, rows })
@@ -570,11 +570,11 @@ fn row_for<'a>(rows: &'a BTreeMap<String, Layer>, path: &[String]) -> Option<(&'
 }
 
 /// Map problems that fail in every mode.
-fn check_map(root: &Path, tree: &Tree, rows: &BTreeMap<String, Layer>) -> Vec<String> {
+fn check_map(root: &Path, tree: &Tree, rows: &BTreeMap<String, Layer>, name: &str) -> Vec<String> {
     let mut problems = Vec::new();
     for module in tree.modules.keys() {
         if !module.is_empty() && !module.contains("::") && !rows.contains_key(module) {
-            problems.push(format!("module {module} has no row in {LAYERS}"));
+            problems.push(format!("module {module} has no row in {name}"));
         }
     }
     let mut ranks: BTreeMap<&str, u32> = BTreeMap::new();
@@ -617,17 +617,17 @@ fn back_edges(tree: &Tree, rows: &BTreeMap<String, Layer>) -> Pairs {
     pairs
 }
 
-fn parse_pairs(text: &str) -> Result<Pairs> {
+fn parse_pairs(text: &str, name: &str) -> Result<Pairs> {
     let mut pairs = Pairs::new();
     for row in tsv::rows(text) {
         let fields: Vec<_> = tsv::fields(row).collect();
         let [from, to, count] = fields.as_slice() else {
-            bail!("{BACK_EDGES}: invalid row: {row}");
+            bail!("{name}: invalid row: {row}");
         };
         let key = ((*from).to_owned(), (*to).to_owned());
         ensure!(
             pairs.insert(key, count.parse()?).is_none(),
-            "{BACK_EDGES}: duplicate pair {from} -> {to}"
+            "{name}: duplicate pair {from} -> {to}"
         );
     }
     Ok(pairs)
@@ -1137,12 +1137,70 @@ fn write_ledger(path: &Path, header: &str, rows: impl IntoIterator<Item = String
     fs::write(path, text).with_context(|| path.display().to_string())
 }
 
+fn check_module_map(
+    root: &Path,
+    source: &str,
+    layers: &str,
+    back_edge_file: &str,
+    write: bool,
+) -> Result<Vec<String>> {
+    let directory = root.join(DIRECTORY);
+    let layers_path = directory.join(layers);
+    let tree = module_tree(root, source)?;
+    let mut layers_text = fs::read_to_string(&layers_path).unwrap_or_default();
+    let mut ledger = parse_layers(&layers_text, layers)?;
+
+    if write {
+        for module in tree.modules.keys() {
+            if !module.is_empty() && !module.contains("::") && !ledger.rows.contains_key(module) {
+                writeln!(layers_text, "{module}\t{UNASSIGNED}\t0")?;
+            }
+        }
+        fs::write(&layers_path, &layers_text)?;
+        ledger = parse_layers(&layers_text, layers)?;
+        let pairs = back_edges(&tree, &ledger.rows);
+        write_ledger(
+            &directory.join(back_edge_file),
+            "# from\tto\tproduction references\n",
+            pairs
+                .iter()
+                .map(|((from, to), count)| format!("{from}\t{to}\t{count}")),
+        )?;
+    }
+
+    let mut problems = check_map(root, &tree, &ledger.rows, layers);
+    let pairs = back_edges(&tree, &ledger.rows);
+    let recorded = parse_pairs(
+        &fs::read_to_string(directory.join(back_edge_file)).unwrap_or_default(),
+        back_edge_file,
+    )?;
+    for (line, fails) in diff_pairs(&pairs, &recorded, ledger.mode) {
+        if fails {
+            problems.push(format!("{layers}: {line}"));
+        } else {
+            println!("module-layers: {layers}: {line}");
+        }
+    }
+    for line in crate_report(&ledger.rows, &pairs) {
+        println!("module-layers: {layers}: {line}");
+    }
+    let mode = match ledger.mode {
+        Mode::Reporting => "reporting",
+        Mode::Enforcing => "enforcing",
+    };
+    println!(
+        "module-layers: {layers}: {mode}; {} modules; {} back-edge refs in {} pairs",
+        ledger.rows.len(),
+        pairs.values().sum::<usize>(),
+        pairs.len(),
+    );
+    Ok(problems)
+}
+
 pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     let directory = root.join(DIRECTORY);
-    let layers_path = directory.join(LAYERS);
-    let tree = compiler_tree(root)?;
-    let layers_text = fs::read_to_string(&layers_path).unwrap_or_default();
-    let mut ledger = parse_layers(&layers_text)?;
+    let mut problems = check_module_map(root, COMPILER, LAYERS, BACK_EDGES, write)?;
+
     let metadata = metadata(root)?;
     let graph = Graph::new(&metadata.packages);
     let dev_edges: BTreeMap<String, usize> = graph
@@ -1151,24 +1209,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
         .map(|(from, to)| (format!("{from}\t{to}"), 1))
         .collect();
     let (bodies, notes) = test_support_bodies(root, &graph)?;
-
     if write {
-        let mut text = layers_text;
-        for module in tree.modules.keys() {
-            if !module.is_empty() && !module.contains("::") && !ledger.rows.contains_key(module) {
-                writeln!(text, "{module}\t{UNASSIGNED}\t0")?;
-            }
-        }
-        fs::write(&layers_path, &text)?;
-        ledger = parse_layers(&text)?;
-        let pairs = back_edges(&tree, &ledger.rows);
-        write_ledger(
-            &directory.join(BACK_EDGES),
-            "# from\tto\tproduction references\n",
-            pairs
-                .iter()
-                .map(|((from, to), count)| format!("{from}\t{to}\t{count}")),
-        )?;
         for (name, header, actual) in [
             (
                 DEV_EDGES,
@@ -1191,37 +1232,19 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
         }
     }
 
-    let mut problems = check_map(root, &tree, &ledger.rows);
-    let pairs = back_edges(&tree, &ledger.rows);
-    let recorded =
-        parse_pairs(&fs::read_to_string(directory.join(BACK_EDGES)).unwrap_or_default())?;
-    for (line, fails) in diff_pairs(&pairs, &recorded, ledger.mode) {
-        if fails {
-            problems.push(line);
-        } else {
-            println!("module-layers: {line}");
-        }
-    }
     for (name, actual) in [(DEV_EDGES, &dev_edges), (TEST_BODIES, &bodies)] {
         let known = fs::read_to_string(directory.join(name)).unwrap_or_default();
         problems.extend(ratchet(name, actual, &known)?);
     }
-    for line in crate_report(&ledger.rows, &pairs).into_iter().chain(notes) {
+    for line in notes {
         println!("module-layers: {line}");
     }
     for problem in &problems {
         eprintln!("module-layers: {problem}");
     }
-    let mode = match ledger.mode {
-        Mode::Reporting => "reporting",
-        Mode::Enforcing => "enforcing",
-    };
     println!(
-        "module-layers: {} ({mode}; {} modules; {} back-edge refs in {} pairs; {} known dev-edges; {} test-support modules with bodies)",
+        "module-layers: {} ({} known dev-edges; {} test-support modules with bodies)",
         if problems.is_empty() { "OK" } else { "FAILED" },
-        ledger.rows.len(),
-        pairs.values().sum::<usize>(),
-        pairs.len(),
         dev_edges.len(),
         bodies.len(),
     );
@@ -1340,7 +1363,7 @@ mod tests {
         );
         assert_eq!(diff_pairs(&actual, &actual, Mode::Enforcing), []);
         let text = "# mode: enforcing\nir\ttcl-ir\t5\n";
-        assert_eq!(parse_layers(text).unwrap().mode, Mode::Enforcing);
+        assert_eq!(parse_layers(text, LAYERS).unwrap().mode, Mode::Enforcing);
     }
 
     #[test]

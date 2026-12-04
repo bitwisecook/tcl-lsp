@@ -24,7 +24,8 @@ use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::{DiagCode, Diagnostic as CompilerCheck};
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::VarNameArgRoles;
 use tcl_lsp_db::*;
 
 #[path = "db_tests/compiler_snapshot.rs"]

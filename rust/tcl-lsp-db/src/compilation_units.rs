@@ -47,7 +47,7 @@ impl LexerCfgKey<'_> {
     /// The full complete-document policy selected by this environment key.
     pub(super) fn to_config(self, db: &dyn TclDb) -> tcl_lexer::LexerConfig {
         tcl_lexer::LexerConfig::for_file_grammar(
-            tcl_lsp_core::environment_for_dialect(self.environment(db)).grammar(),
+            tcl_registry::model::ingress::resolve_environment(self.environment(db)).grammar(),
         )
     }
 }
@@ -156,7 +156,7 @@ pub(super) fn unit_build_options<'a>(
         registry: registry.facts(),
         defer_top_level: false,
         config: cfg.to_config(db),
-        dialect: tcl_lsp_core::optional_profile_for_dialect(file.dialect(db)),
+        dialect: tcl_registry::model::ingress::optional_profile_for_dialect(file.dialect(db)),
         external_call_sites: external,
         declared_commands: Some(declared),
     }
