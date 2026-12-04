@@ -409,8 +409,11 @@ fingerprint against the editor's raw bytes and each validation refusal.
 
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
-installation of the shipped surfaces. The package's dependency count still
-includes those surfaces.
+installation of the shipped surfaces. The native normal tree at `479ca44d1`
+contains 462 deduplicated dependencies. The catalogue edge supplies 238
+exclusive dependencies, including 235 library packages. Removing just that
+edge from the measured graph leaves 224 dependencies. The design target is
+202.
 
 The LSP session parses editor payloads and reads the shared INI grammar
 through the host's source store. The server applies the resulting settings
@@ -438,3 +441,7 @@ the database session. They check the document revision and configuration
 epoch before publishing the result. The native protocol test exercises
 both commands against the original source and then sends the same requests
 after an edit.
+
+XC translation and unindexed semantic tokens use the session's existing
+retained-source unit builder. It reads the registry attached to the
+analysis and checks that the source and input still agree.
