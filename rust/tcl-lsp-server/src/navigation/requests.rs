@@ -422,7 +422,7 @@ impl Backend {
         // takes the same whole-program export view —
         // otherwise a `-force`-shadowed call highlights as an occurrence of a
         // definition go-to-definition refuses to open.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let entries = crate::rt::spawn_blocking(move || {
             // The kinded entry
@@ -896,7 +896,7 @@ impl Backend {
             .await?;
         // Same whole-program view as hover: the signature rendered is the
         // reached proc's parameter list, which a `-force` shadow changes.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
             core_sig::signature_help_in_program_with_options(
@@ -1013,7 +1013,7 @@ impl Backend {
         };
         let text = doc.text.clone();
         let analysis_worker = Arc::clone(&analysis);
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
             tcl_lsp_navigation::hover_in_document(

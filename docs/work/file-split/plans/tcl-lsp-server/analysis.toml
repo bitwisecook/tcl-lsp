@@ -1,11 +1,5 @@
-# Second level of `lib.toml`. The facade keeps `FreshAnalysisSeed` and the project oracles an
-# analysis runs under (class factories, cross-file evidence, namespace exports).
+# Second level of `lib.toml`. The facade keeps `FreshAnalysisSeed`.
 file = "rust/tcl-lsp-server/src/analysis.rs"
-
-[[module]]
-name = "queries"
-doc = "Memoised reads of one document from the query database."
-items = ["impl:Backend::db_document_symbols..impl:Backend::cached_analysis"]
 
 [[module]]
 name = "fresh"

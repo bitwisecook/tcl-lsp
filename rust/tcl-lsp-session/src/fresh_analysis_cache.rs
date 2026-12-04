@@ -238,4 +238,13 @@ impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .revision()
     }
+
+    /// Capture a sidecar revision whose inputs are available to database reads.
+    #[must_use]
+    pub fn published_sidecar_revision(&self) -> Option<Arc<SidecarRevision>> {
+        self.fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .published_revision()
+    }
 }

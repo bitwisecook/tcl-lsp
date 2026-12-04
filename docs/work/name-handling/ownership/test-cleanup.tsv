@@ -941,7 +941,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/config_reports.rs	4	2	0	15
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/dialect_selection.rs	7	6	0	32
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/document_views.rs	1	0	0	5
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/fix_all.rs	2	5	0	23
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/source_transforms.rs	14	3	0	64
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/xc_translate.rs	1	4	0	11
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/feature_toggles.rs	10	11	0	45
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/folder_settings.rs	14	41	0	49
@@ -952,7 +951,7 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/resolved_settings.rs	
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/configuration/setting_parsers.rs	3	1	0	6
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics.rs	2	9	1	6
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/analysis_passes.rs	1	10	0	4
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/closed_files.rs	10	42	0	66
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/closed_files.rs	1	16	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/command_refinement.rs	21	25	0	56
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/consumers.rs	8	27	0	64
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/diagnostics/f5_models.rs	6	16	0	11

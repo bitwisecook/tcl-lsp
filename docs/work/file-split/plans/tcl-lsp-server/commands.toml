@@ -3,10 +3,11 @@ file = "rust/tcl-lsp-server/src/commands.rs"
 
 [[module]]
 name = "source_transforms"
-doc = "Minify, optimise and unminify."
+doc = "Document admission, workers and receipts for minify and optimise."
+# Transform computation and response rendering are in `tcl-lsp-commands`.
 items = [
     "impl:Backend::minify_document_command",
-    "impl:Backend::optimise_document_command..impl:Backend::unminify_error_command",
+    "impl:Backend::optimise_document_command",
 ]
 
 [[module]]

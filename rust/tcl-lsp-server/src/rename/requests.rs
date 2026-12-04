@@ -61,7 +61,7 @@ impl Backend {
         // A rename started from a `-force`-shadowed call must offer the
         // definition that call reaches, not the local one the import deleted —
         // the same view definition uses.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
             core_rename::prepare_rename_in_program(

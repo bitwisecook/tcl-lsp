@@ -40,6 +40,7 @@ use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use crate::configuration::FolderConfig;
 use crate::documents::DocumentStore;
 use crate::{rewrite_wire, vfs};
+use tcl_lsp_diagnostics::closed_badges::{ClosedDiagnosticBadges, ClosedDiagnosticGeneration};
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::client_sink::ClientSink;
 
@@ -65,8 +66,6 @@ pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
     compute_base_analysis, compute_base_analysis_with_read_cancellations,
 };
-#[cfg(test)]
-pub(super) use closed_files::CLOSED_DIAG_BADGE_CAP;
 pub(super) use command_refinement::{
     ProcArityUnion, settle_call_against_workspace, workspace_reporting_context,
 };
@@ -111,7 +110,7 @@ pub(super) enum DiagCurrency {
     /// per-URI generation. The generation lets the publish-time guard
     /// drop a closed run that a newer close / watched-change refresh has
     /// superseded, so an older run cannot overwrite the current set.
-    ClosedFromDisk(u64),
+    ClosedFromDisk(ClosedDiagnosticGeneration),
 }
 
 /// One document edit's complete, self-consistent diagnostics input — captured
@@ -293,15 +292,8 @@ pub(super) struct DiagInputs {
     /// `textDocument/diagnostic` / `workspace/diagnostic` paths return the
     /// last-published set.
     pub(super) pull_diag_cache: Arc<Mutex<HashMap<Uri, PullDiagEntry>>>,
-    /// Per-URI generation counter for **closed**-file diagnostics runs.
-    /// Each `publish_closed_file_diagnostics` bumps it and captures the new
-    /// value into its `DiagCurrency::ClosedFromDisk`; the publish-time currency
-    /// guard drops any closed run whose captured generation is no longer the
-    /// latest, so an older run finishing after a newer one (rapid re-saves /
-    /// overlapping close + watched-change) can never overwrite the current set
-    /// with stale diagnostics — the closed-file equivalent of the open path's
-    /// `revision` guard.
-    pub(super) closed_diag_gen: Arc<Mutex<HashMap<Uri, u64>>>,
+    /// Shared with the host's closed-file workers and eviction path.
+    pub(super) closed_diagnostic_badges: Arc<ClosedDiagnosticBadges>,
     /// Per-run analyser feature toggles (diagnostics master switch, optimiser,
     /// `xcDiagnostics`, `crossFileResolution`), grouped to keep this owned
     /// struct's flat `bool` count low.

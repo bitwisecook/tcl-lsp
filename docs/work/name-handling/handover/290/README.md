@@ -593,3 +593,28 @@ diagnostic reschedule between the request and its reply. The session owns the
 live publication gate, progress notification, invalidation generations and
 fair wait cancellation. Source publication retains the same commit lock order,
 and navigation and rename still hold URI generations through final publication.
+
+On 4 December 2026, `e99209473` passed workspace Clippy with `--all-targets`
+and warnings denied, and all 50 `make xtask-gates` checks. Crate-layer
+regeneration was byte-identical with 359 crates, 320 bans and 48 exceptions.
+The `c18f0d845` checkpoint on `work` has the same source and lockfiles, and
+its hosted run also passed all 50 gates and produced the same `deny.toml`.
+Its hosted integration comparison and the browser and WASI checks are running.
+[Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434341)
+[Host verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47352434382)
+
+The session now supplies tracked call-site and class-factory evidence as
+owned values for uncached analysis. Namespace exports remain tied to the
+same workspace index generation and the request receives its snapshot after
+the index lock is released.
+
+The commands crate applies the requested minify tier, filters optimiser
+rewrites through the resolved policy, and translates unminify errors. It
+renders the existing JSON fields with the original byte lengths and UTF-16
+coordinates. The host still selects the source and issues transform receipts.
+
+Diagnostics owns closed-file badge generations, recency and eviction. The
+host holds the document snapshot when it retires a cached report or enqueues
+an empty publication. Reopened documents keep their reports during eviction.
+The two retention tests exercise the public diagnostics API and the stale-run
+test checks the server publisher's acknowledgement.

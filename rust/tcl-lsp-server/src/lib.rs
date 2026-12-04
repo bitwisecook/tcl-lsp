@@ -34,6 +34,7 @@
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
 use tcl_lsp_diagnostics::DiagnosticUnavailable;
+use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticBadges;
 use tcl_lsp_diagnostics::workspace_diagnostic_sources as diagnostic_sources;
 use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
@@ -75,7 +76,7 @@ pub mod vfs;
 mod policy_truth_table;
 
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -207,7 +208,7 @@ use diagnostics::{
     is_apl_source,
 };
 #[cfg(test)]
-use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
+use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
 use diagnostics::{
     FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
@@ -498,15 +499,8 @@ pub struct BackendState {
     /// `textDocument/diagnostic` / `workspace/diagnostic` handlers; evicted on
     /// `did_close`.
     pull_diag_cache: Arc<Mutex<HashMap<Uri, PullDiagEntry>>>,
-    /// Monotonic per-URI generation for **closed**-file diagnostics runs,
-    /// so overlapping close / watched-change refreshes cannot let an older run
-    /// publish stale diagnostics over a newer one — see [`DiagInputs::closed_diag_gen`].
-    closed_diag_gen: Arc<Mutex<HashMap<Uri, u64>>>,
-    /// Publish order of the **closed** files that currently hold a badge record,
-    /// oldest first — the recency list backing [`CLOSED_DIAG_BADGE_CAP`].
-    /// Only [`Backend::record_closed_diag_badge`] touches it, so an open
-    /// document's cache entry is never queued and never evicted.
-    closed_diag_order: Arc<Mutex<VecDeque<Uri>>>,
+    /// Currency and recency of closed-file diagnostic badges.
+    closed_diagnostic_badges: Arc<ClosedDiagnosticBadges>,
     /// Whether the client advertised pull-diagnostic support
     /// (`textDocument.diagnostic` client capability) at `initialize`.
     ///
@@ -685,8 +679,7 @@ impl Backend {
             style_line_length: Mutex::new(120),
             source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
             pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
-            closed_diag_gen: Arc::new(Mutex::new(HashMap::new())),
-            closed_diag_order: Arc::new(Mutex::new(VecDeque::new())),
+            closed_diagnostic_badges: Arc::new(ClosedDiagnosticBadges::default()),
             client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),

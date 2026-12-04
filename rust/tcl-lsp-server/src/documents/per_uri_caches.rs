@@ -137,8 +137,8 @@ impl Backend {
     ///   ([`Self::evict_diag_slot`] — a slot a worker is draining is that
     ///   worker's liveness record and must survive), `db_files` /
     ///   `db_tombstones` / `db_project_members` ([`Self::db_remove_source`] retires the salsa handle
-    ///   rather than dropping it), `pull_diag_cache` / `closed_diag_gen` /
-    ///   `closed_diag_order` ([`Self::clear_closed_diagnostics`], which must also
+    ///   rather than dropping it), `pull_diag_cache` / `closed_diagnostic_badges`
+    ///   ([`Self::clear_closed_diagnostics`], which must also
     ///   publish the empty diagnostic set), `semantic_tokens_convergence` (a
     ///   claim released by [`ConvergenceGuard`] on drop), and `workspace_index`
     ///   (URI-keyed, but the cross-document index — removed under its own write
@@ -175,8 +175,7 @@ impl Backend {
             original_declaration_registry: _,
             source_path_admissions: _,
             pull_diag_cache: _,
-            closed_diag_gen: _,
-            closed_diag_order: _,
+            closed_diagnostic_badges: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
