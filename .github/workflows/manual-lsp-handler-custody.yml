@@ -9,6 +9,7 @@ on:
       - rust/tcl-lsp-documents/src/reads.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
       - rust/tcl-lsp-navigation/src/document_ranges.rs
+      - rust/tcl-lsp-session/src/diagnostic_queries.rs
       - rust/tcl-lsp-session/src/folder_settings.rs
       - rust/tcl-lsp-session/src/request_admission.rs
       - rust/tcl-lsp-session/src/source_publication.rs

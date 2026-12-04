@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Cancellable project and compiler diagnostic reads.
+//! Cancellable base, project and compiler diagnostic reads.
 
 use std::sync::Arc;
 
@@ -50,6 +50,31 @@ fn finish_read<T>(
             Err(DiagnosticReadFailure::Worker(error))
         }
     }
+}
+
+/// Analyse a tracked file using a snapshot owned by its worker. Without a
+/// tracked input, the caller chooses the untracked analysis route.
+pub async fn read_base_analysis(
+    ctx: &SalsaAnalysisCtx<'_>,
+    cancellations: Option<&DiagnosticReadCancellations>,
+) -> Result<Option<Arc<AnalysisResult>>, DiagnosticReadFailure> {
+    let Some(file) = ctx.file else {
+        return Ok(None);
+    };
+    let config = ctx.config;
+    let snapshot = ctx.db.snapshot("compute_base_analysis").await;
+    let worker_cancellations = cancellations.cloned();
+    let result = rt::spawn_blocking(move || {
+        cancellable_catch(&snapshot, || {
+            tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
+        })
+        .inspect_err(|reason| {
+            diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
+        })
+        .ok()
+    })
+    .await;
+    finish_read(result, cancellations).map(Some)
 }
 
 /// Read opt-in cross-file callback diagnostics, reusing the memoised per-file

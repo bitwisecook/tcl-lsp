@@ -550,3 +550,8 @@ Workspace owns candidate dispatch, decoding, analysis and coverage
 classification for its bounded scan. The host still checks final
 publication currency and announces readiness.
 [Scan handover](../../work/name-handling/handover/290/README.md#workspace-scan-candidate-custody-on-4-december-2026)
+
+Session runs the tracked base analysis, project callback and compiler
+diagnostic queries. It owns each worker's database snapshot and its
+cancellation evidence. The host schedules those passes and handles
+reporting and settlement. Diagnostics renders the overlay miss message.

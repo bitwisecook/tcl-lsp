@@ -1086,6 +1086,16 @@ the discovery inputs and guards final publication and scan readiness.
 The moved scan uses the existing lexer dependency already present
 in each host's normal dependency tree.
 
+## Diagnostic query custody on 4 December 2026
+
+Session takes each tracked base, callback and compiler diagnostic
+snapshot immediately before handing it to a worker. Its typed result
+preserves read cancellation, unavailable compiler input and worker
+failure. The server still schedules dependent passes, applies the
+untracked base fallback and decides when to retry. The compiler
+worker reports recorded overlay misses through the host, using a
+diagnostics renderer checked through its public API.
+
 ## Local release measurements on 4 December 2026
 
 The same Linux runner built the release profile at `01330b1e` and at

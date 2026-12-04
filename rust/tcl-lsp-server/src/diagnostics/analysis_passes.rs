@@ -27,9 +27,9 @@ use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_lsp_diagnostics::pack_notices::overlay_miss_message;
 use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::diagnostic_queries::{
-    DiagnosticReadFailure, read_compiler_diagnostics, read_project_diagnostics,
+    DiagnosticReadFailure, read_base_analysis, read_compiler_diagnostics, read_project_diagnostics,
 };
-use tcl_lsp_session::diagnostic_read_cancellation::{self, DiagnosticReadCancellations};
+use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
 use tcl_lsp_session::recovery_source::{
     RecoveryOptions, RecoveryWorkspace, compute_recovery_analysis, prepare_base_completeness_input,
     report_analysis_worker_panic,
@@ -38,7 +38,6 @@ use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::{CommandRegistry, model::OverlayMiss};
 
 use super::{RecoveryWidenCtx, SalsaAnalysisCtx};
-use crate::tracked_locks::cancellable_catch;
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep
@@ -82,12 +81,7 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
     cancellations: Option<&DiagnosticReadCancellations>,
 ) -> ControlFlow<bool, Arc<AnalysisResult>> {
     let &SalsaAnalysisCtx {
-        db,
-        uri,
-        file,
-        config,
-        text,
-        dialect,
+        uri, text, dialect, ..
     } = ctx;
 
     let options = RecoveryOptions {
@@ -136,48 +130,21 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
         .await;
     }
 
-    if let Some(file) = file {
-        // Clone a fresh, short-lived snapshot for just this read and move it
-        // into the worker; it drops when the read finishes, so it never holds
-        // exclusive-access-blocking references across the debounce sleep.
-        let snapshot = db.snapshot("compute_base_analysis").await;
-        let cancellations = cancellations.cloned();
-        let worker_cancellations = cancellations.clone();
-        match crate::rt::spawn_blocking(move || {
-            {
-                cancellable_catch(&snapshot, || {
-                    tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
-                })
-                .inspect_err(|reason| {
-                    diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
-                })
-                .ok()
-            }
-        })
-        .await
-        {
-            Ok(Some(analysis)) => ControlFlow::Continue(analysis),
-            // A genuine salsa cancellation (a concurrent `set_text` on the
-            // shared db) — don't publish; signal a retry of the document's
-            // latest state.
-            Ok(None) => ControlFlow::Break(false),
-            // The worker PANICKED. A panic in the analysis pipeline is
-            // deterministic for this document, so retrying it livelocks the
-            // debounce loop (~20 failed analyses/second, diagnostics never
-            // published). Treat the run as *settled* so the scheduler stops
-            // re-marking the slot dirty; the document keeps its prior
-            // diagnostics rather than spinning the CPU.
-            Err(e) => {
-                diagnostic_read_cancellation::terminal(cancellations.as_ref());
-                report_analysis_worker_panic(client, uri, "incremental", &e).await;
-                ControlFlow::Break(true)
-            }
+    match read_base_analysis(ctx, cancellations).await {
+        Ok(Some(analysis)) => ControlFlow::Continue(analysis),
+        Ok(None) => {
+            let Some(analysis) = prepared.start_untracked_analysis(text, dialect) else {
+                return ControlFlow::Break(true);
+            };
+            ControlFlow::Continue(analysis.await.unwrap_or_default())
         }
-    } else {
-        let Some(analysis) = prepared.start_untracked_analysis(text, dialect) else {
-            return ControlFlow::Break(true);
-        };
-        ControlFlow::Continue(analysis.await.unwrap_or_default())
+        Err(DiagnosticReadFailure::Cancelled) => ControlFlow::Break(false),
+        Err(DiagnosticReadFailure::Worker(error)) => {
+            // A deterministic worker panic settles the pass and keeps the
+            // prior diagnostics without restarting the debounce loop.
+            report_analysis_worker_panic(client, uri, "incremental", &error).await;
+            ControlFlow::Break(true)
+        }
     }
 }
 
