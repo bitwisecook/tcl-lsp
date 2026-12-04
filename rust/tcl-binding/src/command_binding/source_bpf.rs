@@ -233,10 +233,7 @@ mod tests {
         let mut condition = parse_expr("1", None);
         let config = LexerConfig::default();
         assert!(pure_bpf_condition(&condition, config));
-        assert!(pure_bpf_condition(
-            &parse_expr("$value", None),
-            config
-        ));
+        assert!(pure_bpf_condition(&parse_expr("$value", None), config));
         for source in ["$arr([step])", "$arr(index)", "$::value"] {
             assert!(
                 !pure_bpf_condition(&parse_expr(source, None), config),

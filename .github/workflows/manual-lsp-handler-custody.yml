@@ -3,7 +3,11 @@ name: Verify LSP handler custody follow-on
 on:
   push:
     branches: [work]
-    paths: [.github/workflows/manual-lsp-handler-custody.yml, deny.toml]
+    paths:
+      - .github/workflows/manual-lsp-handler-custody.yml
+      - deny.toml
+      - rust/xtask/src/semantic_ownership/source.rs
+      - rust/xtask/src/util.rs
 
 permissions:
   contents: read
