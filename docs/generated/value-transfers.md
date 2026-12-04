@@ -1156,7 +1156,6 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 
 | Axis | Site | Waiver | Reason |
 |---|---|---|---|
-| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1301` | site | the W230–W232 index positions await an index-argument role on the registry |
 | irreducible | `rust/tcl-analysis/src/sccp/original_value_facts/assignment_folds.rs:317` | site | tokenless legacy expression policy. |
 | irreducible | `rust/tcl-analysis/src/sccp/original_value_facts/assignment_folds.rs:322` | site | tokenless legacy fold, as above. |
 | irreducible | `rust/tcl-analysis/src/sccp/original_value_facts/assignment_folds.rs:349` | site | tokenless legacy expression policy. |

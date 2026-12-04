@@ -1137,7 +1137,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         let length = if cand.command == STRING_INDEX {
             cand.list_literal
                 .as_ref()
-                .and_then(|value| StringCharacterModel::count_for(self.characters, value))
+                .and_then(|value| StringCharacterModel::count_authored(self.characters, value))
                 .and_then(|length| i64::try_from(length).ok())
                 .or_else(|| {
                     let read = site.read_word(ssa, cand.list_word.as_ref()?)?;

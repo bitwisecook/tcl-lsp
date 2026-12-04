@@ -29,7 +29,9 @@ pub(in super::super) type ExistenceGuard = (tcl_names::variable::VariableCellKey
 /// `[info exists X]` / `[array exists X]` branch condition in `fu`.
 /// A read of `var` in any block dominated by `guard_block` is guarded
 /// (X provably exists).  A positive query guards the true target; a
-/// `![info exists X]` query guards the false target.
+/// `![info exists X]` query guards the false target. A conjunction guards its
+/// true target by every conjunct, and a disjunction its false target by every
+/// disjunct: `[info exists x] && B`, `![info exists x] || B`.
 pub(in super::super) fn collect_existence_guards(
     fu: &crate::compilation_unit::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
@@ -52,60 +54,65 @@ pub(in super::super) fn collect_existence_guards(
             ..
         }) = &block.terminator
         {
-            let selected = if fu.ssa.point_contexts.is_some() {
-                condition_base.and_then(|base| {
-                    let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(
-                        &fu.ssa,
-                        condition_block,
-                        usize::MAX,
-                    )
-                    .source_tokens()?;
-                    let (query, context) =
-                        tcl_binding::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
-                            condition,
-                            base,
-                            tokens,
-                            registry,
-                            config,
-                            Some(metadata),
-                        )?;
-                    let place = tcl_binding::var_resolve::resolve_literal_place(
-                        &query.var, &context, false, registry,
-                    );
-                    Some((query, tcl_binding::var_resolve::canonical_place_key(&place)?))
-                })
-            } else {
-                fu.cfg
-                    .source_tokens_at(condition_block, usize::MAX)
-                    .filter(|tokens| {
-                        tokens.source_binding().and_then(|binding| {
-                            binding.original_source_advice_purpose(tokens, metadata, registry)
-                        }) == Some(
-                            tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
+            let resolve = |condition: &tcl_syntax::expr::ExprNode| {
+                if fu.ssa.point_contexts.is_some() {
+                    condition_base.and_then(|base| {
+                        let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(
+                            &fu.ssa,
+                            condition_block,
+                            usize::MAX,
                         )
+                        .source_tokens()?;
+                        let (query, context) =
+                            tcl_binding::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
+                                condition,
+                                base,
+                                tokens,
+                                registry,
+                                config,
+                                Some(metadata),
+                            )?;
+                        let place = tcl_binding::var_resolve::resolve_literal_place(
+                            &query.var, &context, false, registry,
+                        );
+                        Some((query, tcl_binding::var_resolve::canonical_place_key(&place)?))
                     })
-                    .and_then(|_| {
-                        tcl_binding::existence_query::in_expr_with_metadata_context(
-                            condition,
-                            registry,
-                            config,
-                            Some(metadata),
-                        )
-                    })
-                    .and_then(|query| {
-                        let symbol = fu
-                            .ssa
-                            .var_symbol_at_terminator(condition_block, &query.var)?;
-                        Some((query, fu.ssa.cell_key(symbol)?.clone()))
-                    })
-            };
-            if let Some((query, cell)) = selected {
-                let target = if query.negated {
-                    *false_target
                 } else {
-                    *true_target
-                };
-                guards.push((cell, target));
+                    fu.cfg
+                        .source_tokens_at(condition_block, usize::MAX)
+                        .filter(|tokens| {
+                            tokens.source_binding().and_then(|binding| {
+                                binding.original_source_advice_purpose(tokens, metadata, registry)
+                            }) == Some(
+                                tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
+                            )
+                        })
+                        .and_then(|_| {
+                            tcl_binding::existence_query::in_expr_with_metadata_context(
+                                condition,
+                                registry,
+                                config,
+                                Some(metadata),
+                            )
+                        })
+                        .and_then(|query| {
+                            let symbol = fu
+                                .ssa
+                                .var_symbol_at_terminator(condition_block, &query.var)?;
+                            Some((query, fu.ssa.cell_key(symbol)?.clone()))
+                        })
+                }
+            };
+            for (edge, target) in [(true, *true_target), (false, *false_target)] {
+                let mut atoms = Vec::new();
+                bound_atoms(condition, edge, &mut atoms, 0);
+                for (atom, value) in atoms {
+                    if let Some((query, cell)) = resolve(atom)
+                        && value != query.negated
+                    {
+                        guards.push((cell, target));
+                    }
+                }
             }
         }
     }
@@ -247,5 +254,36 @@ pub(in super::super) fn block_dominated_by(
             Some(Some(parent)) => cur = *parent,
             _ => return false,
         }
+    }
+}
+
+/// The query operands of `node` whose truth value the branch's `edge`
+/// decides, each with that value: both operands of `&&` on its true edge and
+/// of `||` on its false edge, through `!`. Nothing else is implied.
+fn bound_atoms<'a>(
+    node: &'a tcl_syntax::expr::ExprNode,
+    edge: bool,
+    out: &mut Vec<(&'a tcl_syntax::expr::ExprNode, bool)>,
+    depth: u32,
+) {
+    use crate::expr_ast::{BinOp, UnaryOp};
+    use tcl_syntax::expr::ExprNode;
+    if tcl_source::limits::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+        return;
+    }
+    match node {
+        ExprNode::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } => bound_atoms(operand, !edge, out, depth + 1),
+        ExprNode::Binary { op, left, right }
+            if (edge && matches!(op, BinOp::And | BinOp::WordAnd))
+                || (!edge && matches!(op, BinOp::Or | BinOp::WordOr)) =>
+        {
+            bound_atoms(left, edge, out, depth + 1);
+            bound_atoms(right, edge, out, depth + 1);
+        }
+        ExprNode::Command { .. } => out.push((node, edge)),
+        _ => {}
     }
 }

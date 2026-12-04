@@ -190,27 +190,56 @@ const fn switch_mode_of(mode: tcl_registry::spec::CaseMatchMode) -> Option<Switc
 
 /// Where a case list's options end and how its clauses compare, as
 /// `(subject_index, mode, nocase)`; `Err` is the reason the whole command
-/// defers to the runtime. A command with option rows scans them
-/// ([`parse_switch_options`]); one with none (`case`) scans no word as an
-/// option — its subject is the first word — and every clause compares as
+/// defers to the runtime.
+type CaseListHead = Result<(usize, SwitchMode, bool), &'static str>;
+
+/// The case-list head of an invocation whose descriptor declares no option
+/// rows (`case`): its subject is the first word, and every clause compares as
 /// its descriptor states, `Tcl_CaseObjCmd`'s glob for `case`.
-fn case_list_head(
-    case: &CaseListSpec,
-    reads_options: bool,
-    args: &[String],
-) -> Result<(usize, SwitchMode, bool), &'static str> {
-    if !reads_options {
-        let mode =
-            switch_mode_of(case.default_mode).ok_or("case list with a specialised comparison")?;
-        return Ok((0, mode, false));
+fn optionless_case_list_head(case: &CaseListSpec) -> CaseListHead {
+    let mode =
+        switch_mode_of(case.default_mode).ok_or("case list with a specialised comparison")?;
+    Ok((0, mode, false))
+}
+
+/// The case-list head read through the selected option table: its prefix
+/// policy, the release's option set and the reserved operands. Only the
+/// effects the IR carries are inlined — one match mode, case folding and the
+/// terminator; a value-taking option (`-matchvar`), an unknown word, a second
+/// match mode (8.5+ raise `-exact option already found`) or a specialised
+/// mode defers to the runtime `switch`, which validates the option set and
+/// does the variable writes.
+fn registry_case_list_head(
+    options: tcl_registry::InvocationOptions<'_, '_>,
+    arguments: tcl_registry::InvocationArguments<'_>,
+) -> CaseListHead {
+    use tcl_registry::{EffectAxis, OptionEffectKind};
+    const DEFERRED: &str = "switch with non-inlined option";
+    let occurrences = options.prefix_occurrences(arguments).ok_or(DEFERRED)?;
+    let mut subject = options.positional_prefix_words;
+    let mut mode = None;
+    let mut nocase = false;
+    for occurrence in occurrences {
+        subject = occurrence.values.end;
+        let Some(option) = occurrence.option else {
+            continue;
+        };
+        if !occurrence.values.is_empty() {
+            return Err(DEFERRED);
+        }
+        match option.effect.map(|effect| effect.kind) {
+            Some(OptionEffectKind::Selects(EffectAxis::Selection(selected))) => {
+                if mode.is_some() {
+                    return Err(DEFERRED);
+                }
+                mode = Some(switch_mode_of(selected).ok_or(DEFERRED)?);
+            }
+            Some(OptionEffectKind::Selects(EffectAxis::CaseSensitivity)) => nocase = true,
+            Some(OptionEffectKind::EndsOptions) => {}
+            _ => return Err(DEFERRED),
+        }
     }
-    let (i, mode, nocase, unknown, _) = parse_switch_options(args);
-    // An unrecognised / arg-taking option (`-foo`, `-matchvar`, …): bail to
-    // the runtime `switch`, which validates options and does the var writes.
-    if unknown {
-        return Err("switch with non-inlined option");
-    }
-    Ok((i, mode, nocase))
+    Ok((subject, mode.unwrap_or(SwitchMode::Exact), nocase))
 }
 
 /// Why the IR's arm cannot hold a clause of a case list, when one cannot:
@@ -238,51 +267,6 @@ fn case_list_unrepresentable(case: &CaseListSpec, pairs: &[SwitchPair]) -> Optio
         return Some("case keyword pattern before the last clause");
     }
     None
-}
-
-/// Parse switch options, returning `(first_non_option_index, mode, nocase,
-/// unknown, ended)`. `unknown` is set when a leading `-word` is not one of the
-/// options the compiler inlines (`-exact`/`-glob`/`-regexp`/`-nocase`/`--`) —
-/// an arg-taking `-indexvar`/`-matchvar`, or an invalid option such as `-foo`.
-/// The caller bails the whole switch to the runtime command, which validates
-/// the option set (tclsh rejects `-foo`) and handles the side-channel writes.
-/// `ended` is set when `--` closed the options, so the next word is the
-/// subject whatever it spells.
-///
-/// `pub(crate)` so the dispatch chain's lowering can ask the same question
-/// this answers for this lowering — which argument the subject is, and whether
-/// `--` stands before it — rather than keeping a second copy of the option
-/// rule. There is one owner of "where do the options end", and this is it.
-pub(crate) fn parse_switch_options(args: &[String]) -> (usize, SwitchMode, bool, bool, bool) {
-    let mut i = 0;
-    let mut mode = SwitchMode::Exact;
-    let mut nocase = false;
-    let mut unknown = false;
-    let mut ended = false;
-    while i < args.len() && args[i].starts_with('-') {
-        match args[i].as_str() {
-            // registry-axis-ok: options — switch's match-mode options; until the switch option table selects the match mode
-            "--" => {
-                i += 1;
-                ended = true;
-                break;
-            }
-            // registry-axis-ok: options — switch's match-mode options; until the switch option table selects the match mode
-            "-exact" => mode = SwitchMode::Exact,
-            // registry-axis-ok: options — switch's match-mode options; until the switch option table selects the match mode
-            "-glob" => mode = SwitchMode::Glob,
-            // registry-axis-ok: options — switch's match-mode options; until the switch option table selects the match mode
-            "-regexp" => mode = SwitchMode::Regexp,
-            // registry-axis-ok: options — switch's match-mode options; until the switch option table selects the match mode
-            "-nocase" => nocase = true,
-            _ => {
-                unknown = true;
-                break;
-            }
-        }
-        i += 1;
-    }
-    (i, mode, nocase, unknown, ended)
 }
 
 /// The pattern/body pairs of `switch`'s multi-word form, from word `start`
@@ -1096,9 +1080,9 @@ impl Lowerer<'_> {
     // local arena state.
     /// The case list `seg`'s command declares — its fall-through body and its
     /// keyword patterns are the registry's, never spellings in the lowering.
-    /// The call's case-list descriptor, and whether its command reads any
-    /// option rows — `case` has none, so no word of it is an option.
-    fn case_list_of(&self, seg: &SegmentedCommand) -> Option<(CaseListSpec, bool)> {
+    /// The call's case-list descriptor and its head read through the selected
+    /// option table — `case` has no option rows, so no word of it is one.
+    fn case_list_of(&self, seg: &SegmentedCommand) -> Option<(CaseListSpec, CaseListHead)> {
         let tokens = self.cmd_tokens(seg);
         let context = self.invocation_metadata_context();
         let invocation = self.logical_structured_invocation(&tokens)?;
@@ -1107,11 +1091,14 @@ impl Lowerer<'_> {
             .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_lowering_source_schema(self.registry, context, realm, |selected| {
-            Some((
-                *selected.semantics.options.case_list?,
-                !selected.semantics.options.base.is_empty()
-                    || !selected.semantics.options.form.is_empty(),
-            ))
+            let options = selected.semantics.options;
+            let case = *options.case_list?;
+            let head = if options.base.is_empty() && options.form.is_empty() {
+                optionless_case_list_head(&case)
+            } else {
+                registry_case_list_head(options, selected.words.arguments())
+            };
+            Some((case, head))
         })
     }
 
@@ -1303,11 +1290,11 @@ impl Lowerer<'_> {
         if args.len() < 2 {
             return self.lower_default(seg, namespace);
         }
-        let Some((case, reads_options)) = self.case_list_of(seg) else {
+        let Some((case, head)) = self.case_list_of(seg) else {
             return self.barrier(seg, "switch without a case list");
         };
 
-        let (mut i, mode, nocase) = match case_list_head(&case, reads_options, args) {
+        let (mut i, mode, nocase) = match head {
             Ok(head) => head,
             Err(reason) => return self.barrier(seg, reason),
         };

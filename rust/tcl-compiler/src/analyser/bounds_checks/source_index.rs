@@ -158,18 +158,31 @@ fn list_pair(
     ) else {
         return Vec::new();
     };
+    let first_past_end =
+        selected.operation == Kind::ListReplace && length > 0 && lo.max(0) >= length;
+    let raises = first_past_end
+        .then(|| tcl_dialect::TclVersion::lreplace_first_past_end_raises_for(dialect.tcl_version))
+        .flatten();
     let empty = if selected.operation == Kind::ListRange {
         range_slice_empty(lo, hi, length)
     } else {
         pair_slice_empty(lo, hi, length)
     };
-    if !empty {
+    if !empty && raises != Some(true) {
         return Vec::new();
     }
-    let verb = if selected.operation == Kind::ListRange {
+    let raise_message;
+    let verb = if raises == Some(true) {
+        raise_message = format!(
+            "lreplace raises 'list doesn't contain element {lo_text}' on this release (first index past a non-empty list; Tcl 8.6 appends)"
+        );
+        raise_message.as_str()
+    } else if selected.operation == Kind::ListRange {
         "lrange slice is empty"
     } else if lo < 0 && hi < 0 {
         "lreplace prepends instead of replacing (both indices resolve before the list)"
+    } else if lo >= length && hi >= length && first_past_end && raises.is_none() {
+        "lreplace appends instead of replacing (both indices resolve past the list; Tcl 8.4/8.5 raise)"
     } else if lo >= length && hi >= length {
         "lreplace appends instead of replacing (both indices resolve past the list)"
     } else {
@@ -192,7 +205,7 @@ fn string_length(
     argument: usize,
     dialect: tcl_native_model::InvocationDialect,
 ) -> Option<i64> {
-    let count = tcl_dialect::StringCharacterModel::count_for(
+    let count = tcl_dialect::StringCharacterModel::count_authored(
         dialect.characters,
         original.literal(argument)?,
     )?;

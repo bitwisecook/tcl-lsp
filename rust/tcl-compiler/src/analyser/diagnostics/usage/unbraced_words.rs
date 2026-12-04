@@ -293,9 +293,13 @@ impl Analyser {
             // parses it. Bracing leaves an invalid `0x` token before it.
             None
         } else if argument == last {
+            // Braces stop backslash substitution, and an unbalanced brace
+            // would end the braced word early: neither content braces as the
+            // same expression.
             word.content_span()
                 .ok()
                 .and_then(|content| self.source.get(content.as_range()))
+                .filter(|content| !content.contains('\\') && braces_balance(content))
                 .map(str::to_owned)
         } else if (argument..=last).all(|index| {
             original.word(index).is_some_and(|word| {
@@ -430,4 +434,21 @@ impl Analyser {
             .with_subject(subject),
         );
     }
+}
+
+/// Whether every `}` in backslash-free `text` closes an earlier `{` and every
+/// `{` is closed.
+fn braces_balance(text: &str) -> bool {
+    let mut depth = 0usize;
+    for byte in text.bytes() {
+        match byte {
+            b'{' => depth += 1,
+            b'}' => match depth.checked_sub(1) {
+                Some(next) => depth = next,
+                None => return false,
+            },
+            _ => {}
+        }
+    }
+    depth == 0
 }
