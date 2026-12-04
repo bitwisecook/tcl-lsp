@@ -318,6 +318,7 @@ tcl-lsp-server-it	11	1	test
 tcl-lsp-server-wasi	11	1	entry
 tcl-lsp-server-wasm	11	1	entry
 tcl-lsp-session	10	1	generic
+tcl-lsp-workspace	10	3	entry
 tcl-lsp-zed	11	1	entry
 tcl-mcp	11	2	entry
 tcl-model	4a	3	generic

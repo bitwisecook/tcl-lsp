@@ -271,6 +271,7 @@ tcl-lsp-diagnostics	entry
 tcl-lsp-documents	entry
 tcl-lsp-navigation	entry
 tcl-lsp-server	entry
+tcl-lsp-workspace	entry
 tcl-lsp-server-wasi	entry
 tcl-lsp-server-wasm	entry
 tcl-mcp	entry

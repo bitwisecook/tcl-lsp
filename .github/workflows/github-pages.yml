@@ -86,6 +86,7 @@ on:
       - "rust/tcl-lsp-documents/**"
       - "rust/tcl-lsp-navigation/**"
       - "rust/tcl-lsp-session/**"
+      - "rust/tcl-lsp-workspace/**"
       - "rust/tcl-session/**"
       - "rust/tcl-cli/gui/**"
       - "rust/web-shared/**"

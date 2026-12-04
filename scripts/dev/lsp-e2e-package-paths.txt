@@ -51,6 +51,7 @@ rust/tcl-lsp-navigation
 rust/tcl-lsp-server
 rust/tcl-lsp-server-it
 rust/tcl-lsp-session
+rust/tcl-lsp-workspace
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric
