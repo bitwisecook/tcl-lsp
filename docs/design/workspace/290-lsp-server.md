@@ -437,9 +437,11 @@ only source in the package that calls the catalogue to install its surfaces.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
 and contained 454 immediately before item 290. The design's 202-dependency
-target remains open. Of the 462 dependencies, 235 are `tcl-lib-*` packages
-from the shipped catalogue that the native entry point installs. Item 307
-designs the move of those library surfaces to images. The measured hover edit
+target remains open. At `479ca44d1`, 238 of the same 462 dependencies come
+exclusively through the native catalogue installation. This includes all
+235 `tcl-lib-*` packages. Omitting the catalogue edge from the measured
+native graph leaves 224 dependencies. Item 307 designs the move of those
+library surfaces to images. The measured hover edit
 rebuilds navigation, transport and the server integration host. Item
 594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in

@@ -409,8 +409,11 @@ fingerprint against the editor's raw bytes and each validation refusal.
 
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
-installation of the shipped surfaces. The package's dependency count still
-includes those surfaces.
+installation of the shipped surfaces. The native normal tree at `479ca44d1`
+contains 462 deduplicated dependencies. The catalogue edge supplies 238
+exclusive dependencies, including 235 library packages. Removing just that
+edge from the measured graph leaves 224 dependencies. The design target is
+202.
 
 The LSP session parses editor payloads and reads the shared INI grammar
 through the host's source store. The server applies the resulting settings
