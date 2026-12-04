@@ -928,6 +928,17 @@ fn jim_can_unbrace_a_variable_before_ascii_punctuation() {
 }
 
 #[test]
+fn minify_keeps_a_literal_dollar_in_a_bare_word() {
+    let source = "proc p {} {\n set 変数 local\n puts $変数\n}\np\n";
+    assert_eq!(min(source), "proc p {} {set 変数 local;puts $変数};p");
+    assert_eq!(min("puts $-\n"), "puts $-");
+    assert_eq!(
+        min_dialect(source, "jim"),
+        "proc p {} {set 変数 local;puts ${変数}};p"
+    );
+}
+
+#[test]
 fn multibyte_literal_passes_through_unquoted_word() {
     // A bare word containing a multibyte UTF-8 char drives `utf8_len`'s 2-byte
     // branch in `strip_braced_var_refs` / the catch-all copies. It must not be

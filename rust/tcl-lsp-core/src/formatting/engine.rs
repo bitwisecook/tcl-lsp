@@ -158,14 +158,10 @@ fn normalise_backslash_newline(text: &str, keep_preceding: bool) -> String {
 
 /// Rebuild source text from a single token, re-adding delimiters.
 ///
-/// `in_quotes` is set when the token is being reconstructed inside a
-/// double-quoted argument (which the caller re-wraps in `"…"`). In that context
-/// a `Str` token is literal string data — a lone `$` the lexer classified as
-/// `Str`, for instance — so it is emitted verbatim rather than brace-wrapped as
-/// `{$}`, which would change the string's value.
+/// Quote fragments and literal dollar tokens keep their source spelling.
 fn reconstruct_raw(sm: &SourceMap, tok: Token, in_quotes: bool) -> String {
     match tok.kind {
-        TokenType::Str if in_quotes => sm.text(tok.span).to_owned(),
+        TokenType::Str if in_quotes || tok.content_offset == 0 => sm.text(tok.span).to_owned(),
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
         TokenType::Cmd => format!(
             "[{}]",

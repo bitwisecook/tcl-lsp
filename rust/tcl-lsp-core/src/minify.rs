@@ -3054,10 +3054,8 @@ fn reconstruct_raw(
     depth: u32,
 ) -> String {
     match tok.kind {
-        // Inside a double-quoted word the caller re-wraps the arg in `"…"`, so a
-        // `Str` token (e.g. a lone `$` classified as literal) is string data —
-        // emit it verbatim, not brace-wrapped as `{$}`.
-        TokenType::Str if in_quotes => sm.text(tok.span).to_owned(),
+        // A literal `$` has no brace opener, including inside a bare word.
+        TokenType::Str if in_quotes || tok.content_offset == 0 => sm.text(tok.span).to_owned(),
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
         TokenType::Cmd => format!("[{}]", minify_body(sm.token_text(tok), env, depth + 1)),
         TokenType::Var => {
