@@ -1979,4 +1979,5 @@ mod tests {
 
 mod authored_compact_candidate_tests;
 mod original_alias_phase_tests;
-mod tests;
+#[path = "minify/variable_spelling.rs"]
+mod variable_spelling;

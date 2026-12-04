@@ -111,8 +111,8 @@ rust/tcl-irules/src/executable.rs	analysis-memo	IrulesExecutableCommand:thread_l
 rust/tcl-irules/src/lib.rs	analysis-memo	TABLES:OnceLock	-	1
 rust/tcl-lib-irules/src/policy.rs	analysis-memo	ROWS:LazyLock	-	1
 rust/tcl-ide-names/src/call_resolution/import_slot_events.rs	analysis-memo	DocumentOrderCell:OnceCell	-	1
-rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	ENABLED:OnceLock	-	1
-rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	renamed_slot:thread_local	-	1
+rust/tcl-ide-edit/src/original_command_rename.rs	analysis-memo	ENABLED:OnceLock	-	1
+rust/tcl-ide-edit/src/original_command_rename.rs	analysis-memo	renamed_slot:thread_local	-	1
 rust/tcl-ide-workspace/src/package_resolver/original_names.rs	analysis-memo	with_index_survey_cache:thread_local	-	1
 rust/tcl-ide-workspace/src/package_resolver/original_names/index_loader.rs	analysis-memo	IndexLoader:OnceCell	-	1
 rust/tcl-ide-workspace/src/workspace_index.rs	analysis-memo	Derived:OnceLock	-	1

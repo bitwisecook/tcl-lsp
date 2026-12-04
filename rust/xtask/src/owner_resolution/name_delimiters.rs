@@ -26,18 +26,18 @@ use std::path::Path;
 // Native readonly facade consumers keep counted purpose owners. This bounded
 // inventory excludes syntax issuers and explicitly selected lexical adapters.
 const COUNTED_NAME_FACADES: &[&str] = &[
-    "rust/tcl-lsp-core/src/original_declaration.rs",
+    "rust/tcl-ide-names/src/declarations.rs",
     "rust/tcl-ide-names/src/original_indexed_location.rs",
     "rust/tcl-ide-model/src/original_invocation.rs",
-    "rust/tcl-lsp-core/src/method_symbol.rs",
+    "rust/tcl-ide-names/src/method_symbol.rs",
     "rust/tcl-ide-names/src/namespace_symbol.rs",
-    "rust/tcl-lsp-core/src/variable_symbol.rs",
-    "rust/tcl-lsp-core/src/variable_symbol/rename.rs",
+    "rust/tcl-ide-names/src/variable_symbol.rs",
+    "rust/tcl-ide-edit/src/variable_rename.rs",
     "rust/tcl-ide-edit/src/original_command_rename.rs",
     "rust/tcl-ide-edit/src/original_member_rename.rs",
     "rust/tcl-ide-names/src/math_function_symbol.rs",
     "rust/tcl-ide-names/src/procedure_symbol.rs",
-    "rust/tcl-lsp-core/src/completion/original_workspace.rs",
+    "rust/tcl-ide-assist/src/completion/original_workspace.rs",
     "rust/tcl-ide-assist/src/inlay_hints.rs",
 ];
 
