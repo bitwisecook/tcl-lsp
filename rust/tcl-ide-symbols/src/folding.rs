@@ -104,9 +104,10 @@ pub fn folding_ranges_with_analysis(source: &str, analysis: &AnalysisResult) -> 
         }
         for &(region, depth) in structure.scripts() {
             if let Some(script) = source.get(region.as_range()) {
-                let comments = tcl_lexer::comment_line_starts(script, config.at_depth(depth))
-                    .into_iter()
-                    .collect();
+                let comments: FxHashSet<_> =
+                    tcl_lexer::comment_line_starts(script, config.at_depth(depth))
+                        .into_iter()
+                        .collect();
                 collect_comment_folds_from_facts(
                     script,
                     line_index.line_at(region.start()),

@@ -224,7 +224,7 @@ fn collect_tmsh_comment_folds(
     seen: &mut FxHashSet<(u32, u32)>,
     ranges: &mut Vec<FoldingRange>,
 ) {
-    let facts = tcl_lexer::comment_line_starts(body, config)
+    let facts: FxHashSet<_> = tcl_lexer::comment_line_starts(body, config)
         .into_iter()
         .collect();
     tcl_ide_symbols::folding::collect_comment_folds_from_facts(

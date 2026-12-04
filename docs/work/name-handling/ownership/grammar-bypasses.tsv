@@ -312,7 +312,6 @@ rust/tcl-ide-edit/src/code_actions/docstring_stub.rs	scripts	body_docstring_edit
 rust/tcl-ide-edit/src/code_actions/irules_profiles.rs	scripts	scan_profile_directive:trim	-	2
 rust/tcl-ide-assist/src/completion.rs	encodings	filter_candidates:chars	-	1
 rust/tcl-ide-assist/src/completion/commands.rs	encodings	fuzzy_command_fallback:chars	-	1
-rust/tcl-ide-nav/src/declaration.rs	scripts	bare_name:trim	-	1
 rust/tcl-ide-assist/src/hover/format_specifiers.rs	encodings	center:chars	-	1
 rust/tcl-ide-assist/src/hover/format_specifiers.rs	encodings	clock_format_hover_text:chars	-	1
 rust/tcl-ide-workspace/src/package_resolver.rs	scripts	parse_tcl_index:trim	-	1

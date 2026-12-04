@@ -174,9 +174,7 @@ pub fn signature_help_in_program_with_options(
     {
         return Some(proc_signature_help(proc_def, active_param));
     }
-    if resolution.registry.is_none() {
-        return None;
-    }
+    resolution.registry?;
     if let Some(words) = &context.source_words {
         return source_signature_help(analysis, words, &context, options);
     }
