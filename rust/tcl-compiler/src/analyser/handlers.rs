@@ -5781,6 +5781,19 @@ impl Analyser {
         } else if let Some(body_tok) = arg_tokens.get(1).copied() {
             let grammar = self.definition_grammar(CMD_NAME);
             let definer_disabled = self.command_dialect_disabled(CMD_NAME);
+            if args.len() > 2
+                && let Some(grammar) = grammar
+            {
+                // `oo::objdefine o word arg…` runs `word arg…` as a command.
+                let metaclass = object_class.metaclass.clone();
+                self.record_definition_script_command(
+                    grammar,
+                    (&args[1], body_tok),
+                    &metaclass,
+                    definer_disabled,
+                );
+                return;
+            }
             self.parse_oo_definition_body(
                 &args[1],
                 body_tok,
@@ -9800,6 +9813,19 @@ impl Analyser {
         } else if let Some(body_tok) = arg_tokens.get(1).copied() {
             let grammar = self.definition_grammar(cmd_name);
             let definer_disabled = self.command_dialect_disabled(cmd_name);
+            if args.len() > 2
+                && let Some(grammar) = grammar
+            {
+                // `oo::define C word arg…` runs `word arg…` as a command.
+                let metaclass = class_def.metaclass.clone();
+                self.record_definition_script_command(
+                    grammar,
+                    (&args[1], body_tok),
+                    &metaclass,
+                    definer_disabled,
+                );
+                return;
+            }
             self.parse_oo_definition_body(
                 &args[1],
                 body_tok,

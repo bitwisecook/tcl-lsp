@@ -1158,6 +1158,53 @@ impl Analyser {
         bodies
     }
 
+    /// Record the first word of a `TclOO` definition-script command that is
+    /// no member of the grammar as an ordinary command call, so W123 reports
+    /// a misspelt keyword (#2606).
+    ///
+    /// A definition script is a Tcl script: tclsh 8.6.18, 9.0.4 and 9.1 run
+    /// it in the definer's own namespace and then fall back to global, so
+    /// `puts hi` or `set x 1` in a class body work and `methodd foo {} {}`
+    /// fails with `invalid command name "methodd"`. The word is resolved
+    /// globally; a document command with the same tail in another namespace
+    /// abstains, because `proc ::oo::define::kw` is the documented way to add
+    /// a definition keyword. Abstains for a non-`TclOO` grammar, a class
+    /// made by a user metaclass (its constructor may not run `oo::define`),
+    /// a disabled definer (its W002 covers the construct), and a relative
+    /// qualified or substituted word.
+    pub(super) fn record_definition_script_command(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        (name, tok): (&str, Token),
+        metaclass: &str,
+        definer_disabled: bool,
+    ) {
+        if grammar.family != tcl_registry::definer::DefinerFamily::TclOo
+            || definer_disabled
+            || grammar.member(name).is_some()
+            || name.is_empty()
+            || crate::naming::is_dynamic_word(name)
+            || (name.contains("::") && !name.starts_with("::"))
+            || self
+                .registry
+                .as_deref()
+                .is_none_or(|registry| registry.get(metaclass).is_none())
+        {
+            return;
+        }
+        let tail = format!("::{}", name.trim_start_matches("::"));
+        if !name.starts_with("::")
+            && self
+                .result
+                .all_procs
+                .keys()
+                .any(|qn| qn.ends_with(&tail) && *qn != tail)
+        {
+            return;
+        }
+        self.push_command_reference(name.to_owned(), tok.span, tail, None);
+    }
+
     /// Process one segmented OO definition member using only its registered
     /// grammar, including wrapper expansion and profile-aware argument roles.
     fn collect_oo_definition_member(
@@ -1176,6 +1223,13 @@ impl Analyser {
         );
         if let (Some(subcmd), Some(token)) = (texts.first(), argv.first()) {
             self.emit_w002_oo_member_disabled(grammar, subcmd, *token, definer_disabled);
+            let metaclass = class_def.metaclass.clone();
+            self.record_definition_script_command(
+                grammar,
+                (subcmd, *token),
+                &metaclass,
+                definer_disabled,
+            );
         }
         if let Some(member) = texts.first().and_then(|subcmd| grammar.member(subcmd))
             && self.emit_w002_oo_member_option_disabled(

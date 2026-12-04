@@ -1099,6 +1099,8 @@ impl Analyser {
 }
 
 #[cfg(test)]
+mod oo_definition_tests;
+#[cfg(test)]
 mod oo_method_tests;
 #[cfg(test)]
 mod oo_property_tests;
