@@ -60,7 +60,7 @@ pub mod workspace_state;
 use std::sync::Arc;
 
 use client_sink::ClientSink;
-use configuration::ConfigurationReload;
+use configuration::{ConfigurationReload, FeatureToggleState};
 use db_state::DbState;
 use dialect_state::DialectState;
 use document_store::DocumentStore;
@@ -96,6 +96,8 @@ pub struct Session<D, P, C> {
     pub packs: PackState<P>,
     /// Configuration and dismissal state for tool environment notices.
     pub environment_notice: Arc<EnvironmentNotice>,
+    /// Global editor feature settings for this connection.
+    pub feature_toggles: FeatureToggleState,
     /// Coalesces bursts of settings changes for this editor connection.
     pub configuration_reload: Arc<ConfigurationReload>,
     /// Retained fresh and structure-only analyses for current source inputs.
@@ -126,6 +128,7 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
             dialects: DialectState::new(),
             packs: PackState::default(),
             environment_notice,
+            feature_toggles: FeatureToggleState::default(),
             configuration_reload: Arc::default(),
             fresh_analysis_cache: std::sync::Mutex::default(),
             recovery_names: Arc::new(tokio::sync::Mutex::new(

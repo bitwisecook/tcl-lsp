@@ -206,7 +206,6 @@ impl Backend {
             declared_targets: _,
             generic_variable_patterns: _,
             formatting_settings: _,
-            feature_toggles: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
             edit_barrier_stall_reported: _,
@@ -277,6 +276,7 @@ impl Backend {
             environment_notice: _,
             store: _,
             packs: _,
+            feature_toggles: _,
             configuration_reload: _,
             // Every hit checks the document's full input revision. The LRU
             // bounds entries that are no longer read.

@@ -23,10 +23,39 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ls_types::{ConfigurationItem, MessageType};
-use serde_json::Value;
+use serde_json::{Map, Value};
+use tcl_session::feature_toggles::FeatureToggles;
 
 use crate::Session;
 use crate::client_sink::{CLIENT_REQUEST_TIMEOUT, ClientError, ClientResult};
+
+/// Live global feature toggles for one editor connection.
+#[derive(Default)]
+pub struct FeatureToggleState {
+    toggles: tokio::sync::Mutex<FeatureToggles>,
+}
+
+impl FeatureToggleState {
+    /// Merge the explicitly supplied flags from the editor's `features` object.
+    pub async fn apply(&self, features: &Map<String, Value>) {
+        self.toggles.lock().await.apply(features);
+    }
+
+    /// Apply a flag supplied by a dedicated settings section.
+    pub async fn set_flag(&self, feature: &str, enabled: bool) {
+        self.toggles.lock().await.set_flag(feature, enabled);
+    }
+
+    /// Read the global settings before resolving any folder overrides.
+    pub async fn snapshot(&self) -> FeatureToggles {
+        self.toggles.lock().await.clone()
+    }
+
+    /// Check a feature for a request without a document scope.
+    pub async fn is_enabled(&self, feature: &str) -> bool {
+        self.toggles.lock().await.is_enabled(feature)
+    }
+}
 
 // The window absorbs a settings-dialog burst while keeping a single toggle responsive.
 const CONFIG_RELOAD_DEBOUNCE: Duration = Duration::from_millis(150);

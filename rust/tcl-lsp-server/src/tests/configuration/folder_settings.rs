@@ -375,16 +375,11 @@ async fn per_folder_config_overrides_global_settings() {
 
     // proj-a turns hover off and disables W100; the global state keeps both
     // on / empty.
-    let feature_toggles = {
-        let mut t = FeatureToggles::default();
-        t.set.insert("hover".to_owned(), false);
-        t
-    };
-    let fc = FolderConfig {
-        feature_toggles,
-        disabled_diagnostics: Some(std::iter::once("W100".to_owned()).collect()),
-        ..FolderConfig::default()
-    };
+    let fc = parse_folder_config(&serde_json::json!({
+        "features": { "hover": false },
+        "diagnostics": { "W100": false },
+    }))
+    .expect("folder config");
     backend
         .apply_folder_configs(vec![(folder_a.clone(), fc)])
         .await;

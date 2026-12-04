@@ -205,13 +205,10 @@ async fn apply_global_config_applies_every_knob() {
         "workspaceScan": { "maxFiles": 6000 },
     });
     backend.apply_global_config(&cfg).await.unwrap();
-    assert!(!backend.feature_toggles.lock().await.is_enabled("hover"));
+    let uri = Uri::from_str("file:///config.tcl").unwrap();
+    assert!(!backend.feature_enabled("hover", &uri).await);
     assert!(
-        backend
-            .feature_toggles
-            .lock()
-            .await
-            .is_enabled("xcDiagnostics"),
+        backend.xc_diagnostics_enabled(&uri).await,
         "xcDiagnostics section flag should map onto the toggle",
     );
     assert!(!*backend.optimiser_enabled.lock().await);
