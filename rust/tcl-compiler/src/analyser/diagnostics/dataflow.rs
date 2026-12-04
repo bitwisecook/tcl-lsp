@@ -2926,11 +2926,30 @@ fn barrier_body_locally_sets(
         return false;
     };
     let (command, args, ownership) = match stmt {
-        Statement::Barrier { command, args, .. } => (
-            command.as_str(),
+        Statement::Barrier {
+            command,
             args,
-            crate::script_binds::Ownership::BindingsOrNameReads,
-        ),
+            tokens,
+            ..
+        } => {
+            if tokens.as_ref().is_some_and(|tokens| {
+                case_action_binds_name(
+                    realm.resolve(command, offset).spec_name(),
+                    args,
+                    tokens,
+                    var,
+                    registry,
+                    config,
+                )
+            }) {
+                return true;
+            }
+            (
+                command.as_str(),
+                args,
+                crate::script_binds::Ownership::BindingsOrNameReads,
+            )
+        }
         Statement::Call { command, args, .. } => {
             let resolved = realm.resolve(command, offset).spec_name();
             if !registry
@@ -2954,6 +2973,49 @@ fn barrier_body_locally_sets(
         .any(|body_text| {
             crate::script_binds::script_binds_name(body_text, var, ownership, registry, config)
         })
+}
+
+/// A selected case action sees its captured values. Substitutions in the
+/// command's arguments still run before those variables are bound.
+fn case_action_binds_name(
+    command: &str,
+    args: &[String],
+    tokens: &crate::ir::CommandTokens,
+    var: &str,
+    registry: &tcl_registry::CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    if tokens
+        .expand_word
+        .as_ref()
+        .is_some_and(|words| words.iter().any(|&expanded| expanded))
+    {
+        return false;
+    }
+    let words: Vec<_> = args.iter().map(String::as_str).collect();
+    let Some(bindings) = registry.case_action_bindings(command, &words) else {
+        return false;
+    };
+    if !bindings.into_iter().any(|index| {
+        words.get(index).is_some_and(|&target| {
+            target == var
+                && !crate::ssa::is_dynamic_write_target(target, tokens.arg_is_braced_literal(index))
+        })
+    }) {
+        return false;
+    }
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..crate::var_refs::VarScanOptions::default()
+        },
+        config,
+    );
+    !words.iter().enumerate().any(|(index, word)| {
+        // A command substitution can read a name indirectly.
+        !tokens.arg_is_braced_literal(index)
+            && (word.contains('[') || scanner.scan_word(word, registry).contains(var))
+    })
 }
 
 /// Variables this statement queries *only for

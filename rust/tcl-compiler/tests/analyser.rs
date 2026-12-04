@@ -821,6 +821,39 @@ mod diagnostics {
         assert!(fires(invalid, D, "W126"), "{:?}", codes(invalid, D));
     }
 
+    #[test]
+    fn w210_switch_captures_are_set_before_the_selected_arm_runs() {
+        let matched = "proc p {} {\n switch -regexp -matchvar m -- x {x {puts $m}}\n}\np\n";
+        let sources = [
+            (matched, false),
+            (
+                "proc p {} {switch -regexp -indexvar pos -- x {x {puts $pos}}}\np\n",
+                false,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- y {x {} default {puts $m}}}\np\n",
+                false,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- $m {x {puts $m}}}\np\n",
+                true,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- y {x {}}; puts $m}\np\n",
+                true,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar first -matchvar second -- x {x {puts $first}}}\np\n",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (source, warns) in sources {
+                assert_eq!(fires(source, dialect, "W210"), warns, "{dialect}: {source}");
+            }
+        }
+    }
+
     // Builtin arity (E001/E002/E003), all tclsh-observable `wrong # args`.
 
     #[test]
