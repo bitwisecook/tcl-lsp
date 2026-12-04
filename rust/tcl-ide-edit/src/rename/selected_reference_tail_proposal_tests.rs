@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use super::tests::build_var_ref_replacement;
 
 #[test]
 fn logical_reference_rename_declines_unrepresentable_qualified_brace_tail() {

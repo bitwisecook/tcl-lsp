@@ -19,8 +19,16 @@
 //! Renaming class members: method targets and access, override families, safety hazards and the spans to rewrite.
 
 use super::{PendingRenameEdit, PrepareRename, TextEdit, finish_rename_edits, span_to_range};
-use crate::references::{MemberSel, resolve_member_span};
+use crate::RenameRefusal;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_ide_model::source_structure;
+use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
+use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
+use tcl_ide_names::{declarations, method_receivers, receiver_identity};
+use tcl_ide_nav::references;
+use tcl_ide_workspace::workspace_index;
 use tcl_lexer::LineIndex;
 
 /// The other declarations of the instance member family selected at the
@@ -34,14 +42,14 @@ pub(super) fn member_family_spans(
     if analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
-    let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
+    let cursor = byte_offset_at(line_index, source, line, character);
     let std::ops::ControlFlow::Break(Some(identity)) =
-        crate::original_declaration::select_at_offset("", source, analysis, cursor)
+        declarations::select_at_offset("", source, analysis, cursor)
     else {
         return Vec::new();
     };
     crate::original_member_rename::original_member_family_spans(
-        crate::original_declaration::OriginalDeclarationDocument {
+        declarations::OriginalDeclarationDocument {
             uri: "",
             source,
             analysis,
@@ -59,7 +67,7 @@ pub(super) fn prepare_list_built_self_method_rename(
     word: &str,
     cursor_offset: u32,
 ) -> Option<PrepareRename> {
-    let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
+    let selected = receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
     if selected.method().name != word {
         return None;
     }
@@ -77,9 +85,9 @@ pub(super) fn rename_list_built_self_method(
     line_index: &LineIndex,
     names: (&str, &str),
     cursor_offset: u32,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     let (word, new_name) = names;
-    let (provider, is_classmethod) = crate::references::list_built_self_method_target_at_cursor(
+    let (provider, is_classmethod) = references::list_built_self_method_target_at_cursor(
         source,
         dialect,
         analysis,
@@ -121,7 +129,7 @@ pub(super) fn gated_untargeted_member_rename(
     analysis: &AnalysisResult,
     cursor_offset: u32,
     line_index: &LineIndex,
-) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
+) -> Result<Option<Vec<TextEdit>>, RenameRefusal> {
     if let Some((seed_class, method, is_classmethod)) =
         untargeted_member_rename_target(analysis, word, cursor_offset)
         && let Some(refusal) = member_rename_hazard(
@@ -162,7 +170,7 @@ pub(super) fn method_rename_refusal(
     new_name: &str,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-) -> Option<crate::rename_safety::RenameRefusal> {
+) -> Option<RenameRefusal> {
     let (seed_class, method, is_classmethod) =
         method_rename_target(source, line, character, analysis)?;
     member_rename_hazard(
@@ -195,7 +203,7 @@ fn member_rename_hazard(
     (seed_class, method, is_classmethod): (&str, &str, bool),
     new_name: &str,
     line_index: &LineIndex,
-) -> Option<crate::rename_safety::RenameRefusal> {
+) -> Option<RenameRefusal> {
     let family = override_family(analysis, seed_class, method);
     if family.is_empty() {
         return None;
@@ -220,7 +228,7 @@ fn member_rename_hazard(
 ///
 /// This is deliberately the *same* resolution `rename_method` performs —
 /// "which class body encloses the cursor, and does `word` name one of its
-/// members" ([`crate::definition::enclosing_class_at`] +
+/// members" ([`method_receivers::enclosing_class_at`] +
 /// [`resolve_member_span`]) — and not a re-derivation. That tier answers
 /// exactly the cursor positions no trusted dispatch tier claims: the method
 /// name inside `[$untracked X]`, and the bareword in an `export … X …` list.
@@ -242,7 +250,7 @@ pub fn untargeted_member_rename_target(
     if !analysis.allows_lexical_declaration_advice() {
         return None;
     }
-    let class_q = crate::definition::enclosing_class_at(analysis, cursor_offset)?;
+    let class_q = method_receivers::enclosing_class_at(analysis, cursor_offset)?;
     let class_def = analysis.all_classes.get(class_q)?;
     let (kind, _span) = resolve_member_span(class_def, word, cursor_offset)?;
     match kind {
@@ -260,7 +268,7 @@ pub fn untargeted_member_rename_target(
 ///
 /// `target` is `(class_q, method, is_classmethod)` — bundled to keep the
 /// parameter count under the lint budget; `is_classmethod` reflects which
-/// [`crate::definition::MethodBucket`] the caller's own receiver resolved
+/// [`method_receivers::MethodBucket`] the caller's own receiver resolved
 /// to (`$obj method` vs. a bare `ClassName method` classmethod dispatch),
 /// not something re-derivable from `class_q`/`method` alone.
 ///
@@ -288,10 +296,9 @@ pub(super) fn rename_itcl_class_proc(
     new_name: &str,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     let (line, character) = cursor;
-    let (class_q, member) =
-        crate::definition::itcl_class_proc_target_at(source, dialect, line, character, analysis)?;
+    let (class_q, member) = itcl_class_proc_target_at(source, dialect, line, character, analysis)?;
     rename_method_in_class(
         source,
         dialect,
@@ -309,7 +316,7 @@ pub(super) fn rename_method_in_class(
     new_name: &str,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     let (class_q, method, is_classmethod) = target;
     let family = override_family(analysis, class_q, method);
     if family.is_empty() {
@@ -323,7 +330,7 @@ pub(super) fn rename_method_in_class(
         // the caller's own receiver resolution, never re-derived per family
         // member (a method and a classmethod occupy separate dispatch
         // tables; the receiver picks exactly one for the whole rename).
-        let Some((decl_span, call_spans)) = crate::references::method_references_for_class(
+        let Some((decl_span, call_spans)) = references::method_references_for_class(
             source,
             dialect,
             analysis,
@@ -380,26 +387,23 @@ pub fn method_target_with_access(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-) -> Option<(String, String, bool, crate::workspace_index::MethodAccess)> {
+) -> Option<(String, String, bool, workspace_index::MethodAccess)> {
     method_target_with_access_in_workspace(source, line, character, analysis, None)
 }
 
 fn callback_prefix_target_in_workspace(
     source: &str,
+    profile: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
     word: &str,
     cursor: u32,
-    index: Option<(&crate::workspace_index::WorkspaceIndex, &str)>,
-) -> Option<(String, String, bool, crate::workspace_index::MethodAccess)> {
-    use crate::workspace_index::MethodAccess;
+    index: Option<(&workspace_index::WorkspaceIndex, &str)>,
+) -> Option<(String, String, bool, workspace_index::MethodAccess)> {
+    use workspace_index::MethodAccess;
 
     let (receiver, is_classmethod, external) =
-        crate::references::callback_prefix_method_receiver_at_cursor(
-            source,
-            crate::profile_for_analysis(analysis),
-            analysis,
-            word,
-            cursor,
+        references::callback_prefix_method_receiver_at_cursor(
+            source, profile, analysis, word, cursor,
         )?;
     let (workspace, _uri) = index?;
     let access = if external {
@@ -447,13 +451,14 @@ pub fn method_target_with_access_in_workspace(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    index: Option<(&crate::workspace_index::WorkspaceIndex, &str)>,
-) -> Option<(String, String, bool, crate::workspace_index::MethodAccess)> {
-    use crate::workspace_index::MethodAccess;
-    crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    index: Option<(&workspace_index::WorkspaceIndex, &str)>,
+) -> Option<(String, String, bool, workspace_index::MethodAccess)> {
+    use workspace_index::MethodAccess;
+    let current = CurrentSourceContext::capture(source, analysis)?;
+    let profile = current.profile();
     let line_index = LineIndex::new(source);
-    let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
-    let word = crate::source_structure::original_cursor_word_value(source, analysis, cursor)?;
+    let cursor = byte_offset_at(&line_index, source, line, character);
+    let word = source_structure::original_cursor_word_value(source, analysis, cursor)?;
     // Only the retained single-field link form couples command and member edits.
     if let Some(linked) =
         tcl_compiler::analyser::types::original_source_linked_member_at(analysis, source, cursor)
@@ -472,9 +477,8 @@ pub fn method_target_with_access_in_workspace(
     if !analysis.allows_lexical_declaration_advice() {
         return None;
     }
-    if crate::receiver_identity::definition_reference_at_cursor(analysis, source, cursor).is_some()
-    {
-        let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor)?;
+    if receiver_identity::definition_reference_at_cursor(analysis, source, cursor).is_some() {
+        let selected = receiver_identity::method_at_cursor(analysis, source, cursor)?;
         let current = analysis.all_classes.get(&selected.class().qualified_name)?;
         return (current.name_span == selected.class().name_span
             && selected.editable_selector().is_some())
@@ -488,27 +492,20 @@ pub fn method_target_with_access_in_workspace(
         });
     }
     if let Some(target) =
-        callback_prefix_target_in_workspace(source, analysis, &word, cursor, index)
+        callback_prefix_target_in_workspace(source, profile, analysis, &word, cursor, index)
     {
         return Some(target);
     }
-    if let Some((provider, is_classmethod)) =
-        crate::references::list_built_self_method_target_at_cursor(
-            source,
-            crate::profile_for_analysis(analysis),
-            analysis,
-            &word,
-            cursor,
-        )
-    {
+    if let Some((provider, is_classmethod)) = references::list_built_self_method_target_at_cursor(
+        source, profile, analysis, &word, cursor,
+    ) {
         return Some((provider, word, is_classmethod, MethodAccess::External));
     }
     if let Some((_, method, _)) =
-        crate::definition::original_instance_method_at_cursor(source, analysis, line, character)
+        method_receivers::original_instance_method_at_cursor(source, analysis, line, character)
         && method == word
     {
-        if let Some(selected) = crate::receiver_identity::method_at_cursor(analysis, source, cursor)
-        {
+        if let Some(selected) = receiver_identity::method_at_cursor(analysis, source, cursor) {
             return Some((
                 selected.class().qualified_name.clone(),
                 selected.method().name.clone(),
@@ -520,7 +517,7 @@ pub fn method_target_with_access_in_workspace(
     }
     // Inside a class body on one of its method / classmethod names — the
     // declaration side, an internal context.
-    if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor)
+    if let Some(class_def) = method_receivers::enclosing_class_at(analysis, cursor)
         .and_then(|q| analysis.all_classes.get(q))
     {
         let method_decl = class_def.methods.get(&word);
@@ -566,7 +563,7 @@ pub fn method_spans_in_document(
     if !analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
-    match crate::references::method_references_for_class(
+    match references::method_references_for_class(
         source,
         dialect,
         analysis,
@@ -597,7 +594,7 @@ pub fn method_spans_in_document(
 ///
 /// `workspace` carries the two facts a subclass-only document cannot derive
 /// from its own (definer-less) `all_classes` — see
-/// [`crate::references::InheritedReceiverFacts`].
+/// [`references::InheritedReceiverFacts`].
 #[must_use]
 pub fn inherited_method_spans_in_document(
     source: &str,
@@ -606,12 +603,12 @@ pub fn inherited_method_spans_in_document(
     class_q: &str,
     method: &str,
     is_classmethod: bool,
-    workspace: crate::references::InheritedReceiverFacts<'_>,
+    workspace: references::InheritedReceiverFacts<'_>,
 ) -> Vec<tcl_lexer::Span> {
     if !analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
-    crate::references::inherited_method_call_sites(
+    references::inherited_method_call_sites(
         source,
         dialect,
         analysis,
@@ -701,12 +698,12 @@ pub(super) fn rename_method(
     analysis: &AnalysisResult,
     cursor_offset: u32,
     line_index: &LineIndex,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     use tcl_lexer::Span;
 
     let class_def = analysis
         .all_classes
-        .get(crate::definition::enclosing_class_at(
+        .get(method_receivers::enclosing_class_at(
             analysis,
             cursor_offset,
         )?)?;
@@ -728,7 +725,7 @@ pub(super) fn rename_method(
     // matcher — a `TclOO` member is never a bare-callable command (a
     // bare `word` errors "invalid command name" at runtime; only `my
     // word` dispatches), so there is no separate bare-head scan here.
-    let body_spans: Vec<Span> = crate::references::collect_member_bodies(class_def);
+    let body_spans: Vec<Span> = references::collect_member_bodies(class_def);
     // Methods / classmethods (not properties — those aren't dispatched
     // through the MRO) are one polymorphic name across the whole override
     // family: a method (re)defined by a super- or sub-class renames as a
@@ -741,7 +738,7 @@ pub(super) fn rename_method(
     // when renaming from the base declaration.
     if matches!(selected_kind, MemberSel::Method | MemberSel::ClassMethod) {
         for member in override_family(analysis, &class_def.qualified_name, word) {
-            let Some((decl_span, call_spans)) = crate::references::method_references_for_class(
+            let Some((decl_span, call_spans)) = references::method_references_for_class(
                 source,
                 dialect,
                 analysis,
@@ -769,9 +766,7 @@ pub(super) fn rename_method(
         // Properties have no `$obj prop` dispatch and no inheritance model
         // (see `references::find_class_member_references`), so a
         // class-local `my <prop>` scan is the whole story.
-        for span in
-            tcl_ide_nav::references::scan_my_method_sites(source, analysis, &body_spans, word, None)
-        {
+        for span in references::scan_my_method_sites(source, analysis, &body_spans, word, None) {
             edits.push(PendingRenameEdit {
                 span,
                 new_text: new_name.to_owned(),

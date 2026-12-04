@@ -29,13 +29,11 @@ pub use tcl_ide_names::call_resolution::{
 };
 pub(crate) use tcl_ide_names::call_resolution::{
     ensemble_called_procedure, namespace_context_at, offset_is_command_head, resolve_called_proc,
-    resolve_class_target_at, resolve_proc_target_at,
 };
 pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
 pub use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 pub(crate) use tcl_ide_names::method_receivers::{
-    MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
-    logical_receiver_candidate_at, original_instance_method_at_cursor,
+    canonicalise_class, logical_receiver_candidate_at,
 };
 pub(crate) use tcl_ide_names::object_dispatch::object_member_state_at;
 pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
@@ -45,9 +43,7 @@ pub use tcl_ide_workspace::package_resolver::{
 };
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
-    lookup_var_in_scope_chain, lookup_var_read_at, parameter_list_position_at, scope_body_spans_at,
-    source_frame_extent, substituting_var_at_position, var_def_at_declaration_offset,
-    visible_variable_names,
+    parameter_list_position_at, scope_body_spans_at, source_frame_extent, visible_variable_names,
 };
 pub use variables::{
     original_variable_cursor_retained, original_variable_occurrence_at, qualified_variable_cell_at,

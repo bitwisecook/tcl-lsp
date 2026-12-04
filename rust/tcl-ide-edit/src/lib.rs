@@ -24,9 +24,12 @@ mod spec_pack_fixes;
 pub use action::{ActionCommand, ActionKind, CodeAction, retarget_newlines};
 pub use spec_pack_fixes::spec_pack_quick_fixes;
 pub mod file_ops;
+pub mod namespace_rename;
 pub mod original_command_rename;
 pub mod original_member_rename;
 pub mod refactor;
+pub mod rename;
+pub mod rename_safety;
 pub mod variable_rename;
 
 /// Reason a proposed rename was refused, with an optional editor range.

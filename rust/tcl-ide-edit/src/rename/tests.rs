@@ -76,3 +76,25 @@ fn is_safe_symbol_name_rejects_invalid_shapes() {
     // partially-edited symbols).
     assert!(!is_safe_symbol_name("dotted.name"));
 }
+
+// Exercise the lexer span and whole-reference spelling contracts together.
+pub(super) fn build_var_ref_replacement(
+    source: &str,
+    span: tcl_lexer::Span,
+    new_tail: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<String> {
+    if source.as_bytes().get(span.start() as usize) != Some(&b'$') {
+        return None;
+    }
+    let original =
+        tcl_lexer::scan_var_ref(source.as_bytes(), span.start() as usize, config).ok()??;
+    let whole = tcl_lexer::Span::new(span.start(), u32::try_from(original.next).ok()?);
+    if span != whole
+        && Some(span) != original.source_span(source.as_bytes(), span.start() as usize, 0)
+    {
+        return None;
+    }
+    let text = source.get(whole.as_range())?;
+    tcl_syntax::naming::variable_source_reference_with_tail(text, new_tail, config)
+}

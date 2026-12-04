@@ -18,7 +18,9 @@
 
 //! Variable renames: declarations and reads, global aliases, braced and array references and reference replacement.
 
-use super::*;
+use super::build_var_ref_replacement;
+use tcl_lexer::word_span_at;
+use tcl_syntax::naming::split_element_ref;
 
 // brace-ref escaping
 
@@ -26,9 +28,9 @@ use super::*;
 fn var_ref_edit_span_extends_the_ordinary_braced_form() {
     let src = "${x}";
     // The lexer's own span for a non-degenerate name stops one byte
-    // short of the closing `}` (see `var_ref_edit_span`'s doc).
+    // short of the closing `}` (see `word_span_at`'s contract).
     assert_eq!(
-        var_ref_edit_span(src, tcl_lexer::Span::new(0, 3)),
+        word_span_at(src, tcl_lexer::Span::new(0, 3)),
         tcl_lexer::Span::new(0, 4)
     );
 }
@@ -43,7 +45,7 @@ fn var_ref_edit_span_leaves_the_degenerate_empty_name_span_untouched() {
     // following literal `}` into the edit range.
     let src = "${}}";
     assert_eq!(
-        var_ref_edit_span(src, tcl_lexer::Span::new(0, 3)),
+        word_span_at(src, tcl_lexer::Span::new(0, 3)),
         tcl_lexer::Span::new(0, 3)
     );
 }
@@ -55,7 +57,7 @@ fn var_ref_edit_span_extends_a_tcl9_nested_brace_name() {
     // ordinary case.
     let src = "${a{b}}";
     assert_eq!(
-        var_ref_edit_span(src, tcl_lexer::Span::new(0, 6)),
+        word_span_at(src, tcl_lexer::Span::new(0, 6)),
         tcl_lexer::Span::new(0, 7)
     );
 }
@@ -69,7 +71,7 @@ fn var_ref_edit_span_covers_a_braced_name_word() {
     let src = "set {a b} 1";
     assert_eq!(&src[4..8], "{a b");
     assert_eq!(
-        var_ref_edit_span(src, tcl_lexer::Span::new(4, 8)),
+        word_span_at(src, tcl_lexer::Span::new(4, 8)),
         tcl_lexer::Span::new(4, 9)
     );
 }
@@ -80,7 +82,7 @@ fn var_ref_edit_span_leaves_an_empty_braced_word_untouched() {
     // covers its own closer, with the enclosing body's `}` right after.
     let src = "proc p {} {}";
     assert_eq!(
-        var_ref_edit_span(src, tcl_lexer::Span::new(7, 9)),
+        word_span_at(src, tcl_lexer::Span::new(7, 9)),
         tcl_lexer::Span::new(7, 9)
     );
 }
@@ -89,7 +91,7 @@ fn var_ref_edit_span_leaves_an_empty_braced_word_untouched() {
 fn var_ref_edit_span_leaves_non_braced_forms_untouched() {
     let src = "$x";
     let span = tcl_lexer::Span::new(0, 2);
-    assert_eq!(var_ref_edit_span(src, span), span);
+    assert_eq!(word_span_at(src, span), span);
 }
 
 #[test]
@@ -97,7 +99,7 @@ fn var_ref_edit_span_leaves_an_unterminated_reference_untouched() {
     // No closing brace anywhere in the source to extend to.
     let src = "${x";
     let span = tcl_lexer::Span::new(0, 3);
-    assert_eq!(var_ref_edit_span(src, span), span);
+    assert_eq!(word_span_at(src, span), span);
 }
 
 #[test]
@@ -242,9 +244,6 @@ fn original_reference_replacement_preserves_closed_elements_and_scalar_parenthes
             build_var_ref_replacement("$a", tcl_lexer::Span::new(0, 9), "new", config).is_none()
         );
     }
-    assert_eq!(split_array_suffix("scalar(open"), ("scalar(open", ""));
-    assert_eq!(
-        split_array_suffix("scalar(open)tail"),
-        ("scalar(open)tail", "")
-    );
+    assert_eq!(split_element_ref("scalar(open"), None);
+    assert_eq!(split_element_ref("scalar(open)tail"), None);
 }
