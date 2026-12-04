@@ -3807,3 +3807,25 @@ fn issue_2620_keep_an_element_assignment_to_a_scalar_base() {
     assert_c_tcl_round_trip(actual_array, &rewritten);
     assert!(!rewritten.contains("set x(k) 1"), "{rewritten}");
 }
+
+#[test]
+fn issue_2621_preserve_jim_braced_line_continuations() {
+    let source = "set value {alpha \\\n    beta}\nputs [list $value]";
+    let jim = optimised(source, "jim");
+    // Jim 0.84 retains the continuation in the value. The list prints it
+    // as escaped data, even when the optimiser removes the substitution.
+    let expected = concat!(
+        "set value {alpha \\\n    beta}\n",
+        r"puts {alpha\ \\\n\ \ \ \ beta}"
+    );
+    assert_eq!(jim, expected);
+    if let Some(jimsh) = std::env::var_os("TCL_LSP_JIMSH") {
+        let run = |script: &str| {
+            tcl_test_support::run_script(std::path::Path::new(&jimsh), script.as_bytes()).unwrap()
+        };
+        assert_eq!(run(source), run(&jim));
+    }
+    let tcl = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &tcl);
+    assert!(tcl.contains("puts {{alpha  beta}}"), "{tcl}");
+}

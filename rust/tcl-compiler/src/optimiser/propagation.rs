@@ -1648,6 +1648,7 @@ fn evaluate_proc_with_constants(
     let result = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
         cfg: &callee.cfg,
         ssa: &callee.ssa,
+        config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         param_constants: Some(&seed),
         policy,
         extra_escaping: &no_escaping,

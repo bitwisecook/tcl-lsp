@@ -888,9 +888,14 @@ pub fn sccp_with_builtin_folds(
     trace: TraceInputs<'_>,
     folds: Option<BuiltinFoldInputs<'_>>,
 ) -> SccpResult {
+    let config = trace.existence.map_or_else(
+        || tcl_lexer::LexerConfig::for_profile(policy.dialect.or_else(|| trace.registry.profile())),
+        |entry| entry.config,
+    );
     let inputs = SolveInputs {
         cfg,
         ssa,
+        config,
         param_constants,
         policy,
         extra_escaping,
@@ -1007,6 +1012,8 @@ fn drive(mut solve: impl FnMut(&Round) -> Solved) -> SccpResult {
 pub(crate) struct SolveInputs<'a> {
     pub(crate) cfg: &'a CfgFunction,
     pub(crate) ssa: &'a SsaFunction,
+    /// The lexical rules used to lower this function's words.
+    pub(crate) config: tcl_lexer::LexerConfig,
     pub(crate) param_constants: Option<&'a HashMap<(String, crate::ssa::Version), LatticeValue>>,
     pub(crate) policy: FoldPolicy,
     pub(crate) extra_escaping: &'a HashSet<String>,
@@ -1019,7 +1026,7 @@ impl<'a> SolveInputs<'a> {
     /// The run's driver over `trace` and the escaping set, reading what the
     /// run reads of the module.
     fn driver(&self, trace: TraceInputs<'a>, escaping: &HashSet<String>) -> LatticeDriver<'a> {
-        LatticeDriver::new(trace, self.folds, self.policy, escaping)
+        LatticeDriver::new(trace, self.folds, self.policy, escaping, self.config)
             .in_module(&self.cfg.name, self.module)
     }
 }
@@ -1049,6 +1056,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     let SolveInputs {
         cfg,
         ssa,
+        config,
         param_constants,
         policy,
         extra_escaping,
@@ -1073,10 +1081,6 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     driver.catch_ends(cfg);
     // What every branch edge's condition proves, in every domain, read
     // under the document's grammar.
-    let config = trace.existence.map_or_else(
-        || crate::dynamic_names::lexer_config_for(trace.registry),
-        |entry| entry.config,
-    );
     let facts = branch_facts(cfg, &preds, (trace, config, policy), &driver);
     // The existence rung runs beside the values, over the same executable
     // blocks and edges, when the caller asks for it.
