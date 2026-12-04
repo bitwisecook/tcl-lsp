@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Minify, optimise and unminify.
+//! Error translation through the workspace command's response API.
 
-use super::*;
+use tcl_lsp_commands::source_transforms::unminify_error;
 
 #[test]
 fn unminify_error_command_echoes_original_and_flags_change() {
     // No argument → None.
-    assert!(Backend::unminify_error_command(&[]).is_none());
-    let out = Backend::unminify_error_command(&[serde_json::json!("oops at a")]).expect("some");
+    assert!(unminify_error(&[]).is_none());
+    let out = unminify_error(&[serde_json::json!("oops at a")]).expect("some");
     assert_eq!(
         out.get("originalError").and_then(serde_json::Value::as_str),
         Some("oops at a"),
@@ -46,7 +46,7 @@ fn unminify_error_command_translates_names() {
         serde_json::Value::String("can't read \"a\": no such variable".to_owned()),
         serde_json::Value::String("# Procs\n  a <- greet".to_owned()),
     ];
-    let result = Backend::unminify_error_command(&args).expect("some");
+    let result = unminify_error(&args).expect("some");
     assert_eq!(
         result["translatedError"],
         serde_json::json!("can't read \"greet\": no such variable")

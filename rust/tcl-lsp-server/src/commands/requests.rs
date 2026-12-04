@@ -18,7 +18,7 @@
 
 //! The `workspace/executeCommand` request handler.
 
-use tcl_lsp_commands::{catalogue_queries, routing::CommandRoute};
+use tcl_lsp_commands::{catalogue_queries, routing::CommandRoute, source_transforms};
 
 use crate::{Backend, ExecuteCommandParams, jsonrpc};
 
@@ -45,7 +45,7 @@ impl Backend {
                 self.validate_document_transform_command(arguments).await
             }
             CommandRoute::OptimiseDocument => self.optimise_document_command(arguments).await,
-            CommandRoute::UnminifyError => Ok(Self::unminify_error_command(arguments)),
+            CommandRoute::UnminifyError => Ok(source_transforms::unminify_error(arguments)),
             CommandRoute::DescribeIruleEvent => Ok(Some(
                 catalogue_queries::describe_irule_event(
                     arguments,
