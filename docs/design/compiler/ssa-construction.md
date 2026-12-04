@@ -10,7 +10,7 @@ placed at dominance frontiers to merge definitions from different paths.
 The dominator tree and dominance frontiers are computed as part of SSA
 construction.
 
-Source: `rust/tcl-compiler/src/ssa.rs` (`build_ssa`, `Phi`, `SsaBlock`, `SsaFunction`)
+Source: `rust/tcl-lowering/src/ssa.rs` (`build_ssa`, `Phi`, `SsaBlock`, `SsaFunction`)
 
 ### SSA principles
 
@@ -160,7 +160,7 @@ skip that function.
 
 After SSA construction, def-use chains are built with
 `build_def_use_chains(&ssa, Some(&cfg), config)` from
-`rust/tcl-compiler/src/def_use.rs` and stored as `FunctionUnit::def_use`.
+`rust/tcl-lowering/src/def_use.rs` and stored as `FunctionUnit::def_use`.
 The immutable chains map each `def_use::SsaValueKey` — the same
 `(Symbol, Version)` as SSA — to its definition and use sites. `DefUseFacts`
 retains the pure graph and complete original cell inventory for equality;
@@ -207,7 +207,7 @@ without every consumer deciding.
 
 Variables aliased into another frame or namespace — through `upvar`,
 `global`, `variable`, or `namespace upvar` — are tracked by memory-SSA
-(`rust/tcl-compiler/src/memory_ssa.rs`), which versions each store/load to
+(`rust/tcl-lowering/src/memory_ssa.rs`), which versions each store/load to
 an aliased location and builds alias sets.  It is **optional**:
 `FunctionUnit::memory_ssa` is `None` unless a caller asks for it with
 `with_memory_ssa`.
@@ -290,7 +290,7 @@ proc build {} { setdef options name -type str; return [dict get $options name] }
 ```
 
 `options` is never assigned in `build`, yet it is set twice before the read.
-`rust/tcl-compiler/src/cfg_builder/upvar_info.rs` supplies the missing fact
+`rust/tcl-lowering/src/cfg_builder/upvar_info.rs` supplies the missing fact
 as a per-procedure **frame-effect summary** (`UpvarInfo` — the name is kept
 because the salsa interning layer imports it by that path):
 

@@ -44,10 +44,10 @@ fe5a93fd04df	5	0	1	tcl-registry	lib	return_type::tests::a_resolved_switch_surviv
 0e69cc97be46	4	0	3	tcl-lsp-core	lib	rename::tests::variables::rename_var_includes_decl_span	rust/tcl-lsp-core/src/rename/tests/variables.rs	93	
 0e69cc97be46	4	0	3	tcl-lsp-core	it_2	references_rename::rename_edits::rename_var_also_rejects_unsafe_new_name	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	284	
 0e69cc97be46	4	0	3	tcl-lsp-core	it_2	references_rename::rename_edits::rename_out_of_range_and_empty_file_do_not_panic	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	414	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_no_args	rust/tcl-compiler/src/lowering/hooks/control.rs	753	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_extra_values_preserve_runtime_arity_error	rust/tcl-compiler/src/lowering/hooks/control.rs	767	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_dash_first_arg_is_barrier	rust/tcl-compiler/src/lowering/hooks/control.rs	780	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_braced_value_marks_braced	rust/tcl-compiler/src/lowering/hooks/control.rs	811	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_no_args	rust/tcl-lowering/src/lowering/hooks/control.rs	753	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_extra_values_preserve_runtime_arity_error	rust/tcl-lowering/src/lowering/hooks/control.rs	767	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_dash_first_arg_is_barrier	rust/tcl-lowering/src/lowering/hooks/control.rs	780	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_braced_value_marks_braced	rust/tcl-lowering/src/lowering/hooks/control.rs	811	
 59aa6941d776	4	1	1	tcl-vm	it_4	tcltest_load::upstream_var_search_mutation_handlers_receive_errorinfo	rust/tcl-vm-it/tests/it_4/tcltest_load.rs	430	
 59aa6941d776	4	1	1	tcl-vm	it_4	tcltest_load::upstream_error_shifted_context_definitions_pass_after_real_startup	rust/tcl-vm-it/tests/it_4/tcltest_load.rs	451	
 59aa6941d776	4	1	1	tcl-vm	it_4	tcltest_load::upstream_error_stack_reset_preserves_shifted_context	rust/tcl-vm-it/tests/it_4/tcltest_load.rs	469	
@@ -465,8 +465,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 6c9c811ffca0	2	2	2	tcl-lsp-db	lib	tests::function_lattices::function_lattice_reused_on_body_shift	rust/tcl-lsp-db/src/tests/function_lattices.rs	848	
 6dc7b711bf38	2	0	1	tcl-lsp-core	lib	document_symbols::tests::fp_guard_local_proc_named_test_shadows_imported_definer	rust/tcl-lsp-core/src/document_symbols/tests.rs	477	
 6dc7b711bf38	2	0	1	tcl-lsp-core	lib	document_symbols::tests::tp_qualified_test_still_records_when_local_proc_shadows_bare_name	rust/tcl-lsp-core/src/document_symbols/tests.rs	508	
-6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_single_braced_body_is_lowered	rust/tcl-compiler/src/lowering/structured/tests.rs	50	
-6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_braced_block_sets_patterns_braced_true	rust/tcl-compiler/src/lowering/structured/tests.rs	219	
+6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_single_braced_body_is_lowered	rust/tcl-lowering/src/lowering/structured/tests.rs	50	
+6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_braced_block_sets_patterns_braced_true	rust/tcl-lowering/src/lowering/structured/tests.rs	219	
 6de086fcdb42	2	1	2	tcl-vm	it_2	cross_version_numerals_e2e::vectors_match_real_tclsh_when_available	rust/tcl-vm-it/tests/it_2/cross_version_numerals_e2e.rs	350	
 6de086fcdb42	2	1	2	tcl-vm	it_4	cross_version_vars_e2e::vectors_match_real_tclsh	rust/tcl-vm-it/tests/it_4/cross_version_vars_e2e.rs	359	
 6e119ee3e8f2	2	0	1	tcl-compiler	it_3	taint::colours::crlf_free::uri_encode_adds_crlf_free	rust/tcl-compiler/tests/it_3/taint/colours.rs	131	IRULE3003
@@ -489,16 +489,16 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 728365a0436c	2	0	1	tcl-compiler	lib	dynamic_names::tests::literal_head_with_a_computed_name_still_raises_the_write_flag	rust/tcl-binding/src/dynamic_names/tests.rs	577	
 72d8cc392bc7	2	0	2	tcl-lsp-core	lib	document_links::tests::empty_links_for_non_source_commands	rust/tcl-lsp-core/src/document_links/tests.rs	22	
 72d8cc392bc7	2	0	2	tcl-lsp-core	it_3	lsp_lens_links_symbols::links_none_for_non_source_commands	rust/tcl-lsp-core/tests/it_3/lsp_lens_links_symbols.rs	629	
-72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_trace_via_registry	rust/tcl-compiler/src/ssa/tests/defs.rs	340	
-72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_variable_vararg_no_partial_defs	rust/tcl-compiler/src/ssa/tests/defs.rs	396	
+72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_trace_via_registry	rust/tcl-lowering/src/ssa/tests/defs.rs	340	
+72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_variable_vararg_no_partial_defs	rust/tcl-lowering/src/ssa/tests/defs.rs	396	
 72e790013cf1	2	0	2	tcl-lsp-core	lib	linked_editing_range::tests::returns_none_for_non_proc_word	rust/tcl-lsp-core/src/linked_editing_range.rs	238	
 72e790013cf1	2	0	2	tcl-lsp-core	it_5	lsp_providers::linked_editing_on_builtin_is_none	rust/tcl-lsp-core/tests/it_5/lsp_providers.rs	1105	
 72f2448c72c5	2	0	2	tcl-compiler	lib	analyser::diagnostics::fp::obj::fp_obj_09_single_dispatch_unknown_still_fires	rust/tcl-compiler/src/analyser/diagnostics/fp/obj.rs	560	W307
 72f2448c72c5	2	0	2	tcl-compiler	it_3	fp_depth::obj_depth::single_dispatch_unknown_source_fires_w307	rust/tcl-compiler/tests/it_3/fp_depth.rs	1095	W307
 733dc51d322d	2	0	1	tcl-compiler	lib	analyser::param_traits::tests::command_traits::upvar_records_var_read_and_aliases_writes	rust/tcl-compiler/src/analyser/param_traits/tests/command_traits.rs	192	
 733dc51d322d	2	0	1	tcl-compiler	lib	analyser::param_traits::tests::command_traits::genuine_upvar_write_stays_var_write_not_dynamic_name_local	rust/tcl-compiler/src/analyser/param_traits/tests/command_traits.rs	727	
-74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted	rust/tcl-compiler/src/ssa/tests/uses.rs	372	
-74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted	rust/tcl-compiler/src/ssa/tests/uses.rs	397	
+74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted	rust/tcl-lowering/src/ssa/tests/uses.rs	372	
+74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted	rust/tcl-lowering/src/ssa/tests/uses.rs	397	
 745976b54792	2	0	1	tcl-lsp-core	it_2	references_rename::rename_edits::rename_var_updates_definition_and_reads_with_dollar_preserved	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	134	
 745976b54792	2	0	1	tcl-lsp-core	it_2	references_rename::rename_edits::rename_var_from_definition_site_resolves_without_dollar	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	167	
 74d32a83484b	2	0	2	tcl-lsp-server	e2e	code_actions::quick_fixes::test_e004_missing_first_clause_offers_no_fix	rust/tcl-lsp-server/tests/e2e/code_actions/quick_fixes.rs	240	E004
@@ -517,8 +517,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 7732f23a17ae	2	0	2	tcl-compiler	lib	place_bridge::tests::var_read_role_arg_resolves_whole_array	rust/tcl-binding/src/place_bridge/tests.rs	272	
 7778c57e4b57	2	0	1	tcl-compiler	it_3	taint::sinks::dangerous_sinks::eval_sink	rust/tcl-compiler/tests/it_3/taint/sinks.rs	30	T100
 7778c57e4b57	2	0	1	tcl-compiler	it_3	taint::sinks::warning_messages::taint_warning_message	rust/tcl-compiler/tests/it_3/taint/sinks.rs	102	T100
-781abf795d42	2	0	2	tcl-compiler	lib	lowering::hooks::incr::tests::incr_single_arg_lowers_to_incr	rust/tcl-compiler/src/lowering/hooks/incr.rs	101	
-781abf795d42	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::incr_command	rust/tcl-compiler/src/lowering/tests/command_lowering.rs	50	
+781abf795d42	2	0	2	tcl-compiler	lib	lowering::hooks::incr::tests::incr_single_arg_lowers_to_incr	rust/tcl-lowering/src/lowering/hooks/incr.rs	101	
+781abf795d42	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::incr_command	rust/tcl-lowering/src/lowering/tests/command_lowering.rs	50	
 7a5533d135b7	2	0	2	tcl-spectcl	lib	discovery::manifest_frontier_completeness_controls::actual_scan_bound_cannot_donate_unvisited_nested_manifest_subtrees_to_parent	rust/tcl-spectcl/src/discovery/manifest_frontier_completeness_controls.rs	23	
 7a5533d135b7	2	0	2	tcl-spectcl	lib	discovery::manifest_selection_source_controls::unavailable_nested_manifest_cannot_borrow_parent_implicit_scan	rust/tcl-spectcl/src/discovery/manifest_selection_source_controls.rs	23	
 7c43bb81a09d	2	1	2	tcl-lsp-server	lib	tests::navigation::references::cross_document_references_reach_caller_from_shadowed_duplicate_decl	rust/tcl-lsp-server/src/tests/navigation/references.rs	208	
@@ -681,8 +681,8 @@ c0940595c514	2	0	1	tcl-lsp-server	lib	studio_source::tests::cross_backend_same_u
 c0940595c514	2	0	1	tcl-lsp-server	lib	studio_source::tests::replaced_or_stale_revision_and_missing_entropy_never_donate_a_live_lease	rust/tcl-lsp-server/src/studio_source.rs	922	
 c185697c2445	2	0	1	tcl-lsp-server	e2e	references::var_refs_respect_shadowing_global_target	rust/tcl-lsp-server/tests/e2e/references.rs	357	
 c185697c2445	2	0	1	tcl-lsp-server	e2e	references::var_refs_respect_shadowing_local_target	rust/tcl-lsp-server/tests/e2e/references.rs	368	
-c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_does_not_record_execution_trace	rust/tcl-compiler/src/lowering/tests/trace_facts.rs	48	
-c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_literal_recorded	rust/tcl-compiler/src/lowering/tests/trace_facts.rs	107	
+c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_does_not_record_execution_trace	rust/tcl-lowering/src/lowering/tests/trace_facts.rs	48	
+c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_literal_recorded	rust/tcl-lowering/src/lowering/tests/trace_facts.rs	107	
 c21b3d19a169	2	0	1	tcl-lsp-core	lib	rename::tests::members::rename_method_rewrites_bare_created_instance_command_site	rust/tcl-lsp-core/src/rename/tests/members.rs	458	
 c21b3d19a169	2	0	1	tcl-lsp-core	lib	rename::tests::members::rename_method_from_cursor_on_bare_obj_command_call_site	rust/tcl-lsp-core/src/rename/tests/members.rs	519	
 c24c7565dd11	2	0	1	tcl-lsp-server	e2e	recovery::c5_break_then_fix	rust/tcl-lsp-server/tests/e2e/recovery.rs	487	
@@ -751,8 +751,8 @@ dbd7e19b848a	2	0	1	tcl-vm	lib	cmd_oo::original_name_operands::tests::original_oo
 dbd7e19b848a	2	0	1	tcl-vm	lib	cmd_oo::original_name_operands::tests::original_oo_name_present_method_requires_its_actual_declaring_step	rust/tcl-vm/src/cmd_oo/original_name_operands/tests.rs	435	
 dd14b3a657ae	2	0	2	tcl-runtime	lib	cmd_coro::native_injection_tests::original_coroutine_probe_and_injection_match_counted_object_controls	runtime/rust/src/cmd_coro/native_injection_tests.rs	149	
 dd14b3a657ae	2	0	2	tcl-vm	lib	cmd_coro::native_injection_tests::original_coroutine_probe_and_injection_match_counted_object_controls	rust/tcl-vm/src/cmd_coro/native_injection_tests.rs	159	
-dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::hooks::control::tests::return_value_lowers_to_return	rust/tcl-compiler/src/lowering/hooks/control.rs	448	
-dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::return_statement	rust/tcl-compiler/src/lowering/tests/command_lowering.rs	132	
+dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::hooks::control::tests::return_value_lowers_to_return	rust/tcl-lowering/src/lowering/hooks/control.rs	448	
+dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::return_statement	rust/tcl-lowering/src/lowering/tests/command_lowering.rs	132	
 dd59e883da6d	2	0	1	tcl-vm	it_5	opcode_c_parity::variable_state::unset_array_stk_complain_flag_errors	rust/tcl-vm-it/tests/it_5/opcode_c_parity/variable_state.rs	86	
 dd59e883da6d	2	0	1	tcl-vm	it_5	opcode_c_parity::variable_state::unset_array_complain_flag_errors	rust/tcl-vm-it/tests/it_5/opcode_c_parity/variable_state.rs	317	
 dd7158c919af	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_interp_local_alias_emitted	rust/tcl-binding/src/signature_scan/handlers.rs	1454	

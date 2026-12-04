@@ -12,8 +12,8 @@ terminators (`Terminator::Goto`, `Terminator::Branch`,
 `Terminator::Return`).  Each block is a straight-line sequence of IR
 statements with no branches except at the end.
 
-Source: `rust/tcl-compiler/src/cfg_builder/mod.rs` (`build_cfg`),
-`rust/tcl-compiler/src/cfg_builder/cfg_lower.rs` (the per-construct
+Source: `rust/tcl-lowering/src/cfg_builder/mod.rs` (`build_cfg`),
+`rust/tcl-lowering/src/cfg_builder/cfg_lower.rs` (the per-construct
 `lower_*` methods), `rust/tcl-ir/src/cfg.rs` (`Terminator`, `Block`,
 `Function`, `CfgModule`)
 

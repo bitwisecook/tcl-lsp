@@ -3,7 +3,7 @@
 How a command is classified and routed to the IR node that fits it best, and
 where to hook in lowering for a new command.
 
-`Lowerer::lower_command` in `rust/tcl-compiler/src/lowering/mod.rs`
+`Lowerer::lower_command` in `rust/tcl-lowering/src/lowering/mod.rs`
 dispatches each command through a hierarchy: registered lowering hooks →
 registry-driven structured-hook dispatch → fallthrough via `arg_roles`.  No
 step matches on a command name: routing is by the typed `LoweringHookId`
@@ -11,10 +11,10 @@ the registry stamps on the `CommandSpec`.  The dispatch produces specific
 `Statement` variants (`AssignConst`, `AssignExpr`, `If`, …) rather than a
 generic `Statement::Call` wherever possible.
 
-Source: `rust/tcl-compiler/src/lowering/mod.rs`,
-`rust/tcl-compiler/src/lowering/structured.rs`,
-`rust/tcl-compiler/src/lowering_hooks.rs`,
-`rust/tcl-compiler/src/lowering/hooks/`,
+Source: `rust/tcl-lowering/src/lowering/mod.rs`,
+`rust/tcl-lowering/src/lowering/structured.rs`,
+`rust/tcl-lowering/src/lowering_hooks.rs`,
+`rust/tcl-lowering/src/lowering/hooks/`,
 `rust/tcl-registry/src/hooks.rs` (`LoweringHookId`)
 
 ### Dispatch hierarchy
@@ -95,7 +95,7 @@ size at every nesting level.
 ### Lowering hooks — the `Set` hook
 
 `set` carries `lowering_hook: Some(LoweringHookId::Set)`
-(`rust/tcl-compiler/src/lowering_hooks.rs`).  `lower_set` requires a literal
+(`rust/tcl-lowering/src/lowering_hooks.rs`).  `lower_set` requires a literal
 name word (a substituted name such as `set $x v` is a dynamic store and stays
 a generic `Call`), then pattern-matches on the value word's representative
 token kind (`LoweringCommand::arg_kinds`):
@@ -154,7 +154,7 @@ and lowers to richer statements instead of the generic `Statement::Barrier`:
 2. The body does not contain a nested script evaluator whose own script is
    still dynamic. A braced `eval {uplevel 1 $x}` stays a barrier because
    the inner `uplevel` has a dynamic body. See
-   `rust/tcl-compiler/src/lowering/mod.rs::body_has_dynamic_barrier`.
+   `rust/tcl-lowering/src/lowering/mod.rs::body_has_dynamic_barrier`.
    Both halves of that question are registry answers, never a name test
    (issue #1055): a command is an evaluator when
    `CommandRegistry::invocation_traits` — which composes `spec.traits |
@@ -193,7 +193,7 @@ command's arguments are all plain literals (`TokenType::Esc` with no `$` /
 `[`, or `TokenType::Str`). The gate synthesises the body by joining the list
 arguments — `Str` tokens get re-braced — and lowers the result as
 `Statement::Block` (`eval_list_literal_body` in
-`rust/tcl-compiler/src/lowering/mod.rs`). Shapes that stay as
+`rust/tcl-lowering/src/lowering/mod.rs`). Shapes that stay as
 `Statement::Barrier`: `eval [foo …]` (inner command isn't `list`),
 `eval [list $v w]` (dynamic substitution), and `eval [list {*}$args]` (`{*}`
 expansion).

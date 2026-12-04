@@ -314,6 +314,7 @@ pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-compiler/src",
     "rust/tcl-ir/src",
     "rust/tcl-binding/src",
+    "rust/tcl-lowering/src",
     "rust/tcl-codegen/src",
     "rust/tcl-ide-model/src",
     "rust/tcl-ide-names/src",

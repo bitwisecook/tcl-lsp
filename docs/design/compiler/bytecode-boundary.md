@@ -29,5 +29,5 @@ If a rule in codegen would improve diagnostics or quick-fix quality, model it as
 ## Related files
 
 - `rust/tcl-codegen/src/codegen/`
-- `rust/tcl-compiler/src/lowering/`
+- `rust/tcl-lowering/src/lowering/`
 - `rust/tcl-compiler/src/compilation_unit.rs`

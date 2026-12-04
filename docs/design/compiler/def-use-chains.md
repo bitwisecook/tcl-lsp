@@ -5,7 +5,7 @@
 Def-use chains link each SSA variable definition to all statements that
 read (use) it.  They are built in two passes over the SSA function
 after SSA construction by `build_def_use_chains(&ssa, Some(&cfg), config)`
-(`rust/tcl-compiler/src/def_use.rs`), and stored as `FunctionUnit::def_use`,
+(`rust/tcl-lowering/src/def_use.rs`), and stored as `FunctionUnit::def_use`,
 a `DefUseFacts` wrapper. Its immutable symbol/version graph is shared in an
 `Arc<DefUseResult>`; the wrapper separately retains the complete cell-key
 inventory for facts and equality; each physical query checks its selected key
@@ -189,7 +189,7 @@ name supplies no current source, frame, represented read or effect permission.
 
 ## Module Location
 
-- **Source**: `rust/tcl-compiler/src/def_use.rs`
+- **Source**: `rust/tcl-lowering/src/def_use.rs`
 - **Integration**: `rust/tcl-compiler/src/compilation_unit.rs` — built by
   `FunctionUnit::build` and held as `FunctionUnit::def_use`
 - **Graph export**: `rust/tcl-compiler/src/dataflow_graph.rs`

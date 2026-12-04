@@ -171,7 +171,7 @@ built binary and assert its output.
 | Fact | Home |
 |---|---|
 | New command | `tcl-registry/src/commands/<dialect>/<name>.rs` |
-| Lowering specialisation | new `LoweringHookId` variant + arm in `tcl_compiler::lowering_hooks::dispatch_lowering_hook` |
+| Lowering specialisation | new `LoweringHookId` variant + arm in `tcl_lowering::lowering_hooks::dispatch_lowering_hook` |
 | Codegen specialisation | new `CodegenHookId` variant + arm in `tcl_compiler::codegen::emitter::bytecoded::dispatch_codegen_hook` |
 | Taint source (top-level command) | stamp `Traits::TAINT_SOURCE` on the matching `CommandSpec` |
 | Taint source (subcommand-shaped, e.g. `chan gets`) | stamp `Traits::TAINT_SOURCE` on the matching `SubCommand` |
