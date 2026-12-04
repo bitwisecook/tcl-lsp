@@ -121,10 +121,7 @@ pub(super) fn hover(args: &Value) -> Value {
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
-        tcl_ide_edit::rename::RenameAnalysis {
-            current: &analysis,
-            analyse: &tcl_cli_support::environment::analyse_with_input,
-        },
+        &analysis,
         commands.map(tcl_registry::CommandRegistry::facts),
     ) {
         Some(h) => json!({ "contents": h.value }),
@@ -145,10 +142,7 @@ pub(super) fn complete(args: &Value) -> Value {
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
-        tcl_ide_edit::rename::RenameAnalysis {
-            current: &analysis,
-            analyse: &tcl_cli_support::environment::analyse_with_input,
-        },
+        &analysis,
         commands.map(tcl_registry::CommandRegistry::facts),
         None,
         tcl_catalogue::profile_for_dialect(&dialect),

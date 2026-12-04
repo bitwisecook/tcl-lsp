@@ -34,9 +34,9 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use serde_json::{Value, json};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_edit::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
-use tcl_ide_edit::refactor::{
-    OriginalExactSwitchSource, extract_to_datagroup_with_analysis,
-    original_exact_switch_source_at_analysis,
+use tcl_ide_edit::refactor::extract_to_datagroup_with_analysis;
+use tcl_ide_edit::refactor::source_subject::{
+    OriginalExactSwitchSource, original_exact_switch_source_at_analysis,
 };
 use tcl_ide_model::source_structure::SourceSyntaxStructure;
 use tcl_lexer::{LexerConfig, LineIndex};
