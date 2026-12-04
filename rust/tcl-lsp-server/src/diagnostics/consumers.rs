@@ -23,10 +23,10 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::workspace::{entry_point_uri, resolve_source_edge};
 use crate::{Backend, DocumentState};
 
 use super::package_refinement::workspace_source_edges;

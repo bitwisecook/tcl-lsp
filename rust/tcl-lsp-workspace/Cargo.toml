@@ -33,6 +33,7 @@ tcl-binding = { path = "../tcl-binding" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+tcl-lsp-documents = { path = "../tcl-lsp-documents" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-session = { path = "../tcl-session" }

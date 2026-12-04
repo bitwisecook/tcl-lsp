@@ -44,7 +44,6 @@ mod project_inputs;
 mod requests;
 mod scan_batches;
 mod source_files;
-mod source_graph;
 mod source_rehoming;
 mod warm;
 mod watched_files;
@@ -62,16 +61,9 @@ pub(super) use source_files::tcl_source_watch_glob;
 pub(super) use source_files::{
     WORKSPACE_SCAN_FILE_CAP, is_tcl_source, tcl_source_glob, uri_under_folder,
 };
-#[cfg(test)]
-pub(super) use source_graph::resolve_source_uri;
-pub(super) use source_graph::{entry_point_uri, new_workspace_index, resolve_source_edge};
 pub(super) use source_rehoming::RehomingDocumentSnapshot;
 #[cfg(test)]
-pub(super) use watched_files::{
-    PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, is_config_file, is_package_metadata_file,
-    is_spec_pack_file,
-};
-pub(super) use watched_files::{WatchedFileChanges, partition_watched_file_changes};
+pub(super) use watched_files::{PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB};
 
 pub(super) struct ScanAnalysisInputs {
     pub(super) analyser_inputs_epoch: u64,

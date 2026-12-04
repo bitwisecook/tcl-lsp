@@ -18,6 +18,8 @@
 
 //! Source extensions, globs and the directory walk.
 
+use tcl_lsp_workspace::watched_files::partition_watched_file_changes;
+
 use super::*;
 
 #[test]
@@ -176,7 +178,6 @@ fn the_source_watch_glob_covers_spec_packs() {
     // And the classifier routes such an event to the pack reload rather
     // than to the workspace index.
     let uri: Uri = "file:///w/lib/mylib.TCLSPEC".parse().unwrap();
-    assert!(is_spec_pack_file(&uri));
     let partition = partition_watched_file_changes(vec![FileEvent {
         uri,
         typ: FileChangeType::CHANGED,

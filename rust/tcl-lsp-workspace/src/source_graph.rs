@@ -21,38 +21,25 @@
 use std::path::Path;
 use std::str::FromStr;
 
+use ls_types::Uri;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tower_lsp_server::ls_types::Uri;
-
-use crate::documents::canonical_file_uri;
-use crate::uri_norm::DocumentPath as _;
-
-/// Resolve a literal `source` path written in `parent_uri` to the child
-/// document's URI string, keyed the same way the workspace index keys
-/// documents ([`canonical_file_uri`]).  `None` for a non-`file:` URI or an
-/// unmappable path.
-#[cfg(test)]
-pub(in super::super) fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> Option<String> {
-    let parent = Uri::from_str(parent_uri).ok()?;
-    let parent_path = parent.document_path()?;
-    let child =
-        tcl_ide_workspace::source_graph::resolve_source_target(parent_path.as_ref(), raw_path);
-    canonical_file_uri(&child).map(|u| u.as_str().to_owned())
-}
+use tcl_lsp_documents::path_admission::canonical_file_uri;
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 /// A [`core_workspace_index::WorkspaceIndex`] with this server's
 /// `source`-path resolver installed.
 ///
 /// The index holds no URI ↔ filesystem-path mapping of its own, so the
 /// `source`-graph load order its import-lifecycle gates rank cross-document
-/// events with ([`tcl_ide_names::source_graph::RunOrder`])
+/// events with (`RunOrder`)
 /// can only be built once the host hands it [`resolve_source_edge`] — the same
 /// resolver the source-site re-homing pass uses, so its statically-foldable
 /// computed-path tier (`[file join [file dirname [info script]] x.tcl]`, the
 /// idiom real multi-file projects write) sequences the order too. Every
 /// index this server builds goes through here so none of them can silently
 /// end up with an empty order and answer a different question from the rest.
-pub(in super::super) fn new_workspace_index() -> core_workspace_index::WorkspaceIndex {
+#[must_use]
+pub fn new_workspace_index() -> core_workspace_index::WorkspaceIndex {
     let mut index = core_workspace_index::WorkspaceIndex::new();
     index.set_source_resolver(resolve_source_edge, fold_document_constants);
     index
@@ -85,7 +72,8 @@ fn fold_document_constants(
 /// the same retained source inventory. Reported path text is not evaluated.
 /// The host supplies the parent document filename and URI/path mapping; the
 /// selected typed source algebra supplies no actual file evaluation.
-pub(in super::super) fn resolve_source_edge(
+#[must_use]
+pub fn resolve_source_edge(
     parent_uri: &str,
     _raw_path: &str,
     expression: Option<&tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
@@ -120,7 +108,8 @@ pub(in super::super) fn resolve_source_edge(
 
 /// Resolve a configured entry-point path (relative to `folder_root`, or
 /// absolute) to its document URI string.
-pub(in super::super) fn entry_point_uri(entry: &str, folder_root: Option<&Path>) -> Option<String> {
+#[must_use]
+pub fn entry_point_uri(entry: &str, folder_root: Option<&Path>) -> Option<String> {
     let raw = Path::new(entry);
     let path = if raw.is_absolute() {
         raw.to_path_buf()
@@ -129,3 +118,6 @@ pub(in super::super) fn entry_point_uri(entry: &str, folder_root: Option<&Path>)
     };
     canonical_file_uri(&path).map(|u| u.as_str().to_owned())
 }
+
+#[cfg(test)]
+mod tests;
