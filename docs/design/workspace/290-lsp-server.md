@@ -397,6 +397,8 @@ registry epochs, published packs and watcher records, environment notices,
 settings requests and coalescing, source input updates and retirement,
 tracked factory hover inputs, semantic-token convergence state, and the
 bounded fresh and structure-only analysis cache with sidecar currency.
+It also owns the live publication commit gate, progress notifications,
+invalidation epochs and per-URI currency guards.
 Workspace state retains discovered Tcl installations, configured library
 paths and the scan budget.
 It also owns the dialect defaults, explicit settings and overrides, and
@@ -416,7 +418,8 @@ owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and
-pack-extension registrations. The diagnostics crate folds diagnostic policy layers,
+pack-extension registrations and the Studio source lease, admission,
+publication snapshot and confirmation. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
 outbound messages. It also issues pull result IDs and renders document and
@@ -429,8 +432,8 @@ Tk and Explorer request validation, INI export rendering, registry queries,
 diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns
 model validation, object references and document links.
-The server still admits Studio sources, checks reload currency and publishes
-pack changes. The session owns pack publication and watcher state with the
+The server schedules Studio reloads and diagnostics, checks reload currency
+and publishes pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
 omits the SpecTcl loader. The transport owns live document publication
 transactions, configuration application and other handlers. The transport still names

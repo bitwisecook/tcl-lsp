@@ -573,3 +573,10 @@ The session also clamps UTF-16 request positions for completion, navigation
 and code actions. The commands crate owns diagnostic minimisation, including
 the original analyser check and reduction budget. The host still admits the
 document and schedules the worker.
+
+Workspace now admits Studio lease requests and owns the saved-source
+snapshot, retirement and confirmation. The host still orders the reload and
+diagnostic reschedule between the request and its reply. The session owns the
+live publication gate, progress notification, invalidation generations and
+fair wait cancellation. Source publication retains the same commit lock order,
+and navigation and rename still hold URI generations through final publication.

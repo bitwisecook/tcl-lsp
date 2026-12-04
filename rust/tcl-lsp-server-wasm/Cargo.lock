@@ -4293,10 +4293,12 @@ name = "tcl-lsp-workspace"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "serde",
  "serde_json",
  "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
+ "tcl-ide-model",
  "tcl-ide-workspace",
  "tcl-lsp-documents",
  "tcl-lsp-session",
@@ -4305,6 +4307,7 @@ dependencies = [
  "tcl-source",
  "tcl-source-store",
  "tcl-spectcl",
+ "tokio",
 ]
 
 [[package]]
