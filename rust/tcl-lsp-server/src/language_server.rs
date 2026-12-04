@@ -21,6 +21,7 @@
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_navigation::document_features::formatting;
 use tcl_lsp_navigation::{document_features, document_ranges};
 use tcl_lsp_session::document_requests::{DocumentRequestHost, LocalDocumentSource};
 use tcl_lsp_session::serve_error::ServeResult;
@@ -313,14 +314,18 @@ impl LanguageServer for Backend {
         &self,
         params: DocumentFormattingParams,
     ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        self.serve_formatting(params).await
+        formatting::format_document(self, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn range_formatting(
         &self,
         params: DocumentRangeFormattingParams,
     ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        self.serve_range_formatting(params).await
+        formatting::format_range(self, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn selection_range(

@@ -16,14 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Completion, links, inlay hints and formatting requests.
+//! Requests for completion, links and inlay hints.
 
 use crate::{
-    Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange,
-    DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
-    InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
-    core_completion, core_document_links, core_formatting, core_inlay_hints, formatter_config_from,
-    jsonrpc, lift_lsp_range,
+    Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange, DocumentLink,
+    DocumentLinkParams, InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range,
+    Uri, core_completion, core_document_links, core_inlay_hints, jsonrpc,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
@@ -296,109 +294,5 @@ impl Backend {
             })
             .collect();
         Ok(Some(lifted))
-    }
-
-    pub(crate) async fn serve_formatting(
-        &self,
-        params: DocumentFormattingParams,
-    ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let analysis = self
-            .analysis_for(
-                &params.text_document.uri,
-                doc.text.clone(),
-                doc.dialect.clone(),
-            )
-            .await?;
-        // Build from the resolved `tclLsp.formatting` settings; the client's
-        // `FormattingOptions.tabSize` / `insertSpaces` override indentation by
-        // LSP contract.
-        let formatting = self.resolved_formatting(&params.text_document.uri).await;
-        let config = formatter_config_from(
-            &formatting,
-            &params.options,
-            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
-        );
-        // Pure-CPU formatting on a worker so a parser panic is contained as
-        // a JSON-RPC error.  The formatter is one of the two consumers that
-        // must see the document's *real* terminators (`lineEnding: auto`
-        // sniffs them, and the whole-document replace range is measured
-        // against them) — see `DocumentState::raw`.
-        let text = doc.raw().to_owned();
-        let edits = crate::rt::spawn_blocking(move || {
-            core_formatting::formatting_with_analysis(&text, &config, &analysis)
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("formatting worker panicked: {err}").into(),
-            data: None,
-        })?;
-        if edits.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(
-            edits
-                .into_iter()
-                .map(|e| TextEdit {
-                    range: lift_lsp_range(e.range),
-                    new_text: e.new_text,
-                })
-                .collect(),
-        ))
-    }
-
-    pub(crate) async fn serve_range_formatting(
-        &self,
-        params: DocumentRangeFormattingParams,
-    ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let range = CoreLspRange {
-            start_line: params.range.start.line,
-            start_character: params.range.start.character,
-            end_line: params.range.end.line,
-            end_character: params.range.end.character,
-        };
-        let analysis = self
-            .analysis_for(
-                &params.text_document.uri,
-                doc.text.clone(),
-                doc.dialect.clone(),
-            )
-            .await?;
-        let formatting = self.resolved_formatting(&params.text_document.uri).await;
-        let config = formatter_config_from(
-            &formatting,
-            &params.options,
-            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
-        );
-        // Pure-CPU formatting on a worker so a parser panic is contained as
-        // a JSON-RPC error.
-        let text = doc.raw().to_owned();
-        let edits = crate::rt::spawn_blocking(move || {
-            core_formatting::range_formatting_with_analysis(&text, range, &config, &analysis)
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("range_formatting worker panicked: {err}").into(),
-            data: None,
-        })?;
-        if edits.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(
-            edits
-                .into_iter()
-                .map(|e| TextEdit {
-                    range: lift_lsp_range(e.range),
-                    new_text: e.new_text,
-                })
-                .collect(),
-        ))
     }
 }

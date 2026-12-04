@@ -16,6 +16,40 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Completion, links, inlay hints and formatting requests.
+//! Completion, links, inlay hints and host inputs for formatting requests.
+
+use std::sync::Arc;
+
+use ls_types::{FormattingOptions, Uri};
+use tcl_ide_format::formatting::FormatterConfig;
+use tcl_lsp_navigation::document_features::formatting::{FormattingHost, FormattingSource};
+use tcl_lsp_session::document_requests::LocalDocumentSource;
+use tcl_lsp_session::serve_error::ServeResult;
+use tcl_registry::model::ingress::profile_for_dialect;
+
+use crate::{Backend, formatter_config_from};
 
 mod requests;
+
+impl FormattingHost for Backend {
+    async fn read_formatting_source(&self, uri: &Uri) -> ServeResult<Option<FormattingSource>> {
+        let doc = self.read_local_document(uri).await?;
+        Ok(doc.map(|doc| FormattingSource {
+            raw_text: doc.raw_text.unwrap_or_else(|| Arc::clone(&doc.text)),
+            document: LocalDocumentSource {
+                text: doc.text,
+                dialect: doc.dialect,
+            },
+        }))
+    }
+
+    async fn resolve_formatter_config(
+        &self,
+        uri: &Uri,
+        dialect: &str,
+        options: &FormattingOptions,
+    ) -> FormatterConfig {
+        let formatting = self.resolved_formatting(uri).await;
+        formatter_config_from(&formatting, options, profile_for_dialect(dialect))
+    }
+}
