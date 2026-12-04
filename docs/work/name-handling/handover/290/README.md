@@ -264,3 +264,10 @@ The item 259 edit probes rebuilt `tcl-lsp-server` and
 that set at `59670f486`. The warmed runs took 35.3 and 363.7 seconds
 respectively on separate hosted runners. Item 594 tracks the timing.
 [Commands and measurements](../../../build-test-cost/current-state.md#server-and-navigation-hover-edits)
+
+The exact native run adds a pack-backed optimisation failure after the
+pack diagnostic clears. Item 595 records the missing O129 rewrite and
+the Tcl and Jim oracle result. The separate compiler-check database
+opt-in reached 525 of 895 corpus files with no mismatches before a
+bounded slice timeout. Item 596 records that timeout and the range left
+for comparison.
