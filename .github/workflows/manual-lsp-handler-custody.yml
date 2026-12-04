@@ -80,6 +80,7 @@ jobs:
             --test document_transform_public --test diagnostic_delivery_public \
             --test diagnostics_public --test semantic_tokens_public \
             --test workspace_paths_public --test diagnostics_package_public \
+            --test workspace_watched_public --test workspace_project_public \
             --test commands_public \
             2>&1 | tee "$RUNNER_TEMP/handler-test/protocol.log"
       - name: Check execute-command advertisement and unsupported names
@@ -98,6 +99,13 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --lib tests::diagnostics::scheduling \
             2>&1 | tee "$RUNNER_TEMP/handler-test/diagnostic-scheduling.log"
+      - name: Check the workspace handler's source paths
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-workspace --lib source_graph \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/workspace-source-graph.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -121,12 +129,13 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           cache: false
-      - name: Prepare the Tcl and Jim reference toolchains
+      - name: Prepare the Tcl and Jim reference toolchains and Tcllib corpus
         env:
           TCL_LSP_TCL_BIN_DIR: ${{ runner.temp }}/tcl-reference-bin
         run: |
           set -euo pipefail
           make ensure-tcl-deps
+          make ensure-tcllib-source
           . scripts/dev/tcl-reference-toolchains.sh
           tcl_reference_load_toolchains "$PWD"
           for release in $(tcl_reference_releases); do
@@ -139,12 +148,11 @@ jobs:
           bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
           test -f tmp/tcl9.0.4/libtommath/tommath.h
           printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
-      - name: Build the Core conformance engines and verify the Tcllib corpus
+      - name: Build the Core conformance engines
         if: matrix.suite == 'tcl-lsp-it'
         run: |
           set -euo pipefail
           source scripts/dev/agent-build-env.sh
-          make ensure-tcllib-source
           cargo build --locked --profile test -p tcl-vm-cli --bin tclvm
           cargo build --locked --profile test --manifest-path runtime/rust/Cargo.toml --example run_script
           test -x "$CARGO_TARGET_DIR/debug/tclvm"

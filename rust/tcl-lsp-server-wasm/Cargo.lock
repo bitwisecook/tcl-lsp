@@ -4253,6 +4253,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-workspace",
+ "tcl-lsp-documents",
  "tcl-lsp-session",
  "tcl-registry",
  "tcl-session",

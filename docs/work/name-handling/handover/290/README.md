@@ -360,3 +360,8 @@ The fresh and structure-only analysis cache now lives in the session. Its
 keys retain the complete source, analyser and sidecar inputs, with the host
 supplying the checked path-admission type. The source-byte budget, eviction
 order and publication lock order stay with the same operations.
+
+The workspace crate installs the index's source resolver, resolves source
+and entry-point paths through the documents crate's URI projection, and
+partitions watched-file batches. The transport registers watchers, admits
+changed paths and publishes the resulting source transactions.

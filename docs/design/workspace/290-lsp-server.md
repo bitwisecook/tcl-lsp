@@ -113,6 +113,7 @@ flowchart TB
   navigation --> session
   diagnostics --> session
   workspace --> session
+  workspace --> documents
   documents --> session
   session --> db
   session --> shared
@@ -400,8 +401,9 @@ bounded fresh and structure-only analysis cache with sidecar currency.
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards
 and bounded transform receipts. The workspace crate owns candidate discovery,
-bounded scans, package indexing and search paths, and SpecTcl pack discovery,
-loading and overlay installation. The diagnostics crate assembles and
+bounded scans, package indexing and search paths, source-graph path resolution,
+watched-file event classification, and SpecTcl pack discovery, loading and
+overlay installation. The diagnostics crate assembles and
 renders reports, formats optimiser rewrite groups, schedules worker
 admission and debounce, and coalesces outbound messages. The navigation crate
 answers snapshot and conditional factory hover and formats full, range and
