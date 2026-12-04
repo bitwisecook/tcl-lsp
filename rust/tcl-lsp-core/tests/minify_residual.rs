@@ -681,6 +681,22 @@ fn expand_operator_is_preserved() {
 }
 
 #[test]
+fn quoted_closing_bracket_does_not_close_command_substitution() {
+    let source = r#"puts [list {]} {a b} "]"]"#;
+    assert_eq!(min(source), source);
+    assert_eq!(compact(source, false).0, source);
+    assert_eq!(min_dialect(source, "jim"), source);
+}
+
+#[test]
+fn command_substitution_strips_quotes_when_brackets_are_already_protected() {
+    assert_eq!(
+        min(r#"puts [list "abc" "[list]" "\]"]"#),
+        r"puts [list abc [list] \]]",
+    );
+}
+
+#[test]
 fn braced_var_ref_kept_when_next_token_extends_name_in_quotes() {
     // Inside `"x${ab}cd"`, the `${ab}` must keep its braces: a following
     // alphanumeric token (`cd`) would otherwise extend the variable name to

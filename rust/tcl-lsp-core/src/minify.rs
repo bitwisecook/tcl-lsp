@@ -3052,11 +3052,36 @@ fn reconstruct_arg(sm: &SourceMap, arg: &Arg, env: MinifyEnv<'_>, depth: u32) ->
         let next = arg.tokens.get(idx + 1).copied();
         raw.push_str(&reconstruct_raw(sm, tok, next, env, arg.is_quoted, depth));
     }
-    if arg.is_quoted && !can_strip_quotes(&raw, env.dialect.grammar.braced_var) {
+    if arg.is_quoted
+        && (!can_strip_quotes(&raw, env.dialect.grammar.braced_var)
+            || has_literal_close_bracket(sm, arg, env.dialect.grammar.escapes))
+    {
         format!("\"{raw}\"")
     } else {
         raw
     }
+}
+
+/// A literal `]` in a quoted fragment could close the surrounding command
+/// substitution when the quotes are removed. A command token has its own
+/// matching opener, and a backslash escape already protects its bracket.
+fn has_literal_close_bracket(
+    sm: &SourceMap,
+    arg: &Arg,
+    escapes: tcl_dialect::EscapeSyntax,
+) -> bool {
+    arg.tokens
+        .iter()
+        .filter(|tok| tok.kind == TokenType::Esc)
+        .any(|&tok| {
+            let text = sm.token_text(tok);
+            text.contains(']')
+                && tcl_lexer::split_backslash_escapes_in(text, escapes)
+                    .iter()
+                    .any(|segment| {
+                        !segment.is_escape && text[segment.start..segment.end].contains(']')
+                    })
+        })
 }
 
 // case-list (clause list) handling
