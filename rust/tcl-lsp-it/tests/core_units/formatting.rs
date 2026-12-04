@@ -19,6 +19,8 @@
 #[path = "../common/formatting.rs"]
 mod formatting_host;
 
+mod engine_boundaries;
+
 use formatting_host::analyse_for_formatting;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_registry::CommandRegistry;
