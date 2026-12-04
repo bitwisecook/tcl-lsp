@@ -5342,14 +5342,13 @@ name = "tcl-ide-diagnostics-fixtures"
 version = "0.1.0"
 dependencies = [
  "serde_json",
- "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-ide-diagnostics",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-source-store",

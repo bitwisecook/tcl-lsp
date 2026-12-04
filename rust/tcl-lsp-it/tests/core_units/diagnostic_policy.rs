@@ -774,7 +774,21 @@ fn every_row_holds_in_the_core_report() {
     crate::install_surfaces();
     let mut failures: Vec<String> = Vec::new();
     for row in ROWS {
-        let (text, report) = core_report(row);
+        let (text, report) = core_report(row, |source, dialect, registry, skip| {
+            let findings = tcl_lsp_core::diagnostic_report::standalone_findings(
+                &tcl_lsp_core::diagnostic_report::StandaloneDocument {
+                    source,
+                    file_path: None,
+                    dialect,
+                    registry,
+                    pack_overlay: 0,
+                    external_call_sites: None,
+                    script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+                },
+                skip,
+            );
+            (findings.analysis, findings.produced)
+        });
         if let Err(failure) = check(row, Surface::Core, &observed_in(&text, &report)) {
             failures.push(failure);
             continue;

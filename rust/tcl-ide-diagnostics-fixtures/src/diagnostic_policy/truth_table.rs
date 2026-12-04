@@ -43,6 +43,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::optimiser::optimise_with_dialect;
 use tcl_compiler::optimiser::profiles::OptimisationProfile;
 use tcl_core_types::{DiagCode, Severity};
@@ -51,11 +52,10 @@ use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, OverlapOwner, PRODUCED_WITHOUT_THE_OPTIMISER, PolicyBuilder, PolicyLayer,
     Reason, Report,
 };
-use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
-use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, document_report_with_sources,
-    standalone_findings,
+use tcl_ide_diagnostics::diagnostic_report::{
+    DocumentSource, SourcePass, document_report_with_sources,
 };
+use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
 use tcl_model::diagnostic::Producer;
 use tcl_source_store::source_decode::{DecodeReport, decode_source};
 
@@ -671,7 +671,7 @@ fn satisfies(expect: Expect, observed: &Observed) -> bool {
 ///
 /// The server's producer set, run the way a surface without the database
 /// runs it: the analyser under the policy's production skip, the O111 hints
-/// and the compiler checks ([`standalone_findings`]), then the optimiser's
+/// and the compiler checks supplied by the test host, then the optimiser's
 /// rewrites; [`document_report_with_sources`] adds the style pass, the integrity pass and
 /// the `SslicTcl` loader, under the three layers (the slot as the editor
 /// layer), the decode report, the dialect's overlaps and the analysis's
@@ -679,10 +679,18 @@ fn satisfies(expect: Expect, observed: &Observed) -> bool {
 /// layer marks the file excluded — matching the glob is the server's
 /// business, not the table's.
 #[must_use]
-pub fn core_report(row: &Row) -> (String, Report) {
+pub fn core_report(
+    row: &Row,
+    produce: impl FnOnce(
+        &str,
+        &'static tcl_dialect::DialectProfile,
+        tcl_registry::facts::FactView<'_>,
+        &BTreeSet<DiagCode>,
+    ) -> (AnalysisResult, Vec<Finding>),
+) -> (String, Report) {
     let (text, decode) = row.text();
     let analysis_text = tcl_lexer::normalise_lone_cr(&text).into_owned();
-    let dialect = tcl_lsp_core::profile_for_dialect(row.dialect);
+    let dialect = tcl_registry::model::ingress::profile_for_dialect(row.dialect);
     let registry = tcl_registry::model::ingress::static_context_for(row.dialect).commands();
     let [global, slot, project] = row.layers();
     let builder = PolicyBuilder::new()
@@ -693,29 +701,14 @@ pub fn core_report(row: &Row) -> (String, Report) {
         .dialect(dialect, tcl_ide_sslictcl::FINDING_SOURCES)
         .excluded([&global, &slot, &project].into_iter().any(carries_exclude));
     let skip = builder.clone().build().production_skip();
-    let standalone = standalone_findings(
-        &StandaloneDocument {
-            source: &analysis_text,
-            file_path: None,
-            dialect,
-            registry: registry.facts(),
-            pack_overlay: 0,
-            external_call_sites: None,
-            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
-        },
-        &skip,
-    );
-    let mut produced = standalone.produced;
+    let (analysis, mut produced) = produce(&analysis_text, dialect, registry.facts(), &skip);
     produced.extend(
         optimise_with_dialect(&analysis_text, registry.facts(), Some(dialect))
             .into_iter()
             .map(Finding::from),
     );
     let policy = builder
-        .directives(Directives::from_analysis(
-            &standalone.analysis,
-            &analysis_text,
-        ))
+        .directives(Directives::from_analysis(&analysis, &analysis_text))
         .build();
     let doc = DocumentSource {
         text: &text,

@@ -29,14 +29,12 @@ authors.workspace = true
 
 [dependencies]
 serde_json = "1"
-tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
-# Use tcl-ide-diagnostics for the policy and report APIs after item 289 extracts them.
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }
