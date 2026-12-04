@@ -22,9 +22,101 @@ use ls_types::{
     CodeAction, CodeActionOrCommand, DocumentChanges, OneOf,
     OptionalVersionedTextDocumentIdentifier, TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
 };
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_dialect::DialectProfile;
+use tcl_ide_diagnostics::diagnostic_policy::Report;
 use tcl_ide_edit::code_actions as core_code_actions;
+use tcl_ide_format::formatting::DocstringStyle;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
+use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 use tcl_lsp_session::positions::lift_lsp_range;
+use tcl_registry::facts::FactView;
+
+/// The source, diagnostics and configuration already resolved for one request.
+pub struct CodeActionPlanInputs<'a> {
+    pub source: &'a str,
+    pub version: Option<u32>,
+    pub analysis: &'a AnalysisResult,
+    pub report: &'a Report,
+    pub range: CoreLspRange,
+    pub docstring_style: DocstringStyle,
+    pub facts: FactView<'a>,
+    pub program: ProgramExports<'a>,
+    pub context_diagnostics: &'a [core_code_actions::ContextDiagnostic],
+    pub dialect: &'static DialectProfile,
+    pub bigip_config: bool,
+}
+
+/// Plan generic, diagnostic-context and dialect-specific actions in the order
+/// the client receives them. The program exports resolve calls, and the report
+/// supplies the findings and rewrites the editor can show.
+#[must_use]
+pub fn plan_code_actions(inputs: &CodeActionPlanInputs<'_>) -> Vec<tcl_ide_edit::CodeAction> {
+    let CodeActionPlanInputs {
+        source,
+        version,
+        analysis,
+        report,
+        range,
+        docstring_style,
+        facts,
+        program,
+        context_diagnostics,
+        dialect,
+        bigip_config,
+    } = *inputs;
+    let mut actions = core_code_actions::code_actions_in_program(
+        source,
+        range,
+        Some(analysis),
+        report,
+        Some(program),
+        docstring_style,
+        |source, input| {
+            Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, "tcl")
+        },
+    );
+    // The analysis proves the cursor is on a command head. The editor may
+    // retain an unresolved-command report that this analysis did not emit.
+    actions.extend(core_code_actions::package_require_actions_in_program(
+        source,
+        range,
+        CallResolution {
+            registry: Some(facts),
+            program: Some(program),
+        },
+        Some(analysis),
+        context_diagnostics,
+    ));
+    actions.extend(core_code_actions::context_diagnostic_actions_in_analysis(
+        source,
+        analysis,
+        facts,
+        context_diagnostics,
+    ));
+    if bigip_config {
+        actions.extend(tcl_ide_f5::bigip::bigip_code_actions(
+            source,
+            range,
+            program.uri,
+            version,
+        ));
+    }
+    if dialect.is_irules()
+        && let Some(action) = core_code_actions::profiles_action(source, analysis, facts)
+    {
+        actions.push(action);
+    }
+    // Pack load notices arrive in the editor's context for the pack file.
+    actions.extend(tcl_ide_edit::spec_pack_quick_fixes(
+        source,
+        analysis,
+        context_diagnostics,
+    ));
+    actions
+}
 
 /// Lift the editor's request-context diagnostics (the ones it currently shows)
 /// into the core's [`core_code_actions::ContextDiagnostic`] shape so

@@ -249,9 +249,8 @@ items = [
 name = "code_actions"
 doc = "Code action source admission, reports and publication."
 items = [
-    "struct:CodeActionReportInputs..fn:push_context_code_actions",
-    "struct:CodeActionWorkerInputs",
-    "impl:Backend::code_action_source_for_range..impl:Backend::build_document_code_actions",
+    "struct:CodeActionReportInputs..fn:code_action_report",
+    "impl:Backend::code_action_source_for_range..impl:Backend::code_action_published_diagnostics",
     "impl:Backend::code_action_attempt",
 ]
 
