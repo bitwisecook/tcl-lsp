@@ -432,6 +432,8 @@ formats navigation responses and full, range and delta semantic tokens.
 The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries,
 diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
+It also computes and renders minify, optimise and unminify results. The
+server retains source admission, policy resolution and transform receipts.
 Source and version checks still surround those calls. The F5 adapter owns
 model validation, object references and document links.
 The server schedules Studio reloads and diagnostics, checks reload currency

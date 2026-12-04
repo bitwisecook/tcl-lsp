@@ -14,6 +14,7 @@ on:
       - rust/tcl-explorer/src/serialise.rs
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
       - rust/tcl-lsp-server/src/spec_packs/reload.rs
+      - rust/tcl-lsp-commands/src/source_transforms.rs
   workflow_dispatch:
 
 permissions:
