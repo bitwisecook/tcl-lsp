@@ -67,7 +67,7 @@ impl Backend {
             .is_some()
     }
 
-    /// Cross-file TclOO method definition: a `$obj method` / `my method`
+    /// Cross-file `TclOO` method definition: a `$obj method` / `my method`
     /// call (or a method-name cursor in a class body) whose defining class
     /// lives in another file — e.g. an inherited method declared in the
     /// base class's own document.  A method call's head is `$obj`, not the
