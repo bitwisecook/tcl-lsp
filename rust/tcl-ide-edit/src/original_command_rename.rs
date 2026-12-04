@@ -1588,7 +1588,7 @@ fn member_coverage(
         &[simple, context.tail],
         context.declaration.name().policy(),
     )
-    .map_err(|()| {
+    .map_err(|member_census::IncompleteMemberCoverage| {
         coverage_trace(command_offset, "definition-member");
         OriginalCommandRenameRefusal::IncompleteCoverage
     })?;

@@ -110,7 +110,6 @@ impl WorkspaceInvocation {
 }
 
 /// Project this document's call-site records and their retained lexical bodies.
-#[must_use]
 pub fn workspace_invocations<'a>(
     uri: &'a str,
     analysis: &'a AnalysisResult,

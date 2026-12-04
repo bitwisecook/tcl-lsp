@@ -41,6 +41,7 @@ impl<V> VariableSymbolMap<V> {
     }
 
     /// Borrow only after comparing the complete typed symbol inside its bucket.
+    #[must_use]
     pub fn get(&self, symbol: &SignatureSourceVariableSymbol) -> Option<&V> {
         self.buckets
             .get(&self.bucket(symbol))?

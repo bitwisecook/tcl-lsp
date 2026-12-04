@@ -275,7 +275,6 @@ fn sorted_names(names: &std::collections::HashSet<String>) -> Vec<String> {
 /// Lift one document's class definitions, each with its members flattened
 /// into one source-ordered [`WorkspaceMethod`] list (instance methods
 /// first, then the class-side ones).
-#[must_use]
 pub fn workspace_classes<'a>(
     uri: &'a str,
     analysis: &'a AnalysisResult,

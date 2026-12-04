@@ -250,7 +250,6 @@ pub fn command_head_names_class(
 }
 
 /// Find the original class declaration selected by a recorded command invocation.
-#[must_use]
 pub fn class_for_invocation<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -309,7 +308,6 @@ pub fn class_for_invocation<'a>(
 }
 
 /// Resolve the retained class declaration at a command or name operand.
-#[must_use]
 pub fn class_at_cursor<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -383,7 +381,6 @@ pub fn class_at_cursor<'a>(
 /// An original class-command completion position. The retained invocation owns
 /// the head; parsing only identifies its first argument geometry. Declaration
 /// matching supplies candidates, never an installed class or future dispatch.
-#[must_use]
 pub fn class_completion_context<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -572,7 +569,6 @@ impl<'a> OwnObjectMethodCandidate<'a> {
 /// Original own-object candidates at the exact positioned head. A missing
 /// own-table receipt does not prove absence; a failed canonical join cannot
 /// borrow a class table or reporting object ledger.
-#[must_use]
 pub fn own_object_completion_methods<'a>(
     analysis: &'a AnalysisResult,
     source: &str,

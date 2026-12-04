@@ -108,6 +108,7 @@ pub struct LogicalRootSourceReference<'a> {
 }
 
 impl<'a> LogicalRootSourceReference<'a> {
+    #[must_use]
     pub const fn occurrence(&self) -> &'a SignatureSourceVariableOccurrence {
         self.occurrence
     }
@@ -120,6 +121,7 @@ pub struct NativeRootSourceReference<'a> {
 }
 
 impl<'a> NativeRootSourceReference<'a> {
+    #[must_use]
     pub const fn occurrence(&self) -> &'a SignatureSourceVariableOccurrence {
         self.occurrence
     }

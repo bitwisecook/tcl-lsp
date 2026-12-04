@@ -26,6 +26,7 @@ use tcl_ide_model::dispatch_regions::{
     retained_dispatch_context, strip_outer_braces,
 };
 
+#[must_use]
 pub fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
     span.start() <= offset && offset < span.end()
 }

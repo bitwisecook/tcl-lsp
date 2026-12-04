@@ -302,6 +302,7 @@ impl MemberCensus<'_> {
 /// census's conservative token scan. Substituted values are not scanned;
 /// command substitutions are separate commands. `None` when a raw part has no
 /// source text.
+#[must_use]
 pub fn word_member_mentions(
     source: &str,
     word: &tcl_lexer::NativeWord,
@@ -427,6 +428,7 @@ fn census_admits_member(
 
 /// Whether `command` is exactly one selected superclass or mixin relation
 /// member naming classes only. It runs no script and dispatches no member.
+#[must_use]
 pub fn class_relation_member(
     syntax: &tcl_ide_model::source_structure::SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
@@ -469,6 +471,7 @@ pub fn class_relation_member(
 }
 
 /// An `export`/`unexport` definition member naming methods only.
+#[must_use]
 pub fn class_visibility_member(
     syntax: &tcl_ide_model::source_structure::SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
@@ -503,6 +506,10 @@ pub enum CommandRenameMember {
     Inert,
 }
 
+/// The document cannot establish rename coverage for this member.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IncompleteMemberCoverage;
+
 /// Classify the selected definition member at this command for a command
 /// rename. `Ok(None)` when the command is not a definition member. `Err`
 /// when the member may name or run a command the rename cannot follow: a
@@ -515,7 +522,7 @@ pub fn command_rename_member(
     command: &tcl_source::segment::SegmentedCommand,
     simple_names: &[&[u8]],
     policy: tcl_syntax::naming::NamePolicyProtocol,
-) -> Result<Option<CommandRenameMember>, ()> {
+) -> Result<Option<CommandRenameMember>, IncompleteMemberCoverage> {
     use tcl_registry::ArgRole;
     use tcl_registry::definer::{MemberEffect, RelationSlot};
     let Some(head) = command.argv.first() else {
@@ -523,7 +530,7 @@ pub fn command_rename_member(
     };
     let Some(member) = syntax
         .definition_member_at(head.span.start())
-        .map_err(|_| ())?
+        .map_err(|_| IncompleteMemberCoverage)?
     else {
         return Ok(None);
     };
@@ -552,9 +559,11 @@ pub fn command_rename_member(
                 .is_some_and(|words| words.is_empty())
         })
     {
-        return Err(());
+        return Err(IncompleteMemberCoverage);
     }
-    let row = region.checked_member_row(words).ok_or(())?;
+    let row = region
+        .checked_member_row(words)
+        .ok_or(IncompleteMemberCoverage)?;
     match row.effect {
         MemberEffect::Callable { .. } | MemberEffect::Configuration => {
             Ok(Some(CommandRenameMember::Declaration))
@@ -569,19 +578,22 @@ pub fn command_rename_member(
                 words,
                 policy.string_protocol(),
             )
-            .map_err(|_| ())?;
+            .map_err(|_| IncompleteMemberCoverage)?;
             // Each superclass/mixin operand is one native class command name,
             // even when it contains whitespace or script punctuation.
             for index in 1..words.len() {
-                let value = captured.literal(index).ok_or(())?;
-                let tail = policy.recipe().command_tail_extent(value).ok_or(())?;
+                let value = captured.literal(index).ok_or(IncompleteMemberCoverage)?;
+                let tail = policy
+                    .recipe()
+                    .command_tail_extent(value)
+                    .ok_or(IncompleteMemberCoverage)?;
                 if simple_names.contains(&&value[tail]) {
-                    return Err(());
+                    return Err(IncompleteMemberCoverage);
                 }
             }
             Ok(Some(CommandRenameMember::Inert))
         }
-        _ => Err(()),
+        _ => Err(IncompleteMemberCoverage),
     }
 }
 
