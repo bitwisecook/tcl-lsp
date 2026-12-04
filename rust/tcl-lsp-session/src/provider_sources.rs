@@ -19,6 +19,7 @@
 //! Database-backed source evidence for configured package providers.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::BuildHasher;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -141,7 +142,7 @@ impl ProviderDbSources<'_> {
 #[must_use]
 pub fn provider_source_is_current(
     db: &tcl_lsp_db::TclDatabase,
-    files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
+    files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
     uri: &Uri,
     receipt: TrackedSourceReceipt,
     text: &str,
