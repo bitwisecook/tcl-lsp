@@ -51,8 +51,8 @@ pub mod engine;
 pub(crate) mod keywords;
 
 pub use config::{
-    DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle, LINE_ENDING_AUTO,
-    detect_line_ending,
+    DEFAULT_MAX_LINE_LENGTH, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle,
+    LINE_ENDING_AUTO, detect_line_ending,
 };
 pub use docstring::{
     DocstringInfo, ParamDoc, generate_stub_for_proc, parse_docstring, render_comment_block,

@@ -221,11 +221,13 @@ interpreter to drift.
 
 ### `[features]`
 
-Toggle individual LSP features.  The key list is `FeatureToggles::KEYS` in
-`rust/tcl-lsp-server/src/lib.rs` plus `willSaveWaitUntil`; a key that is not
-one of these is stored and never read.  Most default on; the opt-in ones are
-`FeatureToggles::DEFAULT_OFF`, marked below.  In VS Code several of the
-default-on keys inherit from the matching `editor.*` setting when unset.
+Toggle individual LSP features.  The key list is `KEYS` in
+`rust/tcl-lsp-core/src/feature_toggles.rs` plus `willSaveWaitUntil`; a key
+that is not one of these is stored and never read.  Most default on; the
+opt-in ones are `DEFAULT_OFF` there, marked below.  In VS Code several of the
+default-on keys inherit from the matching `editor.*` setting when unset, each
+one whose VS Code default agrees with the server's; every other unset key
+takes the server default from the generated `featureDefaults.ts`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -310,7 +312,7 @@ through `tclLsp.formatting.*` but the INI parser does not read.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `line_length` | int | `120` | W111 line-length threshold |
-| `nonAscii` | `off`/`strict`/`confusables`/`common` | per-dialect auto | W108 non-ASCII detection mode; an unknown value falls back to the auto behaviour |
+| `nonAscii` | `default`/`off`/`strict`/`confusables`/`common` | `default` | W108 non-ASCII detection mode; `default` (and any unknown value) is the per-dialect choice: `strict` for iRules/iApps, `confusables` otherwise |
 
 ### `[workspaceScan]`
 

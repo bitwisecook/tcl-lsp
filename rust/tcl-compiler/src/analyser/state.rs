@@ -1409,6 +1409,57 @@ pub enum NonAsciiMode {
     Common,
 }
 
+impl NonAsciiMode {
+    /// Every mode, in the order an editor's picker offers them.
+    pub const ALL: [Self; 5] = [
+        Self::Default,
+        Self::Strict,
+        Self::Confusables,
+        Self::Common,
+        Self::Off,
+    ];
+
+    /// The `tclLsp.style.nonAscii` spelling, the inverse of [`Self::parse`].
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Off => "off",
+            Self::Strict => "strict",
+            Self::Confusables => "confusables",
+            Self::Common => "common",
+        }
+    }
+
+    /// What the mode flags, as an editor's picker describes it.
+    #[must_use]
+    pub const fn description(self) -> &'static str {
+        match self {
+            Self::Default => {
+                "Strict for F5 iRules and iApps, confusables for every other dialect. The server's own choice when nothing sets this."
+            }
+            Self::Off => "Disable W108 entirely.",
+            Self::Strict => "Flag every non-ASCII character, comments included (most restrictive).",
+            Self::Confusables => {
+                "Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artefacts."
+            }
+            Self::Common => {
+                "Allow intentional Unicode (letters, digits, symbols in any script); only flag confusables and control characters."
+            }
+        }
+    }
+
+    /// Parse a `tclLsp.style.nonAscii` value. `default`, and any spelling
+    /// no mode has, is [`Self::Default`].
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|mode| mode.setting_name() == value)
+            .unwrap_or_default()
+    }
+}
+
 impl Analyser {
     /// Construct a fresh analyser with no disabled diagnostics.
     ///

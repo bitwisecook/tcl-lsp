@@ -55,6 +55,10 @@ pub mod vfs;
 #[cfg(test)]
 mod policy_truth_table;
 
+/// VS Code's `package.json` defaults against the server's own.
+#[cfg(test)]
+mod editor_default_parity;
+
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::ops::ControlFlow;
@@ -7902,8 +7906,10 @@ pub struct Backend {
     /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
     optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
-    /// Resolved formatter line length (`tclLsp.formatting.lineLength`).
-    /// Surfaced by `getEffectiveConfig`; default 80.
+    /// Resolved formatter line length (`tclLsp.formatting.maxLineLength`, or
+    /// the legacy `lineLength`). Surfaced by `getEffectiveConfig`; defaults to
+    /// [`default_formatter_width`], the width Format Document uses when no
+    /// layer sets one.
     line_length: Mutex<u32>,
     /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
     /// "line too long" threshold, distinct from the formatter width above.
@@ -8590,67 +8596,16 @@ struct FeatureToggles {
 
 impl FeatureToggles {
     /// camelCase feature keys reported by `getEffectiveConfig`.
-    const KEYS: &'static [&'static str] = &[
-        "hover",
-        "completion",
-        "diagnostics",
-        "semanticTokens",
-        "codeActions",
-        "definition",
-        "references",
-        "documentSymbols",
-        "folding",
-        "rename",
-        "signatureHelp",
-        "workspaceSymbols",
-        // Inlay hints split into two independently-toggled families:
-        // inferred-type hints and parameter-name hints.  Both
-        // default **off** (see `DEFAULT_OFF`).  The legacy `inlayHints`
-        // key is accepted on input as an alias for `inlayTypeHints`
-        // (see `apply`).
-        "inlayTypeHints",
-        "inlayParameterHints",
-        "callHierarchy",
-        "documentLinks",
-        "selectionRange",
-        "documentHighlight",
-        "codeLens",
-        "workspaceFileOps",
-        "implementation",
-        "typeDefinition",
-        "declaration",
-        "linkedEditingRange",
-        // Opt-in XC100-301 translatability diagnostics for
-        // `f5-irules` documents (default **off**).
-        "xcDiagnostics",
-        // Opt-in cross-file resolution: cross-file W120/W123 suppression
-        // and cross-file E002/E003 arity, for *every* dialect (default
-        // **off** — see `Backend::cross_file_resolution_enabled`).
-        // Deliberately separate from `xcDiagnostics`, which gates only the
-        // f5-irules-specific XC100-301 translatability lints, so a plain
-        // Tcl project can opt into cross-file analysis without also opting
-        // into an unrelated F5 migration feature.
-        "crossFileResolution",
-    ];
+    const KEYS: &'static [&'static str] = tcl_lsp_core::feature_toggles::KEYS;
 
-    /// camelCase feature keys that default **off** (opt-in) rather than
-    /// on.  `getEffectiveConfig` (`resolved_map`) and `is_enabled` must
-    /// report these as disabled until an editor sets them, so the
-    /// reported state matches the inlay handler's default-off gate
-    /// (otherwise an exported `config.ini` would claim the hints are on
-    /// and re-importing it would enable them).
-    const DEFAULT_OFF: &'static [&'static str] = &[
-        "inlayTypeHints",
-        "inlayParameterHints",
-        "xcDiagnostics",
-        "crossFileResolution",
-    ];
-
-    /// The default fallback for `feature` when no editor has set it:
-    /// `false` for the opt-in [`Self::DEFAULT_OFF`] keys, `true`
-    /// otherwise.
+    /// The default fallback for `feature` when no editor has set it: `false`
+    /// for the opt-in `tcl_lsp_core::feature_toggles::DEFAULT_OFF` keys,
+    /// `true` otherwise.  `getEffectiveConfig` (`resolved_map`) and
+    /// `is_enabled` both read it, so the reported state matches the inlay
+    /// handler's default-off gate (otherwise an exported `config.ini` would
+    /// claim the hints are on and re-importing it would enable them).
     fn default_enabled(feature: &str) -> bool {
-        !Self::DEFAULT_OFF.contains(&feature)
+        tcl_lsp_core::feature_toggles::default_enabled(feature)
     }
 
     /// Whether `feature` is enabled — explicitly-set value, else the
@@ -9398,8 +9353,8 @@ impl Backend {
             analyser_inputs_gate: tokio::sync::RwLock::new(()),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
+            line_length: Mutex::new(default_formatter_width()),
+            style_line_length: Mutex::new(default_style_line_length()),
             db: Arc::new(TrackedMutex::new("db", db)),
             db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             db_tombstones: Arc::new(Mutex::new(HashMap::new())),
@@ -18647,7 +18602,12 @@ impl Backend {
         // pushed cap to have landed before asserting on the rescan.
         let workspace_scan_max_files = *self.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
-        let line_length = *self.line_length.lock().await;
+        // The width `willSaveWaitUntil` formats `uri` at: a folder override,
+        // else the session value.
+        let line_length = match &parsed_uri {
+            Some(uri) => self.resolved_line_length(uri).await,
+            None => *self.line_length.lock().await,
+        };
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
         // Report the *per-folder* analyser settings (the same resolvers the
         // feature/diagnostics paths use), not the process-global ones: in a
@@ -19548,7 +19508,8 @@ impl Backend {
             .or_else(|| cfg.get("lineLength"))
             .and_then(serde_json::Value::as_u64)
         {
-            *self.line_length.lock().await = u32::try_from(len).unwrap_or(80);
+            *self.line_length.lock().await =
+                u32::try_from(len).unwrap_or_else(|_| default_formatter_width());
         }
         // The whole `tclLsp.formatting` section drives the formatter config
         // (indent size/style, brace/line-length, blank-line policy, …).
@@ -19556,14 +19517,15 @@ impl Backend {
             *self.formatting_settings.lock().await = formatting.clone();
         }
         // `tclLsp.style.lineLength` — the W111 threshold (distinct from the
-        // formatter width above). A positive value replaces the default 120.
+        // formatter width above). A positive value replaces the default.
         if let Some(len) = cfg
             .get("style")
             .and_then(|s| s.get("lineLength"))
             .and_then(serde_json::Value::as_u64)
             .filter(|&len| len > 0)
         {
-            *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
+            *self.style_line_length.lock().await =
+                u32::try_from(len).unwrap_or_else(|_| default_style_line_length());
         }
         if let Some(dialect) = cfg.get("dialect").and_then(serde_json::Value::as_str) {
             self.apply_configured_session_dialect(dialect).await
@@ -27603,6 +27565,18 @@ fn default_optimiser_profile() -> tcl_compiler::optimiser::profiles::Optimisatio
     )
 }
 
+/// The formatter width before any layer configures one: the formatter's own
+/// default, so `willSaveWaitUntil` and `getEffectiveConfig` agree with Format
+/// Document, whose width comes straight from `FormatterConfig`.
+fn default_formatter_width() -> u32 {
+    u32::try_from(core_formatting::DEFAULT_MAX_LINE_LENGTH).unwrap_or(u32::MAX)
+}
+
+/// The W111 threshold before any layer configures one.
+fn default_style_line_length() -> u32 {
+    u32::try_from(tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH).unwrap_or(u32::MAX)
+}
+
 /// Env var holding the **startup** pack reload's already-taken filesystem
 /// snapshot for this many milliseconds before it is published.
 ///
@@ -27638,19 +27612,6 @@ fn startup_reload_hold() -> std::time::Duration {
             .and_then(|raw| raw.trim().parse::<u64>().ok())
             .map_or(std::time::Duration::ZERO, std::time::Duration::from_millis)
     })
-}
-
-/// Map a `tclLsp.style.nonAscii` setting string to a [`NonAsciiMode`].
-/// An unknown / absent value resolves to [`NonAsciiMode::Default`] (the
-/// per-dialect auto behaviour).
-fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
-    match s {
-        "off" => NonAsciiMode::Off,
-        "strict" => NonAsciiMode::Strict,
-        "confusables" => NonAsciiMode::Confusables,
-        "common" => NonAsciiMode::Common,
-        _ => NonAsciiMode::Default,
-    }
 }
 
 /// Build a [`core_formatting::FormatterConfig`] from the resolved
@@ -28127,19 +28088,14 @@ fn config_ini_path() -> std::path::PathBuf {
     base.join("tcl-lsp").join("config.ini")
 }
 
-/// Render a [`NonAsciiMode`] for `getEffectiveConfig`.  The unset
-/// [`NonAsciiMode::Default`] reports as JSON `null` (the per-dialect
-/// auto behaviour); every explicit
-/// mode reports its setting string.
+/// Render a [`NonAsciiMode`] for `getEffectiveConfig`.  [`NonAsciiMode::Default`]
+/// — unset, or set to `default` — reports as JSON `null` (the per-dialect
+/// behaviour); every other mode reports its setting string.
 fn non_ascii_mode_str(mode: NonAsciiMode) -> serde_json::Value {
-    let label = match mode {
-        NonAsciiMode::Default => return serde_json::Value::Null,
-        NonAsciiMode::Off => "off",
-        NonAsciiMode::Strict => "strict",
-        NonAsciiMode::Confusables => "confusables",
-        NonAsciiMode::Common => "common",
-    };
-    serde_json::Value::String(label.to_owned())
+    match mode {
+        NonAsciiMode::Default => serde_json::Value::Null,
+        mode => serde_json::Value::String(mode.setting_name().to_owned()),
+    }
 }
 
 /// The session dialect before any `tclLsp.dialect` is configured, and the one a
@@ -28182,7 +28138,7 @@ fn settings_non_ascii_mode(settings: &serde_json::Value) -> Option<NonAsciiMode>
     nested
         .or_else(|| settings.get("tclLsp.style.nonAscii"))
         .and_then(serde_json::Value::as_str)
-        .map(parse_non_ascii_mode)
+        .map(NonAsciiMode::parse)
 }
 
 /// Extract `tclLsp.notifications.environmentKind` from a settings payload,
@@ -28270,7 +28226,7 @@ fn parse_folder_formatting(
         .or_else(|| obj.get("lineLength"))
         .and_then(serde_json::Value::as_u64)
     {
-        fc.line_length = Some(u32::try_from(len).unwrap_or(80));
+        fc.line_length = Some(u32::try_from(len).unwrap_or_else(|_| default_formatter_width()));
     }
     if let Some(formatting) = obj.get("formatting") {
         fc.formatting = Some(formatting.clone());
@@ -28281,7 +28237,8 @@ fn parse_folder_formatting(
         .and_then(serde_json::Value::as_u64)
         .filter(|&len| len > 0)
     {
-        fc.style_line_length = Some(u32::try_from(len).unwrap_or(120));
+        fc.style_line_length =
+            Some(u32::try_from(len).unwrap_or_else(|_| default_style_line_length()));
     }
 }
 
@@ -32249,14 +32206,18 @@ mod tests {
 
     #[test]
     fn parse_non_ascii_mode_maps_settings() {
-        assert_eq!(parse_non_ascii_mode("off"), NonAsciiMode::Off);
-        assert_eq!(parse_non_ascii_mode("strict"), NonAsciiMode::Strict);
+        assert_eq!(NonAsciiMode::parse("off"), NonAsciiMode::Off);
+        assert_eq!(NonAsciiMode::parse("strict"), NonAsciiMode::Strict);
         assert_eq!(
-            parse_non_ascii_mode("confusables"),
+            NonAsciiMode::parse("confusables"),
             NonAsciiMode::Confusables
         );
-        assert_eq!(parse_non_ascii_mode("common"), NonAsciiMode::Common);
-        assert_eq!(parse_non_ascii_mode("bogus"), NonAsciiMode::Default);
+        assert_eq!(NonAsciiMode::parse("common"), NonAsciiMode::Common);
+        assert_eq!(NonAsciiMode::parse("default"), NonAsciiMode::Default);
+        assert_eq!(NonAsciiMode::parse("bogus"), NonAsciiMode::Default);
+        for mode in NonAsciiMode::ALL {
+            assert_eq!(NonAsciiMode::parse(mode.setting_name()), mode);
+        }
     }
 
     #[test]
@@ -33218,7 +33179,8 @@ mod tests {
         // report `true` (except the one we disabled); the opt-in
         // `DEFAULT_OFF` inlay keys report `false`.
         for key in FeatureToggles::KEYS {
-            let expected = *key != "hover" && !FeatureToggles::DEFAULT_OFF.contains(key);
+            let expected =
+                *key != "hover" && !tcl_lsp_core::feature_toggles::DEFAULT_OFF.contains(key);
             assert_eq!(
                 map.get(*key).and_then(serde_json::Value::as_bool),
                 Some(expected),
@@ -36416,8 +36378,8 @@ mod tests {
             analyser_inputs_gate: tokio::sync::RwLock::new(()),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
+            line_length: Mutex::new(default_formatter_width()),
+            style_line_length: Mutex::new(default_style_line_length()),
             db: Arc::new(TrackedMutex::new("db", db)),
             db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             db_tombstones: Arc::new(Mutex::new(HashMap::new())),
