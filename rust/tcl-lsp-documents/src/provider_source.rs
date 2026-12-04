@@ -24,7 +24,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_session::{
     analyser_inputs::StandaloneAnalyserInputs,
     dialect_state::{DialectState, merged_folder_dialect_overrides, session_dialect_from},
