@@ -40,7 +40,7 @@
 use tcl_analysis::executable_ir::InvocationResolution;
 use tcl_analysis::semantic_analysis::{ExecutableAnalysisAvailability, SemanticAnalysisBundle};
 use tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved;
-use tcl_compiler::target_contract::{
+use tcl_model::target_contract::{
     LegalisationDecision, LegalisationFailure, LegalisationRequirements, LegalisationStrategy,
     MemoryFeature, OperationLegalisation, SemanticOperationKey, TargetCapabilities, TargetContract,
     TargetFamily, ValueFeature,

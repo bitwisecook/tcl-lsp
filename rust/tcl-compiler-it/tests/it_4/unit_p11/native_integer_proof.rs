@@ -22,17 +22,29 @@
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_cmd_core::partial_value::Interval;
-use tcl_compiler::common_aot_plan::CommonAotEnvironment;
-use tcl_compiler::common_aot_plan::CommonAotProofPlan;
-use tcl_compiler::common_aot_plan::DirectProcDecision;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::native_integer_proof::*;
 use tcl_lowering::ssa::SsaSourceView;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_native_plan::common_aot_plan::CommonAotEnvironment;
+use tcl_native_plan::common_aot_plan::CommonAotProofPlan;
+use tcl_native_plan::common_aot_plan::DirectProcDecision;
+use tcl_native_plan::native_integer_proof::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
+
+fn prove_native_integer_adds(
+    unit: &CompilationUnit,
+    function: &str,
+    registry: tcl_registry::facts::FactView<'_>,
+    optimisations: SemanticOptimisationConfig,
+    policy: NativeIntegerPolicy,
+    common_plan: &CommonAotProofPlan,
+) -> NativeIntegerProof {
+    let body_id = unit.function(function).expect("function unit").body_id;
+    prove_native_integer_adds_for_body(unit, body_id, registry, optimisations, policy, common_plan)
+}
 
 fn native_unit(
     source: &str,
@@ -174,7 +186,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     assert!(direct.into_iter().all(|(_, decision)| matches!(
         decision,
         DirectProcDecision::Declined(
-            tcl_compiler::common_aot_plan::DirectProcDecline::MathBindingPrerequisiteRequired
+            tcl_native_plan::common_aot_plan::DirectProcDecline::MathBindingPrerequisiteRequired
         )
     )));
 }
@@ -263,7 +275,7 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
     assert_eq!(evidence.site.result, NativeAddResult::FunctionReturn);
     assert_ne!(
         evidence.composition.direct_calls,
-        [] as [tcl_compiler::common_aot_plan::DirectCallSiteId; 0]
+        [] as [tcl_native_plan::common_aot_plan::DirectCallSiteId; 0]
     );
     assert!(evidence.composition.requires_frame_plan);
     assert!(
@@ -737,7 +749,7 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
                 })
         })
         .unwrap();
-    let _site = tcl_compiler::common_aot_plan::DirectCallSiteId {
+    let _site = tcl_native_plan::common_aot_plan::DirectCallSiteId {
         module_id: unit.ir_module.procedure_ids.module_id(),
         body_id: None,
         function: caller.name.clone(),

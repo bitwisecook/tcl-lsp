@@ -28,7 +28,7 @@
 //! Planning is deliberately total: it either returns a complete
 //! [`WasmLeafInvokePlan`] or one typed [`WasmLeafInvokeDecline`], so the emitter
 //! can never begin emitting a statement it cannot finish. Selection runs
-//! through [`tcl_compiler::backend_registry::BackendRegistry`] keyed by the registry's
+//! through [`tcl_native_plan::backend_registry::BackendRegistry`] keyed by the registry's
 //! [`SemanticOperationId`], so a command never reaches the emitter by name.
 //!
 //! # Frame layout
@@ -51,13 +51,13 @@ use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_ALIGN, WASM32_COMPLETION_SIZE, WASM32_POINTER_BYTES,
 };
 
-use tcl_compiler::backend_registry::{
+use tcl_model::target_contract::{
+    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
+};
+use tcl_native_plan::backend_registry::{
     BackendDeclineReason, BackendPlanKind, BackendRegistry, BackendSelection, BackendSelector,
     SelectionFacts, SelectionInput, SelectionRegion, SelectorAttemptFailure, SelectorDecision,
     SelectorPriority, SelectorRequest,
-};
-use tcl_compiler::target_contract::{
-    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
 };
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
@@ -726,7 +726,7 @@ mod tests {
         };
         assert_ne!(
             attempts,
-            [] as [tcl_compiler::backend_registry::SelectorAttempt<
+            [] as [tcl_native_plan::backend_registry::SelectorAttempt<
                 crate::codegen::wasm::leaf_invoke::WasmLeafInvokeDecline,
             >; 0]
         );

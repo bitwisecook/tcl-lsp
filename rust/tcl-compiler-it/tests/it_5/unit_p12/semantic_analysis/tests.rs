@@ -22,12 +22,12 @@
 use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_analysis::semantic_analysis::*;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::mixed_region_plan::InvocationSelection;
-use tcl_compiler::mixed_region_plan::MixedPlans;
-use tcl_compiler::mixed_region_plan::RegionPlan;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_native_plan::mixed_region_plan::InvocationSelection;
+use tcl_native_plan::mixed_region_plan::MixedPlans;
+use tcl_native_plan::mixed_region_plan::RegionPlan;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_source::words::NodeId;

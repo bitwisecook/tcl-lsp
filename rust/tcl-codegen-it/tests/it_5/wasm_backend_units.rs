@@ -117,7 +117,7 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
                     .map(|function| function.name.as_str()).collect::<Vec<_>>();
                 assert_eq!(exports.len(), exports.iter().copied().collect::<HashSet<_>>().len());
                 let versions = module.source_function_ids.values().filter(|owner|
-                    matches!(owner, tcl_compiler::native_lowering::NativeFunctionId::Procedure(_))).count();
+                    matches!(owner, tcl_native_plan::native_lowering::NativeFunctionId::Procedure(_))).count();
                 assert!(versions >= 2, "actual retained original procedure versions");
                 assert!(exports.contains(&"::top"));
                 assert!(exports.iter().any(|name| name.starts_with("__tcl_wasm_body_")),

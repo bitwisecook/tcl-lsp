@@ -1071,7 +1071,7 @@ impl CompileService for BytecodeCompileService {
         unit: tcl_runtime_api::CompileUnit,
     ) -> Option<tcl_runtime_api::CompileFailure> {
         let registry = self.registry.registry_for_profile(profile).ok()?;
-        tcl_compiler::compile_84::compile_failure(source, registry.facts(), profile, unit)
+        tcl_native_plan::compile_84::compile_failure(source, registry.facts(), profile, unit)
     }
 
     fn compile_procedure_for_profile(

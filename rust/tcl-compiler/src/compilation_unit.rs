@@ -930,7 +930,7 @@ pub struct UnitCallerScope {
     /// excludes transitive opacity introduced by an unresolved/autoloaded
     /// command in a retained body. Consumers must combine it with an exact
     /// flow-sensitive call-site binding.
-    pub(crate) proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
+    pub proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
 }
 
 /// Whole-module facts every per-function build in a [`CompilationUnit`] build

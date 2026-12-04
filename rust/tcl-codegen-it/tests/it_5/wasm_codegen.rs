@@ -1743,7 +1743,7 @@ set r [grow hi]
     );
     assert_eq!(
         output.native.function("::branch").unwrap().binding.reason(),
-        Some(tcl_compiler::native_lowering::ProcEntryDecline::UndeterminedResult)
+        Some(tcl_native_plan::native_lowering::ProcEntryDecline::UndeterminedResult)
     );
 }
 

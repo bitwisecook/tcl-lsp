@@ -242,7 +242,7 @@ A statement none of those admits, and every condition text, lowers through
 (blocks, loops, branches) through the `Emit` trait
 (`rust/tcl-codegen/src/codegen/emit.rs`); `foreach` does not.
 
-The native tier (`rust/tcl-compiler/src/native_lowering/`, emitted by
+The native tier (`rust/tcl-native-plan/src/native_lowering/`, emitted by
 `wasm/native_emit.rs`) is gated by four `SemanticOptimisationPassId` passes
 that are off by default and enabled together by the pipeline's native tier.
 

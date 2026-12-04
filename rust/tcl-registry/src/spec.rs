@@ -673,7 +673,7 @@ pub struct CommandSpec {
         &'static [crate::stamp_window::StampWindow<InlineCodegenHookId>],
 
     /// Target-neutral native lowering shape — which native code shape the
-    /// executable-IR lowering (`tcl_compiler::native_lowering`) gives an
+    /// executable-IR lowering (`tcl_native_plan::native_lowering`) gives an
     /// invocation of this command once its registry facts are resolved. A
     /// sibling of [`Self::lowering_hook`], [`Self::codegen_hook`], and
     /// [`Self::inline_codegen_hook`]. `None` means the generic argv

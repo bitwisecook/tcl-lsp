@@ -124,7 +124,7 @@ fn analysed_codegen_reuses_the_compilation_unit_command_mutations() {
     crate::install_surfaces();
     let root = workspace_root();
     for relative in [
-        "rust/tcl-compiler/src/common_aot_plan.rs",
+        "rust/tcl-native-plan/src/common_aot_plan.rs",
         "rust/tcl-codegen/src/codegen/wasm/backend.rs",
     ] {
         let contents = source(&root, relative);

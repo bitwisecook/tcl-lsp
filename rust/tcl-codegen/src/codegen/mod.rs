@@ -40,7 +40,7 @@ pub mod expressions;
 /// Stateless emitter helpers; they live in `tcl-compiler`, whose constant
 /// folding shares them.
 pub mod helpers {
-    pub use tcl_compiler::codegen_helpers::*;
+    pub use tcl_native_plan::codegen_helpers::*;
 }
 mod hook_operands;
 mod native_compiler_pass;

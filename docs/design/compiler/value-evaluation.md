@@ -218,7 +218,7 @@ default it was not asked for.
   live string-backed `ValueOps` implementation; the others
   (`rust/tcl-syntax/src/value.rs`, `tcl-cmd-core`'s test modules) are
   test-only.
-- **Codegen carries no folder of its own.** `rust/tcl-compiler/src/codegen_helpers.rs`
+- **Codegen carries no folder of its own.** `rust/tcl-native-plan/src/codegen_helpers.rs`
   holds no command fold: the engine runs every fold, and `format` folds on
   its registry-owned route over the shared format core.
 - **Codegen already emits folded values, guarded.** `try_emit_constant_fold`

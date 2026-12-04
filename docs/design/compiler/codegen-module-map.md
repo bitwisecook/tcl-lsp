@@ -39,7 +39,7 @@ it is not a selectable Tcl-to-WebAssembly backend.
 - `leaf_invoke.rs` plans the per-statement prebuilt argv the general
   structured tier invokes through;
 - `native_emit.rs` emits the native tier from the native lowered IR (NLIR,
-  `rust/tcl-compiler/src/native_lowering/`);
+  `rust/tcl-native-plan/src/native_lowering/`);
 - `ir.rs` owns the target module, function, instruction, import, and data
   vocabulary; and
 - `encoding.rs` serialises the target IR.

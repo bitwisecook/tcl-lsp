@@ -1046,7 +1046,7 @@ mod tests {
             "use tcl_values::lattice::is_pure_intrep;",
             "use tcl_analysis::trace_facts::ModuleTraceFacts;",
             "use tcl_compiler::value_queries::OriginalDiagnosticValues;",
-            "use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;",
+            "use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1066,7 +1066,7 @@ mod tests {
         for line in [
             "use tcl_values::expr::{Env, FoldPolicy};",
             "use tcl_model::analyses::DeadStore;",
-            "use tcl_compiler::native_lowering::cells::ShadowState;",
+            "use tcl_native_plan::native_lowering::cells::ShadowState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

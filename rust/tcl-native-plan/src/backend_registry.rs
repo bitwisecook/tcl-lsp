@@ -42,7 +42,7 @@ use tcl_runtime_api::guard::{GuardDomain, GuardDomains};
 use crate::representation_plan::{
     BoundaryPlan, GuardCondition, GuardedPlan, OwnershipLedger, SuspensionPlan,
 };
-use crate::target_contract::{
+use tcl_model::target_contract::{
     LegalisationRequirements, RequirementFailure, RuntimeService, TargetContract, TargetFamily,
 };
 
@@ -1164,7 +1164,7 @@ impl<Plan> BackendRegistry<Plan> {
 mod tests {
 
     use super::*;
-    use crate::target_contract::{
+    use tcl_model::target_contract::{
         LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily, ValueFeature,
     };
     use tcl_registry::hooks::LoweringHookId;

@@ -74,8 +74,8 @@ use tcl_codegen::codegen::wasm::{
     SemanticOptimisationConfig, SemanticOptimisationPassId, WasmCodegenPlan, WasmCompileOptions,
     WasmModule, WasmOp, compile_wasm,
 };
-use tcl_compiler::common_aot_plan::NativePremise;
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_native_plan::common_aot_plan::NativePremise;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
 

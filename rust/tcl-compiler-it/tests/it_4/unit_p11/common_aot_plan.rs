@@ -17,14 +17,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::common_aot_plan::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::representation_plan::VarStorage;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_model::types::TypeShape;
 use tcl_names::command::BindingKind;
+use tcl_native_plan::common_aot_plan::*;
+use tcl_native_plan::representation_plan::VarStorage;
 use tcl_registry::IntrinsicId;
 use tcl_registry::SemanticOperationId;
 use tcl_registry::TclType;
