@@ -70,12 +70,11 @@ use std::sync::Arc;
 use futures::StreamExt as _;
 use futures::channel::mpsc;
 use futures::sink::SinkExt as _;
-use tcl_lsp_server::service::{inject_type_hierarchy_provider, normalise_request_uris};
+use tcl_lsp_server::service::jsonrpc::{Request, Response};
+use tcl_lsp_server::service::{LspService, inject_type_hierarchy_provider, normalise_request_uris};
 use tcl_lsp_server::{Backend, vfs};
 use tcl_source_store::{MemoryStore, SourceStore as _};
 use tower::Service as _;
-use tower_lsp_server::LspService;
-use tower_lsp_server::jsonrpc::{Request, Response};
 use wasm_bindgen::prelude::*;
 
 /// The single path-admission rule shared by host preflight and pack writes.
