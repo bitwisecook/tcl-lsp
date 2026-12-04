@@ -167,14 +167,6 @@ use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
 
-macro_rules! workspace_scan_trace {
-    ($($arg:tt)*) => {
-        if std::env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").is_some() {
-            eprintln!("[workspace_scan] {}", format_args!($($arg)*));
-        }
-    };
-}
-
 mod analysis;
 mod code_actions;
 mod commands;
@@ -316,7 +308,7 @@ use workspace::{
     resolve_source_uri, tcl_source_watch_glob,
 };
 #[cfg(test)]
-use workspace::{effective_auto_path, entry_point_uri, is_tcl_source, uri_under_folder};
+use workspace::{entry_point_uri, is_tcl_source, uri_under_folder};
 
 /// LSP server backend.
 ///

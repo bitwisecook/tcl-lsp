@@ -397,14 +397,16 @@ settings requests and coalescing, source input updates and retirement,
 tracked factory hover inputs, and semantic-token convergence state.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
-checked path admission, canonical file URIs and store-backed publication guards.
-The transport calls
-the workspace crate for candidate discovery, bounded scans and SpecTcl pack
-discovery, loading and overlay installation, diagnostics
-for report assembly, rendering and outbound coalescing, navigation for
-snapshot and conditional factory hover, and commands for registry queries,
-BIG-IP, XC, Explorer and diagram computation. Source and version checks
-still surround those calls. The F5 adapter owns model validation, object references and document links.
+checked path admission, canonical file URIs, store-backed publication guards
+and bounded transform receipts. The workspace crate owns candidate discovery,
+bounded scans, package indexing and search paths, and SpecTcl pack discovery,
+loading and overlay installation. The diagnostics crate assembles and
+renders reports, formats optimiser rewrite groups, and coalesces outbound
+messages. The navigation crate answers snapshot and conditional factory
+hover and formats full, range and delta semantic tokens. The commands crate
+owns registry queries and BIG-IP, XC, Explorer and diagram computation.
+Source and version checks still surround those calls. The F5 adapter owns
+model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
 pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now

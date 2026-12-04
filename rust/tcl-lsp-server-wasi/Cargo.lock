@@ -4236,8 +4236,15 @@ dependencies = [
 name = "tcl-lsp-workspace"
 version = "0.1.0"
 dependencies = [
+ "ls-types",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-workspace",
  "tcl-lsp-session",
  "tcl-registry",
+ "tcl-session",
+ "tcl-source",
  "tcl-source-store",
  "tcl-spectcl",
 ]

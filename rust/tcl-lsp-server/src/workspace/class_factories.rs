@@ -29,6 +29,7 @@ use tcl_lsp_session::tracked_locks::cancellable_catch;
 use tcl_lsp_session::workspace_evidence::replace_workspace_class_factories;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_workspace::workspace_scan_trace;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::configuration::longest_folder_match;

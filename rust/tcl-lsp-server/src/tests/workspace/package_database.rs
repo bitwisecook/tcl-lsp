@@ -18,6 +18,8 @@
 
 //! The package resolver and the `auto_path` documents contribute.
 
+use tcl_lsp_workspace::package_database::effective_auto_path;
+
 use super::*;
 
 #[test]

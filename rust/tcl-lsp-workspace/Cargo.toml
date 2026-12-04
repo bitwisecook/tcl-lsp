@@ -28,8 +28,15 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+ls-types = "0.0.6"
+tcl-binding = { path = "../tcl-binding" }
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-session = { path = "../tcl-session" }
+tcl-source = { path = "../tcl-source" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-spectcl = { path = "../tcl-spectcl", default-features = false }
 

@@ -312,3 +312,9 @@ source association. The navigation crate formats full, range and delta
 semantic-token responses. The transport keeps the cache and source
 publication transactions. The classifier manifests and WASM selection
 include the concurrent compiler split's `tcl-binding` package.
+
+The workspace crate builds and extends the package resolver, folds
+document-local `auto_path` and module paths, and resolves configured
+library paths in their existing order. The transport requests scans
+and publishes the resulting resolver under its existing transaction.
+The shared scan trace uses the same opt-in environment setting.

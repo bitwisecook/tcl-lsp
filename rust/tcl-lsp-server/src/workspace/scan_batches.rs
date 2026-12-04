@@ -21,7 +21,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use tcl_lsp_workspace::WorkspaceScanTaskWindow;
+use tcl_lsp_workspace::{WorkspaceScanTaskWindow, workspace_scan_trace};
 
 use crate::Backend;
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
