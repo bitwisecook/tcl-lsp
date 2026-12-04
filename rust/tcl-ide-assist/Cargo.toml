@@ -31,9 +31,5 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-source = { path = "../tcl-source" }
 tcl-syntax = { path = "../tcl-syntax" }
 
-[dev-dependencies]
-tcl-dialect-jim = { path = "../tcl-dialect-jim" }
-tcl-dialect-tcl = { path = "../tcl-dialect-tcl" }
-
 [lints]
 workspace = true

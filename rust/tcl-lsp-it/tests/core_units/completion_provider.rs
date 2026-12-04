@@ -28,13 +28,7 @@ use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::scoped::{ScopedCommand, ScopedCommandEnv};
 use tcl_registry::{ArgRole, ArgValue, CommandRegistry, CommandSpec, SubCommand, SubSubCommand};
 
-fn install_surfaces() {
-    tcl_registry::testing::install!(
-        &tcl_dialect_jim::PRE_SURFACE,
-        &tcl_dialect_tcl::SURFACE,
-        &tcl_dialect_jim::SURFACE,
-    );
-}
+use crate::install_surfaces;
 
 fn complete_at(source: &str, offset: usize, analysis: &AnalysisResult) -> Vec<CompletionItem> {
     let position = LineIndex::new(source).position_at_utf16(u32::try_from(offset).unwrap(), source);

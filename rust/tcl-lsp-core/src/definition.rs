@@ -51,9 +51,9 @@ pub(crate) use tcl_ide_names::workspace_classes::class_definition_grammar;
 pub use tcl_ide_nav::definition::{definition, definition_with};
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
-    lookup_var_in_scope_chain, lookup_var_read_at,
-    parameter_list_position_at, scope_body_spans_at, source_frame_extent,
-    substituting_var_at_position, var_def_at_declaration_offset, visible_variable_names,
+    lookup_var_in_scope_chain, lookup_var_read_at, parameter_list_position_at, scope_body_spans_at,
+    source_frame_extent, substituting_var_at_position, var_def_at_declaration_offset,
+    visible_variable_names,
 };
 pub use variables::{
     original_variable_cursor_retained, original_variable_occurrence_at, qualified_variable_cell_at,

@@ -32,7 +32,7 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/completion/original_variables.rs](../../../../rust/tcl-lsp-core/src/completion/original_variables.rs), `source_references`: Share original visibility and complete source-reference spellings with variable completion; source unavailability stays empty outside explicit lexical compatibility.
+- [rust/tcl-ide-assist/src/completion/original_variables.rs](../../../../rust/tcl-ide-assist/src/completion/original_variables.rs), `source_references`: Share original visibility and complete source-reference spellings with variable completion; source unavailability stays empty outside explicit lexical compatibility.
 - [rust/tcl-lsp-core/src/irules_context.rs](../../../../rust/tcl-lsp-core/src/irules_context.rs), `EventHandlerFacts::from_analysis`: Retain actual current source event cards, source script placement and full ContextRegistry instead of rebuilding a source owner from profile labels.
 - [rust/tcl-lsp-core/src/snippets.rs](../../../../rust/tcl-lsp-core/src/snippets.rs), `SnippetContext`: Receive complete reference spellings and independently selected document-root placement as authoring inputs, with no cell or event execution grant.
 - [rust/tcl-lsp-core/src/snippets.rs](../../../../rust/tcl-lsp-core/src/snippets.rs), `snippet_completions`: Render escaped source choices and gate event templates on actual placement and retained file declarations.

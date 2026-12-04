@@ -31,6 +31,7 @@ mod caller_frame;
 mod code_actions;
 mod code_lens;
 mod completion;
+mod completion_provider;
 mod conditional_user_signature_transport_controls;
 mod declaration;
 mod declaration_outline;

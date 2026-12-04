@@ -30,12 +30,12 @@ This Rust consumer contract has no native execution receipt.
 
 - [rust/tcl-ide-names/src/receiver_identity.rs](../../../../rust/tcl-ide-names/src/receiver_identity.rs), `original_own_method_metadata`: Reborrow one exact own configuration declaration without current dispatch or visibility donation.
 - [rust/tcl-ide-names/src/original_oo.rs](../../../../rust/tcl-ide-names/src/original_oo.rs), `own_object_completion_methods`: Consume authentic positioned head and current own-table allocation/generation.
-- [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `original_instance_method_candidate_items_at`: Layer exact own identities over separate class declaration candidates.
-- Coverage gap. The public completion fixture does not expose the per-object candidates needed to check opaque insertions or isolation after reporting-map erasure. [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
-- Coverage gap. The public completion API has no equivalent check for withdrawing candidates after clearing private configuration metadata. [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
+- [rust/tcl-ide-assist/src/completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs), `original_instance_method_candidate_items_at`: Layer exact own identities over separate class declaration candidates.
+- Coverage gap. The public completion fixture does not expose the per-object candidates needed to check opaque insertions or isolation after reporting-map erasure. [rust/tcl-ide-assist/src/completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs)
+- Coverage gap. The public completion API has no equivalent check for withdrawing candidates after clearing private configuration metadata. [rust/tcl-ide-assist/src/completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs)
 
 ## Evidence
 
 - [rust/tcl-ide-names/src/receiver_identity.rs](../../../../rust/tcl-ide-names/src/receiver_identity.rs)
 - [rust/tcl-ide-names/src/original_oo.rs](../../../../rust/tcl-ide-names/src/original_oo.rs)
-- [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
+- [rust/tcl-ide-assist/src/completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs)

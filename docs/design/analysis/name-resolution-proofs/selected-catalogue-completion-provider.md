@@ -24,11 +24,11 @@ The prior builtin path resolved an available descriptor but discarded it, then a
 
 ## Consumer bindings
 
-- [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `builtin_completions`: retains actual descriptor identity across every existing admission and item projection.
-- [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `grammar_member_completions`: retains separate grammar vocabulary admission and optional selected documentation.
+- [completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs), `builtin_completions`: retains actual descriptor identity across every existing admission and item projection.
+- [completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs), `grammar_member_completions`: retains separate grammar vocabulary admission and optional selected documentation.
 - [oo_dispatch.rs](../../../../rust/tcl-lsp-core/src/oo_dispatch.rs), `OoFrame::admits_selected_spec`: applies the same existing requirement predicate without another name lookup. Legacy hover keeps its original name-query adapter.
-- Implementation reference for selecting the genuine current built-in provider. The removed private descriptor and per-gate assertion matrix has no direct public replacement. [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
-- Implementation reference for grammar-member detail and availability lookup. The removed private grammar-context assertion has no direct public replacement. [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
+- Implementation reference for selecting the genuine current built-in provider. The removed private descriptor and per-gate assertion matrix has no direct public replacement. [completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs)
+- Implementation reference for grammar-member detail and availability lookup. The removed private grammar-context assertion has no direct public replacement. [completion.rs](../../../../rust/tcl-ide-assist/src/completion.rs)
 
 A named test is a coverage binding, not an execution claim. All pre-existing test source/assertions remain unchanged.
 

@@ -28,8 +28,8 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/completion/original_context.rs](../../../../rust/tcl-lsp-core/src/completion/original_context.rs), `items`: Use exact selected descriptor, original effective active ordinal and actual complete package/version/option availability for conditional completion proposals.
-- [rust/tcl-lsp-core/src/completion/original_context.rs](../../../../rust/tcl-lsp-core/src/completion/original_context.rs), `select`: Capture current whole source/metadata, clone the genuine selected per-point descriptor, and retain effective operands/captured origins instead of selecting a nominal spelling again.
+- [rust/tcl-ide-assist/src/completion/original_context.rs](../../../../rust/tcl-ide-assist/src/completion/original_context.rs), `items`: Use exact selected descriptor, original effective active ordinal and actual complete package/version/option availability for conditional completion proposals.
+- [rust/tcl-ide-assist/src/completion/original_context.rs](../../../../rust/tcl-ide-assist/src/completion/original_context.rs), `select`: Capture current whole source/metadata, clone the genuine selected per-point descriptor, and retain effective operands/captured origins instead of selecting a nominal spelling again.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `registry_commands_in_source`: Retain complete original word traversal, effective argv and source origins shared with other consumers.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `selected_vendor_registry_words_at`: Use guarded conditional hosted metadata with its own complete vector/policy/context, without a C/Jim source input conversion.
 - [rust/tcl-registry/src/resolved_invocation.rs](../../../../rust/tcl-registry/src/resolved_invocation.rs), `authored_source_available_options`: Project only the original selected outer/nested option surface under its existing availability owner.
@@ -46,4 +46,4 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 - [rust/tcl-registry/src/resolved_invocation.rs](../../../../rust/tcl-registry/src/resolved_invocation.rs)
 - [rust/tcl-compiler/src/registry_invocation/vendor_advice.rs](../../../../rust/tcl-compiler/src/registry_invocation/vendor_advice.rs)
-- [rust/tcl-lsp-core/src/completion/original_context.rs](../../../../rust/tcl-lsp-core/src/completion/original_context.rs)
+- [rust/tcl-ide-assist/src/completion/original_context.rs](../../../../rust/tcl-ide-assist/src/completion/original_context.rs)

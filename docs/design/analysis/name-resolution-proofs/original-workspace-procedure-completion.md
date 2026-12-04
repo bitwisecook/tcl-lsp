@@ -28,8 +28,8 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/completion/original_workspace.rs](../../../../rust/tcl-lsp-core/src/completion/original_workspace.rs), `items`: Select compatible current original procedure candidates and render source spelling under the requesting document’s own protocol.
-- [rust/tcl-lsp-core/src/completion/original_workspace.rs](../../../../rust/tcl-lsp-core/src/completion/original_workspace.rs), `vendor_items`: Preserve the requesting hosted source policy and reject unavailable literal units or foreign policy donations.
+- [rust/tcl-ide-assist/src/completion/original_workspace.rs](../../../../rust/tcl-ide-assist/src/completion/original_workspace.rs), `items`: Select compatible current original procedure candidates and render source spelling under the requesting document’s own protocol.
+- [rust/tcl-ide-assist/src/completion/original_workspace.rs](../../../../rust/tcl-ide-assist/src/completion/original_workspace.rs), `vendor_items`: Preserve the requesting hosted source policy and reject unavailable literal units or foreign policy donations.
 - The literal-name suggestion reparses to its original slot and disappears for stale source. The public assertion leaves surrogate-slot suggestions and reporting-map erasure uncovered. [`original_workspace_completion_keeps_opaque_slots_and_source_spelling`](../../../../rust/tcl-lsp-it/tests/core_units/completion.rs#L1247)
 - A declaration in a foreign native protocol cannot donate its source spelling to the requesting source. [`original_workspace_completion_requires_the_consumers_own_protocol`](../../../../rust/tcl-lsp-it/tests/core_units/completion.rs#L1283)
 - Hosted completion keeps its own actual policy and unavailable inputs do not become Native/Logical suggestions. [`original_workspace_hosted_completion_preserves_its_own_source_policy_and_unknown_inputs`](../../../../rust/tcl-lsp-it/tests/core_units/completion.rs#L1339)
