@@ -3,7 +3,7 @@ name: Verify LSP handler custody follow-on
 on:
   push:
     branches: [work]
-    paths: [.github/workflows/manual-lsp-handler-custody.yml]
+    paths: [.github/workflows/manual-lsp-handler-custody.yml, deny.toml]
 
 permissions:
   contents: read
