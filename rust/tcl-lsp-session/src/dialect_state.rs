@@ -23,6 +23,7 @@ use std::sync::Arc;
 
 use ls_types::Uri;
 use tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
+use tcl_session::dialects;
 use tokio::sync::Mutex;
 
 /// Configured dialects, explicit overrides and warning state for an LSP session.
@@ -102,4 +103,36 @@ impl DialectState {
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
         }
     }
+}
+
+/// Read the temporary override before consulting the configured fallback.
+pub async fn session_dialect_from(
+    session_override: &Mutex<Option<String>>,
+    default_dialect: &Mutex<String>,
+) -> String {
+    let session_override = session_override.lock().await.clone();
+    dialects::session_dialect_from(session_override, async {
+        default_dialect.lock().await.clone()
+    })
+    .await
+}
+
+/// Snapshot the initialization overrides and configured folder dialects in
+/// order, acquiring one lock at a time.
+pub async fn merged_folder_dialect_overrides<Config>(
+    folder_dialects: &Mutex<Vec<(Uri, String)>>,
+    folder_configs: &Mutex<Vec<(Uri, Config)>>,
+    configured_dialect: impl Fn(&Config) -> Option<&str>,
+) -> Vec<(Uri, String)> {
+    let overrides = folder_dialects.lock().await.clone();
+    let from_config: Vec<(Uri, String)> = {
+        let configs = folder_configs.lock().await;
+        configs
+            .iter()
+            .filter_map(|(folder, config)| {
+                configured_dialect(config).map(|dialect| (folder.clone(), dialect.to_owned()))
+            })
+            .collect()
+    };
+    dialects::merge_folder_dialect_overrides(overrides, from_config, |uri| uri.as_str())
 }

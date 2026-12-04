@@ -232,7 +232,6 @@ use diagnostics::{
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
 };
-use dialects::{merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
 use documents::DocumentStore;
 pub use documents::canonical_file_uri;

@@ -132,12 +132,13 @@ rust/tcl-lsp-server/src/diagnostics/run.rs	analysis-memo	FORCE_DIAGNOSTICS_FAST_
 rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	reschedule_peers:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	spawn_diagnostics_worker:Mutex	-	1
 rust/tcl-lsp-diagnostics/src/scheduling.rs	analysis-memo	stable_diagnostics_generation:Mutex	-	1
-rust/tcl-lsp-server/src/dialects.rs	analysis-memo	session_dialect_from:Mutex	-	1
+rust/tcl-lsp-session/src/dialect_state.rs	analysis-memo	session_dialect_from:Mutex	-	1
+rust/tcl-lsp-session/src/dialect_state.rs	analysis-memo	DialectState:Mutex	-	3
 rust/tcl-lsp-session/src/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
 rust/tcl-lsp-server/src/documents/per_uri_caches.rs	analysis-memo	PerUriCaches:Mutex	-	2
 rust/tcl-lsp-session/src/document_store.rs	analysis-memo	DocumentStore:Mutex	-	1
 rust/tcl-lsp-session/src/environment_notice.rs	analysis-memo	EnvironmentNotice:Mutex	-	1
-rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	12
+rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	9
 rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:OnceLock	-	1
 rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ConfiguredProviderSources:Mutex	-	1
 rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ProviderDialectSources:Mutex	-	2

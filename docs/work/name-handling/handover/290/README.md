@@ -386,3 +386,15 @@ Item 598 records the `core_units` abort that left both comparisons
 incomplete. Two database cases needed the pinned Tcllib corpus in the
 hosted setup. Provisioning now includes that corpus in all three native
 suite jobs. The exact `99d5c1c0` suite comparison is running.
+
+The complete hosted server suite at `3a6a9811a` passed 237 tests and
+reported 41 failing names. Four were new against `2e1941cd` and five
+against `1a63110b`. Items 561, 568, 593 and 595 already cover the
+document outline, workspace symbol and pack reload cases. Item 601
+records both new autoload definition failures and the Tclsh and Jim
+results for the shared fixture. [Hosted server run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998/job/144968680346)
+
+The LSP session also owns the six dialect locks and the asynchronous
+fallback and folder snapshots. The provider retains the same shared
+handles and reads each lock in the same order. The shared `tcl-session`
+policy still determines precedence. No manifest or rank row changed.

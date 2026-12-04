@@ -21,11 +21,13 @@
 use super::{
     AnalysisResult, Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, PackageResolver, Path,
     PathBuf, PublishedSourcePath, PublishedSourcePaths, RwLock, TrackedMutex, Uri,
-    longest_folder_match, merged_folder_dialect_overrides, session_dialect_from, vfs,
+    longest_folder_match, vfs,
 };
 use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
 use tcl_lsp_session::{
-    analyser_inputs::StandaloneAnalyserInputs, source_inputs::matches_source_input,
+    analyser_inputs::StandaloneAnalyserInputs,
+    dialect_state::{merged_folder_dialect_overrides, session_dialect_from},
+    source_inputs::matches_source_input,
 };
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
@@ -64,8 +66,12 @@ impl ProviderDialectSources {
         let document_overrides = self.document_overrides.lock().await.clone();
         ProviderDialectInputs {
             document_overrides: Arc::new(document_overrides),
-            folders: merged_folder_dialect_overrides(&self.folder_dialects, &self.folder_configs)
-                .await,
+            folders: merged_folder_dialect_overrides(
+                &self.folder_dialects,
+                &self.folder_configs,
+                |config| config.dialect.as_deref(),
+            )
+            .await,
             default: session_dialect_from(&self.session_override, &self.default_dialect).await,
         }
     }

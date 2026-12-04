@@ -20,17 +20,17 @@
 
 use super::Backend;
 use super::configuration::{
-    FolderConfig, normalize_config_payload, settings_environment_kind_enabled,
-    settings_non_ascii_mode, view_only_schemes_in, workspace_trust_in,
+    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
+    view_only_schemes_in, workspace_trust_in,
 };
 use super::documents::{DocumentPathAdmission, DocumentSourceResult};
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
 use tcl_ide_f5::bigip as core_bigip;
+use tcl_lsp_session::dialect_state::{merged_folder_dialect_overrides, session_dialect_from};
 use tcl_session::config_ini;
 use tcl_session::dialects::{self, DialectInputs};
-use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{InitializeParams, Uri};
 
 /// The iRules dialect key.  A BIG-IP config's `ltm rule { … }` bodies are iRules
@@ -40,40 +40,6 @@ pub(super) const IRULES_DIALECT: &str = "f5-irules";
 
 /// The iApps dialect key — an APL presentation's embedded `[ … ]` Tcl.
 pub(super) const IAPPS_DIALECT: &str = "f5-iapps";
-
-/// The debounced, detached diagnostics worker for one document.
-///
-/// A free function rather than an inline `tokio::spawn` body so it can
-/// **respawn itself for a peer document**: refreshing cross-file call-site
-/// evidence here can invalidate another file's diagnostics, and that file's
-/// own worker has to be (re)started to republish them.
-/// See [`Backend::session_dialect`].
-pub(super) async fn session_dialect_from(
-    session_override: &Mutex<Option<String>>,
-    default_dialect: &Mutex<String>,
-) -> String {
-    let session_override = session_override.lock().await.clone();
-    dialects::session_dialect_from(session_override, async {
-        default_dialect.lock().await.clone()
-    })
-    .await
-}
-
-/// See [`Backend::folder_dialect_overrides`].
-pub(super) async fn merged_folder_dialect_overrides(
-    folder_dialects: &Mutex<Vec<(Uri, String)>>,
-    folder_configs: &Mutex<Vec<(Uri, FolderConfig)>>,
-) -> Vec<(Uri, String)> {
-    let overrides = folder_dialects.lock().await.clone();
-    let from_config: Vec<(Uri, String)> = {
-        let configs = folder_configs.lock().await;
-        configs
-            .iter()
-            .filter_map(|(folder, fc)| fc.dialect.clone().map(|d| (folder.clone(), d)))
-            .collect()
-    };
-    dialects::merge_folder_dialect_overrides(overrides, from_config, |uri| uri.as_str())
-}
 
 #[cfg(test)]
 #[derive(Clone, Copy)]
@@ -395,6 +361,7 @@ impl Backend {
         merged_folder_dialect_overrides(
             &self.session.dialects.folder_dialects,
             &self.folder_configs,
+            |config| config.dialect.as_deref(),
         )
         .await
     }
