@@ -500,3 +500,7 @@ direct parent names. The xtask gate retains the checks that require edge
 kinds, target roles, feature requests or Rust source tokens. The
 `module-layers` gate checks dev dependency cycles through production edges
 and continues to enforce the compiler's module and test-body ledgers.
+
+The `fe5044471947` verification checked 337 crates, generated 298 bans,
+and accounted for all 82 current exceptions. Its 50-gate comparison
+against `2e1941cd5480` had zero additional failures.
