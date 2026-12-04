@@ -415,8 +415,14 @@ requests.
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
 saved snapshot construction, bounded transform receipts and file-rename input
-snapshots and publication guards over the session locks. The workspace crate
-owns candidate discovery,
+snapshots and publication guards over the session locks. It commits admitted
+disk batches to the database source maps, project and index under one path
+lease, using the existing session helpers and the workspace index type from
+`tcl-ide-workspace`. The transport schedules disk publication, acquires the
+guards, classifies candidates against the open document map and reports the
+outcome.
+
+The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and

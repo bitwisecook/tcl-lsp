@@ -86,6 +86,12 @@ impl fmt::Display for DocumentPathUnavailable {
 
 impl std::error::Error for DocumentPathUnavailable {}
 
+/// Project the retained URI and analyser path for a tracked source input.
+#[must_use]
+pub fn project_source_admission(admission: &DocumentPathAdmission) -> (&Uri, Option<&str>) {
+    (admission.uri(), admission.analyser_path())
+}
+
 /// Checked original URI-to-path data for one source-publication operation.
 /// Non-file documents carry no filesystem path. Refused file URIs cannot
 /// acquire that state. The receipt supplies no source freshness or edit grant.

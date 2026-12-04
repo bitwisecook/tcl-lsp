@@ -1,5 +1,6 @@
-# Second level of `lib.toml`. The facade keeps the lock-bundle structs, `LiveSourceContents`,
-# the published-path types and `DiskRemovalPolicy`: several parts build or destructure them.
+# Second level of `lib.toml`. The facade keeps the live lock bundles, `LiveSourceContents`,
+# the published-path types and `DiskRemovalPolicy`. The disk write set and transaction
+# live in rust/tcl-lsp-documents/src/disk_publication.rs.
 file = "rust/tcl-lsp-server/src/source_publication.rs"
 
 [[module]]
@@ -30,11 +31,10 @@ items = [
 
 [[module]]
 name = "disk_files"
-doc = "Publication of disk-backed analyses to the query database and the workspace index."
+doc = "Scheduling, classification and lock custody for disk source publication."
 items = [
     "enum:DiskPublicationOutcome..struct:AdmittedDiskBatch",
-    "impl:Backend::publish_disk_results..impl:Backend::apply_disk_publication",
-    "impl:Backend::sync_disk_index..impl:Backend::changed_disk_uris",
+    "impl:Backend::publish_scanned_disk_results..impl:Backend::changed_disk_uris",
     "struct:DiskPublicationSelection",
     "impl:Backend::check_disk_removal_admissions..impl:Backend::unavailable_disk_publication",
 ]
