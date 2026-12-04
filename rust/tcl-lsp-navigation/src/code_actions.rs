@@ -30,6 +30,7 @@ use tcl_lsp_session::positions::lift_lsp_range;
 /// into the core's [`core_code_actions::ContextDiagnostic`] shape so
 /// context-driven quick-fixes can act on them even when the analyser did not
 /// re-emit them.
+#[must_use]
 pub fn lift_context_diagnostics(
     diagnostics: &[ls_types::Diagnostic],
 ) -> Vec<core_code_actions::ContextDiagnostic> {
@@ -132,6 +133,7 @@ fn lift_code_actions(
 }
 
 /// Project legacy BIG-IP actions for a source without a versioned receipt.
+#[must_use]
 pub fn lift_bigip_code_actions(
     actions: Vec<tcl_ide_edit::CodeAction>,
     uri: &Uri,
@@ -146,6 +148,7 @@ pub fn lift_bigip_code_actions(
 
 /// Retain edit versions for LSP clients and the original source for the
 /// checked editor adapter. The caller holds source/input/provider currency.
+#[must_use]
 pub fn lift_versioned_code_actions(
     actions: Vec<tcl_ide_edit::CodeAction>,
     uri: &Uri,
