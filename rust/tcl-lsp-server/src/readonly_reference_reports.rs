@@ -25,6 +25,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_nav::references::ReadonlyReferenceCoverage;
+use tcl_lsp_documents::fresh_analysis::FreshAnalysisSeed;
 use tcl_lsp_session::live_publication::UriGenerations;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -173,7 +174,7 @@ struct WorkspaceSymbolFreshInput {
     uri: Uri,
     snapshot: super::DocumentState,
     was_open: bool,
-    seed: super::FreshAnalysisSeed,
+    seed: FreshAnalysisSeed,
     input: Arc<ResolvedAnalysisInput>,
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
