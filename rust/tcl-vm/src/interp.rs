@@ -1305,6 +1305,7 @@ pub(crate) struct JimEvaluationState {
     pub(crate) frames: Vec<OriginalJimEvaluationFrame>,
     pub(crate) outer: Vec<OriginalJimEvaluationFrame>,
     pub(crate) vectors: Vec<crate::exec::NativeJimVectorFrame>,
+    pub(crate) caller_aliases: Vec<(u64, NamespaceExecutionContext)>,
 }
 
 /// A suspended coroutine's saved per-flow execution context: the call/namespace

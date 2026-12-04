@@ -277,8 +277,13 @@ pub fn original_declarations(
             )?);
         }
     }
-    rows.dedup();
-    Some(rows)
+    let mut unique = Vec::with_capacity(rows.len());
+    for row in rows {
+        if !unique.contains(&row) {
+            unique.push(row);
+        }
+    }
+    Some(unique)
 }
 
 /// Issue one current readonly identity from the canonical member owner.

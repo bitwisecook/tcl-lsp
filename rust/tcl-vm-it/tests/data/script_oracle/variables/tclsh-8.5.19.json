@@ -3,7 +3,7 @@
  "namespace_links_keep_array_parts": "0 VALUE {}",
  "namespace_links_reject_a_defined_local": "0 {1 {variable \"alias\" already exists} LOCAL} {}",
  "namespace_variable_queries": "0 {{::N::u ::N::v} 1 0 ::N::v 1 {can't read \"N::u\": no such variable}} {}",
- "native_observer_read_trace_error_message": "0 {1 {can't read \"x\": actual callback Guest error}} {}",
+ "native_observer_read_trace_error_message": "0 {1 {can't read \"x\": actual callback Guest error} NONE BEFORE} {}",
  "native_observer_write_trace_error_info": "0 {1 {can't set \"x\": actual callback Guest error} {actual callback Guest error\n    while executing\n\"error \"actual callback Guest error\"\"\n    (procedure \"fail\" line 1)\n    invoked from within\n\"fail x {} write\"\n    (write trace on \"x\")\n    invoked from within\n\"set x changed\"} changed} {}",
  "quiet_scalar_and_element_exists_ignore_trace_errors": "0 {1 1 1} {}",
  "quiet_trace_restores_the_result": "0 {BEFORE 1} {}",

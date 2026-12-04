@@ -882,9 +882,13 @@ impl OriginalSourceMemberLedger {
     pub(crate) fn withdraw(&mut self) {
         self.unavailable = true;
     }
+    /// Record a declaration once: the configuration delta and the definition
+    /// walk both report the members of one `oo::define` body.
     pub(crate) fn declare(&mut self, declaration: OriginalSourceMethodMetadata) {
-        self.operations
-            .push(Operation::Declaration(Box::new(declaration)));
+        let operation = Operation::Declaration(Box::new(declaration));
+        if !self.operations.contains(&operation) {
+            self.operations.push(operation);
+        }
     }
     pub(crate) fn effect(&mut self, effect: OriginalSourceMemberEffect) {
         self.operations.push(Operation::Effect(effect));

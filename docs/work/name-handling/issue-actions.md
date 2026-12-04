@@ -6,6 +6,36 @@ The 2.2.6 backports landed on `rust` after all required checks passed. The 21
 reports received individual commit references and comments and remain open.
 The acceptance work below applies to `work`. [Release backports PR #2561](https://github.com/bitwisecook/tcl-lsp/pull/2561)
 
+Reports #2573–#2577 (3 December 2026) were checked against the v2.2.6
+release binaries and `work`. Reporter follow-ups are pending for #2573, #2576
+and #2577. #2574 and #2575 need backporting to `rust`.
+
+- **#2573** On `work`, an `oo::define` body with two or more methods gave
+  each method a lens per member walk: the configuration delta and the
+  definition walk both declared the members. `OriginalSourceMemberLedger::declare`
+  now keeps one copy of an identical declaration, and the LSP declaration
+  list drops non-adjacent duplicates. The reporter's v2.2.6 shape is not yet
+  reproduced. `one_lens_per_method_of_an_oo_define_body_2573`
+- **#2574** Reproduces on v2.2.6. On `work` the guarded
+  `proc ::oo::Helpers::callback` resolves inside a method; a top-level call is
+  W123, which matches 8.6. Covered by `tcl91.rs` `callback_*`.
+- **#2575** Reproduces on v2.2.6, silent on `work`.
+  `no_shimmer_indexing_with_an_lsearch_all_element_2575`
+- **#2576** Not reproduced on v2.2.6 or `work`, with `ldset` in the same
+  file, another file, imported, qualified, on a namespace path, defined
+  later or called from a method.
+- **#2577** The reported snippet is silent on both. On `work` a counter linked
+  by `global` or `variable` and stepped by `incr` drew T100: `incr` took its
+  prior taint through the display label, which a linked cell does not intern.
+  It now reads the incremented symbol.
+  `a_linked_loop_counter_is_not_tainted_2577` (with a tainted control). A
+  read of a linked global this procedure never sets still draws T100, because
+  the external-input seed does not reach a read with no represented version.
+  The tainted `$x` in `for {…} {$i < $x} {…}` draws nothing on `work` (v2.2.6
+  reports it): both condition reads resolve to nothing, so
+  `t100_fires_for_tainted_while_and_for_conditions` already fails before this
+  change.
+
 - **#2290** The current Tclmeasure source and the historical source matching
   the report's line numbers produce neither reported W210 on `work` across
   the five Tcl profiles. The reduced fixture still produces both false
