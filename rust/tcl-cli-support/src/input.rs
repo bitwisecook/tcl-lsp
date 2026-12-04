@@ -37,7 +37,7 @@ use tcl_registry::dialects::{
     TCL_SOURCE_EXTENSIONS as SOURCE_SUFFIXES, is_skipped_scan_dir, is_tcl_source,
 };
 
-const DEFAULT_DIALECT: &str = "tcl8.6";
+const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
 /// Errors raised while resolving CLI input. Rendered as `error: {msg}`
 /// by the binary, exit code 2.
