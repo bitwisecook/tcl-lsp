@@ -102,7 +102,6 @@ jobs:
         suite: [tcl-lsp-it, tcl-lsp-db-it, tcl-lsp-server-it]
     env:
       TCL_LSP_AGENT_INCREMENTAL: "0"
-      TCL_LSP_TCL_BIN_DIR: ${{ runner.temp }}/tcl-reference-bin
       SUITE: ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,6 +111,8 @@ jobs:
         with:
           cache: false
       - name: Prepare the Tcl and Jim reference toolchains
+        env:
+          TCL_LSP_TCL_BIN_DIR: ${{ runner.temp }}/tcl-reference-bin
         run: |
           set -euo pipefail
           make ensure-tcl-deps
