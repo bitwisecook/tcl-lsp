@@ -180,8 +180,8 @@ fn definition_follows_the_retained_grammar_and_refuses_an_unavailable_context() 
             end_character: 6,
         }]
     );
-    let unavailable = tcl_lsp_core::diagnostic_report::standalone_findings(
-        &tcl_lsp_core::diagnostic_report::StandaloneDocument {
+    let unavailable = tcl_cli_support::diagnostics::standalone_findings(
+        &tcl_cli_support::diagnostics::StandaloneDocument {
             source,
             file_path: None,
             dialect: tcl_lsp_core::profile_for_dialect("tcl8.4"),

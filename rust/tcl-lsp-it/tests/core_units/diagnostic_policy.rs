@@ -775,8 +775,8 @@ fn every_row_holds_in_the_core_report() {
     let mut failures: Vec<String> = Vec::new();
     for row in ROWS {
         let (text, report) = core_report(row, |source, dialect, registry, skip| {
-            let findings = tcl_lsp_core::diagnostic_report::standalone_findings(
-                &tcl_lsp_core::diagnostic_report::StandaloneDocument {
+            let findings = tcl_cli_support::diagnostics::standalone_findings(
+                &tcl_cli_support::diagnostics::StandaloneDocument {
                     source,
                     file_path: None,
                     dialect,

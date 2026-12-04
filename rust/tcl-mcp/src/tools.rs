@@ -22,10 +22,14 @@
 //! `content[].text` and marks tool failures with `isError`.
 
 use serde_json::{Map, Value, json};
+use tcl_cli_support::diagnostics::{StandaloneDocument, StandaloneFindings, standalone_findings};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,
+};
+use tcl_ide_diagnostics::diagnostic_report::{
+    DocumentSource, SourcePass, document_report_with_sources,
 };
 use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
 use tcl_ide_workspace::config_ini;
@@ -33,10 +37,6 @@ use tcl_ide_workspace::config_ini;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{LineIndex, SourceMap, Span, Utf16Col};
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, StandaloneFindings,
-    document_report_with_sources, standalone_findings,
-};
 use tcl_registry::CommandRegistry;
 
 mod diagnostics;

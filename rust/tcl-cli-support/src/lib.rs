@@ -30,6 +30,7 @@
 #![forbid(unsafe_code)]
 
 pub mod chrome;
+pub mod diagnostics;
 pub mod difflib;
 pub mod environment;
 mod highlight;

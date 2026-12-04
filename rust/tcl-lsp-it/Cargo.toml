@@ -28,6 +28,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-cli-support = { path = "../tcl-cli-support" }
 
 [dev-dependencies]
 tcl-source-store = { path = "../tcl-source-store" }

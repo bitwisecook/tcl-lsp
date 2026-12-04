@@ -18,6 +18,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;

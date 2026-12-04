@@ -36,6 +36,8 @@ tcl-lexer = { path = "../tcl-lexer" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 # The EDA vendor libraries ship as bundled `.tclspec` loadables, so the CLI
 # needs the pack loader to see them (`docs/design/registry/spec-packs.md`).

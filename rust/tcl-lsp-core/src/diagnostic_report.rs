@@ -16,205 +16,21 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Standalone analysis and policy-controlled optimisations for host tools.
-//!
-//! The CLI and MCP hosts run the analyser and compiler checks over a shared
-//! compilation unit, then project expression hints through the IDE diagnostic
-//! provider. Each host passes the resulting findings to the documented policy
-//! pipeline.
+//! Policy-controlled source optimisation for host tools.
 
-use std::collections::BTreeSet;
-use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_compiler::optimiser::{
     Optimisation, optimise_source_multipass_admitting_standalone_at,
-    optimise_source_multipass_admitting_with_analysis_input, optimise_unit,
+    optimise_source_multipass_admitting_with_analysis_input,
 };
-use tcl_compiler::unit_scope::CallSiteEvidence;
-use tcl_core_types::DiagCode;
-use tcl_dialect::DialectProfile;
-use tcl_lexer::LexerConfig;
 
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Finding, Policy, apply};
 pub use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, FindingSource, SourcePass, brace_expr_hints, document_report,
     document_report_with_analysis, document_report_with_sources,
 };
-
-/// One document as a surface without the salsa database analyses it.
-#[derive(Debug, Clone, Copy)]
-pub struct StandaloneDocument<'a> {
-    /// The analysis form of the text (lone `\r` rewritten).
-    pub source: &'a str,
-    /// The document's path, for the analyser's file-scoped facts.
-    pub file_path: Option<&'a str>,
-    /// The document's dialect.
-    pub dialect: &'static DialectProfile,
-    /// The registry the surface resolved for the dialect.
-    pub registry: FactView<'a>,
-    /// `Analyser::with_pack_overlay`'s key.
-    pub pack_overlay: u64,
-    /// Cross-file call-site evidence, when the surface gathered any.
-    pub external_call_sites: Option<&'a CallSiteEvidence>,
-    /// The script encoding the text was decoded with
-    /// ([`DecodeReport::encoding`](tcl_source_store::source_decode::DecodeReport)).
-    pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
-}
-
-/// What [`standalone_findings`] produced.
-#[derive(Debug)]
-pub struct StandaloneFindings {
-    /// The analysis, whose directive map feeds the policy.
-    pub analysis: AnalysisResult,
-    /// The analyser's findings, the O111 hints over them
-    /// ([`brace_expr_hints`]), then the compiler checks', converted.
-    pub produced: Vec<Finding>,
-    /// The actual unit shared by these producers; absence is terminal.
-    unit: Option<Arc<CompilationUnit>>,
-}
-
-impl StandaloneFindings {
-    /// Single-pass optimisation candidates from the unit that produced this
-    /// document analysis. Source, complete input, grammar and command-store
-    /// currency must still match; refusal returns no candidates. This does
-    /// not rebuild from a dialect label or grant rewrite/execution authority.
-    #[must_use]
-    pub fn optimisation_candidates(&self, source: &str) -> Vec<Optimisation> {
-        let Some(current) =
-            crate::original_context::CurrentSourceContext::capture(source, &self.analysis)
-        else {
-            return Vec::new();
-        };
-        let Some(unit) = &self.unit else {
-            return Vec::new();
-        };
-        let Some(input) = self.analysis.resolved_input.as_ref() else {
-            return Vec::new();
-        };
-        let module = &unit.ir_module;
-        if unit.source != source
-            || module.source != tcl_lexer::SourceImage::document(source)
-            || module.lexer_config != current.config()
-            || module.dialect_profile != Some(input.unit_profile())
-            || module.source_metadata_input.as_ref() != Some(input)
-            || module.registry_snapshot.as_ref() != Some(&current.registry().snapshot())
-        {
-            return Vec::new();
-        }
-        // Enrich the retained source unit, preserving its independent entry
-        // and original metadata. No source re-lowering occurs here.
-        let unit = unit
-            .as_ref()
-            .clone()
-            .with_interprocedural(current.registry(), Some(input.unit_profile()));
-        optimise_unit(&unit, current.registry(), Some(input.unit_profile()))
-    }
-}
-
-/// The analyser under `skip` — the policy's production skip — the O111
-/// producer over its findings, and the compiler checks, over one
-/// compilation unit.
-///
-/// The producers a surface without the salsa database runs itself, once,
-/// so `tcl diag` and the MCP diagnostics tools run the same ones. It reads
-/// no policy (rule 2 of `docs/design/compiler/diagnostic-policy.md`): the
-/// skip is a producer input, as the analyser takes it, and the caller hands
-/// the findings to [`document_report`] and declares the skip there
-/// ([`Report::declare_analyser_skip`](tcl_ide_diagnostics::diagnostic_policy::Report::declare_analyser_skip)).
-///
-/// One unit serves both producers, built with the document's own
-/// environment grammar, the caller's cross-file evidence and the document's
-/// stub declarations: the analyser's CFG/SSA tail would otherwise build its
-/// own unit without the evidence, and its constant-branch findings (I230,
-/// I231) would disagree with the checks'. A stubbed command's argument roles
-/// reach both producers for the same reason.
-#[must_use]
-pub fn standalone_findings(
-    doc: &StandaloneDocument<'_>,
-    skip: &BTreeSet<DiagCode>,
-) -> StandaloneFindings {
-    let environment = tcl_registry::model::resolve_environment(doc.dialect.name);
-    let context = match environment.context_registry(
-        &tcl_registry::model::KeyedVersions::default(),
-        doc.pack_overlay,
-    ) {
-        Ok(context) => context.with_command_store(doc.registry.snapshot().shared_registry()),
-        Err(miss) => {
-            let mut analysis = AnalysisResult::default();
-            analysis.analysis_context_unavailable = Some(miss);
-            return StandaloneFindings {
-                analysis,
-                produced: Vec::new(),
-                unit: None,
-            };
-        }
-    };
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
-        doc.source,
-        doc.file_path,
-        doc.dialect.name,
-    );
-    let input = tcl_model::input::ResolvedAnalysisInput::new(
-        doc.dialect,
-        doc.dialect,
-        Arc::new(context),
-        LexerConfig::for_file_grammar(doc.dialect.grammar),
-    )
-    .with_script_encoding(doc.script_encoding);
-    let mut analyser =
-        Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
-            .with_file_path(doc.file_path.map(str::to_owned))
-            .with_pack_overlay(doc.pack_overlay)
-            .with_script_encoding(doc.script_encoding)
-            .with_resolved_input(input.clone());
-    let settings = analyser.source_compilation_settings();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        doc.registry,
-        &input,
-        input.lexer_config(),
-        Some(input.unit_profile()),
-    );
-    let unit = Arc::new(
-        CompilationUnit::build_with_analysis_input_and_source_settings(
-            doc.source,
-            UnitBuildOptions {
-                registry: doc.registry,
-                defer_top_level: false,
-                config: input.lexer_config(),
-                dialect: Some(input.unit_profile()),
-                external_call_sites: doc.external_call_sites,
-                declared_commands: Some(&declared),
-            },
-            Some(&entry),
-            &input,
-            &settings,
-        ),
-    );
-    analyser.set_cu_override(Arc::clone(&unit));
-    let analysis = analyser.analyse(doc.source, doc.dialect.name);
-    let mut produced: Vec<Finding> = analysis
-        .diagnostics
-        .iter()
-        .cloned()
-        .map(Finding::from)
-        .collect();
-    let hints = brace_expr_hints(&produced);
-    produced.extend(hints);
-    produced.extend(
-        run_all_checks(unit.as_ref(), doc.registry, Some(doc.dialect))
-            .into_iter()
-            .map(Finding::from),
-    );
-    StandaloneFindings {
-        analysis,
-        produced,
-        unit: Some(unit),
-    }
-}
 
 /// What [`optimise_under_policy`] produced.
 #[derive(Debug, Clone, PartialEq, Eq)]
