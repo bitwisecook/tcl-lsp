@@ -18,10 +18,9 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_nav::call_hierarchy::*;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::call_hierarchy::*;
 use tcl_model::class_members::MemberSide;
-use tcl_model::input::ResolvedAnalysisInput;
 
 fn analysed(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl")
@@ -193,24 +192,22 @@ fn target_withdraws_missing_foreign_stale_ambiguous_and_non_declaration_owners()
     let mut stale = item.clone();
     stale.selection_range.start_character += 1;
     assert!(LogicalCallTarget::capture(source, &analysis, &stale).is_none());
-    for axis in 0..3 {
-        let mut changed = analysis.clone();
-        match axis {
-            0 => changed.resolved_input = None,
-            1 => changed.body_lexer_config.as_mut().unwrap().strict_quoting ^= true,
-            _ => {
-                let input = analysis.resolved_input.as_ref().unwrap();
-                changed.resolved_input = Some(ResolvedAnalysisInput::new(
-                    input.analyser_profile(),
-                    input.unit_profile(),
-                    tcl_registry::model::ingress::resolve_environment("tcl8.4")
-                        .default_context_registry(),
-                    input.lexer_config(),
-                ));
-            }
-        }
-        assert!(LogicalCallTarget::capture(source, &changed, &item).is_none());
-    }
+    let missing = AnalysisResult::default();
+    assert!(LogicalCallTarget::capture(source, &missing, &item).is_none());
+    let native = Analyser::new().analyse(source, "tcl8.6");
+    assert!(LogicalCallTarget::capture(source, &native, &item).is_none());
+
+    let call_position = u32::try_from(source.rfind('p').unwrap()).unwrap();
+    let call_site = CallHierarchyItem {
+        selection_range: tcl_ide_model::positions::LspRange {
+            start_line: 0,
+            start_character: call_position,
+            end_line: 0,
+            end_character: call_position + 1,
+        },
+        ..item
+    };
+    assert!(LogicalCallTarget::capture(source, &analysis, &call_site).is_none());
 }
 
 #[test]
@@ -250,7 +247,7 @@ fn class_selector_geometry_and_external_member_visibility_remain_independent() {
 
 #[test]
 fn logical_workspace_member_provider_uses_current_source_owners_instead_of_labels() {
-    use tcl_lsp_core::workspace_index::{MethodAccess, WorkspaceIndex};
+    use tcl_ide_workspace::workspace_index::{MethodAccess, WorkspaceIndex};
     super::super::install_surfaces();
     let source = "oo::class create Base {method m {} {}; self method m {} {}}";
     let analysis = analysed(source);

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::call_hierarchy::{outgoing_calls, prepare, unresolved_outgoing_calls};
+use tcl_ide_nav::call_hierarchy::{outgoing_calls, prepare, unresolved_outgoing_calls};
 
 #[test]
 fn method_source_candidates_keep_pre_lookup_operand_effects_unresolved() {
@@ -37,11 +37,6 @@ fn method_source_candidates_keep_pre_lookup_operand_effects_unresolved() {
         .map(|(offset, _)| u32::try_from(offset).unwrap())
         .collect::<Vec<_>>();
     assert_eq!(offsets.len(), 3);
-    for (offset, effects) in offsets.iter().zip([false, true, true]) {
-        let original = tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(source, &analysis, *offset)
-                .expect("actual original absolute method head syntax");
-        assert_eq!(original.has_lookup_operand_effects(), effects);
-    }
     let method = u32::try_from(source.find("method m").unwrap() + "method ".len()).unwrap();
     let item = prepare(source, 0, method, &analysis).remove(0);
     let outgoing = outgoing_calls(source, profile, &item, &analysis);

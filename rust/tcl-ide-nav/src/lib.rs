@@ -18,12 +18,14 @@
 
 //! Readonly navigation projections for Tcl editors.
 
+pub mod call_hierarchy;
 pub mod declaration;
 pub mod definition;
 pub mod document_links;
 pub mod implementation;
 pub mod linked_editing_range;
 pub mod method_definition;
+pub mod original_call_hierarchy;
 pub mod references;
 pub mod type_definition;
 pub mod type_hierarchy;

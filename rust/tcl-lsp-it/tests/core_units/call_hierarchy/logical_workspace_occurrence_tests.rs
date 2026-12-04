@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::call_hierarchy::{prepare, unresolved_outgoing_calls};
+use tcl_ide_nav::call_hierarchy::{prepare, unresolved_outgoing_calls};
 
 #[test]
 fn logical_outgoing_inventory_keeps_separate_scope_recipes_for_repeated_heads() {
