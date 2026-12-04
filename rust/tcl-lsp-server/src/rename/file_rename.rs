@@ -18,8 +18,9 @@
 
 //! `workspace/willRenameFiles`: edits to the `source` literals that name a moved file.
 
-use tcl_lsp_session::file_rename_publication::{
-    FileRenameInputSnapshot, FileRenamePublicationWait,
+use tcl_lsp_documents::file_rename_publication_custody::{
+    FileRenameInputSnapshot, FileRenamePublicationWait, try_file_rename_publication_guards,
+    wait_for_file_rename_publication,
 };
 
 use super::{
@@ -127,7 +128,8 @@ impl Backend {
         } = source;
         let site = "will_rename_source_refresh";
         loop {
-            let guards = match self.session.try_file_rename_publication_guards(
+            let guards = match try_file_rename_publication_guards(
+                &self.session,
                 inputs,
                 &self.diag_inputs_epoch,
                 site,
@@ -135,9 +137,7 @@ impl Backend {
                 Ok(Some(guards)) => guards,
                 Ok(None) => return Ok(ControlFlow::Break(())),
                 Err(wait) => {
-                    self.session
-                        .wait_for_file_rename_publication(wait, site)
-                        .await;
+                    wait_for_file_rename_publication(&self.session, wait, site).await;
                     continue;
                 }
             };
@@ -157,9 +157,12 @@ impl Backend {
             }
             let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
                 drop(guards);
-                self.session
-                    .wait_for_file_rename_publication(FileRenamePublicationWait::IndexWrite, site)
-                    .await;
+                wait_for_file_rename_publication(
+                    &self.session,
+                    FileRenamePublicationWait::IndexWrite,
+                    site,
+                )
+                .await;
                 continue;
             };
             if index.generation() != *generation {
@@ -234,7 +237,8 @@ impl Backend {
     ) -> Option<WorkspaceEdit> {
         let site = "will_rename_source_currency";
         loop {
-            let guards = match self.session.try_file_rename_publication_guards(
+            let guards = match try_file_rename_publication_guards(
+                &self.session,
                 inputs,
                 &self.diag_inputs_epoch,
                 site,
@@ -242,17 +246,18 @@ impl Backend {
                 Ok(Some(guards)) => guards,
                 Ok(None) => return None,
                 Err(wait) => {
-                    self.session
-                        .wait_for_file_rename_publication(wait, site)
-                        .await;
+                    wait_for_file_rename_publication(&self.session, wait, site).await;
                     continue;
                 }
             };
             let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                 drop(guards);
-                self.session
-                    .wait_for_file_rename_publication(FileRenamePublicationWait::IndexRead, site)
-                    .await;
+                wait_for_file_rename_publication(
+                    &self.session,
+                    FileRenamePublicationWait::IndexRead,
+                    site,
+                )
+                .await;
                 continue;
             };
             if index.generation() != generation

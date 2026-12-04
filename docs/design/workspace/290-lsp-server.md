@@ -62,8 +62,8 @@ functions over it. Ranks are in brackets.
 | Crate | Takes | Prod |
 |---|---|---|
 | `tcl-session` (layer 7, rank 1; shared) | `dialects.rs`'s selection (783 lines: detector, document, folder, ini and session precedence, item 109); `configuration`'s stack and resolution (`global_settings`, `folder_settings`, `formatter_settings`, `resolved_settings`, `setting_parsers`, `feature_toggles`; item 113); the rename tier plan from `rename/tiers.rs` (item 104) | about 3.5k |
-| `tcl-lsp-session` [1] | `BackendState` as `Session`, holding a `tcl_session::Session`; `analysis`, `configuration`'s LSP half (`reload`, `requests`: `workspace/configuration` and `didChangeConfiguration`), `tracked_locks`, `rt`, `analysis_cooperation`, `fresh_analysis_cache`, `file_rename_publication`, `diagnostic_read_cancellation`, `environment_notice`, `path_glob`, `vfs`; `uri_norm::DocumentPath` and `protocol`'s position lifts (`lift_lsp_range`, `line_col_to_byte_offset`) | about 6k |
-| `tcl-lsp-documents` [2] | `documents`, `source_publication`, `document_transform`, `closed_scan_input_custody`, `provider_source`, `recovery_source`, `rewrite_wire` | 9.3k |
+| `tcl-lsp-session` [1] | `BackendState` as `Session`, holding a `tcl_session::Session`; `analysis`, `configuration`'s LSP half (`reload`, `requests`: `workspace/configuration` and `didChangeConfiguration`), `tracked_locks`, `rt`, `analysis_cooperation`, `fresh_analysis_cache`, `diagnostic_read_cancellation`, `environment_notice`, `path_glob`, `vfs`; `uri_norm::DocumentPath` and `protocol`'s position lifts (`lift_lsp_range`, `line_col_to_byte_offset`) | about 6k |
+| `tcl-lsp-documents` [2] | `documents`, `source_publication`, `document_transform`, `file_rename_publication_custody`, `closed_scan_input_custody`, `provider_source`, `recovery_source`, `rewrite_wire` | 9.3k |
 | `tcl-lsp-workspace` [3] | `workspace`, `spec_packs`, `studio_source`, `package_source` | 8.2k |
 | `tcl-lsp-diagnostics` [4] | `diagnostics`, `current_diagnostics`, `proposal_diagnostics`, `workspace_diagnostic_sources`, `policy_truth_table` | 11.9k |
 | `tcl-lsp-navigation` [4] | `navigation`, `readonly_reference_reports`, `rename`, `method_families`, `code_actions`, `semantic_tokens`, `document_features` | 24.9k |
@@ -410,8 +410,9 @@ requests.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
-saved snapshot construction and bounded transform receipts. The workspace
-crate owns candidate discovery,
+saved snapshot construction, bounded transform receipts and file-rename input
+snapshots and publication guards over the session locks. The workspace crate
+owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and
