@@ -5,6 +5,9 @@ on:
     branches: [work]
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
+      - rust/tcl-lsp-documents/src/reads.rs
+      - rust/tcl-lsp-navigation/src/document_ranges.rs
+      - rust/tcl-lsp-session/src/request_admission.rs
       - rust/tcl-lsp-session/src/source_publication.rs
       - docs/work/name-handling/ownership/walkers.tsv
       - deny.toml
@@ -120,6 +123,17 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-responses.log"
           cargo test --locked -p tcl-lsp-navigation --test code_actions \
             2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-code-actions.log"
+      - name: Check document-local ranges through the protocol
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server-it --test preview_tickets_e2e selection_range \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/selection-range.log"
+          cargo test --locked -p tcl-lsp-server --test e2e navigation_extras \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/linked-editing.log"
+          cargo test --locked -p tcl-lsp-server --lib transport_liveness \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/request-admission.log"
       - name: Check pack extension advertisements through the client
         if: always()
         run: |
