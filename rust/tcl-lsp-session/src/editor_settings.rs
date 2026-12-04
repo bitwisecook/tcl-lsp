@@ -140,6 +140,15 @@ impl<D, P, C> Session<D, P, C> {
         }
     }
 
+    /// The formatting section configured for the session.
+    pub async fn global_formatting(&self) -> Value {
+        self.editor_settings
+            .formatting_settings
+            .lock()
+            .await
+            .clone()
+    }
+
     /// The resolved `tclLsp.formatting` settings object for `uri`: a folder
     /// override wins, else the process-global section (or `Null`).
     pub async fn resolved_formatting(&self, uri: &Uri) -> serde_json::Value {
@@ -148,12 +157,7 @@ impl<D, P, C> Session<D, P, C> {
             .await;
         match folder {
             Some(v) => v,
-            None => self
-                .editor_settings
-                .formatting_settings
-                .lock()
-                .await
-                .clone(),
+            None => self.global_formatting().await,
         }
     }
 

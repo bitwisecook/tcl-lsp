@@ -41,8 +41,8 @@ impl Backend {
         let style = match uri {
             Some(uri) => self.resolved_docstring_style(uri).await,
             None => self
-                .formatting_settings
-                .lock()
+                .session
+                .global_formatting()
                 .await
                 .get("docstringStyle")
                 .and_then(serde_json::Value::as_str)
