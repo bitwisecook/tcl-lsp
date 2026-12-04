@@ -313,6 +313,7 @@ fn standalone_exact_case_source(
 }
 
 /// Scalar extraction advice from explicit supplied Registry and source grammar.
+#[must_use]
 pub fn standalone_exact_switch_source(
     source: &str,
     command: &SegmentedCommand,

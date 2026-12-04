@@ -364,7 +364,7 @@ enum Purpose {
 }
 struct Task<'a> {
     body_layout:
-        Option<std::sync::Arc<tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'a>>>,
+        Option<std::rc::Rc<tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'a>>>,
     document: OriginalDeclarationDocument<'a>,
     commands: Vec<SegmentedCommand>,
     purpose: Purpose,
@@ -443,7 +443,7 @@ impl<'a> Task<'a> {
             self.purpose,
             self.body_layout
                 .as_ref()
-                .map_or(0, |layout| std::sync::Arc::as_ptr(layout).addr()),
+                .map_or(0, |layout| std::rc::Rc::as_ptr(layout).addr()),
             self.start,
             self.end,
         )
@@ -687,7 +687,7 @@ fn queue_cut_declaration<'a>(
         (body.start() as usize, body.end() as usize, task.depth + 1),
         Purpose::ProcedureBody,
     )?;
-    nested.body_layout = Some(std::sync::Arc::new(layout));
+    nested.body_layout = Some(std::rc::Rc::new(layout));
     output.pending.push(nested);
     Ok(true)
 }

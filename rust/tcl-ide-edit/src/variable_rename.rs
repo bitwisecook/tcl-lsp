@@ -59,6 +59,7 @@ pub struct ConditionalVariableRenameEdits {
     pub generated_source: String,
 }
 
+#[derive(Clone, Copy)]
 struct ReanalysisMode {
     conditional: bool,
     global_fallback: bool,
