@@ -171,11 +171,6 @@ fn test_backend_state_over(
         warm_task: std::sync::Mutex::new(None),
         watched_file_change_gate: Arc::new(Mutex::new(())),
         disk_publication_gate: Mutex::new(()),
-        live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
-        live_publication_invalidated: Arc::new(tokio::sync::Notify::new()),
-        live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-        live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
-        live_publication_gate: Arc::new(Mutex::new(())),
     }
 }
 

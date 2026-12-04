@@ -25,13 +25,14 @@ use super::{
     WorkspaceSymbolSourceAnalysis,
 };
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_session::live_publication::UriGenerations;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::Uri;
 
 impl OriginalReadonlyReferenceDocument {
     pub(super) fn matches_current_snapshot(
         &self,
-        uri_generations: &std::collections::HashMap<Uri, u64>,
+        uri_generations: &UriGenerations<'_>,
         open: &std::collections::HashMap<Uri, super::super::DocumentState>,
         db: &tcl_lsp_db::TclDatabase,
         files: &std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
@@ -89,12 +90,7 @@ impl OriginalReadonlyReferenceDocument {
             current.is_some_and(|current| !current.backing_file_deleted)
         } else {
             self.publication.matches_open_documents(state.open)
-                && state
-                    .uri_generations
-                    .get(&self.uri)
-                    .copied()
-                    .unwrap_or_default()
-                    == self.publication.uri_generation
+                && state.uri_generations.generation(&self.uri) == self.publication.uri_generation
                 && self.file.text(state.db).as_str() == self.source.as_ref()
                 && self.file.dialect(state.db) == &self.publication.document.dialect
         };
@@ -307,12 +303,7 @@ impl WorkspaceSymbolFreshInput {
     }
 
     pub(super) fn uri_generation_matches(&self, state: &ReadonlySourceState<'_>) -> bool {
-        self.uri_generation
-            == state
-                .uri_generations
-                .get(&self.uri)
-                .copied()
-                .unwrap_or_default()
+        self.uri_generation == state.uri_generations.generation(&self.uri)
     }
 
     /// The analysis still describes its own captured source under the
@@ -338,15 +329,14 @@ impl WorkspaceSymbolFreshInput {
 impl ReadonlySourceDocument {
     pub(super) fn matches_current_snapshot(
         &self,
-        uri_generations: &std::collections::HashMap<Uri, u64>,
+        uri_generations: &UriGenerations<'_>,
         open: &std::collections::HashMap<Uri, super::super::DocumentState>,
         db: &tcl_lsp_db::TclDatabase,
         files: &std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
         published: &std::collections::HashMap<Uri, super::super::PublishedSourcePath>,
     ) -> bool {
         self.publication.matches_open_documents(open)
-            && uri_generations.get(&self.uri).copied().unwrap_or_default()
-                == self.publication.uri_generation
+            && uri_generations.generation(&self.uri) == self.publication.uri_generation
             && self.database_revision.is_current(db)
             && files.get(&self.uri) == Some(&self.file)
             && published.get(&self.uri).is_some_and(|retained| {

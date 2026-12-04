@@ -21,10 +21,11 @@ items = [
 [[module]]
 name = "dependency_waits"
 doc = "Fair waits on the dependency that defeated an optimistic bundle."
+# Publication currency and queue cancellation are owned by `tcl-lsp-session`'s `live_publication`.
 items = [
     "enum:LivePublicationWait..impl:LivePublicationWait",
     "impl:Backend::invalidate_live_publication..impl:Backend::refresh_live_publication_generation",
-    "impl:Backend::pause_open_publication..impl:Backend::join_live_publication_queue",
+    "impl:Backend::pause_open_publication..impl:Backend::restart_disk_publication",
 ]
 
 [[module]]

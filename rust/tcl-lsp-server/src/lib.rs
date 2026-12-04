@@ -552,25 +552,6 @@ pub struct BackendState {
     /// publish before an older captured replacement resumes and overwrites it;
     /// this gate is disk-only and never delays editor-buffer publication.
     disk_publication_gate: Mutex<()>,
-    /// Wakes requests waiting for either tier of the matching open document's
-    /// deferred publication. `DocumentState::publication` is the condition;
-    /// this notify supplies only the race-free wakeup edge.
-    live_publication_advanced: Arc<tokio::sync::Notify>,
-    /// Cancels a deferred publisher's periodic wait in a contended lock queue
-    /// when any authoritative live-document identity changes. The generation
-    /// distinguishes a publisher's own preceding invalidation from a newer
-    /// one; the notify supplies the wakeup edge only.
-    live_publication_invalidated: Arc<tokio::sync::Notify>,
-    live_publication_generation: Arc<std::sync::atomic::AtomicU64>,
-    /// Per-URI invalidation generations let a publisher distinguish its own
-    /// obsolescence from an unrelated global wake without acquiring the
-    /// contended document map it may currently be queued behind.
-    live_publication_uri_generations: std::sync::Mutex<HashMap<Uri, u64>>,
-    /// Serialises the deferred source/index commits after document-sync turns
-    /// have been released. This preserves edit order without making the gate a
-    /// request barrier or retaining the document map while Salsa cancels old
-    /// snapshots.
-    live_publication_gate: Arc<Mutex<()>>,
 }
 
 impl std::fmt::Debug for Backend {
@@ -713,11 +694,6 @@ impl Backend {
             warm_task: std::sync::Mutex::new(None),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),
-            live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
-            live_publication_invalidated: Arc::new(tokio::sync::Notify::new()),
-            live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
-            live_publication_gate: Arc::new(Mutex::new(())),
         })
     }
 }

@@ -398,7 +398,7 @@ impl Backend {
                             .iter()
                             .chain(publications.iter().map(|(uri, ..)| uri)),
                     );
-                    self.live_publication_advanced.notify_waiters();
+                    self.session.live_publication.notify_progress();
                 }
                 (publications, deleted_revisions)
             });
@@ -452,7 +452,7 @@ impl Backend {
             })?;
         drop(docs);
         if advanced {
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
         }
         Ok(())
     }

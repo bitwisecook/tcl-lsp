@@ -57,7 +57,7 @@ async fn a_seed_queued_on_the_map_is_polled_while_the_currency_check_waits_1657(
         crate::rt::timeout(short, &mut superseded).await.is_err(),
         "the seed queues on the map behind the current holder",
     );
-    backend.live_publication_advanced.notify_waiters();
+    backend.session.live_publication.notify_progress();
     assert!(
         crate::rt::timeout(short, &mut superseded).await.is_err(),
         "a publication elsewhere sends the loop back to its currency check",

@@ -172,11 +172,7 @@ impl OriginalSourceViewDraft {
         // The existing report's global database-revision guard stays unchanged:
         // unrelated child materialisation cannot renew or retire this producer.
         physical.publication.matches_open_documents(state.open)
-            && state
-                .uri_generations
-                .get(&physical.uri)
-                .copied()
-                .unwrap_or_default()
+            && state.uri_generations.generation(&physical.uri)
                 == physical.publication.uri_generation
             && state.files.get(&physical.uri) == Some(&physical.file)
             && state.published.get(&physical.uri).is_some_and(|published| {

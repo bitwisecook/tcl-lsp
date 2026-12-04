@@ -43,9 +43,7 @@ async fn watched_change_preserves_live_open_publication_currency_1854() {
             .as_object()
             .unwrap(),
     );
-    let global_before = backend
-        .live_publication_generation
-        .load(std::sync::atomic::Ordering::Acquire);
+    let global_before = backend.session.live_publication.epoch();
     let uri_before = backend.live_publication_uri_generation(&uri);
 
     backend
@@ -58,9 +56,7 @@ async fn watched_change_preserves_live_open_publication_currency_1854() {
         .await;
 
     assert_eq!(
-        backend
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire),
+        backend.session.live_publication.epoch(),
         global_before,
         "a no-op open-buffer disk event must not wake every publisher",
     );

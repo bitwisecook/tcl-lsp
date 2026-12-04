@@ -35,6 +35,7 @@ pub mod edit_order;
 pub mod environment_notice;
 pub mod factory_sources;
 pub mod fresh_analysis_cache;
+pub mod live_publication;
 pub mod pack_state;
 pub mod path_glob;
 pub mod positions;
@@ -61,6 +62,7 @@ use dialect_state::DialectState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
 use environment_notice::EnvironmentNotice;
+use live_publication::LivePublication;
 use pack_state::PackState;
 use token_state::TokenState;
 use vfs::SourceStore;
@@ -76,6 +78,8 @@ pub struct Session<D, P, C> {
     pub documents: Arc<DocumentStore<D>>,
     /// Sequences document notifications and their request barriers.
     pub edit_order: EditOrder,
+    /// Coordinates live source and index publication across documents and workspace.
+    pub live_publication: LivePublication,
     /// Tracked source inputs and the database publication gates.
     pub database: DbState,
     /// Semantic token results, convergence claims and editor refresh state.
@@ -111,6 +115,7 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
             store,
             documents: Arc::new(DocumentStore::default()),
             edit_order: EditOrder::default(),
+            live_publication: LivePublication::default(),
             database,
             tokens: TokenState::default(),
             workspace: WorkspaceState::new(workspace_index),
