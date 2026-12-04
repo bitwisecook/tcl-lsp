@@ -281,7 +281,9 @@ deny = [
         "tcl-cli", "tcl-cli-support", "tcl-ide-f5", "tcl-lsp-diagnostics", "tcl-lsp-it",
         "tcl-lsp-server", "tcl-mcp"
     ] },
-    { name = "tcl-ide-f5", wrappers = ["tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-server"] },
+    { name = "tcl-ide-f5", wrappers = [
+        "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server"
+    ] },
     { name = "tcl-ide-format", wrappers = [
         "bigip-query-wasm", "f5-cli", "tcl-cli", "tcl-cli-support", "tcl-ide-edit", "tcl-lsp-it",
         "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio"
@@ -290,7 +292,7 @@ deny = [
         "tcl-cli-support", "tcl-ide-assist", "tcl-ide-diagnostics", "tcl-ide-edit", "tcl-ide-f5",
         "tcl-ide-format", "tcl-ide-names", "tcl-ide-nav", "tcl-ide-symbols", "tcl-ide-tokens",
         "tcl-ide-views", "tcl-ide-workspace", "tcl-lsp-documents", "tcl-lsp-it",
-        "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-mcp"
+        "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp"
     ] },
     { name = "tcl-ide-names", wrappers = [
         "tcl-cli", "tcl-cli-support", "tcl-ide-assist", "tcl-ide-edit", "tcl-ide-nav",
@@ -305,8 +307,8 @@ deny = [
         "tcl-lsp-server", "tcl-mcp"
     ] },
     { name = "tcl-ide-symbols", wrappers = [
-        "tcl-cli", "tcl-ide-f5", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-server",
-        "tcl-lsp-session", "tcl-mcp"
+        "tcl-cli", "tcl-ide-f5", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-navigation",
+        "tcl-lsp-server", "tcl-lsp-session", "tcl-mcp"
     ] },
     { name = "tcl-ide-tokens", wrappers = [
         "tcl-ide-f5", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-server",

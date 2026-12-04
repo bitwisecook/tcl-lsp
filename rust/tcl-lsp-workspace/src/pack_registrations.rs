@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Editor registrations for SpecTcl extensions and external pack sources.
+//! Editor registrations for `SpecTcl` extensions and external pack sources.
 
 use std::path::{Path, PathBuf};
 
