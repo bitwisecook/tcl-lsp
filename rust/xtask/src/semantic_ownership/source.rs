@@ -79,7 +79,6 @@ const ANALYSIS: &[&str] = &[
     "tcl-ide-workspace",
     "tcl-irule-test",
     "tcl-irules",
-    "tcl-lsp-core",
     "tcl-lsp-server",
     "tcl-mcp",
 ];
@@ -118,7 +117,6 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-irule-test",
     "tcl-irules",
     "tcl-lexer",
-    "tcl-lsp-core",
     "tcl-lsp-db",
     "tcl-lsp-server",
     "tcl-mcp",

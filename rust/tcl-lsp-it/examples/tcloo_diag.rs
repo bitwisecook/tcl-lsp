@@ -94,7 +94,7 @@ fn main() {
             .with_resolved_input(input.clone())
             .analyse(&src, environment.id());
         let source_query_spans: HashSet<u32> =
-            tcl_lsp_core::method_symbol::source_queries(&analysis)
+            tcl_ide_names::method_symbol::source_queries(&analysis)
                 .into_iter()
                 .filter(|query| !query.is_declaration())
                 .map(|query| query.span().start())
@@ -115,7 +115,7 @@ fn main() {
                 && line_index.offset_at_utf16(position.line, position.character, &src)
                     == site.method_start
                 && matches!(
-                    tcl_lsp_core::method_symbol::local_candidate(
+                    tcl_ide_names::method_symbol::local_candidate(
                         &src,
                         &analysis,
                         position.line,

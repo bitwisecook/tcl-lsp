@@ -17,11 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_names::call_resolution::command_head_and_namespace_at;
+use tcl_ide_names::variable_symbol::qualified_variable_cell_at;
+use tcl_ide_nav::definition::definition;
+use tcl_ide_workspace::package_resolver::original_autoload_request_at;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::definition::{
-    LspRange, command_head_and_namespace_at, definition, original_autoload_request_at,
-    qualified_variable_cell_at,
-};
 
 #[test]
 fn native_class_navigation_cannot_borrow_a_deleted_head_or_unknown_argument() {

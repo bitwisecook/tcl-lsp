@@ -41,7 +41,6 @@ rust/tcl-ide-symbols
 rust/tcl-ide-tokens
 rust/tcl-ide-views
 rust/tcl-ide-workspace
-rust/tcl-lsp-core
 rust/tcl-lsp-it
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it

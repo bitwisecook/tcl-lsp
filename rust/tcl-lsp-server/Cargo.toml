@@ -19,7 +19,7 @@
 [package]
 name = "tcl-lsp-server"
 publish.workspace = true
-description = "Native LSP server for Tcl, built on tower-lsp-server + tcl-lsp-core"
+description = "Native LSP server for Tcl, built on tower-lsp-server and the Tcl IDE features"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

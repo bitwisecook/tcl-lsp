@@ -34,7 +34,6 @@ mod salsa_paths;
 const LEGACY_PROTECTED: &[&str] = &[
     "tcl-compiler",
     "tcl-codegen",
-    "tcl-lsp-core",
     "tcl-lsp-db",
     "tcl-bigip-schema",
     "tcl-source",

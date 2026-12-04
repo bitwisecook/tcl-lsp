@@ -36,12 +36,9 @@ use crate::util::{test_sources, tsv};
 
 const LAYERS: &str = "module-layers.tsv";
 const BACK_EDGES: &str = "module-back-edges.tsv";
-const LSP_LAYERS: &str = "lsp-core-module-layers.tsv";
-const LSP_BACK_EDGES: &str = "lsp-core-module-back-edges.tsv";
 const DEV_EDGES: &str = "dev-edges.tsv";
 const TEST_BODIES: &str = "test-support-bodies.tsv";
 const COMPILER: &str = "rust/tcl-compiler/src";
-const LSP_CORE: &str = "rust/tcl-lsp-core/src";
 const UNASSIGNED: &str = "unassigned";
 const FEATURE: &str = "test-support";
 const TOOLING: &[&str] = &["xtask", "xtask-backing"];
@@ -1203,15 +1200,6 @@ fn check_module_map(
 pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     let directory = root.join(DIRECTORY);
     let mut problems = check_module_map(root, COMPILER, LAYERS, BACK_EDGES, write)?;
-    if root.join(LSP_CORE).join("lib.rs").is_file() {
-        problems.extend(check_module_map(
-            root,
-            LSP_CORE,
-            LSP_LAYERS,
-            LSP_BACK_EDGES,
-            write,
-        )?);
-    }
 
     let metadata = metadata(root)?;
     let graph = Graph::new(&metadata.packages);

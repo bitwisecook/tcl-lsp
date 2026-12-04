@@ -294,7 +294,6 @@
 2	tcl-ide-tokens::wire	test	tcl-ide-tokens	wire
 2	tcl-ide-views	lib	tcl-ide-views	tcl_ide_views
 2	tcl-ide-diagnostics-fixtures	lib	tcl-ide-diagnostics-fixtures	tcl_ide_diagnostics_fixtures
-2	tcl-lsp-core	lib	tcl-lsp-core	tcl_lsp_core
 2	tcl-lsp-db-it	lib	tcl-lsp-db-it	tcl_lsp_db_it
 2	tcl-lsp-db-it::it_2	test	tcl-lsp-db-it	it_2
 2	tcl-pkg	lib	tcl-pkg	tcl_pkg

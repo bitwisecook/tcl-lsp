@@ -1716,7 +1716,7 @@ mod tests {
             0
         );
         assert_eq!(
-            scan_owned(line, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(line, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             1
         );
         #[cfg(unix)]
@@ -1778,12 +1778,12 @@ mod tests {
     fn owned_answer_citations_are_exempt() {
         let prose = "/// Answered by `builtin_command_names`, the one oracle.\n";
         assert_eq!(
-            scan_owned(prose, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(prose, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             0
         );
         let code = "let names = self.builtin_command_names();\n";
         assert_eq!(
-            scan_owned(code, Path::new("rust/tcl-lsp-core/src/completion.rs")).len(),
+            scan_owned(code, Path::new("rust/tcl-ide-assist/src/completion.rs")).len(),
             1
         );
     }
@@ -1794,7 +1794,7 @@ mod tests {
     fn the_two_waivers_do_not_substitute_for_each_other() {
         let owned =
             "// one-oracle-ok: ledger §3 row, reviewed\nlet n = self.builtin_command_names();\n";
-        let hits = scan_owned(owned, Path::new("rust/tcl-lsp-core/src/completion.rs"));
+        let hits = scan_owned(owned, Path::new("rust/tcl-ide-assist/src/completion.rs"));
         assert_eq!(hits.len(), 1);
         assert!(
             crate::util::waivers::Waivers::new(owned)
@@ -1809,7 +1809,7 @@ mod tests {
 
         let wrong =
             "// retired-api-ok: not the right hatch\nlet n = self.builtin_command_names();\n";
-        let hits = scan_owned(wrong, Path::new("rust/tcl-lsp-core/src/completion.rs"));
+        let hits = scan_owned(wrong, Path::new("rust/tcl-ide-assist/src/completion.rs"));
         assert_eq!(hits.len(), 1);
         assert!(
             crate::util::waivers::Waivers::new(wrong)

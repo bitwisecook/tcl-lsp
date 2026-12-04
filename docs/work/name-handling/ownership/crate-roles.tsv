@@ -334,7 +334,6 @@ tcl-ide-symbols	generic
 tcl-ide-tokens	generic
 tcl-ide-views	generic
 tcl-ide-workspace	generic
-tcl-lsp-core	generic
 tcl-lsp-db	generic
 tcl-lsp-zed	generic
 tcl-names	generic

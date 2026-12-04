@@ -306,7 +306,6 @@ tcl-ide-symbols	7	4	generic
 tcl-ide-tokens	7	5	generic
 tcl-ide-views	7	5	generic
 tcl-ide-workspace	7	3	generic
-tcl-lsp-core	7	7	generic
 tcl-lsp-it	11	1	test
 tcl-lsp-db	7	7	generic
 tcl-lsp-db-it	11	1	test

@@ -24,7 +24,7 @@
 #                        `thiserror`, iterators, enums. Reusable by any
 #                        downstream Rust consumer.
 #
-#   rust/tcl-lsp-core/   Pure Rust LSP feature providers (folding, symbols,
+#   rust/tcl-ide-*/      Pure Rust IDE feature providers (folding, symbols,
 #                        diagnostics projection). The native LSP server
 #                        links against this.
 #
@@ -34,7 +34,7 @@
 #                        + dispatch.
 #
 #   rust/tcl-lsp-server/ Native LSP server binary built on tower-lsp-server.
-#                        Links tcl-lsp-core / tcl-compiler / tcl-registry.
+#                        Links Tcl IDE features, the compiler and registry.
 #
 # `editors/zed/` is a pre-existing standalone cdylib targeting wasm32-wasip2;
 # it is intentionally excluded from this workspace so it continues to build
@@ -357,7 +357,6 @@ members = [
     "rust/tcl-ide-tokens",
     "rust/tcl-ide-views",
     "rust/tcl-ide-workspace",
-    "rust/tcl-lsp-core",
     "rust/tcl-lsp-it",
     "rust/tcl-lsp-db",
     "rust/tcl-lsp-db-it",
@@ -469,7 +468,7 @@ authors = ["tcl-lsp contributors"]
 [workspace.dependencies]
 # Non-cryptographic FxHash maps/sets (rustc's hasher). Used in the
 # per-keystroke HOT analysis/fixpoint/per-request paths in tcl-compiler,
-# tcl-registry, and tcl-lsp-core to avoid the default SipHash cost. See
+# tcl-registry, and the IDE features to avoid the default SipHash cost. See
 # PR #693 / AQ §D1 (O10).
 rustc-hash = "2"
 
