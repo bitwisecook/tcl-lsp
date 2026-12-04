@@ -28,7 +28,7 @@ use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
 use tcl_ide_f5::bigip as core_bigip;
-use tcl_ide_workspace::config_ini;
+use tcl_session::config_ini;
 use tcl_session::dialects::{self, DialectInputs};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{InitializeParams, Range, Uri};

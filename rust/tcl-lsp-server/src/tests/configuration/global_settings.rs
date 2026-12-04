@@ -114,8 +114,7 @@ async fn config_precedence_project_over_editor_over_global() {
     let editor = serde_json::json!({ "dialect": "tcl8.6" });
     let project =
         config_ini::settings_from_ini("[project]\ndialect = tcl9.0\n", config_ini::Layer::Project);
-    let merged =
-        config_ini::merge_settings(&config_ini::merge_settings(&global, &editor), &project);
+    let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
     assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
 }
@@ -285,8 +284,7 @@ async fn workspace_scan_budget_takes_the_project_ini_over_the_editor() {
         "[workspaceScan]\nmax_files = 9000\n",
         config_ini::Layer::Project,
     );
-    let merged =
-        config_ini::merge_settings(&config_ini::merge_settings(&global, &editor), &project);
+    let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
     assert_eq!(*backend.workspace_scan_max_files.lock().await, 9000);
     let reported = backend

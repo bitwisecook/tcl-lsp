@@ -18,7 +18,7 @@
 
 //! The configuration pull and the coalesced reload a `didChangeConfiguration` burst runs.
 
-use tcl_ide_workspace::{config_ini, tcl_install as core_tcl_install};
+use tcl_session::config_ini;
 use tower_lsp_server::ls_types::{ConfigurationItem, MessageType, Uri};
 
 use super::folder_settings::parse_folder_config;
@@ -152,7 +152,7 @@ impl Backend {
         // documented precedence and merge rules.
         let global_ini = read_ini_layer(
             self.store.as_ref(),
-            core_tcl_install::user_config_path(),
+            config_ini::user_config_path(),
             config_ini::Layer::Global,
         );
         let folders = self.workspace_folder_urls().await;
@@ -164,7 +164,7 @@ impl Backend {
             folders
                 .first()
                 .and_then(|f| f.document_path().map(std::borrow::Cow::into_owned))
-                .map(|root| core_tcl_install::project_config_path(&root)),
+                .map(|root| config_ini::project_config_path(&root)),
             config_ini::Layer::Project,
         );
         // Collapse the legacy `features.inlayHints` alias to `inlayTypeHints`
@@ -209,13 +209,11 @@ impl Backend {
                             folder
                                 .document_path()
                                 .map(std::borrow::Cow::into_owned)
-                                .map(|root| core_tcl_install::project_config_path(&root)),
+                                .map(|root| config_ini::project_config_path(&root)),
                             config_ini::Layer::Project,
                         );
-                        let merged = config_ini::merge_settings(
-                            &config_ini::merge_settings(&global_ini, &editor_cfg),
-                            &project,
-                        );
+                        let (_, merged) =
+                            config_ini::merge_settings_stack(&global_ini, &editor_cfg, &project);
                         parse_folder_config(&merged).map(|mut fc| {
                             let layers = PolicyLayers {
                                 global: global_ini.clone(),
@@ -258,8 +256,8 @@ impl Backend {
         &self,
         layers: &PolicyLayers,
     ) -> DocumentSourceResult<()> {
-        let global_editor = config_ini::merge_settings(&layers.global, &layers.editor);
-        let merged = config_ini::merge_settings(&global_editor, &layers.project);
+        let (global_editor, merged) =
+            config_ini::merge_settings_stack(&layers.global, &layers.editor, &layers.project);
         *self.policy_layers.lock().await = layers.clone();
         self.apply_global_config_with_signature_fallback(&merged, &global_editor)
             .await?;

@@ -21,7 +21,7 @@
 //! Handlers take JSON arguments. The server sends their JSON payloads in
 //! `content[].text` and marks tool failures with `isError`.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use tcl_cli_support::diagnostics::{StandaloneDocument, StandaloneFindings, standalone_findings};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
@@ -33,11 +33,11 @@ use tcl_ide_diagnostics::diagnostic_report::{
 };
 use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
 use tcl_ide_model::positions::LspRange;
-use tcl_ide_workspace::config_ini;
 #[cfg(test)]
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{LineIndex, SourceMap, Span, Utf16Col};
 use tcl_registry::CommandRegistry;
+use tcl_session::config_ini;
 
 mod diagnostics;
 mod docstrings;
@@ -219,18 +219,11 @@ impl PolicyInputs {
 /// layer over `section`. A later `enable` turns a code back on, which is what
 /// reaches a default-off code such as W242.
 fn invocation_layer(args: &Value, section: &str) -> Value {
-    let mut codes = Map::new();
-    for (key, on) in [("disable", false), ("enable", true)] {
-        for code in arg_str(args, key).split(',') {
-            let code = code.trim();
-            if !code.is_empty() {
-                codes.insert(code.to_ascii_uppercase(), Value::Bool(on));
-            }
-        }
-    }
-    let mut layer = Map::new();
-    layer.insert(section.to_owned(), Value::Object(codes));
-    Value::Object(layer)
+    config_ini::invocation_layer(
+        &[arg_str(args, "disable")],
+        &[arg_str(args, "enable")],
+        section,
+    )
 }
 
 /// One source analysed as `tcl diag` analyses a document — the analyser and

@@ -21,4 +21,5 @@
 #![forbid(unsafe_code)]
 
 pub mod config_ini;
+pub mod dialects;
 pub mod rename;
