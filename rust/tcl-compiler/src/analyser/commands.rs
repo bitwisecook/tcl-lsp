@@ -4404,6 +4404,7 @@ impl Analyser {
                     in_method,
                     argc: args.len(),
                     has_expand: arg_expand.iter().any(|&e| e),
+                    head_expanded,
                 });
             }
             TokenType::Esc => self.record_bareword_dispatch_site(BarewordDispatch {
@@ -4529,7 +4530,7 @@ impl Analyser {
     /// on to rename, alias, delete or shadow the keyword is order-dependent
     /// and cannot be settled mid-walk, so it is asked once, post-walk, by
     /// `Analyser::self_dispatch_keyword_disturbed`.
-    fn head_is_self_dispatch_keyword(&self, head: &str) -> bool {
+    pub(super) fn head_is_self_dispatch_keyword(&self, head: &str) -> bool {
         self.registry.as_deref().is_some_and(|registry| {
             registry.method_dispatch_keyword(head)
                 == Some(tcl_registry::MethodDispatchKind::SelfDispatch)

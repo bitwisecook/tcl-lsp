@@ -960,6 +960,9 @@ fn value_word_type<S: std::hash::BuildHasher>(
                 return TypeLattice::overdefined();
             }
         }
+        if let Some(copied) = copied_object_type(ctx, &cmd, &arg_refs) {
+            return copied;
+        }
         return return_type_for_command(
             ctx.registry,
             &cmd,
@@ -973,6 +976,58 @@ fn value_word_type<S: std::hash::BuildHasher>(
         return TypeLattice::of(TclType::String);
     }
     literal_type(value, ctx.numbers)
+}
+
+/// The type of a `[cmd $src …]` whose registry state transitions declare an
+/// object copy (`oo::copy`): the copy is an instance of the source's class,
+/// so a source variable typed `OBJECT(class)` types the result the same way
+/// (#2609). The source word is passed to the resolution as a substituted
+/// word, so the transition names its argument index rather than a spelling.
+fn copied_object_type<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    cmd: &str,
+    args: &[&str],
+) -> Option<TypeLattice> {
+    use tcl_registry::InvocationWord;
+    use tcl_registry::state_transition::{
+        ObjectDispatchTransition, StateTransition, TransitionSubject,
+    };
+    let words: Vec<InvocationWord<'_>> = args
+        .iter()
+        .map(|a| {
+            if is_pure_var_ref(a) {
+                InvocationWord::Dynamic
+            } else if a.contains(['$', '[']) || a.starts_with("{*}") {
+                InvocationWord::Opaque
+            } else {
+                InvocationWord::Literal(a)
+            }
+        })
+        .collect();
+    let resolved = tcl_registry::model::resolve_invocation_words_in_context(
+        ctx.registry,
+        ctx.context,
+        tcl_registry::InvocationWords::structured(InvocationWord::Literal(cmd), &words),
+    )?;
+    resolved
+        .state_transitions()
+        .facts()
+        .iter()
+        .find_map(|fact| match &fact.transition {
+            StateTransition::ObjectDispatch(ObjectDispatchTransition::Copy {
+                source: TransitionSubject::Unknown { argument_index, .. },
+                ..
+            }) => Some(*argument_index),
+            _ => None,
+        })
+        .and_then(|index| {
+            let name = normalise_var_name(args.get(index)?);
+            let t = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)?;
+            (t.kind() == TypeKind::Known
+                && matches!(t.tcl_type(), Some(TclType::Object))
+                && t.class_name().is_some())
+            .then_some(t)
+        })
 }
 
 /// Read an empty class declaration through registry manufacturer descriptors.

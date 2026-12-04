@@ -36,6 +36,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 mod class_object;
+mod method_result;
 mod self_arity;
 mod visibility;
 
@@ -1584,7 +1585,7 @@ impl Analyser {
         self.var_command_sites = sites;
 
         // ``[cmd] method`` sites — W307/W308 on command-substitution heads.
-        self.emit_cmd_command_diagnostics(registry, hierarchy.as_ref());
+        self.emit_cmd_command_diagnostics((cu, &all_object_types), registry, hierarchy.as_ref());
         // ``Cls method`` sites — W308 on a class object.
         self.emit_class_command_diagnostics(hierarchy.as_ref());
     }
@@ -1673,6 +1674,10 @@ impl Analyser {
     )]
     fn emit_cmd_command_diagnostics(
         &mut self,
+        (cu, all_object_types): (
+            &crate::compilation_unit::CompilationUnit,
+            &HashMap<String, HashSet<String>>,
+        ),
         registry: &tcl_registry::CommandRegistry,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
     ) {
@@ -1759,8 +1764,27 @@ impl Analyser {
                 continue;
             }
 
-            let ret_type =
+            if Self::expanded_head_builds_prefix(site, head, &arg_strs, registry) {
+                continue;
+            }
+            let mut ret_type =
                 self.cmd_head_return_type(head, &arg_strs, site.cmd_span.start(), registry);
+            if !(ret_type.kind() == crate::types::TypeKind::Known
+                && matches!(ret_type.tcl_type(), Some(tcl_registry::TclType::Object)))
+            {
+                match self.method_call_result(
+                    (head, &arg_strs, site.cmd_span.start()),
+                    cu,
+                    all_object_types,
+                    hierarchy,
+                ) {
+                    method_result::MethodCallResult::Object(class_q) => {
+                        ret_type = crate::types::TypeLattice::object_of(class_q);
+                    }
+                    method_result::MethodCallResult::Unknown => continue,
+                    method_result::MethodCallResult::NotAMethodCall => {}
+                }
+            }
 
             // ``Object`` return type — suppress W307; if the
             // class is known, validate the method (W308), and a dispatch

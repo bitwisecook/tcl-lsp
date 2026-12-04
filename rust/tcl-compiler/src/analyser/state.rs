@@ -367,6 +367,11 @@ pub struct CmdCommandSite {
     /// True when any word after the head is `{*}`-expanded, so the count is
     /// not the run-time count.
     pub has_expand: bool,
+    /// True when the head itself is `{*}`-expanded (`{*}[callback m] …`):
+    /// the substitution's list is spliced into the command words, so a
+    /// built command prefix is a resolvable call rather than a computed
+    /// command name.
+    pub head_expanded: bool,
 }
 
 impl CmdCommandSite {
