@@ -200,5 +200,6 @@ the MCP golden harness sent lone surrogates for four raw fixtures
 timed out. The harness now decodes them with the same UTF-8 replacement
 policy as the LSP capture. Every file remains in the comparison. This
 exercises editor-text policy for MCP while the source-byte contracts remain
-in the native integration suites. The corrected MCP capture and the base
-comparison are pending.
+in the native integration suites. All 16 tool calls succeeded when the
+corrected harness reran those four fixtures against the same MCP binary.
+The complete corrected MCP capture and the base comparison are pending.
