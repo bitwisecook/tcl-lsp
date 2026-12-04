@@ -197,7 +197,7 @@ use configuration::{
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies,
-    ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
+    ProducedDiagnosticReport, PullDiagEntry, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
     compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
     is_apl_source,

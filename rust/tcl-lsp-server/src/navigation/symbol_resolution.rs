@@ -23,9 +23,11 @@ use tcl_ide_assist::hover as core_hover;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
-use crate::diagnostics::{settle_call_against_workspace, workspace_reporting_context};
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use tcl_lsp_session::positions::line_col_to_byte_offset;
+use tcl_lsp_workspace::command_resolution::{
+    settle_call_against_workspace, workspace_reporting_context,
+};
 use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
 
 use crate::Backend;

@@ -30,6 +30,7 @@ use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_workspace::command_resolution::CrossFileCalls;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 
@@ -47,7 +48,6 @@ use tcl_lsp_session::client_sink::ClientSink;
 
 mod analysis_passes;
 mod closed_files;
-mod command_refinement;
 mod consumers;
 mod deep_pass;
 mod delivery;
@@ -65,10 +65,7 @@ mod scheduling;
 pub(super) use analysis_passes::{
     compute_base_analysis, compute_base_analysis_with_read_cancellations,
 };
-pub(super) use command_refinement::{
-    ProcArityUnion, settle_call_against_workspace, workspace_reporting_context,
-};
-pub(super) use consumers::{OrphanCommandDependencies, WorkspaceCommandQueries};
+pub(super) use consumers::OrphanCommandDependencies;
 #[cfg(test)]
 pub(super) use deep_pass::deep_provider_completion;
 pub(super) use deep_pass::{
@@ -425,13 +422,4 @@ pub(super) struct IndexedDiagnosticChange {
 pub(super) struct DiagnosticPublicationSources {
     pub(super) result: DiagnosticProviderResult,
     pub(super) workspace_sources: Option<Arc<WorkspaceDiagnosticSources>>,
-}
-
-#[derive(Debug, Default)]
-pub(super) struct CrossFileCalls {
-    pub(super) source_candidates: Vec<core_workspace_index::LogicalWorkspaceCommandCandidate>,
-    /// Actual workspace source-header queries, never runtime script coverage.
-    pub(super) command_queries: WorkspaceCommandQueries,
-    pub(super) resolved: HashSet<(u32, u32)>,
-    pub(super) arity: HashMap<(u32, u32), ProcArityUnion>,
 }

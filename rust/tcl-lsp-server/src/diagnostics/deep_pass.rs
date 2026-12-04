@@ -29,6 +29,9 @@ use tcl_lsp_diagnostics::terminal_if_context;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::diagnostic_queries::unavailable_compiler_diagnostics;
 use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
+use tcl_lsp_workspace::command_resolution::{
+    CrossFileCalls, WorkspaceCommandQueries, settle_cross_file_calls,
+};
 use tower_lsp_server::ls_types::Uri;
 
 use crate::documents::DocumentStore;
@@ -38,15 +41,13 @@ use super::analysis_passes::{
     compute_compiler_diags_after_base_with_read_cancellations,
     compute_project_diags_with_read_cancellations,
 };
-use super::command_refinement::settle_cross_file_calls;
-use super::consumers::WorkspaceCommandQueries;
 use super::delivery::DeliveryCtx;
 use super::publication::publish_diagnostics_result_with_sources;
 use super::report::refine_and_lift_diagnostics;
 use super::run::FastTierGate;
 use super::{
-    AnalyserPathInputs, CrossFileCalls, DiagnosticPublicationSources, LiftInputs, PublishTiming,
-    RefinementInputs, SalsaAnalysisCtx,
+    AnalyserPathInputs, DiagnosticPublicationSources, LiftInputs, PublishTiming, RefinementInputs,
+    SalsaAnalysisCtx,
 };
 
 pub(in super::super) fn deep_provider_completion(
@@ -116,7 +117,7 @@ async fn deep_workspace_diagnostics(
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let mut workspace_sources = match WorkspaceDiagnosticSources::capture(
-                &settled_calls.source_candidates,
+                settled_calls.source_candidates(),
                 &index,
                 &docs,
                 &published,
@@ -383,7 +384,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
             ControlFlow::Continue(sources) => sources,
             ControlFlow::Break(reason) => return ControlFlow::Break(reason),
         };
-    let command_queries = project_command_queries.join(settled_calls.command_queries);
+    let command_queries = project_command_queries.join(settled_calls.command_queries());
     let provider_sources = inputs
         .provider_capture
         .capture(inputs.package_resolver, needs_inheritance)

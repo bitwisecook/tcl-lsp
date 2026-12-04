@@ -18,21 +18,16 @@
 
 //! The workspace refinement of W123 and the cross-file argument-count check.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
+use crate::package_refinement::SourceInheritance;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
-use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_diagnostics::package_refinement::SourceInheritance;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::source_inputs::defined_original_commands_from_analysis;
 use tcl_lsp_session::workspace_state::PackageResolver;
-use tcl_registry::CommandRegistry;
+use tcl_lsp_workspace::command_resolution::{CrossFileCalls, ProcArityRange};
 use tokio::sync::RwLock;
-
-use super::CrossFileCalls;
-use super::consumers::WorkspaceCommandQueries;
 
 /// Pure core of the workspace W123 refinement: drop every unknown-command
 /// (W123) diagnostic whose command the package database can resolve.
@@ -68,7 +63,7 @@ use super::consumers::WorkspaceCommandQueries;
 /// there is no lower-confidence channel to downgrade into. Between a silent
 /// miss and a false "unknown command" on working code, the miss is the lesser
 /// error for a hint whose whole purpose is precision.
-pub(in super::super) fn refine_original_w123_diagnostics(
+fn refine_original_w123_diagnostics(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
     available: &[tcl_ide_workspace::package_resolver::PackageRequirementAdvice],
     resolver: &PackageResolver,
@@ -140,176 +135,6 @@ pub(in super::super) fn refine_original_w123_diagnostics(
         .collect()
 }
 
-/// Borrow the complete checked Logical reporting owner. Immutable structural
-/// store currency is separate from its retained availability and lexer; a
-/// nominal profile supplies neither original input nor Native source advice.
-pub(in super::super) fn workspace_reporting_context<'a>(
-    analysis: &'a AnalysisResult,
-    registry: &CommandRegistry,
-) -> Option<&'a tcl_registry::model::ContextRegistry> {
-    if !analysis.allows_lexical_declaration_advice() {
-        return None;
-    }
-    let input = analysis.resolved_input.as_ref()?;
-    let context = input.borrowed_context_registry();
-    let image = analysis.retained_command_realm()?.original_source_image()?;
-    let config = analysis.body_lexer_config?;
-    if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key()
-        || !analysis.matches_original_source_image(image, config)
-    {
-        return None;
-    }
-    Some(context)
-}
-
-/// Existing workspace-symbol selection uses its complete source-owned
-/// reporting context and checked source graph. W123 diagnostic settlement
-/// below uses the stronger typed candidate request instead.
-pub(in super::super) fn settle_call_against_workspace<'a>(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-    inv: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
-    exports: &dyn tcl_ide_names::namespace_import::NamespaceExportOracle,
-    call_off: u32,
-) -> Option<&'a str> {
-    let context = workspace_reporting_context(analysis, registry)?;
-    if tcl_ide_names::call_resolution::forced_import_shadows_call(
-        analysis,
-        tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
-            tcl_ide_names::call_resolution::ProgramExports {
-                uri,
-                oracle: exports,
-            },
-        ),
-        &inv.name,
-        &inv.resolution_candidates,
-        call_off,
-    ) {
-        return None;
-    }
-    inv.resolution_candidates
-        .iter()
-        .map(String::as_str)
-        .find(|candidate| {
-            let has_builtin = context.resolve_command(candidate).is_some();
-            if tcl_ide_names::call_resolution::indirection_pending_at(analysis, candidate, call_off)
-            {
-                return false;
-            }
-            index.workspace_command_exists_for_call(candidate, has_builtin)
-        })
-}
-
-pub(in super::super) type ProcArityRange = (u32, Option<u32>);
-
-pub(in super::super) type ProcArityUnion = Vec<ProcArityRange>;
-
-/// Retain reporting settlement only for exact Logical source requests and
-/// current external source declarations. Diagnostic names and workspace-wide
-/// report-name sets do not supply lookup candidates.
-pub(in super::super) fn settle_cross_file_calls(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-) -> CrossFileCalls {
-    let mut out = CrossFileCalls::default();
-    if workspace_reporting_context(analysis, registry).is_none() {
-        return out;
-    }
-    let Some(source) = analysis
-        .retained_command_realm()
-        .and_then(|realm| realm.original_source_image())
-        .and_then(|image| image.try_text().ok())
-    else {
-        return out;
-    };
-    let unresolved = analysis
-        .unresolved_command_sites
-        .iter()
-        .map(|(span, _)| (span.start(), span.end()))
-        .collect::<HashSet<_>>();
-    out.command_queries = WorkspaceCommandQueries::Broad;
-    for invocation in &analysis.command_invocations {
-        let key = (invocation.range.start(), invocation.range.end());
-        if invocation.is_mathfunc_call {
-            let Some(occurrence) = tcl_binding::command_binding::logical_math_function_at(
-                analysis,
-                source,
-                invocation.range.start(),
-            ) else {
-                continue;
-            };
-            let Some(candidates) = index.logical_math_source_cards(&occurrence, analysis, uri)
-            else {
-                continue;
-            };
-            if !candidates.is_empty() {
-                out.resolved.insert(key);
-                out.source_candidates.extend(candidates);
-            }
-            continue;
-        }
-        if !unresolved.contains(&key) {
-            continue;
-        }
-        let Some(request) =
-            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
-                source,
-                analysis,
-                invocation.range.start(),
-            )
-        else {
-            continue;
-        };
-        if request.has_earlier_unknown_mutations() || request.has_lookup_operand_effects() {
-            continue;
-        }
-        let candidates = index
-            .logical_command_candidates(&request, uri)
-            .into_iter()
-            .filter(|candidate| index.logical_command_candidate_is_current(candidate))
-            .collect::<Vec<_>>();
-        if candidates.is_empty() {
-            continue;
-        }
-        out.resolved.insert(key);
-        out.source_candidates.extend(candidates.iter().cloned());
-        if candidates
-            .iter()
-            .all(|candidate| candidate.procedure_declaration().is_some())
-        {
-            let ranges = candidates
-                .iter()
-                .map(|candidate| {
-                    candidate
-                        .procedure_declaration()?
-                        .formal_count_projection()
-                        .map(tcl_model::procedure::SourceFormalCountProjection::arity)
-                })
-                .collect::<Option<Vec<_>>>();
-            if let Some(ranges) = ranges {
-                let mut ranges = ranges
-                    .into_iter()
-                    .map(|arity| {
-                        (
-                            u32::from(arity.min),
-                            (arity.max != tcl_registry::Arity::UNLIMITED)
-                                .then(|| u32::from(arity.max)),
-                        )
-                    })
-                    .collect::<Vec<_>>();
-                ranges.sort_unstable();
-                ranges.dedup();
-                out.arity.insert(key, ranges);
-            }
-        }
-    }
-    out
-}
-
 /// Render a compact argument-count union for the E005 gap verdict.
 fn display_arity_ranges(ranges: &[ProcArityRange]) -> String {
     ranges
@@ -328,7 +153,8 @@ fn display_arity_ranges(ranges: &[ProcArityRange]) -> String {
 /// stay disjoint. Expanded or prefix callback counts remain unavailable. Native
 /// callable identity, effective argv and argument topology require their own
 /// original receipts and cannot be recovered from these reporting rows.
-pub(in super::super) fn cross_file_arity_diagnostics(
+#[must_use]
+pub fn cross_file_arity_diagnostics(
     analysis: &AnalysisResult,
     calls: &CrossFileCalls,
     is_disabled: impl Fn(&str) -> bool,
@@ -340,7 +166,7 @@ pub(in super::super) fn cross_file_arity_diagnostics(
     let mut out = Vec::new();
     for inv in &analysis.command_invocations {
         let key = (inv.range.start(), inv.range.end());
-        let (Some(ranges), Some(argc)) = (calls.arity.get(&key), inv.argc) else {
+        let (Some(ranges), Some(argc)) = (calls.arity_ranges(key), inv.argc) else {
             continue;
         };
         let argc = u32::try_from(argc).unwrap_or(u32::MAX);
@@ -399,7 +225,8 @@ pub(in super::super) fn cross_file_arity_diagnostics(
 /// Refine W123 only when the exact Logical source owner selected a current
 /// external declaration candidate. Display names and bare-tail equality do not
 /// recreate source lookup or provider ownership.
-pub(in super::super) fn refine_workspace_index_w123(
+#[must_use]
+pub fn refine_workspace_index_w123(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
     analysis: &AnalysisResult,
     settled: &CrossFileCalls,
@@ -416,7 +243,7 @@ pub(in super::super) fn refine_workspace_index_w123(
                 return true;
             }
             let span = (d.span.start(), d.span.end());
-            !settled.resolved.contains(&span)
+            !settled.is_resolved(span)
         })
         .collect()
 }
@@ -424,15 +251,14 @@ pub(in super::super) fn refine_workspace_index_w123(
 /// Apply the workspace W123 refinement to `analyser_diags`: resolve
 /// each unknown-command diagnostic against the shared package database and drop
 /// any whose command an installed library / available package provides. Shared
-/// by the push path ([`refine_and_lift_diagnostics`]) and the pull path
-/// ([`Backend::full_diagnostics_for`]) so both stay behaviour-identical, and —
+/// by the push and pull paths so both stay behaviour-identical, and —
 /// like the W120 refinement — always on, independent of the
 /// `crossFileResolution` toggle: a library-provided command is ambient, like
 /// a built-in, so suppressing its false "unknown" is pure precision, not a
 /// cross-file inference the user opts into.
 ///
 /// The common case (no W123) skips the resolver lock and all filesystem work.
-pub(in super::super) async fn refine_workspace_w123(
+pub async fn refine_workspace_w123(
     analyser_diags: Vec<tcl_compiler::analyser::Diagnostic>,
     analysis: &AnalysisResult,
     inheritance: &SourceInheritance,

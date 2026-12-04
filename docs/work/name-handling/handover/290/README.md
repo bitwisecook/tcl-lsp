@@ -1153,3 +1153,14 @@ source-linked formatting medians changed direction across the two
 orders. Item 638 tracks the repeated increase in the small after-edit
 median. These measurements precede the document database custody
 follow-on.
+
+## Cross-file command diagnostics on 4 December 2026
+
+Workspace owns the retained Logical reporting context and its
+per-invocation lookup for workspace navigation. Its settled source
+candidates carry the command-header read horizon and arity ranges.
+Diagnostics owns cross-file arity reports (E002, E003 and E005) and W123
+refinement with workspace and package evidence. The push and pull paths
+call the same checks. The host continues to check the source candidates
+and header evidence at publication under its existing guards. The move
+uses the existing Diagnostics-to-Workspace dependency.
