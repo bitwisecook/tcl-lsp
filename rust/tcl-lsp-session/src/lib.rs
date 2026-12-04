@@ -23,6 +23,7 @@
 pub mod analysis_cooperation;
 pub mod client_sink;
 pub mod db_state;
+pub mod diagnostic_read_cancellation;
 pub mod document_path;
 pub mod document_store;
 pub mod edit_order;

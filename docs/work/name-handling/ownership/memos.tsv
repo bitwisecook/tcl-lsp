@@ -134,7 +134,7 @@ rust/tcl-lsp-server/src/diagnostics/scheduling.rs	analysis-memo	stable_diagnosti
 rust/tcl-lsp-server/src/dialects.rs	analysis-memo	session_dialect_from:Mutex	-	1
 rust/tcl-lsp-session/src/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
 rust/tcl-lsp-server/src/documents/per_uri_caches.rs	analysis-memo	PerUriCaches:Mutex	-	2
-rust/tcl-lsp-server/src/documents/store.rs	analysis-memo	DocumentStore:Mutex	-	1
+rust/tcl-lsp-session/src/document_store.rs	analysis-memo	DocumentStore:Mutex	-	1
 rust/tcl-lsp-server/src/environment_notice.rs	analysis-memo	EnvironmentNotice:Mutex	-	1
 rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	16
 rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:OnceLock	-	1

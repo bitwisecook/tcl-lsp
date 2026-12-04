@@ -53,7 +53,6 @@ salsa	tcl-lsp-server	rust/tcl-lsp-server/src/configuration.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/configuration/folder_settings.rs	source	2	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	source	2	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/diagnostic_read_cancellation.rs	source	12	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/pull.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/navigation/hover.rs	source	2	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/proposal_diagnostics.rs	source	1	290
