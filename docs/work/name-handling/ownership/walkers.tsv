@@ -372,8 +372,8 @@ rust/tcl-ide-workspace/src/package_resolver/original_names.rs	source-reader	surv
 rust/tcl-ide-workspace/src/package_resolver/original_names/advertisement_eligibility.rs	source-reader	MAX_DEPTH:native_script_words_in	-	1
 rust/tcl-ide-workspace/src/package_resolver/original_names/index_loader.rs	source-reader	collect_script:native_script_words_in	-	1
 rust/tcl-ide-workspace/src/package_resolver/original_names/index_loader.rs	source-reader	filename_with_plan:native_script_words_in	-	1
-rust/tcl-lsp-core/src/refactor/datagroup.rs	name-resolution	resolve_dg_name:resolve_dg_name	-	1
-rust/tcl-lsp-core/src/refactor/datagroup.rs	source-reader	parse_set_or_return:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-edit/src/refactor/datagroup.rs	name-resolution	resolve_dg_name:resolve_dg_name	-	1
+rust/tcl-ide-edit/src/refactor/datagroup.rs	source-reader	parse_set_or_return:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-edit/src/refactor/source_subject.rs	source-reader	scalar_variable_source_syntax:native_script_words_in	-	1
 rust/tcl-lsp-core/src/refactor/extract_proc.rs	source-reader	collect_observed_variables:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/refactor/extract_proc.rs	source-reader	extract_proc:segment_commands_with_offset_and_config	-	1
@@ -389,7 +389,7 @@ rust/tcl-lsp-core/src/refactor/mod.rs	source-reader	find_command_at_inner:segmen
 rust/tcl-lsp-core/src/refactor/mod.rs	source-reader	walk_commands_inner:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/refactor/mod.rs	source-walk	walk_commands:walk_commands	-	1
 rust/tcl-lsp-core/src/refactor/mod.rs	source-walk	walk_commands_inner:walk_commands_inner	-	1
-rust/tcl-lsp-core/src/refactor/switch_to_dict.rs	source-reader	parse_branch_assignment:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-edit/src/refactor/switch_to_dict.rs	source-reader	parse_branch_assignment:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	authored_callback_reference_spans:visit_analysis_executable_commands	-	1
 rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	collect_stored_callback_writes:segment_commands_with_offset_and_config	-	1
 rust/tcl-lsp-core/src/references/callback_targets.rs	source-reader	command_prefix_target_in_region:segment_commands_with_offset_and_config	-	1

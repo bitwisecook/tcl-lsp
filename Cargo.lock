@@ -5362,6 +5362,7 @@ version = "0.1.0"
 dependencies = [
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-ide-diagnostics",
  "tcl-ide-model",
  "tcl-ide-names",
@@ -5462,6 +5463,7 @@ dependencies = [
  "rustc-hash",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-ide-model",
  "tcl-ide-names",
  "tcl-lexer",
