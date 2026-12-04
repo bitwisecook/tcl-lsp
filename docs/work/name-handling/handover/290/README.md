@@ -347,3 +347,11 @@ counts the following unique dependencies after excluding each root package.
 The server depends on 235 `tcl-lib-*` crates through `tcl-catalogue`.
 The 202-dependency target therefore depends on the shipped catalogue
 representation. Item 307 owns the library-image move.
+
+The hosted `cargo xtask crate-layer --write` at `2a7f57ca4` classified
+358 crates with 319 generated bans and 48 exceptions. Its complete output
+replaced `deny.toml`. All Cargo manifests, locks and rank ledger files
+match that revision. The same run found two stale package-discovery
+references in the owner-resolution contract, which `0ee4c23a8` repointed
+to the workspace crate. The other 49 gates passed.
+[Generated rank artifact and gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47310233202)
