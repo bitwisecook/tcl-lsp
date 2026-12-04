@@ -62,8 +62,6 @@ mod requests;
 mod run;
 mod scheduling;
 
-#[cfg(test)]
-pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
     compute_base_analysis, compute_base_analysis_with_read_cancellations,
 };

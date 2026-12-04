@@ -27,6 +27,7 @@ pub mod client_sink;
 pub mod configuration;
 mod database_queries;
 pub mod db_state;
+pub mod diagnostic_queries;
 pub mod diagnostic_read_cancellation;
 pub mod dialect_state;
 pub mod document_path;

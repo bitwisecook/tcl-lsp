@@ -20,8 +20,6 @@
 
 use super::*;
 
-#[path = "diagnostics/analysis_passes.rs"]
-mod analysis_passes;
 #[path = "diagnostics/closed_files.rs"]
 mod closed_files;
 #[path = "diagnostics/f5_models.rs"]

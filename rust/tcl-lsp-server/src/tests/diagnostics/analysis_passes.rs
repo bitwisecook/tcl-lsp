@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Evaluator epochs and overlay misses in the analysis passes.
+//! Host reporting of diagnostic overlay misses.
 
-use super::*;
+use super::overlay_miss_message;
 
 /// A workspace whose packs are not installed is one line on the log: the
 /// overlay and the dialect it was asked for, and what waits for it.
