@@ -1034,7 +1034,7 @@ mod tests {
     fn driver_paths_cannot_return_to_the_emitters() {
         for line in [
             "use tcl_codegen::compile_service::BytecodeCompileService;",
-            "let ir = tcl_codegen::inlining::inline_module(ir, facts);",
+            "use tcl_codegen::inlining::inline_module;",
             "use tcl_codegen::codegen::wasm::SemanticOptimisationPassId;",
             "let word = tcl_codegen::codegen::helpers::tcl_list_element(source);",
         ] {
@@ -1042,7 +1042,7 @@ mod tests {
         }
         for line in [
             "use tcl_compile::compile_service::BytecodeCompileService;",
-            "let ir = tcl_compile::inlining::inline_module(ir, facts);",
+            "use tcl_compile::inlining::inline_module;",
             "use tcl_model::semantic_optimisation::SemanticOptimisationPassId;",
             "use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};",
         ] {
