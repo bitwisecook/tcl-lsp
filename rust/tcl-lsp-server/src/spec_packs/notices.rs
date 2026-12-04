@@ -210,13 +210,13 @@ impl Backend {
             }
             let receipt = notices_for_publish.first_source(&uri).map_or_else(
                 || {
-                    self.diagnostic_publisher.enqueue_assembled(
+                    Some(self.diagnostic_publisher.enqueue_assembled(
                         uri.clone(),
                         Vec::new(),
                         None,
                         false,
                         false,
-                    )
+                    ))
                 },
                 |source| {
                     self.diagnostic_publisher
@@ -245,7 +245,9 @@ impl Backend {
             );
             drop(published);
             drop(docs);
-            let _ = receipt.await;
+            if let Some(receipt) = receipt {
+                let _ = receipt.await;
+            }
         }
         Ok(())
     }

@@ -278,17 +278,21 @@ impl Backend {
                 source: Arc::clone(source),
                 origin: DiagnosticCacheOrigin::Direct { policy },
             },
-            diagnostics: self.diagnostic_publisher.pack_notices.with_pack_notices(
-                PackNoticeContext {
-                    uri,
-                    source: source.source.as_ref(),
-                    pack_seq: inputs.pack_seq,
-                    packs: &inputs.pack_set,
-                    registry: &inputs.registry,
-                    store: inputs.store.as_ref(),
-                },
-                diagnostics,
-            ),
+            diagnostics: self
+                .diagnostic_publisher
+                .pack_notices
+                .with_pack_notices(
+                    PackNoticeContext {
+                        uri,
+                        source: source.source.as_ref(),
+                        pack_seq: inputs.pack_seq,
+                        packs: &inputs.pack_set,
+                        registry: &inputs.registry,
+                        store: inputs.store.as_ref(),
+                    },
+                    diagnostics,
+                )
+                .ok_or(DiagnosticUnavailable::Stale)?,
         })
     }
 

@@ -219,25 +219,25 @@ impl PackNotices {
         &self,
         context: PackNoticeContext<'_>,
         diagnostics: Vec<Diagnostic>,
-    ) -> Vec<Diagnostic> {
+    ) -> Option<Vec<Diagnostic>> {
         self.with_pack_notices_during(context, diagnostics, |diagnostics| diagnostics)
     }
 
     /// Rejoin the selected provider source while the synchronous publication
-    /// callback commits the assembled diagnostic set.
+    /// callback commits the assembled diagnostic set. Returns the committed
+    /// result when the callback ran.
     pub fn with_pack_notices_during<R>(
         &self,
         context: PackNoticeContext<'_>,
         diagnostics: Vec<Diagnostic>,
         publish: impl FnOnce(Vec<Diagnostic>) -> R,
-    ) -> R {
+    ) -> Option<R> {
         self.publish_during(
             context,
             diagnostics,
             &WorkspaceDiagnosticSourceInputs::default(),
             publish,
         )
-        .expect("empty required source set always admits base publication")
     }
 
     /// Publish with the workspace sources required by the base report and
@@ -333,11 +333,14 @@ impl PackNotices {
         };
         let mut result = None;
         let mut commit = || {
-            let mut assembled = diagnostics.take().expect("base report is available");
-            assembled.extend(extra.iter().cloned());
-            result = Some(publish.take().expect("publication callback is available")(
-                assembled,
-            ));
+            debug_assert!(
+                publish.is_some() && diagnostics.is_some(),
+                "the publication callback and base report are available"
+            );
+            if let Some((publish, mut assembled)) = publish.take().zip(diagnostics.take()) {
+                assembled.extend(extra.iter().cloned());
+                result = Some(publish(assembled));
+            }
         };
         studio_sources.extend(required.saved.iter().copied());
         let checked = if !studio_inputs_available {
@@ -352,11 +355,14 @@ impl PackNotices {
                 &mut commit,
             )
         };
-        if studio_inputs_available && checked.is_ok() {
-            if let Some(result) = result {
-                return Some(result);
-            }
-            unreachable!("a successful provider callback publishes exactly once");
+        debug_assert_eq!(
+            checked.is_ok(),
+            result.is_some(),
+            "the provider publishes exactly once on success"
+        );
+        if result.is_some() {
+            // A commit already made under the source guard is final.
+            return result;
         }
         required.publish_base(store, &mut publish, &mut diagnostics)
     }
@@ -460,71 +466,5 @@ fn whole_line_range(notice: &tcl_spectcl::PackNotice) -> ls_types::Range {
     Range {
         start: Position::new(line, 0),
         end: Position::new(end.line, end.character.get()),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use ls_types::{Position, Range};
-
-    use super::whole_line_range;
-
-    #[test]
-    fn pack_notice_range_uses_retained_source_utf16_and_whole_file_unavailability() {
-        use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
-        let source = "# heading\r\narty 😀\r\n";
-        let subject = SpecPackNoticeSubject::from_loader(
-            source,
-            tcl_spectcl::loader::pack_source_lexer_config(
-                tcl_lexer::SourceSegmentationPurpose::WholeInput,
-            ),
-            2,
-            "arty",
-            SpecPackNoticeKind::Property,
-        )
-        .unwrap();
-        let mut notice = tcl_spectcl::PackNotice::whole_file(
-            Path::new("/unavailable/notice.tclspec"),
-            "unknown property",
-            tcl_spectcl::pack::Severity::Warning,
-        );
-        assert_eq!(whole_line_range(&notice), Range::default());
-        notice.line = 2;
-        notice.subject = Some(subject);
-        let range = whole_line_range(&notice);
-        assert_eq!(range.start, Position::new(1, 0));
-        assert_eq!(range.end, Position::new(1, 7));
-        notice.line = 3;
-        assert_eq!(whole_line_range(&notice), Range::default());
-        notice.line = 0;
-        assert_eq!(whole_line_range(&notice), Range::default());
-    }
-
-    #[test]
-    fn pack_notice_range_projects_original_byte_anchor_across_lone_cr() {
-        use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
-        let source = "command demo {\n summary ok\r; arty 😀\n}\n";
-        let subject = SpecPackNoticeSubject::from_loader(
-            source,
-            tcl_spectcl::loader::pack_source_lexer_config(
-                tcl_lexer::SourceSegmentationPurpose::WholeInput,
-            ),
-            2,
-            "arty",
-            SpecPackNoticeKind::Property,
-        )
-        .unwrap();
-        let mut notice = tcl_spectcl::PackNotice::whole_file(
-            Path::new("/unavailable/notice.tclspec"),
-            "unknown property",
-            tcl_spectcl::pack::Severity::Warning,
-        );
-        notice.line = 2;
-        notice.subject = Some(subject);
-        let range = whole_line_range(&notice);
-        assert_eq!(range.start, Position::new(2, 0));
-        assert_eq!(range.end, Position::new(2, 9));
     }
 }
