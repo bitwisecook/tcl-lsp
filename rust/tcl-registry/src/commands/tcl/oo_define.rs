@@ -365,6 +365,23 @@ const OO_DEFINE_SUBCOMMAND_VALUES: &[ArgValue] = &[
     },
 ];
 
+/// Argument roles of an `oo::define` / `oo::objdefine` call: the target word
+/// (argv 1) plus the body positions [`oo_define_arg_roles`] resolves.
+///
+/// The target names an existing class or object — a command — so it is a
+/// first-class [`ArgRole::CommandName`] reference: find-references, the code
+/// lens and rename reach `oo::define Cls …` exactly as they reach `Cls new`
+/// (#2594). The command must exist (`oo::define Nope {}` raises `Nope does
+/// not refer to an object` on tclsh 8.6.18 and 9.0.4), so the reference also
+/// takes part in the unresolved-command check.
+pub(crate) fn oo_definer_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    let mut roles = oo_define_arg_roles(args);
+    if !args.is_empty() && !roles.iter().any(|&(i, _)| i == 0) {
+        roles.insert(0, (0, ArgRole::CommandName));
+    }
+    roles
+}
+
 /// Resolve body argument indices for `oo::define` / `oo::objdefine`.
 ///
 /// * `oo::define Target body` (script form, when `args[1]` is not a
@@ -444,8 +461,8 @@ pub fn spec() -> CommandSpec {
         surface: Some(SpecSurface::TCL86_PLUS),
         arity: Arity::at_least(2),
         arg_roles: &[(0, ArgRole::Name)],
-        arg_role_resolver: Some(oo_define_arg_roles),
-        arg_role_resolver_roles: &[ArgRole::Body],
+        arg_role_resolver: Some(oo_definer_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
         return_type: Some(TclType::String),
         // Every body argument that `oo_define_arg_roles`
         // surfaces is a TclOO definition / dispatch body, never a

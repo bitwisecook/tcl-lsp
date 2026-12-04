@@ -176,7 +176,7 @@ const OO_OBJDEFINE_SUBCOMMAND_VALUES: &[ArgValue] = &[
     },
 ];
 
-use super::oo_define::oo_define_arg_roles;
+use super::oo_define::oo_definer_arg_roles;
 use tcl_dialect::model::SpecSurface;
 
 pub fn spec() -> CommandSpec {
@@ -191,8 +191,8 @@ pub fn spec() -> CommandSpec {
         arity: Arity::at_least(2),
         // `oo::objdefine` has the same body-shape rules as
         // `oo::define`; share the resolver.
-        arg_role_resolver: Some(oo_define_arg_roles),
-        arg_role_resolver_roles: &[ArgRole::Body],
+        arg_role_resolver: Some(oo_definer_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
         return_type: Some(TclType::String),
         // Same structural-body rule as `oo::define` — bodies
         // run in a per-object definition context, not the caller's

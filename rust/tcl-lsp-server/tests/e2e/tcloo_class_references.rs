@@ -1,0 +1,122 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Find All References, the code lens and rename for `TclOO` class names and
+//! class members named outside the class's own `create` body, end to end.
+//!
+//! The rename tests apply the returned `WorkspaceEdit` and compare the result
+//! with the program pinned against tclsh 8.6.18 and 9.0.4: the original and
+//! the expected renamed program both run cleanly there, while leaving any of
+//! the asserted words behind makes the renamed program fail.
+
+use crate::common::helpers::*;
+use crate::common::{Lsp, unique_uri};
+use serde_json::Value;
+
+/// `source` with every edit of `edits` that targets `uri` applied.
+fn apply_edits(
+    source: &str,
+    edits: &std::collections::BTreeMap<String, Vec<Value>>,
+    uri: &str,
+) -> String {
+    let mut ordered: Vec<Value> = edits.get(uri).cloned().unwrap_or_default();
+    ordered.sort_by_key(|e| {
+        std::cmp::Reverse((
+            e["range"]["start"]["line"].as_i64(),
+            e["range"]["start"]["character"].as_i64(),
+        ))
+    });
+    ordered.iter().fold(source.to_owned(), |text, e| {
+        apply_edit(&text, &e["range"], e["newText"].as_str().unwrap_or(""))
+    })
+}
+
+/// Every `(uri, line, character)` start in a references / lens payload.
+fn sites(result: &Value) -> std::collections::BTreeSet<(String, i64, i64)> {
+    locations(result)
+        .iter()
+        .filter_map(|l| {
+            let start = l.range.get("start")?;
+            Some((
+                l.uri.clone(),
+                start.get("line")?.as_i64()?,
+                start.get("character")?.as_i64()?,
+            ))
+        })
+        .collect()
+}
+
+/// Resolve the code lens anchored at `line` in `uri`, returning its
+/// `command` object (`{title, command, arguments}`).
+fn resolve_lens_on_line(lsp: &mut Lsp, uri: &str, line: i64) -> Value {
+    let all = match lsp.code_lens(uri) {
+        Value::Array(a) => a,
+        _ => Vec::new(),
+    };
+    let lens = all
+        .iter()
+        .find(|l| l["range"]["start"]["line"].as_i64() == Some(line))
+        .unwrap_or_else(|| panic!("no lens anchored at line {line} of {uri}: {all:?}"))
+        .clone();
+    lsp.code_lens_resolve(lens)["command"].clone()
+}
+
+/// The resolved lens's displayed title and the locations it opens.
+fn lens_title_and_sites(
+    command: &Value,
+) -> (String, std::collections::BTreeSet<(String, i64, i64)>) {
+    let title = command["title"].as_str().unwrap_or_default().to_owned();
+    let locations = command
+        .get("arguments")
+        .and_then(Value::as_array)
+        .and_then(|a| a.get(2))
+        .cloned()
+        .unwrap_or(Value::Null);
+    (title, sites(&locations))
+}
+
+// #2594 — `oo::define CLS …` in the class's own file.
+
+const DEFINE_SRC: &str = "oo::class create A {\n    method run {} { return a }\n}\nset a [A new]\noo::class create K { superclass A }\noo::define A method extra {} { return x }\noo::define A {\n    method more {} { return y }\n}\n";
+
+/// The #2594 repro. Renaming `A` without the two `oo::define A` words fails
+/// at run time with `A does not refer to an object`; the full edit set runs.
+#[test]
+fn class_rename_rewrites_same_file_oo_define_words_2594() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, DEFINE_SRC);
+
+    let refs = sites(&lsp.references(&uri, 0, 18, true));
+    let expected: std::collections::BTreeSet<(String, i64, i64)> =
+        [(0, 17), (3, 7), (4, 32), (5, 11), (6, 11)]
+            .into_iter()
+            .map(|(l, c)| (uri.clone(), l, c))
+            .collect();
+    assert_eq!(refs, expected);
+
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 0));
+    assert_eq!(title, "4 references");
+    assert_eq!(lens_sites.len(), 4, "{lens_sites:?}");
+
+    let edits = rename_edits(&lsp.rename(&uri, 0, 18, "Alpha"));
+    assert_eq!(
+        apply_edits(DEFINE_SRC, &edits, &uri),
+        "oo::class create Alpha {\n    method run {} { return a }\n}\nset a [Alpha new]\noo::class create K { superclass Alpha }\noo::define Alpha method extra {} { return x }\noo::define Alpha {\n    method more {} { return y }\n}\n",
+    );
+}
