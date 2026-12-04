@@ -106,17 +106,24 @@ fn test_backend_state_over(
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     db_config: tcl_lsp_db::AnalyserConfig,
 ) -> BackendState {
+    let session = Session::new(
+        client,
+        Arc::new(vfs::NativeStore),
+        DbState::new(db, db_config),
+        new_workspace_index(),
+        Arc::new(environment_notice::EnvironmentNotice::load(
+            &vfs::NativeStore,
+            None,
+        )),
+    );
+    // Keep test discovery independent of the host's Tcl installations.
+    session
+        .workspace
+        .discovered_tcl
+        .set(Vec::new())
+        .expect("new test workspace has no discovered installations");
     BackendState {
-        session: Session::new(
-            client,
-            Arc::new(vfs::NativeStore),
-            DbState::new(db, db_config),
-            new_workspace_index(),
-            Arc::new(environment_notice::EnvironmentNotice::load(
-                &vfs::NativeStore,
-                None,
-            )),
-        ),
+        session,
         diagnostic_publisher,
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
         diag_slots: Arc::new(Mutex::new(HashMap::new())),
@@ -135,15 +142,6 @@ fn test_backend_state_over(
         original_source_views: Arc::new(std::sync::Mutex::new(
             readonly_reference_reports::source_views::OriginalSourceViewTable::default(),
         )),
-        // The test harness never surveys the machine's own Tcl
-        // installation: what is installed varies by host and its index
-        // survey dominated server test time (user decision
-        // 2026-10-19T11:00Z `product_fixes`: "test backend not scanning
-        // the host install"). Tests that exercise discovered installations
-        // supply a pinned fixture install explicitly.
-        discovered_tcl: Arc::new(std::sync::OnceLock::from(Vec::new())),
-        editor_library_paths: Mutex::new(Vec::new()),
-        workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
         package_prefer_latest_default: Mutex::new(false),
         package_provides: Mutex::new(Vec::new()),
         script_encoding: std::sync::RwLock::new(tcl_cmd_core::encoding::ScriptEncoding::Auto),

@@ -58,9 +58,7 @@ pub(super) use source_files::collect_tcl_files;
 pub(super) use source_files::is_skipped_scan_dir;
 #[cfg(test)]
 pub(super) use source_files::tcl_source_watch_glob;
-pub(super) use source_files::{
-    WORKSPACE_SCAN_FILE_CAP, is_tcl_source, tcl_source_glob, uri_under_folder,
-};
+pub(super) use source_files::{is_tcl_source, tcl_source_glob, uri_under_folder};
 pub(super) use source_rehoming::RehomingDocumentSnapshot;
 #[cfg(test)]
 pub(super) use watched_files::{PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB};

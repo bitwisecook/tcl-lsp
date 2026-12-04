@@ -303,7 +303,7 @@ use tracked_locks::{TrackedMutex, TrackedRwLock};
 use workspace::tcl_source_glob;
 use workspace::{
     CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
-    WORKSPACE_SCAN_FILE_CAP, capture_cross_file_evidence_snapshot,
+    capture_cross_file_evidence_snapshot,
 };
 #[cfg(test)]
 use workspace::{
@@ -416,23 +416,6 @@ pub struct BackendState {
     /// Source-only view ownership; URI invalidation retires descendants synchronously.
     original_source_views:
         Arc<std::sync::Mutex<readonly_reference_reports::source_views::OriginalSourceViewTable>>,
-    /// Tcl installations discovered by scanning common install locations on
-    /// disk (never by executing `tclsh`). Cached once per session. The package
-    /// database scans these (plus configured `libraryPaths`) so it can see
-    /// system-installed packages (Tk, tcllib, …), not just workspace ones.
-    discovered_tcl: Arc<std::sync::OnceLock<Vec<core_tcl_install::TclInstallation>>>,
-    /// Editor-provided `tclLsp.libraryPaths` (the `auto_path` the user picked /
-    /// typed). Merged with the config-file layers (`config.ini [global]`,
-    /// `.tcl-lsp.ini [project]`) and discovery when building the package
-    /// database.
-    editor_library_paths: Mutex<Vec<String>>,
-    /// `tclLsp.workspaceScan.maxFiles` — how many on-disk files the workspace
-    /// scan reads and indexes, across every folder (issue #2021).  Session
-    /// scoped, not per document: one scan serves the whole session, so there
-    /// is no folder to resolve it through.  Defaults to
-    /// [`WORKSPACE_SCAN_FILE_CAP`]; a change re-runs the scan, exactly as a
-    /// `libraryPaths` change does.
-    workspace_scan_max_files: Mutex<usize>,
     /// `tclLsp.packages.preferLatest` — the interpreter's **starting**
     /// `package prefer` mode.
     ///
@@ -742,9 +725,6 @@ impl Backend {
             original_source_views: Arc::new(std::sync::Mutex::new(
                 readonly_reference_reports::source_views::OriginalSourceViewTable::default(),
             )),
-            discovered_tcl: Arc::new(std::sync::OnceLock::new()),
-            editor_library_paths: Mutex::new(Vec::new()),
-            workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
             package_prefer_latest_default: Mutex::new(false),
             package_provides: Mutex::new(Vec::new()),
             script_encoding: std::sync::RwLock::default(),

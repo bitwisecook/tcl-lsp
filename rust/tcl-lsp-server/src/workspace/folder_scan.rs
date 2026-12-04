@@ -24,8 +24,7 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_ide_workspace::tcl_install as core_tcl_install;
-use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_session::workspace_state::{PackageResolver, discover_tcl_installations};
 use tcl_lsp_workspace::package_database::{
     build_package_resolver, extend_resolver_with_document_auto_paths,
 };
@@ -286,7 +285,8 @@ impl Backend {
         // configured package directories contribute to the shared package
         // database (the database is additive — more known packages only refines
         // W120).
-        let mut editor_library_paths = self.editor_library_paths.lock().await.clone();
+        let workspace = &self.session.workspace;
+        let mut editor_library_paths = workspace.editor_library_paths.lock().await.clone();
         {
             let folder_configs = self.folder_configs.lock().await;
             for (_, fc) in folder_configs.iter() {
@@ -299,18 +299,16 @@ impl Backend {
                 }
             }
         }
-        let discovered_cell = Arc::clone(&self.discovered_tcl);
+        let discovered_cell = Arc::clone(&workspace.discovered_tcl);
         let scan_store = Arc::clone(&self.session.store);
         // `tclLsp.workspaceScan.maxFiles` — the whole-session budget the walk
         // stops at (shared across roots, so it bounds the scan, not each
         // folder).  Read here rather than in the worker: the worker holds no
         // async mutex by design.
-        let max_files = *self.workspace_scan_max_files.lock().await;
+        let max_files = *workspace.workspace_scan_max_files.lock().await;
         crate::rt::spawn_blocking(move || {
             workspace_scan_trace!("discovery.begin");
-            let discovered = discovered_cell.get_or_init(|| {
-                core_tcl_install::discover(&core_tcl_install::default_search_bases())
-            });
+            let discovered = discovered_cell.get_or_init(discover_tcl_installations);
             workspace_scan_trace!(
                 "discovery.end installations={discovered:?} editor_paths={editor_library_paths:?}"
             );

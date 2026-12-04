@@ -111,7 +111,7 @@ impl Backend {
                 .map(str::to_owned)
                 .collect();
             let changed = {
-                let mut guard = self.editor_library_paths.lock().await;
+                let mut guard = self.session.workspace.editor_library_paths.lock().await;
                 if *guard == libs {
                     false
                 } else {
@@ -201,7 +201,7 @@ impl Backend {
         };
         let max = usize::try_from(max).unwrap_or(usize::MAX);
         let changed = {
-            let mut guard = self.workspace_scan_max_files.lock().await;
+            let mut guard = self.session.workspace.workspace_scan_max_files.lock().await;
             let changed = *guard != max;
             *guard = max;
             changed
