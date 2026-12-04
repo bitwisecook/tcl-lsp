@@ -29,7 +29,9 @@ use tcl_lsp_workspace::package_database::{
     build_package_resolver, extend_resolver_with_document_auto_paths,
 };
 use tcl_lsp_workspace::workspace_scan_trace;
-use tcl_lsp_workspace::{WorkspaceScanTaskWindow, collect_tcl_files};
+use tcl_lsp_workspace::{
+    WorkspaceScanCandidate, WorkspaceScanTaskWindow, WorkspaceScanWorker, collect_tcl_files,
+};
 use tokio::sync::Semaphore;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{MessageType, Uri};
@@ -39,12 +41,8 @@ use super::project_inputs::{
     sync_workspace_declared_commands, sync_workspace_source_modules,
     sync_workspace_subclass_methods,
 };
-use super::scan_batches::WorkspaceScanCandidate;
 use super::source_files::WORKSPACE_SCAN_DIR_CAP;
-use super::{
-    ClassFactorySync, EvidenceHandles, PublishedWorkspaceScanBatch, ScanAnalysisInputs,
-    WorkspaceScanWorker,
-};
+use super::{ClassFactorySync, EvidenceHandles, PublishedWorkspaceScanBatch, ScanAnalysisInputs};
 use crate::documents::{
     DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, constructed_file_uri,
 };
@@ -476,7 +474,11 @@ impl Backend {
                     continue;
                 };
                 let uri = constructed.uri().clone();
-                let admission = Arc::new(constructed.admission(self.session.store.as_ref())?);
+                let admission = Arc::new(
+                    constructed
+                        .admission(self.session.store.as_ref())
+                        .map_err(DocumentSourceUnavailable::Admission)?,
+                );
                 let driver = self.fresh_analysis_driver(admission).await;
                 let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
                     coverage_complete = false;
@@ -488,10 +490,9 @@ impl Backend {
                 let folder_dialects = Arc::clone(&folder_dialects);
                 let default_dialect = default_dialect.clone();
                 let store = Arc::clone(&self.session.store);
-                Self::enqueue_workspace_scan_candidate(
-                    &mut tasks,
+                tasks.enqueue_workspace_scan_candidate(
+                    permit,
                     WorkspaceScanWorker {
-                        permit,
                         open,
                         uri,
                         driver,
@@ -503,13 +504,17 @@ impl Backend {
                         folder_dialects,
                         default_dialect,
                     },
+                    Self::dialect_for_closed_sync,
                 );
             }
             let Some(result) = tasks.join_next().await else {
                 break;
             };
-            let item = result.unwrap_or_else(|error| Self::unavailable_scan_worker(&error));
-            if !Self::append_workspace_scan_candidate(item, &mut batch, &mut coverage_complete) {
+            if !WorkspaceScanCandidate::append_workspace_scan_candidate(
+                result,
+                &mut batch,
+                &mut coverage_complete,
+            ) {
                 continue;
             }
             if batch.len() >= SCAN_MERGE_BATCH_SIZE {
