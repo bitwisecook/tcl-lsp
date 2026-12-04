@@ -333,10 +333,10 @@ rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	list_subcommands:trim	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	suggest_packages_for_symbol:trim	-	1
 rust/tcl-lsp-commands/src/document_views.rs	scripts	parse:trim	-	1
 rust/tcl-lsp-server/src/commands/xc_translate.rs	scripts	xc_translate_command:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	normalise_disabled_signature_commands:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_folder_config:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_folder_diagnostics:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_ilx_plugins:trim	-	2
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	normalise_disabled_signature_commands:trim	-	1
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	parse_folder_config:trim	-	1
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	parse_folder_diagnostics:trim	-	1
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	parse_ilx_plugins:trim	-	2
 rust/tcl-lsp-server/src/configuration/global_settings.rs	scripts	apply_configured_session_dialect:trim	-	1
 rust/tcl-lsp-server/src/configuration/global_settings.rs	scripts	apply_global_analyser_knobs:trim	-	2
 rust/tcl-lsp-session/src/setting_parsers.rs	scripts	parse_bigip_version:trim	-	1

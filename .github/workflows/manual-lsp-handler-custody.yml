@@ -5,8 +5,10 @@ on:
     branches: [work]
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
+      - rust/tcl-lsp-diagnostics/src/pack_notices.rs
       - rust/tcl-lsp-documents/src/reads.rs
       - rust/tcl-lsp-navigation/src/document_ranges.rs
+      - rust/tcl-lsp-session/src/folder_settings.rs
       - rust/tcl-lsp-session/src/request_admission.rs
       - rust/tcl-lsp-session/src/source_publication.rs
       - docs/work/name-handling/ownership/walkers.tsv
@@ -141,6 +143,17 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --test e2e claimed_extensions \
             2>&1 | tee "$RUNNER_TEMP/handler-test/pack-claimed-extensions.log"
+      - name: Check the moved pack notices and folder configuration
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-diagnostics --test pack_notices \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/pack-notice-publication.log"
+          cargo test --locked -p tcl-session --test feature_toggles \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/shared-feature-settings.log"
+          cargo test --locked -p tcl-lsp-server --test e2e config:: \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/folder-configuration.log"
       - name: Check admitted source analysis through the client
         if: always()
         run: |
