@@ -33,8 +33,9 @@ use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView}
 
 impl ExistenceAt<'_> {
     /// Record the facts the statement at `index` finds at each place it
-    /// reads: the settled sweep's stay.
-    pub(super) fn record_reads(
+    /// reads or writes, an element write's array included: the settled
+    /// sweep's stay.
+    pub(super) fn record_entry_facts(
         &mut self,
         index: usize,
         stmt_ssa: &SsaStatement,
@@ -43,7 +44,7 @@ impl ExistenceAt<'_> {
         let Ok(index) = u32::try_from(index) else {
             return;
         };
-        for &symbol in stmt_ssa.uses.keys() {
+        for &symbol in stmt_ssa.uses.keys().chain(stmt_ssa.defs.keys()) {
             let fact = driver.existence_now(symbol).unwrap_or(Existence::Pending);
             self.run.reads.insert((self.block, index, symbol), fact);
         }
@@ -213,7 +214,7 @@ impl ExistenceRun {
         // names, in that order, so a symbol's slot is its index.
         let symbols = ssa.var_names().len();
         let extra = query_only_places(cfg, ssa, registry, entry.config);
-        let mut names: Vec<String> = ssa.var_names().to_vec();
+        let mut names = frame_names(ssa);
         names.extend(extra.iter().cloned());
         let query_only: HashMap<String, Symbol> = extra
             .into_iter()
@@ -596,6 +597,22 @@ fn collect_query_names(
             _ => {}
         }
     }
+}
+
+/// Each SSA symbol's name in the frame: its label, except a cell of the
+/// frame's own activation, a local whose label spells the activation's
+/// qualified identity, which is named by its local name.
+fn frame_names(ssa: &SsaFunction) -> Vec<String> {
+    let mut names = ssa.var_names().to_vec();
+    for (name, symbol) in names.iter_mut().zip(0u32..) {
+        if let Some(tcl_names::variable::VariableCellKey::Activation { simple, .. }) =
+            ssa.cell_key(Symbol(symbol))
+            && let Ok(simple) = simple.try_utf8()
+        {
+            simple.clone_into(name);
+        }
+    }
+    names
 }
 
 /// The fact a place named `name` enters an unaliased frame with: a
