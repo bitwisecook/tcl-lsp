@@ -15,6 +15,7 @@ on:
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
+      - rust/tcl-lsp-navigation/src/code_actions.rs
       - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
@@ -25,6 +26,7 @@ on:
       - rust/tcl-lsp-session/src/token_state.rs
       - rust/tcl-lsp-session/src/workspace_state.rs
       - rust/tcl-lsp-workspace/src/pack_registrations.rs
+      - rust/tcl-lsp-workspace/src/pack_configuration.rs
       - rust/tcl-lsp-workspace/src/studio_source.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs
@@ -138,6 +140,15 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-navigation --test responses \
             2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-responses.log"
+          cargo test --locked -p tcl-lsp-navigation --test code_actions \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-code-actions.log"
+      - name: Check pack extension advertisements through the client
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --test e2e claimed_extensions \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/pack-claimed-extensions.log"
       - name: Check semantic-token refresh through the client
         if: always()
         run: |
