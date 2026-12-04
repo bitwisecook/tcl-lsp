@@ -27,9 +27,9 @@ use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
-use super::analysis::FreshAnalysisSeed;
 use super::diagnostics::DiagSlot;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
+use crate::FreshAnalysisSeed;
 use crate::analysis::FreshAnalysisDriver;
 use crate::documents::DocumentStore;
 use crate::source_publication::AdmittedDiskBatch;

@@ -148,6 +148,7 @@ impl Backend {
         let data_group_root =
             super::f5_models::data_group_workspace_root(&self.workspace_folder_urls().await, uri);
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

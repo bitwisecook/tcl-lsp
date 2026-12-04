@@ -39,7 +39,7 @@ use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use super::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 use crate::client_sink::ClientSink;
 use crate::documents::DocumentStore;
-use crate::{fresh_analysis_cache, provider_source, rewrite_wire, vfs};
+use crate::{provider_source, rewrite_wire, vfs};
 
 mod analysis_passes;
 mod closed_files;
@@ -204,7 +204,7 @@ pub(super) struct DiagToggles {
 pub(super) struct DiagInputs {
     pub(super) inputs_epoch: Option<u64>,
     pub(super) configuration_epoch: u64,
-    pub(super) sidecar_revision: Arc<fresh_analysis_cache::SidecarRevision>,
+    pub(super) sidecar_revision: Arc<tcl_lsp_session::db_state::SidecarRevision>,
     pub(super) source_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
     pub(super) source_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     pub(super) source_path_admissions: Arc<PublishedSourcePaths>,
@@ -336,7 +336,7 @@ pub(super) struct SalsaAnalysisCtx<'a> {
 
 /// The non-document-buffer handles the analyser/compiler/publish path needs.
 pub(super) struct AnalyserPathInputs<'a> {
-    pub(super) sidecar_revision: &'a fresh_analysis_cache::SidecarRevision,
+    pub(super) sidecar_revision: &'a tcl_lsp_session::db_state::SidecarRevision,
     pub(super) registry: Arc<CommandRegistry>,
     pub(super) extra_commands: &'a HashSet<String>,
     pub(super) generic_variable_patterns: Option<&'a [String]>,

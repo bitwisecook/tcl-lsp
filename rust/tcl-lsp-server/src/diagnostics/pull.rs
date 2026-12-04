@@ -65,6 +65,7 @@ impl Backend {
             return None;
         }
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

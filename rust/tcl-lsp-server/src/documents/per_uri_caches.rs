@@ -218,10 +218,6 @@ impl Backend {
             feature_toggles: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
-            // Not keyed by URI for retirement purposes: every hit is checked
-            // against its document's full input revision, and the LRU bound
-            // retires the rest.
-            fresh_analysis_cache: _,
             edit_barrier_stall_reported: _,
             optimiser_profile: _,
             line_length: _,
@@ -240,7 +236,9 @@ impl Backend {
         } = state;
     }
 
-    fn classify_session<P>(session: &crate::Session<crate::DocumentState, P>) {
+    fn classify_session<P>(
+        session: &crate::Session<crate::DocumentState, P, DocumentPathAdmission>,
+    ) {
         let crate::Session {
             workspace:
                 tcl_lsp_session::workspace_state::WorkspaceState {
@@ -282,6 +280,9 @@ impl Backend {
             store: _,
             packs: _,
             configuration_reload: _,
+            // Every hit checks the document's full input revision. The LRU
+            // bounds entries that are no longer read.
+            fresh_analysis_cache: _,
         } = session;
     }
 

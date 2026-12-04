@@ -167,7 +167,6 @@ fn test_backend_state_over(
         feature_toggles: Mutex::new(FeatureToggles::default()),
         optimiser_enabled: Mutex::new(true),
         diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-        fresh_analysis_cache: std::sync::Mutex::default(),
         edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
         optimiser_profile: Mutex::new(default_optimiser_profile()),
         line_length: Mutex::new(80),

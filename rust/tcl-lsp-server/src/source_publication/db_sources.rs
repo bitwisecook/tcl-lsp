@@ -242,6 +242,7 @@ impl Backend {
         self.invalidate_diag_inputs();
         let sidecar_revision = {
             let mut cache = self
+                .session
                 .fresh_analysis_cache
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -249,7 +250,8 @@ impl Backend {
             cache.revision()
         };
         let tracked = self.session.database.invalidate_sidecar_stubs().await;
-        self.fresh_analysis_cache
+        self.session
+            .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .complete_sidecar_invalidation(&sidecar_revision);

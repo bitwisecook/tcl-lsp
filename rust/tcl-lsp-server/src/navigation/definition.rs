@@ -32,7 +32,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
 use crate::protocol::lift_lsp_range;
-use crate::{Backend, DocumentState, fresh_analysis_cache};
+use crate::{Backend, DocumentState};
 
 use super::{
     LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, ReadonlyDeclarationLocation,
@@ -45,7 +45,7 @@ struct AutoloadQueryObservation {
     request: tcl_ide_workspace::package_resolver::OriginalAutoloadRequest,
     pub(in super::super) inputs_epoch: u64,
     pub(in super::super) factory_generation: u64,
-    sidecar: Arc<fresh_analysis_cache::SidecarRevision>,
+    sidecar: Arc<tcl_lsp_session::db_state::SidecarRevision>,
     sidecar_published: bool,
     pub(in super::super) resolver_revision: u64,
     pub(in super::super) providers: Vec<(String, Option<u64>)>,
@@ -239,6 +239,7 @@ impl Backend {
             let source_generation = self.live_publication_uri_generation(uri);
             let factory_generation = *self.session.workspace.class_factory_generation.read().await;
             let sidecar = self
+                .session
                 .fresh_analysis_cache
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -355,6 +356,7 @@ impl Backend {
             return Ok(false);
         };
         let sidecar_current = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

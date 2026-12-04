@@ -355,3 +355,8 @@ match that revision. The same run found two stale package-discovery
 references in the owner-resolution contract, which `0ee4c23a8` repointed
 to the workspace crate. The other 49 gates passed.
 [Generated rank artifact and gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47310233202)
+
+The fresh and structure-only analysis cache now lives in the session. Its
+keys retain the complete source, analyser and sidecar inputs, with the host
+supplying the checked path-admission type. The source-byte budget, eviction
+order and publication lock order stay with the same operations.

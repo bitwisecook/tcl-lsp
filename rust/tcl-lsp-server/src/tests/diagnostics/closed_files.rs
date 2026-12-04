@@ -109,7 +109,12 @@ async fn superseded_closed_run_does_not_publish() {
 
     let diag = vec![tower_lsp_server::ls_types::Diagnostic::default()];
     let ctx = |generation: u64| DeliveryCtx {
-        sidecar_revision: backend.fresh_analysis_cache.lock().unwrap().revision(),
+        sidecar_revision: backend
+            .session
+            .fresh_analysis_cache
+            .lock()
+            .unwrap()
+            .revision(),
         inputs_epoch: Some(backend.diag_inputs_epoch()),
         configuration_epoch: backend.diag_inputs_epoch(),
         source_inputs_epoch: Arc::clone(&backend.diag_inputs_epoch),

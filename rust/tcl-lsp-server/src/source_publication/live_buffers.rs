@@ -18,7 +18,6 @@
 
 //! Publication of an editor buffer: its source, a dialect change and its close.
 
-use super::super::analysis::FreshAnalysisSeed;
 use super::super::documents::{DocumentPathAdmission, DocumentPublication, DocumentSourceResult};
 use super::super::{Backend, DocumentState, vfs};
 use super::dependency_waits::{LivePublicationRetry, LivePublicationWait};
@@ -26,6 +25,7 @@ use super::{
     ClosePublicationLocks, LiveSourceContents, LiveSourceLocks, OpenPublicationLocks,
     PublishedSourcePaths, ReopenPublicationLocks,
 };
+use crate::FreshAnalysisSeed;
 use std::future::Future;
 use std::sync::Arc;
 use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;

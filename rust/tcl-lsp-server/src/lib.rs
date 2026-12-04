@@ -43,7 +43,6 @@ mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
 use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
-mod fresh_analysis_cache;
 mod package_source;
 mod rewrite_wire;
 mod studio_source;
@@ -186,7 +185,9 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
+use analysis::{FreshAnalysisDriver, default_analyser_config};
+type FreshAnalysisSeed =
+    tcl_lsp_session::fresh_analysis_cache::FreshAnalysisSeed<DocumentPathAdmission>;
 #[cfg(test)]
 use code_actions::action_command_to_lsp;
 use code_actions::lift_versioned_code_actions;
@@ -337,7 +338,7 @@ impl std::ops::Deref for Backend {
 /// Backend clones retain this allocation, without cloning any input or cache.
 #[doc(hidden)]
 pub struct BackendState {
-    session: Session<DocumentState, tcl_spectcl::PackSet>,
+    session: Session<DocumentState, tcl_spectcl::PackSet, DocumentPathAdmission>,
     /// Actual source-bound transform results awaiting a final editor admission.
     document_transforms: std::sync::Mutex<document_transform::TransformLedger>,
     /// Persistent latest-wins diagnostics delivery, isolated from every
@@ -589,10 +590,6 @@ pub struct BackendState {
     /// Monotonic stamp for "the configuration the diagnostics scheduler caches
     /// has moved".  See [`Backend::invalidate_diag_inputs`].
     diag_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
-    /// Fresh per-document analyses keyed on their complete input revision
-    /// (Server108). A bounded LRU, validated against the full key on every
-    /// hit; see [`fresh_analysis_cache`].
-    fresh_analysis_cache: std::sync::Mutex<fresh_analysis_cache::FreshAnalysisCache>,
     /// The `now_serving` position the last document-sync barrier stall was
     /// reported at, so a wedge logs once rather than once per blocked request.
     /// See [`Backend::report_edit_barrier_stall`].
@@ -829,7 +826,6 @@ impl Backend {
             feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            fresh_analysis_cache: std::sync::Mutex::default(),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
             line_length: Mutex::new(80),

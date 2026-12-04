@@ -33,6 +33,7 @@ pub mod document_store;
 pub mod edit_order;
 pub mod environment_notice;
 pub mod factory_sources;
+pub mod fresh_analysis_cache;
 pub mod pack_state;
 pub mod path_glob;
 pub mod positions;
@@ -55,13 +56,14 @@ use db_state::DbState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
 use environment_notice::EnvironmentNotice;
+use fresh_analysis_cache::FreshAnalysisCache;
 use pack_state::PackState;
 use token_state::TokenState;
 use vfs::SourceStore;
 use workspace_state::WorkspaceState;
 
 /// Live document, client and database services for one editor connection.
-pub struct Session<D, P> {
+pub struct Session<D, P, A> {
     /// Outbound editor messages and requests.
     pub client: Arc<dyn ClientSink>,
     /// Source provider chosen by the native, browser or WASI host.
@@ -82,9 +84,11 @@ pub struct Session<D, P> {
     pub environment_notice: Arc<EnvironmentNotice>,
     /// Coalesces bursts of settings changes for this editor connection.
     pub configuration_reload: Arc<ConfigurationReload>,
+    /// Retained fresh and structure-only analyses for current source inputs.
+    pub fresh_analysis_cache: std::sync::Mutex<FreshAnalysisCache<A>>,
 }
 
-impl<D, P: Default> Session<D, P> {
+impl<D, P: Default, A> Session<D, P, A> {
     /// Start with an empty open-document map and the host's database inputs.
     #[must_use]
     pub fn new(
@@ -105,6 +109,7 @@ impl<D, P: Default> Session<D, P> {
             packs: PackState::default(),
             environment_notice,
             configuration_reload: Arc::default(),
+            fresh_analysis_cache: std::sync::Mutex::default(),
         }
     }
 }

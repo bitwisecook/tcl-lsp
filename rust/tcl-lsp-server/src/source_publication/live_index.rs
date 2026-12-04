@@ -18,9 +18,9 @@
 
 //! The workspace-index view of an open document's current revision.
 
-use super::super::analysis::FreshAnalysisSeed;
 use super::super::documents::{DocumentPathAdmission, DocumentPublication, DocumentSourceResult};
 use super::super::{Backend, DocumentState};
+use crate::FreshAnalysisSeed;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::Arc;

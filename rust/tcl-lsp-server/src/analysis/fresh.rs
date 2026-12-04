@@ -20,13 +20,14 @@
 
 use super::super::configuration::ResourceAnalyserInputs;
 use super::super::documents::{DocumentSourceResult, DocumentSourceUnavailable};
-use super::super::{Backend, analysis_cooperation, fresh_analysis_cache, vfs};
-use super::FreshAnalysisSeed;
+use super::super::{Backend, analysis_cooperation, vfs};
+use crate::FreshAnalysisSeed;
 use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
 use tcl_lsp_documents::path_admission::DocumentPathAdmission;
 use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
+use tcl_lsp_session::fresh_analysis_cache;
 use tower_lsp_server::ls_types::Uri;
 
 pub(in super::super) struct FreshAnalysisDriver {
@@ -164,6 +165,7 @@ impl Backend {
     ) -> DocumentSourceResult<Arc<tcl_compiler::analyser::AnalysisResult>> {
         let admission = self.document_path_admission(uri).await?;
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -191,6 +193,7 @@ impl Backend {
                     && self.diag_inputs_epoch() == driver.analyser_inputs_epoch
                     && *generation == driver.class_factory_generation
                     && self
+                        .session
                         .fresh_analysis_cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -235,6 +238,7 @@ impl Backend {
     ) -> DocumentSourceResult<FreshAnalysisSeed> {
         loop {
             let sidecar_revision = self
+                .session
                 .fresh_analysis_cache
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -255,7 +259,8 @@ impl Backend {
                 resolved_input,
             };
             let cached = key.resolved_input.as_ref().and_then(|_| {
-                self.fresh_analysis_cache
+                self.session
+                    .fresh_analysis_cache
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .get(uri, &key)
@@ -304,6 +309,7 @@ impl Backend {
             seed.path_admission
                 .check_for(uri, self.session.store.as_ref())?;
             let mut cache = self
+                .session
                 .fresh_analysis_cache
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
