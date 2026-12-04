@@ -138,7 +138,7 @@ fn compile_service_visits_original_each_values_before_body_locals() {
         assert_eq!(label, "each-values-before-body");
         let image = SourceImage::native(source);
         let namespace = tcl_runtime_api::ByteNamespacePath::root();
-        let module = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        let module = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_with_entry(
                 ProcedureCompileTargetBytes {
                     source: &image,

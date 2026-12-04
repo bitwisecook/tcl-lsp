@@ -58,7 +58,7 @@ fn substitution_entry_requires_selected_handler_and_independent_source_context()
             Err(tcl_runtime_api::CompileError::Unsupported(_))
         ));
         let compiler =
-            tcl_codegen::compile_service::BytecodeCompileService::for_profile(vm.dialect_profile());
+            tcl_compile::compile_service::BytecodeCompileService::for_profile(vm.dialect_profile());
         let module = compiler
             .compile_substitution_with_entry(target, vm.dialect_profile(), entry)
             .unwrap();

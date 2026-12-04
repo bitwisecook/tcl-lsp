@@ -19,7 +19,7 @@
 // Physical output labels, never Tcl command lookup or publication authority.
 use super::WasmModule;
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::native_lowering::NativeFunctionId;
+use tcl_native_plan::native_lowering::NativeFunctionId;
 
 pub(super) fn finish_owned_function_names(mut module: WasmModule) -> WasmModule {
     let mut collisions = {

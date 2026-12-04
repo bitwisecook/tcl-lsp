@@ -631,9 +631,12 @@ impl Analyser {
                 continue;
             };
             let arguments = &original.original_words()[1..];
-            let positional_any_expand = arguments.iter().any(|word| word.group().expand);
-            let nargs_min = arguments.iter().filter(|word| !word.group().expand).count();
-            let arg_spans = if positional_any_expand {
+            let (nargs_min, positional_any_expand) = counted_arguments(
+                arguments,
+                tcl_syntax::word_rules::WordValueRules::from_config(&self.file_lexer_config()),
+            );
+            let any_expand = arguments.iter().any(|word| word.group().expand);
+            let arg_spans = if any_expand {
                 Vec::new()
             } else {
                 arguments
@@ -834,4 +837,47 @@ impl Analyser {
     ) -> Option<crate::analyser::SourceUserCallAritySubject> {
         crate::analyser::SourceUserCallAritySubject::capture(&self.source, &self.result, offset)
     }
+}
+
+/// The words `arguments` supply at least, and whether an expansion leaves
+/// the count open: a literal `{*}` list supplies its elements.
+fn counted_arguments(
+    arguments: &[tcl_lexer::NativeWord],
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> (usize, bool) {
+    let mut count = 0;
+    let mut open = false;
+    for word in arguments {
+        if !word.group().expand {
+            count += 1;
+        } else if let Some(elements) = literal_expansion_count(word, rules) {
+            count += elements;
+        } else {
+            open = true;
+        }
+    }
+    (count, open)
+}
+
+/// How many words the expansion `{*}word` supplies when `word` is a literal
+/// list: braced, or written with no substitution. `None` for a computed word
+/// or one that is not a list.
+fn literal_expansion_count(
+    word: &tcl_lexer::NativeWord,
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> Option<usize> {
+    let content = std::str::from_utf8(
+        word.image()
+            .bytes()
+            .get(word.content_span().ok()?.as_range())?,
+    )
+    .ok()?;
+    let literal = match word.group().kind {
+        tcl_lexer::WordKind::Braced => !content.contains("\\\n"),
+        _ => !content.contains(['\\', '$', '[']),
+    };
+    if !literal {
+        return None;
+    }
+    rules.split_list(content).ok().map(|values| values.len())
 }

@@ -46,7 +46,7 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 
 const CORPUS: &str = include_str!("../../tcl-vm/tests/data/regexp_cmd_cases.tsv");
 

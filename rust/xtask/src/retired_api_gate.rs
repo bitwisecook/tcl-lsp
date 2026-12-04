@@ -560,6 +560,11 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_registry::value_transfer::destructure"),
     anywhere("tcl_registry::value_transfer::regex"),
     anywhere("tcl_registry::value_transfer::selection"),
+    // Item 292: the drivers are `tcl-compile`'s; the semantic optimisation
+    // configuration is named from `tcl_model` directly.
+    anywhere("tcl_codegen::compile_service"),
+    anywhere("tcl_codegen::inlining"),
+    anywhere("codegen::wasm::SemanticOptimisation"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -663,6 +668,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-compiler/src/",
             "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
+            "rust/tcl-compile/src/",
             "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
@@ -1024,6 +1030,25 @@ mod tests {
     }
 
     #[test]
+    fn driver_paths_cannot_return_to_the_emitters() {
+        for line in [
+            "use tcl_codegen::compile_service::BytecodeCompileService;",
+            "let ir = tcl_codegen::inlining::inline_module(ir, facts);",
+            "use tcl_codegen::codegen::wasm::SemanticOptimisationPassId;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_compile::compile_service::BytecodeCompileService;",
+            "let ir = tcl_compile::inlining::inline_module(ir, facts);",
+            "use tcl_model::semantic_optimisation::SemanticOptimisationPassId;",
+            "use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
     fn analysis_paths_cannot_return_to_the_compiler() {
         for line in [
             "use tcl_compiler::sccp::SccpResult;",
@@ -1046,7 +1071,7 @@ mod tests {
             "use tcl_values::lattice::is_pure_intrep;",
             "use tcl_analysis::trace_facts::ModuleTraceFacts;",
             "use tcl_compiler::value_queries::OriginalDiagnosticValues;",
-            "use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;",
+            "use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1066,7 +1091,7 @@ mod tests {
         for line in [
             "use tcl_values::expr::{Env, FoldPolicy};",
             "use tcl_model::analyses::DeadStore;",
-            "use tcl_compiler::native_lowering::cells::ShadowState;",
+            "use tcl_native_plan::native_lowering::cells::ShadowState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

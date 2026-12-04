@@ -18,7 +18,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 use tcl_bytecode::ModuleAsm;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::{DialectProfile, NativeProcedureHeaderCompilation as Header};
 use tcl_registry::special_vars::BootstrapDialect;
 use tcl_runtime_api::{

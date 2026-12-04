@@ -102,6 +102,7 @@ const DOCUMENT_CRATES: &[&str] = &[
     "rust/tcl-source/src/",
     "rust/tcl-compiler/src/",
     "rust/tcl-codegen/src/",
+    "rust/tcl-compile/src/",
     "rust/tcl-ide-model/src/",
     "rust/tcl-ide-names/src/",
     "rust/tcl-ide-workspace/src/",

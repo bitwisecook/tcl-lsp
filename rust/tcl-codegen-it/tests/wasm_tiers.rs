@@ -70,18 +70,16 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use tcl_codegen::codegen::wasm::{
-    SemanticOptimisationConfig, SemanticOptimisationPassId, WasmCodegenPlan, WasmCompileOptions,
-    WasmModule, WasmOp, compile_wasm,
-};
-use tcl_compiler::common_aot_plan::NativePremise;
+use tcl_codegen::codegen::wasm::{WasmCodegenPlan, WasmCompileOptions, WasmModule, WasmOp, compile_wasm};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_native_plan::common_aot_plan::NativePremise;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
 
 #[path = "../../tcl-compiler/tests/common/mod.rs"]
 mod common;
-#[path = "../../tcl-codegen/tests/common/native_whole_program.rs"]
+#[path = "../../tcl-compile/tests/common/native_whole_program.rs"]
 mod native_whole_program;
 use native_whole_program::native_whole_program_fixture;
 

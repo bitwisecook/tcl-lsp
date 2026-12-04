@@ -680,7 +680,7 @@ impl SourceAnalysisEntry {
 
 /// Translate a live runtime entry into the shared source-analysis contract.
 /// Custom compiler pipelines use this same adapter before applying passes
-/// (`tcl_codegen::compile_service::BytecodeCompileService::native_entry_options`).
+/// (`tcl_compile::compile_service::BytecodeCompileService::native_entry_options`).
 #[must_use]
 pub fn native_entry_options(
     entry: &tcl_runtime_api::NativeCompilationEntry,

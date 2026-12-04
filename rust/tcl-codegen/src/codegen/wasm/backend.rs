@@ -48,8 +48,8 @@ use tcl_syntax::expr::{BinOp, ExprNode};
 
 use tcl_binding::command_binding::ir::Procedure;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::mixed_region_plan::GuardedSelectionEvidence;
-use tcl_compiler::native_lowering::NativeTierReport;
+use tcl_native_plan::mixed_region_plan::GuardedSelectionEvidence;
+use tcl_native_plan::native_lowering::NativeTierReport;
 use tcl_runtime_api::codegen_abi::{
     CodegenAbiImportId, WASM32_CODEGEN_DATA_START, WASM32_COMPLETION_SIZE, WASM32_POINTER_BYTES,
 };

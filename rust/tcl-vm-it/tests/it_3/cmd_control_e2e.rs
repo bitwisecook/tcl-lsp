@@ -41,7 +41,7 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 // Compile the way the real VM runtime does (`tcl-vm-cli`): the bytecode lowering
 // turns constructs the backend can't compile correctly — a literal `try` with

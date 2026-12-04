@@ -25,8 +25,8 @@ use super::{
     LOCAL_SCRATCH_F64_A, LOCAL_SCRATCH_F64_B, LOCAL_SCRATCH_I32_B, LOCAL_SCRATCH_I64_A,
     LOCAL_SCRATCH_I64_B, LOCAL_SCRATCH_I64_C, LOCAL_SCRATCH_OBJ_A, Label,
 };
-use tcl_compiler::native_lowering::ir::{CmpOp, CompareKind, IntOp, NativeType, NativeValueId};
-use tcl_compiler::native_lowering::representation::int_op;
+use tcl_native_plan::native_lowering::ir::{CmpOp, CompareKind, IntOp, NativeType, NativeValueId};
+use tcl_native_plan::native_lowering::representation::int_op;
 use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_CODE_OFFSET, WASM32_COMPLETION_OPTIONS_OFFSET,
     WASM32_COMPLETION_RESULT_OFFSET,
@@ -327,7 +327,7 @@ impl Emitter<'_, '_> {
         let done_depth = self.labels.len() - 1;
         self.open(WasmOp::Block, Label::Plain); // slow
         let slow_depth = self.labels.len() - 1;
-        if let Some(cmp) = tcl_compiler::native_lowering::representation::cmp_op(op) {
+        if let Some(cmp) = tcl_native_plan::native_lowering::representation::cmp_op(op) {
             self.open(WasmOp::Block, Label::Plain); // not int
             let notint_depth = self.labels.len() - 1;
             self.load_as_int_at(lhs, LOCAL_SCRATCH_I64_A, notint_depth);

@@ -43,6 +43,7 @@ tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
 tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-codegen = { path = "../tcl-codegen" }
+tcl-compile = { path = "../tcl-compile" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }

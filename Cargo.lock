@@ -481,6 +481,7 @@ dependencies = [
  "tcl-ir",
  "tcl-lexer",
  "tcl-lowering",
+ "tcl-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
@@ -4960,7 +4961,6 @@ dependencies = [
 name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
- "rustc-hash",
  "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
@@ -4968,17 +4968,16 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
- "tcl-ir",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
- "tcl-test-support",
  "tcl-values",
  "tcl-vm",
 ]
@@ -4992,6 +4991,7 @@ dependencies = [
  "tcl-bytecode",
  "tcl-catalogue",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -5000,6 +5000,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
@@ -5008,6 +5009,31 @@ dependencies = [
  "tcl-values",
  "tcl-vm",
  "temp-env",
+]
+
+[[package]]
+name = "tcl-compile"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-bytecode",
+ "tcl-codegen",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-native-plan",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-vm",
 ]
 
 [[package]]
@@ -5072,6 +5098,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
@@ -5126,7 +5153,7 @@ dependencies = [
  "serde_json",
  "tcl-bytecode",
  "tcl-catalogue",
- "tcl-codegen",
+ "tcl-compile",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-registry",
@@ -5214,7 +5241,7 @@ dependencies = [
 name = "tcl-engine-tclvm"
 version = "0.1.0"
 dependencies = [
- "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-engine-api",
@@ -5261,6 +5288,7 @@ dependencies = [
  "tcl-analysis",
  "tcl-binding",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
@@ -5268,6 +5296,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-source",
  "tcl-spectcl",
@@ -5324,6 +5353,7 @@ dependencies = [
  "tcl-bytecode",
  "tcl-catalogue",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-host-native",
@@ -5673,7 +5703,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bytecode",
  "tcl-cmd-core",
- "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-irules",
@@ -7857,6 +7887,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-native-plan"
+version = "0.1.0"
+dependencies = [
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-numeric"
 version = "0.1.0"
 dependencies = [
@@ -8162,6 +8213,7 @@ dependencies = [
  "tcl-binding",
  "tcl-catalogue",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -8306,6 +8358,7 @@ dependencies = [
  "tcl-bytecode",
  "tcl-catalogue",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-compiler",
  "tcl-cshim",
  "tcl-dialect",
@@ -8329,6 +8382,7 @@ dependencies = [
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-codegen",
+ "tcl-compile",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-host-native",

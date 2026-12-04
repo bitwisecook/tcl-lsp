@@ -19,7 +19,7 @@
 //! The structural facts the relooper needs about a lowered function's control-flow graph.
 
 use std::collections::HashSet;
-use tcl_compiler::native_lowering::ir::{NativeFunction, NativeTerminator};
+use tcl_native_plan::native_lowering::ir::{NativeFunction, NativeTerminator};
 
 /// The structural facts the relooper needs.
 pub(super) struct Shape {

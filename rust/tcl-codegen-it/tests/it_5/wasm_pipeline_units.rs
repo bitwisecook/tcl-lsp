@@ -18,10 +18,10 @@
 
 use crate::body_identity::fixture_id;
 use tcl_analysis::executable_ir::SourceCompatibilityDecline;
-use tcl_compiler::backend_registry::BackendDeclineReason;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_native_plan::backend_registry::BackendDeclineReason;
+use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_registry::CommandRegistry;
 
 use tcl_codegen::codegen::wasm::WasmOp;
@@ -237,7 +237,7 @@ fn a_bad_uncalled_procedure_remains_lazy_source_instead_of_a_native_export() {
 
 #[test]
 fn the_native_tier_records_a_declined_function_and_keeps_the_legacy_walk() {
-    use tcl_compiler::native_lowering::{FunctionDecline, FunctionStatus};
+    use tcl_native_plan::native_lowering::{FunctionDecline, FunctionStatus};
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for_dialect(
@@ -316,11 +316,11 @@ fn guarded_intrinsic_enablement_emits_runtime_guarded_argv_path() {
     let node = tcl_source::words::NodeId::from_path(vec![0]);
     assert_eq!(
         off_regions.region(&node).unwrap().selected_kind(),
-        tcl_compiler::mixed_region_plan::RegionSelectionKind::GenericPrebuiltArgv
+        tcl_native_plan::mixed_region_plan::RegionSelectionKind::GenericPrebuiltArgv
     );
     assert_eq!(
         on_regions.region(&node).unwrap().selected_kind(),
-        tcl_compiler::mixed_region_plan::RegionSelectionKind::GuardedIntrinsic
+        tcl_native_plan::mixed_region_plan::RegionSelectionKind::GuardedIntrinsic
     );
     let off_wat = off.to_wat();
     let on_wat = on.to_wat();

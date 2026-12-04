@@ -1359,3 +1359,106 @@ fn a_loop_exit_command_follows_the_dialects_availability() {
 fn analyse(src: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
     Analyser::new().analyse(src, dialect)
 }
+
+/// A command substitution runs in the loop's frame, so a `break`, `error` or
+/// `return` it holds leaves the loop, wherever the substitution sits: a
+/// word, a quoted word, an array index or an expression operand. A computed
+/// head may name any of them. tclsh 8.5–9.1 leave every loop below (#2639).
+#[test]
+fn w241_is_silent_when_a_substitution_or_computed_command_leaves_the_loop_2639() {
+    crate::install_surfaces();
+    for src in [
+        "while {1} {set x [error stop]}\n",
+        "proc p {} {break}\nset head p\nwhile {1} {$head}\n",
+        "while {1} {{*}$h}\n",
+        "while 1 {puts \"[break]\"}\n",
+        "while 1 {if {[break]} {}}\n",
+        "while 1 {set x $::y([break])}\n",
+        "for {} {1} {} {set x [error stop]}\n",
+        "proc p {} {while 1 {set x [expr {[return 1]}]}}\n",
+    ] {
+        assert!(codes(src).is_empty(), "{src}");
+    }
+    for src in [
+        "while 1 {incr i}\n",
+        "while 1 {puts [string length x]}\n",
+        "while 1 {puts {[break]}}\n",
+    ] {
+        assert_eq!(codes(src), ["W241"], "{src}");
+    }
+}
+
+/// `lreplace` with its first index past a non-empty list raises on 8.4 and
+/// 8.5 and appends from 8.6 (TIP 505); an empty list takes the append
+/// everywhere. Measured on tclsh 8.4.20–9.1.0 (#2655).
+#[test]
+fn w230_lreplace_first_past_nonempty_raises_2655() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.4", "tcl8.5"] {
+        let m = code_msgs_for("lreplace {a b} 4 5 x\n", dialect, "W230");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(
+            m[0].contains("raises 'list doesn't contain element 4'"),
+            "{m:?}"
+        );
+        let m = code_msgs_for("lreplace {a b c} 5 end X\n", dialect, "W230");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(m[0].contains("raises"), "{m:?}");
+    }
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let m = code_msgs_for("lreplace {a b} 4 5 x\n", dialect, "W230");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(m[0].contains("appends"), "{m:?}");
+        assert!(!m[0].contains("raise"), "{m:?}");
+        assert!(
+            code_msgs_for("lreplace {a b c} 5 end X\n", dialect, "W230").is_empty(),
+            "{dialect}"
+        );
+    }
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let m = code_msgs_for("lreplace {} 3 4 x\n", dialect, "W230");
+        assert_eq!(m.len(), 1, "{dialect}: {m:?}");
+        assert!(m[0].contains("appends"), "{m:?}");
+    }
+}
+
+/// Tcl 8.4–8.6 decode a script in the system encoding, so a non-ASCII
+/// literal's length is unknown there; 9.x reads UTF-8. Under `LC_ALL=C`
+/// tclsh 8.4–8.6 give `string length é` 2, under UTF-8 1 (#2653).
+#[test]
+fn w232_declines_a_non_ascii_literal_where_the_encoding_decides_2653() {
+    crate::install_surfaces();
+    let w232 = |src: &str, dialect: &str| code_msgs_for(src, dialect, "W232").len();
+    for dialect in ["tcl8.4", "tcl8.6"] {
+        assert_eq!(w232("string index é 1\n", dialect), 0, "{dialect}");
+        assert_eq!(w232("string index 😀 1\n", dialect), 0, "{dialect}");
+        assert_eq!(w232("string index abc 5\n", dialect), 1, "{dialect}");
+    }
+    for src in [
+        "string index é 1\n",
+        "string index 😀 1\n",
+        "string index abc 5\n",
+    ] {
+        assert_eq!(w232(src, "tcl9.0"), 1, "{src}");
+    }
+}
+
+/// W231 belongs to the builtin `lset`: a procedure of that name runs
+/// instead, and tclsh 8.4–9.1 print `CUSTOM` for both calls.
+#[test]
+fn w231_follows_the_command_the_call_resolves_to() {
+    crate::install_surfaces();
+    let shadowed = "proc lset args {puts CUSTOM}\nset xs {a b c}\nlset xs 9 X\nlset xs -1 X\n";
+    let builtin = "set xs {a b c}\nlset xs 9 X\nlset xs -1 X\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        assert!(
+            code_msgs_for(shadowed, dialect, "W231").is_empty(),
+            "{dialect}"
+        );
+        assert_eq!(
+            code_msgs_for(builtin, dialect, "W231").len(),
+            2,
+            "{dialect}"
+        );
+    }
+}

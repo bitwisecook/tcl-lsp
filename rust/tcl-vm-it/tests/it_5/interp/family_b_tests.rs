@@ -40,7 +40,7 @@ fn select_release(vm: &mut Vm, name: &str) {
     assert!(vm.set_native_engine_profile(profile), "{name}");
     vm.set_dialect_profile(profile);
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
 }
 
@@ -54,7 +54,7 @@ fn select_child_release(vm: &mut Vm, child: &str, name: &str) {
 fn compiled_vm() -> Vm {
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::default(),
+        tcl_compile::compile_service::BytecodeCompileService::default(),
     ));
     vm
 }

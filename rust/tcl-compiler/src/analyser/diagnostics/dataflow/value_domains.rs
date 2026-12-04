@@ -32,22 +32,17 @@ use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 impl Analyser {
     /// W126 — channel-argument validation.
     ///
-    /// Walks every
-    /// SSA-annotated `Call` statement for commands that declare
-    /// `ArgRole::Channel` arguments; for each channel-position
-    /// argument, checks the SSA type lattice to determine whether
-    /// the value is genuinely a channel.  Two failure modes:
+    /// Walks every SSA-annotated `Call` statement for commands that declare
+    /// `ArgRole::Channel` arguments and judges each channel-position value
+    /// by what it holds, never by its representation:
     ///
-    /// - **`$var` reference** with `TypeKind::Known` and a non-
-    ///   `TclType::Channel` type — emits "passed as channel … has
-    ///   type X, not CHANNEL".
-    /// - **String literal** that isn't `stdin` / `stdout` /
-    ///   `stderr` and contains no substitutions — emits
-    ///   "String literal 'X' used as channel argument".
+    /// - a **`$var` reference** whose SCCP constant is not `stdin` /
+    ///   `stdout` / `stderr` — "holds 'X', which names no channel";
+    /// - a **string literal** that is not a standard channel and has no
+    ///   substitutions — "String literal 'X' used as channel argument".
     ///
-    /// The standard channels (`stdin`, `stdout`, `stderr`) are
-    /// always accepted.  Unknown / overdefined types skip the
-    /// check (could be anything).
+    /// A variable with no constant value may hold any channel, so it is
+    /// never reported.
     pub(in super::super) fn emit_channel_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
@@ -99,20 +94,27 @@ impl Analyser {
                         let Some(version) = read.version else {
                             continue;
                         };
-                        let Some(var_type) = fu.types.get(&(sym, version)) else {
+                        // A channel is a name: only the value the variable
+                        // holds can refute one, never its representation.
+                        let Some(tcl_values::lattice::LatticeValue::Const(value)) =
+                            fu.diagnostic_value_facts().values().get(&(sym, version))
+                        else {
                             continue;
                         };
-                        let Some(type_label) = non_channel_union_label(var_type) else {
+                        let Some(value) = tcl_analysis::value_transfer::const_text(value) else {
                             continue;
                         };
+                        if is_standard_channel(value.as_bytes()) {
+                            continue;
+                        }
                         format!(
-                            "Variable '${name}' passed as channel to '{command}' has type {type_label}, not CHANNEL."
+                            "Variable '${name}' passed as channel to '{command}' holds '{value}', which names no channel — expected a channel from open/socket/chan create."
                         )
                     } else {
                         let Some(literal) = argument.literal else {
                             continue;
                         };
-                        if matches!(literal.as_slice(), b"stdin" | b"stdout" | b"stderr") {
+                        if is_standard_channel(&literal) {
                             continue;
                         }
                         let Ok(literal) = std::str::from_utf8(&literal) else {
@@ -585,30 +587,7 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
     best
 }
 
-/// Must-policy over a channel argument's type union: `Some(label)` when
-/// EVERY member is a non-channel — whatever path ran, the value cannot be a
-/// channel — with the members rendered `"INT | STRING"` for the message. A
-/// union with any Channel member, or an Unknown / Overdefined node, returns
-/// `None`: some path may be fine.
-fn non_channel_union_label(var_type: &tcl_model::types::TypeLattice) -> Option<String> {
-    use tcl_model::types::{TypeKind, TypeShape};
-    if !matches!(var_type.kind(), TypeKind::Known | TypeKind::Shimmered) {
-        return None;
-    }
-    let member_types: Vec<tcl_registry::TclType> =
-        var_type.shapes().iter().map(TypeShape::coarse).collect();
-    if member_types.is_empty()
-        || member_types
-            .iter()
-            .any(|t| matches!(t, tcl_registry::TclType::Channel))
-    {
-        return None;
-    }
-    Some(
-        member_types
-            .iter()
-            .map(|t| format!("{t:?}").to_uppercase())
-            .collect::<Vec<_>>()
-            .join(" | "),
-    )
+/// Whether `value` names a channel every interpreter opens at start-up.
+fn is_standard_channel(value: &[u8]) -> bool {
+    matches!(value, b"stdin" | b"stdout" | b"stderr")
 }

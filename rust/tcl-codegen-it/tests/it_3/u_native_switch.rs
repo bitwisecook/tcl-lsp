@@ -33,7 +33,7 @@ fn unentered_switch_arms_keep_original_cpp_namespace_and_return_operands() {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let entry: crate::test_support::CapturedNativeEntry =
             crate::test_support::captured_native_entry(profile);
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let source = tcl_lexer::SourceImage::native(
             b"switch $x {A {return ONE} default {return OTHER}}".as_slice(),
         );
@@ -86,7 +86,7 @@ fn compile_service_keeps_masked_switch_arms_out_of_executable_visits() {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let entry: crate::test_support::CapturedNativeEntry =
             crate::test_support::captured_native_entry(profile);
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let source = tcl_lexer::SourceImage::native(
             b"switch $x {A {return ONE} A {error MASKED} default {return OTHER}}".as_slice(),
         );

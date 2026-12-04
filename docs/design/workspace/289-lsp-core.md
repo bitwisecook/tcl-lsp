@@ -76,7 +76,7 @@ Its dev-dependencies cascade: `tcl-spectcl` (one test,
 `completion/inherited_registry_roster_completion_tests.rs:43`,
 `core_surfaces::ensure`) and `tcl-codegen` (one test,
 `tests/it_5/issue_2507.rs:84,295`, `codegen::helpers::tcl_list_element`, a
-re-export of `tcl_compiler::codegen_helpers`). Its two test features,
+re-export of `tcl_native_plan::codegen_helpers`). Its two test features,
 `truth-table` and `transport-fixtures`, are enabled by the dev-dependencies
 of `tcl-cli`, `tcl-lsp-server` and `tcl-mcp`, so a worktree that builds and
 tests the server compiles `tcl-lsp-core` and its dependents twice.
@@ -346,7 +346,7 @@ but each producer owns its conversion into `Finding`, as `f5-xc` already does.
 ### Tests and dev-dependencies
 
 - **`tcl-codegen`** is dropped: `issue_2507.rs` calls the owner,
-  `tcl_compiler::codegen_helpers::tcl_list_element` (to `tcl-native-plan` in
+  `tcl_native_plan::codegen_helpers::tcl_list_element` (to `tcl-native-plan` in
   step 11).
 - **`tcl-spectcl`** is dropped: the roster test takes `tcl-dialect-jim`
   (item 264) as a dev-dependency; until that crate exists it moves to

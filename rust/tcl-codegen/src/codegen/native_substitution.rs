@@ -25,7 +25,9 @@ use tcl_runtime_api::{
     native_substitution::{NativeSubstitutionCompilationEntry, NativeSubstitutionTarget},
 };
 
-pub(crate) fn compile(
+/// Compile a C substitution target to bytecode under `entry`'s interpreter
+/// snapshot, with the same native word emission as a script.
+pub fn compile(
     target: NativeSubstitutionTarget<'_>,
     profile: &'static tcl_dialect::DialectProfile,
     entry: NativeSubstitutionCompilationEntry<'_>,
@@ -45,7 +47,7 @@ pub(crate) fn compile(
             "substitution target entry correspondence".into(),
         ));
     }
-    let config = crate::compile_service::BytecodeCompileService::native_entry_config(
+    let config = tcl_binding::command_binding::native_entry_config(
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         Some(snapshot),
     );
@@ -76,10 +78,7 @@ pub(crate) fn compile(
     ctx.ingress_lexer_config = Some(config);
     ctx.source_string_protocol = snapshot.source_string_protocol;
     ctx.compiled_variable_protocol = snapshot.compiled_variable_protocol;
-    ctx.invocation_dialect = crate::compile_service::BytecodeCompileService::native_entry_options(
-        snapshot,
-        Some(profile),
-    )
+    ctx.invocation_dialect = tcl_binding::command_binding::native_entry_options(snapshot)
     .logical_invocation_dialect();
     ctx.dialect = Some(profile);
     ctx.expr_grammar = Some(config.grammar_over(profile.grammar));

@@ -2,7 +2,6 @@
 # rule	from crate	to crate or source path	kind	feature, domain, source token count or -	plan item
 binary	tcl-mcp	f5-cli	normal	-	293
 binary	tcl-mcp	tcl-cli	normal	-	293
-dev-feature	tcl-codegen	tcl-compiler	dev	test-support	296
 dev-feature	tcl-codegen-it	tcl-compiler	dev	test-support	296
 dev-feature	tcl-compiler-it	tcl-compiler	dev	test-support	296
 dev-feature	tcl-engine-tclvm	tcl-vm	dev	test-support	296

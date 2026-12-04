@@ -20,7 +20,7 @@ use crate::body_identity::{fixture_id, fixture_id_if_present};
 
 use std::sync::Arc;
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::*;
+use tcl_compile::compile_service::*;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
 use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;

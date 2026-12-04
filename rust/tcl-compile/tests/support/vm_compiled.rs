@@ -24,7 +24,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use tcl_bytecode::{FunctionAsm, ModuleAsm};
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_runtime_api::{
     CompileError, CompileService, NativeCompilationEntry, OriginalProcedureCompileRequest,
     ProcedureCompileTarget, ProcedureCompileTargetBytes, ProcedureDispatch, ScriptCommandPlan,

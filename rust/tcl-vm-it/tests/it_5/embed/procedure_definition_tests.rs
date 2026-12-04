@@ -23,7 +23,7 @@ use crate::prelude::*;
 fn vm() -> Vm {
     let mut vm = tcl_vm::test_support::native_vm_with_output(Box::new(std::io::sink()));
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::default(),
+        tcl_compile::compile_service::BytecodeCompileService::default(),
     ));
     vm
 }
