@@ -134,6 +134,8 @@ impl PackageInfo {
     }
 }
 
+type AdvertisementVisitor<'a> = dyn FnMut(reachability::Reached<'_>, &str, &str, &[Token]) + 'a;
+
 /// Discover source-owned literal advertisements under the supplied loader
 /// registry and grammar. Each callback receives the registration's source
 /// geometry and body tokens, independently of later loader execution.
@@ -141,7 +143,7 @@ pub fn scan_advertisements(
     content: &str,
     registry: FactView<'_>,
     config: LexerConfig,
-    visit: &mut dyn FnMut(reachability::Reached<'_>, &str, &str, &[Token]),
+    visit: &mut AdvertisementVisitor<'_>,
 ) {
     reachability::scan_selected_registrations(content, registry, config, &mut |selected| {
         let advertisement = selected.registration;

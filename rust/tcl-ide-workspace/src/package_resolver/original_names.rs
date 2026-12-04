@@ -669,6 +669,7 @@ fn loader_analysis_input(
     ResolvedAnalysisInput::new(profile, profile, context, config)
 }
 
+#[derive(Clone, Copy)]
 enum IndexAnalysis {
     Package,
     Autoload,
@@ -738,8 +739,7 @@ fn original_package_entries<Host: LoaderIndexAnalysis>(
     list_files: &dyn Fn(&Path) -> Vec<PathBuf>,
     version: tcl_dialect::TclVersion,
 ) -> Vec<OriginalPackageInfo> {
-    use tcl_registry::model::binding::PackageTransition;
-    use tcl_registry::{InvocationWord, InvocationWords, StateTransition};
+    use tcl_registry::{InvocationWord, InvocationWords};
 
     if !advertisement_eligibility::may_advertise(content, version) {
         return Vec::new();
@@ -801,24 +801,9 @@ fn original_package_entries<Host: LoaderIndexAnalysis>(
             };
             let transitions = resolved.state_transitions();
             for fact in transitions.facts() {
-                let StateTransition::Package(PackageTransition::Ifneeded {
-                    package,
-                    version: version_subject,
-                    script: Some(script),
-                    script_provided: true,
-                }) = &fact.transition
+                let Some((input, advertised, loader)) =
+                    package_entry_operands(&fact.transition, &keys, &words, version)
                 else {
-                    continue;
-                };
-                let Some(input) = package_entry_name_input(&keys, package) else {
-                    continue;
-                };
-                let Some(advertised) =
-                    package_entry_advertised_version(&keys, version_subject, version)
-                else {
-                    continue;
-                };
-                let Some(loader) = package_entry_loader_word(&words, script) else {
                     continue;
                 };
                 let files = filenames.as_ref().map_or_else(Vec::new, |scanner| {
@@ -848,6 +833,30 @@ fn original_package_entries<Host: LoaderIndexAnalysis>(
         return Vec::new();
     }
     entries
+}
+
+fn package_entry_operands<'a>(
+    transition: &tcl_registry::StateTransition,
+    keys: &'a [Option<SignatureSourceNameKey>],
+    words: &'a [tcl_lexer::NativeWord],
+    version: tcl_dialect::TclVersion,
+) -> Option<(SignatureSourceNameKey, &'a str, &'a tcl_lexer::NativeWord)> {
+    use tcl_registry::StateTransition;
+    use tcl_registry::model::binding::PackageTransition;
+
+    let StateTransition::Package(PackageTransition::Ifneeded {
+        package,
+        version: version_subject,
+        script: Some(script),
+        script_provided: true,
+    }) = transition
+    else {
+        return None;
+    };
+    let input = package_entry_name_input(keys, package)?;
+    let advertised = package_entry_advertised_version(keys, version_subject, version)?;
+    let loader = package_entry_loader_word(words, script)?;
+    Some((input, advertised, loader))
 }
 
 fn package_entry_name_input(
