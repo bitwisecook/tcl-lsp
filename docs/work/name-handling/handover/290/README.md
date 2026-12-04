@@ -124,8 +124,14 @@ The follow-on moves remove the transport's direct Salsa dependency and its
 remaining exception rows. The root, WASM and WASI lockfiles were updated
 with Cargo. Host lockfile resolution and the Rust and LSP path and
 partition checks passed. `cargo xtask crate-layer --write` regenerated
-`deny.toml` with 357 classified crates, 318 bans and 48 exceptions. The
-full checks for this follow-on revision are pending.
+`deny.toml` with 357 classified crates, 318 bans and 48 exceptions. On
+`144cd7f46`, workspace Clippy passed with all targets and warnings
+denied, all 50 `make xtask-gates` checks passed, and the comparison found
+zero new gate failures against `1a63110b`. The final generation check
+left `deny.toml` unchanged. The host lockfile, Rust/LSP path, LSP test
+partition and WASM C compiler checks also passed. The full integration
+comparison below ran before these follow-on changes. The latest
+integration and runtime host checks are in progress.
 
 ## Native verification on 4 December 2026
 
