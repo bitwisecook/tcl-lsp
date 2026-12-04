@@ -427,6 +427,48 @@ fn aggressive_alias_in_a_proc_uses_the_global_value() {
 }
 
 #[test]
+fn minification_preserves_variadic_formals() {
+    let default = "proc count {args} {llength $args}\nputs [count 1 2]";
+    let shadowed =
+        "namespace eval N {proc if {args} {puts [lindex $args 1]}; if 1 {\n put  x   y\n}}";
+    let switch = "namespace eval N {proc switch {args} {puts [lindex $args end]}; switch a {a {\n put  x  y\n}}}";
+    let rebound =
+        "rename if original_if; proc if {args} {puts [lindex $args 1]}; if 1 {\n  foo  bar\n}";
+    for (source, literal) in [
+        (default, "llength $args"),
+        (shadowed, "{\n put  x   y\n}"),
+        (switch, "{\n put  x  y\n}"),
+        (rebound, "{\n  foo  bar\n}"),
+    ] {
+        let output = compact(source, false).0;
+        assert!(output.contains("{args}"), "{output}");
+        assert!(output.contains(literal), "{output}");
+    }
+    assert!(agg(default, false).source.contains("{args}"));
+}
+
+#[test]
+fn compact_still_renames_non_variadic_formals() {
+    let source = "proc ordinary {args tail} {list $args $tail}\nputs [ordinary x y]";
+    assert_eq!(
+        compact(source, false).0,
+        "proc ordinary {a b} {list $a $b};puts [ordinary x y]",
+    );
+}
+
+#[test]
+fn jim_minification_preserves_a_variadic_formal_before_the_end() {
+    let source = "proc leading {args tail} {list $args $tail}\nputs [leading x y z]";
+    let (output, _) = minify_tcl_compact(
+        source,
+        tcl_registry::model::ingress::resolve_environment("jim").analyser_profile(),
+        false,
+        static_context_for("jim").commands(),
+    );
+    assert!(output.contains("{args "), "{output}");
+}
+
+#[test]
 fn aggressive_aliases_argument_inside_braced_body() {
     // `--persistentflag` appears 3x, two of them inside a braced proc body. The
     // argument-aliasing descends into the `{…}` token (the `TokenType::Str`

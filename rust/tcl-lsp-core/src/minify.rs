@@ -132,6 +132,7 @@ use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
+use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
@@ -1273,6 +1274,11 @@ fn compact_names(
         isolated,
         barriers: &barriers,
         rmw_targets: &rmw_targets,
+        jim_formals: crate::document_context_for_profile(dialect)
+            .authoring_query()
+            .core
+            .nearest()
+            .is_some_and(|(family, _)| family == tcl_dialect::model::Family::Jim),
     };
     process_scope(
         scope_ctx,
@@ -1348,6 +1354,7 @@ struct ScopeCtx<'a> {
     isolated: bool,
     barriers: &'a RenameBarriers,
     rmw_targets: &'a FxHashSet<String>,
+    jim_formals: bool,
 }
 
 /// Mutable outputs accumulated by [`process_scope`]: the symbol map and the
@@ -1381,6 +1388,7 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         isolated,
         barriers,
         rmw_targets,
+        jim_formals,
     } = ctx;
     let rename_scope = (scope.kind == ScopeKind::Proc
         || (isolated && scope.kind == ScopeKind::Global))
@@ -1415,7 +1423,12 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         var_names.sort();
         for var_name in var_names {
             let var_def = &scope.variables[var_name];
-            if var_name.len() <= 1 || var_name.contains("::") {
+            if var_name.len() <= 1
+                || var_name.contains("::")
+                || proc_def.is_some_and(|proc_def| {
+                    is_variadic_binding(&proc_def.params, var_name, jim_formals)
+                })
+            {
                 continue;
             }
             // A local that aliases a namespace / global cell (`global v`,
