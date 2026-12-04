@@ -445,3 +445,10 @@ after an edit.
 XC translation and unindexed semantic tokens use the session's existing
 retained-source unit builder. It reads the registry attached to the
 analysis and checks that the source and input still agree.
+
+The diagnostics crate captures workspace command and BIG-IP configuration
+sources, reads the selected saved bytes, and checks source revisions and
+path admissions through the publication callback. The transport acquires
+the query and publication guards and maps any path failure to the existing
+protocol error. The earlier internal-test removal and the W156 replacement
+are recorded in the [test review](../../ownership/tcl-lsp-server-registry-test-changes.md).

@@ -7457,14 +7457,19 @@ name = "tcl-lsp-diagnostics"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "serde",
  "serde_json",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-ide-diagnostics",
  "tcl-ide-edit",
  "tcl-ide-sslictcl",
+ "tcl-ide-workspace",
  "tcl-lexer",
+ "tcl-lsp-documents",
  "tcl-lsp-session",
+ "tcl-source-store",
  "tokio",
 ]
 
