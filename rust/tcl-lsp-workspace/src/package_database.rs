@@ -35,6 +35,7 @@ use crate::workspace_scan_trace;
 /// arbitrarily) plus the resolved `auto_path` ([`effective_auto_path`]) scanned
 /// with C Tcl's immediate-subdir rule. Pure filesystem work, so it runs on the
 /// scan worker.
+#[must_use]
 pub fn build_package_resolver(
     store: &dyn SourceStore,
     roots: &[PathBuf],
@@ -112,6 +113,7 @@ const DOCUMENT_AUTO_PATH_DIR_CAP: usize = 64;
 /// Cost is one pass over the already-computed per-file analyses, bounded by
 /// [`DOCUMENT_AUTO_PATH_DIR_CAP`] directories; it runs once per workspace
 /// scan, never per request.
+#[must_use]
 pub fn extend_resolver_with_document_auto_paths(
     store: &dyn SourceStore,
     mut resolver: PackageResolver,
@@ -153,6 +155,7 @@ pub fn extend_resolver_with_document_auto_paths(
 /// Retained top-level module-path additions contribute candidate roots.
 /// Dynamic operands provide no path, and another command with the same
 /// spelling cannot supply the Registry's selected operation.
+#[must_use]
 pub fn document_module_paths(
     uri: &Uri,
     source: &str,
@@ -233,6 +236,7 @@ pub fn document_module_paths(
 /// Unknown/foreign source, local receiver ambiguity and unsupported operations
 /// contribute no directories. Relative advice is anchored on the explicit
 /// document directory, independently of the interpreter's unknown cwd.
+#[must_use]
 pub fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<PathBuf> {
     if analysis.auto_path_entries.is_empty() {
         return Vec::new();
@@ -289,6 +293,7 @@ pub fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<Path
 /// 3. user config `config.ini` `[global] libraryPaths`,
 /// 4. per-workspace `.tcl-lsp.ini` `[project] libraryPaths`,
 /// 5. discovered Tcl installations' `auto_path`.
+#[must_use]
 pub fn effective_auto_path(
     store: &dyn SourceStore,
     roots: &[PathBuf],

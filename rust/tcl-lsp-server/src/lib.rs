@@ -91,6 +91,7 @@ use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;
 use tcl_ide_assist::signature_help as core_sig;
+#[cfg(test)]
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tcl_ide_diagnostics::diagnostic_report as core_report;
 use tcl_ide_edit::code_actions as core_code_actions;
