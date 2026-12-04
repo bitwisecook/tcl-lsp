@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#![recursion_limit = "256"]
 #![cfg(not(target_family = "wasm"))]
 
 use std::collections::HashMap;
