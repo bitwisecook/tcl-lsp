@@ -556,5 +556,9 @@ cases and their observed behavior. The database and server have no new
 failures against the preceding stage. Both server policy truth-table tests
 passed. The complete CLI and MCP golden comparisons distinguish 386
 changed records, all accounted for by the three W214 fixtures in item
-589. The release benchmark and item 259 edit measurements are pending.
+589. The item 259 hover edit rebuilds five workspace packages, down
+from seventeen before the split, and rebuilds no domain crate. A BIG-IP
+model edit rebuilds only the F5 adapter among IDE crates. The exact
+pre-split release build fails at the compiler imports tracked in item
+570, so the paired latency comparison has no result.
 [Verification evidence](../../work/name-handling/handover/289/README.md#completed-native-integration-comparison-on-4-december-2026)

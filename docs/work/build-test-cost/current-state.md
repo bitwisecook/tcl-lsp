@@ -497,6 +497,23 @@ Not changed: `bigip-report-gen-rust`'s own build script still watches the git
 refs for its report footer; it is outside `tcl-lsp-server`'s graph and
 rebuilds only itself and its binary.
 
+### IDE hover and BIG-IP model edits
+
+On 4 December 2026, the hosted item 259 probe ran locked Clippy with
+`--workspace --all-targets -- -D warnings` before and after one inert
+edit. Each measurement used a separate Ubuntu runner with two Cargo jobs.
+
+| Revision and edit | Workspace packages rebuilt | Cargo units rebuilt | Elapsed |
+| --- | ---: | ---: | ---: |
+| `fe504447` LSP core hover | 17 | 152 | 73.8 s |
+| `1a63110b` IDE assist hover | 5 | 70 | 48.8 s |
+| `1a63110b` BIG-IP application model | 16 | 139 | 69.0 s |
+
+The assist edit rebuilds `tcl-ide-assist`, `tcl-lsp-it`,
+`tcl-lsp-server`, `tcl-lsp-server-it` and `tcl-mcp`. The BIG-IP model
+edit rebuilds `tcl-ide-f5` as its only IDE crate.
+[Hosted proof and artifacts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47297414862)
+
 ### Diagnostics fixtures (item 316)
 
 On 4 December 2026 at `1a63110b`, the native `tcl-lsp-it`,
