@@ -21,7 +21,7 @@
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_navigation::document_ranges;
+use tcl_lsp_navigation::{document_features, document_ranges};
 use tcl_lsp_session::document_requests::{DocumentRequestHost, LocalDocumentSource};
 use tcl_lsp_session::serve_error::ServeResult;
 
@@ -123,14 +123,18 @@ impl LanguageServer for Backend {
         &self,
         params: FoldingRangeParams,
     ) -> jsonrpc::Result<Option<Vec<FoldingRange>>> {
-        self.serve_folding_range(params).await
+        document_features::folding_range(self, &self.session.database, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn document_symbol(
         &self,
         params: DocumentSymbolParams,
     ) -> jsonrpc::Result<Option<DocumentSymbolResponse>> {
-        self.serve_document_symbol(params).await
+        document_features::document_symbol(self, &self.session.database, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn completion(
