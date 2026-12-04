@@ -9,7 +9,7 @@ generic interfaces; command-specific semantics remain in `tcl-registry`.
 1. **Lexing and syntax** — `rust/tcl-lexer/`, `rust/tcl-syntax/`, and
    `rust/tcl-compiler/src/parsing/` produce lossless tokens, a red-green CST,
    and segmented commands.
-2. **Lowering** — `rust/tcl-compiler/src/lowering/` turns structured source
+2. **Lowering** — `rust/tcl-lowering/src/lowering/` turns structured source
    into registry-driven IR while retaining source identity and word shape.
 3. **CFG and SSA** — `cfg_builder/`, `cfg.rs`, `ssa.rs`, `def_use.rs`, and
    `memory_ssa.rs` build control-flow, scalar, def-use, and memory facts.

@@ -33,8 +33,8 @@ This precise Rust source contract has no native execution receipt.
 ## Consumer bindings
 
 - [rust/tcl-ide-edit/src/refactor/inline_variable.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_variable.rs), `value_read_binding`: Select one authentic later operand read of the exact original stored SSA version and retain its source extent.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `SsaSourceView::read_produces_value_at`: Recheck the exact original substitution and all retained context alternatives for value production separately from address and source geometry.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `SsaSourceView::replaceable_read_at`: Require independently quiet current scalar cell/version correspondence before replacing the represented read; grant no store deletion or value movement.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `SsaSourceView::read_produces_value_at`: Recheck the exact original substitution and all retained context alternatives for value production separately from address and source geometry.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `SsaSourceView::replaceable_read_at`: Require independently quiet current scalar cell/version correspondence before replacing the represented read; grant no store deletion or value movement.
 - [rust/tcl-ide-edit/src/refactor/inline_variable.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_variable.rs), `original_inline_binding`: Retain actual whole AnalysisResult input and Module/FunctionUnit metadata before joining independently proved original definition and later read; no profile fallback for missing input.
 - The braced Unicode read and original literal store produce the same checked inline edit across the selected C Tcl and Jim dialects. Stale input and missing analysis input refuse. Reporting-map erasure is untested here. [`original_inline_variable_requires_exact_definition_and_unobserved_read`](../../../../rust/tcl-lsp-it/tests/core_units/refactor/inline_variable_source_behavior.rs#L107)
 - Refuse reassigned/unset cells, observed reads, upvar alias mutation and moving an evaluated value. [`original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement`](../../../../rust/tcl-lsp-it/tests/core_units/refactor/inline_variable_source_behavior.rs#L128)
@@ -47,4 +47,4 @@ These source bindings establish no executed assertion result; exact software out
 ## Evidence
 
 - [rust/tcl-ide-edit/src/refactor/inline_variable.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_variable.rs)
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs)
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs)

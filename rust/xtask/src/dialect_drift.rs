@@ -91,7 +91,7 @@ const SANCTIONED_PREFIXES: &[&str] = &[
 ];
 
 /// The CFG builder defines the blind `build_cfg` entry rule 4 names.
-const CFG_OWNER: &str = "rust/tcl-compiler/src/cfg_builder/mod.rs";
+const CFG_OWNER: &str = "rust/tcl-lowering/src/cfg_builder/mod.rs";
 
 /// The segmenter defines the blind entries rule 4 names.
 const SEGMENTER_OWNER: &str = "rust/tcl-source/src/segment.rs";
@@ -657,6 +657,6 @@ mod tests {
         assert!(is_exempt_path(
             "rust/tcl-compiler/src/analyser/diagnostics/tests.rs"
         ));
-        assert!(!is_exempt_path("rust/tcl-compiler/src/lowering/mod.rs"));
+        assert!(!is_exempt_path("rust/tcl-lowering/src/lowering/mod.rs"));
     }
 }

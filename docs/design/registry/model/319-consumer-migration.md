@@ -33,7 +33,7 @@ Most unwaived sites are in `tcl-bigip` (216), `tcl-compiler` (71),
   These are lower bounds, because the lint's vocabulary also includes
   options and `.tclspec` words.
 - **Tables it cannot see.** A `&[&str]` table counts only when the file calls
-  `.contains(` on it. `tcl-compiler/src/lowering/body_cache.rs:83-94` is
+  `.contains(` on it. `tcl-lowering/src/lowering/body_cache.rs:83-94` is
   read through `.iter().any(…)`, so its 11 words (`proc`, `namespace`,
   `interp`, `oo::`, `itcl`, …) are invisible.
 - **Library and dialect names.** There are 49 `is_irules()` calls outside

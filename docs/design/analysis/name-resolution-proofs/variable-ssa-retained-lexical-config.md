@@ -28,7 +28,7 @@ No native provider execution is attached to this source classification contract.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `scan_command_words`: Classify braced source ownership using the actual scanner lexer configuration.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `scan_nested_substitution_words`: Recover nested substitution boundaries and expression roles using retained scanner grammar.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `ssa::tests::source_ownership_classification_uses_the_retained_lexical_config` (linked): Two fixed unknown-wrapper bodies yield opposite quoted/substituted classifications under Tcl and Jim retained grammar; nondefault coordinates normalize only through the scanner owner.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `ssa::tests::nested_source_expression_roles_use_the_retained_lexical_config` (linked): A vertical-tab nested head carries a Tcl expression role but remains a distinct Jim command head; the Registry label cannot supply a substituted read.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `scan_command_words`: Classify braced source ownership using the actual scanner lexer configuration.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `scan_nested_substitution_words`: Recover nested substitution boundaries and expression roles using retained scanner grammar.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `ssa::tests::source_ownership_classification_uses_the_retained_lexical_config` (linked): Two fixed unknown-wrapper bodies yield opposite quoted/substituted classifications under Tcl and Jim retained grammar; nondefault coordinates normalize only through the scanner owner.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `ssa::tests::nested_source_expression_roles_use_the_retained_lexical_config` (linked): A vertical-tab nested head carries a Tcl expression role but remains a distinct Jim command head; the Registry label cannot supply a substituted read.

@@ -77,12 +77,12 @@ rust/tcl-binding/src/command_binding/source_transition_advice/source_point.rs	an
 rust/tcl-binding/src/command_binding/source_walk/target_walk.rs	analysis-memo	PreparedSourceNativeInvocation:OnceLock	-	1
 rust/tcl-compiler/src/compilation_unit.rs	analysis-memo	EMPTY:OnceLock	-	1
 rust/tcl-compiler/src/compilation_unit.rs	analysis-memo	SourceFunctionPhaseTotals:thread_local	-	1
-rust/tcl-compiler/src/deferred_writes.rs	analysis-memo	Scan:OnceCell	-	2
-rust/tcl-compiler/src/deferred_writes/supplied.rs	analysis-memo	SourceScan:OnceCell	-	2
+rust/tcl-lowering/src/deferred_writes.rs	analysis-memo	Scan:OnceCell	-	2
+rust/tcl-lowering/src/deferred_writes/supplied.rs	analysis-memo	SourceScan:OnceCell	-	2
 rust/tcl-model/src/environment_ingress.rs	analysis-memo	CELL:Box	-	1
 rust/tcl-model/src/environment_ingress.rs	analysis-memo	CELL:OnceLock	-	1
 rust/tcl-compiler/src/interprocedural.rs	analysis-memo	EMPTY_OBJECT_TYPES:LazyLock	-	1
-rust/tcl-compiler/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
+rust/tcl-lowering/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/object_types.rs	analysis-memo	EMPTY:OnceLock	-	1
 rust/tcl-binding/src/realm.rs	analysis-memo	EMPTY_REALM:LazyLock	-	1
 rust/tcl-binding/src/realm/original_bindings.rs	analysis-memo	OriginalInvocationBindingCache:Mutex	-	1

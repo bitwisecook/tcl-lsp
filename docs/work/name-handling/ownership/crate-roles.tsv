@@ -315,7 +315,6 @@ tcl-bytecode-tables	generic
 tcl-cli-support	generic
 tcl-codegen	generic
 tcl-compiler	generic
-tcl-lowering	generic
 tcl-cshim	generic
 tcl-diagram	generic
 tcl-engine-api	generic
@@ -359,6 +358,7 @@ tcl-userdirs	generic
 tcl-values	generic
 tcl-ir	generic
 tcl-binding	generic
+tcl-lowering	generic
 tcl-model	generic
 tcl-version	generic
 tcl-vm	generic

@@ -9198,7 +9198,7 @@ command classes for every body. For example:
 
 ```rust
 fn top_level_cfg(module: &tcl_binding::command_binding::ir::Module) -> tcl_binding::command_binding::cfg::Function {
-    use tcl_compiler::cfg_builder::{
+    use tcl_lowering::cfg_builder::{
         build_cfg_function_with_prepared_context, prepare_cfg_context_with_registry,
         PreparedCfgContext,
     };
