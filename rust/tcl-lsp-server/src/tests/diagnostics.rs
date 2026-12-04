@@ -26,8 +26,6 @@ mod analysis_passes;
 mod closed_files;
 #[path = "diagnostics/f5_models.rs"]
 mod f5_models;
-#[path = "diagnostics/package_refinement.rs"]
-mod package_refinement;
 #[path = "diagnostics/publisher.rs"]
 mod publisher;
 #[path = "diagnostics/report.rs"]

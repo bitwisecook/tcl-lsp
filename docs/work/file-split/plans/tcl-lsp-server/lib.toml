@@ -160,10 +160,7 @@ items = [
     "impl:Backend::evict_diag_slot..impl:Backend::reschedule_all_open_documents",
     "impl:Backend::diag_inputs..impl:Backend::w120_inheritance_config",
     "impl:Backend::diagnostics_excluded..impl:Backend::schedule_diagnostics_impl",
-    "fn:analysis_tcl_version..fn:w120_metadata_roots",
-    "const:BIGIP_DEFAULT_PARTITION..fn:refine_w120_diagnostics",
-    "struct:W120Availability..fn:original_ambient_requirements",
-    "fn:w120_required_package",
+    "const:BIGIP_DEFAULT_PARTITION..fn:f5_dialect_diagnostics",
 ]
 
 [[module]]
