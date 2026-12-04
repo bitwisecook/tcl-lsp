@@ -1041,9 +1041,11 @@ pub fn lexical_source_word_preserves_components(
             return None;
         };
         let components = source_word_components(proposed)?;
+        // The word is parsed alone here; inside `[...]` a bare `]` ends the
+        // enclosing substitution (#2624).
         if proposed.group().kind == tcl_lexer::WordKind::Bare
             && components.iter().any(|component| {
-                matches!(component, SourceWordComponent::Text(value) if value.contains(&b'{') || value.contains(&b'}'))
+                matches!(component, SourceWordComponent::Text(value) if value.iter().any(|b| matches!(b, b'{' | b'}' | b']')))
             })
         {
             return None;
