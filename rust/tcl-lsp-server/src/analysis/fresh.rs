@@ -18,14 +18,11 @@
 
 //! Fresh analysis input capture, worker scheduling and cache currency checks.
 
-use super::super::configuration::ResourceAnalyserInputs;
 use super::super::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use super::super::{Backend, analysis_cooperation};
 use crate::{FreshAnalysisDriver, FreshAnalysisSeed};
-use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_lsp_documents::path_admission::DocumentPathAdmission;
-use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 use tcl_lsp_session::fresh_analysis_cache;
 use tower_lsp_server::ls_types::Uri;
 
@@ -206,97 +203,17 @@ impl Backend {
         &self,
         path_admission: Arc<DocumentPathAdmission>,
     ) -> Box<FreshAnalysisDriver> {
-        let uri = path_admission.uri();
-        // Analyse outside Salsa with the same per-folder config the cached path
-        // would have used, so the result still honours folder-scoped
-        // suppression and cross-file factory oracle without retaining a
-        // database snapshot. Resolve the independent config stores under one
-        // stable epoch: a pack/config apply can otherwise split this snapshot
-        // across two generations before the analysis even starts.
-        let (
-            analyser_inputs_epoch,
-            class_factory_generation,
-            workspace_class_factories,
-            disabled,
-            na_mode,
-            extra,
-            pack_key,
-            resource,
-        ) = loop {
-            let analyser_inputs_epoch = self.diag_inputs_epoch();
-            let config = self.session.database.resolved_db_config(uri).await;
-            let (class_factory_generation, workspace_class_factories) = self
-                .session
-                .workspace
-                .published_class_factories_for_fresh_analysis(&self.session.database)
-                .await;
-            let (disabled, na_mode, extra, pack_key, resource) = {
-                let db = self.session.database.db.lock().await;
-                (
-                    config
-                        .disabled_diagnostics(&*db)
-                        .iter()
-                        .cloned()
-                        .collect::<HashSet<String>>(),
-                    config.non_ascii_mode(&*db),
-                    config
-                        .extra_commands(&*db)
-                        .iter()
-                        .cloned()
-                        .collect::<HashSet<String>>(),
-                    config.spec_pack_key(&*db),
-                    ResourceAnalyserInputs::from_db_config(config, &*db),
-                )
-            };
-            if self.diag_inputs_epoch() == analyser_inputs_epoch {
-                break (
-                    analyser_inputs_epoch,
-                    class_factory_generation,
-                    workspace_class_factories,
-                    disabled,
-                    na_mode,
-                    extra,
-                    pack_key,
-                    resource,
-                );
-            }
-        };
-        let (workspace_declared_commands, workspace_source_modules) = {
-            let db = self.session.database.db.lock().await;
-            let db_files = self.session.database.db_files.lock().await;
-            db_files.get(uri).map_or((None, None), |file| {
-                (
-                    file.workspace_declared_commands(&*db).clone(),
-                    file.workspace_source_modules(&*db).clone(),
-                )
-            })
-        };
-        let inputs = fresh_analysis_cache::FreshAnalyserInputs {
-            disabled: disabled.clone(),
-            non_ascii_mode: na_mode,
-            extra_commands: extra.clone(),
-            pack_key,
-            resource: resource.clone(),
-            workspace_declared_commands: workspace_declared_commands.clone(),
-            workspace_source_modules: workspace_source_modules.clone(),
-        };
+        let snapshot = self
+            .session
+            .capture_fresh_analyser(path_admission.uri(), &self.diag_inputs_epoch)
+            .await;
         Box::new(FreshAnalysisDriver::new(
             path_admission,
             Arc::clone(&self.session.store),
-            StandaloneAnalyserInputs {
-                disabled,
-                mode: na_mode,
-                extra_commands: extra,
-                pack_key,
-                resource,
-            }
-            .into_analyser()
-            .with_workspace_class_factories(workspace_class_factories)
-            .with_workspace_declared_commands(workspace_declared_commands)
-            .with_workspace_source_modules(workspace_source_modules),
-            analyser_inputs_epoch,
-            class_factory_generation,
-            inputs,
+            snapshot.analyser,
+            snapshot.analyser_inputs_epoch,
+            snapshot.class_factory_generation,
+            snapshot.cache_inputs,
         ))
     }
 
