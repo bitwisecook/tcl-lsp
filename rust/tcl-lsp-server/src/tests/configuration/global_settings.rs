@@ -40,12 +40,9 @@ async fn signature_help_disabled_commands_apply_and_clear() {
         .apply_global_config(&serde_json::json!({}))
         .await
         .unwrap();
-    assert!(
-        backend
-            .session
-            .signature_disabled_for(None)
-            .await
-            .is_empty()
+    assert_eq!(
+        backend.session.signature_disabled_for(None).await,
+        Vec::<String>::new()
     );
 }
 

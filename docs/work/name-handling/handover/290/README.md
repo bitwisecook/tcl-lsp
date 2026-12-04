@@ -1194,7 +1194,11 @@ denied. The generated crate-layer block reproduced byte for byte.
 The gate run also found `file-sizes` newly failing on the concurrent
 compiler change `00bc1c3be`. The optimiser module grew from 1,883 to 2,080
 lines. Item 643 tracks the split separately because compiler source edits
-belong to that session.
+belong to that session. The full paired run at the concurrent parent
+`b0cf4d041` reproduced both the owner-resolution and file-sizes failures.
+Its compiler sources are byte-identical at the two reported paths. The
+LSP handler checkpoint introduced no additional failing gate against
+that parent.
 
 ## Whole-document and range formatting on 4 December 2026
 
@@ -1202,8 +1206,13 @@ Navigation serves both requests. It receives the admitted snapshot as
 original text and normalised analysis input, resolves the formatter
 settings after analysis through the host, and preserves null for an
 empty edit set. A protocol regression test checks original lone-CR
-terminators and the full and selected edit ranges. Format-on-save
-retains its separate document handler and existing opt-in.
+terminators and the full and selected edit ranges. The same requests
+returned the expected byte-for-byte edits at the pre-290 release
+baseline. Tclsh 8.4–9.1 print `done` and `hi` when they source the
+original, whole-formatted, or range-formatted fixture. Jim reads the
+lone-CR script as one physical line and reports the same `proc` usage
+error for all three. Format-on-save retains its separate document
+handler and existing opt-in.
 
 ## Editor settings ownership on 4 December 2026
 
