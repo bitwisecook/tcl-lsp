@@ -1139,7 +1139,9 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
         return true;
     }
     let mut raw = reconstruct_arg(sm, arg, config.enforce_braced_variables);
-    if raw.contains('\n') {
+    // A non-script braced word carries value data. The interpreter decides
+    // whether its continuations collapse or remain literal.
+    if !arg.is_braced && raw.contains('\n') {
         // Keep whitespace before the backslash only for a quoted string, where
         // it is literal data; a bare/continued word collapses.
         let collapsed = normalise_backslash_newline(&raw, arg.is_quoted)
