@@ -89,11 +89,11 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::declaration::declaration;
+use tcl_ide_nav::declaration::declaration;
+use tcl_ide_nav::implementation::implementation;
+use tcl_ide_nav::type_definition::type_definition;
+use tcl_ide_nav::type_hierarchy::{TypeHierarchyItem, prepare as prepare_type_hierarchy};
 use tcl_lsp_core::definition::{LspRange, definition};
-use tcl_lsp_core::implementation::implementation;
-use tcl_lsp_core::type_definition::type_definition;
-use tcl_lsp_core::type_hierarchy::{TypeHierarchyItem, prepare as prepare_type_hierarchy};
 use tcl_registry::CommandRegistry;
 
 /// Build an analysis exactly the way the existing port files do.
@@ -468,7 +468,7 @@ fn definition_unknown_word_yields_no_definition() {
     let analysis = analyse(src);
     assert_eq!(
         definition(src, 0, 6, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -480,18 +480,18 @@ fn definition_out_of_range_and_empty_file_do_not_panic() {
     // Past EOF on the line axis.
     assert_eq!(
         definition(src, 99, 0, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     // Past EOL on the column axis.
     assert_eq!(
         definition(src, 0, 999, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     // Empty document.
     let empty = analyse("");
     assert_eq!(
         definition("", 0, 0, &empty),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -633,7 +633,7 @@ fn declaration_out_of_range_and_empty_file_do_not_panic() {
             &analysis,
             reg().facts()
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
         declaration(
@@ -644,7 +644,7 @@ fn declaration_out_of_range_and_empty_file_do_not_panic() {
             &analysis,
             reg().facts()
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let empty = analyse("");
     assert_eq!(
@@ -656,7 +656,7 @@ fn declaration_out_of_range_and_empty_file_do_not_panic() {
             &empty,
             reg().facts()
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -721,16 +721,16 @@ fn type_definition_unrelated_word_and_robustness() {
     let analysis = analyse(src);
     assert_eq!(
         type_definition(src, 0, 6, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
         type_definition(src, 99, 0, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let empty = analyse("");
     assert_eq!(
         type_definition("", 0, 0, &empty),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -838,7 +838,7 @@ fn implementation_unknown_word_and_empty_cases() {
     let analysis = analyse(src);
     assert_eq!(
         implementation(src, 0, 6, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     // A lone class with no subclasses: cursor on its name yields nothing to
     // realise. tclsh: `info class subclasses Solo` -> {} (empty).
@@ -851,12 +851,12 @@ fn implementation_unknown_word_and_empty_cases() {
     // Robustness: out-of-range / empty file must not panic.
     assert_eq!(
         implementation(src, 99, 0, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let empty = analyse("");
     assert_eq!(
         implementation("", 0, 0, &empty),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -964,16 +964,16 @@ fn type_hierarchy_prepare_out_of_range_and_empty_file_do_not_panic() {
     let analysis = analyse(src);
     assert_eq!(
         prepare_type_hierarchy(src, 99, 0, &analysis),
-        [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+        [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
     );
     assert_eq!(
         prepare_type_hierarchy(src, 0, 999, &analysis),
-        [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+        [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
     );
     let empty = analyse("");
     assert_eq!(
         prepare_type_hierarchy("", 0, 0, &empty),
-        [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+        [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
     );
 }
 
@@ -1095,7 +1095,7 @@ fn definition_reaches_the_colon_proc_via_relative_dispatch_934() {
 // occupant there. A qualified name the sibling never declares stays unknown.
 //   tclsh: `source lib.tcl; ::Lib::bar` ⇒ the sibling's `::Lib::bar` runs.
 mod qualified_cross_document_call {
-    use tcl_lsp_core::original_call_hierarchy::{OriginalCallDocument, prepare};
+    use tcl_ide_nav::original_call_hierarchy::{OriginalCallDocument, prepare};
 
     fn selected(lib: &str, main: &str, line: u32, col: u32) -> Vec<(String, u32)> {
         let lib_analysis = super::analyse(lib);

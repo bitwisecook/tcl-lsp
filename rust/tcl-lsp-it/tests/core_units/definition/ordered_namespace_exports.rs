@@ -18,7 +18,7 @@
 
 use super::import_slot_lifecycle::imported_name_at;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::definition::definition;
+use tcl_ide_nav::definition::definition;
 
 fn analyse(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")

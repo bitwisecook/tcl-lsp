@@ -55,8 +55,8 @@
 //! they are marked `// f5-dialect` where mentioned.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::completion::{CompletionKind, completions};
-use tcl_lsp_core::hover::{HoverKind, hover};
+use tcl_ide_assist::completion::{CompletionKind, completions};
+use tcl_ide_assist::hover::{HoverKind, hover};
 use tcl_lsp_core::signature_help::signature_help;
 use tcl_registry::CommandRegistry;
 

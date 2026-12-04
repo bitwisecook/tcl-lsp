@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 
 #[test]
 fn logical_math_hover_reports_conditional_headers_without_runtime_dispatch() {

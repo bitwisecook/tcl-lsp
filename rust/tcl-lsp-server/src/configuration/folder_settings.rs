@@ -288,7 +288,7 @@ fn normalise_disabled_signature_commands(values: &[serde_json::Value]) -> Vec<St
         .filter_map(serde_json::Value::as_str)
         .map(str::trim)
         .filter(|command| !command.is_empty())
-        .map(tcl_lsp_core::normalise_qualified_command_name)
+        .map(tcl_syntax::naming::normalise_qualified_name)
         .collect();
     commands.sort();
     commands.dedup();

@@ -265,7 +265,7 @@ fn option_command_value_recurses_as_body_script() {
     // resolves as a Variable rather than one opaque string.
     let toks = decode_full(
         "button .b -command {puts $x}\n",
-        tcl_lsp_core::profile_for_dialect("tk"),
+        tcl_catalogue::profile_for_dialect("tk"),
         &reg(),
     );
     assert!(
@@ -284,7 +284,7 @@ fn console_eval_body_recurses_into_script() {
     // Variable rather than the whole `{...}` staying one opaque string.
     let toks = decode_full(
         "console eval {puts $x}\n",
-        tcl_lsp_core::profile_for_dialect("tk"),
+        tcl_catalogue::profile_for_dialect("tk"),
         &reg(),
     );
     assert!(
@@ -302,7 +302,7 @@ fn consoleinterp_eval_and_record_bodies_recurse_into_script() {
     // does.
     for sub in ["eval", "record"] {
         let src = format!("consoleinterp {sub} {{puts $x}}\n");
-        let toks = decode_full(&src, tcl_lsp_core::profile_for_dialect("tk"), &reg());
+        let toks = decode_full(&src, tcl_catalogue::profile_for_dialect("tk"), &reg());
         assert!(
             toks.iter()
                 .any(|(_, _, _, k, _)| *k == token_kind("variable")),

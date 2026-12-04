@@ -329,7 +329,7 @@ fn original_receiver_public_tokens_refuse_populated_unavailable_and_stale_source
         {
             let mut next = analysis.clone();
             next.body_lexer_config = Some(tcl_lexer::LexerConfig::for_profile(Some(
-                tcl_lsp_core::profile_for_dialect("jim"),
+                tcl_catalogue::profile_for_dialect("jim"),
             )));
             next
         },

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 
 #[test]
 fn a_retained_namespace_request_cannot_select_an_unrelated_genuine_symbol() {
@@ -29,7 +29,7 @@ fn a_retained_namespace_request_cannot_select_an_unrelated_genuine_symbol() {
     let a = u32::try_from(source.find("::A").unwrap()).unwrap();
     let b = u32::try_from(source.find("::B").unwrap()).unwrap();
     let std::ops::ControlFlow::Break(Some(symbol_b)) =
-        tcl_lsp_core::namespace_symbol::select_at_offset(source, &analysis, b)
+        tcl_ide_names::namespace_symbol::select_at_offset(source, &analysis, b)
     else {
         panic!("genuine other namespace operand");
     };

@@ -46,8 +46,8 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
-use tcl_lsp_core::completion::{CompletionKind, completions};
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_ide_assist::completion::{CompletionKind, completions};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_registry::CommandRegistry;
 
 /// Analyse `source` under the `tcl8.6` dialect (shared harness shape).
@@ -76,7 +76,7 @@ fn irules_registry() -> CommandRegistry {
 }
 
 /// Collect just the labels of a completion result.
-fn labels(items: &[tcl_lsp_core::completion::CompletionItem]) -> Vec<&str> {
+fn labels(items: &[tcl_ide_assist::completion::CompletionItem]) -> Vec<&str> {
     items.iter().map(|i| i.label.as_str()).collect()
 }
 

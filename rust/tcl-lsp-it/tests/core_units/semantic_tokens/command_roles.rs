@@ -526,7 +526,7 @@ fn option_enum_value_is_enum_member() {
     // as an EnumMember, not a generic OptionValue.
     let toks = decode_full(
         "button .b -relief raised\n",
-        tcl_lsp_core::profile_for_dialect("tk"),
+        tcl_catalogue::profile_for_dialect("tk"),
         &reg(),
     );
     assert!(
@@ -544,7 +544,7 @@ fn option_textvariable_value_is_variable_declaration() {
     // declaration, not a plain `OptionValue` string.
     let toks = decode_full(
         "entry .e -textvariable myvar\n",
-        tcl_lsp_core::profile_for_dialect("tk"),
+        tcl_catalogue::profile_for_dialect("tk"),
         &reg(),
     );
     assert!(

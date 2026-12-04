@@ -239,7 +239,7 @@ fn original_bootstrap_actions_use_current_selected_handler_and_payload_metadata(
             context_diagnostic_actions_in_analysis(
                 source,
                 &analysis,
-                tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
+                tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
                 std::slice::from_ref(&diagnostic)
             ),
             [] as [CodeAction; 0]
@@ -355,7 +355,7 @@ fn original_diagnostic_actions_refuse_stale_source_configuration_registry_and_ra
         context_diagnostic_actions_in_analysis(
             source,
             &analysis,
-            tcl_lsp_core::registry_for_dialect("tcl9.1").facts(),
+            tcl_catalogue::registry_for_dialect("tcl9.1").facts(),
             std::slice::from_ref(&diagnostic)
         ),
         [] as [CodeAction; 0]
@@ -404,7 +404,7 @@ fn original_profile_actions_use_selected_context_and_ignore_reporting_names() {
         profiles_action(
             source,
             &analysis,
-            tcl_lsp_core::registry_for_dialect("f5-tmsh").facts()
+            tcl_catalogue::registry_for_dialect("f5-tmsh").facts()
         )
         .is_none()
     );

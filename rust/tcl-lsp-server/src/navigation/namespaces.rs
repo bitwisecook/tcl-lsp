@@ -22,8 +22,8 @@ use std::collections::HashSet;
 use std::str::FromStr;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::{
     definition as core_definition, hover as core_hover, namespace_symbol as core_namespace_symbol,
     workspace_index as core_workspace_index,

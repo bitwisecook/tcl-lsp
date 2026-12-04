@@ -18,7 +18,7 @@
 
 use std::fmt::Write as _;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 use tcl_lsp_core::inlay_hints::*;
 use tcl_registry::CommandRegistry;
 

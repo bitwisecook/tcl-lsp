@@ -638,7 +638,7 @@ impl TclDb for TclDatabase {
         // registry. Every registry-derived behaviour query keys off that
         // stamp: without it `FoldPolicy::from_registry` reads the LSP's
         // iRules documents as plain Tcl and declines every word-operator fold.
-        tcl_lsp_core::registry_for_dialect(dialect)
+        tcl_registry::model::ingress::registry_for_dialect(dialect)
     }
 
     fn registry_with_overlay(
@@ -646,7 +646,7 @@ impl TclDb for TclDatabase {
         dialect: &str,
         overlay: u64,
     ) -> Result<Arc<CommandRegistry>, OverlayMiss> {
-        let environment = tcl_lsp_core::environment_for_dialect(dialect);
+        let environment = tcl_registry::model::ingress::resolve_environment(dialect);
         let generations = overlay_generations();
         let key = (environment.id().to_owned(), overlay);
         if let Some(held) = generations.held(&key) {
@@ -886,7 +886,7 @@ impl AnalyserConfig {
 }
 
 /// The set of files in a workspace/project — the salsa-native replacement for the
-/// off-graph [`tcl_lsp_core::workspace_index::WorkspaceIndex`] file set.
+/// off-graph [`tcl_ide_workspace::workspace_index::WorkspaceIndex`] file set.
 /// Lifting the project onto the salsa graph is what
 /// lets cross-file queries (below) get *precise reverse-dependency invalidation*
 /// for free: editing one file recomputes only the cross-file facts that actually

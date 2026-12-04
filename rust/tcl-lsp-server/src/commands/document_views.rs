@@ -184,7 +184,7 @@ impl Backend {
         Some(tcl_diagram::diagram_data_for_dialect(
             source,
             &registry,
-            tcl_lsp_core::profile_for_dialect(dialect),
+            tcl_catalogue::profile_for_dialect(dialect),
         ))
     }
 

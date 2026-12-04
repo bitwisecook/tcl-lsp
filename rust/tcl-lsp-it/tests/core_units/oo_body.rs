@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_dialect::model::{Family, SurfaceLayer};
-use tcl_lsp_core::oo_body::{HeadWords, next_definition_grammar, outer_definition_grammar};
+use tcl_ide_model::oo_body::{HeadWords, next_definition_grammar, outer_definition_grammar};
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {
@@ -213,7 +213,7 @@ fn wrapper_block_body_stays_in_definition_grammar() {
 mod descriptor_indices {
     use tcl_dialect::model::Family;
     use tcl_dialect::model::SurfaceQuery;
-    use tcl_lsp_core::oo_body::{
+    use tcl_ide_model::oo_body::{
         member_body_indices, member_body_indices_in, member_namespace_indices_in,
         member_option_indices_in, member_param_indices, member_var_indices,
     };

@@ -18,8 +18,8 @@
 
 use super::*;
 use tcl_compiler::command_binding::ir::MethodKind;
-use tcl_lsp_core::workspace_index::MethodAccess;
-use tcl_lsp_core::workspace_symbols::WorkspaceSymbolKind;
+use tcl_ide_workspace::workspace_index::MethodAccess;
+use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind;
 
 #[test]
 fn subclass_provided_methods_matches_the_per_class_linearisation() {
@@ -335,7 +335,7 @@ fn cross_file_define_stub_retraction_removes_the_method_from_dispatch() {
     // merely unexported.
     assert_eq!(
         index.method_dispatch_chain("::C", "m", MethodAccess::Internal),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceClass; 0],
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceClass; 0],
     );
 }
 
@@ -679,7 +679,7 @@ fn a_cross_file_deletemethod_records_no_arrival() {
     let index = WorkspaceIndex::from_documents([("file:///a.tcl", &a), ("file:///b.tcl", &b)]);
     assert_eq!(
         index.method_dispatch_chain("::C", "m", MethodAccess::External),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceClass; 0],
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceClass; 0],
     );
     assert!(
         index.classes().all(|c| !c.arrives_method("m")),

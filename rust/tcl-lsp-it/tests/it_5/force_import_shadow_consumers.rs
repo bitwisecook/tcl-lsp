@@ -56,8 +56,8 @@
 //! same cursor.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_workspace::workspace_index::{NamespaceExportSnapshot, WorkspaceIndex};
 use tcl_lsp_core::definition::{CallResolution, LspRange, ProgramExports};
-use tcl_lsp_core::workspace_index::{NamespaceExportSnapshot, WorkspaceIndex};
 use tcl_registry::CommandRegistry;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
@@ -160,7 +160,7 @@ fn both_directions<T>(probe: impl Fn(&AnalysisResult, &NamespaceExportSnapshot) 
 fn definition_follows_the_shadow() {
     crate::common::install_surfaces();
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::definition::definition_with(
+        tcl_ide_nav::definition::definition_with(
             MAIN,
             call_line(),
             0,
@@ -274,7 +274,7 @@ fn signature_help_describes_the_reached_proc_not_the_shadowed_local() {
 fn call_hierarchy_prepare_roots_at_the_reached_proc() {
     crate::common::install_surfaces();
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::call_hierarchy::prepare_in_program(
+        tcl_ide_nav::call_hierarchy::prepare_in_program(
             MAIN,
             call_line(),
             0,
@@ -432,7 +432,7 @@ fn without_a_workspace_view_every_provider_keeps_the_document_only_answer() {
     );
 
     assert_eq!(
-        tcl_lsp_core::call_hierarchy::prepare_in_program(MAIN, call_line(), 0, &analysis, doc_only)
+        tcl_ide_nav::call_hierarchy::prepare_in_program(MAIN, call_line(), 0, &analysis, doc_only)
             .into_iter()
             .map(|i| i.detail.unwrap_or_default())
             .collect::<Vec<_>>(),
@@ -492,8 +492,8 @@ fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
     );
 
     assert_eq!(
-        tcl_lsp_core::call_hierarchy::prepare(MAIN, call_line(), 0, &analysis),
-        tcl_lsp_core::call_hierarchy::prepare_in_program(
+        tcl_ide_nav::call_hierarchy::prepare(MAIN, call_line(), 0, &analysis),
+        tcl_ide_nav::call_hierarchy::prepare_in_program(
             MAIN,
             call_line(),
             0,
@@ -640,7 +640,7 @@ fn rename_and_references_from_the_local_declaration_agree_on_the_unproven_call()
     .expect("tiny");
     let decl_character = 5;
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::references::references_in_program(
+        tcl_ide_nav::references::references_in_program(
             MAIN,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             local_line,

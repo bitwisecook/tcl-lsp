@@ -23,8 +23,8 @@ use std::sync::Arc;
 use tcl_model::input::ResolvedAnalysisInput;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::original_declaration::{self, OriginalDeclarationRole};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -116,7 +116,7 @@ impl Backend {
                 .resolve_method_target(
                     uri,
                     &doc.text,
-                    tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                    tcl_catalogue::profile_for_dialect(&doc.dialect),
                     analysis,
                     pos,
                 )
@@ -203,7 +203,7 @@ impl Backend {
     }
 
     /// Shared helper for the goto-definition family — runs the
-    /// pure-CPU `tcl_lsp_core::definition::definition` provider
+    /// pure-CPU `tcl_ide_nav::definition::definition` provider
     /// off the LSP event loop and returns the matched ranges.
     pub(in super::super) async fn compute_definition(
         &self,
@@ -522,7 +522,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+            tcl_catalogue::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {
@@ -901,7 +901,8 @@ pub(in super::super) fn position_is_command_head(
     if actual_position.line != pos.line || actual_position.character.get() != pos.character {
         return false;
     }
-    let Some(commands) = tcl_lsp_core::SourceSyntaxStructure::capture_commands(source, analysis)
+    let Some(commands) =
+        tcl_ide_model::source_structure::SourceSyntaxStructure::capture_commands(source, analysis)
     else {
         return false;
     };

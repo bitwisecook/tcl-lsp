@@ -25,7 +25,7 @@ use tower_lsp_server::ls_types::Uri;
 impl Backend {
     fn original_source_view_id_for_handle(
         &self,
-        handle: tcl_lsp_core::original_declaration::OriginalDeclarationHandle,
+        handle: tcl_ide_nav::declaration_registry::OriginalDeclarationHandle,
     ) -> Option<OriginalSourceViewId> {
         let Ok(registry) = self.original_declaration_registry.try_lock() else {
             return None;
@@ -38,8 +38,8 @@ impl Backend {
     fn source_view_call_groups(
         views: &[Arc<PublishedOriginalSourceView>],
         incoming: bool,
-        publication: &tcl_lsp_core::original_declaration::OriginalSourceViewPublication,
-        worker_identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
+        publication: &tcl_ide_model::publication::OriginalSourceViewPublication,
+        worker_identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
     ) -> Option<
         Vec<(
             tcl_lsp_core::original_source_views::OriginalSourceViewDeclaration,
@@ -64,7 +64,7 @@ impl Backend {
             let caller = inventory
                 .iter()
                 .find(|row| row.publication == &edge.caller.publication)?;
-            let range = tcl_lsp_core::definition::span_to_range(
+            let range = tcl_ide_model::positions::span_to_range(
                 caller.document.source,
                 &tcl_lexer::LineIndex::new_lsp(caller.document.source),
                 edge.span,
@@ -92,20 +92,18 @@ impl Backend {
         selected: &tcl_lsp_core::original_source_views::OriginalSourceViewDeclaration,
         views: &[Arc<PublishedOriginalSourceView>],
     ) -> Option<tower_lsp_server::ls_types::CallHierarchyItem> {
-        use tcl_lsp_core::original_declaration::OriginalDeclarationRole as Role;
+        use tcl_ide_model::source_declaration::OriginalDeclarationRole as Role;
 
         let mut matching = views.iter().filter(|view| {
             selected.publication
-                == tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(
-                    view.id,
-                )
+                == tcl_ide_model::publication::OriginalSourceViewPublication::retain(view.id)
         });
         let view = matching.next()?;
         matching.next().is_none().then_some(())?;
         let physical = &view.draft.physical;
-        let core = tcl_lsp_core::original_call_hierarchy::item(
+        let core = tcl_ide_nav::original_call_hierarchy::item(
             &selected.identity,
-            &tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            &tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: physical.uri.as_str(),
                 source: &physical.source,
                 analysis: &view.draft.producer.seed.analysis,
@@ -208,7 +206,7 @@ impl Backend {
             .with_current_original_source_view(id, |view| {
                 (view.draft.physical.uri == item.uri).then_some(())?;
                 let publication =
-                    tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(id);
+                    tcl_ide_model::publication::OriginalSourceViewPublication::retain(id);
                 let identity = self
                     .original_declaration_registry
                     .try_lock()
@@ -237,8 +235,7 @@ impl Backend {
         }
         let expected_identity = identity;
         let worker_identity = expected_identity.clone();
-        let publication =
-            tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(id);
+        let publication = tcl_ide_model::publication::OriginalSourceViewPublication::retain(id);
         let Some((owners, groups)) = self
             .compute_original_source_views(&ids, move |views| {
                 Self::source_view_call_groups(views, incoming, &publication, &worker_identity)
@@ -253,8 +250,7 @@ impl Backend {
             Self::same_original_source_view_inventory(&owners, views).then_some(())?;
             let view = views.iter().find(|view| view.id == id)?;
             (view.draft.physical.uri == item.uri).then_some(())?;
-            let publication =
-                tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(id);
+            let publication = tcl_ide_model::publication::OriginalSourceViewPublication::retain(id);
             let identity = self
                 .original_declaration_registry
                 .try_lock()

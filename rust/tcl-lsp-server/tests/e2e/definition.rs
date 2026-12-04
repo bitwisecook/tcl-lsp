@@ -320,7 +320,7 @@ fn wildcard_namespace_import_does_not_resolve_unexported_sibling_cross_document(
 // `namespace import` binds the names exported *when it runs*. A later
 // `namespace export -clear` does not revoke the alias, and a later
 // `namespace export` does not create one. Both oracle-pinned against
-// tclsh 8.6.14 and 9.0.4; see `tcl_lsp_core::namespace_import` for the
+// tclsh 8.6.14 and 9.0.4; see `tcl_ide_names::namespace_import` for the
 // transcripts. Ordering only exists within one document — which of two
 // files loads first is not a static fact — so both cases put the ordered
 // pair in the same file.
@@ -379,7 +379,7 @@ fn wildcard_import_ignores_an_export_written_after_it_cross_document() {
 //
 // The edge is a per-import-site *snapshot*; these pin it as a link
 // with a lifetime. Rows oracle-confirmed byte-identically on tclsh 9.0.4 and
-// 8.6.14 (transcripts in `tcl_lsp_core::namespace_import`). Ordering exists
+// 8.6.14 (transcripts in `tcl_ide_names::namespace_import`). Ordering exists
 // only within one document, so every ordered pair sits in the same file.
 
 #[test]

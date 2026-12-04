@@ -39,10 +39,10 @@
 
 use std::path::{Path, PathBuf};
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_edit::file_ops::{FileRenameSourceAction, RenameEdit};
 use tcl_ide_f5::bigip::{document_symbols, is_bigip_conf_name};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lsp_core::document_symbols::{DocumentSymbol, SymbolKind};
-use tcl_lsp_core::file_ops::{FileRenameSourceAction, RenameEdit};
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
 
 // file_ops.rs — `source`-literal rename edits + URI / path helpers.
 //
@@ -87,7 +87,7 @@ fn compute_rename_edits(
     let Some(action) = FileRenameSourceAction::new(Path::new(&old), Path::new(&new), &roots) else {
         return Vec::new();
     };
-    tcl_lsp_core::file_ops::compute_rename_edits(&action, index, &|uri| {
+    tcl_ide_edit::file_ops::compute_rename_edits(&action, index, &|uri| {
         uri_to_path(uri).map(PathBuf::from)
     })
 }
@@ -106,7 +106,7 @@ fn rename_unrelated_index_yields_no_edits() {
     // A document that `source`s nothing → no edits (empty-result return).
     let idx = index_of("file:///proj/main.tcl", "puts hi\n");
     let edits = compute_rename_edits("file:///proj/a.tcl", "file:///proj/b.tcl", &idx, &[]);
-    assert_eq!(edits, [] as [tcl_lsp_core::file_ops::RenameEdit; 0]);
+    assert_eq!(edits, [] as [tcl_ide_edit::file_ops::RenameEdit; 0]);
 }
 
 #[test]
@@ -493,7 +493,7 @@ fn bigip_empty_source_yields_no_symbols() {
     // The `source.is_empty()` early return.
     assert_eq!(
         document_symbols(""),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 
@@ -505,12 +505,12 @@ fn bigip_non_stanza_text_yields_no_symbols() {
     // in `parse_header`) is dropped.
     assert_eq!(
         document_symbols("just some words\nand more\n"),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
     // A lone single-token line cannot form a `(module, type)` pair.
     assert_eq!(
         document_symbols("ltm {\n}\n"),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 
@@ -694,7 +694,7 @@ fn bigip_header_running_off_end_without_brace_is_dropped() {
     // produces no block.
     assert_eq!(
         document_symbols("ltm pool /Common/p"),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 

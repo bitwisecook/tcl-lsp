@@ -55,19 +55,19 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
     let headers = [(1, header.clone()), (2, caller_header.clone())];
     assert_foreign_factory_method_source_parent(source, &analysis, &headers);
     let position = u32::try_from(source.find("go").unwrap()).unwrap();
-    assert!(tcl_lsp_core::hover::may_have_foreign_factory_hover(
+    assert!(tcl_ide_assist::hover::may_have_foreign_factory_hover(
         source, 0, position, &analysis
     ));
-    assert!(!tcl_lsp_core::hover::may_have_foreign_factory_hover(
+    assert!(!tcl_ide_assist::hover::may_have_foreign_factory_hover(
         source, 0, 0, &analysis
     ));
-    let hover = tcl_lsp_core::hover::conditional_foreign_factory_hover(
+    let hover = tcl_ide_assist::hover::conditional_foreign_factory_hover(
         source, 0, position, &analysis, 2, &headers,
     )
     .unwrap();
     assert!(hover.value.contains("Conditional source method of `Made`"));
     assert_eq!(
-        tcl_lsp_core::hover::conditional_foreign_factory_hover(
+        tcl_ide_assist::hover::conditional_foreign_factory_hover(
             source,
             0,
             position,
@@ -84,7 +84,7 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
     let blocker = Analyser::new().analyse("proc Meta args {}", "tcl9.0");
     let blocker = OriginalProjectFactoryHeaders::capture(&blocker).unwrap();
     assert_eq!(
-        tcl_lsp_core::hover::conditional_foreign_factory_hover(
+        tcl_ide_assist::hover::conditional_foreign_factory_hover(
             source,
             0,
             position,
@@ -111,7 +111,7 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
             .unwrap_or_else(|| caller_header.clone());
         let position = u32::try_from(blocked.find("go").unwrap_or(0)).unwrap();
         assert_eq!(
-            tcl_lsp_core::hover::conditional_foreign_factory_hover(
+            tcl_ide_assist::hover::conditional_foreign_factory_hover(
                 blocked,
                 0,
                 position,
@@ -124,7 +124,7 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
         );
     }
     assert_eq!(
-        tcl_lsp_core::hover::conditional_foreign_factory_hover(
+        tcl_ide_assist::hover::conditional_foreign_factory_hover(
             &format!("{source} "),
             0,
             position,
@@ -153,7 +153,7 @@ fn foreign_factory_hover_uses_the_manufacturer_selected_body_ordinal() {
         (2, OriginalProjectFactoryHeaders::capture(&caller).unwrap()),
     ];
     let position = u32::try_from(source.find("go").unwrap()).unwrap();
-    let hover = tcl_lsp_core::hover::conditional_foreign_factory_hover(
+    let hover = tcl_ide_assist::hover::conditional_foreign_factory_hover(
         source, 0, position, &caller, 2, &headers,
     )
     .unwrap();

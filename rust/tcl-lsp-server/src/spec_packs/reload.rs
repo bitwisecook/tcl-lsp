@@ -178,7 +178,7 @@ impl Backend {
             // used by ordinary analysis when there is no pack set.
             let installed = tcl_registry::model::store_profiles()
                 .map(|profile| {
-                    let registry = tcl_lsp_core::environment_for_dialect(profile.name)
+                    let registry = tcl_catalogue::environment_for_dialect(profile.name)
                         .default_context_registry();
                     Some((profile, Arc::clone(registry.commands())))
                 })
@@ -514,7 +514,7 @@ impl Backend {
         let mut collisions = crate::rt::spawn_blocking(move || {
             tcl_spectcl::pack::collision_notices(
                 &for_collisions,
-                tcl_lsp_core::registry_for_dialect(&dialect),
+                tcl_catalogue::registry_for_dialect(&dialect),
             )
         })
         .await

@@ -74,7 +74,7 @@ p\uD801 ordinary";
         invocation.resolution_candidates = vec!["REPORT-COLLISION".to_owned()];
     }
     let registry = db.registry(file.dialect(&db));
-    let profile = tcl_lsp_core::profile_for_dialect(file.dialect(&db));
+    let profile = tcl_catalogue::profile_for_dialect(file.dialect(&db));
     let unit = document_compilation_unit(&db, file);
     let render = |image: &str, current: &AnalysisResult| {
         full_with_cu_and_facts(

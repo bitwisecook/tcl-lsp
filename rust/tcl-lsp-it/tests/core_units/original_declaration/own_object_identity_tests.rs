@@ -71,7 +71,7 @@ fn original_own_object_identity_keeps_uri_currency_and_wire_reselection() {
     assert_eq!(reference_spans(&a, source, &analysis, true).len(), 1);
     let lenses = tcl_lsp_core::code_lens::code_lenses(
         source,
-        tcl_lsp_core::profile_for_analysis(&analysis),
+        tcl_ide_model::profile_for_analysis(&analysis),
         Some(&analysis),
         None,
         "file:///a.tcl",

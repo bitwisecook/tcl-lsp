@@ -45,7 +45,7 @@ impl Backend {
             let workspace = self.workspace_index.read().await;
             let lenses = core_code_lens::code_lenses(
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
                 Some(&analysis),
                 Some(&workspace),
                 uri.as_str(),

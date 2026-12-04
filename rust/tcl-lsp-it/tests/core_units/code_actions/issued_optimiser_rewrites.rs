@@ -19,8 +19,8 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{Finding, Report};
+use tcl_ide_model::positions::LspRange;
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
-use tcl_lsp_core::definition::LspRange;
 
 fn quick_fixes(source: &str, analysis: &AnalysisResult, report: &Report) -> Vec<CodeAction> {
     code_actions(source, range(), Some(analysis), report)

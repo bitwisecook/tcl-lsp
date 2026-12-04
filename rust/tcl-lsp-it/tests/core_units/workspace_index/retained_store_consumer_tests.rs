@@ -61,7 +61,7 @@ fn indexed_class_family_retains_its_actual_store_and_unknown_stays_unknown() {
     assert_eq!(class.definer_family(), Some(DefinerFamily::Itcl));
     assert!(class.is_itcl(tcl_dialect::DialectProfile::find("tcl9.1").unwrap()));
     assert!(
-        tcl_lsp_core::registry_for_dialect_profile(tcl_dialect::DialectProfile::plain_tcl())
+        tcl_catalogue::registry_for_dialect_profile(tcl_dialect::DialectProfile::plain_tcl())
             .get(&class.metaclass)
             .is_none()
     );
@@ -93,7 +93,7 @@ fn actual_import_metadata_store_change_invalidates_warmed_same_profile_settlemen
     index.replace_document(uri, &second);
     assert_eq!(
         index.linked_invocations_of("::Mine::p", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
     index.replace_document(uri, &first);
     assert_eq!(index.linked_invocations_of("::Mine::p", "").len(), 1);

@@ -21,8 +21,8 @@
 use std::ops::ControlFlow;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::Hover as CoreHover;
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_assist::hover::Hover as CoreHover;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -112,7 +112,7 @@ impl Backend {
         if current.resolved_input.as_ref() != Some(input) {
             return Ok(ControlFlow::Break(None));
         }
-        let Some(identity) = tcl_lsp_core::original_declaration::member_candidate_identity(
+        let Some(identity) = tcl_ide_names::declarations::member_candidate_identity(
             uri.as_str(),
             &document.text,
             &current,

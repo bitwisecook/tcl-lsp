@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::workspace_index::CallSite;
+use tcl_ide_workspace::workspace_index::CallSite;
 
 fn call_from(uri: &str) -> CallSite<'_> {
     call_at(uri, u32::MAX)
@@ -184,7 +184,7 @@ fn retained_source_routes_share_original_plans_across_graph_consumers() {
     ]);
     assert_ne!(
         index.sources().collect::<Vec<_>>(),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceSource; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceSource; 0]
     );
     assert_eq!(
         index.resolved_source_edges(),

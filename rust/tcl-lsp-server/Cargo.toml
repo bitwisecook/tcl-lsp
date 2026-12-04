@@ -32,6 +32,9 @@ name = "tcl-lsp-server"
 path = "src/main.rs"
 
 [dependencies]
+tcl-ide-assist = { path = "../tcl-ide-assist" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-nav = { path = "../tcl-ide-nav" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-source-store = { path = "../tcl-source-store" }

@@ -331,11 +331,11 @@ fn consumer_answers(
 ) -> ConsumerAnswers {
     let pos = index.position_at_utf16(cursor, source);
     let character = pos.character.get();
-    let lines = tcl_lsp_core::definition::definition(source, pos.line, character, analysis)
+    let lines = tcl_ide_nav::definition::definition(source, pos.line, character, analysis)
         .into_iter()
         .map(|range| range.start_line + 1)
         .collect();
-    let hover = tcl_lsp_core::hover::hover(
+    let hover = tcl_ide_assist::hover::hover(
         source,
         pos.line,
         character,

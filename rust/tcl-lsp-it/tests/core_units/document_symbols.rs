@@ -117,7 +117,7 @@ fn clay_outline_admits_self_dispatch_but_not_rename() {
     let registry = environment.default_context_registry();
     // #1956: a Clay class's `my connect` reaches its TclOO method.
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 2, 20, &analysis)
+        tcl_ide_nav::definition::definition(source, 2, 20, &analysis)
             .iter()
             .map(|range| range.start_line)
             .collect::<Vec<_>>(),
@@ -161,20 +161,20 @@ fn logical_outline_requires_current_complete_source_and_input() {
     );
     assert_eq!(
         document_symbols_from_analysis("# shifted\nproc current {arg} {puts $arg}\n", &analysis),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
     let mut missing = analysis.clone();
     missing.resolved_input = None;
     assert_eq!(
         document_symbols_from_analysis(source, &missing),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
     let mut stale = analysis.clone();
     stale.body_lexer_config.as_mut().unwrap().strict_quoting =
         !analysis.body_lexer_config.unwrap().strict_quoting;
     assert_eq!(
         document_symbols_from_analysis(source, &stale),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
     let mut foreign = analysis.clone();
     let input = analysis.resolved_input.as_ref().unwrap();
@@ -186,7 +186,7 @@ fn logical_outline_requires_current_complete_source_and_input() {
     ));
     assert_eq!(
         document_symbols_from_analysis(source, &foreign),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 
@@ -404,7 +404,7 @@ mod registry_ledger_tests {
         assert!(symbols.iter().all(|symbol| symbol.kind == SymbolKind::Test));
         assert_eq!(
             super::document_symbols_from_analysis(&format!("# changed\n{source}"), &analysis),
-            [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+            [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
         );
     }
 }

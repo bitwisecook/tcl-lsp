@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext;
 
 #[test]
 fn original_indexed_variable_locations_require_complete_current_source_and_fact() {
@@ -171,7 +171,7 @@ fn original_indexed_implicit_parents_require_current_declaring_geometry() {
     let context = WorkspaceDiagnosticSourceContext::for_analysis(&analysis).unwrap();
     let cursor = u32::try_from(source.rfind("D800").unwrap()).unwrap();
     let std::ops::ControlFlow::Break(Some(parent)) =
-        tcl_lsp_core::namespace_symbol::select_at_offset(source, &analysis, cursor)
+        tcl_ide_names::namespace_symbol::select_at_offset(source, &analysis, cursor)
     else {
         panic!("a genuine original implicit parent")
     };

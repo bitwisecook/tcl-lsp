@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::hover::{Hover, hover as hover_at_position, hover_with_profile};
+use tcl_ide_assist::hover::{Hover, hover as hover_at_position, hover_with_profile};
 
 fn at(source: &str, analysis: &AnalysisResult, needle: &str) -> Option<Hover> {
     let offset = u32::try_from(source.rfind(needle)? + 1).ok()?;
@@ -27,8 +27,8 @@ fn at(source: &str, analysis: &AnalysisResult, needle: &str) -> Option<Hover> {
         position.line,
         position.character.get(),
         analysis,
-        Some(tcl_lsp_core::registry_for_dialect("jim").facts()),
-        tcl_lsp_core::profile_for_dialect("jim"),
+        Some(tcl_catalogue::registry_for_dialect("jim").facts()),
+        tcl_catalogue::profile_for_dialect("jim"),
     )
 }
 
@@ -270,7 +270,7 @@ fn original_registry_profile_hover_uses_selected_descriptor_and_complete_input()
         assert!(at(&changed, &analysis, "OTHER::command").is_none());
         let input = analysis.resolved_input.as_ref().unwrap();
         let mut foreign = analysis.clone();
-        let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+        let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
         foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
@@ -420,7 +420,7 @@ fn tk_source_prerequisite_refuses_stale_source_and_foreign_input() {
     assert!(at(source, &analysis, "button").is_some());
     assert!(at("button .b -text changed\n", &analysis, "button").is_none());
     let mut foreign = analysis.clone();
-    let profile = tcl_lsp_core::profile_for_dialect("jim");
+    let profile = tcl_catalogue::profile_for_dialect("jim");
     foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
@@ -458,7 +458,7 @@ fn original_registry_hover_keeps_current_context_and_conditional_shadow_barriers
     });
     assert!(at(source, &changed, "length").is_none());
     let mut foreign = analysis.clone();
-    let jim = tcl_lsp_core::profile_for_dialect("jim");
+    let jim = tcl_catalogue::profile_for_dialect("jim");
     foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         jim,
         jim,

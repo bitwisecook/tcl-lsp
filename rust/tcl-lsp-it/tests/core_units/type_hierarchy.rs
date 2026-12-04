@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_nav::type_hierarchy::*;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::type_hierarchy::*;
 
 mod tests {
     use super::*;
@@ -85,7 +85,7 @@ mod tests {
         let (l, c) = pos_of(src, "hello", 1);
         assert_eq!(
             prepare(src, l, c, &analysis),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 
@@ -140,7 +140,7 @@ mod tests {
         let analysis = analyse("oo::class create A {}\n");
         assert_eq!(
             supertypes("::Nope", "oo::class create A {}\n", &analysis),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 
@@ -220,13 +220,13 @@ mod original_hierarchy_tests {
                 }],
                 false
             ),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
         let mut without_config = analysis.clone();
         without_config.body_lexer_config = None;
         assert_eq!(
             prepare_for_document("file:///classes.tcl", source, 2, 17, &without_config),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 
@@ -284,7 +284,7 @@ mod original_hierarchy_tests {
         ];
         assert_eq!(
             related_from_inventory(identity, &duplicates, false),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 
@@ -317,7 +317,7 @@ mod original_hierarchy_tests {
                 }],
                 false
             ),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 }
@@ -351,7 +351,7 @@ mod logical_source_selection_tests {
         );
         assert_eq!(
             at(source, source.rfind("puts Base").unwrap() + 5, &analysis),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
         let parents = supertypes("::N::Child", source, &analysis);
         assert_eq!(
@@ -363,7 +363,7 @@ mod logical_source_selection_tests {
         );
         assert_eq!(
             prepare(source, u32::MAX, 0, &analysis),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 
@@ -387,7 +387,7 @@ mod logical_source_selection_tests {
         let analysis = Analyser::new().analyse(source, "tcl");
         assert_eq!(
             supertypes("::Child", source, &analysis),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
     #[test]
@@ -591,7 +591,7 @@ mod logical_workspace_hierarchy_tests {
         let mut analysis = Analyser::new().analyse(source, "tcl");
         let root = selected("file:///child.tcl", source, "Child", &analysis);
         let mut registry =
-            tcl_lsp_core::original_declaration::OriginalDeclarationRegistry::default();
+            tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default();
         let handle = registry.issue_logical_class(root.clone()).unwrap();
         assert_eq!(
             registry.resolve_logical_class(handle, root.uri(), source, &analysis),
@@ -697,7 +697,7 @@ mod conditional_public_tests {
         );
         assert_eq!(
             at(source, "Base", &analysis),
-            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+            [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
         );
     }
 

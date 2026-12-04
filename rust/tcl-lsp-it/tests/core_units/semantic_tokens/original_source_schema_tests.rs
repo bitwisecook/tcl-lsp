@@ -84,7 +84,7 @@ fn colour_at(
 fn logical_role_input(
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> tcl_model::input::ResolvedAnalysisInput {
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-source-role-colours";
     let profile = profile.intern();
     tcl_model::input::ResolvedAnalysisInput::new(
@@ -210,7 +210,7 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
     super::super::install_surfaces();
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-format-colours";
     let profile = profile.intern();
     let driver =
@@ -291,7 +291,7 @@ fn original_format_colours_keep_selected_availability_and_generation() {
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
     let source = "clock scan 2020 -format {%Y}";
-    let profile = tcl_lsp_core::profile_for_dialect("tcl9.1");
+    let profile = tcl_catalogue::profile_for_dialect("tcl9.1");
     let driver =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let offset = source.find("%Y").unwrap() + 1;
@@ -345,7 +345,7 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
     let source = "lsearch -regexp -stride 2 {a b} {a+}";
-    let profile = tcl_lsp_core::profile_for_dialect("tcl9.1");
+    let profile = tcl_catalogue::profile_for_dialect("tcl9.1");
     let driver =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let offset = source.find("a+").unwrap();
@@ -439,7 +439,7 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
     let source = "lsearch -regexp -stride 2 {a b} {a+}";
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-pattern-colours";
     let profile = profile.intern();
     let driver =
@@ -505,7 +505,7 @@ fn logical_pattern_colours_keep_nested_and_alias_original_operand_anchors() {
     super::super::install_surfaces();
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-pattern-anchors";
     let profile = profile.intern();
     let context =
@@ -731,7 +731,7 @@ fn original_semantic_source_grammar_and_hosted_object_roles_remain_independent()
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "\u{feff}set marker 1\n";
-    let profile = tcl_lsp_core::environment_for_dialect("tcl9.0").analyser_profile();
+    let profile = tcl_catalogue::environment_for_dialect("tcl9.0").analyser_profile();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let analyse = |leading_bom| {
         let config = tcl_lexer::LexerConfig {
@@ -996,7 +996,7 @@ fn produced_prefix_colours_keep_owned_deferred_roles_and_static_target_words() {
         let profile = if logical {
             tcl_dialect::DialectProfile::plain_tcl()
         } else {
-            tcl_lsp_core::profile_for_dialect("tcl9.1")
+            tcl_catalogue::profile_for_dialect("tcl9.1")
         };
         let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
@@ -1125,7 +1125,7 @@ fn retained_head_colours_keep_the_selected_full_context_descriptor_traits() {
     super::super::install_surfaces();
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
-    let modern = tcl_lsp_core::profile_for_dialect("tcl9.1");
+    let modern = tcl_catalogue::profile_for_dialect("tcl9.1");
     let mut registry = tcl_registry::CommandRegistry::build_default().project_for_profile(modern);
     for (surface, traits) in [
         (
@@ -1153,7 +1153,7 @@ fn retained_head_colours_keep_the_selected_full_context_descriptor_traits() {
             .contains(tcl_registry::Traits::OPERATOR_COMMAND)
     );
     let registry = std::sync::Arc::new(registry);
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-head-traits";
     let profile = profile.intern();
     for (environment, kind) in [("tcl8.4", "keyword"), ("tcl9.1", "operator")] {
@@ -1179,7 +1179,7 @@ fn logical_qualified_head_colours_keep_original_decoded_boundaries() {
     super::super::install_surfaces();
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-head-qualifiers";
     let profile = profile.intern();
     let context =

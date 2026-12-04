@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::original_declaration::OriginalDeclarationIdentity;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 
 #[test]
 fn property_identity_refuses_same_source_foreign_producer() {

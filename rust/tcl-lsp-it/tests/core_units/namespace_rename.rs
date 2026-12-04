@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
-use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::namespace_rename::{namespace_rename_edits, namespace_segment_at};
 use tcl_syntax::naming::{
     AuthoredNamespaceComponent as WrittenCellOccurrence,
@@ -62,7 +62,7 @@ fn apply_edits(source: &str, edits: &[tcl_lsp_core::rename::TextEdit]) -> String
 
 fn symbol(source: &str, analysis: &AnalysisResult, written: &str) -> String {
     let cursor = u32::try_from(source.find(written).expect("selected namespace spelling")).unwrap();
-    tcl_lsp_core::namespace_symbol::namespace_cell_at_offset(source, analysis, cursor)
+    tcl_ide_names::namespace_symbol::namespace_cell_at_offset(source, analysis, cursor)
         .expect("public namespace selection")
 }
 

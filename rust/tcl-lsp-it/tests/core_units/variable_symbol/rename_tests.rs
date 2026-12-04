@@ -18,9 +18,9 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_ide_edit::variable_rename::original_variable_rename_edits;
 use tcl_lexer::{LineIndex, SourceImage, Utf16Col};
 use tcl_lsp_core::rename_safety::RenameRefusal;
-use tcl_lsp_core::variable_symbol::original_variable_rename_edits;
 
 fn byte_offset_at(index: &LineIndex, source: &str, line: u32, character: u32) -> u32 {
     index.offset_at_utf16(line, Utf16Col::new(character), source)

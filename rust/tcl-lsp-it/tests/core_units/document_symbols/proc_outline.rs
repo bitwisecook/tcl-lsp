@@ -130,7 +130,7 @@ fn deeply_nested_namespaces_produce_a_symbol_tree() {
             );
             assert_ne!(
                 symbols,
-                [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+                [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
             );
         })
         .unwrap()

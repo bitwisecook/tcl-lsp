@@ -785,7 +785,7 @@ fn lexical_analysis(source: &str, registry: &tcl_registry::CommandRegistry) -> A
         point,
     )
     .intern();
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,

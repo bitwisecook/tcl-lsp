@@ -190,13 +190,13 @@ fn original_comment_registry() -> tcl_registry::CommandRegistry {
 }
 
 fn original_comment_analysis(source: &str) -> AnalysisResult {
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     let config = tcl_lexer::LexerConfig {
         strict_quoting: true,
         ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
     };
     let context = std::sync::Arc::new(
-        tcl_lsp_core::context_for_dialect_profile(profile)
+        tcl_catalogue::context_for_dialect_profile(profile)
             .with_command_store(original_comment_registry().snapshot().shared_registry()),
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
@@ -249,8 +249,11 @@ fn original_comment_facts_keep_actual_registry_config_and_reference_syntax() {
         "    # café 😀\n    # puts hidden"
     );
     assert!(
-        check_comment_continuation_for_dialect(source, tcl_lsp_core::profile_for_dialect("tcl8.6"))
-            .is_empty(),
+        check_comment_continuation_for_dialect(
+            source,
+            tcl_catalogue::profile_for_dialect("tcl8.6")
+        )
+        .is_empty(),
         "the static dialect store does not contain these actual custom schemas"
     );
 }
@@ -277,7 +280,7 @@ fn original_comment_facts_refuse_stale_source_input_and_config() {
     assert!(comment_facts_from_analysis(source, &changed).is_none());
     assert!(comment_facts_from_analysis(source, &AnalysisResult::default()).is_none());
     let mut changed = analysis.clone();
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,

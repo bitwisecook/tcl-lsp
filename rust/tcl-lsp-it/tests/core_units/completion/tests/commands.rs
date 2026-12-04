@@ -705,7 +705,7 @@ fn tk_commands_offered_in_wish_tk_dialect() {
         &analysis,
         Some(registry.facts()),
         None,
-        tcl_lsp_core::profile_for_dialect("tk"),
+        tcl_catalogue::profile_for_dialect("tk"),
     );
     let labels: Vec<&str> = items.iter().map(|i| i.label.as_str()).collect();
     assert!(
@@ -768,7 +768,7 @@ fn tk_completion_follows_the_placement_not_the_environment_name() {
             &analysis,
             Some(registry.facts()),
             None,
-            tcl_lsp_core::profile_for_dialect(dialect),
+            tcl_catalogue::profile_for_dialect(dialect),
         )
         .iter()
         .any(|item| item.label == "button")
@@ -811,7 +811,7 @@ fn workspace_none_keeps_single_doc_behaviour() {
 }
 #[test]
 fn workspace_procs_do_not_duplicate_local_procs() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     crate::install_surfaces();
     // Both the current doc and the index contain `greet`.
     // The result must list `greet` once (the local entry).
@@ -832,7 +832,7 @@ fn workspace_procs_do_not_duplicate_local_procs() {
 }
 #[test]
 fn workspace_procs_surface_in_completion() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     crate::install_surfaces();
     // Current doc defines `local_proc`; a sibling doc
     // defines `shared_helper`.  Completing `s` should

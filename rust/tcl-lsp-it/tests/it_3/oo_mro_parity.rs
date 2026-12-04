@@ -47,9 +47,9 @@
 //! ```
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_assist::hover::hover;
+use tcl_ide_nav::references::references;
 use tcl_lsp_core::definition::{LspRange, definition};
-use tcl_lsp_core::hover::hover;
-use tcl_lsp_core::references::references;
 use tcl_registry::CommandRegistry;
 
 const D: &str = "tcl9.0";
@@ -429,7 +429,7 @@ fn initialize_block_variables_do_not_leak_between_sibling_classes() {
 fn outline_members(source: &str) -> Vec<(String, String)> {
     fn walk(
         parent: &str,
-        syms: &[tcl_lsp_core::document_symbols::DocumentSymbol],
+        syms: &[tcl_ide_symbols::document_symbols::DocumentSymbol],
         out: &mut Vec<(String, String)>,
     ) {
         for s in syms {

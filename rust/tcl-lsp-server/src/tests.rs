@@ -131,7 +131,7 @@ fn test_backend_state_over(
         policy_layers: Mutex::new(PolicyLayers::default()),
         workspace_index: Arc::new(TrackedRwLock::new("workspace_index", new_workspace_index())),
         original_declaration_registry: Mutex::new(
-            tcl_lsp_core::original_declaration::OriginalDeclarationRegistry::default(),
+            tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
         package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
         recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),

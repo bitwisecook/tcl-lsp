@@ -30,7 +30,7 @@ use super::{
 use crate::semantic_tokens::IRULES_TOKENS;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::definition::LspRange as CoreLspRange;
+use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::Client;
@@ -283,7 +283,7 @@ impl Backend {
                     IRULES_TOKENS
                         .range_with_cu_and_analysis(
                             &text,
-                            tcl_lsp_core::profile_for_dialect(&dialect),
+                            tcl_catalogue::profile_for_dialect(&dialect),
                             range,
                             registry.facts(),
                             cu.as_deref(),
@@ -517,7 +517,7 @@ pub(in super::super) fn range_token_data(
             unindexed_semantic_tokens_for_range(text, analysis, Some(core_range)).data
         });
     }
-    let profile = tcl_lsp_core::profile_for_dialect(dialect);
+    let profile = tcl_catalogue::profile_for_dialect(dialect);
     let Some(analysis) = analysis else {
         // The analysed read missed the budget: serve the first-paint tier,
         // which interprets nothing, and let the continuation converge.

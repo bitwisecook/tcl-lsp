@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::workspace_index::CallSite;
+use tcl_ide_workspace::workspace_index::CallSite;
 
 fn app_src_offset(src: &str, needle: &str) -> usize {
     src.find(needle).expect("needle present")

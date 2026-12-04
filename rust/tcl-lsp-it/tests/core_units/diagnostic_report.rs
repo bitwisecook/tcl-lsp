@@ -45,7 +45,7 @@ fn test_optimiser_input(
     )
 }
 fn tcl9() -> &'static DialectProfile {
-    tcl_lsp_core::profile_for_dialect("tcl9.0")
+    tcl_catalogue::profile_for_dialect("tcl9.0")
 }
 fn tcl_doc(text: &str) -> DocumentSource<'_> {
     DocumentSource {
@@ -161,7 +161,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
     // docs/design/analysis/name-resolution-proofs/diagnostic-typed-subject-reporting.md
     // A missing generation is reported as typed input refusal before any source walk.
     let source = "proc should_not_be_walked {} {}\n";
-    let registry = tcl_lsp_core::registry_for_dialect("tcl9.0");
+    let registry = tcl_catalogue::registry_for_dialect("tcl9.0");
     let standalone = standalone_findings(
         &StandaloneDocument {
             source,
@@ -223,7 +223,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
 fn o127_optimise_under_policy_never_applies_half_a_group() {
     super::install_surfaces();
     let registry = Arc::new(CommandRegistry::build_default());
-    let input = test_optimiser_input(&registry, tcl_lsp_core::profile_for_dialect("tcl8.6"));
+    let input = test_optimiser_input(&registry, tcl_catalogue::profile_for_dialect("tcl8.6"));
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
     let marked = "proc p {y} {\n    set x [llength $y]\n    # noqa\n    puts $x\n}\n";
@@ -469,7 +469,7 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
     super::install_surfaces();
     let source = "\u{feff}# noqa: O101\nset x [expr {1 + 2}]\n";
     let registry = CommandRegistry::build_default();
-    for profile in [tcl9(), tcl_lsp_core::profile_for_dialect("tcl8.6")] {
+    for profile in [tcl9(), tcl_catalogue::profile_for_dialect("tcl8.6")] {
         let findings = standalone_findings(
             &StandaloneDocument {
                 source,
@@ -520,8 +520,8 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
 fn standalone_optimiser_group_keeps_actual_producer_settings() {
     super::install_surfaces();
     let source = "set x [expr {1 + 2}]\n";
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
-    let registry = tcl_lsp_core::context_for_dialect_profile(profile)
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
+    let registry = tcl_catalogue::context_for_dialect_profile(profile)
         .commands()
         .clone();
     let findings = standalone_findings(
@@ -835,7 +835,7 @@ fn the_sslictcl_projection_runs_for_its_dialect_only() {
     super::install_surfaces();
     let text = "SSLIC::unknown_thing\n";
     let sslic = DocumentSource {
-        dialect: tcl_lsp_core::profile_for_dialect("sslictcl"),
+        dialect: tcl_catalogue::profile_for_dialect("sslictcl"),
         ..tcl_doc(text)
     };
     let with = document_report_with_sources(

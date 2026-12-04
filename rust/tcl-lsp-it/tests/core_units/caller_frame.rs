@@ -56,7 +56,7 @@ RestoreFocusGrab a b
             let line = u32::try_from(src[..off].matches('\n').count()).unwrap();
             let line_start = src[..off].rfind('\n').map_or(0, |i| i + 1);
             let col = u32::try_from(off - line_start).unwrap();
-            let hover = tcl_lsp_core::hover::hover(
+            let hover = tcl_ide_assist::hover::hover(
                 src,
                 line,
                 col,
@@ -73,9 +73,9 @@ RestoreFocusGrab a b
                 "{label}: the card must name the cell: {}",
                 hover.value
             );
-            let defs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+            let defs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
             assert_eq!(defs.len(), 1, "{label}: one definition: {defs:?}");
-            let refs = tcl_lsp_core::references::references(
+            let refs = tcl_ide_nav::references::references(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
                 line,
@@ -145,7 +145,7 @@ oo::class create chart {
         crate::install_surfaces();
         let analysis = analysis();
         let (line, character) = read_position();
-        let hover = tcl_lsp_core::hover::hover(
+        let hover = tcl_ide_assist::hover::hover(
             SRC,
             line,
             character,
@@ -181,7 +181,7 @@ oo::class create chart {
         crate::install_surfaces();
         let analysis = analysis();
         let (line, character) = read_position();
-        let locs = tcl_lsp_core::definition::definition(SRC, line, character, &analysis);
+        let locs = tcl_ide_nav::definition::definition(SRC, line, character, &analysis);
         assert_eq!(locs.len(), 1, "one definition: {locs:?}");
         let (call_line, call_col) = call_site_position();
         assert_eq!(locs[0].start_line, call_line, "{locs:?}");
@@ -197,7 +197,7 @@ oo::class create chart {
         crate::install_surfaces();
         let analysis = analysis();
         let (line, character) = read_position();
-        let refs = tcl_lsp_core::references::references(
+        let refs = tcl_ide_nav::references::references(
             SRC,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             line,
@@ -208,7 +208,7 @@ oo::class create chart {
         assert_eq!(refs.len(), 2, "call-site word + read: {refs:?}");
         // …and from the bare call-site word too.
         let (cl, cc) = call_site_position();
-        let from_call = tcl_lsp_core::references::references(
+        let from_call = tcl_ide_nav::references::references(
             SRC,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             cl,
@@ -250,7 +250,7 @@ oo::class create chart {
             )
             .unwrap();
             assert!(
-                tcl_lsp_core::hover::hover(
+                tcl_ide_assist::hover::hover(
                     &src,
                     line,
                     col,
@@ -265,7 +265,7 @@ oo::class create chart {
                 "`upvar {level}` must draw no caller-frame hover"
             );
             assert!(
-                tcl_lsp_core::references::references(
+                tcl_ide_nav::references::references(
                     &src,
                     tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
                     line,
@@ -277,7 +277,7 @@ oo::class create chart {
                 "`upvar {level}` must report no references"
             );
             assert!(
-                tcl_lsp_core::definition::definition(&src, line, col, &analysis).is_empty(),
+                tcl_ide_nav::definition::definition(&src, line, col, &analysis).is_empty(),
                 "`upvar {level}` must report no definition"
             );
         }
@@ -316,7 +316,7 @@ proc caller {} {
                 + 2,
         )
         .unwrap();
-        let with_decls = tcl_lsp_core::references::references(
+        let with_decls = tcl_ide_nav::references::references(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             line,
@@ -329,7 +329,7 @@ proc caller {} {
             3,
             "make + peek + the read: {with_decls:?}"
         );
-        let without = tcl_lsp_core::references::references(
+        let without = tcl_ide_nav::references::references(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             line,
@@ -391,7 +391,7 @@ proc build {} {
                 + 2,
         )
         .unwrap();
-        let hover = tcl_lsp_core::hover::hover(
+        let hover = tcl_ide_assist::hover::hover(
             src,
             line,
             col,
@@ -413,7 +413,7 @@ proc build {} {
             "the card must name the creating callee: {}",
             hover.value
         );
-        let locs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+        let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
         assert_eq!(locs.len(), 1, "one definition: {locs:?}");
         let call_line = u32::try_from(
             src.lines()
@@ -425,7 +425,7 @@ proc build {} {
             locs[0].start_line, call_line,
             "definition must reach the creating call: {locs:?}"
         );
-        let refs = tcl_lsp_core::references::references(
+        let refs = tcl_ide_nav::references::references(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             line,
@@ -474,7 +474,7 @@ proc build {} {
                 + 2,
         )
         .unwrap();
-        let locs = tcl_lsp_core::definition::definition(src, call_line, col, &analysis);
+        let locs = tcl_ide_nav::definition::definition(src, call_line, col, &analysis);
         assert_eq!(locs.len(), 1, "one definition: {locs:?}");
         let def_line = u32::try_from(
             src.lines()
@@ -512,7 +512,7 @@ oo::class create widget {
         )
         .unwrap();
         assert!(
-            tcl_lsp_core::hover::hover(
+            tcl_ide_assist::hover::hover(
                 src,
                 line,
                 col,
@@ -527,7 +527,7 @@ oo::class create widget {
             "an unbound `$`-led read must draw no hover at all"
         );
         assert!(
-            tcl_lsp_core::references::references(
+            tcl_ide_nav::references::references(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
                 line,
@@ -539,7 +539,7 @@ oo::class create widget {
             "an unbound `$`-led read must report no references"
         );
         assert!(
-            tcl_lsp_core::definition::definition(src, line, col, &analysis).is_empty(),
+            tcl_ide_nav::definition::definition(src, line, col, &analysis).is_empty(),
             "an unbound `$`-led read must report no definition"
         );
     }
@@ -547,10 +547,10 @@ oo::class create widget {
 
 mod bindings {
     use tcl_compiler::analyser::AnalysisResult;
+    use tcl_ide_assist::hover::hover;
+    use tcl_ide_nav::references::references;
     use tcl_lexer::{LineIndex, Span, Utf16Col};
     use tcl_lsp_core::definition::{LspRange, definition};
-    use tcl_lsp_core::hover::hover;
-    use tcl_lsp_core::references::references;
 
     fn byte_spans(source: &str, index: &LineIndex, ranges: Vec<LspRange>) -> Vec<Span> {
         ranges

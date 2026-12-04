@@ -18,7 +18,7 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::references::references;
+use tcl_ide_nav::references::references;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, config: tcl_lexer::LexerConfig) -> AnalysisResult {

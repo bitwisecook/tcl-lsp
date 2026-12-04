@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_edit::original_member_rename::{
+    OriginalMemberRenameRefusal, original_member_prepare_span, original_member_rename_edits,
+};
 use tcl_lsp_core::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity,
-};
-use tcl_lsp_core::original_member_rename::{
-    OriginalMemberRenameRefusal, original_member_prepare_span, original_member_rename_edits,
 };
 
 fn identity(

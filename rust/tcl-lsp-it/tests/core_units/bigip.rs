@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_ide_f5::bigip::folding_ranges;
-use tcl_lsp_core::folding::FoldKind;
+use tcl_ide_symbols::folding::FoldKind;
 
 const SAMPLE: &str = "\
 auth password-policy {

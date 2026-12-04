@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 
 #[test]
 fn original_vendor_header_hover_reports_source_only_opaque_cards() {

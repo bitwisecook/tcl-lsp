@@ -1049,8 +1049,8 @@ mod logical_source_tests {
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_ide_names::declarations::OriginalDeclarationDocument;
     use tcl_ide_nav::call_hierarchy::*;
+    use tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::original_declaration::OriginalDeclarationRegistry;
 
     fn document<'a>(
         uri: &'a str,
@@ -1129,8 +1129,7 @@ mod logical_source_tests {
         );
         let identity = advice.possible_source_items()[0].identity().clone();
         let mut registry = OriginalDeclarationRegistry::default();
-        let publication =
-            tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(());
+        let publication = tcl_ide_model::publication::LogicalCallHostPublication::retain(());
         let handle = registry
             .issue_logical_call(identity, publication.clone())
             .unwrap();
@@ -1177,7 +1176,7 @@ mod logical_source_tests {
                 .is_none()
         );
         let other_publication =
-            tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(1_u64);
+            tcl_ide_model::publication::LogicalCallHostPublication::retain(1_u64);
         assert!(
             registry
                 .resolve_logical_call(handle, documents[0].uri, &documents, &other_publication)
@@ -1355,8 +1354,7 @@ mod logical_source_tests {
         let foreign_input = Analyser::new().analyse(source, "tcl8.6");
         assert!(!identity.is_current_in(&[document(docs[0].uri, source, &foreign_input)]));
         let mut registry = OriginalDeclarationRegistry::default();
-        let publication =
-            tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(());
+        let publication = tcl_ide_model::publication::LogicalCallHostPublication::retain(());
         let handle = registry
             .issue_logical_call(identity.clone(), publication.clone())
             .unwrap();

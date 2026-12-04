@@ -55,7 +55,7 @@ fn analyse_as(source: &str, dialect: &str) -> AnalysisResult {
 /// Hover markdown at (`line`, `col`) under `dialect`.
 fn hover_at(src: &str, dialect: &str, line: u32, col: u32) -> Option<String> {
     let analysis = analyse_as(src, dialect);
-    tcl_lsp_core::hover::hover_with_profile(
+    tcl_ide_assist::hover::hover_with_profile(
         src,
         line,
         col,
@@ -72,9 +72,9 @@ fn completion_items(
     dialect: &str,
     line: u32,
     col: u32,
-) -> Vec<tcl_lsp_core::completion::CompletionItem> {
+) -> Vec<tcl_ide_assist::completion::CompletionItem> {
     let analysis = analyse_as(src, dialect);
-    tcl_lsp_core::completion::completions(
+    tcl_ide_assist::completion::completions(
         src,
         line,
         col,
@@ -360,7 +360,7 @@ fn tp_definition_at_a_mathfunc_call_site_reaches_the_override() {
     crate::common::install_surfaces();
     let analysis = analyse(SWEEP);
     let (line, col) = pos_of(SWEEP, "f(2)");
-    let locs = tcl_lsp_core::definition::definition(SWEEP, line, col, &analysis);
+    let locs = tcl_ide_nav::definition::definition(SWEEP, line, col, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     // The override's own `proc f` declaration is on line 2.
     assert_eq!(locs[0].start_line, 2, "{:?}", locs[0]);
@@ -373,7 +373,7 @@ fn tp_references_are_symmetric_at_a_mathfunc_call_site() {
     crate::common::install_surfaces();
     let analysis = analyse(SWEEP);
     let (decl_line, decl_col) = pos_of(SWEEP, "f {x} { return [expr {$x * 100}] }");
-    let from_decl = tcl_lsp_core::references::references(
+    let from_decl = tcl_ide_nav::references::references(
         SWEEP,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         decl_line,
@@ -382,7 +382,7 @@ fn tp_references_are_symmetric_at_a_mathfunc_call_site() {
         true,
     );
     let (call_line, call_col) = pos_of(SWEEP, "f(2)");
-    let from_call = tcl_lsp_core::references::references(
+    let from_call = tcl_ide_nav::references::references(
         SWEEP,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         call_line,
@@ -452,7 +452,7 @@ fn tp_call_hierarchy_and_linked_editing_reach_the_override() {
     crate::common::install_surfaces();
     let analysis = analyse(SWEEP);
     let (line, col) = pos_of(SWEEP, "f(2)");
-    let items = tcl_lsp_core::call_hierarchy::prepare(SWEEP, line, col, &analysis);
+    let items = tcl_ide_nav::call_hierarchy::prepare(SWEEP, line, col, &analysis);
     assert_eq!(items.len(), 1, "{items:?}");
     assert_eq!(items[0].name, "f", "{items:?}");
     assert_eq!(
@@ -531,7 +531,7 @@ puts [li {10 20 30} 1]
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "li {10 20 30}");
     assert!(
-        tcl_lsp_core::definition::definition(src, line, col, &analysis).is_empty(),
+        tcl_ide_nav::definition::definition(src, line, col, &analysis).is_empty(),
         "bare `li` is not a command"
     );
     assert!(
@@ -539,7 +539,7 @@ puts [li {10 20 30} 1]
         "bare `li` is not a command"
     );
     assert!(
-        tcl_lsp_core::references::references(
+        tcl_ide_nav::references::references(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             line,
@@ -566,7 +566,7 @@ puts [li 10 20]
 ";
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "li 10 20");
-    let locs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 3, "the global decoy: {:?}", locs[0]);
 }
@@ -616,7 +616,7 @@ fn tp_idx48_bare_declaring_token_resolves() {
     let (line, col) = pos_of(src, "cmd $tracecmds");
     let text = hover_at(src, "tcl8.6", line, col).expect("hover on the foreach loop variable");
     assert!(text.contains("**Variable** `cmd`"), "{text}");
-    let locs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, line);
 
@@ -627,7 +627,7 @@ fn tp_idx48_bare_declaring_token_resolves() {
         "bare `y` in `set y 10`"
     );
     assert_eq!(
-        tcl_lsp_core::definition::definition(simple, 0, 4, &analysis).len(),
+        tcl_ide_nav::definition::definition(simple, 0, 4, &analysis).len(),
         1
     );
 }
@@ -661,13 +661,13 @@ proc rfg {grab focus {destroy destroy}} {
         "a default-value literal is data, not a command reference"
     );
     assert!(
-        tcl_lsp_core::definition::definition(src, line, default_col, &analysis).is_empty(),
+        tcl_ide_nav::definition::definition(src, line, default_col, &analysis).is_empty(),
         "a default-value literal is data, not a command reference"
     );
 
     // FP guard: the real command call in the body still resolves.
     let (bline, bcol) = pos_of(src, "destroy $grab");
-    let locs = tcl_lsp_core::definition::definition(src, bline, bcol, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, bline, bcol, &analysis);
     assert_eq!(locs.len(), 1, "the real call still resolves: {locs:?}");
     assert_eq!(locs[0].start_line, 0, "{:?}", locs[0]);
 }
@@ -689,10 +689,10 @@ proc callit {} {
     // The shared word-bounding rule reports the name, with the span narrowed
     // past the `::` so a rename cannot eat the namespace separator.
     let (word, start, end) =
-        tcl_lsp_core::hover::find_word_span_at_position(src, line, col).expect("a word");
+        tcl_ide_assist::hover::find_word_span_at_position(src, line, col).expect("a word");
     assert_eq!(word, "setopt", "residual `::` stripped");
     assert_eq!(end - start, 6, "span covers exactly the name");
-    let locs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 0, "{:?}", locs[0]);
     assert!(
@@ -731,7 +731,7 @@ proc mypkg::folded {} {
 ";
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "setdef {opts key args}");
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         line,
@@ -766,7 +766,7 @@ proc mypkg::folded {} {
 ";
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "setdef {a}");
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         line,
@@ -791,16 +791,16 @@ fn tn_single_colons_never_split_a_word() {
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "p:q 1");
     let (word, _, _) =
-        tcl_lsp_core::hover::find_word_span_at_position(src, line, col).expect("a word");
+        tcl_ide_assist::hover::find_word_span_at_position(src, line, col).expect("a word");
     assert_eq!(word, "p:q", "a lone colon is a name character");
-    let locs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
     assert_eq!(locs.len(), 1, "the colon-named proc resolves: {locs:?}");
 
     // An array index and a dict key containing a colon are single words too.
     let arr = "set arr(k:1) hello\nputs $arr(k:1)\n";
     let (line, col) = pos_of(arr, "k:1) hello");
     let (word, _, _) =
-        tcl_lsp_core::hover::find_word_span_at_position(arr, line, col).expect("a word");
+        tcl_ide_assist::hover::find_word_span_at_position(arr, line, col).expect("a word");
     assert_eq!(word, "arr(k:1)", "the whole element word, unsplit");
 }
 
@@ -825,11 +825,11 @@ proc holder {} {
             "{needle:?} is inert"
         );
         assert!(
-            tcl_lsp_core::definition::definition(src, line, col + 1, &analysis).is_empty(),
+            tcl_ide_nav::definition::definition(src, line, col + 1, &analysis).is_empty(),
             "{needle:?} is inert"
         );
         assert!(
-            tcl_lsp_core::references::references(
+            tcl_ide_nav::references::references(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
                 line,
@@ -883,7 +883,7 @@ proc p {} {
             "{needle:?} must still resolve"
         );
         assert!(
-            !tcl_lsp_core::definition::definition(src, line, col + 1, &analysis).is_empty(),
+            !tcl_ide_nav::definition::definition(src, line, col + 1, &analysis).is_empty(),
             "{needle:?} must still resolve"
         );
     }
@@ -897,7 +897,7 @@ fn fp_guard_idx24_qualified_reads_still_resolve() {
     crate::common::install_surfaces();
     let src = "namespace eval ::simple {\n    variable v \"hello\"\n}\nputs $::simple::v\n";
     let analysis = analyse(src);
-    let locs = tcl_lsp_core::definition::definition(src, 3, 16, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, 3, 16, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 1, "{:?}", locs[0]);
 }
@@ -926,12 +926,12 @@ fn tp_mid_word_brace_does_not_suppress_a_real_variable_read() {
         .expect("the read after a mid-word brace still hovers");
     assert!(text.contains("**Variable** `v`"), "{text}");
     assert_eq!(
-        tcl_lsp_core::definition::definition(src, line, col + 1, &analysis).len(),
+        tcl_ide_nav::definition::definition(src, line, col + 1, &analysis).len(),
         1,
         "go-to-definition must still resolve"
     );
     assert!(
-        !tcl_lsp_core::references::references(
+        !tcl_ide_nav::references::references(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             line,
@@ -966,7 +966,7 @@ fn tn_real_comment_positions_stay_suppressed() {
             "{src:?} / {needle:?} must stay suppressed"
         );
         assert!(
-            tcl_lsp_core::definition::definition(src, line, col + 1, &analysis).is_empty(),
+            tcl_ide_nav::definition::definition(src, line, col + 1, &analysis).is_empty(),
             "{src:?} / {needle:?} must stay suppressed"
         );
     }
@@ -995,7 +995,7 @@ puts [p 1 2]
 ";
     let analysis = analyse(src);
     let (line, col) = pos_of(src, "makeargs] {");
-    let locs = tcl_lsp_core::definition::definition(src, line, col, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, line, col, &analysis);
     assert_eq!(locs.len(), 1, "go-to-definition on `[makeargs]`: {locs:?}");
     assert_eq!(locs[0].start_line, 0, "{:?}", locs[0]);
     let text = hover_at(src, "tcl8.6", line, col).expect("hover on `[makeargs]`");
@@ -1017,7 +1017,7 @@ proc q $params { return \"q got $x $y\" }
     let text = hover_at(src, "tcl8.6", line, col + 1).expect("hover on `$params`");
     assert!(text.contains("**Variable** `params`"), "{text}");
     assert_eq!(
-        tcl_lsp_core::definition::definition(src, line, col + 1, &analysis).len(),
+        tcl_ide_nav::definition::definition(src, line, col + 1, &analysis).len(),
         1,
         "go-to-definition on the parameter-list variable"
     );
@@ -1055,7 +1055,7 @@ proc s {a {b 1} args} { return \"s got $a $b $args\" }
         "a default-value literal is not a command reference"
     );
     assert!(
-        tcl_lsp_core::definition::definition(shadow, line, col, &shadow_analysis).is_empty(),
+        tcl_ide_nav::definition::definition(shadow, line, col, &shadow_analysis).is_empty(),
         "a default-value literal is not a command reference"
     );
 }

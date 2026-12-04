@@ -109,7 +109,7 @@ impl Backend {
         let inventory = retained
             .iter()
             .map(
-                |document| tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                |document| tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                     uri: document.uri.as_str(),
                     source: &document.source,
                     analysis: &document.analysis,
@@ -118,11 +118,7 @@ impl Backend {
             .collect::<Vec<_>>();
         let mut targets = {
             let workspace = self.workspace_index.read().await;
-            tcl_lsp_core::original_call_hierarchy::references(
-                identity,
-                &inventory,
-                Some(&workspace),
-            )
+            tcl_ide_nav::original_call_hierarchy::references(identity, &inventory, Some(&workspace))
         };
         targets.extend(
             report
@@ -175,7 +171,7 @@ impl Backend {
         let current = self
             .analysis_for(&owner, document.text.clone(), document.dialect)
             .await?;
-        let Some(identity) = tcl_lsp_core::original_declaration::member_candidate_identity(
+        let Some(identity) = tcl_ide_names::declarations::member_candidate_identity(
             owner.as_str(),
             &document.text,
             &current,
@@ -229,7 +225,7 @@ fn original_declaration_owner_is_unique(
     documents
         .iter()
         .filter(|document| {
-            tcl_lsp_core::original_declaration::declarations(
+            tcl_ide_names::declarations::original_declarations(
                 document.uri.as_str(),
                 &document.source,
                 &document.analysis,

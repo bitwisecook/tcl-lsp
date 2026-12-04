@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::namespace_import::{ExportVerdict, NamespaceExportOracle};
+use tcl_ide_names::namespace_import::{ExportVerdict, NamespaceExportOracle};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
 
 const URI: &str = "file:///library.tcl";
 

@@ -21,9 +21,9 @@
 //! visibility, result, purity and nominal completion candidates.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_nav::references::references;
 use tcl_lexer::{LineIndex, Span};
 use tcl_lsp_core::definition::{LspRange, definition, span_to_range};
-use tcl_lsp_core::references::references;
 
 fn analyse(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")
@@ -168,7 +168,7 @@ fn external_navigation_respects_the_retained_visibility_phase() {
     let cursor = u32::try_from(source.find("my Ping").unwrap() + 3).unwrap();
     assert_ne!(
         locations(&analysis, source, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -183,12 +183,12 @@ fn definition_metadata_names_use_the_original_phase_for_all_consumers() {
         [method_declaration_range(source, "Ping")]
     );
     assert!(
-        tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, None)
+        tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None)
             .unwrap()
             .value
             .contains("::C::Ping")
     );
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         source,
         analysis.resolved_profile().unwrap(),
         0,
@@ -198,7 +198,7 @@ fn definition_metadata_names_use_the_original_phase_for_all_consumers() {
     );
     assert_eq!(refs.len(), 3, "{refs:?}");
     assert_eq!(
-        tcl_lsp_core::references::document_highlights(
+        tcl_ide_nav::references::document_highlights(
             source,
             analysis.resolved_profile().unwrap(),
             0,
@@ -228,11 +228,11 @@ fn export_before_declaration_cannot_borrow_the_later_method() {
     let analysis = analyse(source);
     let cursor = u32::try_from(source.find("export Ping").unwrap() + 7).unwrap();
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 0, cursor, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(source, 0, cursor, &analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
-        tcl_lsp_core::references::references(
+        tcl_ide_nav::references::references(
             source,
             analysis.resolved_profile().unwrap(),
             0,
@@ -240,9 +240,9 @@ fn export_before_declaration_cannot_borrow_the_later_method() {
             &analysis,
             true
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None).is_none());
     assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &analysis).is_none());
     assert!(
         tcl_lsp_core::rename::rename_with_diagnosis(
@@ -269,10 +269,10 @@ fn original_receiver_entry_is_shared_by_navigation_hover_and_rename() {
         let analysis = analyse(source);
         let cursor = u32::try_from(source.rfind("ping").unwrap()).unwrap();
         assert_eq!(
-            tcl_lsp_core::definition::definition(source, 0, cursor, &analysis),
+            tcl_ide_nav::definition::definition(source, 0, cursor, &analysis),
             vec![method_declaration_range(source, "ping")]
         );
-        let hover = tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, None).unwrap();
+        let hover = tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None).unwrap();
         assert!(hover.value.contains("::C::ping"), "{}", hover.value);
         let edits = tcl_lsp_core::rename::rename(
             source,
@@ -327,8 +327,8 @@ fn internal_receiver_navigation_requires_the_actual_receiver_and_dispatch_epoch(
     // tclsh 8.6/9.0/9.1 run `C::ping` for `[[C new] run]`.
     let declared = deferred.find("ping").unwrap();
     assert_eq!(
-        tcl_lsp_core::definition::definition(deferred, 0, cursor, &analysis),
-        vec![tcl_lsp_core::definition::span_to_range(
+        tcl_ide_nav::definition::definition(deferred, 0, cursor, &analysis),
+        vec![tcl_ide_model::positions::span_to_range(
             deferred,
             &tcl_lexer::LineIndex::new(deferred),
             tcl_lexer::Span::new(
@@ -387,7 +387,7 @@ fn argument_mutation_withdraws_all_external_member_identity() {
         let analysis = analyse(source);
         let cursor = u32::try_from(source.find("ping [").unwrap()).unwrap();
         assert_eq!(
-            tcl_lsp_core::definition::definition(source, 0, cursor, &analysis).len(),
+            tcl_ide_nav::definition::definition(source, 0, cursor, &analysis).len(),
             0
         );
         assert_eq!(
@@ -413,13 +413,13 @@ fn object_type_navigation_uses_the_original_read_allocation() {
     let analysis = analyse(source);
     let cursor = u32::try_from(source.find("$obj").unwrap() + 1).unwrap();
     assert_eq!(
-        tcl_lsp_core::type_definition::type_definition(source, 0, cursor, &analysis),
+        tcl_ide_nav::type_definition::type_definition(source, 0, cursor, &analysis),
         vec![written_range(source, source.find("C {").unwrap(), "C")]
     );
     let selector = u32::try_from(source.find("ping [").unwrap()).unwrap();
     assert_eq!(
         locations(&analysis, source, selector),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -431,7 +431,7 @@ fn nominal_class_names_and_display_dialect_cannot_replace_actual_receipts() {
     analysis.dialect.clear();
     let cursor = u32::try_from(source.rfind("ping").unwrap()).unwrap();
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 0, cursor, &analysis).len(),
+        tcl_ide_nav::definition::definition(source, 0, cursor, &analysis).len(),
         0
     );
 }
@@ -452,11 +452,11 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
     missing.resolved_input = None;
     assert_eq!(
         locations(&missing, source, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
         locations(&baseline, &format!("{source} "), cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let mut changed = baseline.clone();
     changed.body_lexer_config = Some(tcl_lexer::LexerConfig {
@@ -465,7 +465,7 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
     });
     assert_eq!(
         locations(&changed, source, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let input = baseline.resolved_input.as_ref().unwrap();
     let context = input.context_registry();
@@ -480,7 +480,7 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
     ));
     assert_eq!(
         locations(&foreign, source, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let mut availability = baseline.clone();
     availability.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
@@ -491,7 +491,7 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
     ));
     assert_eq!(
         locations(&availability, source, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -503,7 +503,7 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
     let cursor = u32::try_from(source.find("export Ping").unwrap() + 7).unwrap();
     assert_ne!(
         locations(&analysis, source, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &analysis).is_some());
     let mut missing = analysis.clone();
@@ -533,11 +533,11 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
     for stale in [missing, changed_config, foreign] {
         assert_eq!(
             locations(&stale, source, cursor),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &stale).is_none());
         assert_eq!(
-            tcl_lsp_core::references::references_in_program(
+            tcl_ide_nav::references::references_in_program(
                 source,
                 analysis.resolved_profile().unwrap(),
                 0,
@@ -546,20 +546,20 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
                 true,
                 None
             ),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert_eq!(
-            tcl_lsp_core::references::document_highlights_in_program(
+            tcl_ide_nav::references::document_highlights_in_program(
                 source,
                 analysis.resolved_profile().unwrap(),
                 0,
                 cursor,
                 &stale,
-                tcl_lsp_core::definition::CallResolution::document_only()
+                tcl_ide_names::call_resolution::CallResolution::document_only()
             ),
             [] as [(
-                tcl_lsp_core::definition::LspRange,
-                tcl_lsp_core::references::HighlightKind
+                tcl_ide_model::positions::LspRange,
+                tcl_ide_nav::references::HighlightKind
             ); 0]
         );
         assert!(
@@ -576,7 +576,7 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
                 cursor,
                 "Pong",
                 &stale,
-                tcl_lsp_core::definition::CallResolution::document_only()
+                tcl_ide_names::call_resolution::CallResolution::document_only()
             )
             .is_err()
         );
@@ -584,7 +584,7 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
     let changed = source.replace("ORIGINAL", "REPLACED");
     assert_eq!(
         locations(&analysis, &changed, cursor),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert!(tcl_lsp_core::rename::prepare_rename(&changed, 0, cursor, &analysis).is_none());
 }

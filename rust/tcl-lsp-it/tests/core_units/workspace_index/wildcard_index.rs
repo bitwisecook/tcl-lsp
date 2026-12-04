@@ -357,11 +357,11 @@ fn the_settled_target_view_is_served_from_cache_within_a_generation() {
     let index = WorkspaceIndex::from_documents(docs.iter().map(|(uri, a)| (uri.as_str(), a)));
     assert_eq!(
         index.linked_invocations_of("::Lib::missing", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
     assert_eq!(
         index.linked_invocations_of("::Lib::missing", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
 }
 
@@ -394,6 +394,6 @@ fn an_import_of_an_unexporting_namespace_admits_no_word() {
     let index = sourced_index([("file:///p/lib.tcl", &lib), ("file:///p/app.tcl", &app)]);
     assert_eq!(
         index.linked_invocations_of("::Lib::hidden", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
 }

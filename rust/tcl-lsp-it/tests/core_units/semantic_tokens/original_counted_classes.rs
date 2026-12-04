@@ -72,11 +72,11 @@ fn counted_nonempty_class_token_roles_colour_source_method_names() {
     assert_eq!(analysis.original_counted_class_metadata.len(), 1);
     let head = u32::try_from(source.rfind("C\\uD800 new").unwrap()).unwrap();
     let member = u32::try_from(source.find("m\\uD801").unwrap()).unwrap();
-    let profile = tcl_lsp_core::environment_for_dialect("tcl8.6").analyser_profile();
+    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
+        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));
@@ -102,11 +102,11 @@ fn counted_empty_classes_colour_only_current_authenticated_heads() {
         "oo::class create C\\uD800 {}\noo::class create C\\uD801 {}\nC\\uD800 new\nC\\uD801 new\n";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     assert_eq!(analysis.original_counted_class_metadata.len(), 2);
-    let profile = tcl_lsp_core::environment_for_dialect("tcl8.6").analyser_profile();
+    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
+        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));
@@ -156,11 +156,11 @@ fn counted_initial_method_roles_keep_exact_bytes_sides_and_source_context() {
             .len(),
         4
     );
-    let profile = tcl_lsp_core::environment_for_dialect("tcl8.6").analyser_profile();
+    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
+        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));
@@ -191,11 +191,11 @@ fn original_oo_roles_keep_opaque_declarations_and_actual_calls_without_ui_maps()
     analysis.global_scope.classes.clear();
     analysis.instance_classes.clear();
     analysis.created_instance_commands.clear();
-    let profile = tcl_lsp_core::environment_for_dialect("tcl8.6").analyser_profile();
+    let profile = tcl_catalogue::environment_for_dialect("tcl8.6").analyser_profile();
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
+        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));

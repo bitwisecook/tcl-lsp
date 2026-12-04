@@ -193,7 +193,7 @@ fn every_variable_provider_resolves_a_brace_literal_cursor_to_the_literal_cell()
                 end_character: 11,
             };
 
-            let defs = tcl_lsp_core::definition::definition(src, decl_line, col, &analysis);
+            let defs = tcl_ide_nav::definition::definition(src, decl_line, col, &analysis);
             assert_eq!(
                 defs,
                 vec![want],
@@ -241,7 +241,7 @@ own declaration and read"
             // longer answered from the wrong cell: it now abstains exactly as
             // the plain declaration cursor does.  Teaching that provider
             // declaration cursors is an independent gap, not this finding.
-            let highlights = tcl_lsp_core::references::document_highlights(
+            let highlights = tcl_ide_nav::references::document_highlights(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
                 decl_line,
@@ -267,7 +267,7 @@ fn a_brace_literal_cursor_never_answers_the_plain_cells_sites() {
     let analysis = analyse(src);
     let plain_lines = [1u32, 2];
     for col in [8u32, 9, 10] {
-        for r in tcl_lsp_core::definition::definition(src, 3, col, &analysis) {
+        for r in tcl_ide_nav::definition::definition(src, 3, col, &analysis) {
             assert!(
                 !plain_lines.contains(&r.start_line),
                 "definition at column {col} leaked a plain-`n` site: {r:?}"
@@ -310,7 +310,7 @@ fn a_plain_cursor_is_unaffected_by_the_shared_gate() {
     };
     for (line, col) in [(1u32, 8u32), (2, 10)] {
         assert_eq!(
-            tcl_lsp_core::definition::definition(src, line, col, &analysis),
+            tcl_ide_nav::definition::definition(src, line, col, &analysis),
             vec![decl],
             "the plain cell still resolves from ({line},{col})"
         );
@@ -382,7 +382,7 @@ fn genuinely_inert_dollar_shapes_still_resolve_to_nothing() {
     ] {
         let analysis = analyse(src);
         assert!(
-            tcl_lsp_core::definition::definition(src, line, col, &analysis).is_empty(),
+            tcl_ide_nav::definition::definition(src, line, col, &analysis).is_empty(),
             "{src:?} at ({line},{col}) must stay suppressed"
         );
         assert!(

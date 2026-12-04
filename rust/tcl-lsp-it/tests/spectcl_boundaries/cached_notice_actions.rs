@@ -24,7 +24,7 @@ use tcl_ide_diagnostics::source_advice::{
     ContextDiagnostic, ContextDiagnosticData, SPEC_PACK_DIAGNOSTIC_CODE,
 };
 use tcl_ide_edit::spec_pack_quick_fixes;
-use tcl_lsp_core::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 use tcl_spectcl::cache::evaluate_pack_cached;
 use tcl_spectcl::discovery::Tier;
 

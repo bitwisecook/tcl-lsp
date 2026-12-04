@@ -57,7 +57,7 @@ fn rename_044_method_target_classifies_a_bare_class_receiver_as_a_classmethod() 
             "::Widget".to_owned(),
             "make".to_owned(),
             true,
-            tcl_lsp_core::workspace_index::MethodAccess::External
+            tcl_ide_workspace::workspace_index::MethodAccess::External
         )),
     );
 }
@@ -95,7 +95,7 @@ fn rename_046_method_target_falls_through_when_the_class_side_lacks_the_member()
             "::Widget".to_owned(),
             "make".to_owned(),
             false,
-            tcl_lsp_core::workspace_index::MethodAccess::External
+            tcl_ide_workspace::workspace_index::MethodAccess::External
         )),
     );
 }
@@ -113,7 +113,7 @@ fn rename_047_method_target_fires_on_a_linked_bareword_call() {
             "::Widget".to_owned(),
             "foo".to_owned(),
             false,
-            tcl_lsp_core::workspace_index::MethodAccess::Internal
+            tcl_ide_workspace::workspace_index::MethodAccess::Internal
         )),
         "a linked bareword sibling call must resolve to the member"
     );
@@ -132,7 +132,7 @@ fn rename_048_method_target_fires_on_the_members_own_declaration_name() {
             "::Widget".to_owned(),
             "foo".to_owned(),
             false,
-            tcl_lsp_core::workspace_index::MethodAccess::Internal
+            tcl_ide_workspace::workspace_index::MethodAccess::Internal
         )),
         "cursor on the `foo` declaration must resolve to Widget's `foo`"
     );
@@ -150,7 +150,7 @@ fn rename_049_method_target_keeps_an_object_handle_receiver_instance_side() {
             "::Widget".to_owned(),
             "make".to_owned(),
             false,
-            tcl_lsp_core::workspace_index::MethodAccess::External
+            tcl_ide_workspace::workspace_index::MethodAccess::External
         )),
     );
 }
@@ -186,7 +186,7 @@ fn rename_050_untargeted_member_target_answers_only_inside_the_class_body() {
 // Source test: rename::tests::member_targets::workspace_callback_dispatch_obeys_mixin_mro_over_child_override
 #[test]
 fn rename_051_workspace_callback_dispatch_obeys_mixin_mro_over_child_override() {
-    use tcl_lsp_core::workspace_index::{MethodAccess, WorkspaceIndex};
+    use tcl_ide_workspace::workspace_index::{MethodAccess, WorkspaceIndex};
     crate::install_surfaces();
 
     let base = analyse("oo::class create Base { method read {} {} }\n");
@@ -228,7 +228,7 @@ fn rename_051_workspace_callback_dispatch_obeys_mixin_mro_over_child_override() 
 // Source test: rename::tests::member_targets::workspace_rejects_inherited_namespace_wrapped_external_private_callback
 #[test]
 fn rename_052_workspace_rejects_inherited_namespace_wrapped_external_private_callback() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     crate::install_surfaces();
 
     let base_src = "oo::class create Base {\n    method read {} {}\n    unexport read\n}\n";
@@ -254,7 +254,7 @@ fn rename_052_workspace_rejects_inherited_namespace_wrapped_external_private_cal
 // Source test: rename::tests::member_targets::workspace_resolves_inherited_namespace_wrapped_callback_with_internal_access
 #[test]
 fn rename_053_workspace_resolves_inherited_namespace_wrapped_callback_with_internal_access() {
-    use tcl_lsp_core::workspace_index::{MethodAccess, WorkspaceIndex};
+    use tcl_ide_workspace::workspace_index::{MethodAccess, WorkspaceIndex};
     crate::install_surfaces();
 
     let base_src = "oo::class create Base {\n    method read {} {}\n    unexport read\n}\n";

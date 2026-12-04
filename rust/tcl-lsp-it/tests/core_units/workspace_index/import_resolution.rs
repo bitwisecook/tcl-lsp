@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::workspace_index::{CallSite, ConditionalNamespaceDebt};
+use tcl_ide_workspace::workspace_index::{CallSite, ConditionalNamespaceDebt};
 
 fn call_from(uri: &str) -> CallSite<'_> {
     call_at(uri, u32::MAX)

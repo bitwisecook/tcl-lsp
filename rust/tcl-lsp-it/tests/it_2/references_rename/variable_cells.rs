@@ -503,7 +503,7 @@ fn a_cursor_on_a_role_read_word_resolves_the_cell() {
     // The `m` of `[set m]` (line 2) and of `[info exists m]` (line 3).
     for (line, col) in [(2u32, 14u32), (3, 22)] {
         assert_eq!(
-            tcl_lsp_core::definition::definition(ROLE_READ_SRC, line, col, &analysis),
+            tcl_ide_nav::definition::definition(ROLE_READ_SRC, line, col, &analysis),
             vec![decl],
             "go-to-definition from the role-read word at ({line},{col})"
         );
@@ -579,7 +579,7 @@ fn a_parameter_read_inside_a_list_built_body_navigates() {
     };
     // Cursor on the `file` of `$file`.
     assert_eq!(
-        tcl_lsp_core::definition::definition(TK_SOURCE_LIB_FILE, 1, 62, &analysis),
+        tcl_ide_nav::definition::definition(TK_SOURCE_LIB_FILE, 1, 62, &analysis),
         vec![decl],
         "go-to-definition must reach the `{{file}}` parameter"
     );

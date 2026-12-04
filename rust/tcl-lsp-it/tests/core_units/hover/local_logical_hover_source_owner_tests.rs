@@ -18,7 +18,7 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 
 fn logical_analysis(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

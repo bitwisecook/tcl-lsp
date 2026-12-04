@@ -23,7 +23,7 @@ use tcl_compiler::analyser::Scope;
 fn hints(source: &str, analysis: &AnalysisResult) -> Vec<InlayHint> {
     inlay_hints(
         source,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
         LspRange {
             start_line: 0,
             start_character: 0,
@@ -31,7 +31,7 @@ fn hints(source: &str, analysis: &AnalysisResult) -> Vec<InlayHint> {
             end_character: 0,
         },
         Some(analysis),
-        Some(tcl_lsp_core::registry_for_dialect("tcl8.6").facts()),
+        Some(tcl_catalogue::registry_for_dialect("tcl8.6").facts()),
         true,
         false,
     )

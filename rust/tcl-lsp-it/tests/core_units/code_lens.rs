@@ -789,7 +789,7 @@ fn constructor_lens_carries_class_constructor_key_qname() {
 
 #[test]
 fn proc_lens_counts_cross_document_calls() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     super::install_surfaces();
     // lib.tcl defines `helper` with no local callers;
     // consumer.tcl calls it twice.
@@ -863,7 +863,7 @@ fn assert_lens_matches_references(src: &str, name_line: u32) {
         .iter()
         .find(|l| l.range.start_line == name_line)
         .unwrap_or_else(|| panic!("no lens on line {name_line}: {lenses:?}"));
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         lens.range.start_line,
@@ -1583,7 +1583,7 @@ fn lens_qname_exists_agrees_with_code_lenses_output() {
     }
 }
 
-use tcl_lsp_core::original_declaration::OriginalDeclarationDocument;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
 
 #[test]
 fn lens_headers_keep_superseded_allocations_and_independent_uri_owners() {
@@ -1709,7 +1709,7 @@ fn native_own_object_method_lens_keeps_identity_when_class_display_key_is_unavai
     let configuration = analysis.original_object_configurations().next().unwrap();
     let method = configuration.members().declarations().next().unwrap();
     let identity =
-        tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_object_method(
+        tcl_ide_model::source_declaration::OriginalDeclarationIdentity::for_object_method(
             "file:///object.tcl",
             source,
             &analysis,
@@ -1720,7 +1720,7 @@ fn native_own_object_method_lens_keeps_identity_when_class_display_key_is_unavai
     assert!(identity.class_metadata(&analysis).is_none());
     let lenses = code_lenses(
         source,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
         Some(&analysis),
         None,
         identity.uri(),

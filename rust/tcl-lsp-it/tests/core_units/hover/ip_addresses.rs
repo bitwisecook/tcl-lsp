@@ -18,7 +18,7 @@
 
 //! Address classification in hover cards.
 
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 
 fn address_hover(word: &str) -> Option<String> {
     super::super::install_surfaces();

@@ -330,6 +330,6 @@ fn empty_source_yields_no_symbols() {
             "",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()
         ),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }

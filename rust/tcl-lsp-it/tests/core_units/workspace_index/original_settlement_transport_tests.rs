@@ -259,7 +259,7 @@ fn workspace_symbols_require_current_source_context_before_report_advice() {
         assert!(index.diagnostic_source_context(uri).is_none());
         assert_eq!(
             index.symbols_matching("visible", 100),
-            [] as [tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol; 0]
+            [] as [tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol; 0]
         );
     }
     let mut stale_config = Analyser::new().analyse(source, "tcl8.6");
@@ -269,13 +269,13 @@ fn workspace_symbols_require_current_source_context_before_report_advice() {
     assert!(index.diagnostic_source_context(uri).is_none());
     assert_eq!(
         index.symbols_matching("visible", 100),
-        [] as [tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol; 0]
+        [] as [tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol; 0]
     );
     index.remove_document(uri);
     index.add_document(uri, &AnalysisResult::default());
     assert_eq!(
         index.symbols_matching("", 100),
-        [] as [tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol; 0]
+        [] as [tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol; 0]
     );
 }
 
@@ -338,11 +338,11 @@ fn original_reverse_index_does_not_replace_missing_lookup_with_reports() {
     ]);
     assert_eq!(
         index.original_invocations_of(&name, "", false),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
     assert_eq!(
         index.original_invocations_of(&name, "", true),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
 }
 
@@ -373,7 +373,7 @@ fn original_reverse_index_rejects_input_from_another_retained_source() {
     ]);
     assert_eq!(
         index.original_invocations_of(&name, "", false),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
 }
 
@@ -553,7 +553,7 @@ fn original_reverse_index_keeps_opaque_slots_after_reporting_is_cleared() {
         );
         assert_eq!(
             index.original_invocations_of(name, "file:///caller.tcl", false),
-            [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+            [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
         );
     }
 }
@@ -596,7 +596,7 @@ fn original_body_only_replacement_keeps_minimal_settlement_dependencies() {
     index.replace_document("file:///library.tcl", &removed);
     assert_eq!(
         index.original_invocations_of(&names[0], "", false),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
     assert_eq!(index.original_invocations_of(&names[1], "", false).len(), 1);
 }

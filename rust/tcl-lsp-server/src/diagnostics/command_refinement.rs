@@ -215,7 +215,7 @@ pub(in super::super) fn settle_call_against_workspace<'a>(
     registry: &CommandRegistry,
     uri: &str,
     inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    exports: &dyn tcl_lsp_core::namespace_import::NamespaceExportOracle,
+    exports: &dyn tcl_ide_names::namespace_import::NamespaceExportOracle,
     call_off: u32,
 ) -> Option<&'a str> {
     let context = workspace_reporting_context(analysis, registry)?;

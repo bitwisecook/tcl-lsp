@@ -194,13 +194,15 @@ fn project_source_is_complete(
     };
     let text = file.text(db);
     let analysis = tcl_lsp_db::file_analysis_incremental(db, file, config);
-    let Some(coverage) = tcl_lsp_core::SourceSyntaxCoverage::capture(text, &analysis) else {
+    let Some(coverage) =
+        tcl_ide_model::source_structure::SourceSyntaxCoverage::capture(text, &analysis)
+    else {
         return false;
     };
     if coverage.commands(text, &analysis).is_none()
         || !matches!(
             coverage.applicability(text, &analysis),
-            Some(tcl_lsp_core::SourceSyntaxCoverageApplicability::Complete)
+            Some(tcl_ide_model::source_structure::SourceSyntaxCoverageApplicability::Complete)
         )
     {
         return false;
@@ -333,7 +335,7 @@ pub(super) async fn recompute_call_site_evidence(projection: &mut Projection) ->
 /// invoking this projection step.
 pub(super) async fn update_subclass_methods_from_index(
     projection: &mut Projection,
-    index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+    index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
 ) -> Option<bool> {
     let full = index.subclass_provided_methods();
     let mut methods_by_uri: HashMap<String, Vec<String>> = HashMap::new();

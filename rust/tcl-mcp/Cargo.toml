@@ -32,6 +32,10 @@ name = "tcl-mcp"
 path = "src/main.rs"
 
 [dependencies]
+tcl-ide-assist = { path = "../tcl-ide-assist" }
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-nav = { path = "../tcl-ide-nav" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }

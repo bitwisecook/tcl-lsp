@@ -1206,7 +1206,7 @@ fn run_minify(
     colour: &IruleColourArgs,
 ) -> Result<u8, u8> {
     let loaded = resolve_irule_inputs(input)?;
-    let profile = tcl_lsp_core::profile_for_dialect(&input.dialect);
+    let profile = tcl_catalogue::profile_for_dialect(&input.dialect);
     let registry = registry_for_dialect(&input.dialect);
 
     let mut minified: Vec<String> = Vec::with_capacity(loaded.inputs.len());

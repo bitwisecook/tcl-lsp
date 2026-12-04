@@ -88,7 +88,7 @@ impl Backend {
                 )
                 .await?;
             crate::rt::spawn_blocking(move || {
-                tcl_lsp_core::folding::folding_ranges_with_analysis(&doc.text, &analysis)
+                tcl_ide_symbols::folding::folding_ranges_with_analysis(&doc.text, &analysis)
             })
             .await
             .map_err(|err| jsonrpc::Error {
@@ -223,7 +223,7 @@ impl Backend {
                 &analysis,
                 Some(registry.facts()),
                 Some(&*workspace),
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
             )
         })
         .await
@@ -400,7 +400,7 @@ impl Backend {
         let hints = crate::rt::spawn_blocking(move || {
             core_inlay_hints::inlay_hints_in_program(
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
                 range,
                 Some(&analysis),
                 core_definition::CallResolution {
@@ -466,7 +466,7 @@ impl Backend {
         let config = formatter_config_from(
             &formatting,
             &params.options,
-            tcl_lsp_core::profile_for_dialect(&doc.dialect),
+            tcl_catalogue::profile_for_dialect(&doc.dialect),
         );
         // Pure-CPU formatting on a worker so a parser panic is contained as
         // a JSON-RPC error.  The formatter is one of the two consumers that
@@ -521,7 +521,7 @@ impl Backend {
         let config = formatter_config_from(
             &formatting,
             &params.options,
-            tcl_lsp_core::profile_for_dialect(&doc.dialect),
+            tcl_catalogue::profile_for_dialect(&doc.dialect),
         );
         // Pure-CPU formatting on a worker so a parser panic is contained as
         // a JSON-RPC error.

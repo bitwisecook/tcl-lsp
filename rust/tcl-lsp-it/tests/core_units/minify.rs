@@ -103,7 +103,7 @@ fn analysis_for_profile(
     registry: &CommandRegistry,
 ) -> AnalysisResult {
     let context = Arc::new(
-        tcl_lsp_core::context_for_dialect_profile(profile)
+        tcl_catalogue::context_for_dialect_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -127,7 +127,7 @@ fn analysis_with_input(
 }
 
 fn lexical_profile() -> &'static DialectProfile {
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-lexical-authoring";
     profile.intern()
 }
@@ -243,7 +243,7 @@ mod original {
             let profile = lexical_profile();
             let registry = CommandRegistry::build_default();
             let context = Arc::new(
-                tcl_lsp_core::context_for_dialect("tcl8.6")
+                tcl_catalogue::context_for_dialect("tcl8.6")
                     .with_command_store(registry.snapshot().shared_registry()),
             );
             let input = ResolvedAnalysisInput::new(
@@ -289,7 +289,7 @@ mod original {
             let profile = lexical_profile();
             let registry = CommandRegistry::build_default();
             let context = Arc::new(
-                tcl_lsp_core::context_for_dialect_profile(profile)
+                tcl_catalogue::context_for_dialect_profile(profile)
                     .with_command_store(registry.snapshot().shared_registry()),
             );
             let mut config = LexerConfig::for_profile(Some(profile));
@@ -361,7 +361,7 @@ mod original {
             // Implementation contract: naming.minifier.lexical-authoring-passes
             // docs/design/analysis/name-resolution-proofs/minifier-lexical-authoring-passes.md
             let source = "proc longname {longvar} {return $longvar}\n";
-            let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+            let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
             profile.name = "explicit-lexical-authoring";
             let registry = CommandRegistry::build_default();
             let analysis = analysis_for_profile(source, profile.intern(), &registry);
@@ -425,7 +425,7 @@ mod original {
                 input.analyser_profile(),
                 input.unit_profile(),
                 Arc::new(
-                    tcl_lsp_core::context_for_dialect_profile(input.analyser_profile())
+                    tcl_catalogue::context_for_dialect_profile(input.analyser_profile())
                         .with_command_store(registry.snapshot().shared_registry()),
                 ),
                 input.lexer_config(),
@@ -486,7 +486,7 @@ mod original {
                     "{source}"
                 );
             }
-            let native = tcl_lsp_core::profile_for_dialect("tcl8.6");
+            let native = tcl_catalogue::profile_for_dialect("tcl8.6");
             let source = "if {1} {puts payload}\n";
             let analysis = analysis_for_profile(source, native, &registry);
             assert!(
@@ -668,7 +668,7 @@ mod original {
                         leading_bom: tcl_lexer::LeadingBom::Skip,
                         ..tcl_lexer::LexerConfig::for_profile(Some(profile))
                     };
-                    let generation = tcl_lsp_core::context_for_dialect_profile(profile);
+                    let generation = tcl_catalogue::context_for_dialect_profile(profile);
                     let context = std::sync::Arc::new(
                         generation.with_command_store(registry.snapshot().shared_registry()),
                     );
@@ -827,7 +827,7 @@ mod original {
             crate::install_surfaces();
             // Implementation contract: naming.minifier.original-syntax-correspondence
             // docs/design/analysis/name-resolution-proofs/minifier-original-syntax-correspondence.md
-            let mut profile = tcl_lsp_core::profile_for_dialect("tcl8.4").clone();
+            let mut profile = tcl_catalogue::profile_for_dialect("tcl8.4").clone();
             profile.name = "f5-irules";
             let profile = profile.intern();
             let registry = CommandRegistry::build_default();

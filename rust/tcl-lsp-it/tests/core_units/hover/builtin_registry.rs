@@ -19,7 +19,7 @@
 use tcl_compiler::analyser::Analyser;
 
 fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Option<String> {
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-registry-cards";
     let profile = profile.intern();
     let context =
@@ -33,13 +33,13 @@ fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Optio
     let analysis = Analyser::new()
         .with_resolved_input(input)
         .analyse(source, "presentation-only");
-    tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, None).map(|hover| hover.value)
+    tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None).map(|hover| hover.value)
 }
 
 fn native_subcommand(source: &str, cursor: u32) -> Option<String> {
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let registry = tcl_registry::CommandRegistry::build_default();
-    tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, Some(registry.facts()))
+    tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, Some(registry.facts()))
         .map(|card| card.value)
 }
 
@@ -147,7 +147,7 @@ fn builtin_command_hover_surfaces_summary_from_registry() {
     super::super::install_surfaces();
     let source = "puts hello";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let card = tcl_lsp_core::hover::hover(source, 0, 1, &analysis, None).unwrap();
+    let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(card.value.contains("built-in command"), "{}", card.value);
     assert!(card.value.contains("`puts`"), "{}", card.value);
 }
@@ -157,7 +157,7 @@ fn builtin_command_hover_lists_subcommands() {
     super::super::install_surfaces();
     let source = "string length value";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let card = tcl_lsp_core::hover::hover(source, 0, 1, &analysis, None).unwrap();
+    let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(card.value.contains("Subcommands:"), "{}", card.value);
     assert!(card.value.contains("length"), "{}", card.value);
 }
@@ -167,7 +167,7 @@ fn builtin_command_hover_returns_none_for_unknown() {
     super::super::install_surfaces();
     let source = "totallyMadeUpCommand";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
-    assert!(tcl_lsp_core::hover::hover(source, 0, 1, &analysis, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).is_none());
 }
 
 #[test]
@@ -175,7 +175,7 @@ fn irules_command_hover_lists_valid_events() {
     super::super::install_surfaces();
     let source = "ASM::is_authenticated";
     let analysis = Analyser::new().analyse(source, "f5-irules");
-    let card = tcl_lsp_core::hover::hover(source, 0, 1, &analysis, None).unwrap();
+    let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(card.value.contains("**Valid events**"), "{}", card.value);
     assert!(
         card.value.contains("ASM_REQUEST_BLOCKING"),
@@ -194,7 +194,7 @@ fn irules_namespace_backed_profiles_injected_into_hover() {
     super::super::install_surfaces();
     let source = "DIAMETER::retransmission_default";
     let analysis = Analyser::new().analyse(source, "f5-irules");
-    let card = tcl_lsp_core::hover::hover(source, 0, 1, &analysis, None).unwrap();
+    let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(
         card.value
             .contains("**Requires**: profile DIAMETER or DIAMETERSESSION or DIAMETER_ENDPOINT"),
@@ -209,7 +209,7 @@ fn logical_registry_hover_keeps_actual_context_and_source_currency() {
     // naming.core.original-registry-source-hover
     // docs/design/analysis/name-resolution-proofs/original-registry-source-hover.md
     let source = "string cat A B";
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-hover-context";
     let profile = profile.intern();
     let driver =
@@ -230,9 +230,9 @@ fn logical_registry_hover_keeps_actual_context_and_source_currency() {
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         analysis.command_invocations.clear();
-        let answer = tcl_lsp_core::hover::hover(source, 0, 8, &analysis, None);
+        let answer = tcl_ide_assist::hover::hover(source, 0, 8, &analysis, None);
         assert_eq!(answer.is_some(), expected, "{environment}: {answer:?}");
-        assert!(tcl_lsp_core::hover::hover("string cat C D", 0, 8, &analysis, None).is_none());
+        assert!(tcl_ide_assist::hover::hover("string cat C D", 0, 8, &analysis, None).is_none());
         analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
@@ -241,7 +241,7 @@ fn logical_registry_hover_keeps_actual_context_and_source_currency() {
             ),
             input.lexer_config(),
         ));
-        assert!(tcl_lsp_core::hover::hover(source, 0, 8, &analysis, None).is_none());
+        assert!(tcl_ide_assist::hover::hover(source, 0, 8, &analysis, None).is_none());
     }
 }
 
@@ -301,8 +301,8 @@ fn hover_valid_events_follow_the_documents_configured_release() {
         let analysis = Analyser::new()
             .with_bigip_version(Some(version.to_owned()))
             .analyse(source, "f5-irules");
-        let card =
-            tcl_lsp_core::hover::hover(source, 0, 1, &analysis, None).expect("iRules source hover");
+        let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None)
+            .expect("iRules source hover");
         assert!(
             card.value
                 .contains(&format!("**Valid events** (BIG-IP {version})")),

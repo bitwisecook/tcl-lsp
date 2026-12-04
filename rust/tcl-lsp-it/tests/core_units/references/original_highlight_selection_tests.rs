@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::references::{HighlightKind, document_highlights, references};
+use tcl_ide_nav::references::{HighlightKind, document_highlights, references};
 
 #[test]
 fn original_highlights_preserve_opaque_declarations_and_whole_source_currency() {
@@ -42,11 +42,11 @@ p\uD800";
     let stale = source.replace(r"p\uD800", r"q\uD800");
     assert_eq!(
         document_highlights(&stale, profile, 0, 7, &analysis),
-        [] as [(tcl_lsp_core::definition::LspRange, HighlightKind); 0]
+        [] as [(tcl_ide_model::positions::LspRange, HighlightKind); 0]
     );
     assert_eq!(
         references(&stale, profile, 0, 7, &analysis, true),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 

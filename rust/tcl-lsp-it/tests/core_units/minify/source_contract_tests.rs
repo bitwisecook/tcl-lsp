@@ -44,7 +44,7 @@ fn lexical_head_value_checks_whole_image_config_and_tokens() {
     assert_eq!(result.source, foreign);
 
     let context = std::sync::Arc::new(
-        tcl_lsp_core::context_for_dialect_profile(profile)
+        tcl_catalogue::context_for_dialect_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let mut config = LexerConfig::for_profile(Some(profile));

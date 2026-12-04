@@ -108,7 +108,7 @@ impl Backend {
                 &text,
                 pos.line,
                 pos.character,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_catalogue::profile_for_dialect(&dialect),
                 &analysis,
                 registry.facts(),
             )
@@ -193,7 +193,7 @@ impl Backend {
                         return Ok(None);
                     };
                     let Some(identity) =
-                        tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_class(
+                        tcl_ide_model::source_declaration::OriginalDeclarationIdentity::for_class(
                             owner.as_str(),
                             &target.text,
                             &target_analysis,
@@ -202,7 +202,7 @@ impl Backend {
                     else {
                         return Ok(None);
                     };
-                    let Some(context) = tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(&target_analysis) else { return Ok(None); };
+                    let Some(context) = tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(&target_analysis) else { return Ok(None); };
                     let Some(location) =
                         OriginalIndexedSourceLocation::from_declaration(&context, &identity)
                     else {
@@ -429,7 +429,7 @@ impl Backend {
             // stay `Text`.
             core_references::document_highlights_in_program(
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_catalogue::profile_for_dialect(&doc.dialect),
                 pos.line,
                 pos.character,
                 &analysis,
@@ -501,14 +501,14 @@ impl Backend {
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
-                    tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                    tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                         uri,
                         source,
                         analysis,
                     }
                 })
                 .collect::<Vec<_>>();
-            let items = tcl_lsp_core::original_call_hierarchy::prepare(
+            let items = tcl_ide_nav::original_call_hierarchy::prepare(
                 uri.as_str(),
                 pos.line,
                 pos.character,
@@ -575,14 +575,14 @@ impl Backend {
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
-                    tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                    tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                         uri,
                         source,
                         analysis,
                     }
                 })
                 .collect::<Vec<_>>();
-            let edges = tcl_lsp_core::original_call_hierarchy::incoming(
+            let edges = tcl_ide_nav::original_call_hierarchy::incoming(
                 &identity,
                 &inventory,
                 Some(&workspace),
@@ -655,14 +655,14 @@ impl Backend {
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
-                    tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                    tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                         uri,
                         source,
                         analysis,
                     }
                 })
                 .collect::<Vec<_>>();
-            let edges = tcl_lsp_core::original_call_hierarchy::outgoing(
+            let edges = tcl_ide_nav::original_call_hierarchy::outgoing(
                 &identity,
                 &inventory,
                 Some(&workspace),
@@ -827,7 +827,7 @@ impl Backend {
                         pos.line,
                         pos.character,
                         Some(&analysis),
-                        tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                        tcl_catalogue::profile_for_dialect(&doc.dialect),
                     );
                     // The LSP spec requires `result[i]` to answer
                     // `positions[i]`, so every position must yield a range.
@@ -963,7 +963,7 @@ impl Backend {
         // so a future gate that does consult the profile cannot silently
         // disagree with the command surface. See
         // `hover_on_a_tk_document_resolves_a_tk_command`.
-        let hover_profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+        let hover_profile = tcl_catalogue::profile_for_dialect(&doc.dialect);
         // The cross-document fallback must only fire on a command head, the
         // same gate `compute_definition` applies — otherwise an argument word
         // that happens to share a sibling proc's name would pop up that proc's

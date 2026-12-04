@@ -236,7 +236,7 @@ impl Backend {
             .lock("refresh_data_group_diagnostics")
             .await
             .iter()
-            .filter(|(_, state)| tcl_lsp_core::profile_for_dialect(&state.dialect).is_irules())
+            .filter(|(_, state)| tcl_catalogue::profile_for_dialect(&state.dialect).is_irules())
             .filter(|(candidate, _)| {
                 data_group_workspace_root(&folders, candidate)
                     .is_some_and(|root| path.starts_with(root))
@@ -270,7 +270,7 @@ pub(in super::super) fn apl_presentation_findings(
     model_findings(&tcl_bigip::apl::validate_iapp_presentation(
         &model,
         impl_var_refs,
-        tcl_lsp_core::profile_for_dialect(IAPPS_DIALECT),
+        tcl_catalogue::profile_for_dialect(IAPPS_DIALECT),
     ))
 }
 

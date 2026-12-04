@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::definition::definition;
+use tcl_ide_nav::definition::definition;
 
 fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")
@@ -127,7 +127,7 @@ fn namespace_write_and_read_navigate_to_the_release_selected_storage() {
             "{dialect}"
         );
 
-        let locations = tcl_lsp_core::references::references(
+        let locations = tcl_ide_nav::references::references(
             source,
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
             2,

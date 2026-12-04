@@ -24,9 +24,9 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::{definition as core_definition, hover as core_hover};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Hover, Position, Uri};
@@ -167,7 +167,7 @@ impl Backend {
                 let headers =
                     tcl_lsp_db::project_factory_header_census_for_inputs(&*snapshot, project)?;
                 let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
-                tcl_lsp_core::hover::conditional_foreign_factory_hover(
+                tcl_ide_assist::hover::conditional_foreign_factory_hover(
                     file.text(&*snapshot),
                     position.line,
                     position.character,
@@ -197,7 +197,7 @@ impl Backend {
 
     async fn hover_for_original_declaration(
         &self,
-        identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
+        identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         let Some(owner) = identity.uri().parse::<Uri>().ok() else {
             return Ok(None);
@@ -420,7 +420,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+            tcl_catalogue::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {

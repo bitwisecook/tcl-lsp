@@ -31,7 +31,7 @@ impl Backend {
         source: &str,
         analysis: &tcl_compiler::analyser::AnalysisResult,
         position: tower_lsp_server::ls_types::Position,
-    ) -> DocumentSourceResult<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
+    ) -> DocumentSourceResult<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         if !self
             .original_source_hover_is_required(uri, source, analysis)
             .await?
@@ -98,7 +98,7 @@ impl Backend {
         analysis: &tcl_compiler::analyser::AnalysisResult,
     ) -> DocumentSourceResult<bool> {
         let local =
-            tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
+            tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
                 uri.as_str(),
                 source,
                 analysis,
@@ -135,7 +135,7 @@ impl Backend {
         &self,
         uri: &Uri,
         position: tower_lsp_server::ls_types::Position,
-    ) -> DocumentSourceResult<Option<tcl_lsp_core::hover::Hover>> {
+    ) -> DocumentSourceResult<Option<tcl_ide_assist::hover::Hover>> {
         let epoch = self.diag_inputs_epoch();
         let generation = *self.class_factory_generation.read().await;
         let Some(snapshot) = self.read_document(uri).await? else {
@@ -161,7 +161,7 @@ impl Backend {
         let text = Arc::clone(&snapshot.text);
         let request_uri = uri.clone();
         let mut hover = super::super::super::rt::spawn_blocking(move || {
-            tcl_lsp_core::hover::source_documentation_hover(
+            tcl_ide_assist::hover::source_documentation_hover(
                 &text,
                 position.line,
                 position.character,
@@ -197,7 +197,7 @@ impl Backend {
         uri: &Uri,
         position: tower_lsp_server::ls_types::Position,
         groups: &[Vec<OriginalSourceViewId>],
-    ) -> Option<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
+    ) -> Option<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         let source = &views
             .iter()
             .find(|view| &view.draft.physical.uri == uri)?
@@ -251,7 +251,7 @@ impl Backend {
         }
         let first = rendered.first()?.clone();
         Some(std::ops::ControlFlow::Break(Some(
-            tcl_lsp_core::hover::Hover {
+            tcl_ide_assist::hover::Hover {
                 value: rendered
                     .into_iter()
                     .map(|hover| hover.value)
@@ -266,7 +266,7 @@ impl Backend {
         views: &[Arc<PublishedOriginalSourceView>],
         uri: &Uri,
         position: tower_lsp_server::ls_types::Position,
-    ) -> Option<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
+    ) -> Option<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         let selected = views
             .iter()
             .filter(|view| &view.draft.physical.uri == uri)
@@ -310,7 +310,7 @@ impl Backend {
             }
         }
         let first = rendered.first()?.clone();
-        let hover = tcl_lsp_core::hover::Hover {
+        let hover = tcl_ide_assist::hover::Hover {
             value: rendered
                 .into_iter()
                 .map(|hover| hover.value)

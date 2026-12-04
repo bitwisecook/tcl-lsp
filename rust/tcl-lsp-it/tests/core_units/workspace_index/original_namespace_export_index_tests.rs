@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::namespace_import::ExportVerdict;
-use tcl_lsp_core::namespace_import::NamespaceExportOracle;
+use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_names::namespace_import::NamespaceExportOracle;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
 
 #[test]
 fn original_export_snapshot_joins_opaque_slots_and_rejects_ui_and_policy_substitutes() {

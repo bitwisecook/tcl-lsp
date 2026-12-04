@@ -46,7 +46,7 @@ fn fmt_dialect(src: &str, dialect: &'static tcl_dialect::DialectProfile) -> Stri
     format_tcl(
         src,
         &FormatterConfig::for_profile(dialect),
-        tcl_lsp_core::registry_for_dialect_profile(dialect).facts(),
+        tcl_catalogue::registry_for_dialect_profile(dialect).facts(),
         analyse_for_formatting,
     )
 }
@@ -77,7 +77,7 @@ fn original_formatter_range_uses_the_selected_script_prologue_purpose() {
     let source = "set x 0\n\u{feff}puts    1\n";
     let edits = tcl_ide_format::formatting::range_formatting(
         source,
-        tcl_lsp_core::definition::LspRange {
+        tcl_ide_model::positions::LspRange {
             start_line: 1,
             start_character: 0,
             end_line: 1,
@@ -1231,7 +1231,7 @@ fn a_declaration_documents_member_blocks_indent_at_every_depth() {
 mod provider_tests {
     use super::analyse_for_formatting;
     use tcl_ide_format::formatting::*;
-    use tcl_lsp_core::definition::LspRange;
+    use tcl_ide_model::positions::LspRange;
     use tcl_lsp_core::rename::TextEdit;
     use tcl_registry::CommandRegistry;
 

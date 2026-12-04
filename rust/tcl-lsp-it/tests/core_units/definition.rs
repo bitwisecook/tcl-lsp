@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::definition::definition;
+use tcl_ide_nav::definition::definition;
 
 #[test]
 fn jumps_to_procedure_definition() {
@@ -37,7 +37,7 @@ fn returns_no_definition_for_an_unknown_word() {
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     assert_eq!(
         definition(source, 0, 6, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -63,7 +63,7 @@ fn definition_uses_the_complete_original_command_name() {
         assert_eq!(locations[0].start_line, 0);
         assert_eq!(
             definition(&source.replace("proc", "puts"), 1, cursor, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
@@ -80,14 +80,14 @@ mod object_dispatch;
 
 mod logical_class_navigation {
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_nav::definition::definition;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::definition::definition;
 
     fn query(
         source: &str,
         offset: usize,
         analysis: &tcl_compiler::analyser::AnalysisResult,
-    ) -> Vec<tcl_lsp_core::definition::LspRange> {
+    ) -> Vec<tcl_ide_model::positions::LspRange> {
         let position =
             LineIndex::new(source).position_at_utf16(u32::try_from(offset).unwrap(), source);
         definition(source, position.line, position.character.get(), analysis)
@@ -127,7 +127,7 @@ mod logical_class_navigation {
         let cursor = source.find("left {Widget new}").unwrap() + 6;
         assert_eq!(
             query(&format!("{source} "), cursor, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -151,14 +151,14 @@ mod logical_class_navigation {
         let remote = source.find("Remote new").unwrap();
         assert_eq!(
             query(source, remote, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
 
 mod source_position_contracts {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::definition::definition;
+    use tcl_ide_nav::definition::definition;
 
     #[test]
     fn definition_uses_current_unicode_position_and_rejects_clamped_coordinates() {
@@ -170,15 +170,15 @@ mod source_position_contracts {
         assert_eq!(locations[0].start_character, 5);
         assert_eq!(
             definition(source, 1, 11, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert_eq!(
             definition(source, 0, u32::MAX, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert_eq!(
             definition(source, u32::MAX, 0, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -208,8 +208,8 @@ mod method_receivers;
 
 mod source_advice {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::declaration::declaration;
-    use tcl_lsp_core::definition::definition;
+    use tcl_ide_nav::declaration::declaration;
+    use tcl_ide_nav::definition::definition;
 
     #[test]
     fn definition_withdraws_stale_source_answers() {
@@ -219,7 +219,7 @@ mod source_advice {
         assert_eq!(definition(source, 0, 14, &analysis).len(), 1);
         assert_eq!(
             definition("# changed\nproc p {} {}; p", 0, 14, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -236,7 +236,7 @@ mod source_advice {
         );
         assert_eq!(
             definition(&format!("# stale\n{source}"), 2, 6, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -249,22 +249,22 @@ mod source_advice {
         let registry = analysis.resolved_registry().unwrap();
         assert_ne!(
             declaration(source, 0, 14, profile, &analysis, registry),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert_eq!(
             declaration(source, 0, 100, profile, &analysis, registry),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert_eq!(
             declaration(source, 2, 0, profile, &analysis, registry),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
 
 mod configured_receiver_navigation {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::definition::definition;
+    use tcl_ide_nav::definition::definition;
 
     #[test]
     fn actual_method_navigation_does_not_promote_compound_variable_syntax() {
@@ -480,7 +480,7 @@ mod object_visibility;
 
 mod command_head_navigation {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
-    use tcl_lsp_core::definition::definition;
+    use tcl_ide_nav::definition::definition;
 
     fn analyse(source: &str) -> AnalysisResult {
         Analyser::new().analyse(source, "tcl8.6")
@@ -568,7 +568,7 @@ mod variable_scope_navigation;
 
 mod class_export_navigation {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
-    use tcl_lsp_core::definition::definition;
+    use tcl_ide_nav::definition::definition;
 
     fn analyse(source: &str) -> AnalysisResult {
         Analyser::new().analyse(source, "tcl8.6")
@@ -608,8 +608,8 @@ mod retained_command_heads;
 
 mod constructed_namespace {
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_names::call_resolution::command_head_and_namespace_at;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::definition::command_head_and_namespace_at;
 
     #[test]
     fn constructed_colon_namespace_context_survives_editor_projection() {
@@ -630,7 +630,7 @@ mod procedure_navigation;
 mod nested_namespace_navigation {
     use std::fmt::Write as _;
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::definition::definition;
+    use tcl_ide_nav::definition::definition;
 
     #[test]
     fn deeply_nested_namespaces_allow_navigation_without_overflowing() {

@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_nav::declaration::declaration;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
-use tcl_lsp_core::declaration::declaration;
 use tcl_lsp_core::definition::{LspRange, span_to_range};
 use tcl_registry::CommandRegistry;
 
@@ -66,7 +66,7 @@ fn original_declaration_navigation_declines_unowned_analysis_without_recapture()
     assert!(unowned.retained_command_realm().is_none());
     assert_eq!(
         declaration(source, line, character + 1, profile, &unowned, registry),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
         declaration(
@@ -77,7 +77,7 @@ fn original_declaration_navigation_declines_unowned_analysis_without_recapture()
             &analysis,
             registry
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -195,7 +195,7 @@ fn original_qualified_alias_declarations_keep_the_target_and_body_frame() {
         }
         assert_eq!(
             declaration_at_read(source, &analysis, "$::other::foo"),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let offset = source.rfind("$foo").unwrap();
         let locations = declaration_at_read(&source[offset..], &analysis, "$foo");
@@ -255,19 +255,19 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
     };
     assert_eq!(
         select(&analysis, &format!("#{source}")),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     analysis.resolved_input = None;
     assert_eq!(
         select(&analysis, source),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     analysis.resolved_input = Some(input.clone());
     analysis.body_lexer_config.as_mut().unwrap().strict_quoting =
         !input.lexer_config().strict_quoting;
     assert_eq!(
         select(&analysis, source),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     analysis.body_lexer_config = Some(input.lexer_config());
     let older = tcl_registry::model::resolve_environment("tcl8.4").default_context_registry();
@@ -287,7 +287,7 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
     ));
     assert_eq!(
         select(&analysis, source),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
@@ -297,7 +297,7 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
     ));
     assert_eq!(
         select(&analysis, source),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     analysis.resolved_input = Some(input.clone());
     analysis.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
@@ -306,7 +306,7 @@ fn original_logical_declarations_keep_qualified_targets_and_current_source_owner
     });
     assert_eq!(
         select(&analysis, source),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -579,7 +579,7 @@ fn declaration_body_regions_keep_braced_command_names_and_lambda_data() {
     );
     assert_eq!(
         declaration_at_read(&format!("{source}#changed"), &analysis, "$y"),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let source = "apply {{} {{global x}; puts $x}}";
     let analysis = logical_source_analysis(source);
@@ -636,7 +636,7 @@ fn authored_body_commands(
 
 fn scanned_declaration_lines(src: &str, target: &str) -> Vec<u32> {
     let registry = reg();
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     let config = LexerConfig::for_profile(Some(profile));
     let identities = tcl_compiler::realm::document_realm_bindings(src, profile, registry.facts());
     let roots = tcl_source::segment::segment_commands_with_offset_and_config(src, 0, config);

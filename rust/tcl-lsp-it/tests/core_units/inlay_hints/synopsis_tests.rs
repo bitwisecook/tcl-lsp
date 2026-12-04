@@ -23,7 +23,7 @@ fn parameter_hints(source: &str) -> Vec<(u32, String)> {
     let analysis = analyse(source);
     inlay_hints(
         source,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
         whole_document_range(source),
         Some(&analysis),
         None,

@@ -17,7 +17,6 @@ dev-feature	tcl-vm-it	tcl-vm	dev	test-support	296
 loader-backend	tcl-spectcl	tcl-spec-hooks	normal	-	318
 rank	tcl-expr	tcl-test-support	dev	-	314
 rank	tcl-lexer	tcl-test-support	dev	-	314
-rank	tcl-lsp-db	tcl-lsp-core	normal	-	286
 rank	tcl-numeric	tcl-test-support	dev	-	314
 rank	tcl-sandbox	tcl-host-native	dev	-	314
 rank	tcl-syntax	tcl-test-support	dev	-	314

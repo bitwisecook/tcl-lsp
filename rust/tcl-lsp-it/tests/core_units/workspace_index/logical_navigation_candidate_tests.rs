@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 
 #[test]
 fn logical_workspace_navigation_matches_original_coordinates_and_retains_ambiguity() {

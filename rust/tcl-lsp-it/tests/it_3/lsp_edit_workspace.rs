@@ -66,6 +66,8 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_assist::snippets::SnippetContext;
+use tcl_ide_assist::snippets::snippet_completions;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
@@ -73,14 +75,12 @@ use tcl_ide_diagnostics::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, StyleSeverity, check_comment_continuation,
     check_line_endings, check_line_length, check_trailing_whitespace, style_diagnostics,
 };
-use tcl_lexer::LineIndex;
-use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
-use tcl_lsp_core::snippets::SnippetContext;
-use tcl_lsp_core::snippets::snippet_completions;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
-use tcl_lsp_core::workspace_symbols::{
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_symbols::{
     IndexedWorkspaceSymbol, MAX_WORKSPACE_SYMBOL_RESULTS, WorkspaceSymbolKind,
 };
+use tcl_lexer::LineIndex;
+use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -615,7 +615,7 @@ fn snippets_emit_only_snippet_kind_items() {
     assert!(
         items
             .iter()
-            .all(|i| i.is_snippet && i.kind == tcl_lsp_core::completion::CompletionKind::Snippet),
+            .all(|i| i.is_snippet && i.kind == tcl_ide_assist::completion::CompletionKind::Snippet),
         "every item is a Snippet-kind snippet",
     );
     // Each carries a `tcl-…` filter prefix and a non-empty body.

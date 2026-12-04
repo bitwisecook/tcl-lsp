@@ -31,7 +31,7 @@ fn idx63_two_block_class_my_dispatch_already_fixed_by_idx52() {
     let src = "oo::class create foo::widget {\n    variable _x\n    constructor {} { set _x 0 }\n}\noo::define foo::widget {\n    method bar {} { return \"bar-value\" }\n    method baz {} { return [my bar] }\n}\nputs [[foo::widget new] baz]\n";
     let analysis = analyse(src);
     // `definition` at the `my bar` call site (line 6, col 31).
-    let locs = tcl_lsp_core::definition::definition(src, 6, 31, &analysis);
+    let locs = tcl_ide_nav::definition::definition(src, 6, 31, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(
         locs[0].start_line, 5,

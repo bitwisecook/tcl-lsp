@@ -52,7 +52,7 @@ fn namespace_declarations_and_refs_are_indexed_across_documents() {
     // cross-document definition tier avoids re-reporting local answers.
     assert_eq!(
         index.namespace_declarations_qualified("::mypkg", "file:///decl.tcl"),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceNamespaceRef; 0],
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceNamespaceRef; 0],
     );
 }
 
@@ -85,7 +85,7 @@ fn namespace_declarations_under_finds_implicit_parent_rows() {
     // TN — an exact match is a real declaration, not an implicit one.
     assert_eq!(
         index.namespace_declarations_under("::p::q::r", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceNamespaceRef; 0],
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceNamespaceRef; 0],
     );
     // TN — a segment prefix is a different namespace entirely.
     assert!(
@@ -98,11 +98,11 @@ fn namespace_declarations_under_finds_implicit_parent_rows() {
     // implicitly creates it.
     assert_eq!(
         index.namespace_declarations_under("::", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceNamespaceRef; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceNamespaceRef; 0]
     );
     assert_eq!(
         index.namespace_declarations_under("", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceNamespaceRef; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceNamespaceRef; 0]
     );
 }
 
@@ -121,7 +121,7 @@ fn namespace_rows_are_dropped_with_their_document() {
     index.remove_document("file:///a.tcl");
     assert_eq!(
         index.namespace_declarations_qualified("::gone", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceNamespaceRef; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceNamespaceRef; 0]
     );
     assert!(index.namespace_refs().next().is_none());
 }
@@ -147,7 +147,7 @@ fn a_relative_namespace_word_is_indexed_rooted() {
     assert_eq!(index.namespace_refs_of("::outer::inner", "").len(), 1);
     assert_eq!(
         index.namespace_refs_of("::inner", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceNamespaceRef; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceNamespaceRef; 0]
     );
 }
 
@@ -240,7 +240,7 @@ fn indexes_namespace_variables_and_their_qualified_occurrences() {
     // TN: an unrelated cell name matches nothing.
     assert_eq!(
         index.variable_definitions_qualified("::app::colors::other", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceVariable; 0],
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceVariable; 0],
     );
     index.remove_document("file:///decl.tcl");
     assert!(

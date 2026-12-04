@@ -32,7 +32,7 @@ fn original_class_head_selection_keeps_earlier_call_horizons_and_known_terminals
     // The reference to the old slot in the rename operand still navigates
     // to its declaration. It is not a constructor invocation.
     let rename_operand = u32::try_from(source.find("C M").unwrap()).unwrap();
-    let locations = tcl_lsp_core::definition::definition(source, 0, rename_operand, &analysis);
+    let locations = tcl_ide_nav::definition::definition(source, 0, rename_operand, &analysis);
     assert_eq!(locations.len(), 1);
     assert_eq!(
         locations[0].start_character,

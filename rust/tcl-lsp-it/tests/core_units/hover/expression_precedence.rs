@@ -20,7 +20,7 @@ fn hover_at(source: &str, dialect: &str, needle: &str) -> Option<String> {
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
     let offset = source.find(needle)?;
     let character = u32::try_from(offset).ok()?;
-    tcl_lsp_core::hover::hover(source, 0, character, &analysis, None).map(|hover| hover.value)
+    tcl_ide_assist::hover::hover(source, 0, character, &analysis, None).map(|hover| hover.value)
 }
 
 #[test]

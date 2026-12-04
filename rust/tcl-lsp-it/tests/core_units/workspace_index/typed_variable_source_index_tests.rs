@@ -33,7 +33,7 @@ fn variable_index_uses_typed_source_declarations_and_literal_alias_targets() {
         .collect::<Vec<_>>();
     assert_ne!(
         expected,
-        [] as [tcl_lsp_core::workspace_index::WorkspaceVariable; 0]
+        [] as [tcl_ide_workspace::workspace_index::WorkspaceVariable; 0]
     );
     assert_eq!(
         index.documents_aliasing_variable("::N::$literal"),
@@ -68,7 +68,7 @@ fn variable_index_uses_typed_source_declarations_and_literal_alias_targets() {
     );
     assert_eq!(
         changed.variable_definitions_qualified("::REPORT_ONLY::REPORT_ONLY", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceVariable; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceVariable; 0]
     );
     assert_eq!(
         changed.documents_aliasing_variable("::COUNTERFEIT"),
@@ -124,7 +124,7 @@ fn unavailable_alias_source_coverage_and_missing_inputs_are_not_absence() {
     let current = WorkspaceIndex::from_documents([("file:///current.tcl", &analysis)]);
     assert_eq!(
         current.variable_definitions_qualified("::Other::forged", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceVariable; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceVariable; 0]
     );
     assert!(
         current
@@ -142,7 +142,7 @@ fn unavailable_alias_source_coverage_and_missing_inputs_are_not_absence() {
     );
     assert_eq!(
         missing.variable_definitions_qualified("::N::value", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceVariable; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceVariable; 0]
     );
     assert_eq!(
         missing.documents_with_ambiguous_alias_of("::N::value"),

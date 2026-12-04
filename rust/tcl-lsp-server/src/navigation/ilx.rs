@@ -430,7 +430,7 @@ impl Backend {
                 } else {
                     Arc::clone(&doc.text)
                 };
-                if tcl_lsp_core::profile_for_dialect(&doc.dialect).is_irules() {
+                if tcl_catalogue::profile_for_dialect(&doc.dialect).is_irules() {
                     rules.push((
                         uri.clone(),
                         path.clone(),

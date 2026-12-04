@@ -112,7 +112,7 @@ pub(super) struct OriginalCodeActionSource {
     inputs_epoch: u64,
     factory_generation: u64,
     index_generation: u64,
-    exports: Arc<tcl_lsp_core::workspace_index::NamespaceExportSnapshot>,
+    exports: Arc<tcl_ide_workspace::workspace_index::NamespaceExportSnapshot>,
 }
 
 impl OriginalCodeActionSource {
@@ -139,7 +139,9 @@ impl OriginalCodeActionSource {
         range.start <= range.end && exact(range.start) && exact(range.end)
     }
 
-    pub(super) fn exports(&self) -> Arc<tcl_lsp_core::workspace_index::NamespaceExportSnapshot> {
+    pub(super) fn exports(
+        &self,
+    ) -> Arc<tcl_ide_workspace::workspace_index::NamespaceExportSnapshot> {
         Arc::clone(&self.exports)
     }
 }

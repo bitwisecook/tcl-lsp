@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::implementation::*;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::implementation::*;
 
 mod tests {
     use super::*;
@@ -107,7 +107,7 @@ mod tests {
         let (l, c) = pos_of(src, "hello", 1);
         assert_eq!(
             implementation(src, l, c, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -286,7 +286,7 @@ mod original_implementation_tests {
         assert_eq!(implementation(source, 0, other, &analysis).len(), 1);
         assert_eq!(
             implementation(&format!("# changed\n{source}"), 1, cursor, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
     #[test]
@@ -307,17 +307,17 @@ mod original_implementation_tests {
             panic!("original method declaration must be selectable");
         };
         let documents = [
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: "",
                 source: base,
                 analysis: &base_analysis,
             },
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: "file:///child.tcl",
                 source: child,
                 analysis: &child_analysis,
             },
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: "file:///other.tcl",
                 source: unrelated,
                 analysis: &other_analysis,
@@ -328,17 +328,17 @@ mod original_implementation_tests {
         assert_eq!(targets[0].identity.uri(), "");
         assert_eq!(targets[1].identity.uri(), "file:///child.tcl");
         let duplicated = [
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: "",
                 source: base,
                 analysis: &base_analysis,
             },
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: "file:///equal-source.tcl",
                 source: base,
                 analysis: &base_analysis,
             },
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: "file:///child.tcl",
                 source: child,
                 analysis: &child_analysis,
@@ -350,16 +350,14 @@ mod original_implementation_tests {
                 .iter()
                 .all(|target| target.identity.uri() != "file:///child.tcl")
         );
-        let stale = [
-            tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
-                uri: "",
-                source: "# unrelated source",
-                analysis: &base_analysis,
-            },
-        ];
+        let stale = [tcl_ide_names::declarations::OriginalDeclarationDocument {
+            uri: "",
+            source: "# unrelated source",
+            analysis: &base_analysis,
+        }];
         assert_eq!(
             method_implementations_in_inventory(&method, &stale),
-            [] as [tcl_lsp_core::implementation::OriginalImplementationTarget; 0]
+            [] as [tcl_ide_nav::implementation::OriginalImplementationTarget; 0]
         );
     }
     #[test]
@@ -390,13 +388,13 @@ mod current_source_implementation_tests {
         assert_eq!(implementation(source, 0, 27, &analysis).len(), 1);
         assert_eq!(
             implementation(&format!("{source}\n# changed"), 0, 27, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let config = analysis.body_lexer_config.unwrap();
         analysis.body_lexer_config.as_mut().unwrap().strict_quoting = !config.strict_quoting;
         assert_eq!(
             implementation(source, 0, 27, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         analysis.body_lexer_config = Some(config);
         let input = analysis.resolved_input.take().unwrap();
@@ -408,12 +406,12 @@ mod current_source_implementation_tests {
         ));
         assert_eq!(
             implementation(source, 0, 27, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         analysis.resolved_input = None;
         assert_eq!(
             implementation(source, 0, 27, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
@@ -444,11 +442,11 @@ mod logical_source_selection_tests {
         );
         assert_eq!(
             at(source, source.find("puts run").unwrap() + 5, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert_eq!(
             at(source, source.rfind("run").unwrap(), &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -464,13 +462,13 @@ mod logical_source_selection_tests {
                 source.rfind('茶').unwrap(),
                 &analysis
             ),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let config = analysis.body_lexer_config.unwrap();
         analysis.body_lexer_config.as_mut().unwrap().strict_quoting = !config.strict_quoting;
         assert_eq!(
             at(source, source.rfind('茶').unwrap(), &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
     #[test]

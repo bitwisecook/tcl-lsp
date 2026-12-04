@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::namespace_import::{ExportVerdict, NamespaceExportOracle};
+use tcl_ide_names::namespace_import::{ExportVerdict, NamespaceExportOracle};
 use tcl_lsp_core::source_graph::RunPoint;
 
 #[test]

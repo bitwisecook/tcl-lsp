@@ -32,11 +32,11 @@ use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_sources,
 };
 use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
+use tcl_ide_model::positions::LspRange;
 use tcl_ide_workspace::config_ini;
 #[cfg(test)]
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{LineIndex, SourceMap, Span, Utf16Col};
-use tcl_lsp_core::definition::LspRange;
 use tcl_registry::CommandRegistry;
 
 mod diagnostics;
@@ -374,7 +374,7 @@ fn arg_bool(args: &Value, key: &str) -> bool {
 }
 
 fn span_range_json(sm: &SourceMap<'_>, span: Span) -> Value {
-    lsp_range_json(&tcl_lsp_core::definition::span_to_range(
+    lsp_range_json(&tcl_ide_model::positions::span_to_range(
         sm.source(),
         sm.line_index(),
         span,

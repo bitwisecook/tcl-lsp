@@ -18,8 +18,8 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::rename::{
     TextEdit, WorkspaceTextEdit, conditional_variable_rename_with_diagnosis,
     cross_document_symbol_edits, method_target_with_access, method_target_with_access_in_workspace,
@@ -221,8 +221,9 @@ fn rename_003_logical_rename_proposals_share_qualification_and_reject_unsafe_pub
     crate::install_surfaces();
     let source = "proc original {} {}; original";
     let analysis = Analyser::new().analyse(source, "tcl");
-    let index =
-        tcl_lsp_core::workspace_index::WorkspaceIndex::from_documents([("provider", &analysis)]);
+    let index = tcl_ide_workspace::workspace_index::WorkspaceIndex::from_documents([(
+        "provider", &analysis,
+    )]);
     assert!(index.allows_lexical_rename_advice());
     for replacement in ["", "::escape", "nested::escape", "has space", "$computed"] {
         assert_eq!(

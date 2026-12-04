@@ -152,7 +152,7 @@ mod native_fixture {
     use std::path::{Path, PathBuf};
     use tcl_compiler::analyser::Analyser;
     use tcl_dialect::TclVersion;
-    use tcl_lsp_core::definition::original_autoload_request_at;
+    use tcl_ide_workspace::package_resolver::original_autoload_request_at;
     use tcl_lsp_core::package_resolver::{OriginalPackageInfo, PackagePrefer, PackageResolver};
     use tcl_registry::native_package::NativePackageNameKey;
     use tcl_syntax::naming::NamePolicyProtocol;

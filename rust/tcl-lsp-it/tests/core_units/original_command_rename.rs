@@ -22,10 +22,10 @@ use tcl_compiler::registry_invocation::{
     original_authored_quiet_store_for_source_coverage,
     original_authored_result_completion_for_source_coverage,
 };
-use tcl_lexer::SourceMap;
-use tcl_lsp_core::original_command_rename::{
+use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, original_command_rename_edits,
 };
+use tcl_lexer::SourceMap;
 use tcl_lsp_core::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity,
 };

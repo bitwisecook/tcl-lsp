@@ -308,7 +308,7 @@ tcl-ide-views	7	5	generic
 tcl-ide-workspace	7	3	generic
 tcl-lsp-core	7	7	generic
 tcl-lsp-it	11	1	test
-tcl-lsp-db	6-db	1	generic
+tcl-lsp-db	7	8	generic
 tcl-lsp-db-it	11	1	test
 tcl-lsp-server	10	1	entry
 tcl-lsp-server-it	11	1	test

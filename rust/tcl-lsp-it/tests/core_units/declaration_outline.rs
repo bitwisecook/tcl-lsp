@@ -121,7 +121,7 @@ fn analyse_document(
     registry: tcl_registry::facts::FactView<'_>,
     config: LexerConfig,
 ) -> AnalysisResult {
-    let generation = tcl_lsp_core::context_for_dialect_profile(profile);
+    let generation = tcl_catalogue::context_for_dialect_profile(profile);
     let context =
         std::sync::Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
     Analyser::new()

@@ -93,8 +93,8 @@ mod docstrings {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_model::positions::LspRange;
     use tcl_lsp_core::code_actions::{CodeAction, code_actions_in_program};
-    use tcl_lsp_core::definition::LspRange;
 
     fn actions(
         source: &str,
@@ -217,8 +217,8 @@ mod expression_actions {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_model::positions::LspRange;
     use tcl_lsp_core::code_actions::{CodeAction, code_actions};
-    use tcl_lsp_core::definition::LspRange;
 
     fn actions(source: &str, analysis: &AnalysisResult) -> Vec<CodeAction> {
         selected_actions(source, analysis, "!(1 && 0)")
@@ -338,8 +338,8 @@ mod expression_actions {
 mod retained_refactor_context {
     use tcl_compiler::analyser::Analyser;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_model::positions::LspRange;
     use tcl_lsp_core::code_actions::code_actions;
-    use tcl_lsp_core::definition::LspRange;
 
     #[test]
     fn original_refactor_actions_keep_document_registry_and_full_source() {
@@ -518,8 +518,8 @@ mod original_package_suggestions;
 
 mod package_presence {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_ide_model::positions::LspRange;
     use tcl_lsp_core::code_actions::{package_require_actions, package_require_source};
-    use tcl_lsp_core::definition::LspRange;
     use tcl_registry::{Arity, CommandSpec};
     fn package_named(source: &str, analysis: &AnalysisResult, package: &str) -> Option<bool> {
         package_require_source(source, analysis, package).map(|proposal| proposal.already_required)
@@ -676,7 +676,7 @@ mod spec_notice_subjects {
             data: ContextDiagnosticData::from_value(&wire, SPEC_PACK_DIAGNOSTIC_CODE),
             code: SPEC_PACK_DIAGNOSTIC_CODE.into(),
             message: "unrelated `-rle` prose".into(),
-            range: tcl_lsp_core::definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 2,
                 start_character: 0,
                 end_line: 2,

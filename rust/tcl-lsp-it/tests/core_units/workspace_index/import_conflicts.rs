@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::namespace_import::ExportVerdict;
+use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_workspace::workspace_index::CallSite;
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::CallSite;
 
 fn app_src_offset(src: &str, needle: &str) -> usize {
     src.find(needle).expect("needle present")
@@ -309,7 +309,7 @@ fn a_clear_in_the_sourcing_document_stays_conditional_for_the_sourced_export() {
         enclosing_body: None,
     };
     assert_eq!(
-        tcl_lsp_core::namespace_import::NamespaceExportOracle::exported_at_original(
+        tcl_ide_names::namespace_import::NamespaceExportOracle::exported_at_original(
             &*index.export_snapshot(),
             declaration.slot(),
             declaration.policy(),

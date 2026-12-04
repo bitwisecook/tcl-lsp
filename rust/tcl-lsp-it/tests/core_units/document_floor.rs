@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::document_floor::DocumentFloor;
+use tcl_ide_model::document_floor::DocumentFloor;
 
 #[test]
 fn original_package_advice_keeps_actual_context_and_original_requirement_units() {

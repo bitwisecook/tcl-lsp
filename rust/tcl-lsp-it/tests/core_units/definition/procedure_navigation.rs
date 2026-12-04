@@ -81,7 +81,7 @@ fn original_vendor_definition_uses_current_direct_source_headers() {
         assert_eq!(definition(source, 0, cursor, &analysis), [range]);
         assert_eq!(
             definition(&format!("# displaced\n{source}"), 0, cursor, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
@@ -99,7 +99,7 @@ p\uD800";
         assert_eq!(hit[0].start_line, 0, "{dialect}");
         assert_eq!(
             definition(&format!("{proc_source}\n# changed"), 2, 1, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
@@ -111,6 +111,6 @@ fn logical_simple_name_assistance_does_not_supply_call_target_authority() {
     let analysis = logical_procedure_navigation_analysis(source);
     assert_eq!(
         definition(source, 1, 1, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }

@@ -70,7 +70,7 @@ fn rename_006_an_undispatched_map_target_refuses_rather_than_leave_the_map_stale
 // Source test: rename::tests::commands::cross_document_symbol_edits_apply_the_ensemble_map_gate_1281
 #[test]
 fn rename_007_cross_document_symbol_edits_apply_the_ensemble_map_gate_1281() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     crate::install_surfaces();
 
     let map_lib = analyse_tcl(
@@ -117,7 +117,7 @@ fn rename_007_cross_document_symbol_edits_apply_the_ensemble_map_gate_1281() {
 // Source test: rename::tests::commands::cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched
 #[test]
 fn rename_008_cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     crate::install_surfaces();
     // The wildcard import resolves `app.tcl`'s bare `helper` to the export:
     // tclsh 8.6.18 and 9.0.4 fail with `invalid command name` after a
@@ -138,7 +138,7 @@ fn rename_008_cross_document_symbol_edits_leaves_wildcard_imported_call_site_unt
 // Source test: rename::tests::commands::cross_document_symbol_edits_rewrite_import_pattern_and_rename_old_word
 #[test]
 fn rename_009_cross_document_symbol_edits_rewrite_import_pattern_and_rename_old_word() {
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     crate::install_surfaces();
     // `::mymod::helper` is imported by `::app` and renamed-away in a third
     // file; renaming the source must rewrite the `namespace import` pattern
@@ -180,7 +180,7 @@ fn rename_010_find_references_still_reports_both_ensemble_dispatch_sites_1281() 
                        -map {show ::app::widget::Show}\n\
                        puts [::app::widget show]\n";
     let analysis = analyse(map_src);
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         map_src,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         1,
@@ -200,7 +200,7 @@ fn rename_010_find_references_still_reports_both_ensemble_dispatch_sites_1281() 
                        }\n\
                        puts [::app::widget alpha]\n";
     let analysis = analyse(sub_src);
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         sub_src,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         1,
@@ -224,7 +224,7 @@ fn rename_011_original_primary_command_rename_uses_canonical_opaque_inputs_and_a
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
     let prepared = prepare_rename(source, 0, 7, &analysis).unwrap();
     assert_eq!(prepared.placeholder, "p\\uD800");
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     let edits = rename_with_diagnosis(source, profile, 0, 7, "changed", &analysis, None).unwrap();
     assert_eq!(edits.len(), 2);
     let mut changed = source.to_owned();

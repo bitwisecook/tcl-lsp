@@ -28,6 +28,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dev-dependencies]
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }

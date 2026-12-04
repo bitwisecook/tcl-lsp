@@ -359,7 +359,7 @@ fn marks(source: &str) -> Vec<Mark> {
     found
 }
 
-fn position(range: &tcl_lsp_core::definition::LspRange) -> String {
+fn position(range: &tcl_ide_model::positions::LspRange) -> String {
     format!("L{}c{}", range.start_line + 1, range.start_character)
 }
 
@@ -379,22 +379,21 @@ fn editor_answers(
             let offset = u32::try_from(mark.cursor).expect("fixture offset fits u32");
             let pos = index.position_at_utf16(offset, source);
             let (line, character) = (pos.line, pos.character.get());
-            let definition =
-                tcl_lsp_core::definition::definition(source, line, character, analysis)
-                    .iter()
-                    .map(|range| {
-                        let text = source
-                            .lines()
-                            .nth(range.start_line as usize)
-                            .unwrap_or_default();
-                        (
-                            range.start_line + 1,
-                            position(range),
-                            text.trim().chars().take(40).collect::<String>(),
-                        )
-                    })
-                    .collect();
-            let references = tcl_lsp_core::references::references(
+            let definition = tcl_ide_nav::definition::definition(source, line, character, analysis)
+                .iter()
+                .map(|range| {
+                    let text = source
+                        .lines()
+                        .nth(range.start_line as usize)
+                        .unwrap_or_default();
+                    (
+                        range.start_line + 1,
+                        position(range),
+                        text.trim().chars().take(40).collect::<String>(),
+                    )
+                })
+                .collect();
+            let references = tcl_ide_nav::references::references(
                 source, profile, line, character, analysis, true,
             )
             .iter()
@@ -413,7 +412,7 @@ fn editor_answers(
             .map(|edit| position(&edit.range))
             .collect();
             rename.sort();
-            let hover = tcl_lsp_core::hover::hover(
+            let hover = tcl_ide_assist::hover::hover(
                 source,
                 line,
                 character,
@@ -435,7 +434,7 @@ fn editor_answers(
                 .map(|diag| diag.code.as_str().to_owned())
                 .collect();
             let completion = mark.complete.then(|| {
-                tcl_lsp_core::completion::completions(
+                tcl_ide_assist::completion::completions(
                     source,
                     line,
                     character,

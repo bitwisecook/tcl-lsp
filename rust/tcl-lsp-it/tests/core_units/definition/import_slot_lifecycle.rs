@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_names::namespace_import::{ExportVerdict, NamespaceExportOracle};
+use tcl_ide_workspace::workspace_index::{CallSite, WorkspaceIndex};
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::definition::{
     CallResolution, ProgramExports, definition_with, forced_import_shadows_call, span_to_range,
 };
-use tcl_lsp_core::namespace_import::{ExportVerdict, NamespaceExportOracle};
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::{CallSite, WorkspaceIndex};
 
 pub(super) fn analyse(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")

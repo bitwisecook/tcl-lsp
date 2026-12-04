@@ -25,7 +25,7 @@
 //! the top level calls `greet`).
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::call_hierarchy::{CallHierarchyItem, incoming_calls, outgoing_calls, prepare};
+use tcl_ide_nav::call_hierarchy::{CallHierarchyItem, incoming_calls, outgoing_calls, prepare};
 
 fn items(source: &str, line: u32, character: u32) -> Vec<CallHierarchyItem> {
     let mut a = Analyser::new();

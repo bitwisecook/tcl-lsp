@@ -18,13 +18,13 @@
 
 mod namespace_queries {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lexer::Span;
-    use tcl_lsp_core::namespace_symbol::{
+    use tcl_ide_names::namespace_symbol::{
         NamespaceFacts, namespace_all_spans, namespace_cell_at_offset, namespace_declaration_spans,
         namespace_facts, namespace_hover_markdown, namespace_hover_text,
         namespace_implicit_parent_span_in, namespace_implicit_parent_spans,
         namespace_reference_spans, namespace_strictly_contains, retained_namespace_for_report,
     };
+    use tcl_lexer::Span;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -856,7 +856,7 @@ mod namespace_queries {
 mod original_namespace_queries {
     use std::ops::ControlFlow;
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::namespace_symbol::{
+    use tcl_ide_names::namespace_symbol::{
         original_namespace_at_offset, original_namespace_declaration_spans,
         original_namespace_facts, original_namespace_hover_text, original_namespace_spans,
         select_at_offset,
@@ -883,13 +883,13 @@ namespace exists n\uD800";
         assert_eq!(spans.len(), 1);
         assert_eq!(&source[spans[0].as_range()], r"n\uD800");
         assert_eq!(
-            tcl_lsp_core::definition::definition(source, 2, 18, &analysis).len(),
+            tcl_ide_nav::definition::definition(source, 2, 18, &analysis).len(),
             1
         );
         assert_eq!(
-            tcl_lsp_core::references::references(
+            tcl_ide_nav::references::references(
                 source,
-                tcl_lsp_core::profile_for_dialect("tcl8.6"),
+                tcl_catalogue::profile_for_dialect("tcl8.6"),
                 2,
                 18,
                 &analysis,
@@ -920,8 +920,8 @@ namespace exists n\uD800";
             ControlFlow::Continue(())
         ));
         assert_eq!(
-            tcl_lsp_core::definition::definition(unknown, 0, cursor, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            tcl_ide_nav::definition::definition(unknown, 0, cursor, &analysis),
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let unknown = "namespace exists [unknown]";
         let analysis = Analyser::new().analyse(unknown, "tcl8.6");

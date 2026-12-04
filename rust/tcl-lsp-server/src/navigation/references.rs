@@ -19,8 +19,8 @@
 //! References across documents for commands, namespace variables and classes.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::definition::LspRange as CoreLspRange;
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_model::positions::LspRange as CoreLspRange;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::{definition as core_definition, references as core_references};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -466,7 +466,7 @@ impl Backend {
         let ranges = crate::rt::spawn_blocking(move || {
             core_references::references_in_program(
                 &text,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_catalogue::profile_for_dialect(&dialect),
                 position.line,
                 position.character,
                 &analysis_for_worker,
@@ -582,7 +582,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+            tcl_catalogue::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {

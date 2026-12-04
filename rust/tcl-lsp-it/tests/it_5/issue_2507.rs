@@ -21,9 +21,9 @@
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, Report};
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LexerConfig, LineIndex, Utf16Col};
 use tcl_lsp_core::code_actions::{CodeAction, DiagnosticEditSource, code_actions};
-use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::diagnostic_report::{DocumentSource, SourcePass, document_report_with_analysis};
 use tcl_model::input::ResolvedAnalysisInput;
 

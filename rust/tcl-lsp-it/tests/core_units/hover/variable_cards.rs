@@ -18,7 +18,7 @@
 
 //! Variable cards: reads and declarations, inferred type and taint, special variables.
 
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 
 #[test]
 fn var_hover_text_appends_intrep_and_taint() {

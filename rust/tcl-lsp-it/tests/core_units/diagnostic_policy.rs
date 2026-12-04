@@ -105,7 +105,7 @@ fn optimiser_off() -> Policy {
 }
 
 fn tcl9() -> &'static DialectProfile {
-    tcl_lsp_core::profile_for_dialect("tcl9.0")
+    tcl_catalogue::profile_for_dialect("tcl9.0")
 }
 
 fn shown_codes(report: &Report) -> Vec<DiagCode> {
@@ -259,7 +259,7 @@ fn a_producer_owns_the_document_without_a_finding_of_its_own() {
     crate::install_surfaces();
     let policy = Policy {
         overlaps: dialect_overlaps(
-            tcl_lsp_core::profile_for_dialect("sslictcl"),
+            tcl_catalogue::profile_for_dialect("sslictcl"),
             tcl_ide_sslictcl::FINDING_SOURCES,
         ),
         ..Policy::default()
@@ -562,7 +562,7 @@ fn the_wildcard_reaches_both_directive_spellings() {
 fn directives_answer_inline_before_file_and_skip_inline_for_whole_file_codes() {
     crate::install_surfaces();
     let text = "# tcl-lsp: disable=W112\n# noqa\nset x 1   \nputs $y\n";
-    let directives = Directives::scan(text, tcl_lsp_core::profile_for_dialect("tcl9.0"));
+    let directives = Directives::scan(text, tcl_catalogue::profile_for_dialect("tcl9.0"));
     // `set x 1   ` is line 2, bytes 31..41; `puts $y` is line 3, 42..49.
     assert_eq!(
         directives.reason_for(DiagCode::W210, Span::new(31, 41)),
@@ -611,7 +611,7 @@ fn directives_answer_inline_before_file_and_skip_inline_for_whole_file_codes() {
 fn directives_scan_reads_both_directive_spellings() {
     crate::install_surfaces();
     let text = "# tcl-lsp: disable=W111, O114\nset a 1\n# noqa: W210\nputs $b\n";
-    let directives = Directives::scan(text, tcl_lsp_core::profile_for_dialect("tcl9.0"));
+    let directives = Directives::scan(text, tcl_catalogue::profile_for_dialect("tcl9.0"));
     let file = &directives.lines()[&FILE_SUPPRESS_KEY];
     assert!(file.contains("W111") && file.contains("O114"));
     assert!(directives.lines()[&3].contains("W210"));
@@ -642,7 +642,7 @@ fn directives_scan_reads_both_directive_spellings() {
 fn the_overlap_table_follows_the_dialect() {
     crate::install_surfaces();
     let plain = dialect_overlaps(
-        tcl_lsp_core::profile_for_dialect("tcl9.0"),
+        tcl_catalogue::profile_for_dialect("tcl9.0"),
         tcl_ide_sslictcl::FINDING_SOURCES,
     );
     assert_eq!(plain, Policy::default().overlaps);
@@ -655,7 +655,7 @@ fn the_overlap_table_follows_the_dialect() {
         }
     );
     let sslic = dialect_overlaps(
-        tcl_lsp_core::profile_for_dialect("sslictcl"),
+        tcl_catalogue::profile_for_dialect("sslictcl"),
         tcl_ide_sslictcl::FINDING_SOURCES,
     );
     assert!(sslic.contains(&Overlap {
@@ -665,7 +665,7 @@ fn the_overlap_table_follows_the_dialect() {
     }));
     let built = PolicyBuilder::new()
         .dialect(
-            tcl_lsp_core::profile_for_dialect("sslictcl"),
+            tcl_catalogue::profile_for_dialect("sslictcl"),
             tcl_ide_sslictcl::FINDING_SOURCES,
         )
         .build();

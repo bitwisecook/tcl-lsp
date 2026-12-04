@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::workspace_index::{CallSite, WorkspaceIndex};
+use tcl_ide_workspace::workspace_index::{CallSite, WorkspaceIndex};
 #[test]
 fn jim_import_search_uses_actual_tail_without_a_c_export_requirement() {
     super::super::install_surfaces();

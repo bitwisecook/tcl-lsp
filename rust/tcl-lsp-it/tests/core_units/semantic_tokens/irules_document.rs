@@ -130,7 +130,7 @@ fn is_event_name_matches_event_shape() {
                 .coarse_range(
                     &source,
                     dialect,
-                    tcl_lsp_core::definition::LspRange {
+                    tcl_ide_model::positions::LspRange {
                         start_line: 0,
                         start_character: 5,
                         end_line: 1,

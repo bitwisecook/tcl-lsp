@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::references::{HighlightKind, document_highlights, references};
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::references::{HighlightKind, document_highlights, references};
 
 fn analyse(source: &str) -> AnalysisResult {
     let mut analyser = Analyser::new();
@@ -349,7 +349,7 @@ fn references_to_unknown_word_empty() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     assert_eq!(
         references(source, profile, 0, 6, &analysis, true),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -976,8 +976,8 @@ fn document_highlights_empty_for_unknown_symbol() {
             &analysis
         ),
         [] as [(
-            tcl_lsp_core::definition::LspRange,
-            tcl_lsp_core::references::HighlightKind
+            tcl_ide_model::positions::LspRange,
+            tcl_ide_nav::references::HighlightKind
         ); 0]
     );
 }

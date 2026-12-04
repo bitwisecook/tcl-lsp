@@ -27,7 +27,7 @@ fn parameter_hints_from(source: &str, analysis: &AnalysisResult, start: usize) -
     assert!(source.is_ascii() && !source.contains('\n'));
     inlay_hints(
         source,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
         LspRange {
             start_line: 0,
             start_character: u32::try_from(start).unwrap(),
@@ -44,7 +44,7 @@ fn parameter_hints_from(source: &str, analysis: &AnalysisResult, start: usize) -
 fn builtin_hints(source: &str, analysis: &AnalysisResult) -> Vec<InlayHint> {
     inlay_hints(
         source,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
         LspRange {
             start_line: 0,
             start_character: 0,
@@ -52,7 +52,7 @@ fn builtin_hints(source: &str, analysis: &AnalysisResult) -> Vec<InlayHint> {
             end_character: 0,
         },
         Some(analysis),
-        Some(tcl_lsp_core::registry_for_dialect("tcl8.6").facts()),
+        Some(tcl_catalogue::registry_for_dialect("tcl8.6").facts()),
         false,
         true,
     )
@@ -188,7 +188,7 @@ fn original_format_alias_expansion_and_escape_hints_use_the_template_producer() 
         let registry = analysis.resolved_registry().unwrap();
         inlay_hints(
             source,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            tcl_catalogue::profile_for_dialect("tcl8.6"),
             LspRange {
                 start_line: 0,
                 start_character: 0,

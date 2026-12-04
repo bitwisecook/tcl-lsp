@@ -158,7 +158,7 @@ fn proc_definitions_resolves_cross_document() {
     // from a.tcl itself.
     assert_eq!(
         index.proc_definitions("helper", "file:///a.tcl"),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceProc; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceProc; 0]
     );
 }
 

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::definition::definition;
+use tcl_ide_nav::definition::definition;
 
 fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")
@@ -332,7 +332,7 @@ fn native_classmethod_requires_the_selected_engine_or_a_provider() {
     let unavailable = Analyser::new().analyse(source, "tcl8.6").clone();
     assert_eq!(
         definition(source, 1, 2, &unavailable),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let provided = Analyser::new().analyse(source, "tcl9.1").clone();
     let locations = definition(source, 1, 2, &provided);

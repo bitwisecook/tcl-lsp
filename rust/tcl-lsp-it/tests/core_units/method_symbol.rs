@@ -18,9 +18,9 @@
 
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::SourceImage;
 use tcl_lsp_core::method_symbol::*;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tcl_model::class_members::MemberSide;
 
 fn analysis(source: &str) -> AnalysisResult {
@@ -47,13 +47,13 @@ fn original_local_method_providers_share_opaque_declaration_and_whole_source_cur
     );
     assert_eq!(selected.declaration_image(), &SourceImage::document(source));
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 0, cursor, &result).len(),
+        tcl_ide_nav::definition::definition(source, 0, cursor, &result).len(),
         1
     );
     assert_eq!(
-        tcl_lsp_core::references::references(
+        tcl_ide_nav::references::references(
             source,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            tcl_catalogue::profile_for_dialect("tcl8.6"),
             0,
             cursor,
             &result,
@@ -63,7 +63,7 @@ fn original_local_method_providers_share_opaque_declaration_and_whole_source_cur
         1
     );
     assert!(
-        tcl_lsp_core::hover::hover(source, 0, cursor, &result, None)
+        tcl_ide_assist::hover::hover(source, 0, cursor, &result, None)
             .unwrap()
             .value
             .contains("Possible source declaration")
@@ -74,21 +74,21 @@ fn original_local_method_providers_share_opaque_declaration_and_whole_source_cur
         ControlFlow::Break(None)
     ));
     assert_eq!(
-        tcl_lsp_core::definition::definition(&stale, 0, cursor, &result),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(&stale, 0, cursor, &result),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
-        tcl_lsp_core::references::references(
+        tcl_ide_nav::references::references(
             &stale,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            tcl_catalogue::profile_for_dialect("tcl8.6"),
             0,
             cursor,
             &result,
             true
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(&stale, 0, cursor, &result, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(&stale, 0, cursor, &result, None).is_none());
 }
 
 #[test]
@@ -105,21 +105,21 @@ fn original_local_method_providers_refuse_reporting_receiver_class_guesses() {
         ControlFlow::Break(None)
     ));
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 2, 5, &result),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(source, 2, 5, &result),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
-        tcl_lsp_core::references::references(
+        tcl_ide_nav::references::references(
             source,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            tcl_catalogue::profile_for_dialect("tcl8.6"),
             2,
             5,
             &result,
             true
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(source, 2, 5, &result, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(source, 2, 5, &result, None).is_none());
 }
 
 #[test]
@@ -188,21 +188,21 @@ fn original_method_lookup_owner_absence_is_terminal_before_reporting_assistance(
         ControlFlow::Break(None)
     ));
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 0, 2, &result),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(source, 0, 2, &result),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
-        tcl_lsp_core::references::references(
+        tcl_ide_nav::references::references(
             source,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            tcl_catalogue::profile_for_dialect("tcl8.6"),
             0,
             2,
             &result,
             true
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(source, 0, 2, &result, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(source, 0, 2, &result, None).is_none());
     let foreign = analysis("D m\n")
         .command_invocations
         .into_iter()

@@ -52,15 +52,15 @@
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_registry::CommandRegistry;
 
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::declaration::declaration;
+use tcl_ide_nav::implementation::implementation;
+use tcl_ide_nav::type_definition::type_definition;
+use tcl_ide_nav::type_hierarchy::prepare as type_hierarchy_prepare;
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
 use tcl_lsp_core::code_lens::{CodeLens, code_lenses};
-use tcl_lsp_core::declaration::declaration;
-use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind, document_symbols};
-use tcl_lsp_core::implementation::implementation;
 use tcl_lsp_core::linked_editing_range::{WORD_PATTERN, linked_editing_ranges};
-use tcl_lsp_core::type_definition::type_definition;
-use tcl_lsp_core::type_hierarchy::prepare as type_hierarchy_prepare;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
@@ -1084,7 +1084,7 @@ fn type_hierarchy_non_class_word_is_empty() {
     let (l, c) = pos_of(src, "hello", 1);
     assert_eq!(
         type_hierarchy_prepare(src, l, c, &analysis).as_slice(),
-        &[] as &[tcl_lsp_core::type_hierarchy::TypeHierarchyItem],
+        &[] as &[tcl_ide_nav::type_hierarchy::TypeHierarchyItem],
     );
 }
 
@@ -1093,7 +1093,7 @@ fn type_hierarchy_degenerate_inputs_do_not_panic() {
     crate::common::install_surfaces();
     assert_eq!(
         type_hierarchy_prepare("", 0, 0, &analyse("")).as_slice(),
-        &[] as &[tcl_lsp_core::type_hierarchy::TypeHierarchyItem],
+        &[] as &[tcl_ide_nav::type_hierarchy::TypeHierarchyItem],
     );
     let src = "oo::class create C {}\n";
     let analysis = analyse(src);

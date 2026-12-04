@@ -196,7 +196,7 @@ fn option_enum_value_completion_offers_members() {
         &cur,
         Some(registry.facts()),
         None,
-        tcl_lsp_core::profile_for_dialect("tk"),
+        tcl_catalogue::profile_for_dialect("tk"),
     );
     let labels: Vec<&str> = items.iter().map(|i| i.label.as_str()).collect();
     assert!(

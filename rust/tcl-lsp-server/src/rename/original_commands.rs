@@ -65,9 +65,9 @@ impl Backend {
         intents: Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
     ) -> Result<
         Option<WorkspaceEdit>,
-        tcl_lsp_core::original_command_rename::OriginalCommandRenameRefusal,
+        tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal,
     > {
-        use tcl_lsp_core::original_command_rename::OriginalCommandRenameRefusal;
+        use tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal;
         let mut changes = HashMap::<Uri, Vec<TextEdit>>::new();
         for intent in intents {
             let Some((_, source, _)) = documents.iter().find(|(owner, _, _)| owner == &intent.uri)
@@ -102,7 +102,7 @@ impl Backend {
         new_name: &str,
     ) -> DocumentSourceResult<std::ops::ControlFlow<jsonrpc::Result<Option<WorkspaceEdit>>>> {
         use std::ops::ControlFlow;
-        use tcl_lsp_core::original_command_rename::{self, OriginalCommandRenameRefusal};
+        use tcl_ide_edit::original_command_rename::{self, OriginalCommandRenameRefusal};
         if analysis.allows_lexical_declaration_advice() {
             return Ok(ControlFlow::Continue(()));
         }
@@ -112,7 +112,7 @@ impl Backend {
         let stale = || {
             if member {
                 original_member_rename_refusal_error(
-                    tcl_lsp_core::original_member_rename::OriginalMemberRenameRefusal::StaleSource,
+                    tcl_ide_edit::original_member_rename::OriginalMemberRenameRefusal::StaleSource,
                 )
             } else {
                 original_command_rename_refusal_error(OriginalCommandRenameRefusal::StaleSource)
@@ -154,7 +154,7 @@ impl Backend {
             Box::pin(self.command_source_documents(member, documents, identity.uri())).await?;
         let owners = implementation_inventory(&documents);
         let planned = if member {
-            tcl_lsp_core::original_member_rename::original_member_rename_edits(
+            tcl_ide_edit::original_member_rename::original_member_rename_edits(
                 &owners, &identity, new_name,
             )
             .map_err(original_member_rename_refusal_error)
@@ -194,15 +194,15 @@ impl Backend {
 
     fn original_command_prepare_plan(
         member: bool,
-        owners: &[tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'_>],
-        identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
+        owners: &[tcl_ide_names::declarations::OriginalDeclarationDocument<'_>],
+        identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
         uri: &Uri,
         offset: u32,
-        conditional_worlds: &[tcl_lsp_core::original_command_rename::OriginalConditionalCommandWorld<'_>],
+        conditional_worlds: &[tcl_ide_edit::original_command_rename::OriginalConditionalCommandWorld<'_>],
     ) -> Option<tcl_lexer::Span> {
-        use tcl_lsp_core::original_command_rename;
+        use tcl_ide_edit::original_command_rename;
         if member {
-            tcl_lsp_core::original_member_rename::original_member_prepare_span_in(
+            tcl_ide_edit::original_member_rename::original_member_prepare_span_in(
                 owners,
                 identity,
                 uri.as_str(),
@@ -233,16 +233,12 @@ impl Backend {
         documents: &[OriginalDocumentSnapshot],
     ) -> DocumentSourceResult<
         std::ops::ControlFlow<
-            Option<tcl_lsp_core::original_declaration::OriginalDeclarationIdentity>,
+            Option<tcl_ide_model::source_declaration::OriginalDeclarationIdentity>,
         >,
     > {
         use std::ops::ControlFlow;
-        let local = tcl_lsp_core::original_declaration::select_at_offset(
-            uri.as_str(),
-            source,
-            analysis,
-            offset,
-        );
+        let local =
+            tcl_ide_names::declarations::select_at_offset(uri.as_str(), source, analysis, offset);
         if !matches!(local, ControlFlow::Break(None)) {
             return Ok(local);
         }
@@ -260,7 +256,7 @@ impl Backend {
                 .iter()
                 .find(|(owner, _, _)| owner == candidate.uri())
                 .and_then(|(owner, owner_source, owner_analysis)| {
-                    tcl_lsp_core::original_declaration::member_candidate_identity(
+                    tcl_ide_names::declarations::member_candidate_identity(
                         owner,
                         owner_source,
                         owner_analysis,
@@ -278,7 +274,7 @@ impl Backend {
         pos: Position,
     ) -> DocumentSourceResult<std::ops::ControlFlow<Option<PrepareRenameResponse>>> {
         use std::ops::ControlFlow;
-        use tcl_lsp_core::original_command_rename;
+        use tcl_ide_edit::original_command_rename;
         if analysis.allows_lexical_declaration_advice()
             || Self::original_namespace_cursor_retained(&doc.text, analysis, pos)
             || tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
@@ -401,7 +397,7 @@ impl Backend {
         let owners: Vec<_> = documents
             .iter()
             .map(|(uri, source, analysis)| {
-                tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                     uri,
                     source,
                     analysis,
@@ -410,7 +406,7 @@ impl Backend {
             .collect();
         let items = {
             let index = self.workspace_index.read().await;
-            tcl_lsp_core::original_call_hierarchy::prepare(
+            tcl_ide_nav::original_call_hierarchy::prepare(
                 uri.as_str(),
                 pos.line,
                 pos.character,
@@ -431,7 +427,7 @@ impl Backend {
         let Some(identity) = item.identity.as_ref() else {
             return Ok(false);
         };
-        if identity.role() != tcl_lsp_core::original_declaration::OriginalDeclarationRole::Procedure
+        if identity.role() != tcl_ide_model::source_declaration::OriginalDeclarationRole::Procedure
         {
             return Ok(true);
         }

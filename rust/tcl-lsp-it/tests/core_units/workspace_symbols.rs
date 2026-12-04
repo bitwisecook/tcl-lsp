@@ -18,8 +18,8 @@
 
 mod tests {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
-    use tcl_lsp_core::workspace_index::WorkspaceIndex;
-    use tcl_lsp_core::workspace_symbols::*;
+    use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+    use tcl_ide_workspace::workspace_symbols::*;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -113,7 +113,7 @@ mod tests {
         index.remove_document("file:///cases.tcl");
         assert_eq!(
             index.symbols_matching("", 100),
-            [] as [tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol; 0]
+            [] as [tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol; 0]
         );
     }
 
@@ -214,7 +214,7 @@ mod tests {
         let earlier_index = WorkspaceIndex::from_documents([("file:///class.tcl", &earlier)]);
         assert_eq!(
             earlier_index.symbols_matching("factory", MAX_WORKSPACE_SYMBOL_RESULTS),
-            [] as [tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol; 0]
+            [] as [tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol; 0]
         );
     }
 

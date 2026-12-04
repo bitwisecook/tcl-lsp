@@ -36,7 +36,7 @@ fn hints(
             end_character: 0,
         },
         Some(analysis),
-        tcl_lsp_core::definition::CallResolution {
+        tcl_ide_names::call_resolution::CallResolution {
             registry: Some(registry.facts()),
             program: None,
         },
@@ -46,7 +46,7 @@ fn hints(
 }
 
 fn analysis_with_availability(source: &str, environment: &str) -> AnalysisResult {
-    let profile = tcl_lsp_core::profile_for_dialect("tcl9.1");
+    let profile = tcl_catalogue::profile_for_dialect("tcl9.1");
     let driver =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let actual =
@@ -66,7 +66,7 @@ fn analysis_with_availability(source: &str, environment: &str) -> AnalysisResult
 }
 
 fn logical_format_input(environment: &str) -> tcl_model::input::ResolvedAnalysisInput {
-    let mut profile = tcl_lsp_core::profile_for_dialect("f5-irules").clone();
+    let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-format-hints";
     let profile = profile.intern();
     let driver =
@@ -77,7 +77,7 @@ fn logical_format_input(environment: &str) -> tcl_model::input::ResolvedAnalysis
         actual.with_command_store(driver.commands().snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig {
-        escapes: tcl_lsp_core::profile_for_dialect("tcl8.6").grammar.escapes,
+        escapes: tcl_catalogue::profile_for_dialect("tcl8.6").grammar.escapes,
         ..tcl_lexer::LexerConfig::for_profile(Some(profile))
     };
     tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config)
@@ -205,7 +205,7 @@ fn logical_format_escape_hints_use_the_complete_selected_grammar() {
     let source = r"format \x25d 7";
     let modern = logical_format_input("tcl9.1");
     let config = tcl_lexer::LexerConfig {
-        escapes: tcl_lsp_core::profile_for_dialect("tcl8.5").grammar.escapes,
+        escapes: tcl_catalogue::profile_for_dialect("tcl8.5").grammar.escapes,
         ..modern.lexer_config()
     };
     let legacy = tcl_model::input::ResolvedAnalysisInput::new(
@@ -529,8 +529,8 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
         hints(
             source,
             &analysis,
-            tcl_lsp_core::profile_for_dialect("jim"),
-            tcl_lsp_core::registry_for_dialect("jim").facts()
+            tcl_catalogue::profile_for_dialect("jim"),
+            tcl_catalogue::registry_for_dialect("jim").facts()
         ),
         expected,
     );
@@ -547,7 +547,7 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
             source,
             &analysis,
             profile,
-            tcl_lsp_core::registry_for_dialect("tcl8.6").facts()
+            tcl_catalogue::registry_for_dialect("tcl8.6").facts()
         ),
         [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
     );
@@ -563,8 +563,8 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
     let out = hints(
         source,
         &analysis,
-        tcl_lsp_core::profile_for_dialect("jim"),
-        tcl_lsp_core::registry_for_dialect("jim").facts(),
+        tcl_catalogue::profile_for_dialect("jim"),
+        tcl_catalogue::registry_for_dialect("jim").facts(),
     );
     assert!(out.iter().any(|hint| hint.label == "int"), "{out:?}");
     let source = "proc format args {return ignored}\nproc p {} {format {%d} 3}";
@@ -572,8 +572,8 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
     let out = hints(
         source,
         &analysis,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
-        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::registry_for_dialect("tcl8.6").facts(),
     );
     assert!(!out.iter().any(|hint| hint.label == "int"), "{out:?}");
 }

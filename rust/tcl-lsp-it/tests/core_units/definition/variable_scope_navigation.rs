@@ -140,7 +140,7 @@ fn logical_array_completion_keeps_the_actual_cursor_edit_extent() {
     ] {
         let analysis = Analyser::new().analyse(source, "tcl");
         assert!(analysis.allows_lexical_declaration_advice());
-        let items = tcl_lsp_core::completion::completions(
+        let items = tcl_ide_assist::completion::completions(
             source,
             1,
             character,
@@ -158,7 +158,7 @@ fn logical_array_completion_keeps_the_actual_cursor_edit_extent() {
         assert_eq!(edit.new_text, "$arr(key)");
         let stale = format!("{source} ");
         assert_eq!(
-            tcl_lsp_core::completion::completions(
+            tcl_ide_assist::completion::completions(
                 &stale,
                 1,
                 character,
@@ -167,7 +167,7 @@ fn logical_array_completion_keeps_the_actual_cursor_edit_extent() {
                 None,
                 analysis.resolved_profile().unwrap()
             ),
-            [] as [tcl_lsp_core::completion::CompletionItem; 0]
+            [] as [tcl_ide_assist::completion::CompletionItem; 0]
         );
     }
 }
@@ -318,7 +318,7 @@ fn logical_recorded_reads_use_the_same_root_current_and_unknown_source_tables() 
         ("uplevel 1 {puts $x", None),
     ] {
         let (_, line, character) = cursor(SCOPED, needle);
-        let spans = tcl_lsp_core::references::references(
+        let spans = tcl_ide_nav::references::references(
             SCOPED,
             analysis.resolved_profile().unwrap(),
             line,
@@ -381,7 +381,7 @@ fn logical_scope_selector_preserves_root_current_and_unknown_caller_source_table
             ),
             None => assert!(selected.is_empty(), "{needle}: {selected:?}"),
         }
-        let references = tcl_lsp_core::references::references(
+        let references = tcl_ide_nav::references::references(
             SCOPED,
             analysis.resolved_profile().unwrap(),
             line,
@@ -614,7 +614,7 @@ fn native_source_alias_candidates_cannot_borrow_logical_scope_or_edit_selection(
             .logical_variable_scope_advice(&image, config, offset)
             .is_none()
     );
-    let candidates = tcl_lsp_core::completion::completions(
+    let candidates = tcl_ide_assist::completion::completions(
         source,
         position.line,
         position.character.get(),

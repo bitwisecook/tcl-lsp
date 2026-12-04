@@ -57,8 +57,8 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::references::references;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::references::references;
 use tcl_lsp_core::rename::{TextEdit, is_safe_symbol_name, prepare_rename, rename};
 use tcl_registry::CommandRegistry;
 
@@ -131,7 +131,7 @@ fn apply_edits(src: &str, edits: &[tcl_lsp_core::rename::TextEdit]) -> String {
 }
 
 fn hover_text(src: &str, line: u32, character: u32, analysis: &AnalysisResult) -> Option<String> {
-    tcl_lsp_core::hover::hover(
+    tcl_ide_assist::hover::hover(
         src,
         line,
         character,

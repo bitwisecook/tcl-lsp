@@ -33,8 +33,8 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compiler_checks::DiagCode;
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::references::references;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::references::references;
 use tcl_lsp_core::semantic_tokens::{full, legend_token_types};
 use tcl_registry::model::ingress::static_context_for;
 
@@ -606,7 +606,7 @@ mod itcl_class_proc_dispatch {
             // Go-to-definition lands on the class proc's declaration (line 3),
             // not the global proc's (line 0).
             assert_eq!(
-                ref_lines(&tcl_lsp_core::definition::definition(
+                ref_lines(&tcl_ide_nav::definition::definition(
                     src, line, character, &analysis
                 )),
                 vec![3],
@@ -626,7 +626,7 @@ mod itcl_class_proc_dispatch {
             "from global, `Factory::make` is the plain ::Factory::make proc",
         );
         assert_eq!(
-            ref_lines(&tcl_lsp_core::definition::definition(src, 8, 2, &analysis)),
+            ref_lines(&tcl_ide_nav::definition::definition(src, 8, 2, &analysis)),
             vec![0],
             "go-to-definition from global reaches the plain proc",
         );
@@ -1525,32 +1525,32 @@ fn class_commands_follow_each_invocations_namespace_path_before_kind_selection()
             [(5, 13, 0, "::left::C"), (8, 13, 1, "::right::C")]
         {
             let definitions =
-                tcl_lsp_core::definition::definition(source, line, character, &analysis);
+                tcl_ide_nav::definition::definition(source, line, character, &analysis);
             assert_eq!(
                 ref_lines(&definitions),
                 vec![declaration],
                 "{dialect}: {owner}"
             );
-            let hover = tcl_lsp_core::hover::hover(source, line, character, &analysis, None)
+            let hover = tcl_ide_assist::hover::hover(source, line, character, &analysis, None)
                 .expect("class command hover");
             assert!(hover.value.contains(owner), "{dialect}: {}", hover.value);
             let hierarchy =
-                tcl_lsp_core::type_hierarchy::prepare(source, line, character, &analysis);
+                tcl_ide_nav::type_hierarchy::prepare(source, line, character, &analysis);
             assert_eq!(hierarchy.len(), 1, "{dialect}: {owner}: {hierarchy:?}");
             assert_eq!(hierarchy[0].name, owner);
             assert_eq!(hierarchy[0].selection_range.start_line, declaration);
         }
-        let definitions = tcl_lsp_core::definition::definition(source, 11, 10, &analysis);
+        let definitions = tcl_ide_nav::definition::definition(source, 11, 10, &analysis);
         assert_eq!(
             ref_lines(&definitions),
             vec![10],
             "{dialect}: nearer procedure"
         );
         assert!(
-            tcl_lsp_core::type_hierarchy::prepare(source, 11, 10, &analysis).is_empty(),
+            tcl_ide_nav::type_hierarchy::prepare(source, 11, 10, &analysis).is_empty(),
             "{dialect}: a nearer procedure must block all class candidates"
         );
-        if let Some(hover) = tcl_lsp_core::hover::hover(source, 11, 10, &analysis, None) {
+        if let Some(hover) = tcl_ide_assist::hover::hover(source, 11, 10, &analysis, None) {
             assert!(
                 !hover.value.contains("oo::class create"),
                 "{dialect}: {}",
@@ -1580,17 +1580,17 @@ fn nested_class_hover_uses_the_original_namespace_path() {
     );
     let analysis = analyse(source);
     let hover =
-        tcl_lsp_core::hover::hover(source, 5, 13, &analysis, None).expect("class command hover");
+        tcl_ide_assist::hover::hover(source, 5, 13, &analysis, None).expect("class command hover");
     assert!(hover.value.contains("::left::C"), "{}", hover.value);
-    let hierarchy = tcl_lsp_core::type_hierarchy::prepare(source, 5, 13, &analysis);
+    let hierarchy = tcl_ide_nav::type_hierarchy::prepare(source, 5, 13, &analysis);
     assert_eq!(hierarchy.len(), 1);
     assert_eq!(hierarchy[0].name, "::left::C");
     assert_eq!(hierarchy[0].selection_range.start_line, 0);
     assert_eq!(
-        tcl_lsp_core::type_hierarchy::prepare(source, 11, 10, &analysis),
-        [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+        tcl_ide_nav::type_hierarchy::prepare(source, 11, 10, &analysis),
+        [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
     );
-    if let Some(hover) = tcl_lsp_core::hover::hover(source, 11, 10, &analysis, None) {
+    if let Some(hover) = tcl_ide_assist::hover::hover(source, 11, 10, &analysis, None) {
         assert!(!hover.value.contains("oo::class create"), "{}", hover.value);
     }
 }
@@ -1612,11 +1612,12 @@ fn constructor_hover_does_not_reuse_a_moved_or_deleted_class_head() {
     );
     let analysis = analyse(source);
     assert!(!analysis.allows_lexical_declaration_advice());
-    let hover = tcl_lsp_core::hover::hover(source, 1, 0, &analysis, None)
+    let hover = tcl_ide_assist::hover::hover(source, 1, 0, &analysis, None)
         .expect("original constructor head");
     assert!(hover.value.contains("::C"), "{}", hover.value);
     for (line, character) in [(1, 1), (1, 2), (3, 0), (5, 0), (7, 0), (8, 10), (9, 3)] {
-        if let Some(hover) = tcl_lsp_core::hover::hover(source, line, character, &analysis, None) {
+        if let Some(hover) = tcl_ide_assist::hover::hover(source, line, character, &analysis, None)
+        {
             assert!(
                 !hover.value.contains("oo::class create ::C"),
                 "line {line}, column {character}: {}",
@@ -1643,7 +1644,7 @@ fn class_hover_does_not_borrow_a_stale_or_other_call_reference() {
         .find(|call| call.name == "C")
         .expect("C invocation")
         .resolved_command_reference = Some(other);
-    if let Some(hover) = tcl_lsp_core::hover::hover(source, 2, 0, &analysis, None) {
+    if let Some(hover) = tcl_ide_assist::hover::hover(source, 2, 0, &analysis, None) {
         assert!(
             !hover.value.contains("oo::class create ::D"),
             "another invocation's reference must not select D: {}",
@@ -1651,15 +1652,15 @@ fn class_hover_does_not_borrow_a_stale_or_other_call_reference() {
         );
     }
     assert!(
-        tcl_lsp_core::type_hierarchy::prepare(source, 2, 0, &analysis)
+        tcl_ide_nav::type_hierarchy::prepare(source, 2, 0, &analysis)
             .iter()
             .all(|item| item.name != "::D")
     );
     let stale = source.replace("C new", "D new");
-    assert!(tcl_lsp_core::hover::hover(&stale, 2, 0, &analysis, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(&stale, 2, 0, &analysis, None).is_none());
     assert_eq!(
-        tcl_lsp_core::type_hierarchy::prepare(&stale, 2, 0, &analysis),
-        [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+        tcl_ide_nav::type_hierarchy::prepare(&stale, 2, 0, &analysis),
+        [] as [tcl_ide_nav::type_hierarchy::TypeHierarchyItem; 0]
     );
 }
 #[test]
@@ -1697,13 +1698,13 @@ fn class_navigation_does_not_ignore_info_object_execution_trace() {
         assert_eq!(result.stdout, b"::left::C\n::right::C\n");
     }
     let analysis = analyse(source);
-    let definitions = tcl_lsp_core::definition::definition(source, 12, 13, &analysis);
+    let definitions = tcl_ide_nav::definition::definition(source, 12, 13, &analysis);
     assert!(!ref_lines(&definitions).contains(&1));
-    if let Some(hover) = tcl_lsp_core::hover::hover(source, 12, 13, &analysis, None) {
+    if let Some(hover) = tcl_ide_assist::hover::hover(source, 12, 13, &analysis, None) {
         assert!(!hover.value.contains("::right::C"), "{}", hover.value);
     }
     assert!(
-        tcl_lsp_core::type_hierarchy::prepare(source, 12, 13, &analysis)
+        tcl_ide_nav::type_hierarchy::prepare(source, 12, 13, &analysis)
             .iter()
             .all(|item| item.name != "::right::C")
     );
@@ -1727,7 +1728,7 @@ fn colon_edge_commands_keep_their_own_definitions_and_references() {
         for (call_line, call_col, def_line, def_col) in
             [(3, 19, 0, 24), (4, 18, 1, 23), (5, 36, 2, 41)]
         {
-            let defs = tcl_lsp_core::definition::definition(src, call_line, call_col, &analysis);
+            let defs = tcl_ide_nav::definition::definition(src, call_line, call_col, &analysis);
             let starts: Vec<_> = defs
                 .iter()
                 .map(|range| (range.start_line, range.start_character))

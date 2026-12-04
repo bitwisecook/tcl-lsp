@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
 use tcl_lexer::Span;
-use tcl_lsp_core::SourceSyntaxStructure;
 
 #[test]
 fn commands_only_capture_keeps_current_original_regions_without_token_inventory() {

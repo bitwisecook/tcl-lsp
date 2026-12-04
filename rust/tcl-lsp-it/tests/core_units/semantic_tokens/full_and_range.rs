@@ -80,7 +80,7 @@ fn range_filters_tokens_outside_window() {
     let line1_only = range(
         src,
         tcl(),
-        tcl_lsp_core::definition::LspRange {
+        tcl_ide_model::positions::LspRange {
             start_line: 1,
             start_character: 0,
             end_line: 1,
@@ -104,7 +104,7 @@ fn range_keeps_entire_document_when_range_covers_it() {
     let wide = range(
         src,
         tcl(),
-        tcl_lsp_core::definition::LspRange {
+        tcl_ide_model::positions::LspRange {
             start_line: 0,
             start_character: 0,
             end_line: 99,
@@ -128,7 +128,7 @@ fn range_excludes_token_at_exact_end_position() {
     let r = range(
         src,
         tcl(),
-        tcl_lsp_core::definition::LspRange {
+        tcl_ide_model::positions::LspRange {
             start_line: 0,
             start_character: 0,
             end_line: 1,

@@ -53,7 +53,7 @@ fn original_vendor_outline_keeps_source_cards_after_reporting_maps_are_erased() 
     );
     assert_eq!(
         super::document_symbols_from_analysis(&format!("# displaced\n{source}"), &analysis),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 
@@ -80,7 +80,7 @@ fn original_outline_preserves_opaque_declarations_and_canonical_moved_members_wi
     }
     assert_eq!(
         super::document_symbols_from_analysis(&format!("{source} "), &analysis),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 
@@ -102,7 +102,7 @@ fn original_write_advice_cards_do_not_require_or_donate_storage_symbols() {
     assert_ne!(variables[0].name, variables[1].name);
     assert_eq!(
         super::document_symbols_from_analysis(&format!("# displaced\n{source}"), &analysis),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 

@@ -69,8 +69,8 @@
 //!     -> hihi.  See `bug_*` tests below.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::references::{HighlightKind, document_highlights, references};
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::references::{HighlightKind, document_highlights, references};
 
 fn analyse(source: &str) -> AnalysisResult {
     let mut a = Analyser::new();

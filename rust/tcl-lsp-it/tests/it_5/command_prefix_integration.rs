@@ -65,7 +65,7 @@ fn find_references_includes_callback_site() {
     let mut a = tcl_compiler::analyser::Analyser::new();
     let r = a.analyse(SRC, "tcl9.0");
     // Cursor on `myCompare` in its definition (line 0, char 6).
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         SRC,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         0,
@@ -765,7 +765,7 @@ fn trace_add_variable_write_list_prefix_is_a_reference() {
     // The reference surfaces every command_invocations-fed consumer reads:
     // find-references anchored at the declaration must reach the trace site.
     let decl_line = 2;
-    let refs = tcl_lsp_core::references::references(
+    let refs = tcl_ide_nav::references::references(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         decl_line,

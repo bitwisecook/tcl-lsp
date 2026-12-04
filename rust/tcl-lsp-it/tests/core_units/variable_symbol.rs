@@ -102,7 +102,7 @@ mod navigation_tests {
         let cursor = u32::try_from(source.find("auto_path").unwrap() + 1).unwrap();
         assert_eq!(
             definition(source, 0, cursor, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert!(
             matches!(navigation_reference_spans(source, &analysis, (0, cursor), CallResolution::document_only(), true), ControlFlow::Break(Some(spans)) if spans.is_empty())
@@ -123,7 +123,7 @@ mod navigation_tests {
         ] {
             let analysis = Analyser::new().analyse(source, "tcl8.6");
             let cursor = u32::try_from(source.rfind("auto_path").unwrap() + 1).unwrap();
-            let card = tcl_lsp_core::hover::hover(source, 0, cursor, &analysis, None);
+            let card = tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None);
             assert_eq!(
                 card.is_some_and(|card| card.value.contains("special variable")),
                 expected,
@@ -140,7 +140,7 @@ mod navigation_tests {
         let offset = u32::try_from(source.find("$missing").unwrap() + 1).unwrap();
         assert_eq!(
             definition(source, 0, offset, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         assert!(matches!(
             navigation_reference_spans(

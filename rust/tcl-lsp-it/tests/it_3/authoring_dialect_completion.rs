@@ -30,7 +30,7 @@
 //! oracle, not C Tcl.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::completion::completions;
+use tcl_ide_assist::completion::completions;
 
 /// Completion labels at `line`/`character` under `dialect`.
 fn labels_at(source: &str, dialect: &'static str, line: u32, character: u32) -> Vec<String> {

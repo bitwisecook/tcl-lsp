@@ -44,7 +44,7 @@ fn rename_054_original_primary_member_rename_does_not_enter_string_override_fami
     assert!(prepare_rename(source, position.line, position.character.get(), &analysis).is_some());
     let edits = rename_with_diagnosis(
         source,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        tcl_catalogue::profile_for_dialect("tcl8.6"),
         position.line,
         position.character.get(),
         "changed",

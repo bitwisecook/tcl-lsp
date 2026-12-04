@@ -38,7 +38,7 @@ fn analysis(source: &str) -> AnalysisResult {
         arg_roles: &[(0, tcl_registry::ArgRole::Body)],
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     let config = tcl_lexer::LexerConfig {
         strict_quoting: true,
         ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
@@ -65,7 +65,7 @@ fn comments(source: &str, analysis: &AnalysisResult) -> Vec<String> {
         .unwrap();
     let profile = analysis
         .resolved_profile()
-        .unwrap_or_else(|| tcl_lsp_core::profile_for_dialect("tcl8.6"));
+        .unwrap_or_else(|| tcl_catalogue::profile_for_dialect("tcl8.6"));
     let tokens = full_with_cu_and_analysis(source, profile, registry, None, Some(analysis));
     let kind = token_kind("comment");
     let (mut line, mut column) = (0, 0);
@@ -136,7 +136,7 @@ fn original_comment_tokens_refuse_foreign_source_or_missing_full_context() {
     changed.body_lexer_config.as_mut().unwrap().strict_quoting = false;
     assert_eq!(comments(source, &changed), [] as [std::string::String; 0]);
     let mut changed = analysis.clone();
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     changed.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,

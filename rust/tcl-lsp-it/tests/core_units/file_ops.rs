@@ -19,8 +19,8 @@
 use std::path::{Path, PathBuf};
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::file_ops::{FileRenameSourceAction, RenameEdit};
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_ide_edit::file_ops::{FileRenameSourceAction, RenameEdit};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 
 // Preserve the original URI-facing test ingress through the real protocol
 // provider; production receives paths checked by the server URI owner.
@@ -58,7 +58,7 @@ fn compute_rename_edits(
     let Some(action) = FileRenameSourceAction::new(Path::new(&old), Path::new(&new), &roots) else {
         return Vec::new();
     };
-    tcl_lsp_core::file_ops::compute_rename_edits(&action, index, &|uri| {
+    tcl_ide_edit::file_ops::compute_rename_edits(&action, index, &|uri| {
         uri_to_path(uri).map(PathBuf::from)
     })
 }

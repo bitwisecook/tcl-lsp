@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 
 #[test]
 fn actual_expansion_child_registry_hover_does_not_require_a_static_parent_word() {

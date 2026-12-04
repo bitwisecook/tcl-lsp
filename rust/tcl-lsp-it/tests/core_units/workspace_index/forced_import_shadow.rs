@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_workspace::workspace_index::CallSite;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::namespace_import::ExportVerdict;
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::CallSite;
 fn test_resolve(
     parent_uri: &str,
     _raw_path: &str,
@@ -119,12 +119,12 @@ fn both_tiers_on_main(others: &[(&str, &AnalysisResult)]) -> (Option<String>, Op
     let exports = index.export_snapshot();
     let line_index = LineIndex::new(MAIN);
     let position = line_index.position_at_utf16(call, MAIN);
-    let ranges = tcl_lsp_core::definition::definition_with(
+    let ranges = tcl_ide_nav::definition::definition_with(
         MAIN,
         position.line,
         position.character.get(),
         &main,
-        Some(tcl_lsp_core::definition::ProgramExports {
+        Some(tcl_ide_names::call_resolution::ProgramExports {
             uri: "file:///main.tcl",
             oracle: exports.as_ref(),
         }),
@@ -133,7 +133,7 @@ fn both_tiers_on_main(others: &[(&str, &AnalysisResult)]) -> (Option<String>, Op
         .all_procs
         .values()
         .find(|proc_def| {
-            ranges.contains(&tcl_lsp_core::definition::span_to_range(
+            ranges.contains(&tcl_ide_model::positions::span_to_range(
                 MAIN,
                 &line_index,
                 proc_def.name_span,
@@ -219,13 +219,13 @@ fn both_tiers_shadow_when_the_source_namespace_is_wholly_in_another_file() {
     // *name* the target — but it must refuse to answer with the local
     // definition the import deleted, which is the abstention the shadow
     // gate exists for.
-    let ctx = tcl_lsp_core::definition::CallResolution::document_only().in_program(
-        tcl_lsp_core::definition::ProgramExports {
+    let ctx = tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
+        tcl_ide_names::call_resolution::ProgramExports {
             uri: "file:///main.tcl",
             oracle: exports.as_ref(),
         },
     );
-    assert!(tcl_lsp_core::definition::forced_import_shadows_call(
+    assert!(tcl_ide_names::call_resolution::forced_import_shadows_call(
         &main,
         ctx,
         "helper",
@@ -234,12 +234,12 @@ fn both_tiers_shadow_when_the_source_namespace_is_wholly_in_another_file() {
     ));
     let position = LineIndex::new(WHOLLY_FOREIGN).position_at_utf16(call, WHOLLY_FOREIGN);
     assert!(
-        tcl_lsp_core::definition::definition_with(
+        tcl_ide_nav::definition::definition_with(
             WHOLLY_FOREIGN,
             position.line,
             position.character.get(),
             &main,
-            Some(tcl_lsp_core::definition::ProgramExports {
+            Some(tcl_ide_names::call_resolution::ProgramExports {
                 uri: "file:///main.tcl",
                 oracle: exports.as_ref()
             })
@@ -327,7 +327,7 @@ fn the_export_snapshot_answers_unknown_for_a_namespace_no_file_declares() {
     // installed package, in no indexed document. Silence about its exports
     // is not evidence that it exports nothing — the same rule
     // `live_command_links` already applies to exact imports.
-    use tcl_lsp_core::namespace_import::NamespaceExportOracle as _;
+    use tcl_ide_names::namespace_import::NamespaceExportOracle as _;
     super::super::install_surfaces();
     let app = analyse(
         "package require msgcat; namespace eval app {\n    namespace import -force ::msgcat::*\n}\n",

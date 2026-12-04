@@ -18,9 +18,9 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
+use tcl_ide_assist::completion::{CompletionItem, CompletionKind, completions};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::{SourceImage, Span};
-use tcl_lsp_core::completion::{CompletionItem, CompletionKind, completions};
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::CommandRegistry;
 
@@ -809,7 +809,7 @@ mod original_proc_completion_tests {
         let source = "proc helper {argument} {return $argument}\nproc p\\uD800 {} {}\nhel";
         let analysis = Analyser::new().analyse(source, "f5-iapps");
         assert_eq!(analysis.original_vendor_procedure_declarations().count(), 2);
-        let profile = tcl_lsp_core::profile_for_analysis(&analysis);
+        let profile = tcl_ide_model::profile_for_analysis(&analysis);
         let items = completions(source, 2, 3, &analysis, None, None, profile);
         let helper = items.iter().find(|item| item.label == "helper").unwrap();
         assert!(
@@ -896,7 +896,7 @@ mod original_properties {
                         "ordinary-value"
                     )
                     .unwrap_or_default(),
-                    [] as [tcl_lsp_core::completion::CompletionItem; 0]
+                    [] as [tcl_ide_assist::completion::CompletionItem; 0]
                 );
             }
         }

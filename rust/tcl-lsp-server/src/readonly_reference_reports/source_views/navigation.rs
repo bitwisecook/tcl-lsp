@@ -258,7 +258,7 @@ impl Backend {
                 let target = inventory
                     .iter()
                     .find(|row| row.publication == &selected.publication)?;
-                let range = tcl_lsp_core::definition::span_to_range(
+                let range = tcl_ide_model::positions::span_to_range(
                     target.document.source,
                     &tcl_lexer::LineIndex::new_lsp(target.document.source),
                     selected.identity.span(),
@@ -275,7 +275,7 @@ impl Backend {
                     let caller = inventory
                         .iter()
                         .find(|row| row.publication == &reference.publication)?;
-                    let range = tcl_lsp_core::definition::span_to_range(
+                    let range = tcl_ide_model::positions::span_to_range(
                         caller.document.source,
                         &tcl_lexer::LineIndex::new_lsp(caller.document.source),
                         reference.span,

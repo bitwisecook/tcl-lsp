@@ -18,7 +18,7 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
-use tcl_lsp_core::hover::{HoverKind, hover, hover_with_profile, qualified_symbol_hover};
+use tcl_ide_assist::hover::{HoverKind, hover, hover_with_profile, qualified_symbol_hover};
 use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -1622,11 +1622,11 @@ fn source_documentation_preserves_exact_class_and_method_cards() {
     super::install_surfaces();
     let source = "source lib.tcl\noo::class create Widget {\n    method run {} {return 1}\n}\n";
     let analysis = analyse(source);
-    let class = tcl_lsp_core::hover::source_documentation_hover(source, 1, 18, &analysis)
+    let class = tcl_ide_assist::hover::source_documentation_hover(source, 1, 18, &analysis)
         .expect("class documentation hover");
     assert!(class.value.contains("oo::class create ::Widget"));
     assert!(class.value.contains("run"));
-    let method = tcl_lsp_core::hover::source_documentation_hover(source, 2, 12, &analysis)
+    let method = tcl_ide_assist::hover::source_documentation_hover(source, 2, 12, &analysis)
         .expect("method documentation hover");
     assert!(method.value.contains("run"));
     assert!(method.value.contains("availability depend on execution"));
@@ -1650,11 +1650,11 @@ fn source_documentation_keeps_schema_and_root_special_cards_only() {
     super::install_surfaces();
     let source = "source lib.tcl\nset value 1\nputs $value\nputs $::env(PATH)\n";
     let analysis = analyse(source);
-    let set = tcl_lsp_core::hover::source_documentation_hover(source, 1, 1, &analysis)
+    let set = tcl_ide_assist::hover::source_documentation_hover(source, 1, 1, &analysis)
         .expect("set documentation");
-    let puts = tcl_lsp_core::hover::source_documentation_hover(source, 2, 1, &analysis)
+    let puts = tcl_ide_assist::hover::source_documentation_hover(source, 2, 1, &analysis)
         .expect("puts documentation");
-    let special = tcl_lsp_core::hover::source_documentation_hover(source, 3, 9, &analysis)
+    let special = tcl_ide_assist::hover::source_documentation_hover(source, 3, 9, &analysis)
         .expect("env documentation");
     assert!(set.value.contains("**`set`**"));
     assert!(puts.value.contains("**`puts`**"));

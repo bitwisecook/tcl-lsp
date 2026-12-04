@@ -21,21 +21,21 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult};
 fn editors_withhold(source: &str, analysis: &AnalysisResult) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     assert_eq!(
-        tcl_lsp_core::completion::completions(source, 0, 14, analysis, None, None, profile),
-        [] as [tcl_lsp_core::completion::CompletionItem; 0]
+        tcl_ide_assist::completion::completions(source, 0, 14, analysis, None, None, profile),
+        [] as [tcl_ide_assist::completion::CompletionItem; 0]
     );
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 0, 13, analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(source, 0, 13, analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(source, 0, 13, analysis, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(source, 0, 13, analysis, None).is_none());
     assert_eq!(
-        tcl_lsp_core::type_definition::type_definition(source, 0, 13, analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::type_definition::type_definition(source, 0, 13, analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert_eq!(
-        tcl_lsp_core::call_hierarchy::prepare(source, 0, 13, analysis),
-        [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        tcl_ide_nav::call_hierarchy::prepare(source, 0, 13, analysis),
+        [] as [tcl_ide_nav::call_hierarchy::CallHierarchyItem; 0]
     );
 }
 
@@ -47,16 +47,16 @@ fn supplied_editor_entries_do_not_use_logical_purpose_as_source_currency() {
     let source = "proc p {} {}; p";
     let mut analysis = Analyser::new().analyse(source, "tcl");
     assert_ne!(
-        tcl_lsp_core::definition::definition(source, 0, 13, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(source, 0, 13, &analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(source, 0, 13, &analysis, None).is_some());
+    assert!(tcl_ide_assist::hover::hover(source, 0, 13, &analysis, None).is_some());
     assert_ne!(
-        tcl_lsp_core::call_hierarchy::prepare(source, 0, 13, &analysis),
-        [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        tcl_ide_nav::call_hierarchy::prepare(source, 0, 13, &analysis),
+        [] as [tcl_ide_nav::call_hierarchy::CallHierarchyItem; 0]
     );
     assert_ne!(
-        tcl_lsp_core::completion::completions(
+        tcl_ide_assist::completion::completions(
             source,
             0,
             14,
@@ -65,7 +65,7 @@ fn supplied_editor_entries_do_not_use_logical_purpose_as_source_currency() {
             None,
             tcl_dialect::DialectProfile::plain_tcl()
         ),
-        [] as [tcl_lsp_core::completion::CompletionItem; 0]
+        [] as [tcl_ide_assist::completion::CompletionItem; 0]
     );
     editors_withhold("proc q {} {}; q", &analysis);
     let config = analysis.body_lexer_config.unwrap();
@@ -86,22 +86,22 @@ fn original_logical_type_advice_keeps_current_class_source_and_withdraws_stale_o
     let cursor = u32::try_from(source.rfind('m').unwrap()).unwrap();
     assert!(analysis.allows_lexical_declaration_advice());
     assert_eq!(
-        tcl_lsp_core::type_definition::type_definition(source, 0, cursor, &analysis).len(),
+        tcl_ide_nav::type_definition::type_definition(source, 0, cursor, &analysis).len(),
         1
     );
     assert_eq!(
-        tcl_lsp_core::type_definition::type_definition(
+        tcl_ide_nav::type_definition::type_definition(
             &source.replace("my m", "my x"),
             0,
             cursor,
             &analysis
         ),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     analysis.resolved_input = None;
     assert_eq!(
-        tcl_lsp_core::type_definition::type_definition(source, 0, cursor, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::type_definition::type_definition(source, 0, cursor, &analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 
@@ -123,17 +123,18 @@ fn assert_end_answer(source: &str, read: &str) {
     let (line, character) = position(source, end);
     let (inside_line, inside_character) = position(source, end - 1);
     let inside =
-        tcl_lsp_core::definition::definition(source, inside_line, inside_character, &analysis);
+        tcl_ide_nav::definition::definition(source, inside_line, inside_character, &analysis);
     assert!(!inside.is_empty(), "{source}");
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, line, character, &analysis),
+        tcl_ide_nav::definition::definition(source, line, character, &analysis),
         inside
     );
     let inside =
-        tcl_lsp_core::hover::hover(source, inside_line, inside_character, &analysis, None).unwrap();
+        tcl_ide_assist::hover::hover(source, inside_line, inside_character, &analysis, None)
+            .unwrap();
     assert!(inside.value.contains("Variable"));
     assert_eq!(
-        tcl_lsp_core::hover::hover(source, line, character, &analysis, None)
+        tcl_ide_assist::hover::hover(source, line, character, &analysis, None)
             .unwrap()
             .value,
         inside.value
@@ -163,24 +164,24 @@ fn original_variable_word_end_preserves_adjacent_roots_and_rejects_literal_tails
     let source = "set x 42\nset y 7\nputs $x$y\n";
     let analysis = analyse_variable(source);
     let (line, character) = position(source, source.rfind("$x").unwrap() + 2);
-    let definitions = tcl_lsp_core::definition::definition(source, line, character, &analysis);
+    let definitions = tcl_ide_nav::definition::definition(source, line, character, &analysis);
     assert_eq!(definitions.len(), 1);
     assert_eq!(definitions[0].start_line, 1);
     for source in ["set x 42\nputs $x-tail\n", "set x 42\nputs $x\"tail\"\n"] {
         let analysis = analyse_variable(source);
         let (line, character) = position(source, source.rfind("$x").unwrap() + 2);
         assert_eq!(
-            tcl_lsp_core::definition::definition(source, line, character, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            tcl_ide_nav::definition::definition(source, line, character, &analysis),
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
     let source = "set x 42\nputs $x\n";
     let analysis = analyse_variable(source);
     assert_eq!(
-        tcl_lsp_core::definition::definition(source, 2, 0, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(source, 2, 0, &analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(source, 2, 0, &analysis, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(source, 2, 0, &analysis, None).is_none());
 }
 #[test]
 fn original_variable_word_end_refuses_surrogate_interiors_and_invalid_positions() {
@@ -191,10 +192,10 @@ fn original_variable_word_end_refuses_surrogate_interiors_and_invalid_positions(
     let (line, character) = position(source, source.rfind('🧪').unwrap());
     for (line, character) in [(line, character + 1), (line, u32::MAX), (u32::MAX, 0)] {
         assert_eq!(
-            tcl_lsp_core::definition::definition(source, line, character, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            tcl_ide_nav::definition::definition(source, line, character, &analysis),
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
-        assert!(tcl_lsp_core::hover::hover(source, line, character, &analysis, None).is_none());
+        assert!(tcl_ide_assist::hover::hover(source, line, character, &analysis, None).is_none());
     }
     let changed = source.replace("42", "43");
     let (line, character) = position(
@@ -202,10 +203,10 @@ fn original_variable_word_end_refuses_surrogate_interiors_and_invalid_positions(
         source.rfind("${café🧪}").unwrap() + "${café🧪}".len(),
     );
     assert_eq!(
-        tcl_lsp_core::definition::definition(&changed, line, character, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        tcl_ide_nav::definition::definition(&changed, line, character, &analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::hover::hover(&changed, line, character, &analysis, None).is_none());
+    assert!(tcl_ide_assist::hover::hover(&changed, line, character, &analysis, None).is_none());
 }
 #[test]
 fn original_variable_word_end_keeps_unknown_names_and_incomplete_words_unavailable() {
@@ -219,15 +220,15 @@ fn original_variable_word_end_keeps_unknown_names_and_incomplete_words_unavailab
         let analysis = analyse_variable(source);
         let (line, character) = position(source, source.rfind(read).unwrap() + read.len());
         assert_eq!(
-            tcl_lsp_core::definition::definition(source, line, character, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            tcl_ide_nav::definition::definition(source, line, character, &analysis),
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
 
 mod tests {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::SourceSyntaxCoverage;
+    use tcl_ide_model::source_structure::SourceSyntaxCoverage;
     use tcl_model::input::ResolvedAnalysisInput;
 
     #[test]

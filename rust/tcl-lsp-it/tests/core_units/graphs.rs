@@ -27,8 +27,8 @@ use tcl_registry::CommandRegistry;
 fn graph_calls_keep_consumed_names_as_references() {
     super::install_surfaces();
     let source = "proc target {} {return ok}; proc caller {} {info body target; target}; info body target; target";
-    let profile = tcl_lsp_core::profile_for_dialect("tcl9.0");
-    let registry = tcl_lsp_core::registry_for_dialect("tcl9.0");
+    let profile = tcl_catalogue::profile_for_dialect("tcl9.0");
+    let registry = tcl_catalogue::registry_for_dialect("tcl9.0");
     let calls = call_graph(source, registry.facts(), profile);
     let edges = calls["edges"].as_array().unwrap();
     let incoming: Vec<_> = edges
@@ -58,8 +58,8 @@ fn graph_calls_keep_consumed_names_as_references() {
 fn graph_calls_use_terminal_alias_identity_without_borrowing_a_displaced_proc() {
     super::install_surfaces();
     let source = "proc target {} {return ok}\nproc alias {} {return displaced}\ninterp alias {} alias {} target\nalias\n";
-    let profile = tcl_lsp_core::profile_for_dialect("tcl9.0");
-    let registry = tcl_lsp_core::registry_for_dialect("tcl9.0");
+    let profile = tcl_catalogue::profile_for_dialect("tcl9.0");
+    let registry = tcl_catalogue::registry_for_dialect("tcl9.0");
     let calls = call_graph(source, registry.facts(), profile);
     let edges = calls["edges"].as_array().unwrap();
     assert!(

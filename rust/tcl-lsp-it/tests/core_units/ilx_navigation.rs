@@ -692,7 +692,7 @@ fn original_ilx_navigation_does_not_join_unresolved_handles_by_method_labels() {
     assert_eq!(refs[0].kind, IlxSite::Call);
     assert_eq!(
         refs[0].range,
-        tcl_lsp_core::definition::span_to_range(
+        tcl_ide_model::positions::span_to_range(
             doc.text,
             &tcl_lexer::LineIndex::new(doc.text),
             calls[0].method_span

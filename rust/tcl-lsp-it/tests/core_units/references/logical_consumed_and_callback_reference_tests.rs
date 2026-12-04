@@ -99,7 +99,7 @@ fn source_consumed_names_and_callbacks_join_actual_headers_without_becoming_edit
     let source = "proc p {} {}; info body p; after 0 p; p";
     let analysis = Analyser::new().analyse(source, "tcl");
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
-    let refs = tcl_lsp_core::references::references(source, profile, 0, 5, &analysis, true);
+    let refs = tcl_ide_nav::references::references(source, profile, 0, 5, &analysis, true);
     for offset in [
         source.find("body p").unwrap() + 5,
         source.find("0 p").unwrap() + 2,
@@ -116,7 +116,7 @@ fn logical_class_consumed_operands_and_callbacks_retain_actual_alias_history() {
     let source = "oo::class create C {}; interp alias {} shortcut {} C; after 0 shortcut; C new";
     let analysis = Analyser::new().analyse(source, "tcl");
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
-    let refs = tcl_lsp_core::references::references(source, profile, 0, 17, &analysis, true);
+    let refs = tcl_ide_nav::references::references(source, profile, 0, 17, &analysis, true);
     for offset in [
         source.rfind("shortcut").unwrap(),
         source.rfind("C new").unwrap(),

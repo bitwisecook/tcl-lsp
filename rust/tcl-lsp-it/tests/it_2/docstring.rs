@@ -56,10 +56,10 @@
 
 use tcl_compiler::analyser::utils::extract_body_docstring;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_assist::hover::hover;
 use tcl_ide_format::formatting::DocstringStyle;
+use tcl_ide_model::positions::LspRange;
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions, code_actions_in_program};
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::hover::hover;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.

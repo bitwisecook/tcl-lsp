@@ -69,8 +69,8 @@
 //! file pins.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_nav::references::references;
 use tcl_lsp_core::definition::{LspRange, definition};
-use tcl_lsp_core::references::references;
 
 fn analyse(source: &str) -> AnalysisResult {
     let mut a = Analyser::new();

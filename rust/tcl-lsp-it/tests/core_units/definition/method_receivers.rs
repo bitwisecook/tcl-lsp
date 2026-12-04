@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::definition::definition;
+use tcl_ide_nav::definition::definition;
 
 fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")
@@ -183,6 +183,6 @@ fn unexported_angle_bracketed_method_is_not_externally_dispatchable() {
     let analysis = analyse(src);
     assert_eq!(
         definition(src, 4, 8, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }

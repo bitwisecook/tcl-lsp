@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 
 #[test]
 fn namespace_locations_keep_source_issuer_and_represented_parent_geometry() {
@@ -28,7 +28,7 @@ fn namespace_locations_keep_source_issuer_and_represented_parent_geometry() {
     let target_analysis = Analyser::new().analyse(target, "tcl");
     let offset = u32::try_from(caller.find("::A").unwrap()).unwrap();
     let std::ops::ControlFlow::Break(Some(symbol)) =
-        tcl_lsp_core::namespace_symbol::select_at_offset(caller, &caller_analysis, offset)
+        tcl_ide_names::namespace_symbol::select_at_offset(caller, &caller_analysis, offset)
     else {
         panic!("genuine Logical namespace operand");
     };

@@ -21,17 +21,17 @@ use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{SourceImage, Span};
 use tcl_lsp_core::code_actions::DiagnosticEditSource;
 use tcl_lsp_core::code_actions::{ActionKind, check_diagnostic_actions, code_actions};
-use tcl_lsp_core::definition::LspRange;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
 fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     Analyser::new()
         .with_resolved_input(ResolvedAnalysisInput::new(

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::workspace_index::CallSite;
+use tcl_ide_workspace::workspace_index::CallSite;
 
 #[test]
 fn escaped_import_patterns_retain_original_names_in_each_supported_oracle() {

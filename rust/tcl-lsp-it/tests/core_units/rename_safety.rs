@@ -591,7 +591,7 @@ mod rename_hazards {
             "new",
             false,
             "old",
-            tcl_lsp_core::profile_for_dialect("tcl9.0"),
+            tcl_catalogue::profile_for_dialect("tcl9.0"),
         )
         .expect("renaming the moved member to its source must refuse");
         assert!(
@@ -616,7 +616,7 @@ mod rename_hazards {
             "new",
             false,
             "sib",
-            tcl_lsp_core::profile_for_dialect("tcl9.0"),
+            tcl_catalogue::profile_for_dialect("tcl9.0"),
         )
         .expect("renaming the moved member onto a live sibling must refuse");
         assert!(
@@ -641,7 +641,7 @@ mod rename_hazards {
             "sib",
             false,
             "new",
-            tcl_lsp_core::profile_for_dialect("tcl9.0"),
+            tcl_catalogue::profile_for_dialect("tcl9.0"),
         )
         .expect("renaming a sibling onto a later rename destination must refuse");
         assert!(
@@ -666,7 +666,7 @@ mod rename_hazards {
                 "new",
                 false,
                 "fresh",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None
         );
@@ -690,7 +690,7 @@ mod rename_hazards {
                 "new",
                 false,
                 "sib",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None
         );
@@ -714,7 +714,7 @@ mod rename_hazards {
                 "new",
                 false,
                 "sib",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None
         );
@@ -748,7 +748,7 @@ mod rename_hazards {
                 "same",
                 true,
                 "old",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None,
             "an instance-side move must not refuse a class-side rename",
@@ -772,7 +772,7 @@ mod rename_hazards {
                 "same",
                 false,
                 "old",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None,
             "a class-side move must not refuse an instance-side rename",
@@ -794,7 +794,7 @@ mod rename_hazards {
             "same",
             true,
             "old",
-            tcl_lsp_core::profile_for_dialect("tcl9.0"),
+            tcl_catalogue::profile_for_dialect("tcl9.0"),
         )
         .expect("a class-side move must still gate a class-side rename");
         assert!(
@@ -821,7 +821,7 @@ mod rename_hazards {
                 "sib",
                 false,
                 "new",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None,
             "an instance-side `sib` is not the class-side move's blocker",
@@ -843,7 +843,7 @@ mod rename_hazards {
                 "old",
                 false,
                 "sib",
-                tcl_lsp_core::profile_for_dialect("tcl9.0")
+                tcl_catalogue::profile_for_dialect("tcl9.0")
             ),
             None
         );

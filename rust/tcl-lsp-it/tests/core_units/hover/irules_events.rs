@@ -20,7 +20,7 @@
 
 use tcl_compiler::analyser::Analyser;
 use tcl_dialect::model::SpecSurface;
-use tcl_lsp_core::hover::hover;
+use tcl_ide_assist::hover::hover;
 use tcl_registry::events::{EventRegistry, EventRequires, event_satisfies};
 use tcl_registry::profiles::ProfileRegistry;
 

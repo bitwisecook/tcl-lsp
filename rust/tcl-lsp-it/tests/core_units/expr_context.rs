@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::expr_context::expr_arg_context_at;
+use tcl_ide_model::expr_context::expr_arg_context_at;
 fn ctx(source: &str, line: u32, character: u32) -> bool {
     let line_index = tcl_lexer::LineIndex::new(source);
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();

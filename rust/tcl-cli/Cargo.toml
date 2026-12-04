@@ -32,6 +32,8 @@ name = "tcl"
 path = "src/main.rs"
 
 [dependencies]
+tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }

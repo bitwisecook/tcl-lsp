@@ -22,8 +22,7 @@ use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::{
     OriginalSourceConditionalOutcome, OriginalSourceConditionalRegion,
 };
-use tcl_lexer::{SourceImage, SourceMap};
-use tcl_lsp_core::original_command_rename::{
+use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, OriginalConditionalCommandWorld,
     original_command_prepare_span_in_with_selected_source_view,
     original_command_rename_edits_with_conditional_worlds,
@@ -31,6 +30,7 @@ use tcl_lsp_core::original_command_rename::{
     original_command_rename_edits_with_source_views, select_in_documents,
     take_missing_rename_world_trace,
 };
+use tcl_lexer::{SourceImage, SourceMap};
 use tcl_lsp_core::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
     OriginalSourceViewPublication,
@@ -165,7 +165,7 @@ impl Fixture {
         ]
     }
     fn identity(&self) -> OriginalDeclarationIdentity {
-        tcl_lsp_core::original_declaration::declarations("file:///peer.tcl", PEER, &self.peer)
+        tcl_ide_names::declarations::original_declarations("file:///peer.tcl", PEER, &self.peer)
             .unwrap()
             .into_iter()
             .find(|row| row.role() == OriginalDeclarationRole::Procedure)
@@ -390,7 +390,7 @@ fn source_coverage_refuses_missing_child_reference_and_foreign_membership() {
         "proc helper {} {target}",
     );
     let documents = fixture.documents();
-    let identity = tcl_lsp_core::original_declaration::declarations(
+    let identity = tcl_ide_names::declarations::original_declarations(
         "file:///main.tcl",
         fixture.source,
         &fixture.prefix,
@@ -468,7 +468,7 @@ fn source_coverage_keeps_selected_owner_and_opaque_body_refusals() {
             uri: "file:///main.tcl",
             outcome: &fixture.outcome,
         }];
-        let child_identity = tcl_lsp_core::original_declaration::declarations(
+        let child_identity = tcl_ide_names::declarations::original_declarations(
             "file:///child.tcl",
             child_source,
             &fixture.ordinary_child,

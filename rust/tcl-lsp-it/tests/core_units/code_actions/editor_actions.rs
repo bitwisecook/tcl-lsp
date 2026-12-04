@@ -22,13 +22,13 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 use tcl_lsp_core::code_actions::{
     ActionKind, CodeAction, ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource,
     SPEC_PACK_DIAGNOSTIC_CODE, check_diagnostic_actions, code_actions, package_require_actions,
     retarget_newlines, spec_pack_quick_fixes,
 };
-use tcl_lsp_core::definition::LspRange;
 use tcl_model::diagnostic::CodeFix;
 use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
@@ -158,7 +158,7 @@ fn check_analysis(
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
 ) -> AnalysisResult {
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     Analyser::new()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
@@ -202,7 +202,7 @@ fn w115_test_doc(text: &str) -> tcl_lsp_core::diagnostic_report::DocumentSource<
         text,
         analysis_text: text,
         decode: None,
-        dialect: tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        dialect: tcl_catalogue::profile_for_dialect("tcl8.6"),
         pass: tcl_lsp_core::diagnostic_report::SourcePass::Tcl { line_length: 120 },
     }
 }
@@ -213,7 +213,7 @@ fn w115_test_doc(text: &str) -> tcl_lsp_core::diagnostic_report::DocumentSource<
 #[test]
 fn a_conversion_follows_a_shown_w115() {
     crate::install_surfaces();
-    let dialect = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let dialect = tcl_catalogue::profile_for_dialect("tcl8.6");
     let offers_conversion = |actions: &[CodeAction]| {
         actions
             .iter()
@@ -284,7 +284,7 @@ fn a_dropped_flag_offers_the_nearest_option() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             3,
             "-rle",
@@ -320,7 +320,7 @@ fn a_dropped_property_offers_the_nearest_real_word() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             3,
             "arty",
@@ -361,7 +361,7 @@ fn a_grouped_rewrite_is_one_action_with_every_edit() {
     let pair: Vec<Finding> = tcl_compiler::optimiser::optimise_with_dialect(
         src,
         registry.facts(),
-        Some(tcl_lsp_core::profile_for_dialect("tcl8.6")),
+        Some(tcl_catalogue::profile_for_dialect("tcl8.6")),
     )
     .into_iter()
     .filter(|o| o.code == DiagCode::O127)
@@ -396,7 +396,7 @@ fn a_notice_the_buffer_has_moved_past_offers_nothing() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             3,
             "arty",
@@ -434,7 +434,7 @@ fn a_row_sharing_its_line_is_corrected_against_its_own_head() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             3,
             "arty",
@@ -468,7 +468,7 @@ fn a_row_sharing_its_line_is_corrected_against_its_own_head() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             3,
             "-rle",
@@ -504,7 +504,7 @@ fn an_ordinary_tcl_document_gets_no_pack_quick_fix() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             1,
             "arty",
@@ -1348,7 +1348,7 @@ fn the_candidate_vocabulary_is_the_grammar_in_force() {
         data: SpecPackNoticeSubject::from_loader(
             src,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             4,
             "sumary",
@@ -1379,7 +1379,7 @@ fn the_candidate_vocabulary_is_the_grammar_in_force() {
         data: SpecPackNoticeSubject::from_loader(
             outer,
             tcl_lexer::LexerConfig::for_file_grammar(
-                tcl_lsp_core::profile_for_dialect("spectcl").grammar,
+                tcl_catalogue::profile_for_dialect("spectcl").grammar,
             ),
             3,
             "sumary",
@@ -1586,7 +1586,7 @@ fn w115_action_uses_actual_schema_and_complete_original_unicode_lines() {
         arg_roles: &[(0, tcl_registry::ArgRole::Body)],
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+    let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     let config = tcl_lexer::LexerConfig {
         strict_quoting: true,
         ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)

@@ -129,7 +129,7 @@ fn normalise(dump: &str) -> Vec<String> {
 #[test]
 fn formatting_a_pack_does_not_change_the_pack_it_loads() {
     crate::install_surfaces();
-    let registry = tcl_lsp_core::registry_for_dialect("spectcl");
+    let registry = tcl_catalogue::registry_for_dialect("spectcl");
     for path in example_packs() {
         let source = std::fs::read_to_string(&path).expect("example pack");
         let formatted = tcl_ide_format::formatting::format_tcl(
@@ -180,7 +180,7 @@ fn formatting_leaves_a_packs_prose_byte_for_byte() {
     let formatted = tcl_ide_format::formatting::format_tcl(
         &source,
         &tcl_ide_format::formatting::FormatterConfig::default(),
-        tcl_lsp_core::registry_for_dialect("spectcl").facts(),
+        tcl_catalogue::registry_for_dialect("spectcl").facts(),
         analyse_for_formatting,
     );
     assert!(

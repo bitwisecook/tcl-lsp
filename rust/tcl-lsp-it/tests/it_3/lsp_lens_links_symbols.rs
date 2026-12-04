@@ -50,9 +50,9 @@
 //! iRules-only code-action refactors); those are noted, not driven, here.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::LspRange;
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
 use tcl_lsp_core::code_lens::{CodeLens, code_lenses};
-use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::document_links::{DocumentLink, document_links, document_links_with_home};
 use tcl_lsp_core::document_symbols::{DocumentSymbol, LineRange, SymbolKind, document_symbols};
 
@@ -135,7 +135,7 @@ fn symbols_empty_file_yields_nothing() {
             "",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()
         ),
-        [] as [tcl_lsp_core::document_symbols::DocumentSymbol; 0]
+        [] as [tcl_ide_symbols::document_symbols::DocumentSymbol; 0]
     );
 }
 

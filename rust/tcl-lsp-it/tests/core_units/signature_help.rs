@@ -45,8 +45,8 @@ mod tests {
     fn signature_subcommands_use_original_values_and_shared_prefix_rules() {
         crate::install_surfaces();
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let profile = tcl_lsp_core::profile_for_dialect(dialect);
-            let registry = tcl_lsp_core::registry_for_dialect_profile(profile);
+            let profile = tcl_catalogue::profile_for_dialect(dialect);
+            let registry = tcl_catalogue::registry_for_dialect_profile(profile);
             for source in [
                 "string le value",
                 r#""string" "le" value"#,
@@ -589,7 +589,7 @@ mod tests {
                 line,
                 character,
                 &analysis,
-                tcl_lsp_core::definition::CallResolution {
+                tcl_ide_names::call_resolution::CallResolution {
                     registry: Some(registry.facts()),
                     program: None,
                 },
@@ -652,7 +652,7 @@ mod tests {
                 line,
                 character,
                 &analysis,
-                tcl_lsp_core::definition::CallResolution {
+                tcl_ide_names::call_resolution::CallResolution {
                     registry: Some(registry.facts()),
                     program: None,
                 },
@@ -841,7 +841,7 @@ mod original_schema_tests {
         assert!(help(source, &analysis, cursor).is_some());
         assert!(help(&source.replace("value", "other"), &analysis, cursor).is_none());
         let mut foreign = analysis.clone();
-        let profile = tcl_lsp_core::profile_for_dialect("jim");
+        let profile = tcl_catalogue::profile_for_dialect("jim");
         foreign.resolved_input = Some(ResolvedAnalysisInput::new(
             profile,
             profile,

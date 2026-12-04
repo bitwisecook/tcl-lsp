@@ -97,7 +97,7 @@ fn logical_definition_call_refusals_do_not_resurrect_report_procedure_names() {
     }
     assert_eq!(
         definition(source, 5, 10, &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
     let changed = source.replace("helper ignored", "helper altered");
     assert_eq!(definition(&changed, 2, 1, &analysis), [] as [LspRange; 0]);
@@ -184,8 +184,8 @@ fn definition_follows_the_retained_grammar_and_refuses_an_unavailable_context() 
         &tcl_cli_support::diagnostics::StandaloneDocument {
             source,
             file_path: None,
-            dialect: tcl_lsp_core::profile_for_dialect("tcl8.4"),
-            registry: tcl_lsp_core::registry_for_dialect("tcl8.4").facts(),
+            dialect: tcl_catalogue::profile_for_dialect("tcl8.4"),
+            registry: tcl_catalogue::registry_for_dialect("tcl8.4").facts(),
             pack_overlay: u64::MAX,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,

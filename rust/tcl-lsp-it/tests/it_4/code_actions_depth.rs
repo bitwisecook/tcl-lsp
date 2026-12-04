@@ -63,13 +63,13 @@
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::{DiagCode, run_all_checks};
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LexerConfig;
 use tcl_lsp_core::code_actions::{
     ActionKind, CodeAction, ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource,
     check_diagnostic_actions, code_actions, context_diagnostic_actions,
     context_diagnostic_actions_in_analysis, profiles_action,
 };
-use tcl_lsp_core::definition::LspRange;
 
 /// The document's report under a policy that shows everything: the
 /// analyser's diagnostics plus the style pass's own findings, so a shown
@@ -94,7 +94,7 @@ fn report_of(
         text: source,
         analysis_text: source,
         decode: None,
-        dialect: tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+        dialect: tcl_catalogue::profile_for_dialect(&analysis.dialect),
         pass: SourcePass::Tcl { line_length: 120 },
     };
     document_report_with_analysis(&doc, produced, &Policy::unrestricted(), Some(analysis))
@@ -905,7 +905,7 @@ fn check_actions_report_irule5004_as_advice_without_an_edit() {
     let src = "when DNS_REQUEST {\n    DNS::return\n}\n";
     let checks = irules_checks(src, &registry);
     let profile = tcl_dialect::DialectProfile::irules();
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let analysis = Analyser::new()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
@@ -945,7 +945,7 @@ fn check_actions_irule5004_suppressed_when_disabled() {
     let src = "when DNS_REQUEST {\n    DNS::return\n}\n";
     let checks = irules_checks(src, &registry);
     let profile = tcl_dialect::DialectProfile::irules();
-    let context = tcl_lsp_core::context_for_dialect_profile(profile)
+    let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
     let analysis = Analyser::new()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(

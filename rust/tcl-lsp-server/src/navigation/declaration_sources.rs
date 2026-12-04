@@ -24,8 +24,8 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::definition as core_definition;
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};

@@ -80,7 +80,7 @@ pub(super) struct WorkspaceSourcePlanToken {
 /// program.  `InvalidRequest` with the gate's own reason puts that reason in
 /// front of the user.
 fn original_command_rename_refusal_error(
-    refusal: tcl_lsp_core::original_command_rename::OriginalCommandRenameRefusal,
+    refusal: tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal,
 ) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidParams,
@@ -90,7 +90,7 @@ fn original_command_rename_refusal_error(
 }
 
 fn original_member_rename_refusal_error(
-    refusal: tcl_lsp_core::original_member_rename::OriginalMemberRenameRefusal,
+    refusal: tcl_ide_edit::original_member_rename::OriginalMemberRenameRefusal,
 ) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidParams,

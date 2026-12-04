@@ -46,7 +46,7 @@ use formatting_host::analyse_for_formatting;
 use tcl_ide_format::formatting::{
     FormatterConfig, IndentStyle, format_tcl, formatting, formatting_with, range_formatting,
 };
-use tcl_lsp_core::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

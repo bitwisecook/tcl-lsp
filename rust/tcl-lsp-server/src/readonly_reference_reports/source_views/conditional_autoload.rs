@@ -95,12 +95,12 @@ impl Backend {
     pub(super) fn conditional_autoload_provider_headers<'a>(
         providers: &'a [ConditionalAutoloadProvider],
         files: &[Uri],
-    ) -> Vec<tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'a>> {
+    ) -> Vec<tcl_ide_names::declarations::OriginalDeclarationDocument<'a>> {
         providers
             .iter()
             .filter(|provider| files.contains(&provider.source.uri))
             .map(
-                |provider| tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+                |provider| tcl_ide_names::declarations::OriginalDeclarationDocument {
                     uri: provider.source.uri.as_str(),
                     source: &provider.source.source,
                     analysis: provider.owner.analysis(),
@@ -186,7 +186,7 @@ impl Backend {
                 identity
                     .is_current(identity.uri(), &provider.source.source, provider.owner.analysis())
                     .then_some(())?;
-                let range = tcl_lsp_core::definition::span_to_range(
+                let range = tcl_ide_model::positions::span_to_range(
                     &provider.source.source,
                     &tcl_lexer::LineIndex::new_lsp(&provider.source.source),
                     identity.span(),

@@ -160,11 +160,11 @@ fn positioned_import_definition_keeps_linked_and_editable_views_separate() {
     assert_eq!(index.linked_invocations_of("::origin::helper", "").len(), 1);
     assert_eq!(
         index.invocations_of("::origin::helper", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
     assert_eq!(
         index.invocations_of("::app::helper", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
 }
 
@@ -179,7 +179,7 @@ fn positioned_definition_precedes_later_forced_import_assistance() {
     assert_eq!(index.linked_invocations_of("::origin::helper", "").len(), 1);
     assert_eq!(
         index.invocations_of("::origin::helper", ""),
-        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+        [] as [&tcl_ide_workspace::workspace_index::WorkspaceInvocation; 0]
     );
 }
 

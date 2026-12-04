@@ -196,7 +196,7 @@ impl Backend {
                 .reporting(true)
                 .requested_profile(requested)
                 .dialect(
-                    tcl_lsp_core::profile_for_dialect(&dialect),
+                    tcl_catalogue::profile_for_dialect(&dialect),
                     tcl_ide_sslictcl::FINDING_SOURCES,
                 )
                 .build();

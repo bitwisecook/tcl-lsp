@@ -29,8 +29,8 @@ use tcl_registry::events::EventRegistry;
 use tcl_registry::facts::FactView;
 
 /// Serialise a control-flow document symbol tree (nested-range shape).
-pub(super) fn doc_symbol_to_json(sym: &tcl_lsp_core::document_symbols::DocumentSymbol) -> Value {
-    let range = |r: &tcl_lsp_core::document_symbols::LineRange| {
+pub(super) fn doc_symbol_to_json(sym: &tcl_ide_symbols::document_symbols::DocumentSymbol) -> Value {
+    let range = |r: &tcl_ide_symbols::document_symbols::LineRange| {
         json!({
             "start": { "line": r.start_line, "character": r.start_character },
             "end": { "line": r.end_line, "character": r.end_character },
@@ -55,10 +55,10 @@ pub(super) fn doc_symbol_to_json(sym: &tcl_lsp_core::document_symbols::DocumentS
 fn event_source_cards(
     source: &str,
     analysis: &AnalysisResult,
-) -> Vec<tcl_lsp_core::document_symbols::DocumentSymbol> {
-    tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, analysis)
+) -> Vec<tcl_ide_symbols::document_symbols::DocumentSymbol> {
+    tcl_ide_symbols::document_symbols::document_symbols_from_analysis(source, analysis)
         .into_iter()
-        .filter(|card| card.kind == tcl_lsp_core::document_symbols::SymbolKind::Event)
+        .filter(|card| card.kind == tcl_ide_symbols::document_symbols::SymbolKind::Event)
         .collect()
 }
 
@@ -182,7 +182,7 @@ pub(super) fn diagram(args: &Value) -> Value {
     tcl_diagram::diagram_data_for_dialect(
         source,
         &registry(&dialect),
-        tcl_lsp_core::profile_for_dialect(&dialect),
+        tcl_catalogue::profile_for_dialect(&dialect),
     )
 }
 
@@ -209,7 +209,7 @@ pub(super) fn symbols(args: &Value) -> Value {
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
     let syms: Vec<Value> =
-        tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, &analysis)
+        tcl_ide_symbols::document_symbols::document_symbols_from_analysis(source, &analysis)
             .iter()
             .map(doc_symbol_to_json)
             .collect();

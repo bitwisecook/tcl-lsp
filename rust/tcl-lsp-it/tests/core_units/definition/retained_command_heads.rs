@@ -134,7 +134,7 @@ fn retained_loaded_indirect_definition_does_not_use_a_local_qname_decoy() {
     let pos = LineIndex::new(source).position_at_utf16(offset, source);
     assert_eq!(
         definition(source, pos.line, pos.character.get(), &analysis),
-        [] as [tcl_lsp_core::definition::LspRange; 0]
+        [] as [tcl_ide_model::positions::LspRange; 0]
     );
 }
 

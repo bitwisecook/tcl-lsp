@@ -136,7 +136,7 @@ fn stored_callback_prefix_cursor_resolves_to_method_declaration() {
     let src = "oo::class create C {\n    method tick {} {}\n    method setup {} {\n        set cb [namespace code [list my tick]]\n        after 0 $cb\n    }\n}\n[C new] setup\n";
     let analysis = analyse(src);
     let col = u32::try_from(src.lines().nth(3).unwrap().find("tick").unwrap()).unwrap();
-    let locations = tcl_lsp_core::definition::definition(src, 3, col, &analysis);
+    let locations = tcl_ide_nav::definition::definition(src, 3, col, &analysis);
     assert_eq!(
         locations.len(),
         1,
@@ -713,7 +713,7 @@ fn callback_target(
     method: &str,
     cursor: u32,
 ) -> Option<(String, bool)> {
-    tcl_lsp_core::references::callback_prefix_method_receiver_at_cursor(
+    tcl_ide_nav::references::callback_prefix_method_receiver_at_cursor(
         source, profile, analysis, method, cursor,
     )
     .map(|(class, classmethod, _)| (class, classmethod))

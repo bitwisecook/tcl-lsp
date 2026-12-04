@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::hover::qualified_variable_hover;
+use tcl_ide_assist::hover::qualified_variable_hover;
 
 #[test]
 fn qualified_colon_variable_hover_keeps_the_empty_cell_separate() {

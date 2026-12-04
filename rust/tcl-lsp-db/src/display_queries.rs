@@ -26,8 +26,8 @@ use std::sync::Arc;
 use tcl_compiler::analyser::{
     Analyser, AnalysisResult, ClassDef, ClassHierarchy, build_class_hierarchy,
 };
-use tcl_lsp_core::document_symbols::DocumentSymbol;
-use tcl_lsp_core::folding::FoldingRange;
+use tcl_ide_symbols::document_symbols::DocumentSymbol;
+use tcl_ide_symbols::folding::FoldingRange;
 use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
 
 /// Document outline — wraps `document_symbols_from_analysis`, reusing the
@@ -45,7 +45,7 @@ pub fn document_symbols(
     config: AnalyserConfig,
 ) -> Vec<DocumentSymbol> {
     let analysis = file_analysis_incremental(db, file, config);
-    tcl_lsp_core::document_symbols::document_symbols_from_analysis(file.text(db), &analysis)
+    tcl_ide_symbols::document_symbols::document_symbols_from_analysis(file.text(db), &analysis)
 }
 
 /// Semantic tokens using the host highlighter and durable registry.
@@ -85,7 +85,7 @@ pub fn semantic_tokens(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig)
         .then_some(&*analysis);
     db.token_highlighter().full_with_cu_and_analysis(
         file.text(db),
-        tcl_lsp_core::profile_for_dialect(file.dialect(db)),
+        tcl_registry::model::ingress::profile_for_dialect(file.dialect(db)),
         registry.facts(),
         cu.as_deref(),
         analysis,
@@ -323,7 +323,7 @@ pub fn semantic_tokens_project(
     }
     db.token_highlighter().full_with_cu_and_facts(
         file.text(db),
-        tcl_lsp_core::profile_for_dialect(file.dialect(db)),
+        tcl_registry::model::ingress::profile_for_dialect(file.dialect(db)),
         registry.facts(),
         cu.as_deref(),
         tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
@@ -348,5 +348,5 @@ pub fn folding_ranges(
     config: AnalyserConfig,
 ) -> Vec<FoldingRange> {
     let analysis = file_analysis_incremental(db, file, config);
-    tcl_lsp_core::folding::folding_ranges_with_analysis(file.text(db), &analysis)
+    tcl_ide_symbols::folding::folding_ranges_with_analysis(file.text(db), &analysis)
 }

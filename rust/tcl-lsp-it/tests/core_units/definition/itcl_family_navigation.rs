@@ -152,7 +152,7 @@ fn actual_itcl_reference_calls_keep_source_currency_and_the_selected_family() {
     // docs/design/analysis/name-resolution-proofs/core-original-dispatch-region-context.md
     let source = "source_class C {proc make {} {return OK}}\nC::make\nC make\n";
     let itcl = analyse(source, Some(&ITCL_GRAMMAR));
-    let sites = tcl_lsp_core::references::obj_method_call_sites(
+    let sites = tcl_ide_nav::references::obj_method_call_sites(
         source,
         tcl_dialect::DialectProfile::find("tcl9.1").unwrap(),
         &itcl,
@@ -172,7 +172,7 @@ fn actual_itcl_reference_calls_keep_source_currency_and_the_selected_family() {
     );
     let changed = format!("{source}# changed");
     assert_eq!(
-        tcl_lsp_core::references::obj_method_call_sites(
+        tcl_ide_nav::references::obj_method_call_sites(
             &changed,
             tcl_dialect::DialectProfile::plain_tcl(),
             &itcl,
@@ -186,7 +186,7 @@ fn actual_itcl_reference_calls_keep_source_currency_and_the_selected_family() {
     let mut missing = itcl.clone();
     missing.resolved_input = None;
     assert_eq!(
-        tcl_lsp_core::references::obj_method_call_sites(
+        tcl_ide_nav::references::obj_method_call_sites(
             source,
             tcl_dialect::DialectProfile::plain_tcl(),
             &missing,
@@ -199,7 +199,7 @@ fn actual_itcl_reference_calls_keep_source_currency_and_the_selected_family() {
     );
     let other = analyse(source, Some(&OTHER_FAMILY));
     assert!(
-        tcl_lsp_core::references::obj_method_call_sites(
+        tcl_ide_nav::references::obj_method_call_sites(
             source,
             tcl_dialect::DialectProfile::plain_tcl(),
             &other,

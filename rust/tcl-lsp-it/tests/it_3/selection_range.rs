@@ -28,7 +28,7 @@
 //! nesting matches how Tcl parses the script into commands and braced blocks.)
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::definition::LspRange;
+use tcl_ide_model::positions::LspRange;
 use tcl_lsp_core::selection_range::{SelectionRange, selection_range, selection_range_for_dialect};
 
 /// The chain ordered innermost → outermost by following `parent_index`.

@@ -21,7 +21,7 @@
 use std::path::Path;
 use std::str::FromStr;
 
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::documents::canonical_file_uri;

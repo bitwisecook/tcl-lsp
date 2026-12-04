@@ -18,7 +18,7 @@
 
 //! Specifier tables for `clock format`, `format` and `binary format`.
 
-use tcl_lsp_core::hover::registry_pattern_format_hover;
+use tcl_ide_assist::hover::registry_pattern_format_hover;
 
 pub(super) fn embedded_hover(source: &str, needle: &str, dialect: &str) -> Option<String> {
     super::super::install_surfaces();

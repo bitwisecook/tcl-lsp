@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_nav::type_definition::type_definition;
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::definition::{LspRange, span_to_range};
-use tcl_lsp_core::type_definition::type_definition;
 
 mod tests {
     use super::*;
@@ -66,7 +66,7 @@ mod tests {
         let (l, c) = pos_of(src, "$x", 1);
         assert_eq!(
             type_definition(src, l, c + 1, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -93,7 +93,7 @@ mod tests {
         let (l, c) = pos_of(src, "hello", 1);
         assert_eq!(
             type_definition(src, l, c, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -163,7 +163,7 @@ mod original_type_tests {
         }
         assert_eq!(
             type_definition(&format!("# changed\n{source}"), 1, 35, &analysis),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
@@ -234,19 +234,19 @@ mod logical_member_type_tests {
         let changed = format!("{source} ");
         assert_eq!(
             ranges(&changed, &analysis, "target}"),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let mut changed = analysis.clone();
         changed.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
         assert_eq!(
             ranges(source, &changed, "target}"),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let mut changed = analysis.clone();
         changed.resolved_input = None;
         assert_eq!(
             ranges(source, &changed, "target}"),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
         let mut changed = analysis.clone();
         changed
@@ -259,7 +259,7 @@ mod logical_member_type_tests {
             .body_span = tcl_lexer::Span::new(0, 1);
         assert_eq!(
             ranges(source, &changed, "target}"),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 
@@ -270,7 +270,7 @@ mod logical_member_type_tests {
         let analysis = Analyser::new().analyse(source, "tcl");
         assert_eq!(
             ranges(source, &analysis, "target}"),
-            [] as [tcl_lsp_core::definition::LspRange; 0]
+            [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
 }
