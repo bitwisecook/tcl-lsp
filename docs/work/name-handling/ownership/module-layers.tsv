@@ -11,7 +11,6 @@ semantic_optimisation	tcl-model	4
 taint::is_irules_dialect	tcl-model	4
 target_contract	tcl-model	4
 types	tcl-model	4
-ssa::uses	tcl-binding	6
 cell_state_ssa	tcl-lowering	7
 cfg_builder	tcl-lowering	7
 cfg_layout	tcl-lowering	7

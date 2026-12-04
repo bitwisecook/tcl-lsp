@@ -11,6 +11,10 @@ edges into lowering, analysis and the analyser. Steps 9
 There is no `tcl-invocation` crate in this split. The question reopens after
 item 84.
 
+**State, 4 December 2026: built.** `rust/tcl-binding` holds binding (item
+253, with item 583's re-export retirement); `tcl-compiler` depends on it.
+See *As built* below.
+
 ## Problem
 
 Binding is the largest part of `tcl-compiler`: 223k production lines
@@ -264,6 +268,50 @@ The overview's crate table records `tcl-invocation` as "not split; see step
 - **Consumer churn.** About 300 files outside `tcl-compiler` change paths in
   one commit, and work in flight on them conflicts. Agents finish their
   current item at a clean point first (the overview's "work in flight").
+
+## As built
+
+### 253 (4 December 2026)
+
+Handover: [`handover/253`](../../../work/name-handling/handover/253/README.md).
+
+- **The crate.** `rust/tcl-binding` holds the nine overview modules,
+  `ir_helpers`, `word_subst`, the twelve small modules, and six more the move
+  needed because each names binding: `execution_region`,
+  `native_compilation_admission`, `site_claims`, `var_scoping`,
+  `declared_frame_effects` and (private) `contents_source`. The analyser's
+  declaration records (`ProcDef`, `ClassDef`, `MethodDef`, the logical and
+  original source declarations) moved too, as `tcl_binding::declarations`,
+  because binding's scans issue them; their `AnalysisResult` impls stay in the
+  analyser. `environment_ingress`, `analysis_control` and `alias` went to
+  `tcl-model`.
+- **Dependencies** are the design's list plus `tcl-expr`, `tcl-cmd-core`,
+  `tcl-regex`, `tcl-native-model` and `tcl-runtime-api`. `cargo tree -p
+  tcl-binding -e normal` has 65 crates (19 of them workspace crates) and no
+  `tcl-compiler` or `tcl-catalogue`.
+- **Interface.** The module tree is unchanged, and consumers name
+  `tcl_binding::<module>`. Items that cross the boundary were widened from
+  `pub(crate)` to `pub`; the `api`, `native` and `query` facade is item 598.
+- **`ssa::uses` stays in the compiler.** It reads `ssa::defs` and SSA's
+  invocation context and use classes, and only SSA construction calls it.
+  `structural_body_indices` moved into `ir_helpers`.
+- **Item 583.** Item 279's old-path re-exports are deleted, callers name the
+  owners' paths, and `retired-api-gate` rejects both those spellings and
+  `tcl_compiler::<module>` for every moved module.
+- **Gates.** `deny.toml`, `crate-roles.tsv`, `crate-layers.tsv` (layer 4a,
+  rank 5; `tcl-compiler` rank 6), the layering owners, `module-layers.tsv`,
+  `module-back-edges.tsv`, the owner-resolution manifest, the walker, memo,
+  grammar and parser ledgers, the registry-axes pin and `project-layout.md`
+  name the crate. 21 owner-resolution consumer routes from the compiler into
+  binding cross a `tcl-ir` facts slot or an extension trait on a `tcl-ir`
+  alias, which the checker does not follow across crates yet; they are listed
+  in the handover and item 597 restores them.
+- **Measured:** after a one-line edit inside `command_binding`, `cargo test
+  -p tcl-binding --lib --no-run` recompiles 1 crate (43 s);
+  `cargo check --workspace --all-targets` rechecks 362 units; 69 workspace
+  crates depend on `tcl-binding`. `tcl dis` is identical before and after on
+  39 files at four releases. Release latency, VM benchmarks and peak RSS are
+  CI-only and were not taken.
 
 ## Corrections to the overview
 
