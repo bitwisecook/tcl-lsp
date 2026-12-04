@@ -25,7 +25,7 @@ use tcl_core_types::NameBytes;
 use tcl_names::variable::{VariableCellKey, VariableExecutionFrame};
 
 /// Join one genuine reached substitution to a declaration's argument slot.
-pub trait DeclaredArgumentIncomingRead {
+pub(crate) trait DeclaredArgumentIncomingRead {
     /// Join one genuine reached substitution to this declaration's argument.
     /// Each physical activation retains its own incoming cell. The declaration
     /// compiler protocol does not supply an existing local-cache index.
@@ -88,9 +88,7 @@ pub struct OriginalNativeFrameSlot {
 }
 
 impl OriginalNativeFrameSlot {
-    /// The procedure entry's borrowed native-frame slot for `cell`, when the
-    /// entry's compiled-variable protocol lends one.
-    pub fn from_entry(module: &Module, cell: &VariableCellKey) -> Option<Self> {
+    pub(crate) fn from_entry(module: &Module, cell: &VariableCellKey) -> Option<Self> {
         use tcl_runtime_api::native_compilation::NativeCompilationFrame;
         use tcl_syntax::naming::{
             NativeCompiledVariableAuthority, NativeCompiledVariableEnvironment,
@@ -169,7 +167,7 @@ impl OriginalNativeFrameSlot {
     /// Check the actual point's activation, namespace owner and name policy.
     /// Layout currency alone cannot lend this slot to a different frame.
     #[must_use]
-    pub fn matches_current_activation(
+    pub(crate) fn matches_current_activation(
         &self,
         context: &tcl_binding::var_resolve::ResolveContext,
     ) -> bool {

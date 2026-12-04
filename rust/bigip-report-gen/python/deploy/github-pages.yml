@@ -97,6 +97,7 @@ on:
       - "rust/tcl-compiler/**"
       - "rust/tcl-lowering/**"
       - "rust/tcl-codegen/**"
+      - "rust/tcl-compile/**"
       - "rust/tcl-source-store/**"
       - "rust/tcl-ide-*/**"
       - ".github/workflows/github-pages.yml"

@@ -18,10 +18,10 @@
 
 //! Inline emitters that carry native argument lists: `error`, `yield`, `yieldto`, expanded native calls, procedure no-ops and named invocations.
 
-use super::super::helpers::parse_subst_template;
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_native_plan::codegen_helpers::parse_subst_template;
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_source::words::WordExpr;
 

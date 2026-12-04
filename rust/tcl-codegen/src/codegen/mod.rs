@@ -26,7 +26,6 @@
 //! bytecode VM can depend on them without pulling in the compiler.
 //!
 //! Submodules:
-//! - [`helpers`] — pure utility functions for compile-time folding
 //! - [`values`] — variable load/store and value emission
 //! - [`expressions`] — expression AST compilation
 //! - [`backend`] — the agnostic [`Backend`] trait + [`BytecodeBackend`]
@@ -37,11 +36,6 @@ pub mod control_flow;
 pub mod emit;
 pub mod emitter;
 pub mod expressions;
-/// Stateless emitter helpers; they live in `tcl-compiler`, whose constant
-/// folding shares them.
-pub mod helpers {
-    pub use tcl_native_plan::codegen_helpers::*;
-}
 mod hook_operands;
 mod native_compiler_pass;
 mod native_failure;

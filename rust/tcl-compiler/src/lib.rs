@@ -35,6 +35,8 @@
 //!   and the per-function value passes and executable IR in `tcl-analysis`,
 //!   below this one; [`ssa_source_view`] holds the SSA queries that read a
 //!   built unit.
+//! - Native lowering, the AOT proof plans and backend selection live in
+//!   the `tcl-native-plan` crate, above this one.
 //! - The bytecode/WASM emitters, inlining and the compile service live in
 //!   the `tcl-codegen` crate, which depends on this one.
 //! - The Tcl intrep type lattice (`TypeLattice`, `type_join`) is
