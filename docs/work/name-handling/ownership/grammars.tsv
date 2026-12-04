@@ -1,6 +1,6 @@
 # Grammar	reader	writer
 completion-codes	rust/tcl-registry/src/completion.rs#canonical_completion_code	rust/tcl-core-types/src/lib.rs#as_int
-docstrings	rust/tcl-lsp-core/src/formatting/docstring.rs#parse_docstring	rust/tcl-lsp-core/src/formatting/docstring.rs#render_comment_block
+docstrings	rust/tcl-ide-format/src/formatting/docstring.rs#parse_docstring	rust/tcl-ide-format/src/formatting/docstring.rs#render_comment_block
 elements	rust/tcl-lexer/src/variable_names/array_elements.rs#split_element_ref_bytes	rust/tcl-syntax/src/native_variable_name.rs#parsed_array_string
 encodings	rust/tcl-cmd-core/src/encoding/original_names.rs#resolve_original_encoding_name	rust/tcl-platform/src/lib.rs#as_str
 expressions	rust/tcl-expr/src/expr/checked.rs#parse_expr_checked_with_context	rust/tcl-expr/src/ast.rs#render_expr
