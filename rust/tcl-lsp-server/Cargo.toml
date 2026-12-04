@@ -67,6 +67,7 @@ tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-lsp-commands = { path = "../tcl-lsp-commands" }
 tcl-lsp-diagnostics = { path = "../tcl-lsp-diagnostics" }
 tcl-lsp-documents = { path = "../tcl-lsp-documents" }
+tcl-lsp-navigation = { path = "../tcl-lsp-navigation" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
 # Same minimal set as `tcl-lsp-db`, and for the same reason: salsa's
 # defaults pull in `rayon`, whose thread pool cannot start in a browser

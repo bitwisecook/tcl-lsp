@@ -84,6 +84,7 @@ on:
       - "rust/tcl-lsp-commands/**"
       - "rust/tcl-lsp-diagnostics/**"
       - "rust/tcl-lsp-documents/**"
+      - "rust/tcl-lsp-navigation/**"
       - "rust/tcl-lsp-session/**"
       - "rust/tcl-session/**"
       - "rust/tcl-cli/gui/**"

@@ -364,6 +364,7 @@ members = [
     "rust/tcl-lsp-commands",
     "rust/tcl-lsp-diagnostics",
     "rust/tcl-lsp-documents",
+    "rust/tcl-lsp-navigation",
     "rust/tcl-lsp-session",
     "rust/tcl-lsp-server",
     "rust/tcl-lsp-server-it",
