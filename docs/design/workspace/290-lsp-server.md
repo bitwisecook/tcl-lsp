@@ -395,6 +395,7 @@ reads, per-folder analyser inputs and project membership, sidecar and
 registry epochs, environment notices and semantic-token convergence state.
 
 The transport calls the documents crate for ordered UTF-16 edit batches,
+checked path admission, canonical file URIs and store-backed publication guards,
 the workspace crate for candidate discovery, bounded scans and SpecTcl pack
 discovery, loading and overlay installation, diagnostics
 for report assembly, rendering and outbound coalescing, navigation for

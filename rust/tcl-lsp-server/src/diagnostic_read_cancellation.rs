@@ -33,6 +33,9 @@ pub(super) fn terminal_if_context(
 
 #[cfg(test)]
 mod tests {
+    use tcl_compiler::analysis_control::{AnalysisCheckpoint, checkpoint};
+    use tcl_lsp_session::tracked_locks::{SnapshotCancellation, cancellable_catch};
+
     use super::*;
 
     #[test]
@@ -41,7 +44,12 @@ mod tests {
         let uri = "file:///typed-pending-write.tcl".parse().unwrap();
         for cross_file in [false, true] {
             let scope = DiagnosticReadCancellations::default();
-            scope.observe(&salsa::Cancelled::PendingWrite);
+            let db = tcl_lsp_db::TclDatabase::default();
+            db.snapshot_cancellation().unwrap().cancel();
+            let reason = cancellable_catch(&db, || checkpoint(AnalysisCheckpoint::Command))
+                .expect_err("a cancelled read stops at its next checkpoint");
+            scope.observe(&reason);
+            assert!(scope.pending_write_only());
             let completion = super::super::deep_provider_completion(
                 &uri,
                 cross_file,

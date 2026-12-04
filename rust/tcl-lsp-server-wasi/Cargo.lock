@@ -4071,6 +4071,7 @@ dependencies = [
  "ls-types",
  "tcl-lexer",
  "tcl-registry",
+ "tcl-source-store",
 ]
 
 [[package]]

@@ -137,6 +137,7 @@ impl Backend {
                 })
                 .collect()
         })
+        .map_err(Into::into)
     }
 
     pub(in super::super) async fn resolve_original_indexed_locations(
