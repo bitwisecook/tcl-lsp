@@ -62,15 +62,11 @@ use tcl_registry::{NamespaceTransition, TransitionSubject};
 
 mod byte_source_namespace;
 pub mod cfg;
-#[cfg(test)]
-mod cfg_tests;
 mod definition_script;
 pub mod ir;
 pub mod ir_facts;
 #[cfg(test)]
 mod ir_tests;
-#[cfg(test)]
-mod procedure_identity_tests;
 mod source_bpf;
 pub use allocation_relocation::CommandTokensAllocationSites;
 pub use byte_source_namespace::ModuleByteSourceNamespace;

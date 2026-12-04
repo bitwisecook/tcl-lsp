@@ -92,7 +92,7 @@ After: `cargo test -p tcl-compiler --lib` passes 1,484 and fails none. `cargo te
 ## P3: tests
 
 - No test changed crate. The inline test modules of the moved files stayed in `tcl-compiler`, moved unchanged beside binding's aliases with only their paths rewritten: `command_binding/ir_tests.rs` (36 tests, from `ir.rs`), `command_binding/cfg_tests.rs` (22, from `cfg.rs`) and `command_binding/procedure_identity_tests.rs` (2, from `ir/procedure_identity.rs`), and the one `source_bpf` test (`closed_bpf_effects_refuse_over_budget_scalar_tree`) moved with its code into `command_binding/source_bpf.rs`. That is 61 tests, path-only, matching the 61 literal declarations of `ownership/split-tests-tcl-ir-252-tests.tsv`. Each still names its subject through `command_binding::{ir, cfg}` at `BindingReceipts`; none reaches a private item of `tcl-ir`.
-- `tcl-ir` has no tests of its own yet. The ledger's IR252-P1 rows (22 `cfg` and 2 `procedure_identity` tests that read no registry) are candidates for `tcl-ir` with a local test `Facts`; that rewrite is item 565.
+- `tcl-ir` has no tests of its own yet. The ledger's IR252-P1 rows (22 `cfg` and 2 `procedure_identity` tests that read no registry) are candidates for `tcl-ir` with a local test `Facts`; that rewrite is item 565, done on 3 December 2026: the 24 tests live in `rust/tcl-ir/tests/cfg_and_procedure_identity.rs` (local `Plain` `Facts`/`Receipts`, public API only, no new dependency), the compiler-side `cfg_tests.rs` and `procedure_identity_tests.rs` are deleted, and the ledger rows name the new homes. The compiler keeps 37 of the 61 (`ir_tests.rs` and the `source_bpf` test).
 - Path-only rewrites of test files: 317 under `tests/` or an `-it` crate (P1), plus the four files above.
 
 ## P4: close-out evidence
