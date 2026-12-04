@@ -21,7 +21,8 @@
 use super::TclDb;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::{FunctionUnit, ModuleTraceFacts};
+use tcl_compiler::compilation_unit::FunctionUnit;
+use tcl_compiler::trace_facts::ModuleTraceFacts;
 use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
 use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_lowering::cfg_builder::{

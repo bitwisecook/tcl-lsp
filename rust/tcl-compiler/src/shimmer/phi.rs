@@ -36,7 +36,7 @@ use tcl_registry::TclType;
 use tcl_registry::value_transfer::Existence;
 
 use crate::sccp::{SccpResult, cfg_order};
-use crate::types::{TypeKind, TypeLattice, TypeShape};
+use tcl_model::types::{TypeKind, TypeLattice, TypeShape};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_lowering::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 
@@ -45,7 +45,8 @@ use super::thunking::{
     DefSpanLookup, destructure_foreach_blocks, empty_value_versions, per_loop_body_types,
     per_loop_type_span,
 };
-use super::{ShimmerWarning, type_name};
+use super::ShimmerWarning;
+use tcl_model::types::type_name;
 
 /// Find phi-node shimmer warnings for a function.
 ///

@@ -141,7 +141,7 @@ fn evaluated_wrapper_declines_whole_mixed_plan_before_phase_selection() {
 /// analysis provenance that guarded selection needs.
 fn guarded_plans(source: &str, environment: &str) -> (MixedRegionPlan, MixedRegionPlan) {
     use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
-    use tcl_compiler::semantic_optimisation::{
+    use tcl_model::semantic_optimisation::{
         SemanticOptimisationConfig, SemanticOptimisationPassId,
     };
     let registry = CommandRegistry::build_default();

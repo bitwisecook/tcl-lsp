@@ -49,8 +49,8 @@ use tcl_compiler::native_integer_proof::{
     NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
     NativeIntegerProof, prove_native_integer_adds_for_body,
 };
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use tcl_compiler::types::TypeShape;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::TypeShape;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};

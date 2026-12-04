@@ -762,7 +762,7 @@ pub fn push_taint_and_module_checks(
     // a variable's value in ways static analysis can't see; a name traced
     // anywhere in the module is conservatively treated as tainted everywhere
     // — see `taint::apply_module_variable_traces`.
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
+    let module_traces = crate::trace_facts::ModuleTraceFacts {
         traced_variables: &cu.ir_module.traced_variables,
         has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
         deferred_writes: &cu.ir_module.deferred_writes,

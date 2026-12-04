@@ -25,7 +25,7 @@ use crate::formatters::{
 };
 use serde_json::{Value, json};
 use tcl_compiler::intervals::compute_intervals;
-use tcl_compiler::shimmer::type_name;
+use tcl_model::types::type_name;
 use tcl_lexer::LineIndex;
 
 /// Serialise the `renderedProperties` view: each SSA value's `may` / `must`

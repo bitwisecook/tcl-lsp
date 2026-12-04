@@ -369,7 +369,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
                 tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
             )
             .and_then(|target| facts.normal_procedure_result(target))
-            .and_then(tcl_compiler::types::TypeLattice::tcl_type);
+            .and_then(tcl_model::types::TypeLattice::tcl_type);
         assert_eq!(
             result,
             expected,
@@ -415,7 +415,7 @@ fn normal_return_type_receipts_do_not_follow_a_reused_proc_name() {
             (target.kind == tcl_names::command::BindingKind::Proc).then(|| {
                 facts
                     .normal_procedure_result(target)
-                    .and_then(tcl_compiler::types::TypeLattice::tcl_type)
+                    .and_then(tcl_model::types::TypeLattice::tcl_type)
             })
         })
         .collect::<Vec<_>>();

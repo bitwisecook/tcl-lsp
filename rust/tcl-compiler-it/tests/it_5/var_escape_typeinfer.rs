@@ -73,7 +73,7 @@ use escape_identity::FixtureEscapes;
 use std::collections::HashMap;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_compiler::var_escape::types::{
     Barrier, BarrierKind, EscapeFlags, EscapeReason, EscapeReasonKind,
 };

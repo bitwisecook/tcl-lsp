@@ -30,8 +30,8 @@ use tcl_registry::model::semantic::SemanticContext;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::representation_plan::{SharingState, VarStorage};
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::types::{TypeLattice, TypeShape};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::{TypeLattice, TypeShape};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary, analyse_var_escape_cu_with_registry};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};

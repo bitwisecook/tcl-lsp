@@ -299,7 +299,7 @@ impl ObjectHandleFacts {
     pub fn normal_procedure_result(
         &self,
         target: &tcl_binding::command_binding::SourceCommandTarget,
-    ) -> Option<&crate::types::TypeLattice> {
+    ) -> Option<&tcl_model::types::TypeLattice> {
         (target.kind == tcl_names::command::BindingKind::Proc).then_some(())?;
         self.normal_procedure_results
             .get(target.implementation_allocation.as_ref()?)
@@ -662,7 +662,7 @@ fn proven_object_reads(
                     let classes = reference
                         .and_then(|read| fu.types.get(&(read.symbol, read.version?)))
                         .filter(|value| value.tcl_type() == Some(tcl_registry::TclType::Object))
-                        .and_then(crate::types::TypeLattice::class_name)
+                        .and_then(tcl_model::types::TypeLattice::class_name)
                         .map(|class| HashSet::from([class.to_owned()]));
                     if let Some(read) = reference
                         && let Some(class) =

@@ -108,7 +108,7 @@ fn integer_literal_infers_int() {
         registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
-        tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
+        tcl_compiler::trace_facts::ModuleTraceFacts::none(),
     );
     assert_eq!(types.get(&(x, 1)), Some(&TypeLattice::of(TclType::Int)));
 }
@@ -167,7 +167,7 @@ fn phi_joins_types_from_executable_preds() {
         registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
-        tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
+        tcl_compiler::trace_facts::ModuleTraceFacts::none(),
     );
     // x@1 (entry) should be Int.
     assert_eq!(types.get(&(x, 1)), Some(&TypeLattice::of(TclType::Int)));

@@ -24,7 +24,7 @@ use super::{
     ArgWord, CatchEndRecord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs,
     named_defs, widened,
 };
-use crate::codegen_helpers::split_list_values;
+use tcl_values::lists::split_list_values;
 use crate::expr_ast::ExprNode;
 use crate::sccp::{
     DefValues, RaisedDefs, extract_foreach_elements, resolve_foreach_list_via_lattice,

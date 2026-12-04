@@ -179,7 +179,7 @@ fn ssa_value_detail(
     sccp: &tcl_compiler::sccp::SccpResult,
     types: &std::collections::HashMap<
         tcl_lowering::ssa::ValueKey,
-        tcl_compiler::types::TypeLattice,
+        tcl_model::types::TypeLattice,
     >,
     ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
@@ -197,7 +197,7 @@ fn ssa_value_detail(
             d.insert("lattice".to_owned(), json!(format_lattice(lat)));
         }
         if let Some(tl) = types.get(&(sym, ver))
-            && tl.kind() != tcl_compiler::types::TypeKind::Unknown
+            && tl.kind() != tcl_model::types::TypeKind::Unknown
         {
             d.insert("type".to_owned(), json!(format_type(tl)));
         }
@@ -413,7 +413,7 @@ fn post_ssa_analysis(
         let tl = &snap.unit.types[key];
         if matches!(
             tl.kind(),
-            tcl_compiler::types::TypeKind::Known | tcl_compiler::types::TypeKind::Shimmered
+            tcl_model::types::TypeKind::Known | tcl_model::types::TypeKind::Shimmered
         ) {
             inferred.insert(
                 format!("{}#{}", ssa.var_name(key.0), key.1),

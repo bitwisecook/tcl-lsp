@@ -20,7 +20,7 @@
 //!
 //! These passes transform or specialise executable semantics; they are not
 //! source-rewrite diagnostics and therefore deliberately do not share
-//! [`crate::optimiser::PassId`].  The default is empty: generic runtime
+//! the source optimiser's `PassId`.  The default is empty: generic runtime
 //! invocation and general lowering remain available without authorising any
 //! optimisation.
 
@@ -52,7 +52,7 @@ pub enum SemanticOptimisationPassId {
     /// Permit registry-resolved semantic operation and boundary proofs.
     SemanticOperationSpecialisation,
     /// Permit the native lowering of executable IR into NLIR
-    /// (`crate::native_lowering`) and its consumption by a backend.
+    /// (the compiler's `native_lowering`) and its consumption by a backend.
     NativeLowering,
     /// Permit the representation lattice to keep values native between
     /// operations; disabled, every value is boxed and every operation dynamic.
@@ -195,7 +195,7 @@ impl SemanticOptimisationConfig {
     /// optimised build that was never optimised.
     ///
     /// ```
-    /// use tcl_compiler::semantic_optimisation::{
+    /// use tcl_model::semantic_optimisation::{
     ///     SemanticOptimisationConfig as Config, SemanticOptimisationPassId as Pass,
     /// };
     /// let config = Config::from_names("direct-proc, frame-elision").unwrap();

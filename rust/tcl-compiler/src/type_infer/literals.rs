@@ -18,7 +18,7 @@
 
 //! The intrep type of a literal in `set` and in `expr` context, and the decoded contents of an original literal argument.
 
-use crate::types::{TypeLattice, TypeShape};
+use tcl_model::types::{TypeLattice, TypeShape};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::NumberSyntax;
 use tcl_registry::TclType;

@@ -557,7 +557,7 @@ fn array_element_base(var: &str) -> Option<&str> {
 /// [`tcl_binding::command_binding::ir::MethodDef::instance_vars`].
 /// A class-level `variable x` declaration binds `x` in **every**
 /// method's frame with no `variable` statement in the body itself, so
-/// [`crate::optimiser::elimination::scan_scope_aliases`] (which only sees the
+/// [`crate::scope_aliases::scan_scope_aliases_with_metadata_context`] (which only sees the
 /// body's own commands) cannot find it — the name looks like a never-defined
 /// local, which the fold would otherwise call "always absent".  It is not:
 /// existence is per-instance runtime state, set by whichever method or
@@ -654,7 +654,7 @@ pub fn existence_constant_branches_with_metadata_context(
     // `::safe::CheckInterp` guard shape (safe.tcl:109).  The scanner also
     // returns `trace` targets, which only widens the skip — conservative,
     // never a false fold.
-    let mut aliased = crate::optimiser::elimination::scan_scope_aliases_with_metadata_context(
+    let mut aliased = crate::scope_aliases::scan_scope_aliases_with_metadata_context(
         cfg,
         registry,
         Some(context),

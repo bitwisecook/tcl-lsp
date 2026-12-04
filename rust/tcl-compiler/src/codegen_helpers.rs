@@ -46,8 +46,8 @@ pub const DEFAULT_TRIM_CHARS: &str = "\t\n\x0b\x0c\r \
 ///
 /// Thin wrapper over the shared grammar
 /// [`tcl_syntax::list::split_list_raw_lenient`]: the raw (non-decoding) split,
-/// tolerant of a malformed tail. [`split_list_values`] is the decoding sibling
-/// for when the runtime *value* is wanted instead.
+/// tolerant of a malformed tail. [`tcl_values::lists::split_list_values`] is
+/// the decoding sibling for when the runtime *value* is wanted instead.
 #[must_use]
 pub fn split_list_simple(text: &str) -> Vec<String> {
     tcl_syntax::list::split_list_raw_lenient(text)
@@ -56,28 +56,6 @@ pub fn split_list_simple(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Split a list like [`split_list_simple`], but return each element's decoded
-/// *value*: braced words are kept verbatim while quoted and bare words are run
-/// through backslash substitution. This is what the runtime `list` command sees
-/// as its arguments, so constant-folding `[list …]` must decode the same way
-/// (e.g. `"\x00"` → a NUL byte) before re-quoting each element.
-///
-/// Thin wrapper over the shared grammar
-/// [`tcl_syntax::list::split_list_lenient`], whose literal/decoded policy (brace
-/// verbatim, else `backslash_subst`) is exactly this.
-///
-/// Shared with SCCP's `foreach`/`lmap` constant-folding
-/// ([`crate::sccp::extract_foreach_elements`] and friends): iterating a literal
-/// list must split it with Tcl list semantics — `{a {b c} d}` is three
-/// elements (`a`, `b c`, `d`), not four whitespace runs — so the loop variable
-/// folds to the right CONSTSET.
-pub fn split_list_values(text: &str, rules: tcl_syntax::word_rules::WordValueRules) -> Vec<String> {
-    rules
-        .split_list_tolerant(text)
-        .into_iter()
-        .map(std::borrow::Cow::into_owned)
-        .collect()
-}
 
 /// Compute the Tcl string hash (matches `Tcl_HashString`).
 #[must_use]
@@ -415,7 +393,7 @@ fn fold_cmd_arg_values(
     // argument's *value* is what `list` quotes: braced words are verbatim, while
     // quoted and bare words are backslash-decoded first (so `"\x00"` becomes a
     // NUL byte and `"a\tb"` an embedded tab, not the literal escape text).
-    Some(split_list_values(inner, rules))
+    Some(tcl_values::lists::split_list_values(inner, rules))
 }
 
 /// Whether `s` contains a `{*}` argument-expansion operator: a `{*}` at a word

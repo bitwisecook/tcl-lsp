@@ -58,8 +58,8 @@ use crate::executable_ir::{
     ExecutableTerminator, ExecutableValueId,
 };
 use crate::intervals::Interval;
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::types::TypeShape;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::TypeShape;
 use crate::var_escape::types::ProcEscapeSummary;
 use tcl_binding::command_binding::ModuleCommandMutations;
 use tcl_binding::command_binding::ir::Module;

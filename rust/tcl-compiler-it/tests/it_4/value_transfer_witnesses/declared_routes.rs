@@ -343,7 +343,7 @@ fn folded_types_state_what_each_route_constructed() {
     let r = function.ssa.var_symbol("r").expect("the variable");
     assert_eq!(
         function.types.get(&(r, 1)),
-        Some(&tcl_compiler::types::TypeLattice::of(TclType::String)),
+        Some(&tcl_model::types::TypeLattice::of(TclType::String)),
         "the type lattice takes the declared result type"
     );
     tcl_spectcl::hooks::publish(&tcl_spectcl::PackSet::default());

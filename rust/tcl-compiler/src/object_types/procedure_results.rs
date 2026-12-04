@@ -51,7 +51,7 @@ pub(super) fn retain_normal_procedure_result_types(
                 unit,
                 cu.ir_module.resolved_registry(),
             ) else {
-                join_procedure_result(&mut next, allocation, crate::types::TypeLattice::unknown());
+                join_procedure_result(&mut next, allocation, tcl_model::types::TypeLattice::unknown());
                 continue;
             };
             let result = crate::type_infer::infer_function_return_type_with_results(
@@ -76,11 +76,11 @@ pub(super) fn retain_normal_procedure_result_types(
 fn join_procedure_result(
     results: &mut crate::type_infer::NormalProcedureResultTypes,
     allocation: &tcl_names::command::CommandAllocation,
-    result: crate::types::TypeLattice,
+    result: tcl_model::types::TypeLattice,
 ) {
     results
         .entry(allocation.clone())
-        .and_modify(|previous| *previous = crate::types::type_join(previous, &result))
+        .and_modify(|previous| *previous = tcl_model::types::type_join(previous, &result))
         .or_insert(result);
 }
 

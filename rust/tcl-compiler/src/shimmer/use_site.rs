@@ -42,7 +42,7 @@ use tcl_registry::TclType;
 
 use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
-use crate::types::{TypeKind, TypeLattice};
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};

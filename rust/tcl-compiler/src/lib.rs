@@ -36,9 +36,8 @@
 //!   built unit.
 //! - The bytecode/WASM emitters, inlining and the compile service live in
 //!   the `tcl-codegen` crate, which depends on this one.
-//! - [`types`] — Tcl intrep type lattice:
-//!   [`TclType`](types::TclType), [`TypeLattice`](types::TypeLattice),
-//!   [`type_join`](types::type_join).
+//! - The Tcl intrep type lattice (`TypeLattice`, `type_join`) is
+//!   `tcl_model::types`.
 //! - [`ir_helpers`] — recursive IR/expression helpers:
 //!   [`defs_from_ir_script`](ir_helpers::defs_from_ir_script),
 //!   [`defs_from_expr`](ir_helpers::defs_from_expr) for extracting
@@ -122,10 +121,10 @@ pub mod regex_source;
 pub mod rendered_properties;
 pub mod representation_plan;
 pub mod scan_predicate;
+pub mod scope_aliases;
 pub mod sccp;
 pub mod script_arg;
 pub mod semantic_analysis;
-pub mod semantic_optimisation;
 pub mod shimmer;
 pub mod side_effects;
 pub mod source_command_observation;
@@ -135,9 +134,9 @@ pub mod static_loops;
 mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
+pub mod trace_facts;
 pub mod target_contract;
 pub mod type_infer;
-pub mod types;
 pub mod unit_scope;
 pub mod uri_split;
 pub mod value_provenance;

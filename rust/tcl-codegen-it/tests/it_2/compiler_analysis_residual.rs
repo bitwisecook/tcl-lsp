@@ -281,7 +281,7 @@ fn memoised_unit(
                 pc.as_ref(),
                 &req.known_classes.iter().cloned().collect(),
                 tcl_compiler::compilation_unit::ModuleAnalysisFacts {
-                    trace: tcl_compiler::compilation_unit::ModuleTraceFacts {
+                    trace: tcl_compiler::trace_facts::ModuleTraceFacts {
                         traced_variables: &traced,
                         has_dynamic_variable_trace: req.has_dynamic_variable_trace,
                         deferred_writes: &req.analysis_context.deferred_writes,

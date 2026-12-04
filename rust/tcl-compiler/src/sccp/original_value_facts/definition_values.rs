@@ -27,7 +27,7 @@ use super::super::{
 use super::assignment_folds::{fold_assign_value, lattice_const_text, try_fold_cmd_subst};
 use super::math_expressions::{env_from_uses, fold_math_expression};
 use super::{MathFoldContext, RetainedExpressionFoldInputs, SolverPurpose};
-use crate::codegen_helpers::split_list_values;
+use tcl_values::lists::split_list_values;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

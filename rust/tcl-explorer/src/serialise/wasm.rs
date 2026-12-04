@@ -25,7 +25,7 @@ use tcl_compiler::mixed_region_plan::{
     GuardedCandidateDecision, GuardedCandidateDecline, RegionPlan,
 };
 use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_lexer::LineIndex;
 
 /// The `aot` view's payload: the codegen plan the `wasm` view's module header
@@ -56,7 +56,7 @@ pub fn serialise_semantic_optimisations(config: SemanticOptimisationConfig) -> V
             })
         })
         .collect();
-    let groups: Vec<Value> = tcl_compiler::semantic_optimisation::PASS_GROUPS
+    let groups: Vec<Value> = tcl_model::semantic_optimisation::PASS_GROUPS
         .iter()
         .map(|(id, members)| {
             serde_json::json!({

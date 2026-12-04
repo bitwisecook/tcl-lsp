@@ -32,7 +32,7 @@ use std::collections::{BTreeSet, HashMap};
 use tcl_registry::value_transfer::NumericValue;
 
 use crate::sccp::SccpResult;
-use crate::types::{TypeKind, TypeLattice};
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_lowering::def_use::{DefKind, DefUseFacts, UseKind};
 use tcl_lowering::memory_ssa::{MemoryLocation, MemorySsaFunction};
 use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
@@ -608,7 +608,7 @@ mod tests {
         // empty string. The type map is keyed by the interned `Symbol`.
         let xsym = ssa.var_symbol("x").expect("x interned");
         let mut types: HashMap<ValueKey, TypeLattice> = HashMap::new();
-        types.insert((xsym, 1), TypeLattice::of(crate::types::TclType::Int));
+        types.insert((xsym, 1), TypeLattice::of(tcl_model::types::TclType::Int));
 
         let g = extract_function_dataflow::<std::collections::hash_map::RandomState>(
             "::top",

@@ -125,7 +125,7 @@ fn canonical_namespace_storage_scope(
     // Authored source keeps the descriptive iRules policy: it names the
     // namespace a hosted rule writes, and supplies no native TMM owner.
     let authored = |namespace: &str| {
-        let worker = crate::taint::is_irules_dialect(dialect)
+        let worker = dialect.is_some_and(tcl_dialect::DialectProfile::is_irules)
             && tcl_registry::f5::namespace_storage_domain(
                 tcl_registry::f5::BigIpExecutionContext::TmmIRule,
                 namespace,
@@ -232,7 +232,7 @@ pub fn classify_side_effects(
     callee_summary: Option<&CalleeSummary>,
 ) -> CommandSideEffects {
     let mut context = tcl_binding::var_resolve::ResolveContext::default();
-    if crate::taint::is_irules_dialect(dialect) {
+    if dialect.is_some_and(tcl_dialect::DialectProfile::is_irules) {
         context.known_namespaces.extend(
             tcl_registry::f5::runtime_namespaces(tcl_registry::f5::BigIpExecutionContext::TmmIRule)
                 .iter()
@@ -606,7 +606,7 @@ fn classify_variable_assignment(
     let is_write = args.len() > idx + 1 || rmw;
     let is_read = rmw || args.len() == idx + 1;
 
-    let is_irules = crate::taint::is_irules_dialect(dialect);
+    let is_irules = dialect.is_some_and(tcl_dialect::DialectProfile::is_irules);
     let side = if is_irules {
         match scope {
             StorageScope::Static => ConnectionSide::Global,

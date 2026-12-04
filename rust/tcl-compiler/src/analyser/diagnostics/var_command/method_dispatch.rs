@@ -618,7 +618,7 @@ impl Analyser {
             // class is known, validate the method (W308), and a dispatch
             // with *no* method word at all is the unconditional `TclOO`
             // "wrong # args" failure (E001).
-            let is_object = ret_type.kind() == crate::types::TypeKind::Known
+            let is_object = ret_type.kind() == tcl_model::types::TypeKind::Known
                 && matches!(ret_type.tcl_type(), Some(tcl_registry::TclType::Object));
             if is_object {
                 if site.method_name.is_none() {
@@ -708,10 +708,10 @@ impl Analyser {
         &self,
         tokens: &tcl_binding::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> crate::types::TypeLattice {
+    ) -> tcl_model::types::TypeLattice {
         if let Some(binding) = &tokens.facts.source_binding {
             if let Some(class) = binding.proved_construction_result(registry) {
-                return crate::types::TypeLattice::object_of(class);
+                return tcl_model::types::TypeLattice::object_of(class);
             }
             if let Some(target) = binding
                 .proved_execution_target()
@@ -730,8 +730,8 @@ impl Analyser {
         )
         .and_then(|invocation| invocation.result_representation_type())
         .map_or_else(
-            crate::types::TypeLattice::overdefined,
-            crate::types::TypeLattice::of,
+            tcl_model::types::TypeLattice::overdefined,
+            tcl_model::types::TypeLattice::of,
         )
     }
 }

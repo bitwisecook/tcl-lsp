@@ -44,7 +44,7 @@ use crate::executable_ir::{
     build_linear_executable_ir_with_metadata_context,
 };
 use crate::mixed_region_plan::{MixedPlanBuildError, MixedRegionPlan};
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::world_state_ssa::{
     ExecutableWorldStateSsa, WorldStateSsaDecline, build_executable_world_state_ssa,
 };
@@ -62,6 +62,62 @@ use tcl_model::completion::CompletionObligations;
 #[derive(Debug)]
 pub struct CommonAnalysisProvenance {
     _private: (),
+}
+
+/// Static registry gates shared by every GVN candidate class.
+///
+/// An empty effect vector on its own is not enough: transition coverage can
+/// remove a write from the ordinary footprint.  Reuse requires the explicit
+/// pure/CSE registry traits, a closed and empty transition set, no direct
+/// state accesses, and no callback barrier.  Result stability is judged by
+/// the per-class predicates below; live dispatch stability is a separate
+/// per-site proof ([`crate::dispatch_proof::SiteDispatchProof`]).
+fn resolved_invocation_static_gvn_gates(resolved: &tcl_registry::InvocationFacts) -> bool {
+    // Effect-free, not pure: a versioned-world result is effect-free with a
+    // result that depends on the world; the referentially transparent gate
+    // checks its own stability.
+    if !(resolved.is_effect_free() && resolved.traits.contains(tcl_registry::Traits::CSE_CANDIDATE)) {
+        return false;
+    }
+    if !resolved.effects.accesses().is_empty() || resolved.effects.requires_world_barrier() {
+        return false;
+    }
+    if resolved.effects.legacy().command_table_mutation
+        || !resolved.effects.legacy().frame_effects.is_empty()
+        || !resolved.effects.legacy().side_effects.is_empty()
+    {
+        return false;
+    }
+    matches!(
+        &resolved.state_transitions,
+        tcl_registry::StateTransitionKnowledge::Declared(transitions) if transitions.facts().is_empty()
+    )
+}
+
+/// Return whether one resolved registry invocation is a static GVN candidate
+/// whose result depends only on its evaluated argument values.
+pub fn resolved_invocation_is_gvn_candidate(
+    resolved: &tcl_registry::InvocationFacts,
+) -> bool {
+    resolved.result_stability == tcl_registry::ResultStability::ReferentiallyTransparent
+        && resolved_invocation_static_gvn_gates(resolved)
+}
+
+/// Return whether one resolved registry invocation is a static GVN candidate
+/// whose result additionally reads registry-declared versioned world-state
+/// domains.
+///
+/// Such a call is reusable only when the expression key includes the
+/// world-state versions of every declared domain — which the semantic path
+/// supplies from the dispatch-stability analysis.  Volatile and undeclared
+/// results are never candidates.
+pub fn resolved_invocation_is_versioned_world_gvn_candidate(
+    resolved: &tcl_registry::InvocationFacts,
+) -> bool {
+    matches!(
+        resolved.result_stability,
+        tcl_registry::ResultStability::ReadsVersionedWorld(_)
+    ) && resolved_invocation_static_gvn_gates(resolved)
 }
 
 #[cfg(test)]
@@ -806,8 +862,8 @@ fn interactive_gvn_needs_world_state(function: &ExecutableFunction) -> bool {
             matches!(
                 &invoke.resolution,
                 InvocationResolution::Resolved(facts)
-                    if crate::gvn::resolved_invocation_is_gvn_candidate(facts)
-                        || crate::gvn::resolved_invocation_is_versioned_world_gvn_candidate(facts)
+                    if resolved_invocation_is_gvn_candidate(facts)
+                        || resolved_invocation_is_versioned_world_gvn_candidate(facts)
             )
         })
     })

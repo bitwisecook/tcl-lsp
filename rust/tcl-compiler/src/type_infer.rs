@@ -49,8 +49,8 @@ use tcl_registry::TclType;
 use crate::expr_ast::ExprNode;
 use crate::sccp::SccpResult;
 #[cfg(test)]
-use crate::types::TypeShape;
-use crate::types::{TypeKind, TypeLattice, type_join};
+use tcl_model::types::TypeShape;
+use tcl_model::types::{TypeKind, TypeLattice, type_join};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -472,7 +472,7 @@ fn written_variable_word_matches(word: &tcl_source::words::WordExpr, spelling: &
 /// trace's callback, can all change what the name actually holds — reporting
 /// a shimmer purely from the visible literals could be a false positive (or
 /// miss the real one). `extra_global_escaping` is empty and `trace_facts` is
-/// [`crate::compilation_unit::ModuleTraceFacts::none()`] for the
+/// [`crate::trace_facts::ModuleTraceFacts::none()`] for the
 /// module-context-free callers ([`Self`] unit tests, isolated single-function
 /// rebuilds with no module to scan).
 #[must_use]
@@ -483,7 +483,7 @@ pub fn propagate_types<S: std::hash::BuildHasher>(
     registry: tcl_registry::facts::FactView<'_>,
     known_classes: &HashSet<String, S>,
     extra_global_escaping: &HashSet<String, S>,
-    trace_facts: crate::compilation_unit::ModuleTraceFacts<'_>,
+    trace_facts: crate::trace_facts::ModuleTraceFacts<'_>,
 ) -> HashMap<ValueKey, TypeLattice> {
     let context = registry
         .profile()
@@ -573,7 +573,7 @@ pub fn propagate_types_with_metadata_context<S: std::hash::BuildHasher>(
     metadata: TypePropagationMetadata<'_>,
     known_classes: &HashSet<String, S>,
     extra_global_escaping: &HashSet<String, S>,
-    trace_facts: crate::compilation_unit::ModuleTraceFacts<'_>,
+    trace_facts: crate::trace_facts::ModuleTraceFacts<'_>,
 ) -> HashMap<ValueKey, TypeLattice> {
     let registry = metadata.registry;
     let Some(context) = metadata

@@ -30,7 +30,7 @@ use crate::taint::{
     instance_classes_for_function, propagate_taints,
 };
 use crate::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_context};
-use crate::types::TypeLattice;
+use tcl_model::types::TypeLattice;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;

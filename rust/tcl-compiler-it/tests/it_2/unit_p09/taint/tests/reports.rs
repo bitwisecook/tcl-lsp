@@ -221,7 +221,7 @@ fn public_module_warning_projection_requires_matching_source_owners() {
     );
     let input = unit.ir_module.source_metadata_input.clone().unwrap();
     let has_sink = |unit: &tcl_compiler::compilation_unit::CompilationUnit| {
-        let traces = tcl_compiler::compilation_unit::ModuleTraceFacts {
+        let traces = tcl_compiler::trace_facts::ModuleTraceFacts {
             traced_variables: &unit.ir_module.traced_variables,
             has_dynamic_variable_trace: unit.ir_module.has_dynamic_variable_trace,
             deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,

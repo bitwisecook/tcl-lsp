@@ -22,7 +22,7 @@ use super::*;
 use std::fmt::Write as _;
 use std::sync::Arc;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 
 fn original_module() -> WasmModule {
     let profile = tcl_dialect::DialectProfile::irules();

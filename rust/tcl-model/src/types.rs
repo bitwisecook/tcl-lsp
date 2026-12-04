@@ -39,10 +39,22 @@
 
 use std::fmt;
 
-use tcl_model::bounded_set::BoundedSet;
+use crate::bounded_set::BoundedSet;
 
 // Re-export TclType from the registry crate (single source of truth).
 pub use tcl_registry::TclType;
+
+/// Human-readable lowercase name for a Tcl intrep type.
+///
+/// ```
+/// use tcl_model::types::type_name;
+/// use tcl_registry::TclType;
+/// assert_eq!(type_name(TclType::Int), "int");
+/// ```
+#[must_use]
+pub fn type_name(t: TclType) -> String {
+    format!("{t:?}").to_ascii_lowercase()
+}
 
 /// Maximum members of a type union before widening to `OVERDEFINED`. Six
 /// covers every realistic per-variable type mix (the whole shape alphabet is
@@ -124,7 +136,7 @@ impl Elements {
 ///
 /// Purity (`typePtr == NULL`) is deliberately **not** a shape: whether a
 /// value's intrep is committed is a *program-point* property tracked by the
-/// commit dataflow ([`crate::shimmer::commit`]), not a property of the value
+/// commit dataflow (the shimmer pass's commit analysis), not a property of the value
 /// term. A [`TypeShape::String`] is the "string rep" shape; whether it is
 /// still pure at a given use is the commit pass's answer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -626,6 +638,13 @@ pub fn type_join(a: &TypeLattice, b: &TypeLattice) -> TypeLattice {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn type_name_is_lowercase() {
+        assert_eq!(type_name(TclType::Int), "int");
+        assert_eq!(type_name(TclType::String), "string");
+        assert_eq!(type_name(TclType::List), "list");
+    }
 
     #[test]
     fn unknown_is_bottom() {

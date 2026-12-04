@@ -22,7 +22,7 @@ use super::container_elements::var_elements_effect_lattice;
 use super::literals::literal_type;
 use super::word_types::{lowered_expression_result_type, value_word_type};
 use super::{WordTypingCtx, return_type_for_command};
-use crate::types::{Elements, TypeKind, TypeLattice, TypeShape, shape_join};
+use tcl_model::types::{Elements, TypeKind, TypeLattice, TypeShape, shape_join};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableCellTable;

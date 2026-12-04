@@ -47,7 +47,7 @@ use crate::intervals::{
     Interval, build_guard_index, compute_intervals_with, refine_interval_for_value,
 };
 use crate::sccp::SccpResult;
-use crate::types::TypeLattice;
+use tcl_model::types::TypeLattice;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

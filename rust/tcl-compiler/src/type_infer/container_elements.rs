@@ -22,8 +22,8 @@ use tcl_registry::value_transfer::NumericValue;
 
 use super::WordTypingCtx;
 use super::word_types::value_word_type;
-use crate::shimmer::hints::is_pure_intrep;
-use crate::types::{
+use tcl_values::lattice::is_pure_intrep;
+use tcl_model::types::{
     Elements, MAX_EXACT_ELEMENTS, TypeLattice, TypeShape, join_elements, shape_join,
 };
 use tcl_registry::{ReturnElements, TclType, VarElementsEffect};
@@ -350,7 +350,7 @@ fn prior_container_elements<S: std::hash::BuildHasher>(
     target: &str,
 ) -> Option<Elements> {
     if let Some(t) = ctx.named_cell_type(target) {
-        if t.kind() == crate::types::TypeKind::Overdefined {
+        if t.kind() == tcl_model::types::TypeKind::Overdefined {
             return Some(Elements::Unknown);
         }
         if let Some(e) = t.elements() {

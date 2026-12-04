@@ -22,7 +22,7 @@ use super::super::NativeLoweringDecline;
 use super::super::ir::{NativeOp, NativeType, NativeValueId};
 use super::super::representation::Representation;
 use super::{Lowerer, MAX_WORD_DEPTH};
-use crate::types::TypeShape;
+use tcl_model::types::TypeShape;
 use tcl_binding::registry_invocation::{
     RegistryInvocationResolution, resolve_word_exprs,
     resolved_tokens_invocation_with_metadata_context,

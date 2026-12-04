@@ -51,7 +51,7 @@ use tcl_syntax::expr::ast::UnaryOp;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
 
-use crate::types::{TypeKind, TypeLattice};
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_lowering::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use tcl_registry::TclType;

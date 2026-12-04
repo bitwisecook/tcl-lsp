@@ -30,7 +30,7 @@ use tcl_compiler::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeLoweringDecline, StatementOutcome,
     lower_function,
 };
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
 
 fn native_config() -> SemanticOptimisationConfig {

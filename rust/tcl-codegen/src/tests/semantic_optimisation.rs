@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 
 /// The `native-tier` group and `WasmCompileOptions::native_tier` are two
 /// spellings of one set; a pass added to the option and not the group

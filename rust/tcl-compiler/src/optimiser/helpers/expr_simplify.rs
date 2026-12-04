@@ -55,7 +55,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
 #[cfg(test)]
 use crate::expr_parser::parse_expr_for_profile;
-use crate::types::{TclType, TypeKind, TypeLattice};
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::expr_has_command_subst;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;

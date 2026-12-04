@@ -988,7 +988,7 @@ struct CallbackReplaySource {
 #[derive(Clone, Copy)]
 struct CommandHeadContext<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
-    module_traces: crate::compilation_unit::ModuleTraceFacts<'a>,
+    module_traces: crate::trace_facts::ModuleTraceFacts<'a>,
     identities: &'a tcl_binding::realm::CommandBindingRealm,
 }
 

@@ -590,8 +590,8 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 /// channel — with the members rendered `"INT | STRING"` for the message. A
 /// union with any Channel member, or an Unknown / Overdefined node, returns
 /// `None`: some path may be fine.
-fn non_channel_union_label(var_type: &crate::types::TypeLattice) -> Option<String> {
-    use crate::types::{TypeKind, TypeShape};
+fn non_channel_union_label(var_type: &tcl_model::types::TypeLattice) -> Option<String> {
+    use tcl_model::types::{TypeKind, TypeShape};
     if !matches!(var_type.kind(), TypeKind::Known | TypeKind::Shimmered) {
         return None;
     }

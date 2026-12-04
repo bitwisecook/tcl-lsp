@@ -27,7 +27,7 @@ use super::super::representation::{Representation, proven_int_result};
 use super::super::{CellAccessKind, NativeLoweringDecline, StatementOutcome};
 use super::Lowerer;
 use crate::executable_ir::{GenericInvoke, InvocationResolution};
-use crate::types::TypeShape;
+use tcl_model::types::TypeShape;
 use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;

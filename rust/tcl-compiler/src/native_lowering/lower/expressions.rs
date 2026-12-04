@@ -25,7 +25,7 @@ use super::super::representation::{
 };
 use super::{ExprDecline, Lowerer};
 use crate::intervals::Interval;
-use crate::types::TypeShape;
+use tcl_model::types::TypeShape;
 use tcl_native_model::native_boolean_truth::{
     NativeBooleanExpressionResultProduction, NativeBooleanTruthPurpose,
 };

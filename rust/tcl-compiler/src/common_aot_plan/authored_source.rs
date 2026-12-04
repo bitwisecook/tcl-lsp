@@ -19,7 +19,7 @@
 //! Readonly original schemas and storage templates under authored simulation.
 
 use super::ProcedureIdentity;
-use crate::types::TypeLattice;
+use tcl_model::types::TypeLattice;
 use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Statement, TopLevelKind};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

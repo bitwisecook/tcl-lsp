@@ -23,7 +23,7 @@ use super::definition_types::{DefTyping, evaluate_type_def};
 use super::literals::literal_type;
 use super::{WordTypingCtx, constructor_object_type, type_version};
 use crate::expr_ast::ExprNode;
-use crate::types::{TypeKind, TypeLattice, type_join};
+use tcl_model::types::{TypeKind, TypeLattice, type_join};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::TclType;
 

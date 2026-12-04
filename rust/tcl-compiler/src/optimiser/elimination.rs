@@ -412,7 +412,7 @@ impl<'a> RaiseProof<'a> {
             source_config: ctx.source_lexer_config,
             metadata_available: metadata.is_some(),
             logical_source_assistance,
-            scope_aliases: scan_scope_aliases_with_metadata_context(&fu.cfg, registry, metadata),
+            scope_aliases: crate::scope_aliases::scan_scope_aliases_with_metadata_context(&fu.cfg, registry, metadata),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
             incr_creates_absent: ctx
                 .registry
@@ -1815,75 +1815,6 @@ pub(crate) fn collect_rmw_hidden_reads_outside(
     .possible_names(function)
 }
 
-/// Supplied availability refines original alias and write-trace declarations.
-/// Missing or foreign metadata contributes no declarations; callers must not
-/// interpret this absence as completed lookup or an unobserved physical cell.
-pub(crate) fn scan_scope_aliases_with_metadata_context(
-    cfg: &CfgFunction,
-    registry: FactView<'_>,
-    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-) -> HashSet<String> {
-    let mut aliases = HashSet::new();
-    let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
-        return aliases;
-    };
-    for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
-        let Some(invocation) =
-            tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
-                registry,
-                Some(context),
-                statement,
-            )
-        else {
-            continue;
-        };
-        if let Some(transitions) = invocation.facts.state_transitions.declared() {
-            for fact in transitions.facts() {
-                if let tcl_registry::StateTransition::VariableCellAlias(alias) = &fact.transition
-                    && let Some(local) = alias.local.literal()
-                {
-                    aliases.insert(local.to_owned());
-                }
-            }
-        }
-        aliases.extend(statement_write_trace_targets(
-            statement,
-            registry,
-            Some(context),
-        ));
-    }
-    aliases
-}
-
-fn statement_write_trace_targets(
-    statement: &Statement,
-    registry: FactView<'_>,
-    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-) -> Vec<String> {
-    let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
-        return Vec::new();
-    };
-    let Some(invocation) =
-        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
-            registry,
-            Some(context),
-            statement,
-        )
-    else {
-        return Vec::new();
-    };
-    let Some(transitions) = invocation.facts.state_transitions.declared() else {
-        return Vec::new();
-    };
-    transitions.facts().iter().filter_map(|fact| {
-        let tcl_registry::StateTransition::Trace(trace) = &fact.transition else { return None; };
-        let (target, operations) = match trace { tcl_registry::TraceTransition::Add { target, operations, .. } | tcl_registry::TraceTransition::Remove { target, operations, .. } => (target, operations) };
-        let tcl_registry::TraceTarget::Variable(target) = target else { return None; };
-        if matches!(operations, tcl_registry::TraceOperationSet::Known(operations) if !operations.contains(&tcl_registry::TraceOperation::Write)) { return None; }
-        target.literal().map(str::to_owned)
-    }).collect()
-}
-
 /// Literal source aliases that name the interpreter's root startup variable.
 /// A qualified target in another namespace does not inherit a root binding.
 /// These are analytical source names; Native storage identity remains separate.
@@ -1935,7 +1866,7 @@ pub(crate) fn scan_module_traced_globals_with_metadata_context(
     };
     cu.all_body_function_units()
         .flat_map(|unit| unit.cfg.blocks.values().flat_map(|block| &block.statements))
-        .flat_map(|statement| statement_write_trace_targets(statement, registry, Some(context)))
+        .flat_map(|statement| crate::scope_aliases::statement_write_trace_targets(statement, registry, Some(context)))
         .filter(|target| tcl_syntax::naming::is_qualified(target.as_bytes()))
         .collect()
 }

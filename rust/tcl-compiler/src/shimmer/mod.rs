@@ -54,7 +54,7 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::{BytePayloadSpec, TclType};
 
-use crate::types::TypeLattice;
+use tcl_model::types::{TypeLattice, type_name};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 use tcl_lowering::ssa::{SsaFunction, ValueKey};
@@ -123,17 +123,6 @@ pub struct SharingWarning {
     pub related: Vec<(Span, String)>,
 }
 
-/// Human-readable lowercase name for a Tcl intrep type.
-///
-/// ```
-/// use tcl_compiler::shimmer::type_name;
-/// use tcl_registry::TclType;
-/// assert_eq!(type_name(TclType::Int), "int");
-/// ```
-#[must_use]
-pub fn type_name(t: TclType) -> String {
-    format!("{t:?}").to_ascii_lowercase()
-}
 
 /// Resolve the `from` side of a warning against the committed-intrep state:
 /// the single committed rep when every path agrees, a *path-dependent* label
@@ -672,14 +661,3 @@ pub fn find_byte_array_warnings_for_cu(
     out
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn type_name_is_lowercase() {
-        assert_eq!(type_name(TclType::Int), "int");
-        assert_eq!(type_name(TclType::String), "string");
-        assert_eq!(type_name(TclType::List), "list");
-    }
-}

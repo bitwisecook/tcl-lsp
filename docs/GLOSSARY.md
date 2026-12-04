@@ -703,7 +703,7 @@ KCS tag: `sccp`.
 A mathematical structure used in dataflow analysis where values flow from
 *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is
 `LatticeValue` (`tcl_compiler::analyses`); the type lattice is
-`TypeLattice` (`tcl_compiler::types`).
+`TypeLattice` (`tcl_model::types`).
 
 ```mermaid
 flowchart BT
@@ -770,7 +770,7 @@ KCS tag: `liveness`.
 
 Tcl's internal type coercion: when a value's string representation is
 reinterpreted as a different type (e.g. `"42"` read as an integer).
-Recorded by the `Shimmered` kind of `TypeLattice` (`tcl_compiler::types`).
+Recorded by the `Shimmered` kind of `TypeLattice` (`tcl_model::types`).
 
 ```mermaid
 flowchart LR
@@ -804,7 +804,7 @@ Flow-sensitive inference of a Tcl value's type over the SSA graph.
 The type lattice has `UNKNOWN`, `KNOWN(TclType)`, `SHIMMERED(from → to)`,
 and `OVERDEFINED` states; join points use lattice meet and record a
 shimmer when two different known types meet.  Implemented in
-`tcl_compiler::types` and driven from `tcl_compiler::analyses`.
+`tcl_model::types` and driven from `tcl_compiler::analyses`.
 
 See also: [SCCP and core analyses](design/compiler/sccp-core-analyses.md)
 and [Constant folding and type inference](design/compiler/constant-folding-type-inference.md).
@@ -1752,7 +1752,7 @@ One of the twelve individually selectable semantic/AOT transformations the
 WASM emitter may use — `native-lowering`, `representation-inference`,
 `trace-barrier-elision`, `cell-demotion`, `direct-proc`, `frame-elision`,
 `native-integer` and the rest, enumerated by
-`tcl_compiler::semantic_optimisation::SemanticOptimisationPassId`. A pass
+`tcl_model::semantic_optimisation::SemanticOptimisationPassId`. A pass
 authorises a *semantic* specialisation, not a target instruction sequence; a
 backend consumes an enabled pass only once its own requirements are met.
 

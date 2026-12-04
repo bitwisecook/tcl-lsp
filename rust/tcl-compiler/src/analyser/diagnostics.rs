@@ -954,7 +954,7 @@ impl Analyser {
         else {
             return;
         };
-        let scope_aliases = crate::optimiser::elimination::scan_scope_aliases_with_metadata_context(
+        let scope_aliases = crate::scope_aliases::scan_scope_aliases_with_metadata_context(
             &function.cfg,
             registry.facts(),
             Some(metadata),
@@ -1254,7 +1254,7 @@ impl Analyser {
                 .invocation_metadata_context_for_function(function_unit, scan_registry.facts()),
             None => function_unit.invocation_metadata_context(scan_registry.facts()),
         }?;
-        let scope_aliases = crate::optimiser::elimination::scan_scope_aliases_with_metadata_context(
+        let scope_aliases = crate::scope_aliases::scan_scope_aliases_with_metadata_context(
             &function_unit.cfg,
             scan_registry.facts(),
             Some(metadata),

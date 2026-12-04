@@ -253,7 +253,7 @@ pub(crate) struct ModuleInputs<'a> {
     /// The procedure-binding trust the shared lattice reads.
     pub(crate) projection: &'a ProcBindingTrustProjection,
     /// The module's variable traces.
-    pub(crate) trace: crate::compilation_unit::ModuleTraceFacts<'a>,
+    pub(crate) trace: crate::trace_facts::ModuleTraceFacts<'a>,
     /// The document's lexer configuration.
     pub(crate) config: tcl_lexer::LexerConfig,
     /// The analysis context the module's lattices run under.
@@ -307,7 +307,7 @@ pub(crate) struct ModuleProcedures<'a> {
     /// The document's lexer configuration.
     config: tcl_lexer::LexerConfig,
     /// The module's variable traces.
-    trace: crate::compilation_unit::ModuleTraceFacts<'a>,
+    trace: crate::trace_facts::ModuleTraceFacts<'a>,
     /// The analysis context the module's lattices run under, where the run
     /// that reads the procedures has one.
     analysis_context: Option<&'a crate::value_transfer::AnalysisContextKey>,
@@ -414,7 +414,7 @@ impl<'a> ModuleProcedures<'a> {
             cfg: &cu.cfg_module,
             registry,
             config: cu.ir_module.lexer_config,
-            trace: crate::compilation_unit::ModuleTraceFacts::of(&cu.ir_module),
+            trace: crate::trace_facts::ModuleTraceFacts::of(&cu.ir_module),
             analysis_context: None,
             units: Some(&cu.procedures),
             ssa: RefCell::new(HashMap::new()),

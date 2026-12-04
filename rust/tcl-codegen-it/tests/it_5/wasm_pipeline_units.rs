@@ -21,7 +21,7 @@ use tcl_compiler::backend_registry::BackendDeclineReason;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::executable_ir::SourceCompatibilityDecline;
 use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
 
 use tcl_codegen::codegen::wasm::WasmOp;

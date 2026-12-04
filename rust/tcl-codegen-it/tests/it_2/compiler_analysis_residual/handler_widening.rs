@@ -515,7 +515,7 @@ fn constructor_effects_and_redefinitions_withdraw_collection_type_precision() {
             .filter(|((symbol, _), _)| *symbol == x)
             .map(|(_, ty)| ty)
             .collect();
-        assert_ne!(inferred, [] as [&tcl_compiler::types::TypeLattice; 0]);
+        assert_ne!(inferred, [] as [&tcl_model::types::TypeLattice; 0]);
         assert!(
             inferred.iter().all(|ty| ty.class_name().is_none()),
             "{source}: {inferred:?}"

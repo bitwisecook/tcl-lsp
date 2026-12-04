@@ -19,7 +19,7 @@
 //! Evaluating a statement's definitions and a branch condition over the lattice, and the literal and `foreach` list ingress.
 
 use super::BranchFold;
-use crate::codegen_helpers::split_list_values;
+use tcl_values::lists::split_list_values;
 use crate::expr_ast::ExprNode;
 use crate::value_transfer::LatticeDriver;
 use std::collections::HashMap;

@@ -166,7 +166,7 @@ impl FoldedType {
     /// int)`, or `list` when only the type is stated.
     #[must_use]
     pub fn label(&self) -> String {
-        let named = |ty: TclType| crate::shimmer::type_name(ty);
+        let named = |ty: TclType| tcl_model::types::type_name(ty);
         match (self.intrep, self.representation) {
             (Some(ty), RepresentationEvidence::Constructed(built)) if ty == built => {
                 format!("{} (constructed)", named(ty))

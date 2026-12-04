@@ -23,7 +23,7 @@ use super::embedded_operands::registry_pattern_format_hover;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
-use tcl_compiler::types::{TclType, TypeKind};
+use tcl_model::types::{TclType, TypeKind};
 use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_invocation::source_compilation_unit;

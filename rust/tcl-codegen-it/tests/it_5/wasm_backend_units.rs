@@ -107,7 +107,7 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
         for options in [
                 WasmCompileOptions::standalone(true),
                 WasmCompileOptions::standalone(true).with_semantic_optimisation(
-                    tcl_compiler::semantic_optimisation::SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
+                    tcl_model::semantic_optimisation::SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
                 WasmCompileOptions::standalone(true).native_tier(),
             ] {
                 let mut module = tcl_codegen::codegen::wasm::compile_wasm(

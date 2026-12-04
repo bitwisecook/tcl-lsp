@@ -28,7 +28,7 @@
 //! accessor methods that return `Option<&T>` — `None` when the analysis
 //! hasn't been run on this unit yet.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
@@ -40,7 +40,8 @@ use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::SccpResult;
 use crate::semantic_analysis::SemanticAnalysisBundle;
 use crate::taint::TaintLattice;
-use crate::types::TypeLattice;
+use crate::trace_facts::ModuleTraceFacts;
+use tcl_model::types::TypeLattice;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_lowering::def_use::DefUseFacts;
@@ -457,26 +458,6 @@ pub(crate) mod durable_field_inventory {
     }
 }
 
-/// Whole-module variable-trace fact that [`crate::sccp::sccp`] needs —
-/// [`tcl_binding::command_binding::ir::Module::traced_variables`] /
-/// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`], threaded through
-/// unchanged from `Module`. Bundled into one parameter (mirroring
-/// `known_classes`'s "whole-unit fact, identical for every procedure"
-/// shape) so [`FunctionUnit::build_with_param_constants_and_classes`]
-/// stays under the clippy `too_many_arguments` ceiling.
-#[derive(Debug, Clone, Copy)]
-pub struct ModuleTraceFacts<'a> {
-    /// [`tcl_binding::command_binding::ir::Module::traced_variables`].
-    pub traced_variables: &'a BTreeSet<String>,
-    /// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`].
-    pub has_dynamic_variable_trace: bool,
-    /// [`tcl_binding::command_binding::ir::Module::deferred_writes`]: the names the module's
-    /// callback scripts write. The value lattices read it beside the traced
-    /// names; the taint lattice does not, since a callback's write is no
-    /// trace's read of tainted data.
-    pub deferred_writes: &'a tcl_binding::command_binding::ir::DeferredWrites,
-}
-
 /// The whole-module facts a per-procedure build runs under: the variable
 /// traces and the analysis context every value-transfer answer is keyed
 /// on. One value per module, shared by every memoised request; the context
@@ -658,43 +639,6 @@ impl<'a> FunctionBuildInputs<'a> {
                 || self.trace_facts.deferred_writes.any,
             config: self.config,
             caller_places: None,
-        }
-    }
-}
-
-impl<'a> ModuleTraceFacts<'a> {
-    /// The trace facts lowering recorded on `module`.
-    #[must_use]
-    pub fn of(module: &'a IrModule) -> Self {
-        Self {
-            traced_variables: &module.traced_variables,
-            has_dynamic_variable_trace: module.has_dynamic_variable_trace,
-            deferred_writes: &module.deferred_writes,
-        }
-    }
-
-    /// Whether the trace owner says a module trace may observe `name`.
-    #[must_use]
-    pub fn variable_may_be_traced(&self, name: &str) -> bool {
-        tcl_binding::command_binding::trace_registrations::variable_may_be_traced(
-            self.traced_variables,
-            self.has_dynamic_variable_trace,
-            name,
-        )
-    }
-
-    /// No `Module` in hand (a standalone per-function build) — behaviourally
-    /// identical to "nothing is traced".
-    #[must_use]
-    pub fn none() -> Self {
-        // A `'static` empty set is safe to hand out as `'a` for any `'a`: an
-        // immutable, never-mutated `BTreeSet` needs no real backing storage
-        // lifetime tie, only a place to point.
-        static EMPTY: std::sync::OnceLock<BTreeSet<String>> = std::sync::OnceLock::new();
-        Self {
-            traced_variables: EMPTY.get_or_init(BTreeSet::new),
-            has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
         }
     }
 }
