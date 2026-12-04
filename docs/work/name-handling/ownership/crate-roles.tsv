@@ -357,6 +357,7 @@ tcl-test-support	generic
 tcl-userdirs	generic
 tcl-values	generic
 tcl-ir	generic
+tcl-binding	generic
 tcl-model	generic
 tcl-version	generic
 tcl-vm	generic

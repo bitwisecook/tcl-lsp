@@ -434,6 +434,7 @@ name = "f5-xc"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -1587,6 +1588,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-binding"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint 0.5.1",
+ "num-integer",
+ "num-traits",
+ "rustc-hash",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "tcl-bytecode"
 version = "0.1.0"
 dependencies = [
@@ -1873,6 +1902,7 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -1901,6 +1931,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
  "tcl-core-types",
@@ -1930,6 +1961,7 @@ name = "tcl-diagram"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-irules",
@@ -2002,6 +2034,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-dialect",
@@ -2053,6 +2086,7 @@ name = "tcl-ide-assist"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -2076,6 +2110,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2093,6 +2128,7 @@ name = "tcl-ide-edit"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2117,6 +2153,7 @@ dependencies = [
  "fluent-uri",
  "rustc-hash",
  "tcl-bigip",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2140,6 +2177,7 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2160,6 +2198,7 @@ version = "0.1.0"
 dependencies = [
  "getrandom 0.2.17",
  "serde",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -2179,6 +2218,7 @@ name = "tcl-ide-names"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2198,6 +2238,7 @@ version = "0.1.0"
 dependencies = [
  "rustc-hash",
  "serde",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2231,6 +2272,7 @@ name = "tcl-ide-symbols"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",
@@ -2248,6 +2290,7 @@ name = "tcl-ide-tokens"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -2270,6 +2313,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2288,6 +2332,7 @@ version = "0.1.0"
 dependencies = [
  "rustc-hash",
  "serde_json",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -2329,6 +2374,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -4046,6 +4092,7 @@ name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
  "salsa",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -4089,6 +4136,7 @@ name = "tcl-lsp-navigation"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-assist",
@@ -4107,6 +4155,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tcl-binding",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -4176,6 +4225,7 @@ dependencies = [
  "ls-types",
  "salsa",
  "serde_json",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
@@ -4364,6 +4414,7 @@ name = "tcl-spectcl"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",

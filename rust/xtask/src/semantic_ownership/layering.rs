@@ -41,6 +41,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-values",
     "tcl-model",
     "tcl-ir",
+    "tcl-binding",
 ];
 
 #[derive(Deserialize)]
@@ -169,6 +170,23 @@ fn foundation_violations(packages: &[Package]) -> Vec<String> {
                 "tcl-runtime-api",
                 "tcl-source",
                 "tcl-syntax",
+            ]),
+            "tcl-binding" => Some(&[
+                "tcl-cmd-core",
+                "tcl-core-types",
+                "tcl-dialect",
+                "tcl-expr",
+                "tcl-ir",
+                "tcl-lexer",
+                "tcl-model",
+                "tcl-names",
+                "tcl-native-model",
+                "tcl-regex",
+                "tcl-registry",
+                "tcl-runtime-api",
+                "tcl-source",
+                "tcl-syntax",
+                "tcl-values",
             ]),
             _ => None,
         };
