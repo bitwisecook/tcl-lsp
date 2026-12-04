@@ -543,7 +543,7 @@ impl CrateModules {
                 let declaration = declaration(&source.file, &entry)?;
                 if found.is_some()
                     || declaration.trait_impl
-                    || !std::ptr::eq(declaration.owner_type?, &ty.path)
+                    || !std::ptr::eq(declaration.owner_type?, &raw const ty.path)
                     || !accessible(declaration.visibility, module, EXTERN_CALLER)
                 {
                     return None;

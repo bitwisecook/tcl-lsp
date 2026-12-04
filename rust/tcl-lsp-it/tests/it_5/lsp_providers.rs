@@ -54,11 +54,8 @@ use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::CommandRegistry;
 
 use tcl_ide_edit::code_actions::code_actions;
-use tcl_ide_edit::code_actions::code_actions;
-use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
-use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 use tcl_ide_nav::declaration::declaration;
 use tcl_ide_nav::implementation::implementation;

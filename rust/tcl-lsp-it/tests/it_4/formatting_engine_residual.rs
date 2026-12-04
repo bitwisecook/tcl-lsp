@@ -39,10 +39,7 @@
 //! where a `}` lands, which column a chunk starts) are structural and need no
 //! interpreter proof.
 
-#[path = "../common/formatting.rs"]
-mod formatting_host;
-
-use formatting_host::analyse_for_formatting;
+use crate::formatting_host::analyse_for_formatting;
 use tcl_ide_format::formatting::{
     FormatterConfig, IndentStyle, format_tcl, formatting, formatting_with, range_formatting,
 };
