@@ -23,6 +23,7 @@ mod spec_pack_fixes;
 
 pub use action::{ActionCommand, ActionKind, CodeAction, retarget_newlines};
 pub use spec_pack_fixes::spec_pack_quick_fixes;
+pub mod code_actions;
 pub mod file_ops;
 pub mod refactor;
 pub mod variable_rename;

@@ -17,18 +17,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lexer::SourceImage;
-use tcl_lsp_core::code_actions::{
-    CodeAction, ContextDiagnostic, ContextDiagnosticData, context_diagnostic_actions_in_analysis,
+use tcl_ide_edit::CodeAction;
+use tcl_ide_edit::code_actions::{
+    ContextDiagnostic, ContextDiagnosticData, context_diagnostic_actions_in_analysis,
     profiles_action,
 };
+use tcl_ide_model::positions::span_to_range;
+use tcl_lexer::SourceImage;
 
 fn issued(source: &str, dialect: &str, code: &str) -> (AnalysisResult, ContextDiagnostic) {
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
-    issued_in_analysis(source, analysis, None, code)
+    let (analysis, diagnostics) = issued_in_analysis(source, analysis, None, code);
+    (analysis, diagnostics.into_iter().next().unwrap())
 }
 
-fn issued_logical(source: &str, code: &str) -> (AnalysisResult, ContextDiagnostic) {
+fn issued_logical(source: &str, code: &str) -> (AnalysisResult, Vec<ContextDiagnostic>) {
     let mut profile = tcl_dialect::DialectProfile::projected_from_point(
         "logical-source-diagnostic-actions",
         &[],
@@ -64,7 +67,7 @@ fn issued_in_analysis(
     analysis: AnalysisResult,
     entry: Option<&tcl_compiler::command_binding::SourceAnalysisEntry>,
     code: &str,
-) -> (AnalysisResult, ContextDiagnostic) {
+) -> (AnalysisResult, Vec<ContextDiagnostic>) {
     let registry = analysis.resolved_registry().unwrap();
     let profile = analysis.resolved_profile().unwrap();
     let input = analysis
@@ -86,25 +89,26 @@ fn issued_in_analysis(
     )
     .with_interprocedural(registry, Some(profile));
     let diagnostics = tcl_compiler::compiler_checks::run_all_checks(&cu, registry, Some(profile));
-    let diagnostic = diagnostics
+    let index = tcl_lexer::LineIndex::new(source);
+    let context: Vec<_> = diagnostics
         .iter()
-        .find(|diagnostic| diagnostic.code.as_str() == code)
-        .unwrap_or_else(|| panic!("missing {code}: {diagnostics:?}"));
-    let data = ContextDiagnosticData::from_compiler_diagnostic(diagnostic)
-        .expect("original issuer context");
-    let wire = data.to_value();
-    let data = ContextDiagnosticData::from_value(&wire, code).expect("retained wire subject");
-    let diagnostic = ContextDiagnostic {
-        code: code.to_owned(),
-        message: diagnostic.message.clone(),
-        data: Some(data),
-        range: tcl_lsp_core::definition::span_to_range(
-            source,
-            &tcl_lexer::LineIndex::new(source),
-            diagnostic.span,
-        ),
-    };
-    (analysis, diagnostic)
+        .filter(|diagnostic| diagnostic.code.as_str() == code)
+        .map(|diagnostic| {
+            let data = ContextDiagnosticData::from_compiler_diagnostic(diagnostic)
+                .expect("original issuer context");
+            let wire = data.to_value();
+            let data =
+                ContextDiagnosticData::from_value(&wire, code).expect("retained wire subject");
+            ContextDiagnostic {
+                code: code.to_owned(),
+                message: diagnostic.message.clone(),
+                data: Some(data),
+                range: span_to_range(source, &index, diagnostic.span),
+            }
+        })
+        .collect();
+    assert!(!context.is_empty(), "missing {code}: {diagnostics:?}");
+    (analysis, context)
 }
 
 fn actions(
@@ -175,11 +179,7 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
             code: diagnostic.code.as_str().to_owned(),
             message: diagnostic.message.clone(),
             data: Some(data),
-            range: tcl_lsp_core::definition::span_to_range(
-                source,
-                &tcl_lexer::LineIndex::new(source),
-                diagnostic.span,
-            ),
+            range: span_to_range(source, &tcl_lexer::LineIndex::new(source), diagnostic.span),
         };
         let offered = actions(source, &analysis, &projected);
         assert_eq!(offered.len(), 1, "{offered:?}");
@@ -208,7 +208,7 @@ fn hosted_helper_publication_keeps_unknown_name_geometry_unavailable() {
     let (analysis, diagnostic) = issued(&source, "f5-irules", "IRULE3001");
     assert_eq!(
         actions(&source, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }
 
@@ -242,7 +242,7 @@ fn original_bootstrap_actions_use_current_selected_handler_and_payload_metadata(
                 tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
                 std::slice::from_ref(&diagnostic)
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [CodeAction; 0]
         );
     }
 }
@@ -254,10 +254,11 @@ fn original_context_diagnostic_currency_keeps_the_complete_availability_owner() 
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-edit-currency.md
     // A real source-only taint issuer supplies no Normal or Native effect grant.
     let source = "set x [gets stdin]\nsubst $x\n";
-    let (analysis, diagnostic) = issued_logical(source, "T100");
+    let (analysis, diagnostics) = issued_logical(source, "T100");
+    let diagnostic = diagnostics.into_iter().next().unwrap();
     assert_ne!(
         actions(source, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let input = analysis.resolved_input.as_ref().unwrap();
     let older_context = tcl_registry::model::resolve_environment("tcl8.4")
@@ -282,26 +283,47 @@ fn original_context_diagnostic_currency_keeps_the_complete_availability_owner() 
     assert!(
         older.matches_original_source_image(&SourceImage::document(source), input.lexer_config())
     );
-    assert_eq!(
-        actions(source, &older, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
-    );
+    assert_eq!(actions(source, &older, &diagnostic), [] as [CodeAction; 0]);
 }
 
 #[test]
 fn original_diagnostic_actions_keep_typed_sink_and_source_when_prose_changes() {
     crate::install_surfaces();
-    let source = "set x [gets stdin]\nset out [subst $x]\n";
-    let (analysis, mut diagnostic) = issued_logical(source, "T100");
+    let source = "set x [gets stdin]\nset out [subst $x]\nset other [subst $x]\n";
+    let (analysis, diagnostics) = issued_logical(source, "T100");
+    let mut diagnostic = diagnostics
+        .iter()
+        .find(|row| row.range.start_line == 1)
+        .unwrap()
+        .clone();
+    let second = diagnostics
+        .into_iter()
+        .find(|row| row.range.start_line == 2)
+        .unwrap();
     let expected = actions(source, &analysis, &diagnostic);
+    let other = actions(source, &analysis, &second);
     assert_eq!(expected.len(), 1, "{expected:?}");
+    assert_eq!(other.len(), 1, "{other:?}");
     assert_eq!(expected[0].edits[0].new_text, " -nocommands");
+    assert_eq!(other[0].edits[0].new_text, " -nocommands");
+    assert_eq!(expected[0].edits[0].range.start_line, 1);
+    assert_eq!(other[0].edits[0].range.start_line, 2);
+    let original = diagnostic.clone();
     diagnostic.message = "Tainted $other flows into eval; presentation changed".to_owned();
     assert_eq!(actions(source, &analysis, &diagnostic), expected);
+    assert_eq!(
+        context_diagnostic_actions_in_analysis(
+            source,
+            &analysis,
+            analysis.resolved_registry().unwrap(),
+            &[original, diagnostic.clone(), second],
+        ),
+        [expected, other].concat()
+    );
     diagnostic.data = None;
     assert_eq!(
         actions(source, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }
 
@@ -309,21 +331,19 @@ fn original_diagnostic_actions_keep_typed_sink_and_source_when_prose_changes() {
 fn original_diagnostic_actions_refuse_stale_source_configuration_registry_and_range() {
     crate::install_surfaces();
     let source = "set x [gets stdin]\nsubst $x\n";
-    let (mut analysis, diagnostic) = issued_logical(source, "T100");
+    let (mut analysis, diagnostics) = issued_logical(source, "T100");
+    let diagnostic = diagnostics.into_iter().next().unwrap();
     assert_ne!(
         actions(source, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     assert_eq!(
         actions(&format!("{source}# changed\n"), &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let mut moved = diagnostic.clone();
     moved.range.start_character += 1;
-    assert_eq!(
-        actions(source, &analysis, &moved),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
-    );
+    assert_eq!(actions(source, &analysis, &moved), [] as [CodeAction; 0]);
     let mut forged = diagnostic.data.as_ref().unwrap().to_value();
     forged["kind"] = serde_json::json!("arbitrary source subject");
     assert!(ContextDiagnosticData::from_value(&forged, "T100").is_none());
@@ -338,12 +358,12 @@ fn original_diagnostic_actions_refuse_stale_source_configuration_registry_and_ra
             tcl_lsp_core::registry_for_dialect("tcl9.1").facts(),
             std::slice::from_ref(&diagnostic)
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     analysis.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
     assert_eq!(
         actions(source, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }
 
@@ -355,7 +375,7 @@ fn original_native_taint_wrappers_do_not_infer_missing_evaluation_permission() {
     assert!(diagnostic.data.is_some());
     assert_eq!(
         actions(source, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }
 
@@ -401,12 +421,12 @@ fn original_vendor_taint_helpers_use_declarations_instead_of_comments_or_proc_te
     // generation purposes remain unavailable, so nothing is offered.
     assert_eq!(
         actions(&commented, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
     let occupied = format!("proc {{html_encode}} {{value}} {{return $value}}\n{body}");
     let (analysis, diagnostic) = issued(&occupied, "f5-irules", "IRULE3001");
     assert_eq!(
         actions(&occupied, &analysis, &diagnostic),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [CodeAction; 0]
     );
 }

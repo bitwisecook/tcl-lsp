@@ -18,13 +18,14 @@
 
 //! Source actions for the diagnostics a code-action request carries in its context.
 
-use super::{ActionKind, CodeAction, diagnostic_context};
-use crate::definition::LspRange;
+use super::diagnostic_context;
+use crate::{ActionKind, CodeAction};
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::ContextActionTier;
 use tcl_compiler::compiler_checks::Diagnostic;
 use tcl_ide_diagnostics::source_advice::ContextDiagnostic;
+use tcl_ide_model::positions::{LspRange, TextEdit, span_to_range};
 use tcl_lexer::LineIndex;
 use tcl_registry::events::{DataCollectionAction, EventRegistry};
 
@@ -102,7 +103,7 @@ pub fn context_diagnostic_actions_in_analysis(
     out
 }
 
-pub(super) fn deduplicate_context_actions(actions: &mut Vec<CodeAction>) {
+fn deduplicate_context_actions(actions: &mut Vec<CodeAction>) {
     let mut seen = FxHashSet::default();
     actions.retain(|action| {
         action.disabled.is_some()
@@ -115,14 +116,14 @@ pub(super) fn deduplicate_context_actions(actions: &mut Vec<CodeAction>) {
     });
 }
 
-fn source_edit(source: &str, span: tcl_lexer::Span, new_text: String) -> crate::rename::TextEdit {
-    crate::rename::TextEdit {
-        range: crate::definition::span_to_range(source, &LineIndex::new(source), span),
+fn source_edit(source: &str, span: tcl_lexer::Span, new_text: String) -> TextEdit {
+    TextEdit {
+        range: span_to_range(source, &LineIndex::new(source), span),
         new_text,
     }
 }
 
-pub(super) fn context_action(title: String, edits: Vec<crate::rename::TextEdit>) -> CodeAction {
+fn context_action(title: String, edits: Vec<TextEdit>) -> CodeAction {
     CodeAction {
         title,
         edits,
@@ -245,7 +246,7 @@ fn collect_bootstrap_actions_current(
         .map(|(collect, setup)| {
             context_action(
                 format!("Add '{collect}' bootstrap in '{setup}'"),
-                vec![crate::rename::TextEdit {
+                vec![TextEdit {
                     range: LspRange {
                         start_line: anchor,
                         start_character: 0,

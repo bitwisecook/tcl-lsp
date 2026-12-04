@@ -18,9 +18,11 @@
 
 //! The action that inserts a generated docstring stub for a procedure.
 
-use super::{ActionKind, CodeAction};
-use crate::definition::LspRange;
+use crate::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_format::formatting::{DocstringStyle, DocstringTagStyle, generate_stub_for_proc};
+use tcl_ide_model::positions::{LspRange, TextEdit};
+use tcl_ide_names::procedure_symbol;
 use tcl_lexer::LineIndex;
 
 // Generate docstring (source action).
@@ -30,15 +32,15 @@ pub(super) fn docstring_actions(
     range: LspRange,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-    docstring_style: tcl_ide_format::formatting::DocstringStyle,
+    docstring_style: DocstringStyle,
 ) -> Vec<CodeAction> {
     // `None` — "do not generate or reformat docstrings" — offers no action
     // at all, matching the setting's documented (and default) meaning.
-    if docstring_style == tcl_ide_format::formatting::DocstringStyle::None {
+    if docstring_style == DocstringStyle::None {
         return Vec::new();
     }
     let mut out = Vec::new();
-    let Some(declarations) = crate::procedure_symbol::declarations(source, analysis) else {
+    let Some(declarations) = procedure_symbol::declarations(source, analysis) else {
         return out;
     };
     for proc_def in declarations {
@@ -51,7 +53,7 @@ pub(super) fn docstring_actions(
             continue;
         }
         let edit = match docstring_style {
-            tcl_ide_format::formatting::DocstringStyle::Body => {
+            DocstringStyle::Body => {
                 let Some(content) = original_literal_procedure_body(source, analysis, proc_def)
                 else {
                     continue;
@@ -64,9 +66,9 @@ pub(super) fn docstring_actions(
         // The DOXYGEN stub (a `# @brief` placeholder plus one `# @param`
         // line per parameter) is rendered by the shared docstring generator.
         let indent = edit.indent;
-        let doc = tcl_ide_format::formatting::generate_stub_for_proc(
+        let doc = generate_stub_for_proc(
             proc_def,
-            tcl_ide_format::formatting::DocstringTagStyle::Doxygen,
+            DocstringTagStyle::Doxygen,
             false,
             '.',
             70,
@@ -74,7 +76,7 @@ pub(super) fn docstring_actions(
         );
         out.push(CodeAction {
             title: format!("Generate docstring for '{}'", proc_def.name),
-            edits: vec![crate::rename::TextEdit {
+            edits: vec![TextEdit {
                 range: edit.range,
                 new_text: format!("{}{doc}{}", edit.prefix, edit.suffix),
             }],
@@ -128,7 +130,7 @@ struct DocstringInsertion {
     indent: String,
 }
 
-/// [`tcl_ide_format::formatting::DocstringStyle::Preceding`]: insert a zero-indent
+/// [`DocstringStyle::Preceding`]: insert a zero-indent
 /// comment block on its own line directly above the `proc` declaration.
 fn preceding_docstring_edit(decl_line: u32) -> DocstringInsertion {
     DocstringInsertion {
@@ -144,7 +146,7 @@ fn preceding_docstring_edit(decl_line: u32) -> DocstringInsertion {
     }
 }
 
-/// [`tcl_ide_format::formatting::DocstringStyle::Body`]: insert the comment block as
+/// [`DocstringStyle::Body`]: insert the comment block as
 /// the first line inside the `proc` body, indented to match the body's
 /// existing content (or four spaces — the formatter's default indent size —
 /// when the body has no other indented line to match, e.g. an empty or

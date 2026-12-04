@@ -18,9 +18,10 @@
 
 //! Rewrites of a selected expression: De Morgan and comparison inversion.
 
-use super::{ActionKind, CodeAction};
-use crate::definition::LspRange;
+use crate::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::{LspRange, TextEdit, byte_offset_at};
+use tcl_ide_model::{expr_context, original_invocation};
 use tcl_lexer::LineIndex;
 use tcl_syntax::expr::ast::{BinOp, ExprNode, UnaryOp, render_expr};
 use tcl_syntax::expr::substitution::OriginalSourceExpression;
@@ -38,16 +39,9 @@ pub(super) fn expr_rewrite_actions(
     if range.start_line != range.end_line || range.start_character >= range.end_character {
         return Vec::new();
     }
-    let start = crate::definition::byte_offset_at(
-        line_index,
-        source,
-        range.start_line,
-        range.start_character,
-    );
-    let finish =
-        crate::definition::byte_offset_at(line_index, source, range.end_line, range.end_character);
-    let Some(operand) = crate::expr_context::source_expression_operand_at(source, analysis, start)
-    else {
+    let start = byte_offset_at(line_index, source, range.start_line, range.start_character);
+    let finish = byte_offset_at(line_index, source, range.end_line, range.end_character);
+    let Some(operand) = expr_context::source_expression_operand_at(source, analysis, start) else {
         return Vec::new();
     };
     let Some(extent) = operand.content_span() else {
@@ -79,7 +73,7 @@ pub(super) fn expr_rewrite_actions(
         out.push((
             CodeAction {
                 title: "Apply De Morgan's law".to_string(),
-                edits: vec![crate::rename::TextEdit {
+                edits: vec![TextEdit {
                     range: edit_range,
                     new_text: rewritten,
                 }],
@@ -95,7 +89,7 @@ pub(super) fn expr_rewrite_actions(
         out.push((
             CodeAction {
                 title: "Invert comparison".to_string(),
-                edits: vec![crate::rename::TextEdit {
+                edits: vec![TextEdit {
                     range: edit_range,
                     new_text: rewritten,
                 }],
@@ -142,8 +136,7 @@ fn original_operator_rewrite_allowed(
     let [command] = commands.as_slice() else {
         return false;
     };
-    let Some(words) = crate::original_invocation::source_registry_words(source, analysis, command)
-    else {
+    let Some(words) = original_invocation::source_registry_words(source, analysis, command) else {
         return false;
     };
     let Some(roles) = words.roles.as_ref() else {
