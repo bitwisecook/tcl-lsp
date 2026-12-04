@@ -1309,10 +1309,10 @@ tcl-lsp-core	rust/tcl-lsp-core/src/completion/tests/commands.rs	21	0	0	48
 tcl-lsp-core	rust/tcl-lsp-core/src/completion/tests/methods.rs	21	0	0	57
 tcl-lsp-core	rust/tcl-lsp-core/src/completion/tests/variables.rs	10	0	0	17
 tcl-lsp-core	rust/tcl-lsp-core/src/completion/variables.rs	1	0	2	0
-tcl-lsp-core	rust/tcl-lsp-core/src/declaration.rs	1	0	0	1
-tcl-lsp-core	rust/tcl-lsp-core/src/declaration.rs::original_body_content_geometry_tests	1	0	0	3
-tcl-lsp-core	rust/tcl-lsp-core/src/declaration.rs::original_declaration_region_purpose_tests	1	1	0	0
-tcl-lsp-core	rust/tcl-lsp-core/src/declaration.rs::tests	6	4	0	4
+tcl-lsp-core	rust/tcl-ide-nav/src/declaration.rs	1	0	0	1
+tcl-lsp-core	rust/tcl-ide-nav/src/declaration.rs::original_body_content_geometry_tests	1	0	0	3
+tcl-lsp-core	rust/tcl-ide-nav/src/declaration.rs::original_declaration_region_purpose_tests	1	1	0	0
+tcl-lsp-core	rust/tcl-ide-nav/src/declaration.rs::tests	6	4	0	4
 tcl-lsp-core	rust/tcl-lsp-core/src/definition/configured_receiver_head_tests.rs	1	0	0	4
 tcl-lsp-core	rust/tcl-lsp-core/src/definition/exact_source_position_advice_tests.rs	4	2	0	13
 tcl-lsp-core	rust/tcl-lsp-core/src/definition/itcl_family_context_tests.rs	4	1	0	12

@@ -49,10 +49,10 @@ use tcl_registry::facts::FactView;
 /// `document_symbols`' `MAX_SCOPE_WALK_DEPTH` plays.
 const MAX_BODY_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);
 
-use crate::definition::{
-    LspRange, SourceScopeBodySpans, definition, scope_body_spans_at, span_to_range,
-};
-use crate::original_context::CurrentSourcePosition;
+use crate::definition::definition;
+use tcl_ide_model::original_context::CurrentSourcePosition;
+use tcl_ide_model::positions::{LspRange, span_to_range};
+use tcl_ide_names::variable_queries::{SourceScopeBodySpans, scope_body_spans_at};
 
 /// Compute "go-to-declaration" locations for the symbol at the cursor.
 #[must_use]
@@ -69,13 +69,13 @@ pub fn declaration(
     };
     // A readonly alias template owns the written declaration even when the
     // independent physical-cell occurrence cannot acquire an executed link.
-    if let Some(span) =
-        crate::variable_symbol::alias_declaration_at_position(source, analysis, line, character)
-    {
+    if let Some(span) = tcl_ide_names::variable_symbol::alias_declaration_at_position(
+        source, analysis, line, character,
+    ) {
         return vec![span_to_range(source, &LineIndex::new(source), span)];
     }
     if let std::ops::ControlFlow::Break(selected) =
-        crate::variable_symbol::select(source, analysis, line, character)
+        tcl_ide_names::variable_symbol::select(source, analysis, line, character)
     {
         let Some(selected) = selected else {
             return vec![];
@@ -94,15 +94,16 @@ pub fn declaration(
     // other symbol resolves through plain go-to-definition.
     let line_index = LineIndex::new(source);
     let cursor = position.offset();
-    let Some(var_name) =
-        crate::definition::substituting_var_at_position(source, analysis, line, character, cursor)
-    else {
+    let Some(var_name) = tcl_ide_names::variable_queries::substituting_var_at_position(
+        source, analysis, line, character, cursor,
+    ) else {
         return definition(source, line, character, analysis);
     };
     // The original syntax label enters the shared lexical frame/cell
     // projection unchanged. Qualification cannot turn a global reference
     // into a same-spelled local alias.
-    let Some(variable) = crate::definition::lookup_var_read_at(analysis, source, cursor, &var_name)
+    let Some(variable) =
+        tcl_ide_names::variable_queries::lookup_var_read_at(analysis, source, cursor, &var_name)
     else {
         return definition(source, line, character, analysis);
     };
@@ -328,10 +329,10 @@ fn original_declaration_body_content(
     analysis: &AnalysisResult,
     region: Span,
 ) -> Option<Span> {
-    let walk = crate::source_walk::FrameWalk::new(source, analysis)?;
+    let walk = tcl_ide_model::source_walk::FrameWalk::new(source, analysis)?;
     let mut selected = None;
     let mut unavailable = false;
-    crate::executable_regions::visit_analysis_executable_commands(
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -364,7 +365,8 @@ fn original_declaration_region_commands(
     region: Span,
     nested: bool,
 ) -> Vec<tcl_source::segment::SegmentedCommand> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return Vec::new();
     };
@@ -395,41 +397,6 @@ fn declaration_commands_in_content(
     tcl_source::segment::segment_script_image_with_offset_and_config(
         &tcl_lexer::SourceImage::document(body),
         content.start(),
-        if nested { config.nested() } else { config },
-    )
-    .map_or_default(tcl_source::segment::SegmentedScript::into_editor_commands)
-}
-
-/// Standalone compatibility grammar controls use their explicit source region.
-#[cfg(test)]
-fn declaration_region_commands(
-    source: &str,
-    region: Span,
-    config: LexerConfig,
-    nested: bool,
-) -> Vec<tcl_source::segment::SegmentedCommand> {
-    let (mut start, mut end) = (region.start() as usize, region.end() as usize);
-    if start >= end || end > source.len() {
-        return Vec::new();
-    }
-    // A scope `body_span` keeps its delimiters (`proc p {} { … }`'s
-    // span starts on the `{`), so segmenting from `start` would parse
-    // the whole body as one braced word.  Peel a leading `{` / `"` /
-    // `[` and the matching trailing delimiter so the body's own
-    // commands are segmented — mirrors `references.rs`'s `[`/`]` strip.
-    let bytes = source.as_bytes();
-    if nested && matches!(bytes.get(start), Some(b'{' | b'"' | b'[')) {
-        start += 1;
-    }
-    if nested && end > start && matches!(bytes.get(end - 1), Some(b'}' | b'"' | b']')) {
-        end -= 1;
-    }
-    if start >= end {
-        return Vec::new();
-    }
-    tcl_source::segment::segment_script_image_with_offset_and_config(
-        &tcl_lexer::SourceImage::document(&source[start..end]),
-        u32::try_from(start).unwrap_or(0),
         if nested { config.nested() } else { config },
     )
     .map_or_default(tcl_source::segment::SegmentedScript::into_editor_commands)
@@ -489,38 +456,30 @@ fn is_visible(span: Span, visible: &[Span]) -> bool {
             .any(|v| v.start() <= span.start() && span.end() <= v.end())
 }
 
-/// Explicit standalone decoration compatibility controls. Actual cursor roots
-/// are already selected labels and do not pass through this utility.
-#[cfg(test)]
-fn bare_name(raw: &str) -> &str {
-    let s = raw.trim();
-    let s = if s.starts_with('$') {
-        // An incomplete `${x` remains decorated and cannot alias `x`.
-        tcl_syntax::naming::var_reference(s)
-    } else {
-        s
-    };
-    tcl_syntax::naming::unroot_rooted_key(s).unwrap_or(s)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::bare_name;
-
     #[test]
     fn declaration_var_decoration_vectors_preserve_incomplete_braces() {
-        assert_eq!(bare_name("${x}"), "x");
-        assert_eq!(bare_name("$x"), "x");
-        assert_eq!(bare_name("$arr(idx)"), "arr(idx)");
-        assert_eq!(bare_name("$::a:::b"), "a:::b");
-        assert_eq!(bare_name("$foo:::"), "foo:::");
-        assert_eq!(bare_name("${x"), "{x");
+        use tcl_syntax::naming::{unroot_rooted_key, var_reference};
+
+        for (written, expected) in [
+            ("${x}", "x"),
+            ("$x", "x"),
+            ("$arr(idx)", "arr(idx)"),
+            ("$::a:::b", "a:::b"),
+            ("$foo:::", "foo:::"),
+            ("${x", "{x"),
+        ] {
+            let name = var_reference(written);
+            assert_eq!(unroot_rooted_key(name).unwrap_or(name), expected);
+        }
     }
 }
 
 #[cfg(test)]
 mod original_declaration_region_purpose_tests {
-    use super::*;
+    use tcl_lexer::{BracedVarStyle, LexerConfig, SourceImage};
+    use tcl_source::segment::segment_script_image_with_offset_and_config;
 
     #[test]
     fn declaration_region_grammar_keeps_nested_bom_and_braced_variable_purpose() {
@@ -529,35 +488,44 @@ mod original_declaration_region_purpose_tests {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let config = LexerConfig::for_file_grammar(profile.grammar);
         let source = "\u{feff}global x; if 1 {\u{feff}global x}";
-        let whole = declaration_region_commands(
-            source,
-            Span::new(0, u32::try_from(source.len()).unwrap()),
-            config,
-            false,
-        );
-        assert_eq!(whole[0].name(), "global");
-        let body = whole[1].argv[2].span;
-        let nested = declaration_region_commands(source, body, config, true);
-        assert_eq!(nested[0].name(), "\u{feff}global");
-        assert!(nested[0].argv[0].span.start() > body.start());
         let body_value = "\u{feff}global x";
-        let zero = Span::new(0, u32::try_from(body_value.len()).unwrap());
-        assert_eq!(
-            declaration_region_commands(body_value, zero, config, true)[0].name(),
-            "\u{feff}global"
-        );
-        assert_eq!(
-            declaration_region_commands(body_value, zero, config, false)[0].name(),
-            "global"
-        );
-        let mut first_close = config;
-        first_close.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let value = "puts ${a{b}; global x";
-        let region = Span::new(0, u32::try_from(value.len()).unwrap());
-        assert_eq!(
-            declaration_region_commands(value, region, first_close, true).len(),
-            2
-        );
-        assert!(declaration_region_commands(value, region, config, true)[0].is_partial);
+        let start = source.rfind(body_value).unwrap();
+        let end = start + body_value.len();
+        let offset = u32::try_from(start).unwrap();
+        let whole =
+            segment_script_image_with_offset_and_config(&SourceImage::document(source), 0, config)
+                .unwrap();
+        assert_eq!(whole.commands[0].name(), "global");
+        let nested = segment_script_image_with_offset_and_config(
+            &SourceImage::document(&source[start..end]),
+            offset,
+            config.nested(),
+        )
+        .unwrap();
+        assert_eq!(nested.commands[0].name(), "\u{feff}global");
+        assert_eq!(nested.commands[0].argv[0].span.start(), offset);
+
+        for (grammar, expected) in [(config, "global"), (config.nested(), "\u{feff}global")] {
+            let region = segment_script_image_with_offset_and_config(
+                &SourceImage::document(body_value),
+                0,
+                grammar,
+            )
+            .unwrap();
+            assert_eq!(region.commands[0].name(), expected);
+        }
+
+        let body = SourceImage::document("puts ${a{b}; global x");
+        let first_close = LexerConfig {
+            braced_var: BracedVarStyle::FirstClose,
+            ..config.nested()
+        };
+        let complete = segment_script_image_with_offset_and_config(&body, 0, first_close).unwrap();
+        assert_eq!(complete.commands.len(), 2);
+        assert!(complete.fatal_tail.is_none());
+        let incomplete = segment_script_image_with_offset_and_config(&body, 0, config.nested())
+            .unwrap()
+            .into_editor_commands();
+        assert!(incomplete[0].is_partial);
     }
 }

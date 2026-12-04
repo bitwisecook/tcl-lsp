@@ -312,7 +312,7 @@ rust/tcl-lsp-core/src/code_actions/docstring_stub.rs	scripts	body_docstring_edit
 rust/tcl-lsp-core/src/code_actions/irules_profiles.rs	scripts	scan_profile_directive:trim	-	2
 rust/tcl-lsp-core/src/completion.rs	encodings	filter_candidates:chars	-	1
 rust/tcl-lsp-core/src/completion/commands.rs	encodings	fuzzy_command_fallback:chars	-	1
-rust/tcl-lsp-core/src/declaration.rs	scripts	bare_name:trim	-	1
+rust/tcl-ide-nav/src/declaration.rs	scripts	bare_name:trim	-	1
 rust/tcl-lsp-core/src/definition/method_receivers.rs	lists	instance_method_at_cursor:split_whitespace	-	1
 rust/tcl-lsp-core/src/definition/method_receivers.rs	scripts	instance_method_at_cursor:trim	-	2
 rust/tcl-lsp-core/src/hover/format_specifiers.rs	encodings	center:chars	-	1
