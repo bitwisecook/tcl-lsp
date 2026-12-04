@@ -1176,3 +1176,12 @@ sidecar revision and configuration checks, and stops publication when the
 transport stops. The server maps the same path and worker refusals to its
 existing response errors. The Documents manifest still uses Session for
 tracked reads.
+
+## Pull diagnostic request policy on 4 December 2026
+
+Diagnostics owns document and workspace pull handling, including cache
+reborrowing, the one pending-write recovery, the one stale-admission
+retry and the unchanged-report comparison. The host supplies the
+participant set, produces the source-bound report and admits reports
+under the existing publication locks. The response retains its
+source version, result ID and existing structured unavailability reason.

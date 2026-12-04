@@ -19,7 +19,7 @@
 //! The direct report: produced by the checked provider computation for a pull, under its own provider receipt.
 
 use tcl_lsp_diagnostics::pack_notices::PackNoticeContext;
-use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
+use tcl_lsp_diagnostics::pull::{DirectDiagnosticProductionFailure, next_pull_diag_result_id};
 use tcl_lsp_documents::provider_source;
 
 use super::super::{
@@ -34,72 +34,7 @@ use super::{
 };
 
 impl Backend {
-    pub(in super::super) fn diagnostic_report_unavailable(
-        reason: DiagnosticUnavailable,
-    ) -> jsonrpc::Error {
-        jsonrpc::Error {
-            code: jsonrpc::ErrorCode::ContentModified,
-            message: "Current diagnostic report is unavailable".into(),
-            data: Some(serde_json::json!({ "reason": reason })),
-        }
-    }
-
-    /// The direct response has its own actual provider receipt. It cannot
-    /// replace a publisher completion or borrow a delivery acknowledgement.
-    pub(in super::super) async fn ensure_current_diagnostic_report(
-        &self,
-        uri: &Uri,
-    ) -> jsonrpc::Result<PublishedDiagnosticReport> {
-        if let Ok(mut reports) = self
-            .current_cached_diagnostic_reports(std::slice::from_ref(uri))
-            .await?
-        {
-            return Ok(reports.remove(0));
-        }
-        // One typed PendingWrite-only recovery across both publication
-        // attempts: at most three productions, no new deadline or sleep.
-        let mut pending_write_retry_available = true;
-        for attempt in 0..2 {
-            // A scheduler admission can supersede the captured slot while the
-            // provider runs. Recompute once with a fresh receipt; never relabel
-            // the stale result or restart the caller's deadline/cancellation.
-            if attempt > 0
-                && let Ok(mut reports) = self
-                    .current_cached_diagnostic_reports(std::slice::from_ref(uri))
-                    .await?
-            {
-                return Ok(reports.remove(0));
-            }
-            let produced = self.produce_direct_diagnostic_report(uri).await;
-            let produced = if matches!(
-                &produced,
-                Err(DirectDiagnosticProductionFailure::PendingWrite)
-            ) && pending_write_retry_available
-            {
-                pending_write_retry_available = false;
-                if let Ok(mut reports) = self
-                    .current_cached_diagnostic_reports(std::slice::from_ref(uri))
-                    .await?
-                {
-                    return Ok(reports.remove(0));
-                }
-                self.produce_direct_diagnostic_report(uri).await
-            } else {
-                produced
-            }
-            .map_err(|failure| Self::diagnostic_report_unavailable(failure.reason()))?;
-            match self.publish_direct_diagnostic_report(uri, produced).await? {
-                Ok(report) => return Ok(report),
-                Err(DiagnosticUnavailable::Stale) if attempt == 0 => {}
-                Err(reason) => {
-                    return Err(Self::diagnostic_report_unavailable(reason));
-                }
-            }
-        }
-        unreachable!("the final attempt returns its actual publication result")
-    }
-
-    pub(super) async fn publish_direct_diagnostic_report(
+    pub(in super::super) async fn publish_direct_diagnostic_report(
         &self,
         uri: &Uri,
         produced: ProducedDirectDiagnosticReport,
@@ -129,28 +64,7 @@ impl Backend {
     }
 }
 
-#[derive(Debug)]
-pub(super) enum DirectDiagnosticProductionFailure {
-    PendingWrite,
-    Unavailable(DiagnosticUnavailable),
-}
-
-impl From<DiagnosticUnavailable> for DirectDiagnosticProductionFailure {
-    fn from(reason: DiagnosticUnavailable) -> Self {
-        Self::Unavailable(reason)
-    }
-}
-
-impl DirectDiagnosticProductionFailure {
-    pub(super) fn reason(self) -> DiagnosticUnavailable {
-        match self {
-            Self::PendingWrite => DiagnosticUnavailable::Cancelled,
-            Self::Unavailable(reason) => reason,
-        }
-    }
-}
-
-pub(super) struct ProducedDirectDiagnosticReport {
+pub(in super::super) struct ProducedDirectDiagnosticReport {
     pub(super) receipt: DiagnosticCacheReceipt,
     pub(super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
 }
@@ -192,7 +106,7 @@ fn direct_diagnostic_analyser_path(inputs: &DiagInputs) -> AnalyserPathInputs<'_
 impl Backend {
     /// Execute the existing checked provider computation for the direct report
     /// purpose. This never enqueues a push or issues a Delivered receipt.
-    pub(super) async fn produce_direct_diagnostic_report(
+    pub(in super::super) async fn produce_direct_diagnostic_report(
         &self,
         uri: &Uri,
     ) -> Result<ProducedDirectDiagnosticReport, DirectDiagnosticProductionFailure> {

@@ -568,3 +568,8 @@ with its tracked source under the source map lock. Documents checks the
 path, inputs and workspace factory generation before reusing tracked
 analysis. Its fresh fallback owns the worker, retry and cache admission.
 The host supplies the epoch, transport progress and error conversion.
+
+Diagnostics serves document and workspace pulls and owns the bounded
+retry policy for direct reports. The host still captures and jointly
+revalidates report provenance under its publication locks. It passes
+each admitted report to Diagnostics before rendering the wire response.
