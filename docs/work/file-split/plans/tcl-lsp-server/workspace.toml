@@ -58,7 +58,6 @@ items = ["fn:resolve_source_uri..fn:entry_point_uri"]
 name = "library_indexing"
 doc = "On-demand indexing of library and package files a query reaches."
 items = [
-    "struct:LibraryPublicationSource..impl:LibraryPublicationSource",
     "impl:Backend::ensure_logical_library_candidates..impl:Backend::ensure_original_library_indexed",
 ]
 

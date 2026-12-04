@@ -20,12 +20,13 @@
 
 use tcl_lsp_session::db_state::DatabaseRevision;
 
-use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublicationSource};
+use super::{Backend, DocumentPathAdmission, DocumentSourceResult};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tcl_lsp_documents::fresh_analysis::FreshAnalysisSeed;
+use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tcl_lsp_session::live_publication::UriGenerations;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};

@@ -108,7 +108,6 @@ items = [
 name = "workspace"
 doc = "The workspace beyond open documents: folder scans, disk reindexing, watched files, libraries and project-wide facts."
 items = [
-    "struct:LibraryPublicationSource..impl:LibraryPublicationSource",
     "enum:DiskScanOutcome..enum:WorkspaceScanCandidate",
     "struct:ScanAnalysisInputs..impl:ScannedDocument",
     "enum:RehomingDocumentSnapshot",

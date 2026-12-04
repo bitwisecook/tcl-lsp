@@ -23,6 +23,7 @@ use super::{
     OriginalSourceViewAttempt, OriginalSourceViewDraft, OriginalSourceViewId,
     OriginalSourceViewTable, PublishedOriginalSourceView, SourceViewPublicationMode,
 };
+use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -83,7 +84,7 @@ impl Backend {
 
     fn original_source_view_publications(
         sources: &[Arc<ReadonlySourceDocument>],
-    ) -> Vec<&super::super::super::LibraryPublicationSource> {
+    ) -> Vec<&LibraryPublicationSource> {
         sources
             .iter()
             .map(|source| &source.publication)

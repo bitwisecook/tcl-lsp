@@ -286,7 +286,7 @@ use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
 use workspace::{
-    CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
+    CrossFileEvidenceSnapshot, EvidenceHandles, RehomingDocumentSnapshot,
     capture_cross_file_evidence_snapshot,
 };
 #[cfg(test)]

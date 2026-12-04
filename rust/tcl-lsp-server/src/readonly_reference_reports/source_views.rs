@@ -33,6 +33,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::OriginalSourcePointEntry;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tcl_compiler::auto_path_eval::FoldedPathConstants;
+use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 mod call_hierarchy;
@@ -265,7 +266,7 @@ struct ConditionalAutoloadProviderSource {
     uri: Uri,
     source: Arc<str>,
     admission: Arc<super::super::DocumentPathAdmission>,
-    publication: super::super::LibraryPublicationSource,
+    publication: LibraryPublicationSource,
 }
 
 struct ConditionalAutoloadProvider {

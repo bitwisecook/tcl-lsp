@@ -18,13 +18,14 @@
 
 //! Whether a captured document, analysis or fresh input still describes the current snapshot.
 
-use super::super::{DocumentPathAdmission, LibraryPublicationSource};
+use super::super::DocumentPathAdmission;
 use super::{
     FreshSourceAnalysisPurpose, OriginalReadonlyReferenceDocument, ReadonlySourceDocument,
     ReadonlySourceState, WorkspaceSymbolAnalysisKind, WorkspaceSymbolFreshInput,
     WorkspaceSymbolSourceAnalysis,
 };
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tcl_lsp_session::live_publication::UriGenerations;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::Uri;

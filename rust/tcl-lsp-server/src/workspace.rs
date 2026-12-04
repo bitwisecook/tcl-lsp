@@ -47,7 +47,6 @@ mod source_rehoming;
 mod warm;
 mod watched_files;
 
-pub(super) use library_indexing::LibraryPublicationSource;
 pub(super) use project_inputs::{
     CrossFileEvidenceSnapshot, capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
 };

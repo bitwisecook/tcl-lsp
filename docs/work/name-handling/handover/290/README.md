@@ -720,6 +720,10 @@ order, and its derived-state callback runs after the database write
 under the original path lease. The mutation keeps edited orphan buffers
 out of the project while the callback publishes the document's readiness.
 
+Documents owns the retained library source and its open-buffer currency
+check. Navigation and workspace callers still capture the generation
+before their worker runs and check it before publishing the answer.
+
 The latest server path count excludes files and directories named for
 tests. It drops from 67,886 lines at `1a63110b` to 53,344 lines at
 `242d670f`. The number of source paths with inherent `Backend` methods

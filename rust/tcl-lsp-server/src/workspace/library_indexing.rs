@@ -18,49 +18,18 @@
 
 //! On-demand indexing of library and package files a query reaches.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tcl_lsp_workspace::package_database::{document_auto_path_dirs, document_module_paths};
 use tower_lsp_server::ls_types::{Position, Uri};
 
-use crate::documents::{DocumentPublication, DocumentSourceResult, canonical_file_uri};
+use crate::documents::{DocumentSourceResult, canonical_file_uri};
 use crate::{Backend, DocumentState};
 use tcl_lsp_session::document_path::DocumentPath as _;
-
-pub(in super::super) struct LibraryPublicationSource {
-    pub(in super::super) uri: Uri,
-    pub(in super::super) document: DocumentState,
-    pub(in super::super) open_revision: Option<u64>,
-    pub(in super::super) uri_generation: u64,
-}
-
-impl LibraryPublicationSource {
-    pub(in super::super) fn matches_open_documents(
-        &self,
-        documents: &HashMap<Uri, DocumentState>,
-    ) -> bool {
-        match self.open_revision {
-            Some(revision) => documents.get(&self.uri).is_some_and(|current| {
-                let current = current.clone().normalised_for_analysis();
-                current.publication == DocumentPublication::Indexed
-                    && !current.backing_file_deleted
-                    && current.revision == revision
-                    && current.version == self.document.version
-                    && current.text == self.document.text
-                    && current.dialect == self.document.dialect
-                    && current.dialect_resolution_generation
-                        == self.document.dialect_resolution_generation
-                    && current.resolved_dialect_generation
-                        == self.document.resolved_dialect_generation
-            }),
-            None => !documents.contains_key(&self.uri),
-        }
-    }
-}
 
 impl Backend {
     /// Index library providers only after the checked Logical source owner has

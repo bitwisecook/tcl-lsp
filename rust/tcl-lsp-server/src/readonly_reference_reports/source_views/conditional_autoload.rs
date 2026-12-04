@@ -23,11 +23,12 @@ use super::{
     ConditionalAutoloadProvider, ConditionalAutoloadProviderSource, OriginalSourceScopeProjection,
     PublishedOriginalSourceView,
 };
+use tcl_lsp_documents::provider_source::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
     pub(super) fn conditional_autoload_saved_sources(
-        publications: &[&super::super::super::LibraryPublicationSource],
+        publications: &[&LibraryPublicationSource],
         admissions: &[&super::super::super::DocumentPathAdmission],
     ) -> Option<crate::SavedSourceBytes> {
         (publications.len() == admissions.len()).then_some(())?;
