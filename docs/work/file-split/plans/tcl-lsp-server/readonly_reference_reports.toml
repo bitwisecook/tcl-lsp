@@ -58,11 +58,11 @@ items = ["impl:Backend::finish_conditional_namespace_advice..impl:Backend::finis
 
 [[module]]
 name = "logical_calls"
-doc = "Logical call lenses and the call hierarchy: the publication stamp a session keeps, and the prepare, walk and resolve answers."
+doc = "Logical call lenses and call hierarchy scheduling, inventory and host publication. The hierarchy response projection belongs to tcl-lsp-navigation."
 items = [
     "struct:LogicalCallPublicationStamp..impl:std::fmt::Debug for LogicalCallPublicationStamp",
     "impl:LogicalCallPublicationStamp::capture",
-    "struct:LogicalCallProjection..fn:lift_logical_call_item",
+    "fn:logical_call_inventory",
     "impl:Backend::logical_call_documents..impl:Backend::finish_logical_call_advice",
 ]
 

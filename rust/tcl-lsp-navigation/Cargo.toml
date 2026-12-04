@@ -40,6 +40,7 @@ tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-ide-nav = { path = "../tcl-ide-nav" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }
