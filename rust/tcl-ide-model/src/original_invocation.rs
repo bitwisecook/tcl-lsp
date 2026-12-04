@@ -29,18 +29,21 @@ pub(crate) fn schema_script_arguments(
     schema.authored_source_script_arguments()
 }
 
+#[must_use]
 pub fn schema_format_arguments(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<Vec<tcl_registry::FormatStringArg>> {
     schema.authored_source_format_arguments()
 }
 
+#[must_use]
 pub fn schema_clause_plan(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<tcl_registry::ClausePlan> {
     schema.clause_plan()
 }
 
+#[must_use]
 pub fn schema_argument_roles(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<Vec<(usize, tcl_registry::ArgRole)>> {
@@ -70,6 +73,7 @@ pub struct OriginalRegistryWords {
 
 impl OriginalRegistryWords {
     /// Compiler-owned written head geometry, independent of the resolved target.
+    #[must_use]
     pub fn head_source(
         &self,
     ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalOperandSource> {
@@ -100,6 +104,7 @@ impl OriginalRegistryWords {
     }
 
     /// Shared original Body/case grammar, independently of runtime entry.
+    #[must_use]
     pub fn source_script_bodies(
         &self,
         context: &tcl_registry::model::ContextRegistry,
@@ -111,6 +116,7 @@ impl OriginalRegistryWords {
     }
 
     /// Same source inventory, with its consumer's explicit syntax/evaluation purpose.
+    #[must_use]
     pub fn source_script_bodies_for(
         &self,
         context: &tcl_registry::model::ContextRegistry,
@@ -128,6 +134,7 @@ impl OriginalRegistryWords {
     }
 
     /// Independent Compiler-owned check of the original argument lookup boundary.
+    #[must_use]
     pub fn operands_preserve_source_lookup(&self) -> bool {
         self.structure.operands_preserve_source_lookup()
     }
@@ -165,6 +172,7 @@ impl OriginalRegistryWords {
 
 /// Map a procedure argument through the same original expansion and captured
 /// prefix geometry used by Registry advice. This issues only a cursor ordinal.
+#[must_use]
 pub fn effective_argument_at(
     tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     effective: &tcl_compiler::registry_invocation::EffectiveCommandWords,
@@ -431,6 +439,7 @@ pub fn source_compilation_unit(
 }
 
 /// Known source contents at a retained word; no erasure or execution licence.
+#[must_use]
 pub fn known_word_contents(
     unit: &tcl_compiler::compilation_unit::CompilationUnit,
     registry: tcl_registry::facts::FactView<'_>,

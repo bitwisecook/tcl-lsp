@@ -42,6 +42,7 @@ pub struct FormatTemplate<'a> {
 }
 
 impl<'a> FormatTemplate<'a> {
+    #[must_use]
     pub fn from_operand(source: &'a str, operand: &FormatOperand) -> Option<Self> {
         let original = &operand.original;
         let Some(input) = &original.input else {
@@ -93,6 +94,7 @@ impl<'a> FormatTemplate<'a> {
         })
     }
 
+    #[must_use]
     pub fn original_offset(&self, offset: usize) -> Option<usize> {
         let (channel, protocol, escapes) = match &self.mapping {
             FormatTemplateMapping::Native {
@@ -130,6 +132,7 @@ impl<'a> FormatTemplate<'a> {
 }
 
 impl FormatOperand {
+    #[must_use]
     pub fn capture(
         selected: &crate::original_invocation::OriginalRegistryWords,
         input: &tcl_model::input::ResolvedAnalysisInput,

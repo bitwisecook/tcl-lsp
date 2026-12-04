@@ -170,6 +170,7 @@ impl SourceStructure {
         &self.invocation_scoped_bodies
     }
 
+    #[must_use]
     pub fn capture(
         source: &str,
         analysis: Option<&AnalysisResult>,
@@ -402,6 +403,7 @@ impl SourceStructure {
 
     /// The definition body that directly holds `command`, when it was reached
     /// as a member body of a definition parent.
+    #[must_use]
     pub fn definition_parent_of(
         &self,
         command: Span,
@@ -414,6 +416,7 @@ impl SourceStructure {
         parents.all(|(_, other)| other == parent).then_some(parent)
     }
 
+    #[must_use]
     pub fn command_at(&self, cursor: u32) -> Option<Span> {
         self.commands
             .iter()

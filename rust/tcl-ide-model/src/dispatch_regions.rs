@@ -27,6 +27,7 @@ use tcl_compiler::analyser::AnalysisResult;
 /// refuses to descend into it, so every re-scanned body needs the braces
 /// stripped first.  Out-of-bounds / empty input is returned unchanged — the
 /// caller is expected to bounds-check before segmenting.
+#[must_use]
 pub fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize) {
     let mut start = span.start() as usize;
     let mut end = span.end() as usize;

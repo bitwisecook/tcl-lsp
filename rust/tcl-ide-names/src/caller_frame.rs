@@ -717,9 +717,7 @@ pub fn caller_frame_reference_spans_from_bindings(
     name: &str,
     bindings: &[CallerFrameBinding],
 ) -> Vec<Span> {
-    if bindings.is_empty()
-        || CurrentSourceContext::capture(source, analysis).is_none()
-    {
+    if bindings.is_empty() || CurrentSourceContext::capture(source, analysis).is_none() {
         return Vec::new();
     }
     let mut spans: Vec<Span> = bindings.iter().map(|b| b.arg_span).collect();
@@ -822,61 +820,56 @@ fn substituted_read_spans(
     };
     let config = current.config();
     let mut out = Vec::new();
-    visit_analysis_executable_commands(
-        source,
-        analysis,
-        &mut |command, _, _| {
-            let Some(head) = command.argv.first() else {
-                return false;
-            };
-            if source_frame_extent(analysis, head.span.start()) != frame {
-                return false;
-            }
-            let Some(arenas) = walk.components(source, command) else {
-                return false;
-            };
-            for arena in arenas {
-                for part in arena.all_parts() {
-                    if !matches!(part.part, tcl_lexer::ExecutablePart::Variable { .. })
-                        || usize::try_from(part.span.start()).map_or(true, |at| at < start)
-                        || usize::try_from(part.span.end()).map_or(true, |at| at > end)
-                    {
-                        continue;
-                    }
-                    let Some(spelling) = source.get(part.span.as_range()) else {
-                        continue;
-                    };
-                    if tcl_syntax::naming::whole_scalar_variable_reference_name(spelling, config)
-                        != Some(name)
-                    {
-                        continue;
-                    }
-                    let Some(reference) = tcl_lexer::word_parts::scan_var_ref(
-                        source.as_bytes(),
-                        part.span.as_range().start,
-                        config,
-                    )
-                    .ok()
-                    .flatten() else {
-                        continue;
-                    };
-                    if u32::try_from(reference.next).ok() != Some(part.span.end()) {
-                        continue;
-                    }
-                    let Some(range) = reference.name_range_in(source.as_bytes()) else {
-                        continue;
-                    };
-                    let (Ok(first), Ok(last)) =
-                        (u32::try_from(range.start), u32::try_from(range.end))
-                    else {
-                        continue;
-                    };
-                    out.push(Span::new(first, last));
+    visit_analysis_executable_commands(source, analysis, &mut |command, _, _| {
+        let Some(head) = command.argv.first() else {
+            return false;
+        };
+        if source_frame_extent(analysis, head.span.start()) != frame {
+            return false;
+        }
+        let Some(arenas) = walk.components(source, command) else {
+            return false;
+        };
+        for arena in arenas {
+            for part in arena.all_parts() {
+                if !matches!(part.part, tcl_lexer::ExecutablePart::Variable { .. })
+                    || usize::try_from(part.span.start()).map_or(true, |at| at < start)
+                    || usize::try_from(part.span.end()).map_or(true, |at| at > end)
+                {
+                    continue;
                 }
+                let Some(spelling) = source.get(part.span.as_range()) else {
+                    continue;
+                };
+                if tcl_syntax::naming::whole_scalar_variable_reference_name(spelling, config)
+                    != Some(name)
+                {
+                    continue;
+                }
+                let Some(reference) = tcl_lexer::word_parts::scan_var_ref(
+                    source.as_bytes(),
+                    part.span.as_range().start,
+                    config,
+                )
+                .ok()
+                .flatten() else {
+                    continue;
+                };
+                if u32::try_from(reference.next).ok() != Some(part.span.end()) {
+                    continue;
+                }
+                let Some(range) = reference.name_range_in(source.as_bytes()) else {
+                    continue;
+                };
+                let (Ok(first), Ok(last)) = (u32::try_from(range.start), u32::try_from(range.end))
+                else {
+                    continue;
+                };
+                out.push(Span::new(first, last));
             }
-            false
-        },
-    );
+        }
+        false
+    });
     out.sort_by_key(|span| (span.start(), span.end()));
     out.dedup();
     out

@@ -57,8 +57,8 @@ mod navigation_tests {
     use std::ops::ControlFlow;
     use tcl_compiler::analyser::Analyser;
     use tcl_ide_names::call_resolution::CallResolution;
-    use tcl_ide_nav::definition::definition;
     use tcl_ide_names::variable_symbol::{navigation_reference_spans, select};
+    use tcl_ide_nav::definition::definition;
 
     #[test]
     fn logical_navigation_uses_the_current_source_table_without_writable_symbol_permission() {

@@ -280,7 +280,8 @@ fn optimise_document_source(
     policy: &Policy,
 ) -> (String, Vec<Optimisation>) {
     let current_input = || {
-        let (_, config) = tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        let (_, config) =
+            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
         let input = analysis.resolved_input.as_ref()?;
         let registry = analysis.resolved_registry()?;
         tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(

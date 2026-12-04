@@ -906,8 +906,7 @@ fn completion_event_names(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> (Option<String>, Vec<String>) {
     if profile.is_irules() {
-        let facts =
-            crate::irules_context::EventHandlerFacts::from_analysis(source, analysis);
+        let facts = crate::irules_context::EventHandlerFacts::from_analysis(source, analysis);
         facts.map_or_else(
             || (None, Vec::new()),
             |facts| (facts.enclosing_event(line), facts.file_events()),

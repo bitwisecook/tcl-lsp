@@ -71,6 +71,7 @@ impl<'a> DocumentFloor<'a> {
 
     /// Whether source authoring can suggest a package's catalogue. A written
     /// require is conditional advice; it proves no loader ran or package exists.
+    #[must_use]
     pub fn advises_package(&self, package: &str) -> bool {
         self.context().is_some_and(|context| {
             context.can_host_package(package)
