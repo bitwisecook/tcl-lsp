@@ -392,8 +392,8 @@ rust/tcl-registry/src/profiles.rs	scripts	profile_directive_payload:trim_start	-
 rust/tcl-registry/src/registry/effective_semantics.rs	lists	NAMES:split_whitespace	-	1
 rust/tcl-registry/src/registry/irules.rs	scripts	event_info:trim	-	1
 rust/tcl-registry/src/spec/arguments.rs	lists	optional_trailing_placeholders:split_whitespace	-	1
-rust/tcl-registry/src/value_transfer/builtins.rs	encodings	evaluate:chars	-	4
-rust/tcl-registry/src/value_transfer/builtins.rs	encodings	evaluate_range:chars	-	1
+rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate:chars	-	4
+rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate_range:chars	-	1
 rust/tcl-registry/src/value_transfer/reference_body.rs	scripts	expression_text:trim_start	-	1
 rust/tcl-registry/src/version.rs	scripts	requirement_lower_bound:trim	-	1
 rust/tcl-registry/src/version.rs	scripts	requirement_upper_bound:trim	-	1
