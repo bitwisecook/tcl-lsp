@@ -19,7 +19,23 @@ Commits `1fbcdeedb3` (the moves), `50bbe32cb9` and `816e71e766` (the loop), and 
 
 ## Evidence
 
-RESULTS_PLACEHOLDER
+- `cargo xtask module-layers`: before, `tcl-binding` had 66 references in 28 pairs into lowering, SSA, analysis, unit and optimiser modules; after, it has no back-edges and "can be extracted". The whole report went from 408 references in 72 pairs to 340 in 43. `module-back-edges.tsv` lost the 29 binding rows.
+- `make xtask-gates`: 50/50. Workspace `cargo clippy --all-targets -- -D warnings`: clean. `check-host-lockfiles` and `check-name-resolution-proofs`: pass.
+- `test-cleanup --check` reports rows added upstream by the server extraction (item 290); the one row this item touched (`command_binding/argument_slots.rs::tests`, moved from `original_slots.rs`) is updated. Those two inline tests stay as owning-crate unit tests: they are proof-linked and read `pub(crate)` slot purposes that have no public observation, and visibility was not widened for them.
+- `tcl-compiler-it` `it_5::binding_fixpoint`: 5/5 pass.
+- `-it` suites at HEAD against item 250's runs (failures; "HEAD-only" checked on the upstream base `1138f0a294`, which has every upstream change and none of this item's):
+
+  | Suite | Item 250 | HEAD | HEAD-only | Reproduced on base |
+  |---|---|---|---|---|
+  | `tcl-compiler-it` | 1,582 | 1,582 | 0 | - |
+  | `tcl-codegen-it` | 108 | 108 | 0 | - |
+  | `tcl-vm-it` | 58 | 58 | 0 | - |
+  | `tcl-lsp-it` (was `tcl-lsp-core-it`) | 1,365 | 1,380 | 16 | 16 of 16 |
+  | `tcl-lsp-server-it` | 37 | 37 | 2 | 2 of 2 |
+
+  No failure appears only at HEAD. The `tcl-lsp-it` and server differences come from upstream (the crate was renamed and the server extracted since item 250).
+- Bytecode: `tcl dis` at base `6de65df628` and at HEAD on 39 files (tcllib and the Tcl test trees) for 8.4, 8.6, 9.0 and 9.1: 156 of 156 outputs identical. `tcl explore --json` varies between two runs of the same binary at both commits, so it was not compared.
+- Base and HEAD worktrees share one target directory, and cargo hashes path crates relative to the workspace, so a build in one tree can reuse the other's artifacts. Touching the changed files before each build forces the right rebuild.
 
 ## Departures from the design
 
