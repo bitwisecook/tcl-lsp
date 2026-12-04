@@ -16,7 +16,7 @@ on:
       - rust/tcl-lsp-documents/src/fresh_analysis.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
-      - rust/tcl-lsp-navigation/src/code_actions.rs
+      - rust/tcl-lsp-*/src/code_actions.rs
       - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
