@@ -18,6 +18,9 @@
 
 //! Workspace source discovery and bounded scan workers.
 
+// Scan tasks carry the compiler's nested analysis and source-evidence types.
+#![recursion_limit = "256"]
+
 pub mod pack_configuration;
 pub mod pack_publication;
 pub mod pack_registrations;

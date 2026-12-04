@@ -12,6 +12,7 @@ on:
       - rust/tcl-lsp-session/src/folder_settings.rs
       - rust/tcl-lsp-session/src/request_admission.rs
       - rust/tcl-lsp-session/src/source_publication.rs
+      - rust/tcl-lsp-workspace/src/lib.rs
       - rust/tcl-lsp-workspace/src/scan_analysis.rs
       - docs/work/name-handling/ownership/walkers.tsv
       - deny.toml
