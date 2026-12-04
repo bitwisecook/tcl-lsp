@@ -32,12 +32,12 @@ Status: `not-tested`.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `reject_observable_motion`: Refuse a release extraction the interpreter can observe.
-- [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `plan_extraction`: Apply the observable-motion refusal on a release profile before the shared plan.
+- [rust/tcl-ide-edit/src/refactor/extract_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/extract_proc.rs), `reject_observable_motion`: Refuse a release extraction the interpreter can observe.
+- [rust/tcl-ide-edit/src/refactor/extract_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/extract_proc.rs), `plan_extraction`: Apply the observable-motion refusal on a release profile before the shared plan.
 - Frame introspection, a trace and a computed `eval` are refused on every release. [`a_release_refuses_an_extraction_the_interpreter_can_observe`](../../../../rust/tcl-lsp-it/tests/core_units/refactor/extract_proc.rs#L91)
 
 ## Evidence
 
 - [evidence/tcl/lsp-extract-proc-preserved-captures.md](../../../../evidence/tcl/lsp-extract-proc-preserved-captures.md)
 - [evidence/tcl/lsp-extract-proc-observable-motion.md](../../../../evidence/tcl/lsp-extract-proc-observable-motion.md)
-- [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs)
+- [rust/tcl-ide-edit/src/refactor/extract_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/extract_proc.rs)

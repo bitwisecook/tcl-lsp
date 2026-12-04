@@ -101,11 +101,19 @@ The navigation crate owns implementation, type hierarchy, type definition
 and the linked-editing projection. Native linked editing still requires
 the host's existing rename-preparation check.
 
+
+The assist crate owns completion, hover and source-view documentation. The
+navigation crate also owns references, highlights, go-to-definition and
+go-to-declaration. The edit crate owns expression and statement refactorings,
+procedure and variable extraction and inlining, and variable-source rename
+planning. Hosts provide the afterimage analyses where those providers need
+them. CLI and MCP share standalone diagnostic analysis through CLI support.
+The diagnostic fixtures obtain that analysis from the integration test host.
+
 A local all-targets check passed before the subsequent source moves. The
-latest draft awaits the next compile slot. Both host lockfiles resolve.
-The revised source-route checker resolved 623 proof entries at the
-workspace and name extraction checkpoint and all 624 entries on the
-earlier verified revision. The full workspace Clippy, gate run and named
-suite comparisons remain open for this group. Completion, hover, remaining
-navigation and editing routes, and standalone host analysis still have
-code in the compatibility crate.
+latest draft awaits the next compile slot. The host lockfiles resolve.
+The revised source-route checker verified all 624 entries on the earlier
+revision and 623 at the workspace and name extraction checkpoint. Full
+workspace Clippy, gates and named integration comparisons for this group
+remain open. The legacy crate still contains rename and code-action
+orchestration, call hierarchy and CLI/server analysis adapters.
