@@ -12,6 +12,7 @@ on:
       - scripts/dev/manual-lsp-rpc-capture.cjs
       - scripts/dev/manual-native-lsp-responses.py
       - rust/tcl-explorer/src/serialise.rs
+      - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
   workflow_dispatch:
 
 permissions:
