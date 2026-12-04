@@ -221,7 +221,7 @@ impl Backend {
     pub(in super::super) async fn db_semantic_tokens(
         &self,
         uri: &Uri,
-    ) -> Option<crate::rt::JoinHandle<Option<tcl_lsp_core::semantic_tokens::SemanticTokens>>> {
+    ) -> Option<crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>> {
         let sidecar_revision = self
             .fresh_analysis_cache
             .lock()

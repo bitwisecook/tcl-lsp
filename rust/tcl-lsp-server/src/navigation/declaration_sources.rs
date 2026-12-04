@@ -25,7 +25,6 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::definition as core_definition;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
@@ -123,7 +122,7 @@ impl Backend {
                     let (source, analysis) = documents.get(target.uri())?.as_ref()?;
                     let span = target.validated_span(&source.document.text, analysis)?;
                     seen.insert((source.uri.clone(), span)).then_some(())?;
-                    let range = lift_lsp_range(core_definition::span_to_range(
+                    let range = lift_lsp_range(tcl_ide_model::positions::span_to_range(
                         &source.document.text,
                         &source.document.line_index,
                         span,
@@ -249,7 +248,7 @@ impl Backend {
         self.with_current_declaration_sources(caller, targets, epoch, |uri, document, _, span| {
             Some(Location {
                 uri: uri.clone(),
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &document.line_index,
                     span,

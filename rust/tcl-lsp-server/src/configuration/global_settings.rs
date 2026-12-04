@@ -213,11 +213,11 @@ impl Backend {
     /// `package_prefer_at` latches up from.
     pub(in super::super) async fn default_package_prefer(
         &self,
-    ) -> tcl_lsp_core::package_resolver::PackagePrefer {
+    ) -> tcl_ide_workspace::package_resolver::PackagePrefer {
         if *self.package_prefer_latest_default.lock().await {
-            tcl_lsp_core::package_resolver::PackagePrefer::Latest
+            tcl_ide_workspace::package_resolver::PackagePrefer::Latest
         } else {
-            tcl_lsp_core::package_resolver::PackagePrefer::Stable
+            tcl_ide_workspace::package_resolver::PackagePrefer::Stable
         }
     }
 

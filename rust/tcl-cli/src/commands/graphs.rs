@@ -65,7 +65,7 @@ struct SymbolsPayload {
 
 /// Project only current source cards; labels never select a declaration.
 fn original_symbol_entries(source: &str, analysis: &AnalysisResult) -> Vec<SymbolEntry> {
-    use tcl_lsp_core::document_symbols::{DocumentSymbol, SymbolKind};
+    use tcl_ide_symbols::document_symbols::{DocumentSymbol, SymbolKind};
     fn collect(
         source: &str,
         index: &LineIndex,

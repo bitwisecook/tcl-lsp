@@ -24,10 +24,9 @@ use crate::{
     DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
     DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams,
     InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
-    core_bigip, core_completion, core_definition, core_document_links, core_formatting,
-    core_inlay_hints, core_symbols, formatter_config_from, jsonrpc, lift_bigip_range,
-    lift_completion_item, lift_document_symbol, lift_folding_range, lift_lsp_range,
-    position_within_line,
+    core_bigip, core_completion, core_document_links, core_formatting, core_inlay_hints,
+    core_symbols, formatter_config_from, jsonrpc, lift_bigip_range, lift_completion_item,
+    lift_document_symbol, lift_folding_range, lift_lsp_range, position_within_line,
 };
 use std::str::FromStr;
 
@@ -403,9 +402,9 @@ impl Backend {
                 tcl_catalogue::profile_for_dialect(&doc.dialect),
                 range,
                 Some(&analysis),
-                core_definition::CallResolution {
+                tcl_ide_names::call_resolution::CallResolution {
                     registry: Some(registry.facts()),
-                    program: Some(core_definition::ProgramExports {
+                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),

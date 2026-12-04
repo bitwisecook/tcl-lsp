@@ -21,7 +21,7 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{definition as core_definition, references as core_references};
+use tcl_ide_nav::references as core_references;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -161,20 +161,20 @@ impl Backend {
         position: Position,
         include_declaration: bool,
     ) -> std::ops::ControlFlow<Option<Vec<tcl_lexer::Span>>> {
-        let selected = tcl_lsp_core::variable_symbol::select(
+        let selected = tcl_ide_names::variable_symbol::select(
             &doc.text,
             analysis,
             position.line,
             position.character,
         );
         let declared = |occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| {
-            !tcl_lsp_core::variable_symbol::declaration_spans(analysis, occurrence.symbol())
+            !tcl_ide_names::variable_symbol::declaration_spans(analysis, occurrence.symbol())
                 .is_empty()
         };
         if let std::ops::ControlFlow::Break(Some(occurrence)) = selected
             && declared(occurrence)
         {
-            std::ops::ControlFlow::Break(Some(tcl_lsp_core::variable_symbol::reference_spans(
+            std::ops::ControlFlow::Break(Some(tcl_ide_names::variable_symbol::reference_spans(
                 analysis,
                 occurrence.symbol(),
                 include_declaration,
@@ -185,13 +185,13 @@ impl Backend {
             // a caller-frame read) is listed through the navigation selector,
             // as core find-references does.
             let exports = self.export_snapshot().await;
-            match tcl_lsp_core::variable_symbol::navigation_reference_spans(
+            match tcl_ide_names::variable_symbol::navigation_reference_spans(
                 &doc.text,
                 analysis,
                 (position.line, position.character),
-                core_definition::CallResolution {
+                tcl_ide_names::call_resolution::CallResolution {
                     registry: None,
-                    program: Some(core_definition::ProgramExports {
+                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
                         uri: uri.as_str(),
                         oracle: exports.as_ref(),
                     }),
@@ -203,7 +203,7 @@ impl Backend {
                 }
                 _ => selected.map_break(|selected| {
                     selected.map(|occurrence| {
-                        tcl_lsp_core::variable_symbol::reference_spans(
+                        tcl_ide_names::variable_symbol::reference_spans(
                             analysis,
                             occurrence.symbol(),
                             include_declaration,
@@ -242,7 +242,9 @@ impl Backend {
                 .into_iter()
                 .map(|span| Location {
                     uri: uri.clone(),
-                    range: lift_lsp_range(core_definition::span_to_range(&doc.text, &index, span)),
+                    range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
+                        &doc.text, &index, span,
+                    )),
                 })
                 .collect::<Vec<_>>();
             locations.extend(
@@ -381,7 +383,7 @@ impl Backend {
             return Ok((!locations.is_empty()).then_some(locations));
         }
         let logical_namespace_variable = analysis.resolved_input.as_ref().is_some_and(|input| input.has_logical_source_name_context()
-            && matches!(tcl_lsp_core::variable_symbol::select(&doc.text, &analysis, pos.line, pos.character), std::ops::ControlFlow::Break(Some(occurrence)) if occurrence.symbol().is_namespace() && occurrence.matches_logical_source_view(&tcl_lexer::SourceImage::document(&doc.text), input)));
+            && matches!(tcl_ide_names::variable_symbol::select(&doc.text, &analysis, pos.line, pos.character), std::ops::ControlFlow::Break(Some(occurrence)) if occurrence.symbol().is_namespace() && occurrence.matches_logical_source_view(&tcl_lexer::SourceImage::document(&doc.text), input)));
         let locations = if logical_namespace_variable {
             self.logical_variable_locations_for_snapshot(
                 (uri.clone(), doc.clone(), source_generation),
@@ -471,7 +473,7 @@ impl Backend {
                 position.character,
                 &analysis_for_worker,
                 include_declaration,
-                Some(core_definition::ProgramExports {
+                Some(tcl_ide_names::call_resolution::ProgramExports {
                     uri: &uri_key,
                     oracle: exports.as_ref(),
                 }),
@@ -560,7 +562,7 @@ impl Backend {
         include_declaration: bool,
     ) -> DocumentSourceResult<Vec<Location>> {
         if let std::ops::ControlFlow::Break(Some(occurrence)) =
-            tcl_lsp_core::variable_symbol::select(source, analysis, pos.line, pos.character)
+            tcl_ide_names::variable_symbol::select(source, analysis, pos.line, pos.character)
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {

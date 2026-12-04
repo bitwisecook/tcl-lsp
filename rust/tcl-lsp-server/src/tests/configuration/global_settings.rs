@@ -225,12 +225,12 @@ async fn apply_global_config_applies_every_knob() {
     // unstable 9.0+ build is visible in the source tree.
     assert_eq!(
         backend.default_package_prefer().await,
-        tcl_lsp_core::package_resolver::PackagePrefer::Latest,
+        tcl_ide_workspace::package_resolver::PackagePrefer::Latest,
     );
     // TN control: a fresh backend starts at the interpreter default.
     assert_eq!(
         test_backend().default_package_prefer().await,
-        tcl_lsp_core::package_resolver::PackagePrefer::Stable,
+        tcl_ide_workspace::package_resolver::PackagePrefer::Stable,
     );
     // Declared "this package also loads that one" edges,
     // in a stable order and accepting a bare string for a single name.

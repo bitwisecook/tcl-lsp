@@ -20,7 +20,7 @@
 
 use super::{
     AnalysisResult, Arc, Backend, DocumentSourceResult, DocumentState, HashMap, Position,
-    PrepareRenameResponse, TextEdit, Uri, WorkspaceEdit, core_definition, core_workspace_index,
+    PrepareRenameResponse, TextEdit, Uri, WorkspaceEdit, core_workspace_index,
     implementation_inventory, jsonrpc, lift_lsp_range, line_col_to_byte_offset,
     original_command_rename_refusal_error, original_member_rename_refusal_error,
 };
@@ -78,7 +78,7 @@ impl Backend {
                 return Err(OriginalCommandRenameRefusal::StaleSource);
             };
             changes.entry(target).or_default().push(TextEdit {
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     source,
                     &tcl_lexer::LineIndex::new(source),
                     intent.span,
@@ -107,7 +107,7 @@ impl Backend {
             return Ok(ControlFlow::Continue(()));
         }
         let member =
-            tcl_lsp_core::method_symbol::select(&doc.text, analysis, pos.line, pos.character)
+            tcl_ide_names::method_symbol::select(&doc.text, analysis, pos.line, pos.character)
                 .is_break();
         let stale = || {
             if member {
@@ -277,13 +277,13 @@ impl Backend {
         use tcl_ide_edit::original_command_rename;
         if analysis.allows_lexical_declaration_advice()
             || Self::original_namespace_cursor_retained(&doc.text, analysis, pos)
-            || tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
+            || tcl_ide_names::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
                 .is_break()
         {
             return Ok(ControlFlow::Continue(()));
         }
         let member =
-            tcl_lsp_core::method_symbol::select(&doc.text, analysis, pos.line, pos.character)
+            tcl_ide_names::method_symbol::select(&doc.text, analysis, pos.line, pos.character)
                 .is_break();
         let epoch = self.diag_inputs_epoch();
         let documents = self.original_declaration_documents(uri).await?;
@@ -350,7 +350,7 @@ impl Backend {
         };
         Ok(ControlFlow::Break(Some(
             PrepareRenameResponse::RangeWithPlaceholder {
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &doc.text,
                     &doc.line_index,
                     span,

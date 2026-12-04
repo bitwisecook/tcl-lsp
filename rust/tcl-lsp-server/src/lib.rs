@@ -89,6 +89,7 @@ use std::task::Poll;
 #[cfg(test)]
 use tcl_compiler::compiler_checks::DiagCode;
 
+use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
@@ -101,6 +102,7 @@ use tcl_ide_edit::rename as core_rename;
 use tcl_ide_edit::rename_safety as core_rename_safety;
 use tcl_ide_f5::bigip as core_bigip;
 use tcl_ide_format::formatting as core_formatting;
+use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::namespace_symbol as core_namespace_symbol;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_nav::code_lens as core_code_lens;
@@ -117,10 +119,8 @@ use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
 use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
 use tcl_lsp_core::inlay_hints as core_inlay_hints;
 use tcl_lsp_core::linked_editing_range as core_linked_editing_range;
-use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::selection_range as core_selection_range;
 use tcl_lsp_core::signature_help as core_sig;
 use tcl_registry::CommandRegistry;

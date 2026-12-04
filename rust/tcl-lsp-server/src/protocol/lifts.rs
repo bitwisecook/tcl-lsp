@@ -23,13 +23,14 @@ use tcl_ide_assist::completion::{
 };
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_model::positions::LspRange as CoreLspRange;
+use tcl_ide_symbols::document_symbols as core_symbols;
 use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
 use tcl_ide_symbols::folding::FoldKind;
+use tcl_lsp_core::selection_range as core_selection_range;
 use tcl_lsp_core::signature_help::{
     ParameterInformation as CoreParameterInformation, SignatureHelp as CoreSignatureHelp,
     SignatureInformation as CoreSignatureInformation,
 };
-use tcl_lsp_core::{document_symbols as core_symbols, selection_range as core_selection_range};
 use tower_lsp_server::ls_types::{
     CompletionItem, CompletionItemKind, DocumentSymbol, Documentation, FoldingRange,
     FoldingRangeKind, Hover, HoverContents, MarkupContent, MarkupKind, ParameterInformation,

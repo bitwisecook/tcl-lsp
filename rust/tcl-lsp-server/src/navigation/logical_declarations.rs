@@ -20,7 +20,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::DocumentSourceResult;
@@ -96,7 +96,7 @@ impl Backend {
             }
             Some(Location {
                 uri: uri.clone(),
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &document.line_index,
                     span,
@@ -145,7 +145,7 @@ impl Backend {
         epoch: u64,
         purpose: LogicalVariableLocationsPurpose,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let std::ops::ControlFlow::Break(Some(occurrence)) = tcl_lsp_core::variable_symbol::select(
+        let std::ops::ControlFlow::Break(Some(occurrence)) = tcl_ide_names::variable_symbol::select(
             &caller.1.text,
             analysis,
             position.line,

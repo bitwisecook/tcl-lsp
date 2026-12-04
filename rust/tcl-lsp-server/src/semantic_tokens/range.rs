@@ -31,7 +31,7 @@ use crate::semantic_tokens::IRULES_TOKENS;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
+use tcl_ide_tokens as core_semantic_tokens;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::Client;
 use tower_lsp_server::ls_types::{MessageType, Range, Uri};

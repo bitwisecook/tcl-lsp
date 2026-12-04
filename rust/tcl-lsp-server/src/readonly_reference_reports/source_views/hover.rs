@@ -216,7 +216,7 @@ impl Backend {
         }
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
-        let selected = tcl_lsp_core::original_source_views::cursor_publications(
+        let selected = tcl_ide_names::original_source_views::cursor_publications(
             uri.as_str(),
             offset,
             &inventory,
@@ -232,7 +232,7 @@ impl Backend {
             if selected_in_group.is_empty()
                 || selected_in_group.iter().any(|(_, row)| {
                     row.region.is_none()
-                        || tcl_lsp_core::original_source_views::region_owns_cursor(row, offset)
+                        || tcl_ide_names::original_source_views::region_owns_cursor(row, offset)
                             != Some(true)
                 })
             {
@@ -242,9 +242,9 @@ impl Backend {
         let mut rendered = Vec::new();
         for publication in selected {
             let declaration =
-                tcl_lsp_core::original_source_views::prepare(&publication, offset, &inventory)?;
+                tcl_ide_names::original_source_views::prepare(&publication, offset, &inventory)?;
             let hover =
-                tcl_lsp_core::original_source_views::procedure_hover(&declaration, &inventory)?;
+                tcl_ide_assist::source_view_hover::procedure_hover(&declaration, &inventory)?;
             if !rendered.contains(&hover) {
                 rendered.push(hover);
             }
@@ -286,20 +286,18 @@ impl Backend {
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
         let mut rendered = Vec::new();
-        for publication in tcl_lsp_core::original_source_views::hover_publications(
-            uri.as_str(),
-            offset,
-            &inventory,
-        )? {
-            let hover = match tcl_lsp_core::original_source_views::prepare(
+        for publication in
+            tcl_ide_assist::source_view_hover::hover_publications(uri.as_str(), offset, &inventory)?
+        {
+            let hover = match tcl_ide_names::original_source_views::prepare(
                 &publication,
                 offset,
                 &inventory,
             ) {
                 Some(selected) => {
-                    tcl_lsp_core::original_source_views::procedure_hover(&selected, &inventory)
+                    tcl_ide_assist::source_view_hover::procedure_hover(&selected, &inventory)
                 }
-                None => tcl_lsp_core::original_source_views::documentation_hover(
+                None => tcl_ide_assist::source_view_hover::documentation_hover(
                     &publication,
                     offset,
                     &inventory,

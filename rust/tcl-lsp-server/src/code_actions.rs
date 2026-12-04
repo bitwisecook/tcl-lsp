@@ -33,7 +33,6 @@ use tcl_ide_edit::code_actions as core_code_actions;
 use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_core::definition as core_definition;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
@@ -115,7 +114,7 @@ pub(super) fn code_action_report(
 fn push_dialect_code_actions(
     actions: &mut Vec<tcl_ide_edit::CodeAction>,
     source: &str,
-    range: core_definition::LspRange,
+    range: tcl_ide_model::positions::LspRange,
     inputs: &DialectActionInputs<'_>,
 ) {
     if Backend::is_bigip_dialect(inputs.dialect.name) {
@@ -169,16 +168,16 @@ struct DialectActionInputs<'a> {
 fn push_context_code_actions(
     actions: &mut Vec<tcl_ide_edit::CodeAction>,
     source: &str,
-    range: core_definition::LspRange,
+    range: tcl_ide_model::positions::LspRange,
     registry: &tcl_registry::CommandRegistry,
-    program: core_definition::ProgramExports<'_>,
+    program: tcl_ide_names::call_resolution::ProgramExports<'_>,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     context_diags: &[core_code_actions::ContextDiagnostic],
 ) {
     actions.extend(core_code_actions::package_require_actions_in_program(
         source,
         range,
-        core_definition::CallResolution {
+        tcl_ide_names::call_resolution::CallResolution {
             registry: Some(registry.facts()),
             program: Some(program),
         },
@@ -276,7 +275,7 @@ impl Backend {
             uri_str,
             dialect,
         } = *inputs;
-        let program = core_definition::ProgramExports {
+        let program = tcl_ide_names::call_resolution::ProgramExports {
             uri: uri_key,
             oracle: exports.as_ref(),
         };

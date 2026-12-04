@@ -22,7 +22,7 @@ use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublica
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage;
+use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 

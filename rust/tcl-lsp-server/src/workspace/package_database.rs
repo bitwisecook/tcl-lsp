@@ -20,9 +20,9 @@
 
 use std::path::PathBuf;
 
+use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
-use tcl_lsp_core::package_resolver::PackageResolver;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::uri_norm::DocumentPath as _;

@@ -45,7 +45,7 @@ fn conditional_preview_coalesces_all_changes_and_preserves_original_bytes() {
     let index = tcl_lexer::LineIndex::new_lsp(source);
     let edits = vec![
         core_rename::TextEdit {
-            range: core_definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 0,
                 start_character: 4,
                 end_line: 0,
@@ -54,7 +54,7 @@ fn conditional_preview_coalesces_all_changes_and_preserves_original_bytes() {
             new_text: "new".to_owned(),
         },
         core_rename::TextEdit {
-            range: core_definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 1,
                 start_character: 6,
                 end_line: 1,
@@ -94,7 +94,7 @@ fn conditional_preview_preserves_unicode_coordinates() {
     let index = tcl_lexer::LineIndex::new_lsp(unicode);
     let edits = vec![
         core_rename::TextEdit {
-            range: core_definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 0,
                 start_character: 2,
                 end_line: 0,
@@ -103,7 +103,7 @@ fn conditional_preview_preserves_unicode_coordinates() {
             new_text: "new".to_owned(),
         },
         core_rename::TextEdit {
-            range: core_definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 1,
                 start_character: 1,
                 end_line: 1,
@@ -127,7 +127,7 @@ fn conditional_preview_preserves_bom_and_lone_cr() {
     let index = tcl_lexer::LineIndex::new_lsp(raw);
     let edits = vec![
         core_rename::TextEdit {
-            range: core_definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 0,
                 start_character: 5,
                 end_line: 0,
@@ -136,7 +136,7 @@ fn conditional_preview_preserves_bom_and_lone_cr() {
             new_text: "new".to_owned(),
         },
         core_rename::TextEdit {
-            range: core_definition::LspRange {
+            range: tcl_ide_model::positions::LspRange {
                 start_line: 1,
                 start_character: 6,
                 end_line: 1,

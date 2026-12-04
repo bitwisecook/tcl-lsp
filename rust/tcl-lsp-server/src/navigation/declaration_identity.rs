@@ -21,7 +21,7 @@
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{call_hierarchy as core_call_hierarchy, definition as core_definition};
+use tcl_ide_nav::call_hierarchy as core_call_hierarchy;
 use tower_lsp_server::ls_types::{CallHierarchyItem, Position, SymbolKind, Uri};
 
 use crate::diagnostics::is_apl_source;
@@ -217,7 +217,7 @@ impl Backend {
         {
             return Ok(None);
         }
-        if core_definition::original_autoload_request_at(
+        if tcl_ide_workspace::package_resolver::original_autoload_request_at(
             source,
             analysis,
             position.line,

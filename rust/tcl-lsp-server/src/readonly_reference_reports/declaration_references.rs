@@ -25,7 +25,8 @@ use super::{
 };
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::original_declaration::{OriginalDeclarationIdentity, ReadonlyReferenceCoverage};
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 impl Backend {
@@ -98,11 +99,12 @@ impl Backend {
         if !original_declaration_owner_is_unique(identity, &retained) {
             return Ok(ControlFlow::Break(None));
         }
-        let Some(report) = tcl_lsp_core::original_declaration::readonly_reference_report(
+        let Some(report) = tcl_ide_nav::references::readonly_reference_report(
             identity,
             &owner.source,
             &owner.analysis,
             true,
+            Some(tcl_ide_edit::original_member_rename::original_member_occurrence_census),
         ) else {
             return Ok(ControlFlow::Break(None));
         };

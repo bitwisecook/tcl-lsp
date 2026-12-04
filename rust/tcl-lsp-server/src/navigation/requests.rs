@@ -28,11 +28,11 @@ use crate::{
     Location, OriginalIndexedSourceLocation, Range, ReferenceParams, SelectionRange,
     SelectionRangeParams, SignatureHelp, SignatureHelpParams, TypeHierarchyItem,
     TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri,
-    core_declaration, core_definition, core_hover, core_implementation, core_linked_editing_range,
-    core_references, core_selection_range, core_sig, core_type_definition, core_type_hierarchy,
-    dedup_locations, implementation_inventory, jsonrpc, lift_hover, lift_lsp_range,
-    lift_signature_help, materialise_selection_range, position_is_command_head,
-    position_within_line, type_definition_locations,
+    core_declaration, core_hover, core_implementation, core_linked_editing_range, core_references,
+    core_selection_range, core_sig, core_type_definition, core_type_hierarchy, dedup_locations,
+    implementation_inventory, jsonrpc, lift_hover, lift_lsp_range, lift_signature_help,
+    materialise_selection_range, position_is_command_head, position_within_line,
+    type_definition_locations,
 };
 use std::str::FromStr;
 
@@ -433,8 +433,8 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis,
-                core_definition::CallResolution::document_only().in_program(
-                    core_definition::ProgramExports {
+                tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
+                    tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     },
@@ -896,9 +896,9 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis,
-                core_definition::CallResolution {
+                tcl_ide_names::call_resolution::CallResolution {
                     registry: Some(registry.facts()),
-                    program: Some(core_definition::ProgramExports {
+                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),
@@ -1015,7 +1015,7 @@ impl Backend {
                 &analysis_worker,
                 Some(registry.facts()),
                 hover_profile,
-                Some(core_definition::ProgramExports {
+                Some(tcl_ide_names::call_resolution::ProgramExports {
                     uri: &uri_key,
                     oracle: exports.as_ref(),
                 }),

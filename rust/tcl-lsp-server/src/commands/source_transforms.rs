@@ -27,7 +27,6 @@ use tcl_compiler::optimiser::{
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_ide_format::minify::{self, MinifyOptions, MinifyTier};
-use tcl_lsp_core::minify::minify_with_analysis;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;
@@ -88,7 +87,7 @@ impl Backend {
             } else {
                 MinifyTier::Default
             };
-            let result = minify_with_analysis(
+            let result = minify::minify_with_analysis(
                 &text,
                 &analysis,
                 MinifyOptions {
@@ -96,6 +95,7 @@ impl Backend {
                     isolated,
                     ..MinifyOptions::default()
                 },
+                &DocumentMinifyHost,
             );
             let refusals: Vec<_> = result
                 .refusals
@@ -314,4 +314,74 @@ fn optimise_document_source(
         },
     );
     (text, applied)
+}
+
+struct DocumentMinifyHost;
+
+impl minify::MinifyHost for DocumentMinifyHost {
+    fn lexical_profile_context(
+        &self,
+        profile: &tcl_dialect::DialectProfile,
+    ) -> &tcl_registry::model::ContextRegistry {
+        tcl_catalogue::context_for_dialect_profile(profile)
+    }
+
+    fn analyse(
+        &self,
+        source: &str,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+    ) -> AnalysisResult {
+        Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, input.analyser_profile().name)
+    }
+
+    fn optimisation_edits(
+        &self,
+        source: &str,
+        registry: tcl_registry::facts::FactView<'_>,
+        profile: &'static tcl_dialect::DialectProfile,
+    ) -> Vec<tcl_lexer::SourceEdit> {
+        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile))
+            .iter()
+            .filter(|optimisation| !optimisation.hint_only)
+            .map(|optimisation| tcl_lexer::SourceEdit {
+                span: optimisation.span.as_range(),
+                text: optimisation.replacement.clone(),
+            })
+            .collect()
+    }
+
+    fn invocation_references_proc(
+        &self,
+        source: &str,
+        analysis: &AnalysisResult,
+        invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+        procedure: &tcl_compiler::analyser::ProcDef,
+    ) -> bool {
+        tcl_ide_nav::references::invocation_references_proc(
+            analysis,
+            invocation,
+            &procedure.qualified_name,
+            procedure,
+            source,
+        )
+    }
+
+    fn original_variable_rename_edits(
+        &self,
+        source: &str,
+        analysis: &AnalysisResult,
+        symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        new_tail: &str,
+    ) -> Option<Vec<tcl_ide_model::positions::TextEdit>> {
+        tcl_ide_edit::variable_rename::original_variable_rename_edits(
+            source,
+            analysis,
+            symbol,
+            new_tail,
+            &|text, input| self.analyse(text, input),
+        )
+        .ok()
+    }
 }

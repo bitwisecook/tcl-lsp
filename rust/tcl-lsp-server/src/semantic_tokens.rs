@@ -26,8 +26,8 @@ use tower_lsp_server::Client;
 use tower_lsp_server::ls_types::Uri;
 
 /// iRules classifications selected for this server's direct and memoised requests.
-pub(crate) const IRULES_TOKENS: tcl_lsp_core::semantic_tokens::TokenHighlighter<'static> =
-    tcl_lsp_core::semantic_tokens::TokenHighlighter::new(
+pub(crate) const IRULES_TOKENS: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static> =
+    tcl_ide_tokens::semantic_tokens::TokenHighlighter::new(
         tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
     );
 
@@ -170,7 +170,7 @@ impl Backend {
     async fn semantic_tokens_test_override(
         &self,
         uri: &Uri,
-        enriched: crate::rt::JoinHandle<Option<tcl_lsp_core::semantic_tokens::SemanticTokens>>,
+        enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) -> Option<Vec<u32>> {
         if take_force_semantic_tokens_coarse() {
             self.spawn_full_convergence(uri, enriched).await;

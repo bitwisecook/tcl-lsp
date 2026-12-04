@@ -24,10 +24,10 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{definition as core_definition, hover as core_hover};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Hover, Position, Uri};
 
@@ -377,7 +377,7 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         if let std::ops::ControlFlow::Break(Some(occurrence)) =
-            tcl_lsp_core::variable_symbol::select(source, analysis, pos.line, pos.character)
+            tcl_ide_names::variable_symbol::select(source, analysis, pos.line, pos.character)
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
@@ -552,8 +552,13 @@ impl Backend {
         // of the class chain, so it is a *definitive* no-hover and must not
         // fall through to the cross-file method tier — the same gate
         // `compute_definition` applies ahead of its own.
-        if core_definition::object_dispatch_mask(analysis, &doc.text, pos.line, pos.character)
-            .withholds_workspace_fallback()
+        if tcl_ide_names::object_dispatch::object_dispatch_mask(
+            analysis,
+            &doc.text,
+            pos.line,
+            pos.character,
+        )
+        .withholds_workspace_fallback()
         {
             return Ok(None);
         }

@@ -354,13 +354,13 @@ impl Backend {
         views: &'a [Arc<PublishedOriginalSourceView>],
         publications: &'a [tcl_ide_model::publication::OriginalSourceViewPublication],
         ancestors: &'a [Vec<tcl_ide_model::publication::OriginalSourceViewPublication>],
-    ) -> Vec<tcl_lsp_core::original_source_views::OriginalSourceViewDocument<'a>> {
+    ) -> Vec<tcl_ide_names::original_source_views::OriginalSourceViewDocument<'a>> {
         views
             .iter()
             .zip(publications)
             .zip(ancestors)
             .map(|((view, publication), ancestors)| {
-                tcl_lsp_core::original_source_views::OriginalSourceViewDocument {
+                tcl_ide_names::original_source_views::OriginalSourceViewDocument {
                     publication,
                     document: tcl_ide_names::declarations::OriginalDeclarationDocument {
                         uri: view.draft.physical.uri.as_str(),

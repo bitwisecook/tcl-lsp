@@ -22,7 +22,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
-use tcl_lsp_core::tk_preview::analyse_tk_ui_with_analysis;
+use tcl_ide_views::tk_preview::analyse_tk_ui_with_analysis;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 

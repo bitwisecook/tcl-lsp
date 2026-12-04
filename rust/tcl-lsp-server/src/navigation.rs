@@ -88,8 +88,8 @@ pub(super) enum ReadonlyDeclarationLocation {
         location: Box<OriginalIndexedSourceLocation>,
         caller_uri: String,
         input: tcl_model::input::ResolvedAnalysisInput,
-        query: Box<tcl_lsp_core::method_symbol::OriginalMethodQuery>,
-        candidate: Box<tcl_lsp_core::method_symbol::OriginalMethodCandidate>,
+        query: Box<tcl_ide_names::method_symbol::OriginalMethodQuery>,
+        candidate: Box<tcl_ide_names::method_symbol::OriginalMethodCandidate>,
     },
     Logical {
         location: Box<tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation>,
@@ -126,7 +126,7 @@ impl ReadonlyDeclarationLocation {
             } => {
                 index.source_analysis_input(caller_uri) == Some(input)
                     && index.source_analysis_input(candidate.uri()) == Some(input)
-                    && matches!(tcl_lsp_core::method_symbol::candidate(index, caller_uri, query),
+                    && matches!(tcl_ide_names::method_symbol::candidate(index, caller_uri, query),
                     std::ops::ControlFlow::Break(Some(current)) if current == **candidate)
             }
             Self::LogicalSelfMember { location, caller } => {

@@ -24,10 +24,9 @@ use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
 use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
-use tcl_lsp_core::{
-    workspace_index as core_workspace_index, workspace_symbols as core_workspace_symbols,
-};
 use tower_lsp_server::Client;
 use tower_lsp_server::ls_types::{
     Location, MessageType, Position, Range, SymbolInformation, SymbolKind, Uri,

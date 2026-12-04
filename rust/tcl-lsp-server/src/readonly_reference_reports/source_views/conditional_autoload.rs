@@ -115,7 +115,7 @@ impl Backend {
         &self,
         projection: &OriginalSourceScopeProjection,
         owners: &[Arc<PublishedOriginalSourceView>],
-        requests: &[tcl_lsp_core::original_source_views::ConditionalExternalAutoloadRequest],
+        requests: &[tcl_ide_names::original_source_views::ConditionalExternalAutoloadRequest],
     ) -> DocumentSourceResult<Option<Vec<tower_lsp_server::ls_types::Location>>> {
         if requests.is_empty() {
             return Ok(None);
@@ -170,10 +170,10 @@ impl Backend {
                     // borrow a header from another request's indexed file.
                     let headers = Self::conditional_autoload_provider_headers(&providers, files);
                     let header =
-                        tcl_lsp_core::original_source_views::conditional_external_autoload_header(
+                        tcl_ide_names::original_source_views::conditional_external_autoload_header(
                             request, &inventory, &headers,
                         )?;
-                    if selected.as_ref().is_some_and(|old: &tcl_lsp_core::original_source_views::ConditionalExternalSourceHeader| old.declaration() != header.declaration()) {
+                    if selected.as_ref().is_some_and(|old: &tcl_ide_names::original_source_views::ConditionalExternalSourceHeader| old.declaration() != header.declaration()) {
                         return None;
                     }
                     selected = Some(header);

@@ -45,7 +45,7 @@ pub(in super::super) fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> 
 ///
 /// The index holds no URI ↔ filesystem-path mapping of its own, so the
 /// `source`-graph load order its import-lifecycle gates rank cross-document
-/// events with ([`tcl_lsp_core::source_graph::RunOrder`])
+/// events with ([`tcl_ide_names::source_graph::RunOrder`])
 /// can only be built once the host hands it [`resolve_source_edge`] — the same
 /// resolver the source-site re-homing pass uses, so its statically-foldable
 /// computed-path tier (`[file join [file dirname [info script]] x.tcl]`, the

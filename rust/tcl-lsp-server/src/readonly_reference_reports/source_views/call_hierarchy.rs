@@ -42,17 +42,17 @@ impl Backend {
         worker_identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
     ) -> Option<
         Vec<(
-            tcl_lsp_core::original_source_views::OriginalSourceViewDeclaration,
+            tcl_ide_names::original_source_views::OriginalSourceViewDeclaration,
             Vec<tower_lsp_server::ls_types::Range>,
         )>,
     > {
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
         let mut groups: Vec<(
-            tcl_lsp_core::original_source_views::OriginalSourceViewDeclaration,
+            tcl_ide_names::original_source_views::OriginalSourceViewDeclaration,
             Vec<tower_lsp_server::ls_types::Range>,
         )> = Vec::new();
-        for edge in tcl_lsp_core::original_source_views::procedure_edges(&inventory) {
+        for edge in tcl_ide_names::original_source_views::procedure_edges(&inventory) {
             let (selected, other) = if incoming {
                 (&edge.target, &edge.caller)
             } else {
@@ -89,7 +89,7 @@ impl Backend {
     /// Call only inside a selected source scope's checked render.
     fn lift_current_source_view_call_item(
         &self,
-        selected: &tcl_lsp_core::original_source_views::OriginalSourceViewDeclaration,
+        selected: &tcl_ide_names::original_source_views::OriginalSourceViewDeclaration,
         views: &[Arc<PublishedOriginalSourceView>],
     ) -> Option<tower_lsp_server::ls_types::CallHierarchyItem> {
         use tcl_ide_model::source_declaration::OriginalDeclarationRole as Role;
@@ -150,14 +150,14 @@ impl Backend {
                     tcl_lexer::Utf16Col::new(position.character),
                     source,
                 );
-                tcl_lsp_core::original_source_views::cursor_publications(
+                tcl_ide_names::original_source_views::cursor_publications(
                     uri.as_str(),
                     offset,
                     &inventory,
                 )?
                 .iter()
                 .map(|publication| {
-                    tcl_lsp_core::original_source_views::prepare(publication, offset, &inventory)
+                    tcl_ide_names::original_source_views::prepare(publication, offset, &inventory)
                 })
                 .collect::<Option<Vec<_>>>()
             })

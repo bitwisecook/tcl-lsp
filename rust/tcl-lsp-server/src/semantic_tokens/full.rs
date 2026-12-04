@@ -32,7 +32,7 @@ use crate::semantic_tokens::IRULES_TOKENS;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
+use tcl_ide_tokens as core_semantic_tokens;
 use tower_lsp_server::ls_types::{
     MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
     SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
@@ -335,7 +335,7 @@ impl Backend {
     pub(super) async fn spawn_full_convergence(
         &self,
         uri: &Uri,
-        enriched: crate::rt::JoinHandle<Option<tcl_lsp_core::semantic_tokens::SemanticTokens>>,
+        enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) {
         let Some(guard) = ConvergenceGuard::claim(&self.semantic_tokens_convergence, uri) else {
             log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::Coalesced)

@@ -22,9 +22,9 @@ use super::super::documents::DocumentSourceResult;
 use super::super::{Backend, DocumentState};
 use super::{FamilyClasses, FamilySpanScan, MethodFamily};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{
-    references as core_references, rename as core_rename, workspace_index as core_workspace_index,
-};
+use tcl_ide_edit::rename as core_rename;
+use tcl_ide_nav::references as core_references;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
 /// Which span set a **definer** in this document contributes — the one place
