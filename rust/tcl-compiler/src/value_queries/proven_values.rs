@@ -18,14 +18,13 @@
 
 //! The exact value a word has at its statement, over solved facts: statement words, `return` words and words of nested command substitutions.
 
-use super::super::argument_words::{OperandSource, call_arguments};
-use super::super::folded_type::FoldedType;
-use super::super::lattice_inputs::const_to_exact;
-use super::super::{ArgWord, ProvenReadFacts};
+use super::ProvenReadFacts;
+use crate::value_transfer::argument_words::{OperandSource, call_arguments};
+use crate::value_transfer::{ArgWord, FoldedType, const_to_exact, written_before};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_lexer::LexerConfig;
-use tcl_lowering::ssa::{SsaStatement, Symbol, ValueKey, Version};
+use tcl_lowering::ssa::{Symbol, ValueKey, Version};
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::lattice::LatticeValue;
@@ -42,7 +41,7 @@ pub struct StatementId {
 }
 
 impl<'a> ProvenReadFacts<'a> {
-    pub(in super::super) fn execution(fu: &'a crate::compilation_unit::FunctionUnit) -> Self {
+    pub(super) fn execution(fu: &'a crate::compilation_unit::FunctionUnit) -> Self {
         Self {
             values: &fu.sccp.values,
             folded_types: Some(&fu.sccp.folded_types),
@@ -446,22 +445,6 @@ fn proven_command_word(
         metadata,
     )
     .map(|text| ExactValue::from_literal_bytes(text.into_bytes()))
-}
-
-/// The names the statement `at` writes, when one of the command
-/// substitutions `calls` its words perform has run before the read at
-/// `start` (or the read's position is unknown); otherwise none.
-pub(in super::super) fn written_before(
-    at: &SsaStatement,
-    start: Option<u32>,
-    calls: &[tcl_binding::word_subst::LiftedCall],
-) -> HashSet<Symbol> {
-    let ran = start.is_none_or(|start| calls.iter().any(|call| call.span.end() <= start));
-    if ran {
-        at.defs.keys().copied().collect()
-    } else {
-        HashSet::new()
-    }
 }
 
 /// The symbol `name` reads at `point` (`usize::MAX` for a terminator): the

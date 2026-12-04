@@ -59,7 +59,7 @@ pub(super) fn amount_word((text, braced): (&str, bool)) -> InvocationWord<'_> {
 /// inputs that answer its structure ([`AnalysisInputs::word_structure`])
 /// and a substituted word's value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum OperandSource {
+pub(crate) enum OperandSource {
     /// A single braced word: its content is its value.
     BracedLiteral,
     /// A bare word with nothing to substitute — or, in a statement with no
@@ -145,7 +145,7 @@ impl<'t> ArgWord<'t> {
 /// is dynamic. With no source words to consult, a spelling that
 /// substitutes is dynamic and one holding a backslash is too: its quoting,
 /// and so its value, is unknown.
-pub(super) fn call_arguments<'t>(
+pub(crate) fn call_arguments<'t>(
     args: &'t [String],
     tokens: Option<&CommandTokens>,
     config: &LexerConfig,

@@ -62,11 +62,7 @@ use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
-mod original_diagnostic_values;
-
-pub use original_diagnostic_values::OriginalDiagnosticValues;
-
-mod argument_words;
+pub(crate) mod argument_words;
 mod compiled_constants;
 mod context_key;
 mod enumeration_state;
@@ -101,15 +97,9 @@ pub(crate) use lattice_inputs::{
 pub(crate) use procedure_calls::summary_steps;
 pub(crate) use queries::{
     DictBinder, WordForm, cell_update_range_model, dict_body_operand_with_metadata_context,
-    dict_body_with_metadata_context, literal_selection, proven_return_word_value_with_facts,
-    proven_substituted_word_value_with_facts, proven_word_value_with_facts,
-    resolved_body_absorbs_completion, resolved_cell_update, resolved_iteration_plan,
-    resolved_literal_semantics, selected_iteration_plan, typed_incr_creates_absent,
-    whole_variable_operand,
-};
-pub use queries::{
-    StatementId, SubstitutionHost, proven_return_word_value, proven_substituted_word_value,
-    proven_word_value, return_command_tokens, substitution_calls,
+    dict_body_with_metadata_context, literal_selection, resolved_body_absorbs_completion,
+    resolved_cell_update, resolved_iteration_plan, resolved_literal_semantics,
+    selected_iteration_plan, typed_incr_creates_absent, whole_variable_operand, written_before,
 };
 use run_records::request_budget;
 use tcl_lowering::word_values::literal_token_value;
@@ -959,19 +949,6 @@ impl<'a> LatticeDriver<'a> {
 
 static EMPTY_NAMES: BTreeSet<String> = BTreeSet::new();
 
-/// The same positioned word evaluation reads either executable facts or the
-/// separately authenticated diagnostic contents. Only executable facts carry
-/// a representation projection.
-#[derive(Clone, Copy)]
-pub(crate) struct ProvenReadFacts<'a> {
-    values: &'a HashMap<ValueKey, LatticeValue>,
-    folded_types: Option<&'a HashMap<ValueKey, FoldedType>>,
-    reached: &'a HashSet<tcl_binding::command_binding::cfg::BlockId>,
-    /// The registry whose const-folds prove a whole-word command
-    /// substitution; `None` proves none.
-    folds: Option<tcl_registry::facts::FactView<'a>>,
-}
-
 /// One host evaluated under `LocalWrites`.
 struct Ordered {
     /// The evaluation's answer, lifted over one finite input.
@@ -1049,13 +1026,13 @@ struct ExpressionEvaluation<'e> {
 /// One argument of an invocation as the resolver and an evaluator read it:
 /// a literal word's value, cooked, or a substituted word's raw spelling,
 /// which the lattice reads by name.
-struct ArgWord<'t> {
+pub(crate) struct ArgWord<'t> {
     /// The literal's value, or the substituted word's spelling.
-    text: Cow<'t, str>,
+    pub(crate) text: Cow<'t, str>,
     /// What the source proves about the word.
     kind: InvocationWordKind,
     /// How the word substitutes.
-    source: OperandSource,
+    pub(crate) source: OperandSource,
 }
 
 /// The analyser's read-only inputs over the SCCP lattice at one statement.

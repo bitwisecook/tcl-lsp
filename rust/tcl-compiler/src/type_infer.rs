@@ -518,29 +518,6 @@ pub struct TypePropagationMetadata<'a> {
     pub numbers: NumberSyntax,
 }
 
-impl<'a> TypePropagationMetadata<'a> {
-    /// Borrow all typing premises from one genuine function input.
-    /// Missing input, a foreign store or inconsistent source policy declines.
-    #[must_use]
-    pub fn for_function(
-        function: &'a crate::compilation_unit::FunctionUnit,
-        registry: tcl_registry::facts::FactView<'a>,
-    ) -> Option<Self> {
-        let input = function.source_metadata_input()?;
-        let context = function.invocation_metadata_context(registry)?;
-        let config = function.source_lexer_config();
-        if config.normalized() != input.lexer_config().normalized() {
-            return None;
-        }
-        Some(Self {
-            registry,
-            context: Some(context),
-            config,
-            numbers: input.unit_profile().grammar.numbers,
-        })
-    }
-}
-
 fn seed_clobbered_types<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,

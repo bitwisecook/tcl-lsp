@@ -20,7 +20,7 @@ use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistrySource, source_registry_words,
 };
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::value_transfer::OriginalDiagnosticValues;
+use tcl_compiler::value_queries::OriginalDiagnosticValues;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -145,7 +145,7 @@ fn original_core_word_contents_use_logical_advice_without_executable_constants()
     let function = unit.function_for_body(Some(body_id)).unwrap();
     let (statement, word) = function.word_at(span).unwrap();
     assert!(
-        tcl_compiler::value_transfer::proven_word_value(function, statement, word, config)
+        tcl_compiler::value_queries::proven_word_value(function, statement, word, config)
             .is_none()
     );
     let mut missing = unit.clone();

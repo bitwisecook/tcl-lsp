@@ -127,7 +127,7 @@ impl Analyser {
                 == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
             {
                 let Some(values) =
-                    crate::value_transfer::OriginalDiagnosticValues::for_module_function(
+                    crate::value_queries::OriginalDiagnosticValues::for_module_function(
                         module,
                         unit,
                         registry.facts(),

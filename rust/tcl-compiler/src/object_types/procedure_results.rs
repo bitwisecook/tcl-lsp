@@ -47,10 +47,9 @@ pub(super) fn retain_normal_procedure_result_types(
     for _ in 0..=units.len() {
         let mut next = crate::type_infer::NormalProcedureResultTypes::new();
         for (allocation, unit) in &units {
-            let Some(metadata) = crate::type_infer::TypePropagationMetadata::for_function(
-                unit,
-                cu.ir_module.resolved_registry(),
-            ) else {
+            let Some(metadata) =
+                unit.type_propagation_metadata(cu.ir_module.resolved_registry())
+            else {
                 join_procedure_result(&mut next, allocation, tcl_model::types::TypeLattice::unknown());
                 continue;
             };

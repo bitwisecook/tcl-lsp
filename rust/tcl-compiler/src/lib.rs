@@ -140,6 +140,7 @@ pub mod type_infer;
 pub mod unit_scope;
 pub mod uri_split;
 pub mod value_provenance;
+pub mod value_queries;
 pub mod value_shapes;
 pub mod value_transfer;
 pub mod var_escape;

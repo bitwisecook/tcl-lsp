@@ -108,7 +108,7 @@ fn original_logical_diagnostic_contents_keep_executable_values_independent() {
         Some(&LatticeValue::Overdefined)
     );
     assert!(
-        tcl_compiler::value_transfer::proven_word_value(
+        tcl_compiler::value_queries::proven_word_value(
             function,
             statement,
             word,

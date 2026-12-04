@@ -18,24 +18,16 @@
 
 //! Questions other passes ask of the transfer: proven word values over solved facts, and structure-only questions over source words.
 
+use std::collections::HashSet;
 use tcl_lexer::LexerConfig;
+use tcl_lowering::ssa::{SsaStatement, Symbol};
 
 mod dict_bodies;
-mod proven_values;
 mod resolved_calls;
 mod templates_and_selections;
 
 pub(crate) use dict_bodies::{
     DictBinder, dict_body_operand_with_metadata_context, dict_body_with_metadata_context,
-};
-pub(super) use proven_values::written_before;
-pub use proven_values::{
-    StatementId, SubstitutionHost, proven_return_word_value, proven_substituted_word_value,
-    proven_word_value, return_command_tokens, substitution_calls,
-};
-pub(crate) use proven_values::{
-    proven_return_word_value_with_facts, proven_substituted_word_value_with_facts,
-    proven_word_value_with_facts,
 };
 pub(crate) use resolved_calls::{
     cell_update_range_model, resolved_body_absorbs_completion, resolved_cell_update,
@@ -43,6 +35,22 @@ pub(crate) use resolved_calls::{
     typed_incr_creates_absent,
 };
 pub(crate) use templates_and_selections::{WordForm, literal_selection, statement_selection};
+
+/// The names the statement `at` writes, when one of the command
+/// substitutions `calls` its words perform has run before the read at
+/// `start` (or the read's position is unknown); otherwise none.
+pub(crate) fn written_before(
+    at: &SsaStatement,
+    start: Option<u32>,
+    calls: &[tcl_binding::word_subst::LiftedCall],
+) -> HashSet<Symbol> {
+    let ran = start.is_none_or(|start| calls.iter().any(|call| call.span.end() <= start));
+    if ran {
+        at.defs.keys().copied().collect()
+    } else {
+        HashSet::new()
+    }
+}
 
 /// The variable a branch condition's `Raw` operand reads (§ `switch`, step
 /// 1): the variable-name owner proves the text is exactly one reference
