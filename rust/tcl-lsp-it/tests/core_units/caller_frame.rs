@@ -1081,7 +1081,7 @@ oo::class create Widget {
         use tcl_compiler::analyser::param_traits::{
             TraitScanEnv, infer_param_traits_with_caller_frame,
         };
-        use tcl_lsp_core::refactor::find_original_command_at;
+        use tcl_ide_model::source_command::find_original_command_at;
         use tcl_registry::model::DocumentCommandSurface;
 
         let call = offset_of(source, "my NameProcess ");

@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_edit::refactor::{Refactoring, if_to_switch};
 use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::refactor::{Refactoring, if_to_switch};
 
 fn run(source: &str, cursor: u32) -> Option<Refactoring> {
     let analysis = Analyser::new().analyse(source, "tcl8.6");

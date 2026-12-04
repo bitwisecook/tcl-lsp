@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_edit::refactor::{Refactoring, extract_variable};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::refactor::{Refactoring, extract_variable};
 
 fn run_with_dialect(
     source: &str,
@@ -154,7 +154,7 @@ fn unlicensed_extraction_rejects_invalid_names_and_incomplete_words() {
     let start = u32::try_from(source.find("literal").unwrap()).unwrap();
     let valid = extract_variable(source, (start, start + 7), "result", &analysis, &index).unwrap();
     assert!(valid.disabled.is_some());
-    assert_eq!(valid.edits, [] as [tcl_lsp_core::refactor::RefactorEdit; 0]);
+    assert_eq!(valid.edits, [] as [tcl_ide_edit::refactor::RefactorEdit; 0]);
     for name in ["a b", "arr(k)", "ns::result", "::result", "", "a; puts x"] {
         assert!(extract_variable(source, (start, start + 7), name, &analysis, &index).is_none());
     }
@@ -162,7 +162,7 @@ fn unlicensed_extraction_rejects_invalid_names_and_incomplete_words() {
     assert!(unicode.disabled.is_some());
     assert_eq!(
         unicode.edits,
-        [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
     );
     assert!(extract_variable(source, (start, start + 6), "result", &analysis, &index).is_none());
     let multiword = "puts helper {a and b} $x";

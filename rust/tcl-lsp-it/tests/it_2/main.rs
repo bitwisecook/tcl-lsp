@@ -25,7 +25,11 @@ mod bigip_code_actions;
 #[path = "../common/registry.rs"]
 mod common;
 mod docstring;
+#[path = "../common/edit_host.rs"]
+mod edit_host;
 mod file_ops_bigip_residual;
 mod references_rename;
 mod references_residual;
+#[path = "../common/rename_host.rs"]
+mod rename_host;
 mod semantic_tokens;

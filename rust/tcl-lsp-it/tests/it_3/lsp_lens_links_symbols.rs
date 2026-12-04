@@ -53,7 +53,8 @@ use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::document_links::{DocumentLink, LinkContext};
 use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
-use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
+use tcl_ide_edit::{ActionKind, CodeAction};
+use tcl_ide_edit::code_actions::code_actions;
 use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 
 #[path = "../core_units/fixtures/document_links.rs"]
@@ -942,6 +943,7 @@ fn actions_none_without_analysis() {
         cursor(0, 0),
         None,
         &tcl_ide_diagnostics::diagnostic_policy::Report::default(),
+        crate::edit_host::analyse_after,
     );
     assert!(actions.is_empty(), "{actions:?}");
 }
@@ -953,7 +955,13 @@ fn actions_none_at_inert_position() {
     // quick-fix and no range refactor.
     let src = "set x 1\n";
     let analysis = analyse(src);
-    let actions = code_actions(src, cursor(0, 4), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(0, 4),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         actions.is_empty(),
         "inert position should offer nothing; got {actions:?}"
@@ -997,6 +1005,7 @@ fn actions_catch_without_result_var_offers_capture_fixes() {
         selection(1, 0, line2_len),
         Some(&analysis),
         &report_of(&analysis),
+        crate::edit_host::analyse_after,
     );
     let titles: Vec<&str> = actions.iter().map(|a| a.title.as_str()).collect();
     assert!(
@@ -1067,7 +1076,13 @@ fn actions_extract_proc_on_selection_is_well_formed() {
         end_line: 3,
         end_character: 0,
     };
-    let actions = code_actions(src, sel, Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        sel,
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     // Select by *title*: extract-variable shares the `refactor.extract` kind,
     // so a kind-only lookup picks whichever the provider happens to emit first.
     let extract = actions
@@ -1105,7 +1120,13 @@ fn actions_ipv4_literal_offers_ipv6_mapped_conversion() {
     let src = "set ip 192.168.0.1\n";
     let analysis = analyse(src);
     // Cursor inside the IPv4 literal (after `set ip `, col ~9).
-    let actions = code_actions(src, cursor(0, 9), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(0, 9),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let conv = actions
         .iter()
         .find(|a| a.title.contains("IPv6-mapped"))
@@ -1130,7 +1151,13 @@ fn actions_demorgan_rewrite_on_expression_selection() {
     // Select the `!($a && $b)` substring. `if {` is 4 chars; the expr starts
     // at col 4 and is 11 chars long.
     let sel = selection(0, 4, 4 + 11);
-    let actions = code_actions(src, sel, Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        sel,
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let dm = actions
         .iter()
         .find(|a| a.title.contains("De Morgan"))
@@ -1154,7 +1181,13 @@ fn actions_generate_docstring_for_undocumented_proc() {
     // real parameters as `@param` lines.
     let src = "proc greet {name greeting} {\n    return \"$greeting $name\"\n}\n";
     let analysis = analyse(src);
-    let actions = code_actions(src, cursor(0, 6), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(0, 6),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let doc = actions
         .iter()
         .find(|a| a.title.contains("Generate docstring"))
@@ -1187,7 +1220,13 @@ fn actions_edits_are_always_well_formed() {
         end_line: 3,
         end_character: 0,
     };
-    let actions = code_actions(src, whole, Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        whole,
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         !actions.is_empty(),
         "expected at least one action over the document"

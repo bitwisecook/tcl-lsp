@@ -53,6 +53,8 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::CommandRegistry;
 
+use tcl_ide_edit::code_actions::code_actions;
+use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 use tcl_ide_nav::declaration::declaration;
@@ -61,7 +63,8 @@ use tcl_ide_nav::linked_editing_range::WORD_PATTERN;
 use tcl_ide_nav::type_definition::type_definition;
 use tcl_ide_nav::type_hierarchy::prepare as type_hierarchy_prepare;
 use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
-use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
+use tcl_ide_edit::{ActionKind, CodeAction};
+use tcl_ide_edit::code_actions::code_actions;
 use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 
 #[path = "../core_units/fixtures/document_symbols.rs"]
@@ -626,7 +629,8 @@ fn code_actions_none_analysis_is_empty() {
             "catch { puts hi }\n",
             whole_line(0),
             None,
-            &tcl_ide_diagnostics::diagnostic_policy::Report::default()
+            &tcl_ide_diagnostics::diagnostic_policy::Report::default(),
+            crate::edit_host::analyse_after
         )
         .as_slice(),
         &[] as &[CodeAction],
@@ -651,7 +655,13 @@ fn code_actions_catch_without_result_var_offers_fix() {
         "expected a W302 diagnostic; got {:?}",
         analysis.diagnostics,
     );
-    let actions = code_actions(src, whole_line(0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        whole_line(0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let titles: Vec<&str> = actions.iter().map(|a| a.title.as_str()).collect();
     assert!(
         titles.iter().any(|t| t.contains("result")),
@@ -685,7 +695,13 @@ fn code_actions_catch_with_result_var_offers_no_w302_fix() {
     // silent-swallow, so no W302 and no catch-result quick-fix.
     let src = "catch { puts hi } result\n";
     let analysis = analyse(src);
-    let actions = code_actions(src, whole_line(0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        whole_line(0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         !actions.iter().any(|a| a.title.contains("catch result")),
         "no catch-result fix expected; got {:?}",
@@ -712,7 +728,13 @@ fn code_actions_unset_possibly_undef_offers_nocomplain() {
     // The W213 diag is on line 0 (narrowed to the `xs` variable word); the
     // whole-line request range still overlaps it and the `unset` keyword.
     let (l, _c) = pos_of(src, "unset", 1);
-    let actions = code_actions(src, whole_line(l), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        whole_line(l),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let nocomplain = actions
         .iter()
         .find(|a| a.title.contains("-nocomplain"))
@@ -734,7 +756,13 @@ fn code_actions_clean_script_outside_diag_offers_no_quickfix() {
     // (refactor/source actions may still appear, but no `quickfix`).
     let src = "set x 1\nset y 2\n";
     let analysis = analyse(src);
-    let actions = code_actions(src, whole_line(0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        whole_line(0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         !actions.iter().any(|a| a.kind == ActionKind::QuickFix),
         "no quick-fix expected on a clean line; got {:?}",
@@ -747,7 +775,13 @@ fn code_actions_degenerate_inputs_do_not_panic() {
     crate::common::install_surfaces();
     for src in ["", "   ", "\n", "catch {"] {
         let analysis = analyse(src);
-        let _ = code_actions(src, whole_line(0), Some(&analysis), &report_of(&analysis));
+        let _ = code_actions(
+            src,
+            whole_line(0),
+            Some(&analysis),
+            &report_of(&analysis),
+            crate::edit_host::analyse_after,
+        );
     }
 }
 

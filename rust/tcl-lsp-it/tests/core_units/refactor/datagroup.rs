@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::refactor::{
+use tcl_ide_edit::refactor::{
     DataGroupDefinition, Refactoring, data_group_tcl, extract_to_datagroup,
     extract_to_datagroup_from_if, extract_to_datagroup_from_switch,
 };
+use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::CommandRegistry;
 
 fn reg() -> std::sync::Arc<CommandRegistry> {

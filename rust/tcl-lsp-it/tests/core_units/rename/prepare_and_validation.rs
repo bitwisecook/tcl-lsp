@@ -92,7 +92,7 @@ fn rename_089_rename_proc_to_builtin_command_name_blocked() {
         0,
         6,
         "puts",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(registry.facts()),
     );
     assert!(
@@ -116,7 +116,7 @@ fn rename_090_rename_proc_to_non_builtin_succeeds_with_registry() {
         0,
         6,
         "salut",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(registry.facts()),
     );
     assert!(
@@ -140,10 +140,10 @@ fn rename_091_rename_returns_empty_for_unsafe_new_name() {
             0,
             6,
             "bad name",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
     // Leading digit fails.
     assert_eq!(
@@ -153,10 +153,10 @@ fn rename_091_rename_returns_empty_for_unsafe_new_name() {
             0,
             6,
             "1lead",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
     // Dash fails.
     assert_eq!(
@@ -166,10 +166,10 @@ fn rename_091_rename_returns_empty_for_unsafe_new_name() {
             0,
             6,
             "with-dash",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 
@@ -187,10 +187,10 @@ fn rename_092_rename_var_also_rejects_unsafe_new_name() {
             1,
             7,
             "bad name",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 
@@ -210,7 +210,7 @@ fn rename_093_rename_var_to_builtin_name_allowed() {
         1,
         7,
         "puts",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(registry.facts()),
     );
     assert!(

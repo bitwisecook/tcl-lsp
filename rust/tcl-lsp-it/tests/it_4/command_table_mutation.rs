@@ -358,13 +358,13 @@ fn tn_rename_of_the_shadowed_original_does_not_touch_the_call_site() {
     crate::common::install_surfaces();
     let src = ALIAS_SHADOW_SRC;
     let analysis = analyse(src);
-    let edits = tcl_lsp_core::rename::rename(
+    let edits = tcl_ide_edit::rename::rename(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         2,
         12,
         "newname",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -382,13 +382,13 @@ fn tp_rename_of_the_alias_target_rewrites_the_declaration_and_alias_word() {
     crate::common::install_surfaces();
     let src = ALIAS_SHADOW_SRC;
     let analysis = analyse(src);
-    let edits = tcl_lsp_core::rename::rename(
+    let edits = tcl_ide_edit::rename::rename(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         3,
         12,
         "classicbox",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(

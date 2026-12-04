@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_edit::namespace_rename::{namespace_rename_edits, namespace_segment_at};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
-use tcl_lsp_core::namespace_rename::{namespace_rename_edits, namespace_segment_at};
 use tcl_syntax::naming::{
     AuthoredNamespaceComponent as WrittenCellOccurrence,
     AuthoredNamespaceOccurrencePurpose as WrittenNamePurpose,
@@ -34,7 +34,7 @@ fn offset_at(index: &LineIndex, source: &str, line: u32, character: u32) -> usiz
     index.offset_at_utf16(line, Utf16Col::new(character), source) as usize
 }
 
-fn apply_edits(source: &str, edits: &[tcl_lsp_core::rename::TextEdit]) -> String {
+fn apply_edits(source: &str, edits: &[tcl_ide_edit::rename::TextEdit]) -> String {
     let index = LineIndex::new(source);
     let mut spans = edits
         .iter()

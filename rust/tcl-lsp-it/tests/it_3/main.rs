@@ -25,6 +25,8 @@ mod authoring_dialect_completion;
 mod call_hierarchy;
 #[path = "../common/registry.rs"]
 mod common;
+#[path = "../common/edit_host.rs"]
+mod edit_host;
 mod hover_residual;
 mod lsp_core_residual;
 mod lsp_edit_workspace;

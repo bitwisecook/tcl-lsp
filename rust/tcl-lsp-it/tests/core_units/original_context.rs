@@ -140,7 +140,7 @@ fn assert_end_answer(source: &str, read: &str) {
         inside.value
     );
     assert!(matches!(
-        tcl_lsp_core::variable_symbol::select(source, &analysis, line, character),
+        tcl_ide_names::variable_symbol::select(source, &analysis, line, character),
         std::ops::ControlFlow::Break(Some(_))
     ));
 }

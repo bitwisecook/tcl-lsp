@@ -117,14 +117,14 @@ fn captured_prefix_references_require_actual_capture_and_deferred_registration()
             method_references(&analysis, &source, cursor, false),
             [written_range(&source, cursor as usize, "tick")]
         );
-        assert!(tcl_lsp_core::rename::prepare_rename(&source, 0, cursor, &analysis).is_some());
-        let edits = tcl_lsp_core::rename::rename(
+        assert!(tcl_ide_edit::rename::prepare_rename(&source, 0, cursor, &analysis).is_some());
+        let edits = tcl_ide_edit::rename::rename(
             &source,
             analysis.resolved_profile().unwrap(),
             0,
             cursor,
             "tock",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         );
         assert!(!edits.is_empty(), "{source}");
@@ -209,14 +209,14 @@ fn definition_metadata_names_use_the_original_phase_for_all_consumers() {
         .len(),
         3
     );
-    assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &analysis).is_some());
-    let edits = tcl_lsp_core::rename::rename(
+    assert!(tcl_ide_edit::rename::prepare_rename(source, 0, cursor, &analysis).is_some());
+    let edits = tcl_ide_edit::rename::rename(
         source,
         analysis.resolved_profile().unwrap(),
         0,
         cursor,
         "Pong",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits.len(), 3, "{edits:?}");
@@ -244,15 +244,15 @@ fn export_before_declaration_cannot_borrow_the_later_method() {
         [] as [tcl_ide_model::positions::LspRange; 0]
     );
     assert!(tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None).is_none());
-    assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &analysis).is_none());
+    assert!(tcl_ide_edit::rename::prepare_rename(source, 0, cursor, &analysis).is_none());
     assert!(
-        tcl_lsp_core::rename::rename_with_diagnosis(
+        tcl_ide_edit::rename::rename_with_diagnosis(
             source,
             analysis.resolved_profile().unwrap(),
             0,
             cursor,
             "Pong",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         )
         .is_err()
@@ -275,13 +275,13 @@ fn original_receiver_entry_is_shared_by_navigation_hover_and_rename() {
         );
         let hover = tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None).unwrap();
         assert!(hover.value.contains("::C::ping"), "{}", hover.value);
-        let edits = tcl_lsp_core::rename::rename(
+        let edits = tcl_ide_edit::rename::rename(
             source,
             analysis.resolved_profile().unwrap(),
             0,
             cursor,
             "pong",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         );
         assert_eq!(edits.len(), 2, "{edits:?}");
@@ -297,13 +297,13 @@ fn computed_method_selectors_report_identity_without_partial_rename_edits() {
     let declaration =
         u32::try_from(source.find("method ping ").unwrap() + "method ".len()).unwrap();
     assert!(
-        tcl_lsp_core::rename::rename_with_diagnosis(
+        tcl_ide_edit::rename::rename_with_diagnosis(
             source,
             analysis.resolved_profile().unwrap(),
             0,
             declaration,
             "pong",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         )
         .is_err(),
@@ -392,13 +392,13 @@ fn argument_mutation_withdraws_all_external_member_identity() {
             0
         );
         assert_eq!(
-            tcl_lsp_core::rename::rename(
+            tcl_ide_edit::rename::rename(
                 source,
                 analysis.resolved_profile().unwrap(),
                 0,
                 cursor,
                 "pong",
-                &analysis,
+                crate::rename_host::rename_analysis(&analysis),
                 None,
             )
             .len(),
@@ -506,7 +506,7 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
         locations(&analysis, source, cursor),
         [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &analysis).is_some());
+    assert!(tcl_ide_edit::rename::prepare_rename(source, 0, cursor, &analysis).is_some());
     let mut missing = analysis.clone();
     missing.resolved_input = None;
     let mut changed_config = analysis.clone();
@@ -536,7 +536,7 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
             locations(&stale, source, cursor),
             [] as [tcl_ide_model::positions::LspRange; 0]
         );
-        assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &stale).is_none());
+        assert!(tcl_ide_edit::rename::prepare_rename(source, 0, cursor, &stale).is_none());
         assert_eq!(
             tcl_ide_nav::references::references_in_program(
                 source,
@@ -564,19 +564,19 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
             ); 0]
         );
         assert!(
-            tcl_lsp_core::rename::method_target_with_access_in_workspace(
+            tcl_ide_edit::rename::method_target_with_access_in_workspace(
                 source, 0, cursor, &stale, None
             )
             .is_none()
         );
         assert!(
-            tcl_lsp_core::rename::rename_in_program(
+            tcl_ide_edit::rename::rename_in_program(
                 source,
                 analysis.resolved_profile().unwrap(),
                 0,
                 cursor,
                 "Pong",
-                &stale,
+                crate::rename_host::rename_analysis(&stale),
                 tcl_ide_names::call_resolution::CallResolution::document_only()
             )
             .is_err()
@@ -587,5 +587,5 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
         locations(&analysis, &changed, cursor),
         [] as [tcl_ide_model::positions::LspRange; 0]
     );
-    assert!(tcl_lsp_core::rename::prepare_rename(&changed, 0, cursor, &analysis).is_none());
+    assert!(tcl_ide_edit::rename::prepare_rename(&changed, 0, cursor, &analysis).is_none());
 }

@@ -23,7 +23,8 @@ fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
     use tcl_compiler::analyser::Analyser;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_ide_edit::ActionKind;
-    use tcl_ide_edit::code_actions::code_actions;
+    use tcl_ide_edit::code_actions::{code_actions, code_actions_in_program};
+    use tcl_ide_format::formatting::DocstringStyle;
     use tcl_ide_model::positions::LspRange;
     use tcl_lexer::{LineIndex, SourceEdit, Utf16Col, apply_edits};
 
@@ -44,9 +45,7 @@ fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
             analysis.resolved_input.as_ref().unwrap()
         ));
         afterimage = Some(after.to_owned());
-        Analyser::new()
-            .with_resolved_input(input.clone())
-            .analyse(after, "tcl")
+        crate::edit_host::analyse_after(after, input)
     });
     let action = actions
         .iter()
@@ -76,7 +75,15 @@ fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
     assert_eq!(command.args, [1, 5, 19]);
     assert_eq!(
         actions,
-        tcl_lsp_core::code_actions::code_actions(source, range, Some(&analysis), &report)
+        code_actions_in_program(
+            source,
+            range,
+            Some(&analysis),
+            &report,
+            None,
+            DocstringStyle::Preceding,
+            crate::edit_host::analyse_after,
+        )
     );
 
     for (source, analysis) in [(source, None), ("# Stale document\n", Some(&analysis))] {
@@ -93,8 +100,9 @@ mod docstrings {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_edit::CodeAction;
+    use tcl_ide_edit::code_actions::code_actions_in_program;
     use tcl_ide_model::positions::LspRange;
-    use tcl_lsp_core::code_actions::{CodeAction, code_actions_in_program};
 
     fn actions(
         source: &str,
@@ -114,6 +122,7 @@ mod docstrings {
             &Report::default(),
             None,
             style,
+            crate::edit_host::analyse_after,
         )
         .into_iter()
         .filter(|action| action.title.starts_with("Generate docstring for "))
@@ -147,7 +156,7 @@ mod docstrings {
                 1,
                 tcl_ide_format::formatting::DocstringStyle::Preceding
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         analysis.body_lexer_config = None;
         assert_eq!(
@@ -157,7 +166,7 @@ mod docstrings {
                 0,
                 tcl_ide_format::formatting::DocstringStyle::Preceding
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
     }
 
@@ -199,7 +208,7 @@ mod docstrings {
                 1,
                 tcl_ide_format::formatting::DocstringStyle::Body
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         assert_eq!(
             actions(
@@ -208,7 +217,7 @@ mod docstrings {
                 1,
                 tcl_ide_format::formatting::DocstringStyle::None
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
     }
 }
@@ -217,8 +226,9 @@ mod expression_actions {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_edit::CodeAction;
+    use tcl_ide_edit::code_actions::code_actions;
     use tcl_ide_model::positions::LspRange;
-    use tcl_lsp_core::code_actions::{CodeAction, code_actions};
 
     fn actions(source: &str, analysis: &AnalysisResult) -> Vec<CodeAction> {
         selected_actions(source, analysis, "!(1 && 0)")
@@ -240,6 +250,7 @@ mod expression_actions {
             },
             Some(analysis),
             &Report::default(),
+            crate::edit_host::analyse_after,
         )
         .into_iter()
         .filter(|action| {
@@ -321,7 +332,7 @@ mod expression_actions {
         assert_eq!(actions(source, &analysis).len(), 1);
         assert_eq!(
             actions(&format!("#{source}"), &analysis),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         for source in [
             "set data {!(1 && 0)}",
@@ -338,8 +349,8 @@ mod expression_actions {
 mod retained_refactor_context {
     use tcl_compiler::analyser::Analyser;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
+    use tcl_ide_edit::code_actions::code_actions;
     use tcl_ide_model::positions::LspRange;
-    use tcl_lsp_core::code_actions::code_actions;
 
     #[test]
     fn original_refactor_actions_keep_document_registry_and_full_source() {
@@ -355,18 +366,36 @@ mod retained_refactor_context {
         };
         let mut plain = Analyser::new().analyse(source, "tcl8.6");
         assert!(
-            !code_actions(source, range, Some(&plain), &Report::default())
-                .iter()
-                .any(|action| action.data_group_definition.is_some())
+            !code_actions(
+                source,
+                range,
+                Some(&plain),
+                &Report::default(),
+                crate::edit_host::analyse_after
+            )
+            .iter()
+            .any(|action| action.data_group_definition.is_some())
         );
         plain.dialect = "f5-irules".to_owned();
         assert!(
-            !code_actions(source, range, Some(&plain), &Report::default())
-                .iter()
-                .any(|action| action.data_group_definition.is_some())
+            !code_actions(
+                source,
+                range,
+                Some(&plain),
+                &Report::default(),
+                crate::edit_host::analyse_after
+            )
+            .iter()
+            .any(|action| action.data_group_definition.is_some())
         );
         let mut vendor = Analyser::new().analyse(source, "f5-irules");
-        let actions = code_actions(source, range, Some(&vendor), &Report::default());
+        let actions = code_actions(
+            source,
+            range,
+            Some(&vendor),
+            &Report::default(),
+            crate::edit_host::analyse_after,
+        );
         assert!(
             actions
                 .iter()
@@ -375,19 +404,37 @@ mod retained_refactor_context {
         );
         vendor.dialect = "tcl8.6".to_owned();
         assert!(
-            code_actions(source, range, Some(&vendor), &Report::default())
-                .iter()
-                .any(|action| action.data_group_definition.is_some())
+            code_actions(
+                source,
+                range,
+                Some(&vendor),
+                &Report::default(),
+                crate::edit_host::analyse_after
+            )
+            .iter()
+            .any(|action| action.data_group_definition.is_some())
         );
         let displaced = format!("#{source}");
         assert_eq!(
-            code_actions(&displaced, range, Some(&vendor), &Report::default()),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            code_actions(
+                &displaced,
+                range,
+                Some(&vendor),
+                &Report::default(),
+                crate::edit_host::analyse_after
+            ),
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         vendor.body_lexer_config = None;
         assert_eq!(
-            code_actions(source, range, Some(&vendor), &Report::default()),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            code_actions(
+                source,
+                range,
+                Some(&vendor),
+                &Report::default(),
+                crate::edit_host::analyse_after
+            ),
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
     }
 }
@@ -395,7 +442,7 @@ mod retained_refactor_context {
 mod package_authoring_source {
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lsp_core::code_actions::package_require_source;
+    use tcl_ide_edit::code_actions::package_require_source;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn analysis(source: &str) -> AnalysisResult {
@@ -518,8 +565,8 @@ mod original_package_suggestions;
 
 mod package_presence {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_ide_edit::code_actions::{package_require_actions, package_require_source};
     use tcl_ide_model::positions::LspRange;
-    use tcl_lsp_core::code_actions::{package_require_actions, package_require_source};
     use tcl_registry::{Arity, CommandSpec};
     fn package_named(source: &str, analysis: &AnalysisResult, package: &str) -> Option<bool> {
         package_require_source(source, analysis, package).map(|proposal| proposal.already_required)
@@ -585,7 +632,7 @@ mod package_presence {
         let registry = tcl_registry::CommandRegistry::build_default();
         assert_eq!(
             package_require_actions(source, range, registry.facts(), Some(&analysis), &[]),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
     }
 
@@ -640,7 +687,7 @@ mod package_presence {
         assert_eq!(package_named(source, &analysis, "http"), None);
         assert_eq!(
             package_require_actions(source, range, registry.facts(), Some(&analysis), &[]),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
     }
 }
@@ -649,7 +696,7 @@ mod issued_optimiser_rewrites;
 
 mod spec_notice_subjects {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::code_actions::{
+    use tcl_ide_edit::code_actions::{
         ContextDiagnostic, ContextDiagnosticData, SPEC_PACK_DIAGNOSTIC_CODE,
     };
     use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
@@ -683,7 +730,7 @@ mod spec_notice_subjects {
                 end_character: 7,
             },
         };
-        let actions = tcl_lsp_core::code_actions::spec_pack_quick_fixes(
+        let actions = tcl_ide_edit::spec_pack_quick_fixes(
             source,
             &analysis,
             std::slice::from_ref(&diagnostic),
@@ -692,7 +739,7 @@ mod spec_notice_subjects {
         assert_eq!(actions[0].edits[0].new_text, "arity");
         diagnostic.message = "display-only notice with no quoted word".into();
         assert_eq!(
-            tcl_lsp_core::code_actions::spec_pack_quick_fixes(
+            tcl_ide_edit::spec_pack_quick_fixes(
                 source,
                 &analysis,
                 std::slice::from_ref(&diagnostic)
@@ -701,32 +748,32 @@ mod spec_notice_subjects {
         );
         diagnostic.data = None;
         assert_eq!(
-            tcl_lsp_core::code_actions::spec_pack_quick_fixes(
+            tcl_ide_edit::spec_pack_quick_fixes(
                 source,
                 &analysis,
                 std::slice::from_ref(&diagnostic)
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         diagnostic.data = Some(data);
         let changed = format!("# changed owner\n{source}");
         let changed_analysis = Analyser::new().analyse(&changed, "spectcl");
         assert_eq!(
-            tcl_lsp_core::code_actions::spec_pack_quick_fixes(
+            tcl_ide_edit::spec_pack_quick_fixes(
                 &changed,
                 &changed_analysis,
                 std::slice::from_ref(&diagnostic)
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         analysis.body_lexer_config.as_mut().unwrap().strict_quoting = !config.strict_quoting;
         assert_eq!(
-            tcl_lsp_core::code_actions::spec_pack_quick_fixes(
+            tcl_ide_edit::spec_pack_quick_fixes(
                 source,
                 &analysis,
                 std::slice::from_ref(&diagnostic)
             ),
-            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
         assert!(
             ContextDiagnosticData::from_value(

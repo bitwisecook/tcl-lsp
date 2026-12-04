@@ -600,7 +600,7 @@ fn rename_proc_two_level_nested_namespace_scoped_correctly() {
         7,
         14,
         "assist",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -639,7 +639,7 @@ fn rename_class_two_level_nested_namespace_scoped_correctly() {
         7,
         26,
         "Panel",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -676,7 +676,7 @@ fn rename_class_rewrites_its_superclass_and_mixin_sites() {
         0,
         18,
         "Base2",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -705,7 +705,7 @@ fn rename_namespaced_proc_rewrites_qualified_and_short_forms() {
         1,
         9,
         "hello",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let texts: Vec<&str> = edits.iter().map(|e| e.new_text.as_str()).collect();
@@ -740,7 +740,7 @@ fn rename_namespaced_proc_from_its_own_decl_isolates_to_that_namespace() {
         1,
         9,
         "assist",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -781,7 +781,7 @@ fn rename_second_same_named_proc_resolves_to_that_proc_not_the_first() {
         4,
         9,
         "assist",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -830,7 +830,7 @@ fn proc_rename_from_callsite_targets_caller_namespace() {
         2,
         col,
         "assist",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines = edit_lines(&edits);
@@ -890,7 +890,7 @@ fn proc_rename_unambiguous_callsite_unaffected() {
         1,
         0,
         "welcome",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.len() >= 3, "decl + 2 calls: {edits:?}");
@@ -913,7 +913,7 @@ fn class_rename_from_callsite_targets_caller_namespace() {
         2,
         col,
         "Panel",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines = edit_lines(&edits);

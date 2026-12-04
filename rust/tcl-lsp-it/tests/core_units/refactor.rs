@@ -17,9 +17,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod brace_expr {
+    mod tests {
+        use tcl_syntax::word_rules::lexical_unicode_source_word_matches;
+
+        #[test]
+        fn bracing_recheck_refuses_a_different_value_or_interpolation() {
+            let config = tcl_lexer::LexerConfig::default();
+            assert!(lexical_unicode_source_word_matches(
+                "{1 + 2}", "1 + 2", config
+            ));
+            assert!(!lexical_unicode_source_word_matches(
+                "{1 + 3}", "1 + 2", config
+            ));
+            assert!(!lexical_unicode_source_word_matches("\"$x\"", "$x", config));
+        }
+    }
+
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_edit::refactor::{RefactorEdit, Refactoring, brace_expr};
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::refactor::{RefactorEdit, Refactoring, brace_expr};
 
     fn offset(source: &str, line: u32, character: u32) -> u32 {
         LineIndex::new(source).offset_at_utf16(line, tcl_lexer::Utf16Col::new(character), source)
@@ -115,7 +131,7 @@ mod brace_expr {
 
 mod expression_parens {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::refactor::{parenthesise_expression, remove_redundant_parens};
+    use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
 
     fn analysis(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
         Analyser::new().analyse(source, dialect)
@@ -166,7 +182,7 @@ mod expression_parens {
 
 mod source_command {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::refactor::find_original_command_at;
+    use tcl_ide_model::source_command::find_original_command_at;
 
     #[test]
     fn original_command_cursor_uses_actual_body_geometry_after_reports_are_erased() {
@@ -240,8 +256,8 @@ mod extract_variable;
 
 mod switch_to_dict_additional {
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_edit::refactor::{Refactoring, switch_to_dict};
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::refactor::{Refactoring, switch_to_dict};
 
     fn run(source: &str, cursor: u32, dialect: &str) -> Option<Refactoring> {
         let analysis = Analyser::new().analyse(source, dialect);
@@ -330,8 +346,8 @@ mod switch_to_dict_additional {
 mod datagroup;
 
 mod datagroup_public_source {
+    use tcl_ide_edit::refactor::{Refactoring, extract_to_datagroup, extract_to_datagroup_from_if};
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::refactor::{Refactoring, extract_to_datagroup, extract_to_datagroup_from_if};
     use tcl_registry::CommandRegistry;
 
     fn environment_registry(dialect: &str) -> std::sync::Arc<CommandRegistry> {
@@ -421,7 +437,7 @@ mod datagroup_public_source {
 mod if_to_switch;
 
 mod datagroup_literal_output {
-    use tcl_lsp_core::refactor::{
+    use tcl_ide_edit::refactor::{
         DataGroupDefinition, Refactoring, extract_to_datagroup_from_if,
         extract_to_datagroup_from_switch,
     };
@@ -554,8 +570,8 @@ mod datagroup_schema {
 
 mod if_to_switch_source_contracts {
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_edit::refactor::{Refactoring, if_to_switch};
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::refactor::{Refactoring, if_to_switch};
 
     fn run(source: &str, cursor: u32) -> Option<Refactoring> {
         let analysis = Analyser::new().analyse(source, "tcl8.6");
@@ -611,7 +627,7 @@ mod if_to_switch_source_contracts {
         );
         assert_eq!(
             action.edits,
-            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+            [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
         );
     }
 
@@ -636,7 +652,7 @@ mod inline_proc;
 
 mod inline_proc_original_source {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::refactor::{Refactoring, inline_proc};
+    use tcl_ide_edit::refactor::{Refactoring, inline_proc};
 
     fn action(source: &str, call: &str, clear_reports: bool) -> Option<Refactoring> {
         let mut analyser = Analyser::new();
@@ -689,7 +705,7 @@ mod inline_proc_original_source {
             assert!(result.disabled.is_some());
             assert_eq!(
                 result.edits,
-                [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+                [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
             );
         }
     }
@@ -720,7 +736,7 @@ mod inline_proc_original_source {
         assert!(result.disabled.is_some());
         assert_eq!(
             result.edits,
-            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+            [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
         );
     }
 }
@@ -804,8 +820,8 @@ fn lexical_analysis(source: &str, registry: &tcl_registry::CommandRegistry) -> A
 mod rewrite_permissions;
 
 mod authored_clause_plan {
+    use tcl_ide_edit::refactor::if_to_switch;
     use tcl_lexer::{LexerConfig, LineIndex};
-    use tcl_lsp_core::refactor::if_to_switch;
     use tcl_registry::{ArgRole, CommandRegistry};
 
     /// This refactor walks whatever clause plan the registry resolves for
@@ -897,8 +913,8 @@ mod authored_clause_plan {
 mod datagroup_metadata;
 
 mod standalone_body_roles {
+    use tcl_ide_model::source_command::{find_command_at, walk_commands};
     use tcl_lexer::LexerConfig;
-    use tcl_lsp_core::refactor::{find_command_at, walk_commands};
     use tcl_registry::CommandRegistry;
 
     #[test]
@@ -973,13 +989,13 @@ mod standalone_body_roles {
 
 mod original_extraction_permissions {
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::refactor::extract_proc;
+    use tcl_ide_edit::refactor::extract_proc;
 
     fn run(
         source: &str,
         command: &str,
         dialect: &str,
-    ) -> Option<tcl_lsp_core::refactor::Refactoring> {
+    ) -> Option<tcl_ide_edit::refactor::Refactoring> {
         let analysis = Analyser::new().analyse(source, dialect);
         let start = u32::try_from(source.find(command).unwrap()).unwrap();
         let end = start + u32::try_from(command.len()).unwrap();
@@ -1012,8 +1028,8 @@ mod original_extraction_permissions {
 mod deeply_nested_scopes {
     use std::fmt::Write as _;
     use tcl_compiler::analyser::Analyser;
+    use tcl_ide_edit::refactor::inline_variable;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::refactor::inline_variable;
 
     #[test]
     fn deeply_nested_namespaces_survive_inline_variable() {
@@ -1047,11 +1063,11 @@ mod deeply_nested_scopes {
 }
 
 mod datagroup_expression_domains {
-    use tcl_lexer::{LexerConfig, LineIndex};
-    use tcl_lsp_core::refactor::{
-        equality_source::{scalar_string_disjunction, scalar_string_equality},
-        extract_to_datagroup_from_if,
+    use tcl_ide_edit::refactor::equality_source::{
+        scalar_string_disjunction, scalar_string_equality,
     };
+    use tcl_ide_edit::refactor::extract_to_datagroup_from_if;
+    use tcl_lexer::{LexerConfig, LineIndex};
     use tcl_registry::CommandRegistry;
 
     #[test]
@@ -1194,4 +1210,89 @@ fn syntax_variable_references(
     references.sort_by_key(|(_, span)| (span.start(), span.end()));
     references.dedup();
     Some(references)
+}
+
+mod tests {
+    use tcl_ide_edit::ActionKind;
+    use tcl_ide_edit::refactor::{RefactorEdit, Refactoring, reindent_body};
+    use tcl_lexer::LexerConfig;
+
+    #[test]
+    fn apply_uses_original_ranges_and_refuses_stale_geometry() {
+        let mut r = Refactoring {
+            title: "t".into(),
+            edits: vec![
+                RefactorEdit {
+                    start: 6,
+                    end: 8,
+                    new_text: "99".into(),
+                },
+                RefactorEdit {
+                    start: 0,
+                    end: 3,
+                    new_text: "let".into(),
+                },
+            ],
+            kind: ActionKind::RefactorRewrite,
+            data_group: None,
+            disabled: None,
+        };
+        assert_eq!(r.try_apply("set x 42").unwrap(), "let x 99");
+        assert!(r.try_apply("set x 4").is_err());
+        r.edits[0].start = 2;
+        assert!(r.try_apply("set x 42").is_err());
+    }
+
+    #[test]
+    fn reindent_uses_original_braced_word_content_and_normalises() {
+        let source = "{\n        puts hi\n    }";
+        let config = LexerConfig::default();
+        let words = tcl_lexer::native_script_words_in(
+            tcl_lexer::SourceImage::document(source),
+            tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
+            config,
+        )
+        .unwrap();
+        let content = words.commands[0].words[0].content_span().unwrap();
+        let out = reindent_body(&source[content.as_range()], "    ");
+        assert_eq!(out, "    puts hi");
+    }
+}
+
+mod standalone_original_command_extent_tests {
+    use tcl_ide_model::source_command::configured_command_span_offsets;
+    use tcl_lexer::LexerConfig;
+    use tcl_source::segment::segment_commands_with_offset_and_config;
+
+    #[test]
+    fn standalone_command_extents_keep_complete_original_words_and_selected_config() {
+        for (source, expected) in [
+            ("puts ${held}; puts later", "puts ${held}"),
+            ("puts pre-${held}-post; puts later", "puts pre-${held}-post"),
+            ("puts \"${held}\"; puts later", "puts \"${held}\""),
+            ("puts {}; puts later", "puts {}"),
+            ("puts ${held}; puts {", "puts ${held}"),
+        ] {
+            let config = LexerConfig::default();
+            let command = segment_commands_with_offset_and_config(source, 0, config).remove(0);
+            let (start, end) = configured_command_span_offsets(source, &command, config).unwrap();
+            assert_eq!(&source[start as usize..end as usize], expected);
+        }
+        let source = "puts ${a{b}c}";
+        for style in [
+            tcl_dialect::BracedVarStyle::FirstClose,
+            tcl_dialect::BracedVarStyle::Tcl9Nesting,
+        ] {
+            let config = LexerConfig {
+                braced_var: style,
+                ..LexerConfig::default()
+            };
+            let command = segment_commands_with_offset_and_config(source, 0, config).remove(0);
+            assert_eq!(
+                configured_command_span_offsets(source, &command, config),
+                Some((0, u32::try_from(source.len()).unwrap()))
+            );
+            assert!(configured_command_span_offsets("puts ${changed}", &command, config).is_none());
+        }
+    }
 }

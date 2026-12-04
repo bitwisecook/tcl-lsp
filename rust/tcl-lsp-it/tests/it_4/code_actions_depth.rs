@@ -63,13 +63,14 @@
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::{DiagCode, run_all_checks};
+use tcl_ide_edit::code_actions::{
+    ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource, check_diagnostic_actions,
+    code_actions, context_diagnostic_actions, context_diagnostic_actions_in_analysis,
+    profiles_action,
+};
+use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LexerConfig;
-use tcl_lsp_core::code_actions::{
-    ActionKind, CodeAction, ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource,
-    check_diagnostic_actions, code_actions, context_diagnostic_actions,
-    context_diagnostic_actions_in_analysis, profiles_action,
-};
 
 /// The document's report under a policy that shows everything: the
 /// analyser's diagnostics plus the style pass's own findings, so a shown
@@ -354,6 +355,7 @@ fn w115_continued_comment_offers_per_line_conversion() {
         cursor(0, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let conv = find(&actions, "per-line comments")
         .expect("a per-line-comment conversion on the continued comment");
@@ -391,6 +393,7 @@ fn w115_no_conversion_on_plain_comment() {
         cursor(0, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "per-line comments").is_none(),
@@ -409,6 +412,7 @@ fn w115_no_conversion_when_trailing_space_breaks_backslash() {
         cursor(0, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(find(&actions, "per-line comments").is_none(), "{actions:?}");
 }
@@ -426,6 +430,7 @@ fn w115_no_conversion_for_braced_or_quoted_pseudo_comments() {
             request,
             Some(&analysis),
             &report_of(&analysis, source),
+            crate::edit_host::analyse_after,
         );
         assert!(
             find(&actions, "per-line comments").is_none(),
@@ -448,6 +453,7 @@ fn w115_no_conversion_on_continued_code_line() {
         cursor(0, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "per-line comments").is_none(),
@@ -474,6 +480,7 @@ fn invert_comparison_flips_equality_operator() {
         selection(0, 4, 12),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inv = find(&actions, "Invert comparison").expect("an invert-comparison rewrite");
     assert_eq!(inv.kind, ActionKind::RefactorRewrite, "{inv:?}");
@@ -504,6 +511,7 @@ fn invert_comparison_of_unknown_numbers_is_disabled() {
         selection(0, 7, 15),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inv = find(&actions, "Invert comparison").expect("an invert-comparison entry");
     assert!(inv.edits.is_empty(), "{inv:?}");
@@ -527,6 +535,7 @@ fn invert_comparison_flips_tip461_string_ordering_operator() {
         selection(0, 4, 12),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inv = find(&actions, "Invert comparison").expect("an invert-comparison rewrite");
     assert_eq!(
@@ -542,7 +551,13 @@ fn invert_comparison_absent_without_top_level_operator() {
     let src = "expr {\"1 == 2\"}\n";
     let analysis = analyse_dialect(src, "tcl9.1");
     for range in [selection(0, 6, 14), selection(0, 7, 13)] {
-        let actions = code_actions(src, range, Some(&analysis), &report_of(&analysis, src));
+        let actions = code_actions(
+            src,
+            range,
+            Some(&analysis),
+            &report_of(&analysis, src),
+            crate::edit_host::analyse_after,
+        );
         assert!(
             find(&actions, "Invert comparison").is_none(),
             "{:?}",
@@ -563,6 +578,7 @@ fn invert_comparison_absent_on_empty_selection() {
         cursor(0, 8),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "Invert comparison").is_none() && find(&actions, "De Morgan").is_none(),
@@ -587,6 +603,7 @@ fn demorgan_reverse_collapses_disjunction_of_negations() {
         selection(0, 4, 14),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let dm = find(&actions, "De Morgan").expect("a reverse-direction De Morgan rewrite");
     assert_eq!(dm.kind, ActionKind::RefactorRewrite);
@@ -620,6 +637,7 @@ fn demorgan_forward_recognises_irules_word_operators() {
         selection(0, 4, 16),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let dm =
         find(&actions, "De Morgan").expect("a forward-direction word-operator De Morgan rewrite");
@@ -647,6 +665,7 @@ fn demorgan_reverse_recognises_irules_word_operators() {
         selection(0, 4, 20),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let dm =
         find(&actions, "De Morgan").expect("a reverse-direction word-operator De Morgan rewrite");
@@ -676,6 +695,7 @@ fn ipv6_mapped_literal_offers_ipv4_conversion() {
         cursor(0, 12),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let conv = find(&actions, "IPv4 address").expect("an IPv6-mapped -> IPv4 refactor");
     assert_eq!(conv.kind, ActionKind::Refactor);
@@ -703,6 +723,7 @@ fn ipv6_mapped_with_cidr_preserves_suffix() {
         cursor(0, 14),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let conv = find(&actions, "IPv4 address").expect("a mapped -> v4 conversion");
     assert_eq!(
@@ -724,6 +745,7 @@ fn ip_conversion_absent_on_non_ip_word() {
         cursor(0, 14),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "IPv4 address").is_none() && find(&actions, "IPv6-mapped").is_none(),
@@ -750,6 +772,7 @@ fn inline_single_command_proc_substitutes_args() {
         cursor(1, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inline = find(&actions, "Inline proc").expect("an inline-proc action at the call");
     assert_eq!(inline.kind, ActionKind::RefactorInline, "{inline:?}");
@@ -780,6 +803,7 @@ fn inline_declines_control_flow_body() {
         cursor(1, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inline = find(&actions, "Inline proc").expect("a refused inline action");
     let reason = inline
@@ -802,6 +826,7 @@ fn inline_declines_multi_command_body() {
         cursor(4, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inline = find(&actions, "Inline proc").expect("a refused inline action");
     let reason = inline
@@ -832,6 +857,7 @@ fn inline_braced_expr_body_keeps_closing_brace() {
         cursor(1, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let inline = find(&actions, "Inline proc").expect("an inline-proc action");
     assert_eq!(
@@ -865,6 +891,7 @@ fn switch_to_dict_never_edits_a_switch_without_a_default() {
         cursor(0, 0),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "dict").is_none_or(|action| action.edits.is_empty()),
@@ -884,6 +911,7 @@ fn switch_to_dict_absent_at_inert_cursor() {
         cursor(0, 4),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "dict").is_none(),
@@ -1151,6 +1179,7 @@ fn multi_action_position_offers_several_families() {
         selection(0, 7, 18),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let kinds: std::collections::BTreeSet<&str> = actions.iter().map(|a| a.kind.as_str()).collect();
     assert!(
@@ -1187,6 +1216,7 @@ fn caller_only_filter_can_select_a_single_kind() {
         selection(0, 4, 12),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     let only_rewrites: Vec<&CodeAction> = actions
         .iter()
@@ -1221,6 +1251,7 @@ fn out_of_range_positions_never_panic() {
         cursor(999, 999),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     // A range straddling beyond the buffer.
     let _ = code_actions(
@@ -1233,6 +1264,7 @@ fn out_of_range_positions_never_panic() {
         },
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     // Column far past the line end on a valid line.
     let _ = code_actions(
@@ -1240,10 +1272,11 @@ fn out_of_range_positions_never_panic() {
         cursor(0, 9999),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     // The package-suggestion and context entry points must also be panic-safe.
     let reg = tcl_registry::CommandRegistry::build_default();
-    let _ = tcl_lsp_core::code_actions::package_require_actions(
+    let _ = tcl_ide_edit::code_actions::package_require_actions(
         src,
         cursor(999, 999),
         reg.facts(),
@@ -1273,6 +1306,7 @@ fn empty_and_whitespace_documents_never_panic() {
             cursor(0, 0),
             Some(&analysis),
             &report_of(&analysis, src),
+            crate::edit_host::analyse_after,
         );
         assert!(
             actions.is_empty(),
@@ -1280,7 +1314,13 @@ fn empty_and_whitespace_documents_never_panic() {
             titles(&actions),
         );
         // Whole-document range too.
-        let actions = code_actions(src, whole(src), Some(&analysis), &report_of(&analysis, src));
+        let actions = code_actions(
+            src,
+            whole(src),
+            Some(&analysis),
+            &report_of(&analysis, src),
+            crate::edit_host::analyse_after,
+        );
         assert!(actions.is_empty(), "{src:?} -> {:?}", titles(&actions));
     }
 }
@@ -1297,6 +1337,7 @@ fn inert_statement_offers_nothing() {
         cursor(0, 4),
         Some(&analysis),
         &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
     );
     assert!(
         actions.is_empty(),
@@ -1319,7 +1360,13 @@ fn every_emitted_action_is_structurally_sound() {
         "greet bob\n",
     );
     let analysis = analyse(src);
-    let actions = code_actions(src, whole(src), Some(&analysis), &report_of(&analysis, src));
+    let actions = code_actions(
+        src,
+        whole(src),
+        Some(&analysis),
+        &report_of(&analysis, src),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         !actions.is_empty(),
         "expected at least one action over the document",

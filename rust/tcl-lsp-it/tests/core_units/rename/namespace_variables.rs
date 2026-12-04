@@ -26,7 +26,12 @@ fn rename_075_colon_variable_rename_keeps_the_empty_cell_separate() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let mut analyser = tcl_compiler::analyser::Analyser::new();
         let analysis = analyser.analyse(source, dialect);
-        let edits = namespace_variable_rename_edits(source, &analysis, ":::", "total");
+        let edits = namespace_variable_rename_edits(
+            source,
+            crate::rename_host::rename_analysis(&analysis),
+            ":::",
+            "total",
+        );
         let applied = apply_edits(source, &edits);
         assert_eq!(
             applied, "set {} EMPTY; set total COLON; puts ${}; puts $total",
@@ -46,7 +51,12 @@ fn rename_076_fp_namespace_variable_rename_keeps_a_differently_named_alias_spell
                    \x20   return $local\n\
                    }\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::ns::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(applied.contains("variable total 1"), "{applied}");
     assert!(
@@ -70,7 +80,13 @@ fn rename_077_fp_namespace_variable_rename_refuses_a_collision_in_its_own_namesp
     let src = "namespace eval ::ns {\n    variable v 1\n    variable total 2\n}\nputs $::ns::v\n";
     let analysis = analyse(src);
     assert!(
-        namespace_variable_rename_edits(src, &analysis, "::ns::v", "total").is_empty(),
+        namespace_variable_rename_edits(
+            src,
+            crate::rename_host::rename_analysis(&analysis),
+            "::ns::v",
+            "total"
+        )
+        .is_empty(),
         "renaming `v` onto the existing `total` must produce no edits"
     );
 }
@@ -82,14 +98,25 @@ fn rename_078_namespace_variable_rename_requires_the_retained_consumer_image() {
     let source = "namespace eval N {variable x 1}\nputs $::N::x\n";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     assert!(!analysis.allows_lexical_declaration_advice());
-    let edits = namespace_variable_rename_edits(source, &analysis, "::N::x", "total");
+    let edits = namespace_variable_rename_edits(
+        source,
+        crate::rename_host::rename_analysis(&analysis),
+        "::N::x",
+        "total",
+    );
     assert_eq!(
         apply_edits(source, &edits),
         "namespace eval N {variable total 1}\nputs $::N::total\n"
     );
     let changed_source = source.replace(" x 1", " y 1").replace("::N::x", "::N::y");
     assert!(
-        namespace_variable_rename_edits(&changed_source, &analysis, "::N::x", "total").is_empty(),
+        namespace_variable_rename_edits(
+            &changed_source,
+            crate::rename_host::rename_analysis(&analysis),
+            "::N::x",
+            "total"
+        )
+        .is_empty(),
         "retained x spans cannot rename the changed document's y"
     );
 }
@@ -102,7 +129,12 @@ fn rename_079_tn_namespace_variable_rename_leaves_a_same_tailed_sibling_cell_alo
                    namespace eval ::b {\n    variable v 2\n}\n\
                    puts $::a::v\nputs $::b::v\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::a::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::a::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(applied.contains("puts $::a::total"), "{applied}");
     assert!(
@@ -123,7 +155,12 @@ fn rename_080_tn_namespace_variable_rename_leaves_an_unrelated_local_alone() {
                    proc other {} {\n    set v 9\n    return $v\n}\n\
                    puts $::ns::v\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::ns::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(
         applied.contains("set v 9"),
@@ -143,7 +180,12 @@ fn rename_081_tn_namespace_variable_rename_takes_the_minimal_edit_for_a_same_spe
                    \x20   return $v\n\
                    }\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::ns::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(applied.contains("variable total 1"), "{applied}");
     assert!(
@@ -170,7 +212,12 @@ fn rename_082_tp_namespace_variable_rename_covers_declaration_alias_and_qualifie
                    puts $::ns::v\n\
                    puts [::ns::p]\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::ns::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(applied.contains("variable total 1"), "{applied}");
     assert!(applied.contains("        variable total\n"), "{applied}");
@@ -192,7 +239,12 @@ fn rename_083_tp_namespace_variable_rename_rewrites_a_global_alias_and_its_reads
                    \x20   return $v\n\
                    }\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::ns::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(applied.contains("variable total 1"), "{applied}");
     assert!(applied.contains("global ::ns::total"), "{applied}");
@@ -212,7 +264,12 @@ fn rename_084_tp_namespace_variable_rename_rewrites_a_global_upvar_target_word()
                    \x20   return $local\n\
                    }\n";
     let analysis = analyse(src);
-    let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+    let edits = namespace_variable_rename_edits(
+        src,
+        crate::rename_host::rename_analysis(&analysis),
+        "::ns::v",
+        "total",
+    );
     let applied = apply_edits(src, &edits);
     assert!(applied.contains("variable total 1"), "{applied}");
     assert!(

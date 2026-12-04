@@ -22,13 +22,13 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
+use tcl_ide_edit::code_actions::{
+    ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource, SPEC_PACK_DIAGNOSTIC_CODE,
+    check_diagnostic_actions, code_actions, package_require_actions,
+};
+use tcl_ide_edit::{ActionKind, CodeAction, retarget_newlines, spec_pack_quick_fixes};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
-use tcl_lsp_core::code_actions::{
-    ActionKind, CodeAction, ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource,
-    SPEC_PACK_DIAGNOSTIC_CODE, check_diagnostic_actions, code_actions, package_require_actions,
-    retarget_newlines, spec_pack_quick_fixes,
-};
 use tcl_model::diagnostic::CodeFix;
 use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
@@ -60,6 +60,7 @@ fn inline_outcome(src: &str, call_line: u32) -> Result<String, String> {
         line_range(call_line),
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let action = actions
         .iter()
@@ -114,6 +115,7 @@ fn catch_result_actions(src: &str) -> Vec<CodeAction> {
         whole_document_range(src),
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     )
     .into_iter()
     .filter(|action| action.title.starts_with("Add catch"))
@@ -228,7 +230,13 @@ fn a_conversion_follows_a_shown_w115() {
         &Policy::unrestricted(),
     );
     assert!(
-        offers_conversion(&code_actions(src, line_range(0), Some(&analysis), &shown)),
+        offers_conversion(&code_actions(
+            src,
+            line_range(0),
+            Some(&analysis),
+            &shown,
+            crate::edit_host::analyse_after
+        )),
         "a shown W115 must offer the conversion"
     );
 
@@ -248,7 +256,8 @@ fn a_conversion_follows_a_shown_w115() {
             src,
             line_range(0),
             Some(&analysis),
-            &disabled
+            &disabled,
+            crate::edit_host::analyse_after
         )),
         "W115 disabled at a layer must not offer the conversion"
     );
@@ -268,7 +277,8 @@ fn a_conversion_follows_a_shown_w115() {
             marked,
             line_range(1),
             Some(&marked_analysis),
-            &silenced
+            &silenced,
+            crate::edit_host::analyse_after
         )),
         "a `# noqa: W115` must not offer the conversion"
     );
@@ -373,11 +383,16 @@ fn a_grouped_rewrite_is_one_action_with_every_edit() {
         ..Policy::default()
     };
     let report = apply(pair, &policy);
-    let actions: Vec<CodeAction> =
-        code_actions(src, whole_document_range(src), Some(&analyse(src)), &report)
-            .into_iter()
-            .filter(|a| a.kind == ActionKind::QuickFix)
-            .collect();
+    let actions: Vec<CodeAction> = code_actions(
+        src,
+        whole_document_range(src),
+        Some(&analyse(src)),
+        &report,
+        crate::edit_host::analyse_after,
+    )
+    .into_iter()
+    .filter(|a| a.kind == ActionKind::QuickFix)
+    .collect();
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].edits.len(), 2, "{actions:?}");
     assert!(
@@ -419,7 +434,7 @@ fn a_notice_the_buffer_has_moved_past_offers_nothing() {
     }];
     assert_eq!(
         spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -527,7 +542,7 @@ fn an_ordinary_tcl_document_gets_no_pack_quick_fix() {
     }];
     assert_eq!(
         spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "tcl"), &diags,),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -547,7 +562,7 @@ fn check_actions_empty_without_fixes() {
             &none_disabled,
             &no_suppression(),
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -870,6 +885,7 @@ fn empty_description_falls_back_to_diagnostic_message() {
         whole_document_range("set x 1\n"),
         Some(&r),
         &report_of(&r.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let qf: Vec<&CodeAction> = actions
         .iter()
@@ -895,6 +911,7 @@ fn extract_datagroup_surfaces_and_carries_definition() {
         cursor,
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let dg = actions
         .iter()
@@ -925,6 +942,7 @@ fn extract_variable_surfaces_with_selection() {
         range,
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     assert!(
         actions.iter().any(|a| {
@@ -960,6 +978,7 @@ fn fix_attached_to_diagnostic_surfaces_as_action() {
         whole_document_range("set x 1\n"),
         Some(&r),
         &report_of(&r.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let qf: Vec<&CodeAction> = actions
         .iter()
@@ -1089,6 +1108,7 @@ fn if_to_switch_surfaces_at_cursor() {
         cursor,
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     assert!(
         actions
@@ -1121,6 +1141,7 @@ fn if_to_switch_surfaces_inside_an_apply_lambda_body() {
         cursor,
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     assert!(
         actions
@@ -1162,6 +1183,7 @@ fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
         whole_document_range("set x 1\n"),
         Some(&r),
         &report_of(&r.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let titles: Vec<&str> = actions
         .iter()
@@ -1200,8 +1222,14 @@ fn no_action_when_range_outside_diagnostic() {
         end_character: 10,
     };
     assert_eq!(
-        code_actions("set x 1\n", far_range, Some(&r), &report_of(&r.diagnostics)),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        code_actions(
+            "set x 1\n",
+            far_range,
+            Some(&r),
+            &report_of(&r.diagnostics),
+            crate::edit_host::analyse_after
+        ),
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -1217,6 +1245,7 @@ fn no_actions_when_analyser_has_no_diagnostics_with_fixes() {
         whole_document_range("set x 1\nputs $x\n"),
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     // No diagnostic fixes → no quick-fix actions (range-based refactors
     // like extract-proc may still be offered for the selection).
@@ -1304,6 +1333,7 @@ fn retarget_newlines_rewrites_inserted_text_onto_the_documents_eol() {
         range,
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     assert!(
         actions
@@ -1486,7 +1516,7 @@ fn tn_package_require_not_offered_without_an_analysis() {
     let registry = tcl_registry::CommandRegistry::build_default();
     assert_eq!(
         package_require_actions("http::foo\n", at(0, 2), registry.facts(), None, &[]),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -1544,6 +1574,7 @@ fn w115_action_ignores_braced_and_quoted_pseudo_comments() {
             whole_document_range(src),
             Some(&analysis),
             &report_of(&analysis.diagnostics),
+            crate::edit_host::analyse_after,
         );
         assert!(
             !actions
@@ -1566,7 +1597,8 @@ fn w115_action_never_replaces_a_command_prefix_beside_a_body_comment() {
             source,
             whole_document_range(source),
             Some(&analysis),
-            &style_report(source, &analysis)
+            &style_report(source, &analysis),
+            crate::edit_host::analyse_after
         )
         .iter()
         .any(|action| action.title == "Convert to per-line comments")
@@ -1603,6 +1635,7 @@ fn w115_action_uses_actual_schema_and_complete_original_unicode_lines() {
         range,
         Some(&analysis),
         &style_report(source, &analysis),
+        crate::edit_host::analyse_after,
     );
     let action = actions
         .iter()
@@ -1624,7 +1657,8 @@ fn w115_action_uses_actual_schema_and_complete_original_unicode_lines() {
             &format!("{source} "),
             range,
             Some(&analysis),
-            &style_report(source, &analysis)
+            &style_report(source, &analysis),
+            crate::edit_host::analyse_after
         )
         .iter()
         .any(|action| action.title == "Convert to per-line comments")
@@ -1654,6 +1688,7 @@ fn w120_surfaces_add_package_require_action() {
         whole_document_range(src),
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let add = actions
         .iter()
@@ -1684,6 +1719,7 @@ fn w213_action_inserts_after_unset_keyword() {
         whole_document_range(src),
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let act = actions
         .iter()
@@ -1725,6 +1761,7 @@ fn w213_emits_unset_nocomplain_action() {
         whole_document_range(src),
         Some(&analysis),
         &report_of(&analysis.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let nocomplain = actions
         .iter()

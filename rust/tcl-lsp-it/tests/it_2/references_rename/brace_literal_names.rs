@@ -74,7 +74,7 @@ fn rename_of_the_plain_name_never_rewrites_a_brace_literal_word() {
         2,
         8,
         "q",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -93,7 +93,7 @@ fn rename_of_the_plain_name_never_rewrites_a_brace_literal_word() {
 
 #[test]
 fn rename_of_a_brace_literal_name_is_refused_with_a_reason() {
-    use tcl_lsp_core::rename::rename_with_diagnosis;
+    use tcl_ide_edit::rename::rename_with_diagnosis;
     crate::common::install_surfaces();
     let analysis = analyse(BRACE_LITERAL_MIX);
     // Cursor inside the `{$n}` word on line 1.
@@ -103,7 +103,7 @@ fn rename_of_a_brace_literal_name_is_refused_with_a_reason() {
         1,
         10,
         "q",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     )
     .expect_err("a quoted-only name cannot be renamed by span substitution");
@@ -121,7 +121,7 @@ fn rename_of_a_brace_literal_name_is_refused_with_a_reason() {
 fn rename_of_an_ordinary_name_is_still_allowed() {
     // TN control for the refusal gate: it must key on the *target's* spelling,
     // not merely on a brace-quoted word being present in the document.
-    use tcl_lsp_core::rename::rename_with_diagnosis;
+    use tcl_ide_edit::rename::rename_with_diagnosis;
     crate::common::install_surfaces();
     let analysis = analyse(BRACE_LITERAL_MIX);
     let edits = rename_with_diagnosis(
@@ -130,7 +130,7 @@ fn rename_of_an_ordinary_name_is_still_allowed() {
         2,
         8,
         "q",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     )
     .expect("an ordinary local is renameable");
@@ -335,7 +335,7 @@ fn a_plain_cursor_is_unaffected_by_the_shared_gate() {
 fn rename_still_refuses_from_every_column_of_the_brace_literal_word() {
     // The refusal gate resolves the same cell the other providers now do, so
     // it fires from all three columns and names `$n` — not `n`.
-    use tcl_lsp_core::rename::rename_with_diagnosis;
+    use tcl_ide_edit::rename::rename_with_diagnosis;
     crate::common::install_surfaces();
     let src = BRACE_LITERAL_PLAIN_FIRST;
     let analysis = analyse(src);
@@ -346,7 +346,7 @@ fn rename_still_refuses_from_every_column_of_the_brace_literal_word() {
             3,
             col,
             "q",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         )
         .expect_err("a quoted-only name is refused from every column");
@@ -364,7 +364,7 @@ fn rename_still_refuses_from_every_column_of_the_brace_literal_word() {
         1,
         8,
         "q",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&edits), vec![1, 2], "{edits:?}");

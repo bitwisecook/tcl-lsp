@@ -677,13 +677,13 @@ fn an_unentered_callback_selector_is_a_reference_but_never_a_rename_edit() {
             refs.iter().any(|r| r.start_line == 3),
             "{release}: the unentered callback is missing: {refs:?}"
         );
-        let edits = tcl_lsp_core::rename::rename(
+        let edits = tcl_ide_edit::rename::rename(
             src,
             profile,
             1,
             11,
             "tock",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             Some(registry.commands().facts()),
         );
         assert!(

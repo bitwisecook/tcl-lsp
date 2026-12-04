@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_ide_edit::refactor::extract_to_datagroup_with_analysis;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::refactor::extract_to_datagroup_with_analysis;
 use tcl_registry::CommandRegistry;
 
 fn authored_output_registry() -> std::sync::Arc<CommandRegistry> {

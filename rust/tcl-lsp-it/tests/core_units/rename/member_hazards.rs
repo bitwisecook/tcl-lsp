@@ -35,7 +35,7 @@ fn rename_036_fn_guard_a_fully_tracked_member_renames_from_every_trigger_positio
             line,
             character,
             "GetX",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         )
         .unwrap_or_else(|err| panic!("{what} must not refuse: {}", err.reason));
@@ -78,7 +78,7 @@ fn rename_037_fp_rename_refuses_the_untracked_receiver_dispatch() {
         6,
         11,
         "GetX",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     )
     .expect_err("idx 79's shape must refuse");
@@ -93,10 +93,10 @@ fn rename_037_fp_rename_refuses_the_untracked_receiver_dispatch() {
             6,
             11,
             "GetX",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 
@@ -116,7 +116,7 @@ fn rename_038_fp_rename_refuses_the_untracked_receiver_from_every_trigger_positi
             line,
             character,
             "GetX",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         )
         .map_or_else(
@@ -135,7 +135,7 @@ fn rename_038_fp_rename_refuses_the_untracked_receiver_from_every_trigger_positi
                 line,
                 character,
                 "GetX",
-                &analysis,
+                crate::rename_host::rename_analysis(&analysis),
                 None
             )
             .is_empty(),
@@ -164,7 +164,7 @@ fn rename_039_rename_rewrites_a_method_return_captured_dispatch_site() {
         1,
         29,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -201,7 +201,7 @@ fn rename_040_rename_still_refuses_on_a_genuinely_untracked_receiver() {
         0,
         28,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -236,7 +236,7 @@ fn rename_041_tn_object_command_dispatch_is_scoped_to_its_creation_namespace() {
         9,
         15,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);

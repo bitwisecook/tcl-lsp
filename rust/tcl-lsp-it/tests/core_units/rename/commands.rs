@@ -34,7 +34,7 @@ fn rename_005_a_dynamic_map_leaves_the_dispatch_word_unattributed_1281() {
         1,
         20,
         "Display",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);
@@ -58,7 +58,7 @@ fn rename_006_an_undispatched_map_target_refuses_rather_than_leave_the_map_stale
         0,
         12,
         "Display",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -225,7 +225,16 @@ fn rename_011_original_primary_command_rename_uses_canonical_opaque_inputs_and_a
     let prepared = prepare_rename(source, 0, 7, &analysis).unwrap();
     assert_eq!(prepared.placeholder, "p\\uD800");
     let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
-    let edits = rename_with_diagnosis(source, profile, 0, 7, "changed", &analysis, None).unwrap();
+    let edits = rename_with_diagnosis(
+        source,
+        profile,
+        0,
+        7,
+        "changed",
+        crate::rename_host::rename_analysis(&analysis),
+        None,
+    )
+    .unwrap();
     assert_eq!(edits.len(), 2);
     let mut changed = source.to_owned();
     for edit in edits.iter().rev() {
@@ -239,7 +248,16 @@ fn rename_011_original_primary_command_rename_uses_canonical_opaque_inputs_and_a
     );
     assert!(prepare_rename("# displaced\n", 0, 5, &analysis).is_none());
     assert!(
-        rename_with_diagnosis("# displaced\n", profile, 0, 5, "changed", &analysis, None).is_err()
+        rename_with_diagnosis(
+            "# displaced\n",
+            profile,
+            0,
+            5,
+            "changed",
+            crate::rename_host::rename_analysis(&analysis),
+            None
+        )
+        .is_err()
     );
 }
 
@@ -272,7 +290,7 @@ fn rename_013_rename_class_at_call_site_also_works() {
         2,
         3,
         "Renamed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "{edits:?}");
@@ -301,7 +319,7 @@ fn rename_014_rename_class_at_decl_rewrites_decl_and_calls() {
         0,
         17,
         "Renamed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let texts: Vec<&str> = edits.iter().map(|e| e.new_text.as_str()).collect();
@@ -329,7 +347,7 @@ fn rename_015_rename_class_blocked_when_shadowing_builtin() {
         0,
         17,
         "if",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(r.facts()),
     );
     assert!(
@@ -365,7 +383,7 @@ fn rename_016_rename_class_refuses_dynamic_relation_reflected_and_colliding_uses
             0,
             17,
             "Renamed",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         );
         assert!(
@@ -387,7 +405,7 @@ fn rename_017_rename_class_rejects_unsafe_new_name() {
         0,
         17,
         "1bad",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.is_empty(), "{edits:?}");
@@ -424,7 +442,7 @@ fn rename_019_rename_class_with_a_superclass_rewrites_every_static_call_head() {
         1,
         17,
         "Renamed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     )
     .unwrap();
@@ -454,7 +472,7 @@ fn rename_020_rename_leaves_wildcard_imported_bareword_call_site_untouched_same_
         1,
         9,
         "baz",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits, [] as [TextEdit; 0]);
@@ -478,7 +496,7 @@ fn rename_021_rename_namespaced_proc_keeps_namespace_prefix_at_decl() {
         1,
         14,
         "hello",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "{edits:?}");
@@ -512,7 +530,7 @@ fn rename_022_rename_namespaced_proc_rewrites_call_sites_appropriately() {
         1,
         14,
         "hello",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let replacements: Vec<&str> = edits.iter().map(|e| e.new_text.as_str()).collect();
@@ -540,10 +558,10 @@ fn rename_023_rename_proc_includes_decl_and_calls() {
         0,
         6,
         "hi",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
-    assert_ne!(edits, [] as [tcl_lsp_core::rename::TextEdit; 0]);
+    assert_ne!(edits, [] as [tcl_ide_edit::rename::TextEdit; 0]);
     assert!(edits.iter().all(|e| e.new_text == "hi"));
     // First edit is the declaration on line 0 col 5.
     assert_eq!(edits[0].range.start_line, 0);
@@ -611,7 +629,7 @@ fn rename_026_rename_proc_rejected_on_existing_proc_collision() {
         0,
         6,
         "hello",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.is_empty(), "proc collision not rejected: {edits:?}");
@@ -667,7 +685,7 @@ fn rename_029_rename_rewrites_bare_calls_to_a_proc_installed_into_oo_helpers() {
         0,
         20,
         "renamedClassvar",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -707,7 +725,7 @@ fn rename_030_rename_rewrites_the_renames_own_old_word_too() {
         0,
         6,
         "newName",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -737,7 +755,7 @@ fn rename_031_rename_top_level_proc_uses_short_form_at_decl() {
         0,
         6,
         "hello",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -767,10 +785,10 @@ fn rename_032_rename_unknown_word_empty() {
             0,
             6,
             "x",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 
@@ -791,7 +809,7 @@ fn rename_033_renaming_a_class_used_as_a_map_target_does_not_rewrite_the_subcomm
         0,
         17,
         "Panel",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);
@@ -829,7 +847,7 @@ fn rename_034_renaming_a_map_target_does_not_rewrite_the_subcommand_word_1281() 
         1,
         20,
         "Display",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);
@@ -865,7 +883,7 @@ fn rename_035_renaming_a_subcommands_target_still_rewrites_the_subcommand_word_1
         1,
         9,
         "beta",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);

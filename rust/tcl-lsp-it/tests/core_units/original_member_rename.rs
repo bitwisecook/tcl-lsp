@@ -231,8 +231,14 @@ fn retained_member_rename_checks_completed_selector_values_in_callbacks() {
                 let analysis = Analyser::new().analyse(&source, dialect);
                 let profile = analysis.resolved_profile().unwrap();
                 let cursor = u32::try_from(source.find(name).unwrap()).unwrap();
-                let edits = tcl_lsp_core::rename::rename_with_diagnosis(
-                    &source, profile, 0, cursor, "changed", &analysis, None,
+                let edits = tcl_ide_edit::rename::rename_with_diagnosis(
+                    &source,
+                    profile,
+                    0,
+                    cursor,
+                    "changed",
+                    crate::rename_host::rename_analysis(&analysis),
+                    None,
                 );
                 if safe {
                     assert_eq!(edits.unwrap().len(), 2, "{dialect} {name}: {callback}");

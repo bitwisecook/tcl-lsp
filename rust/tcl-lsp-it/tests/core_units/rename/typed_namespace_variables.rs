@@ -24,7 +24,12 @@ fn rename_119_namespace_variable_rename_requires_current_source_symbols() {
     crate::install_surfaces();
     let source = "namespace eval ::N {set value 1; puts $value}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let edits = namespace_variable_rename_edits(source, &analysis, "::N::value", "changed");
+    let edits = namespace_variable_rename_edits(
+        source,
+        crate::rename_host::rename_analysis(&analysis),
+        "::N::value",
+        "changed",
+    );
     assert_eq!(edits.len(), 2);
     assert_eq!(
         apply_edits(source, &edits),
@@ -32,7 +37,12 @@ fn rename_119_namespace_variable_rename_requires_current_source_symbols() {
     );
     let changed_source = "namespace eval ::N {set other 1; puts $other}";
     assert_eq!(
-        namespace_variable_rename_edits(changed_source, &analysis, "::N::value", "changed"),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        namespace_variable_rename_edits(
+            changed_source,
+            crate::rename_host::rename_analysis(&analysis),
+            "::N::value",
+            "changed"
+        ),
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }

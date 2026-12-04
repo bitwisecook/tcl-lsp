@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_cli_support::environment::analyse_with_input;
+use crate::edit_host::analyse_after;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_ide_edit::rename_safety::RenameRefusal;
 use tcl_ide_edit::variable_rename::original_variable_rename_edits;
 use tcl_lexer::{LineIndex, SourceImage, Utf16Col};
-use tcl_lsp_core::rename_safety::RenameRefusal;
 
 fn byte_offset_at(index: &LineIndex, source: &str, line: u32, character: u32) -> u32 {
     index.offset_at_utf16(line, Utf16Col::new(character), source)
@@ -37,30 +37,25 @@ mod tests {
         symbol: &SignatureSourceVariableSymbol,
     ) -> Result<String, RenameRefusal> {
         let index = LineIndex::new(source);
-        let mut edits = original_variable_rename_edits(
-            source,
-            analysis,
-            symbol,
-            "changed",
-            &analyse_with_input,
-        )?
-        .into_iter()
-        .map(|edit| {
-            let start = super::byte_offset_at(
-                &index,
-                source,
-                edit.range.start_line,
-                edit.range.start_character,
-            ) as usize;
-            let end = super::byte_offset_at(
-                &index,
-                source,
-                edit.range.end_line,
-                edit.range.end_character,
-            ) as usize;
-            (start, end, edit.new_text)
-        })
-        .collect::<Vec<_>>();
+        let mut edits =
+            original_variable_rename_edits(source, analysis, symbol, "changed", &analyse_after)?
+                .into_iter()
+                .map(|edit| {
+                    let start = super::byte_offset_at(
+                        &index,
+                        source,
+                        edit.range.start_line,
+                        edit.range.start_character,
+                    ) as usize;
+                    let end = super::byte_offset_at(
+                        &index,
+                        source,
+                        edit.range.end_line,
+                        edit.range.end_character,
+                    ) as usize;
+                    (start, end, edit.new_text)
+                })
+                .collect::<Vec<_>>();
         edits.sort_by_key(|(start, _, _)| std::cmp::Reverse(*start));
         let mut after = source.to_owned();
         for (start, end, text) in edits {
@@ -164,8 +159,7 @@ mod afterimage_source_intent_tests {
             )
             .unwrap()
             .symbol();
-        let edits =
-            original_variable_rename_edits(source, &analysis, symbol, new, &analyse_with_input)?;
+        let edits = original_variable_rename_edits(source, &analysis, symbol, new, &analyse_after)?;
         let index = LineIndex::new(source);
         let mut ranges = edits
             .into_iter()
@@ -246,7 +240,7 @@ mod global_fallback_rename_tests {
             .clone();
         let index = LineIndex::new(source);
         let mut ranges =
-            original_variable_rename_edits(source, &analysis, &symbol, new, &analyse_with_input)?
+            original_variable_rename_edits(source, &analysis, &symbol, new, &analyse_after)?
                 .into_iter()
                 .map(|edit| {
                     (

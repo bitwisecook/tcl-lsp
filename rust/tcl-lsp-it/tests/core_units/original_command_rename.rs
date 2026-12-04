@@ -28,7 +28,7 @@ use tcl_ide_edit::original_command_rename::{
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::OriginalDeclarationDocument;
 use tcl_lexer::SourceMap;
-use tcl_lsp_core::rename::WorkspaceTextEdit;
+use tcl_ide_edit::rename::WorkspaceTextEdit;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
 
 #[path = "original_command_rename_cut.rs"]

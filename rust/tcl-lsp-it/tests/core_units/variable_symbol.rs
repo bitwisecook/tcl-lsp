@@ -22,7 +22,7 @@ mod rename_tests;
 mod editor_selection_tests {
     use std::ops::ControlFlow;
     use tcl_compiler::analyser::Analyser;
-    use tcl_lsp_core::variable_symbol::{declaration_spans, hover_text, reference_spans, select};
+    use tcl_ide_names::variable_symbol::{declaration_spans, hover_text, reference_spans, select};
     #[test]
     fn original_variable_editor_selection_uses_bytes_and_complete_source_currency() {
         super::super::install_surfaces();
@@ -58,7 +58,7 @@ mod navigation_tests {
     use tcl_compiler::analyser::Analyser;
     use tcl_ide_names::call_resolution::CallResolution;
     use tcl_ide_nav::definition::definition;
-    use tcl_lsp_core::variable_symbol::{navigation_reference_spans, select};
+    use tcl_ide_names::variable_symbol::{navigation_reference_spans, select};
 
     #[test]
     fn logical_navigation_uses_the_current_source_table_without_writable_symbol_permission() {

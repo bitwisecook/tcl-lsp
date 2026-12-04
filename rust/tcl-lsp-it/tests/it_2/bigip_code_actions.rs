@@ -58,9 +58,9 @@
 //! asserted STRUCTURALLY and directly — there is no Tcl to run (a BIG-IP
 //! `.conf` is config, not a script), so no tclsh oracle applies.
 
+use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_f5::bigip::bigip_code_actions;
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::code_actions::{ActionKind, CodeAction};
 
 // Harness — a zero-width range at the start of `line`
 // (BIG-IP code actions key on `range.start.line`).

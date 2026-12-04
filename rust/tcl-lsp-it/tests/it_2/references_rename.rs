@@ -57,9 +57,9 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_edit::rename::{TextEdit, is_safe_symbol_name, prepare_rename, rename};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::references::references;
-use tcl_lsp_core::rename::{TextEdit, is_safe_symbol_name, prepare_rename, rename};
 use tcl_registry::CommandRegistry;
 
 mod brace_literal_names;
@@ -103,8 +103,8 @@ fn find_tclsh() -> Option<tcl_test_support::Tclsh> {
     tcl_9_0.or(tcl_8_6)
 }
 
-/// Apply line-based [`lsp_core::rename::TextEdit`]s to `src`.
-fn apply_edits(src: &str, edits: &[tcl_lsp_core::rename::TextEdit]) -> String {
+/// Apply line-based [`tcl_ide_edit::rename::TextEdit`]s to `src`.
+fn apply_edits(src: &str, edits: &[tcl_ide_edit::rename::TextEdit]) -> String {
     let mut lines: Vec<String> = src.lines().map(str::to_owned).collect();
     let mut sorted: Vec<_> = edits.iter().collect();
     sorted.sort_by_key(|e| {
@@ -192,7 +192,15 @@ fn n05_rename_never_edits_an_occurrence_references_does_not_report() {
         let refs = ref_lines(&references(
             src, profile, *line, *character, &analysis, true,
         ));
-        let edits = rename(src, profile, *line, *character, "baz", &analysis, None);
+        let edits = rename(
+            src,
+            profile,
+            *line,
+            *character,
+            "baz",
+            crate::rename_host::rename_analysis(&analysis),
+            None,
+        );
         for edited in edit_lines(&edits) {
             assert!(
                 refs.contains(&edited),
@@ -218,7 +226,15 @@ fn n05_an_accepted_rename_keeps_the_program_output() {
         );
         let analysis = analyse(src);
         let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
-        let edits = rename(src, profile, *line, *character, "baz", &analysis, None);
+        let edits = rename(
+            src,
+            profile,
+            *line,
+            *character,
+            "baz",
+            crate::rename_host::rename_analysis(&analysis),
+            None,
+        );
         if edits.is_empty() {
             continue;
         }

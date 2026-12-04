@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::refactor::{Refactoring, inline_proc};
+use tcl_ide_edit::refactor::{Refactoring, inline_proc};
 use tcl_registry::CommandRegistry;
 
 fn registry(dialect: &str) -> std::sync::Arc<CommandRegistry> {

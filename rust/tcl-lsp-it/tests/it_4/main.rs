@@ -26,9 +26,13 @@ mod command_table_mutation;
 #[path = "../common/registry.rs"]
 mod common;
 mod completion_residual;
+#[path = "../common/edit_host.rs"]
+mod edit_host;
 mod folding;
 mod formatting_engine_residual;
 mod formatting_keywords;
 mod hover_completion;
 mod inlay_hints;
 mod lsp_navigation;
+#[path = "../common/rename_host.rs"]
+mod rename_host;

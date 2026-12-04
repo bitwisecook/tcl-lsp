@@ -16,21 +16,4 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Source-word validation cases for expression bracing.
-
-#[cfg(test)]
-mod tests {
-    use tcl_syntax::word_rules::lexical_unicode_source_word_matches;
-
-    #[test]
-    fn bracing_recheck_refuses_a_different_value_or_interpolation() {
-        let config = tcl_lexer::LexerConfig::default();
-        assert!(lexical_unicode_source_word_matches(
-            "{1 + 2}", "1 + 2", config
-        ));
-        assert!(!lexical_unicode_source_word_matches(
-            "{1 + 3}", "1 + 2", config
-        ));
-        assert!(!lexical_unicode_source_word_matches("\"$x\"", "$x", config));
-    }
-}
+pub use tcl_cli_support::environment::analyse_with_input as analyse_after;
