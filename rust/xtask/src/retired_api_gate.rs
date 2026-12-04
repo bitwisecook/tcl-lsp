@@ -1228,7 +1228,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
             "rust/tcl-compiler/src/declared_frame_effects.rs",
             "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
-            "rust/tcl-lsp-server/src/proposal_diagnostics.rs",
+            "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",
             "rust/tcl-model/src/input/source_settings.rs",
             "rust/tcl-compiler/src/compilation_unit.rs",

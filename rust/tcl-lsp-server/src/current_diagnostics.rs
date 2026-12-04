@@ -17,6 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Source-associated completion of the existing push diagnostic pipeline.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::{
     Arc, Backend, DiagSlot, DocumentPathAdmission, DocumentPublication, DocumentState, HashMap,
     Mutex, PublishedSourcePath, PullDiagEntry, Uri, WorkspaceDiagnosticSources, is_apl_source,
@@ -122,7 +124,7 @@ pub(super) struct PublishedDiagnosticReport {
 pub(super) struct CurrentDiagnosticInput {
     file: tcl_lsp_db::SourceFile,
     pub(super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
 }
 
 impl CurrentDiagnosticInput {
@@ -134,9 +136,7 @@ impl CurrentDiagnosticInput {
         files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> Result<(), DiagnosticUnavailable> {
-        if tcl_lsp_db::database_revision(db) != self.database_revision
-            || files.get(uri) != Some(&self.file)
-        {
+        if !self.database_revision.is_current(db) || files.get(uri) != Some(&self.file) {
             return Err(DiagnosticUnavailable::Stale);
         }
         let retained = published.get(uri).ok_or(DiagnosticUnavailable::Context)?;
@@ -331,7 +331,7 @@ impl Backend {
         Ok(CurrentDiagnosticInput {
             file,
             input,
-            database_revision: tcl_lsp_db::database_revision(&db),
+            database_revision: DatabaseRevision::capture(&db),
         })
     }
 

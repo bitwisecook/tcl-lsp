@@ -69,49 +69,15 @@ impl Backend {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .published_revision()?;
-        // Resolve everything else *before* cloning the database, and clone it
-        // only on the branch that immediately hands it to a worker.
-        //
-        // A salsa snapshot is not an ordinary handle. `set_text` (and creating a
-        // `SourceFile`) goes through `Storage::cancel_others`, which parks on a
-        // condvar until every **other** clone has been dropped — a blocking
-        // wait, taken on a Tokio worker. Deferred publication waits for the
-        // tracked census to become empty first, so a clone retained past its
-        // query holds publication back and can stall every request handler in
-        // the server.
-        //
-        // Holding one across an unrelated `.await` — the `db_project` lock, or
-        // the whole function on the `None` branch — widens that window for no
-        // benefit. Cloning last keeps the snapshot's life exactly the worker's.
-        let project = *self.session.database.db_project.lock().await;
-        let project = project?;
-        let source = source.to_owned();
-        let analysis = Arc::clone(analysis);
-        let disabled = disabled.clone();
-        let db = self
-            .session
+        self.session
             .database
-            .db
-            .snapshot("project_callback_diagnostics_if")
-            .await;
-        crate::rt::spawn_blocking(move || {
-            // The snapshot and retained analysis are read-only. Cancellation
-            // discards this projection before any diagnostics are published.
-            salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-                tcl_lsp_db::project_callback_diagnostics_for_analysis_with_inputs(
-                    &*db,
-                    project,
-                    &source,
-                    &analysis,
-                    |code| disabled.contains(code),
-                )
-            }))
-            .ok()
-        })
-        .await
-        .ok()
-        .flatten()
-        .filter(|_| sidecar_revision.is_published_current())
+            .project_callback_diagnostics(
+                source,
+                analysis,
+                disabled.iter().cloned(),
+                &sidecar_revision,
+            )
+            .await
     }
 
     /// Apply the workspace refinements the push path's

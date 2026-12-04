@@ -82,7 +82,7 @@ impl Backend {
         self.apply_global_analyser_knobs(cfg).await;
         // Mirror the applied analyser knobs onto the salsa config input so the
         // query graph recomputes against the latest settings.
-        self.sync_db_config().await;
+        self.sync_db_config(self.spec_packs().await.key).await;
         // Everything above is an input to `diag_inputs`, so no diagnostics run
         // scheduled before this point may keep its cached copy — including one
         // an edit schedules between here and the reload's own reschedule.

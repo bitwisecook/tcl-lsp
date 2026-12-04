@@ -74,7 +74,7 @@ impl Backend {
         let watch_globs =
             tcl_registry::dialects::extension_globs_any_case(extensions.iter().map(String::as_str));
         let had_registrations = {
-            let mut current = self.pack_source_extensions.lock().await;
+            let mut current = self.session.packs.source_extensions.lock().await;
             if *current == extensions {
                 return false;
             }
@@ -277,7 +277,7 @@ impl Backend {
         globs.dedup();
 
         {
-            let mut current = self.external_pack_watch_globs.lock().await;
+            let mut current = self.session.packs.external_watch_globs.lock().await;
             if *current == globs {
                 return;
             }

@@ -25,20 +25,71 @@ use ls_types::Uri;
 use salsa::Setter as _;
 use tcl_lsp_db::{AnalyserConfig, TclDatabase};
 
-use crate::analyser_inputs::{AnalyserConfigValues, ResourceAnalyserInputs};
+use crate::analyser_inputs::{AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs};
 use crate::db_state::DbState;
 
 impl DbState {
+    /// Publish editor-wide inputs and refresh the pack and encoding shared by
+    /// each folder. The caller resolves settings under the input write gate.
+    pub async fn sync_global_configuration(&self, values: AnalyserConfigValues, pack_key: u64) {
+        let AnalyserConfigValues {
+            policy,
+            resource:
+                ResourceAnalyserInputs {
+                    package_provides,
+                    bigip_version,
+                    declared_targets,
+                    script_encoding,
+                },
+        } = values;
+        let folders: Vec<AnalyserConfig> = self
+            .folder_db_configs
+            .lock()
+            .await
+            .iter()
+            .map(|(_, handle)| *handle)
+            .collect();
+        let config = *self.db_config.lock().await;
+        let mut db = self.db.lock().await;
+        config
+            .set_disabled_diagnostics(&mut *db)
+            .to(policy.disabled_diagnostics);
+        config
+            .set_non_ascii_mode(&mut *db)
+            .to(policy.non_ascii_mode);
+        config.set_spec_pack_key(&mut *db).to(pack_key);
+        for handle in &folders {
+            handle.set_spec_pack_key(&mut *db).to(pack_key);
+        }
+        config
+            .set_extra_commands(&mut *db)
+            .to(policy.extra_commands);
+        config
+            .set_generic_variable_patterns(&mut *db)
+            .to(policy.generic_variable_patterns);
+        config.set_bigip_version(&mut *db).to(bigip_version);
+        config.set_targets(&mut *db).to(declared_targets);
+        config.set_package_provides(&mut *db).to(package_provides);
+        config.set_script_encoding(&mut *db).to(script_encoding);
+        for handle in folders {
+            handle.set_script_encoding(&mut *db).to(script_encoding);
+        }
+    }
+
     /// Replace the configured folder handles under the caller's analyser input
     /// transaction. Retired handles are reused on subsequent updates.
     pub async fn replace_folder_configurations(
         &self,
-        configurations: impl IntoIterator<Item = (Uri, AnalyserConfigValues)> + Send,
+        configurations: Vec<(Uri, AnalyserConfigValues)>,
         pack_key: u64,
     ) {
         let mut db = self.db.lock().await;
         let mut handles = self.folder_db_configs.lock().await;
         let mut tombstones = self.folder_db_config_tombstones.lock().await;
+        let files = self.db_files.lock().await;
+        let members = self.db_project_members.lock().await;
+        let mut project = self.db_project.lock().await;
+        let global_config = *self.db_config.lock().await;
         let mut reclaimable: HashMap<Uri, AnalyserConfig> = handles.drain(..).collect();
         for (folder, values) in configurations {
             let existing = reclaimable
@@ -51,10 +102,6 @@ impl DbState {
             clear_retired_folder_configuration(&mut db, handle);
             tombstones.insert(folder, handle);
         }
-        let files = self.db_files.lock().await;
-        let members = self.db_project_members.lock().await;
-        let mut project = self.db_project.lock().await;
-        let global_config = *self.db_config.lock().await;
         sync_db_project_with_configurations(
             &mut db,
             &files,
@@ -73,10 +120,13 @@ fn publish_folder_configuration(
     pack_key: u64,
 ) -> AnalyserConfig {
     let AnalyserConfigValues {
-        disabled_diagnostics,
-        non_ascii_mode,
-        extra_commands,
-        generic_variable_patterns,
+        policy:
+            AnalyserPolicyValues {
+                disabled_diagnostics,
+                non_ascii_mode,
+                extra_commands,
+                generic_variable_patterns,
+            },
         resource:
             ResourceAnalyserInputs {
                 package_provides,

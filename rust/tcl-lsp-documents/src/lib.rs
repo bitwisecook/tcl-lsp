@@ -20,6 +20,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod document_state;
 pub mod path_admission;
 
 use ls_types::{Range, TextDocumentContentChangeEvent};

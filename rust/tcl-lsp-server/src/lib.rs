@@ -45,7 +45,6 @@ use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
 mod fresh_analysis_cache;
 mod package_source;
-mod proposal_diagnostics;
 mod rewrite_wire;
 mod studio_source;
 use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
@@ -87,7 +86,7 @@ use std::task::Poll;
 use tcl_compiler::compiler_checks::DiagCode;
 
 use crate::client_sink::ClientSink;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;
@@ -166,138 +165,7 @@ use tower_lsp_server::ls_types::{
 };
 use tower_lsp_server::{Client, LanguageServer};
 
-/// Document store value: source text + dialect string.
-///
-/// # Snapshot ownership and revision currency
-///
-/// This type is both the **mutable owner** of an open document (under
-/// `Session::documents`' mutex) and the **immutable snapshot** every request
-/// handler works from ([`Backend::read_document`] clones one out and drops the
-/// lock). Those two roles are what make the sharing rules below load-bearing:
-///
-/// * The large fields — `text` and the `line_index` built from it — are shared
-///   handles, so a clone is two reference-count bumps rather than a copy of the
-///   document and its index. With `R` concurrent requests against a `B`-byte,
-///   `L`-line document that is `O(B + 4L + R)` live bytes instead of
-///   `O(R × (B + 4L))`.
-/// * Every mutation is **build-and-swap**, never in place. A snapshot therefore
-///   observes the revision it was taken at, for its whole lifetime, and an
-///   in-flight request can safely finish against an older revision while the
-///   editor keeps typing.
-/// * `text` and `line_index` are **one snapshot**, not two fields: they must be
-///   installed together, so no reader can ever pair text from revision `N` with
-///   an index from revision `N-1` and resolve a position against the wrong
-///   offsets. [`tcl_lsp_documents::apply_content_changes`] is the single place that
-///   replaces them, and it replaces both.
-///
-/// Cloning is otherwise unchanged: `dialect` and `language_id` are short
-/// strings, and the rest is `Copy`.
-#[derive(Debug, Clone)]
-struct DocumentState {
-    /// URI-bound admission retained by genuine protocol/disk ingress.
-    path_admission: Option<Arc<DocumentPathAdmission>>,
-    /// Actual diagnostic workspace-command read dependencies, never runtime reachability.
-    orphan_command_dependencies: Option<Arc<OrphanCommandDependencies>>,
-    /// The document's text **as analysis sees it**, behind an [`Arc`] so a
-    /// snapshot handed to a request handler ([`Backend::read_document`]) is a
-    /// reference-count bump rather than a copy of the whole buffer.
-    ///
-    /// Inside [`Session::documents`] this is byte-for-byte what the client
-    /// sent (the shadow buffer every incremental `didChange` splices into).
-    /// [`Backend::read_document`] hands out a snapshot whose lone `\r`s have
-    /// been rewritten to `\n` ([`tcl_lexer::normalise_lone_cr`]) and stashes
-    /// the client's bytes in `raw_text`, so every provider that re-lexes this
-    /// field sees the same script `tclsh` would (a channel opened with
-    /// `-translation auto` turns each `\r` into a command terminator before
-    /// the parser runs) and lands on the same lines as the client. The
-    /// rewrite is byte-length preserving, so spans and offsets are
-    /// interchangeable between the two.
-    ///
-    /// Mutated by build-and-swap, never in place: [`tcl_lsp_documents::apply_content_changes`]
-    /// splices into an owned `String` and installs a **new** `Arc`, so a
-    /// snapshot taken before the edit keeps the exact bytes it was given.
-    /// That, and not a lock, is what lets an in-flight request finish against
-    /// the revision it started on while the editor keeps typing — and it is
-    /// why `text` and `line_index` must only ever be replaced together (see
-    /// the type-level invariant on [`DocumentState`]).
-    text: Arc<str>,
-    /// The client's Unicode text or the selected file's decoded text, when it
-    /// differs from `text` — only for an old-Mac / mixed document handed out
-    /// by [`Backend::read_document`]. This is not original file bytes.
-    /// Read it via [`DocumentState::raw`] for anything that must see the real
-    /// terminators: the W118 line-ending lint and the formatter (whose output
-    /// EOL and whose replace range are both computed from the real document).
-    raw_text: Option<Arc<str>>,
-    /// Exact selected saved bytes, retained only by closed-source reads.
-    saved_source_bytes: Option<Arc<[u8]>>,
-    /// Persisted line-start index for `text`, built with the **LSP** EOL model
-    /// ([`tcl_lexer::LineIndex::new_lsp`]) so the server's `(line, character)`
-    /// coordinates match the client's (`\n`, `\r\n`, and lone `\r` all break a
-    /// line). Kept in lock-step with `text`: every mutation of `text` rebuilds
-    /// this alongside it (see [`tcl_lsp_documents::apply_content_changes`]).
-    line_index: tcl_lexer::LineIndex,
-    /// Whether `text` contains a bare `\r` — [`tcl_lexer::LineIndex::contains_bare_cr`]
-    /// at the last point `line_index` was rebuilt from scratch. `did_change`
-    /// uses this to decide whether [`tcl_lexer::LineIndex::apply_edit`] remains
-    /// sound for the next incremental edit (see [`tcl_lsp_documents::apply_content_changes`]).
-    has_bare_cr: bool,
-    /// Byte-level decoding evidence from the selected closed-file read, or
-    /// a backing file that decoded to this exact buffer at `didOpen`. The
-    /// report describes the pre-normalisation decoded text returned by `raw`,
-    /// not original-byte identity for the analysis view. It is cleared by an
-    /// edit: LSP carries text, not source bytes, so an edited buffer must not
-    /// inherit a verdict about an older on-disk version.
-    decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
-    dialect: String,
-    /// The LSP `languageId` the client opened this document with (empty
-    /// for documents materialised from disk by the folder scan).  Retained
-    /// so a later dialect change — `workspace/didChangeConfiguration` from
-    /// `tclLsp.selectDialect` — can re-resolve the document's dialect with
-    /// the same precedence `dialect_for_open` applied at `didOpen` (an
-    /// explicit language id still wins over the new session default).
-    language_id: String,
-    /// Monotonic local revision.  Incremented before each
-    /// asynchronous analyser run so stale workers cannot publish
-    /// analysis/cache state for an older edit.
-    revision: u64,
-    /// Last LSP document version reported by the client.  Forwarded
-    /// with published diagnostics so clients can discard obsolete
-    /// diagnostics if messages arrive out of order.
-    version: Option<i32>,
-    /// The backing file was deleted on disk while this buffer stayed open —
-    /// an out-of-band `mv`/`rm`/branch switch, for which no editor sends a
-    /// `didClose`.
-    ///
-    /// The buffer keeps working (its own diagnostics, hover, symbols all still
-    /// resolve from `text`), but it stops contributing to the **cross-document**
-    /// workspace index: the path it claims no longer exists, so leaving it
-    /// indexed duplicates every proc of the file it was renamed to and sends
-    /// go-to-definition to a path the editor cannot open.  Cleared when the
-    /// path comes back (`didOpen`, a save, or a watched `CREATED`/`CHANGED`).
-    backing_file_deleted: bool,
-    /// The document is a read-only view of code outside the workspace — a Git
-    /// revision or a merge-request diff, on a scheme the client listed in
-    /// `initializationOptions.viewOnlySchemes`. Fixed at `didOpen`.
-    ///
-    /// It is analysed for its own providers (semantic tokens, hover) exactly
-    /// like an orphaned buffer, and like one it never joins the cross-document
-    /// index or the Salsa project: an old revision's procs must not resolve,
-    /// or widen the arity of, calls in the workspace's own files.
-    view_only: bool,
-    /// How far deferred publication has caught up with this exact live
-    /// revision. Semantic tokens need the Salsa boundary; cross-document
-    /// providers need the indexed boundary.
-    publication: DocumentPublication,
-    /// Monotonic request to re-resolve `dialect` from the current language id,
-    /// text hints, folder settings, and session default. A later edit carries
-    /// an unresolved generation forward instead of losing the earlier change.
-    dialect_resolution_generation: u64,
-    /// Last [`Self::dialect_resolution_generation`] resolved against this
-    /// exact document revision. Inequality is the persistent dirty bit; using
-    /// a generation prevents two racing configuration changes from clearing
-    /// each other's work.
-    resolved_dialect_generation: u64,
-}
+type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
 
 macro_rules! workspace_scan_trace {
     ($($arg:tt)*) => {
@@ -343,10 +211,10 @@ use configuration::{
     parse_bigip_version, parse_folder_config, parse_non_ascii_mode, read_ini_layer,
 };
 use configuration::{
-    ConfigReloadSlot, FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs,
-    apply_formatting_object, default_optimiser_profile, formatter_config_from,
-    longest_folder_match, normalize_config_payload, settings_environment_kind_enabled,
-    settings_non_ascii_mode, workspace_trust_in,
+    FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs, apply_formatting_object,
+    default_optimiser_profile, formatter_config_from, longest_folder_match,
+    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
+    workspace_trust_in,
 };
 pub use diagnostics::SourceInheritance;
 use diagnostics::{
@@ -430,17 +298,16 @@ use source_publication::{
 use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
 #[cfg(test)]
 use spec_packs::whole_line_range;
-use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
+use spec_packs::{PackConfigurationPublication, ReloadTrigger};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
 use workspace::{
-    CLASS_FACTORY_SYNC_ROUNDS, CrossFileEvidenceSnapshot, EvidenceHandles,
-    LibraryPublicationSource, RehomingDocumentSnapshot, WORKSPACE_SCAN_FILE_CAP,
-    WatchedFileChanges, capture_cross_file_evidence_snapshot, new_workspace_index,
-    partition_watched_file_changes,
+    CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
+    WORKSPACE_SCAN_FILE_CAP, WatchedFileChanges, capture_cross_file_evidence_snapshot,
+    new_workspace_index, partition_watched_file_changes,
 };
 #[cfg(test)]
 use workspace::{
@@ -551,9 +418,6 @@ pub struct BackendState {
     /// A per-document override is an analyser input even for a closed URI;
     /// mutations join the same epoch/gate as all other analyser inputs.
     document_dialect_overrides: Arc<Mutex<HashMap<String, String>>>,
-    /// Coalescing state for `workspace/didChangeConfiguration` — see
-    /// [`Backend::coalesced_config_reload`].
-    config_reload: Mutex<ConfigReloadSlot>,
     /// Optional per-folder dialect override map keyed on the
     /// folder URL prefix (typically `file://...`).  Populated
     /// from the `initializationOptions.folderDialects` JSON
@@ -684,38 +548,6 @@ pub struct BackendState {
     /// are read-only views of code outside the workspace (see
     /// [`DocumentState::view_only`]). Lower-case; never `file` or `untitled`.
     view_only_schemes: std::sync::Mutex<Vec<String>>,
-    /// The workspace's loaded `SpecTcl` packs (`docs/design/registry/spec-packs.md`).
-    ///
-    /// Workspace scope, deliberately: the set is loaded at `initialized` and
-    /// reloaded when a pack file changes, **never** per document and never per
-    /// edit of the code that uses it.  Held behind an `Arc` inside the mutex so
-    /// a reader clones the handle and releases the lock immediately — a pack
-    /// set is read on every `registry_for_dialect` call, which is every
-    /// request.
-    ///
-    /// Carries the generation that published it ([`PublishedPackSet`]) so a
-    /// reload can tell whether its own snapshot is newer than what is already
-    /// out there.
-    spec_packs: Arc<Mutex<PublishedPackSet>>,
-    /// Monotonic reload generation, handed out at the top of every
-    /// [`Backend::reload_spec_packs`] — *before* discovery, so the number
-    /// orders reloads by **when they read the disk**, not by when they
-    /// finished.
-    ///
-    /// A reload publishes only if its number is greater than the one stamped
-    /// on the current set, so a snapshot taken before a write can never
-    /// overwrite one taken after it, however long its load took.
-    ///
-    /// This is **armour, not the mechanism**. With `spec_pack_reload` held
-    /// across discover → load → publish, reloads cannot overlap at all and this
-    /// comparison can never fail; it exists so the ordering invariant — newest
-    /// snapshot wins — survives on its own if that mutex is ever narrowed or
-    /// removed by someone who reads the serialisation as mere throughput
-    /// insurance. `fetch_add` on a single atomic is totally ordered even under
-    /// `Relaxed`, so the numbers stay unique and monotonic without the mutex;
-    /// the compare-and-publish itself is atomic because it happens under the
-    /// `spec_packs` lock.
-    spec_pack_reload_seq: std::sync::atomic::AtomicU64,
     /// Held across a whole pack reload — discovery, load, and publish.
     ///
     /// Two reloads can be in flight at once: `initialized` starts one, and a
@@ -735,27 +567,6 @@ pub struct BackendState {
     spec_pack_reload: Arc<Mutex<Option<PackConfigurationPublication>>>,
     /// Active Studio publications belong to this Backend, never to a directory.
     studio_sources: Mutex<studio_source::StudioSources>,
-    /// Absolute watch globs currently registered for pack directories that lie
-    /// **outside every workspace folder** — the per-user tier, and any
-    /// absolute `tclLsp.specPacks` entry.
-    ///
-    /// The main watcher registration is a workspace-relative pattern, which a
-    /// client only ever matches inside the workspace folders, so without these
-    /// an edit to a user-tier pack reaches nothing and the specs stay stale
-    /// until an unrelated config reload or a restart. Remembered here so a
-    /// reload re-registers only when the set actually moves, since each change
-    /// costs an unregister/register round trip to the client.
-    external_pack_watch_globs: Arc<Mutex<Vec<String>>>,
-    /// The extensions loaded packs claim that the static
-    /// [`TCL_SOURCE_EXTENSIONS`] set does not, as of the last reload.
-    ///
-    /// Remembered for the same reason as the field above: the watcher and
-    /// rename-filter registrations built from it cost an unregister/register
-    /// round trip, so they are refreshed only when the set actually moves.
-    /// Also the trigger for re-scanning the workspace — a pack that has just
-    /// started claiming `.irulex` needs the `.irulex` files already on disk
-    /// indexed, which only a fresh scan does.
-    pack_source_extensions: Arc<Mutex<Vec<String>>>,
     /// `tclLsp.bigipVersion` — the session's target BIG-IP release for the
     /// keyed library-version axis (`None` = the oldest-supported default).
     bigip_version: Mutex<Option<String>>,
@@ -993,7 +804,6 @@ impl Backend {
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Arc::new(Mutex::new(None)),
             document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
-            config_reload: Mutex::new(ConfigReloadSlot::default()),
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
@@ -1020,12 +830,8 @@ impl Backend {
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
-            spec_packs: Arc::new(Mutex::new(PublishedPackSet::default())),
             spec_pack_reload: Arc::new(Mutex::new(None)),
             studio_sources: Mutex::new(studio_source::StudioSources::default()),
-            spec_pack_reload_seq: std::sync::atomic::AtomicU64::new(0),
-            external_pack_watch_globs: Arc::new(Mutex::new(Vec::new())),
-            pack_source_extensions: Arc::new(Mutex::new(Vec::new())),
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),

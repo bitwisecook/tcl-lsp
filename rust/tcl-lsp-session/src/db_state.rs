@@ -26,6 +26,30 @@ use tokio::sync::Mutex;
 
 use crate::tracked_locks::TrackedMutex;
 
+/// Currency receipt for results read from a locked session database.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct DatabaseRevision(salsa::Revision);
+
+impl DatabaseRevision {
+    /// Capture the revision while holding the database side of the transaction.
+    #[must_use]
+    pub fn capture(db: &tcl_lsp_db::TclDatabase) -> Self {
+        Self(tcl_lsp_db::database_revision(db))
+    }
+
+    /// Check whether the transaction still reads the captured database state.
+    #[must_use]
+    pub fn is_current(self, db: &tcl_lsp_db::TclDatabase) -> bool {
+        self == Self::capture(db)
+    }
+}
+
+impl std::fmt::Debug for DatabaseRevision {
+    fn fmt(&self, output: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(&self.0, output)
+    }
+}
+
 /// Database inputs share one session and retain their original lock boundaries.
 pub struct DbState {
     /// Per-folder salsa `AnalyserConfig` input handles, present only for folders

@@ -18,6 +18,8 @@
 
 //! Reporting-only source reference locations and their independent coverage.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublicationSource};
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -37,7 +39,7 @@ struct OriginalReadonlyReferenceDocument {
     external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
 }
 
 pub(super) struct ReadonlySourceDocument {
@@ -51,7 +53,7 @@ pub(super) struct ReadonlySourceDocument {
     external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
 }
 
 /// One request's checked analysis for an actual workspace-symbol URI. A
@@ -174,7 +176,7 @@ struct WorkspaceSymbolFreshInput {
     input: Arc<ResolvedAnalysisInput>,
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
     uri_generation: u64,
 }
 

@@ -18,7 +18,6 @@
 
 //! Hover for symbols another document or a library declares.
 
-use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -38,61 +37,7 @@ use crate::protocol::{lift_hover, line_col_to_byte_offset_indexed};
 use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, DocumentState};
 
-struct FactoryHoverSources {
-    pub(in super::super) file: tcl_lsp_db::SourceFile,
-    pub(in super::super) project: tcl_lsp_db::Project,
-    pub(in super::super) sources: Vec<(Uri, tcl_lsp_db::SourceFile, Arc<str>)>,
-}
-
 impl Backend {
-    async fn conditional_foreign_factory_sources(
-        &self,
-        uri: &Uri,
-        caller: &DocumentState,
-    ) -> Option<FactoryHoverSources> {
-        let db = self.session.database.db.lock().await;
-        let files = self.session.database.db_files.lock().await;
-        let project = *self.session.database.db_project.lock().await.as_ref()?;
-        let file = *files.get(uri)?;
-        if file.text(&*db).as_str() != caller.text.as_ref() || file.dialect(&*db) != &caller.dialect
-        {
-            return None;
-        }
-        if file
-            .workspace_class_factories(&*db)
-            .as_ref()
-            .is_none_or(|map| map.is_empty())
-        {
-            return None;
-        }
-        let mut owners = HashMap::new();
-        for (member_uri, &member) in files.iter() {
-            if owners.insert(member, member_uri).is_some() {
-                return None;
-            }
-        }
-        let mut seen = HashSet::new();
-        let mut sources = Vec::new();
-        for &member in project.files(&*db) {
-            if seen.insert(member) {
-                let member_uri = owners.get(&member)?;
-                sources.push((
-                    Uri::clone(member_uri),
-                    member,
-                    Arc::<str>::from(member.text(&*db).as_str()),
-                ));
-            }
-        }
-        if !seen.contains(&file) {
-            return None;
-        }
-        Some(FactoryHoverSources {
-            file,
-            project,
-            sources,
-        })
-    }
-
     /// Rejoin every declaring source before presenting conditional factory syntax.
     pub(in super::super) async fn conditional_foreign_factory_source_hover(
         &self,
@@ -103,17 +48,13 @@ impl Backend {
         position: Position,
         caller_analysis: &AnalysisResult,
     ) -> Option<CoreHover> {
+        if !self
+            .session
+            .database
+            .has_workspace_factory_inputs(uri)
+            .await
         {
-            let db = self.session.database.db.lock().await;
-            let files = self.session.database.db_files.lock().await;
-            let file = *files.get(uri)?;
-            if file
-                .workspace_class_factories(&*db)
-                .as_ref()
-                .is_none_or(|map| map.is_empty())
-            {
-                return None;
-            }
+            return None;
         }
         if !core_hover::may_have_foreign_factory_hover(
             &caller.text,
@@ -124,62 +65,27 @@ impl Backend {
             return None;
         }
         let factory_generation = *self.session.workspace.class_factory_generation.read().await;
-        let config = self.session.database.resolved_db_config(uri).await;
-        let FactoryHoverSources {
-            file,
-            project,
-            sources,
-        } = self
-            .conditional_foreign_factory_sources(uri, caller)
+        let captured = self
+            .session
+            .database
+            .conditional_factory_sources(uri, &caller.text, &caller.dialect)
             .await?;
-        let mut leases = Vec::with_capacity(sources.len());
-        for (member_uri, _, source) in &sources {
+        let mut leases = Vec::with_capacity(captured.sources().len());
+        for (member_uri, source) in captured.sources() {
             leases.push(
                 self.capture_readonly_source_document(member_uri.as_str(), Arc::clone(source))
                     .await
                     .ok()??,
             );
         }
-        let (snapshot, revision) = {
-            let db = self.session.database.db.lock().await;
-            let files = self.session.database.db_files.lock().await;
-            let current_project = self.session.database.db_project.lock().await;
-            let members: HashSet<_> = project.files(&*db).iter().copied().collect();
-            if *current_project != Some(project)
-                || members.len() != sources.len()
-                || sources.iter().any(|(member_uri, member, source)| {
-                    files.get(member_uri) != Some(member)
-                        || !members.contains(member)
-                        || member.text(&*db) != source.as_ref()
-                })
-            {
-                return None;
-            }
-            let revision = tcl_lsp_db::database_revision(&db);
-            let snapshot = self
-                .session
-                .database
-                .db
-                .snapshot_from(&db, "conditional_foreign_factory_source_hover")?;
-            (snapshot, revision)
-        };
+        let analysis = self
+            .session
+            .database
+            .analyse_current_factory_sources(captured)
+            .await?;
+        let revision = analysis.revision;
         let hover = crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| {
-                use salsa::plumbing::AsId as _;
-                let headers =
-                    tcl_lsp_db::project_factory_header_census_for_inputs(&*snapshot, project)?;
-                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
-                tcl_ide_assist::hover::conditional_foreign_factory_hover(
-                    file.text(&*snapshot),
-                    position.line,
-                    position.character,
-                    &analysis,
-                    file.as_id().as_bits(),
-                    &headers,
-                )
-            })
-            .ok()
-            .flatten()
+            tcl_lsp_navigation::conditional_factory_hover(&analysis, position)
         })
         .await
         .ok()

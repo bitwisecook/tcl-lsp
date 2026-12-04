@@ -19,41 +19,17 @@
 //! The configuration pull and the coalesced reload a `didChangeConfiguration` burst runs.
 
 use tcl_session::config_ini;
-use tower_lsp_server::ls_types::{ConfigurationItem, MessageType, Uri};
+use tower_lsp_server::ls_types::{ConfigurationItem, Uri};
 
 use super::folder_settings::parse_folder_config;
 use super::folder_settings::signature_help_disabled_commands;
 use super::setting_parsers::{collapse_inlay_alias, normalize_config_payload, read_ini_layer};
 use super::{FolderConfig, PolicyLayers};
 use crate::Backend;
-use crate::client_sink::{CLIENT_REQUEST_TIMEOUT, Refresh, bounded_client_request};
-use crate::documents::DocumentSourceResult;
+use crate::client_sink::{Refresh, bounded_client_request};
+use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::spec_packs::ReloadTrigger;
 use crate::uri_norm::DocumentPath as _;
-
-/// How long a `workspace/didChangeConfiguration` leader waits before running
-/// the reload, so the rest of a burst folds into the same generation.
-///
-/// Long enough to swallow a settings-editor keystroke burst (`VS Code` emits one
-/// notification per changed key) and short enough that a single deliberate
-/// toggle still feels immediate.
-pub(in super::super) const CONFIG_RELOAD_DEBOUNCE: std::time::Duration =
-    std::time::Duration::from_millis(150);
-
-/// Coalescing state for the configuration reload (see
-/// [`Backend::coalesced_config_reload`]).
-///
-/// The same leader-and-dirty-flag shape as [`DiagSlot`], and for the same
-/// reason: the flag records only *that* another notification arrived, so the
-/// run always reads the freshest state rather than a snapshot captured when it
-/// was scheduled.
-#[derive(Default)]
-pub(in super::super) struct ConfigReloadSlot {
-    /// A notification arrived that the running reload has not yet covered.
-    pub(in super::super) dirty: bool,
-    /// A handler is currently acting as the reload leader.
-    pub(in super::super) running: bool,
-}
 
 impl Backend {
     /// Pull the `tclLsp` configuration section from the client and apply it.
@@ -92,45 +68,6 @@ impl Backend {
         Ok(())
     }
 
-    /// `workspace/configuration`, bounded by [`CLIENT_REQUEST_TIMEOUT`].
-    ///
-    /// The timeout bounds this request's lifetime and lets later pulls retry.
-    /// The transport independently guarantees that a parked handler cannot
-    /// stop stdin from routing its eventual reply; see
-    /// [`crate::transport_liveness`].
-    ///
-    /// A timeout is reported as `Err(())`, the same shape as a client that
-    /// declines, so every caller's existing early-return path handles it: the
-    /// server keeps the config it already had rather than acting on a partial
-    /// pull.
-    async fn request_configuration(
-        &self,
-        items: Vec<ConfigurationItem>,
-    ) -> Result<Vec<serde_json::Value>, ()> {
-        match crate::rt::timeout(
-            CLIENT_REQUEST_TIMEOUT,
-            self.session.client.configuration(items),
-        )
-        .await
-        {
-            Ok(Ok(values)) => Ok(values),
-            Ok(Err(_)) => Err(()),
-            Err(_elapsed) => {
-                let message = format!(
-                    "tcl-lsp: the editor did not answer workspace/configuration within {}s; \
-                     keeping the previous settings so a later pull can retry.",
-                    CLIENT_REQUEST_TIMEOUT.as_secs()
-                );
-                eprintln!("{message}");
-                self.session
-                    .client
-                    .log_message(MessageType::WARNING, message)
-                    .await;
-                Err(())
-            }
-        }
-    }
-
     /// The pull-and-apply body of [`Self::pull_and_apply_config`], without the
     /// trailing dialect re-resolve. Returns early when the client declines the
     /// `workspace/configuration` request, or does not answer it in time.
@@ -145,7 +82,7 @@ impl Backend {
             scope_uri: None,
             section: Some("tclLsp".to_owned()),
         }];
-        let Ok(values) = self.request_configuration(items).await else {
+        let Ok(values) = self.session.request_configuration(items).await else {
             return Ok(());
         };
         let Some(cfg) = values.into_iter().next() else {
@@ -207,7 +144,7 @@ impl Backend {
                     section: Some("tclLsp".to_owned()),
                 })
                 .collect();
-            if let Ok(values) = self.request_configuration(items).await {
+            if let Ok(values) = self.session.request_configuration(items).await {
                 let parsed: Vec<(Uri, FolderConfig)> = folders
                     .into_iter()
                     .zip(values)
@@ -334,35 +271,22 @@ impl Backend {
     /// directly — they are one-shot events, not bursts, and start-up must not
     /// pay the window.
     pub(in super::super) async fn coalesced_config_reload(&self) -> DocumentSourceResult<()> {
-        let lead = {
-            let mut slot = self.config_reload.lock().await;
-            slot.dirty = true;
-            if slot.running {
-                false
-            } else {
-                slot.running = true;
-                true
-            }
-        };
-        if !lead {
-            return Ok(());
-        }
-        loop {
-            crate::rt::sleep(CONFIG_RELOAD_DEBOUNCE).await;
-            {
-                let mut slot = self.config_reload.lock().await;
-                if !slot.dirty {
-                    slot.running = false;
-                    return Ok(());
-                }
-                // Cleared *before* the run, so a notification that arrives
-                // while it is in flight is seen as a new generation and gets
-                // its own pass — never folded into a run that started before
-                // its settings landed.
-                slot.dirty = false;
-            }
-            self.run_config_reload().await?;
-        }
+        use tcl_lsp_session::configuration::ReloadFailure;
+
+        let backend = self.clone();
+        self.session
+            .configuration_reload
+            .run(move || {
+                let backend = backend.clone();
+                async move { backend.run_config_reload().await }
+            })
+            .await
+            .map_err(|error| match error {
+                ReloadFailure::Apply(error) => error,
+                ReloadFailure::Worker(error) => DocumentSourceUnavailable::ConfigurationWorker {
+                    cause: error.to_string(),
+                },
+            })
     }
 
     /// One generation of the configuration reload: pull, apply, re-resolve

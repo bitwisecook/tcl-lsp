@@ -1241,7 +1241,6 @@ tcl-lsp-db	rust/tcl-lsp-db/src/tests/function_lattices.rs	4	0	0	8
 tcl-lsp-db	rust/tcl-lsp-db/src/tests/logical_source_arity.rs	8	0	0	10
 tcl-lsp-db	rust/tcl-lsp-db/src/tests/optimisation_solve.rs	1	0	0	1
 tcl-lsp-db	rust/tcl-lsp-db/src/value_transfer_parity.rs	3	0	0	3
-tcl-lsp-session	rust/tcl-lsp-session/src/analysis_cooperation.rs::tests	1	0	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/backend_shared_ownership.rs	2	10	0	5
 tcl-lsp-server	rust/tcl-lsp-server/src/closed_document_source_context_tests.rs	5	32	0	53
 tcl-lsp-server	rust/tcl-lsp-server/src/closed_scan_input_custody.rs	8	31	0	47
@@ -1272,7 +1271,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/orphan_dependency_currency_tests.rs	3	19	
 tcl-lsp-server	rust/tcl-lsp-server/src/pack_configuration_input_gate_tests.rs	6	14	0	21
 tcl-lsp-server	rust/tcl-lsp-server/src/pack_configuration_publication_tests.rs	1	20	0	11
 tcl-lsp-server	rust/tcl-lsp-server/src/package_source.rs::tests	4	1	0	13
-tcl-lsp-session	rust/tcl-lsp-session/src/path_glob.rs::tests	2	0	0	4
 tcl-lsp-server	rust/tcl-lsp-server/src/policy_truth_table.rs	6	19	0	15
 tcl-lsp-server	rust/tcl-lsp-server/src/provider_source/tests.rs	15	42	0	101
 tcl-lsp-server	rust/tcl-lsp-server/src/readonly_reference_reports/coarse_semantic_source_tests.rs	16	34	10	134

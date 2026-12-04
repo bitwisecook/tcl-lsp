@@ -206,7 +206,7 @@ impl Backend {
             };
             // Keep both the closed-document decision and the installed pack
             // generation through the final provider/source rejoin and enqueue.
-            let published = self.spec_packs.lock().await;
+            let published = self.session.packs.published.lock().await;
             if published.seq != seq || !Arc::ptr_eq(&published.packs, packs) {
                 continue;
             }

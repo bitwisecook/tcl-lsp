@@ -18,6 +18,8 @@
 
 //! The final transactions that publish a readonly answer only while its captured sources are current: documents, factory sources and library analyses.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::super::{Backend, DocumentPathAdmission, DocumentSourceResult};
 use super::{
     OriginalReadonlyReferenceDocument, ReadonlyPublicationInputs, ReadonlySavedSources,
@@ -33,7 +35,7 @@ impl Backend {
         documents: &[ReadonlySourceDocument],
         inputs_epoch: u64,
         factory_generation: u64,
-        revision: salsa::Revision,
+        revision: DatabaseRevision,
         caller: (&Uri, &super::super::DocumentState, u64),
         value: T,
     ) -> DocumentSourceResult<Option<T>> {
@@ -93,7 +95,7 @@ impl Backend {
             &admissions,
             (!saved_sources.is_empty()).then_some(saved_sources.as_slice()),
             |state| {
-                (tcl_lsp_db::database_revision(state.db) == revision
+                (revision.is_current(state.db)
                     && state
                         .uri_generations
                         .get(caller_uri)

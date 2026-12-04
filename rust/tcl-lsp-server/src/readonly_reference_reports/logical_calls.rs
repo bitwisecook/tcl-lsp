@@ -18,6 +18,8 @@
 
 //! Logical call lenses and the call hierarchy: the publication stamp a session keeps, and the prepare, walk and resolve answers.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::super::{Backend, DocumentPathAdmission, DocumentSourceResult};
 use super::{
     OriginalReadonlyReferenceDocument, OriginalReadonlyReferenceReport, ReadonlyTransaction,
@@ -46,7 +48,7 @@ pub(super) struct LogicalCallDocumentStamp {
     pub(super) config: tcl_lsp_db::AnalyserConfig,
     pub(super) input: Arc<ResolvedAnalysisInput>,
     pub(super) admission: Arc<DocumentPathAdmission>,
-    pub(super) database_revision: salsa::Revision,
+    pub(super) database_revision: DatabaseRevision,
     pub(super) open_revision: Option<u64>,
     pub(super) uri_generation: u64,
     document_revision: u64,

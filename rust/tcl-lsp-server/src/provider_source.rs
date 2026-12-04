@@ -19,12 +19,14 @@
 //! Each package implementation keeps its own configured source owner.
 
 use super::{
-    Analyser, AnalysisResult, Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, NonAsciiMode,
-    PackageResolver, Path, PathBuf, PublishedSourcePath, PublishedSourcePaths,
-    ResourceAnalyserInputs, RwLock, TrackedMutex, Uri, longest_folder_match,
-    merged_folder_dialect_overrides, session_dialect_from, vfs,
+    AnalysisResult, Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, PackageResolver, Path,
+    PathBuf, PublishedSourcePath, PublishedSourcePaths, RwLock, TrackedMutex, Uri,
+    longest_folder_match, merged_folder_dialect_overrides, session_dialect_from, vfs,
 };
 use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
+use tcl_lsp_session::{
+    analyser_inputs::StandaloneAnalyserInputs, source_inputs::matches_source_input,
+};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 
@@ -97,36 +99,7 @@ pub(super) struct ProviderCaptureInputs<'a> {
     pub proposal: Option<&'a ProposalProviderSources>,
 }
 
-struct ProviderSettings {
-    disabled: HashSet<String>,
-    non_ascii: NonAsciiMode,
-    extra: HashSet<String>,
-    overlay: u64,
-    resource: ResourceAnalyserInputs,
-}
-
-impl ProviderSettings {
-    fn from_config(config: tcl_lsp_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
-        Self {
-            disabled: config.disabled_diagnostics(db).iter().cloned().collect(),
-            non_ascii: config.non_ascii_mode(db),
-            extra: config.extra_commands(db).iter().cloned().collect(),
-            overlay: config.spec_pack_key(db),
-            resource: ResourceAnalyserInputs::from_db_config(config, db),
-        }
-    }
-
-    fn analyser(&self, path: &Path) -> Analyser {
-        Backend::configured_analyser(
-            self.disabled.clone(),
-            self.non_ascii,
-            self.extra.clone(),
-            self.overlay,
-            self.resource.clone(),
-        )
-        .with_file_path(Some(path.display().to_string()))
-    }
-}
+type ProviderSettings = StandaloneAnalyserInputs<HashSet<String>>;
 
 enum ProviderSource {
     Indexed {
@@ -294,7 +267,7 @@ impl ConfiguredProviderSourceReport {
     pub(super) fn proposal_is_current(
         &self,
         resolver: &PackageResolver,
-        db: &dyn salsa::Database,
+        db: &tcl_lsp_db::TclDatabase,
         files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> bool {
@@ -359,7 +332,10 @@ impl ProviderCaptureInputs<'_> {
         let rows = {
             let db = self.db.lock().await;
             let files = self.files.lock().await;
-            let factories = Backend::published_class_factories(&db, &files);
+            let factories = tcl_lsp_session::source_inputs::published_class_factories(
+                &db,
+                files.values().copied(),
+            );
             let mut settings = HashMap::new();
             paths
                 .into_iter()
@@ -368,10 +344,9 @@ impl ProviderCaptureInputs<'_> {
                     let config = longest_folder_match(&folders, &uri)
                         .copied()
                         .unwrap_or(global);
-                    let settings =
-                        Arc::clone(settings.entry(config).or_insert_with(|| {
-                            Arc::new(ProviderSettings::from_config(config, &*db))
-                        }));
+                    let settings = Arc::clone(settings.entry(config).or_insert_with(|| {
+                        Arc::new(ProviderSettings::from_db_config(config, &*db))
+                    }));
                     let (source, factories, subclasses) = if let Some(&file) = files.get(&uri) {
                         (
                             ProviderSource::Indexed {
@@ -468,7 +443,7 @@ impl ConfiguredProviderSources {
     pub(super) fn proposal_is_current(
         &self,
         resolver: &PackageResolver,
-        db: &dyn salsa::Database,
+        db: &tcl_lsp_db::TclDatabase,
         files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> bool {
@@ -503,8 +478,7 @@ impl ConfiguredProviderSources {
             current.file == *file
                 && Arc::ptr_eq(&current.admission, admission)
                 && files.get(&row.uri) == Some(file)
-                && file.text(db).as_str() == text.as_ref()
-                && file.dialect(db) == dialect
+                && matches_source_input(db, *file, text, dialect)
                 && inventory.is_current()
         })
     }
@@ -588,7 +562,10 @@ impl ConfiguredProviderSources {
             .ok_or(ProviderSourceUnavailable::MissingMapping)?;
         let mut analyser = row
             .settings
-            .analyser(path)
+            .as_ref()
+            .clone()
+            .into_analyser()
+            .with_file_path(Some(path.display().to_string()))
             .with_workspace_class_factories(row.factories.clone())
             .with_workspace_subclass_methods(row.subclasses.clone());
         let (text, dialect, input) = match &row.source {
