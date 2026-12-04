@@ -20,7 +20,6 @@ use super::*;
 use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 
 mod analysis;
-mod code_actions;
 mod commands;
 mod configuration;
 mod diagnostics;

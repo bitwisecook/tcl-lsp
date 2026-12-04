@@ -20,6 +20,7 @@
 
 use super::super::{Backend, DocumentSourceResult};
 use super::{OriginalCodeActionSource, ReadonlyTransaction};
+use tcl_lsp_navigation::code_actions::lift_versioned_code_actions;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -58,7 +59,7 @@ impl Backend {
         &self,
         source: &OriginalCodeActionSource,
         actions: Vec<tcl_ide_edit::CodeAction>,
-        only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
+        only: Option<&[tower_lsp_server::ls_types::CodeActionKind]>,
     ) -> DocumentSourceResult<
         ReadonlyTransaction<Vec<tower_lsp_server::ls_types::CodeActionOrCommand>>,
     > {
@@ -100,7 +101,7 @@ impl Backend {
                 if index.generation() != source.index_generation {
                     return None;
                 }
-                Some(super::super::lift_versioned_code_actions(
+                Some(lift_versioned_code_actions(
                     actions.take()?,
                     &source.uri,
                     source.document.version?,

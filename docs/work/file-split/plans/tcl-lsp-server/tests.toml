@@ -235,7 +235,6 @@ items = [
 name = "code_actions"
 doc = "Code actions: the published report, action commands and dialect actions."
 items = [
-    "fn:action_command_forwards_string_args_for_bigip_rename_partition..fn:action_command_preserves_integer_position_args",
     "fn:original_callback_code_action_demands_current_source_header_projection",
     "fn:code_action_handler_bigip_conf_offers_partition_rename",
     "fn:the_lightbulb_reads_the_published_report",

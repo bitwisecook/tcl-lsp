@@ -181,9 +181,6 @@ type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysis
     DocumentPathAdmission,
     FreshAnalysisSeed,
 >;
-#[cfg(test)]
-use code_actions::action_command_to_lsp;
-use code_actions::lift_versioned_code_actions;
 use commands::sha256_digest_hex;
 #[cfg(test)]
 use commands::{
