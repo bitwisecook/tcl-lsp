@@ -892,3 +892,19 @@ The 47 failing names match both `2e1941cd` and `1a63110b` exactly. The
 local `31ff956e` run also exposed item 567's intermittent pack lookup.
 [Pre-merge Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15867559156)
 · [Post-merge Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/artifacts/15869935626)
+
+Both hosted Core archives report 4,223 passing and 1,017 failing cases
+after replaying the entire `core_units` target with a 16 MiB stack
+following item 598. The failing names match `1a63110b`, with the same
+20 additions and one removal against `2e1941cd` as item 289.
+[Pre-merge Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15872611622)
+· [Post-merge Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/artifacts/15871782805)
+
+Hosted `3208ef7f` passed workspace Clippy and all 50 xtask gates. The
+regenerated deny policy matches the committed file by SHA-256. The
+`31ff956e` focused protocol run passed the 38 primary cases and all
+12 semantic-token cases. Its separate composed-source, callback
+diagnostics and pack-extension checks fail as recorded in items 619–621.
+The exact pre-split results for those three focused checks are open.
+[Corrected gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/job/145244889286)
+· [Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15872253099)
