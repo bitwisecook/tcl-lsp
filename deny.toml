@@ -122,7 +122,7 @@ deny = [
     { name = "tcl-analysis", wrappers = [
         "bpf-tcl-ir", "bpf-tcl-ir-it", "tcl-codegen", "tcl-codegen-it", "tcl-compiler",
         "tcl-compiler-it", "tcl-explorer", "tcl-ide-views", "tcl-lsp-db", "tcl-lsp-db-it",
-        "tcl-registry-it", "tcl-spectcl-it"
+        "tcl-native-plan", "tcl-registry-it", "tcl-spectcl-it"
     ] },
     { name = "tcl-bigip", wrappers = [
         "bigip-query-wasm", "bigip-report-gen-py", "bigip-report-gen-rust", "bigip-report-wasm",
@@ -148,7 +148,8 @@ deny = [
         "tcl-ide-views", "tcl-ide-workspace", "tcl-irules", "tcl-irules-it", "tcl-lowering",
         "tcl-lsp-commands", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-documents", "tcl-lsp-it",
         "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp",
-        "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it", "tcl-vm-it", "xtask"
+        "tcl-native-plan", "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it", "tcl-vm-it",
+        "xtask"
     ] },
     { name = "tcl-bytecode", wrappers = [
         "tcl-codegen", "tcl-codegen-it", "tcl-compile", "tcl-compiler", "tcl-compiler-it",
@@ -199,8 +200,8 @@ deny = [
         "tcl-irule-test", "tcl-irules", "tcl-irules-it", "tcl-lsp-commands", "tcl-lsp-db",
         "tcl-lsp-db-it", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-it",
         "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp",
-        "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl",
-        "tcl-spectcl-it", "tcl-vm-cli", "tcl-vm-wasm", "xtask"
+        "tcl-native-plan", "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spec-studio-it",
+        "tcl-spectcl", "tcl-spectcl-it", "tcl-vm-cli", "tcl-vm-wasm", "xtask"
     ] },
     { name = "tcl-core-types", wrappers = [
         "bigip-query-wasm", "bpf-tcl-codegen", "bpf-tcl-codegen-it", "f5-xc", "f5-xc-it",
@@ -213,10 +214,10 @@ deny = [
         "tcl-ide-sslictcl", "tcl-ide-tokens", "tcl-ide-views", "tcl-ide-workspace", "tcl-ir",
         "tcl-irules", "tcl-lexer", "tcl-lib-irules", "tcl-lowering", "tcl-lsp-db",
         "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-server-it", "tcl-model",
-        "tcl-names", "tcl-native-model", "tcl-numeric", "tcl-regex", "tcl-registry",
-        "tcl-registry-it", "tcl-runtime", "tcl-runtime-api", "tcl-session", "tcl-source",
-        "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it", "tcl-sslictcl", "tcl-syntax",
-        "tcl-value-syntax", "tcl-vm", "tcl-vm-it", "xtask"
+        "tcl-names", "tcl-native-model", "tcl-native-plan", "tcl-numeric", "tcl-regex",
+        "tcl-registry", "tcl-registry-it", "tcl-runtime", "tcl-runtime-api", "tcl-session",
+        "tcl-source", "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it", "tcl-sslictcl",
+        "tcl-syntax", "tcl-value-syntax", "tcl-vm", "tcl-vm-it", "xtask"
     ] },
     { name = "tcl-cshim", wrappers = ["tcl-cshim-it", "tcl-vm-cli"] },
     { name = "tcl-diagram", wrappers = [
@@ -243,12 +244,12 @@ deny = [
         "tcl-lib-ticklecharts", "tcl-lib-tk", "tcl-lib-tmsh", "tcl-lowering", "tcl-lsp-commands",
         "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-it",
         "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp",
-        "tcl-model", "tcl-names", "tcl-native-model", "tcl-numeric", "tcl-pkg", "tcl-pkg-model",
-        "tcl-regex", "tcl-registry", "tcl-registry-it", "tcl-runtime", "tcl-runtime-api",
-        "tcl-session", "tcl-source", "tcl-source-store", "tcl-spec-hooks", "tcl-spec-hooks-it",
-        "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl", "tcl-spectcl-it", "tcl-sslictcl",
-        "tcl-syntax", "tcl-test-support", "tcl-value-syntax", "tcl-values", "tcl-vm", "tcl-vm-cli",
-        "tcl-vm-it", "tcl-vm-wasm", "xtask", "xtask-backing"
+        "tcl-model", "tcl-names", "tcl-native-model", "tcl-native-plan", "tcl-numeric", "tcl-pkg",
+        "tcl-pkg-model", "tcl-regex", "tcl-registry", "tcl-registry-it", "tcl-runtime",
+        "tcl-runtime-api", "tcl-session", "tcl-source", "tcl-source-store", "tcl-spec-hooks",
+        "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl",
+        "tcl-spectcl-it", "tcl-sslictcl", "tcl-syntax", "tcl-test-support", "tcl-value-syntax",
+        "tcl-values", "tcl-vm", "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm", "xtask", "xtask-backing"
     ] },
     { name = "tcl-dialect-jim", wrappers = ["tcl-catalogue"] },
     { name = "tcl-dialect-tcl", wrappers = [
@@ -358,11 +359,11 @@ deny = [
         "tcl-lsp-commands", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-diagnostics",
         "tcl-lsp-documents", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server",
         "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp", "tcl-model", "tcl-names",
-        "tcl-native-model", "tcl-pkg-model", "tcl-registry", "tcl-registry-it", "tcl-runtime",
-        "tcl-runtime-api", "tcl-session", "tcl-source", "tcl-spec-studio", "tcl-spec-studio-it",
-        "tcl-spec-studio-wasm", "tcl-spectcl", "tcl-spectcl-it", "tcl-sslictcl", "tcl-syntax",
-        "tcl-value-syntax", "tcl-values", "tcl-vm", "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm",
-        "xtask"
+        "tcl-native-model", "tcl-native-plan", "tcl-pkg-model", "tcl-registry", "tcl-registry-it",
+        "tcl-runtime", "tcl-runtime-api", "tcl-session", "tcl-source", "tcl-spec-studio",
+        "tcl-spec-studio-it", "tcl-spec-studio-wasm", "tcl-spectcl", "tcl-spectcl-it",
+        "tcl-sslictcl", "tcl-syntax", "tcl-value-syntax", "tcl-values", "tcl-vm", "tcl-vm-cli",
+        "tcl-vm-it", "tcl-vm-wasm", "xtask"
     ] },
     { name = "tcl-lib-aes", wrappers = ["tcl-catalogue"] },
     { name = "tcl-lib-argparse", wrappers = ["tcl-catalogue", "tcl-registry-it"] },
@@ -607,7 +608,7 @@ deny = [
         "bpf-tcl-ir", "bpf-tcl-ir-it", "tcl-analysis", "tcl-cli", "tcl-codegen", "tcl-codegen-it",
         "tcl-compile", "tcl-compiler", "tcl-compiler-it", "tcl-explorer", "tcl-ide-assist",
         "tcl-ide-edit", "tcl-ide-format", "tcl-ide-views", "tcl-lsp-db", "tcl-lsp-db-it",
-        "tcl-spectcl", "tcl-vm-cli", "tcl-vm-it"
+        "tcl-native-plan", "tcl-spectcl", "tcl-vm-cli", "tcl-vm-it"
     ] },
     { name = "tcl-lsp-commands", wrappers = ["tcl-lsp-server"] },
     { name = "tcl-lsp-db", wrappers = [
@@ -627,23 +628,23 @@ deny = [
     ] },
     { name = "tcl-lsp-workspace", wrappers = ["tcl-lsp-diagnostics", "tcl-lsp-server"] },
     { name = "tcl-model", wrappers = [
-        "f5-xc", "f5-xc-it", "tcl-analysis", "tcl-binding", "tcl-cli", "tcl-cli-support",
-        "tcl-codegen", "tcl-codegen-it", "tcl-compile", "tcl-compiler", "tcl-compiler-it",
-        "tcl-diagram", "tcl-diagram-it", "tcl-explorer", "tcl-ide-assist", "tcl-ide-diagnostics",
-        "tcl-ide-diagnostics-fixtures", "tcl-ide-edit", "tcl-ide-f5", "tcl-ide-format",
-        "tcl-ide-model", "tcl-ide-names", "tcl-ide-nav", "tcl-ide-sslictcl", "tcl-ide-symbols",
-        "tcl-ide-tokens", "tcl-ide-views", "tcl-ide-workspace", "tcl-ir", "tcl-irules",
-        "tcl-irules-it", "tcl-lowering", "tcl-lsp-commands", "tcl-lsp-db", "tcl-lsp-db-it",
-        "tcl-lsp-documents", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-session", "tcl-mcp",
-        "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl", "tcl-spectcl-it", "tcl-vm-it",
-        "xtask"
+        "bpf-tcl-ir", "f5-xc", "f5-xc-it", "tcl-analysis", "tcl-binding", "tcl-cli",
+        "tcl-cli-support", "tcl-codegen", "tcl-codegen-it", "tcl-compile", "tcl-compiler",
+        "tcl-compiler-it", "tcl-diagram", "tcl-diagram-it", "tcl-explorer", "tcl-ide-assist",
+        "tcl-ide-diagnostics", "tcl-ide-diagnostics-fixtures", "tcl-ide-edit", "tcl-ide-f5",
+        "tcl-ide-format", "tcl-ide-model", "tcl-ide-names", "tcl-ide-nav", "tcl-ide-sslictcl",
+        "tcl-ide-symbols", "tcl-ide-tokens", "tcl-ide-views", "tcl-ide-workspace", "tcl-ir",
+        "tcl-irules", "tcl-irules-it", "tcl-lowering", "tcl-lsp-commands", "tcl-lsp-db",
+        "tcl-lsp-db-it", "tcl-lsp-documents", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-session",
+        "tcl-mcp", "tcl-native-plan", "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl",
+        "tcl-spectcl-it", "tcl-vm-it", "xtask"
     ] },
     { name = "tcl-names", wrappers = [
         "tcl-analysis", "tcl-binding", "tcl-codegen", "tcl-codegen-it", "tcl-compile",
         "tcl-compiler", "tcl-compiler-it", "tcl-explorer", "tcl-ide-assist", "tcl-ide-edit",
         "tcl-ide-format", "tcl-ide-model", "tcl-ide-names", "tcl-ide-nav", "tcl-ide-symbols",
         "tcl-ide-tokens", "tcl-ide-workspace", "tcl-ir", "tcl-lowering", "tcl-lsp-it",
-        "tcl-lsp-server", "tcl-model", "tcl-spectcl", "tcl-values"
+        "tcl-lsp-server", "tcl-model", "tcl-native-plan", "tcl-spectcl", "tcl-values"
     ] },
     { name = "tcl-native-model", wrappers = [
         "tcl-analysis", "tcl-binding", "tcl-codegen", "tcl-codegen-it", "tcl-compile",
@@ -652,9 +653,12 @@ deny = [
         "tcl-ide-assist", "tcl-ide-format", "tcl-ide-model", "tcl-ide-names", "tcl-ide-nav",
         "tcl-ide-tokens", "tcl-ide-workspace", "tcl-ir", "tcl-irule-test", "tcl-irule-test-it",
         "tcl-lowering", "tcl-lsp-db-it", "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-server",
-        "tcl-model", "tcl-names", "tcl-registry", "tcl-registry-it", "tcl-runtime",
-        "tcl-spec-hooks", "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it",
-        "tcl-values", "tcl-vm", "tcl-vm-it"
+        "tcl-model", "tcl-names", "tcl-native-plan", "tcl-registry", "tcl-registry-it",
+        "tcl-runtime", "tcl-spec-hooks", "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spectcl",
+        "tcl-spectcl-it", "tcl-values", "tcl-vm", "tcl-vm-it"
+    ] },
+    { name = "tcl-native-plan", wrappers = [
+        "tcl-codegen", "tcl-codegen-it", "tcl-compile", "tcl-compiler-it", "tcl-explorer"
     ] },
     { name = "tcl-numeric", wrappers = ["tcl-cmd-core", "tcl-expr", "tcl-syntax"] },
     { name = "tcl-pkg", wrappers = ["tcl-cli", "tcl-cli-support"] },
@@ -750,10 +754,10 @@ deny = [
         "tcl-lowering", "tcl-lsp-commands", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-diagnostics",
         "tcl-lsp-documents", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server",
         "tcl-lsp-server-it", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp", "tcl-model",
-        "tcl-names", "tcl-pkg", "tcl-registry-it", "tcl-runtime", "tcl-session", "tcl-spec-hooks",
-        "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spec-studio-wasm",
-        "tcl-spectcl", "tcl-spectcl-it", "tcl-values", "tcl-vm", "tcl-vm-cli", "tcl-vm-it",
-        "tcl-vm-wasm", "xtask", "xtask-backing"
+        "tcl-names", "tcl-native-plan", "tcl-pkg", "tcl-registry-it", "tcl-runtime", "tcl-session",
+        "tcl-spec-hooks", "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spec-studio-it",
+        "tcl-spec-studio-wasm", "tcl-spectcl", "tcl-spectcl-it", "tcl-values", "tcl-vm",
+        "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm", "xtask", "xtask-backing"
     ] },
     { name = "tcl-runtime", wrappers = ["tcl-spec-hooks-it", "xtask-backing"] },
     { name = "tcl-runtime-api", wrappers = [
@@ -761,9 +765,9 @@ deny = [
         "tcl-codegen", "tcl-codegen-it", "tcl-compile", "tcl-compiler", "tcl-compiler-it",
         "tcl-dialect-tcl", "tcl-engine-api", "tcl-engine-tclvm", "tcl-engine-tclvm-it",
         "tcl-engine-wasm", "tcl-fuzz", "tcl-ir", "tcl-irule-test", "tcl-irule-test-it",
-        "tcl-lowering", "tcl-lsp-db-it", "tcl-names", "tcl-native-model", "tcl-registry",
-        "tcl-registry-it", "tcl-runtime", "tcl-spectcl", "tcl-spectcl-it", "tcl-values", "tcl-vm",
-        "tcl-vm-cli", "tcl-vm-it", "xtask", "xtask-backing"
+        "tcl-lowering", "tcl-lsp-db-it", "tcl-names", "tcl-native-model", "tcl-native-plan",
+        "tcl-registry", "tcl-registry-it", "tcl-runtime", "tcl-spectcl", "tcl-spectcl-it",
+        "tcl-values", "tcl-vm", "tcl-vm-cli", "tcl-vm-it", "xtask", "xtask-backing"
     ] },
     { name = "tcl-sandbox", wrappers = ["tcl-cli", "tcl-pkg"] },
     { name = "tcl-session", wrappers = [
@@ -778,8 +782,8 @@ deny = [
         "tcl-ide-model", "tcl-ide-names", "tcl-ide-nav", "tcl-ide-symbols", "tcl-ide-tokens",
         "tcl-ide-views", "tcl-ide-workspace", "tcl-ir", "tcl-irule-test", "tcl-irules",
         "tcl-lowering", "tcl-lsp-db-it", "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-server",
-        "tcl-lsp-workspace", "tcl-mcp", "tcl-spec-studio", "tcl-spectcl", "tcl-sslictcl",
-        "tcl-values", "tcl-vm-it", "xtask"
+        "tcl-lsp-workspace", "tcl-mcp", "tcl-native-plan", "tcl-spec-studio", "tcl-spectcl",
+        "tcl-sslictcl", "tcl-values", "tcl-vm-it", "xtask"
     ] },
     { name = "tcl-source-store", wrappers = [
         "f5-cli", "tcl-cli", "tcl-cli-support", "tcl-ide-diagnostics",
@@ -816,11 +820,11 @@ deny = [
         "tcl-ide-views", "tcl-ide-workspace", "tcl-ir", "tcl-irule-test", "tcl-irule-test-it",
         "tcl-irules", "tcl-irules-it", "tcl-lowering", "tcl-lsp-db", "tcl-lsp-db-it",
         "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-session", "tcl-mcp",
-        "tcl-model", "tcl-names", "tcl-native-model", "tcl-pkg", "tcl-pkg-model", "tcl-regex",
-        "tcl-registry", "tcl-registry-it", "tcl-runtime", "tcl-runtime-api", "tcl-source",
-        "tcl-spec-hooks", "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl", "tcl-spectcl-it",
-        "tcl-sslictcl", "tcl-values", "tcl-vm", "tcl-vm-cli", "tcl-vm-it", "xtask",
-        "xtask-backing"
+        "tcl-model", "tcl-names", "tcl-native-model", "tcl-native-plan", "tcl-pkg",
+        "tcl-pkg-model", "tcl-regex", "tcl-registry", "tcl-registry-it", "tcl-runtime",
+        "tcl-runtime-api", "tcl-source", "tcl-spec-hooks", "tcl-spec-studio", "tcl-spec-studio-it",
+        "tcl-spectcl", "tcl-spectcl-it", "tcl-sslictcl", "tcl-values", "tcl-vm", "tcl-vm-cli",
+        "tcl-vm-it", "xtask", "xtask-backing"
     ] },
     { name = "tcl-test-support", wrappers = [
         "tcl-bigip", "tcl-cli", "tcl-cmd-core", "tcl-codegen-it", "tcl-compiler",
@@ -835,7 +839,7 @@ deny = [
     { name = "tcl-values", wrappers = [
         "tcl-analysis", "tcl-binding", "tcl-codegen", "tcl-codegen-it", "tcl-compiler",
         "tcl-compiler-it", "tcl-explorer", "tcl-ide-format", "tcl-irules", "tcl-lowering",
-        "tcl-lsp-db-it", "tcl-spectcl-it"
+        "tcl-lsp-db-it", "tcl-native-plan", "tcl-spectcl-it"
     ] },
     { name = "tcl-version", wrappers = [
         "bigip-query-wasm", "bigip-report-gen-py", "bigip-report-gen-rust", "f5-cli", "tcl-cli",
