@@ -4023,6 +4023,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-commands"
+version = "0.1.0"
+dependencies = [
+ "f5-xc",
+ "serde_json",
+ "tcl-bigip",
+ "tcl-bigip-query",
+ "tcl-compiler",
+ "tcl-diagram",
+ "tcl-dialect",
+ "tcl-explorer",
+ "tcl-ide-views",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
@@ -4041,26 +4059,45 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-server"
+name = "tcl-lsp-diagnostics"
 version = "0.1.0"
 dependencies = [
  "f5-xc",
+ "ls-types",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-ide-diagnostics",
+ "tcl-ide-sslictcl",
+ "tcl-lexer",
+ "tcl-lsp-session",
+]
+
+[[package]]
+name = "tcl-lsp-documents"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-lexer",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lsp-server"
+version = "0.1.0"
+dependencies = [
  "futures-util",
- "gloo-timers",
- "js-sys",
+ "ls-types",
  "salsa",
  "serde",
  "serde_json",
  "sha2",
  "tcl-bigip",
- "tcl-bigip-query",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
- "tcl-diagram",
  "tcl-dialect",
- "tcl-explorer",
  "tcl-ide-assist",
  "tcl-ide-diagnostics",
  "tcl-ide-edit",
@@ -4072,14 +4109,18 @@ dependencies = [
  "tcl-ide-sslictcl",
  "tcl-ide-symbols",
  "tcl-ide-tokens",
- "tcl-ide-views",
  "tcl-ide-workspace",
  "tcl-lexer",
+ "tcl-lsp-commands",
  "tcl-lsp-db",
+ "tcl-lsp-diagnostics",
+ "tcl-lsp-documents",
+ "tcl-lsp-session",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
+ "tcl-session",
  "tcl-source",
  "tcl-source-store",
  "tcl-spectcl",
@@ -4088,7 +4129,6 @@ dependencies = [
  "tokio",
  "tower",
  "tower-lsp-server",
- "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -4107,6 +4147,25 @@ dependencies = [
  "tower",
  "tower-lsp-server",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "tcl-lsp-session"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "gloo-timers",
+ "js-sys",
+ "ls-types",
+ "salsa",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-lsp-db",
+ "tcl-source-store",
+ "tokio",
  "wasm-bindgen-futures",
 ]
 
@@ -4219,6 +4278,17 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-session"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
 ]
 
 [[package]]
