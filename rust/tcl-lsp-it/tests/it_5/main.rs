@@ -30,6 +30,8 @@ mod datagroup_residual;
 mod edit_host;
 mod force_import_shadow_consumers;
 mod issue_2507;
+#[path = "../core_units/fixtures/linked_editing_range.rs"]
+mod linked_editing_range_fixture;
 mod lsp_providers;
 mod mathfunc_and_word_recognition;
 mod minify_residual;
