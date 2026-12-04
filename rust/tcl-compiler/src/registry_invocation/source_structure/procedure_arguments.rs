@@ -20,7 +20,7 @@
 
 use super::OriginalOperandSource;
 use super::procedure::original_procedure_source_descriptor;
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
 
@@ -94,7 +94,7 @@ impl<'a> OriginalProcedureArguments<'a> {
 #[must_use]
 pub fn original_procedure_arguments<'a>(
     source: &str,
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<OriginalProcedureArguments<'a>> {
     // naming.source.original-procedure-argument-topology

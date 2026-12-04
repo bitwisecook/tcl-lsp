@@ -207,14 +207,22 @@ impl<'a> CommentLineWalker<'a> {
         config: tcl_lexer::LexerConfig,
         registry: FactView<'a>,
     ) -> Self {
-        let source_context = registry.profile().filter(|profile| {
-            tcl_native_model::InvocationDialect::of_profile(profile).authored_name_policy().is_some()
-        }).map(|profile| {
-            let generation = crate::environment_ingress::context_for_profile(profile);
-            let context = std::sync::Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
-            let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
-            std::sync::Arc::new(crate::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(whole, input))
-        });
+        let source_context = registry
+            .profile()
+            .filter(|profile| {
+                tcl_native_model::InvocationDialect::of_profile(profile)
+                    .authored_name_policy()
+                    .is_some()
+            })
+            .map(|profile| {
+                let generation = crate::environment_ingress::context_for_profile(profile);
+                let context = std::sync::Arc::new(
+                    generation.with_command_store(registry.snapshot().shared_registry()),
+                );
+                let input =
+                    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
+                std::sync::Arc::new(crate::analyser::registry_context::capture(whole, input))
+            });
         let identities = source_context.as_ref().map_or_else(
             || crate::realm::document_realm_bindings_with_config(whole, config, registry),
             |source| source.retained_source_realm().clone(),

@@ -316,7 +316,7 @@ fn standalone_source_registry_context(
         config,
     );
     Some(
-        tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(
+        tcl_compiler::analyser::registry_context::capture(
             source, input,
         ),
     )

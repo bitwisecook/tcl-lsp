@@ -56,8 +56,11 @@ impl RewriteWireSource {
                 inputs_epoch,
             } => {
                 if proposal.as_ref() != doc.text
-                    || tcl_compiler::source_graph::current_analysis(doc.analysis_text, analysis)
-                        .is_none()
+                    || tcl_compiler::command_binding::body_report::current_analysis(
+                        doc.analysis_text,
+                        analysis,
+                    )
+                    .is_none()
                 {
                     return None;
                 }

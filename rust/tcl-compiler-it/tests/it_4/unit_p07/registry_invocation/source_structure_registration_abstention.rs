@@ -47,7 +47,7 @@ fn context(source: &str, version: tcl_dialect::TclVersion) -> OriginalSourceRegi
         ),
         config,
     );
-    OriginalSourceRegistryContext::capture_standalone_structure(source, input)
+    tcl_compiler::analyser::registry_context::capture_standalone_structure(source, input)
 }
 
 #[test]
@@ -179,8 +179,10 @@ fn standalone_abstention_rejects_body_directive_shadow_and_malformed_inputs() {
     crate::install_surfaces();
     let version = tcl_dialect::TclVersion::V8_6;
     let prepared = context(TWO_ROWS, version);
-    let general =
-        OriginalSourceRegistryContext::capture(TWO_ROWS, prepared.editing_input().clone());
+    let general = tcl_compiler::analyser::registry_context::capture(
+        TWO_ROWS,
+        prepared.editing_input().clone(),
+    );
     assert!(
         general.standalone_schema_abstentions().is_none(),
         "general settings cannot claim structural settings"

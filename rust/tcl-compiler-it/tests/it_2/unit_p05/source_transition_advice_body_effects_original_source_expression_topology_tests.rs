@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input() -> ResolvedAnalysisInput {
@@ -42,7 +41,7 @@ fn original_logical_expression_child_retains_alias_actual_base_and_no_native_rec
     let input = input();
     assert!(input.has_logical_source_name_context());
     let source = "\u{feff}interp alias {} \u{feff}match {} regexp\nif {![\u{feff}match λ λ out]} {puts $out}";
-    let syntax = OriginalSourceRegistryContext::capture(source, input.clone());
+    let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
     let start = u32::try_from(source.find("\u{feff}match λ").unwrap()).unwrap();
     let end = u32::try_from(source.find("]}").unwrap()).unwrap();
     let children = tcl_source::segment::segment_commands_with_offset_and_config(

@@ -583,7 +583,8 @@ pub(in super::super) fn compute_source_inheritance(
     let mut unresolvable_source = false;
     let mut own_edges: Vec<tcl_ide_names::source_graph::RunEdge> = Vec::new();
     for src in &analysis.source_targets {
-        if let Some(original) = &src.original_interpreter_source_load
+        if let Some(original) =
+            tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load(src)
             && !original.matches_analysis(analysis)
         {
             unresolvable_source = true;

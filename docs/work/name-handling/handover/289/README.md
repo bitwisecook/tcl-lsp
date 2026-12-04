@@ -119,3 +119,26 @@ projections at layer 7 rank 7. The source-route checks, crate rank
 preflight, host lockfile resolution and CI path checks accompany the
 extraction. Workspace Clippy, all gates and the integration failure-name
 comparison remain open.
+
+### Cargo dependency cones
+
+The table counts distinct package name and version pairs, excluding the
+provider itself, from the default-feature Cargo trees. The normal trees
+of the eleven generic providers contain none of the BIG-IP, iRules, or
+ssl::tcl crates.
+
+| Provider | Normal | Normal, build and dev |
+| --- | ---: | ---: |
+| `tcl-ide-assist` | 80 | 82 |
+| `tcl-ide-diagnostics` | 78 | 80 |
+| `tcl-ide-edit` | 83 | 85 |
+| `tcl-ide-f5` | 147 | 152 |
+| `tcl-ide-format` | 73 | 75 |
+| `tcl-ide-model` | 72 | 74 |
+| `tcl-ide-names` | 73 | 75 |
+| `tcl-ide-nav` | 80 | 82 |
+| `tcl-ide-sslictcl` | 136 | 141 |
+| `tcl-ide-symbols` | 74 | 76 |
+| `tcl-ide-tokens` | 74 | 76 |
+| `tcl-ide-views` | 74 | 76 |
+| `tcl-ide-workspace` | 79 | 81 |

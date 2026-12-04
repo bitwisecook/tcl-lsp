@@ -24,8 +24,8 @@ use super::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
     SourceAdviceNameInput, SourceAdviceWord, SourceCommandTransitionObligation,
 };
-use crate::analyser::AnalysisResult;
 use crate::analyser::ClassDef;
+use crate::command_binding::BodyReport;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use std::{collections::BTreeMap, sync::Arc};
 use tcl_core_types::ByteCommandSlot;
@@ -101,9 +101,9 @@ impl OriginalSourceClassDeclaration {
     #[must_use]
     pub fn source_class<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a SourceDeclarationMetadata<ClassDef>> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let context = input.context_registry();
         let original = self
             .name
@@ -127,11 +127,11 @@ impl OriginalSourceClassDeclaration {
     /// model. Exact factory input and original naming/body tokens are required;
     /// reporting names cannot select a moved or deleted source class.
     #[must_use]
-    pub fn logical_source_class<'a>(&self, analysis: &'a AnalysisResult) -> Option<&'a ClassDef> {
+    pub fn logical_source_class<'a>(&self, analysis: &'a dyn BodyReport) -> Option<&'a ClassDef> {
         analysis
             .allows_retained_logical_declaration_advice()
             .then_some(())?;
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         (self.factory.logical_source_input() == Some(input)).then_some(())?;
         let name = self.name.logical_input()?.original_word();
         let context = input.context_registry();
@@ -165,7 +165,7 @@ impl OriginalSourceClassDeclaration {
             .filter(|record| self.matches_source_declaration(record));
         let declaration = declarations.next();
         declarations.next().is_none().then_some(())?;
-        let mut matching = analysis.all_classes.values().filter(|class| {
+        let mut matching = analysis.all_classes().values().filter(|class| {
             class.metaclass_provenance == tcl_model::class_def::MetaclassProvenance::Observed
                 && class.source_name.as_ref().is_none_or(|key| {
                     declaration.is_some_and(|record| {
@@ -186,7 +186,7 @@ impl OriginalSourceClassDeclaration {
     #[must_use]
     pub fn constructor_body_source_coverage(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
     ) -> Option<super::OriginalSourceConstructorBodyCoverage> {
         super::source_constructor_effects::capture(self, analysis)
     }
@@ -195,7 +195,7 @@ impl OriginalSourceClassDeclaration {
     #[must_use]
     pub fn from_class(
         source: &str,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         class: &SourceDeclarationMetadata<ClassDef>,
     ) -> Option<Self> {
         let receipt = crate::registry_invocation::source_structure::source_class_declaration_at(
@@ -471,7 +471,7 @@ impl OriginalSourceConstructorCall {
     #[must_use]
     pub fn source_factory_attempt(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
     ) -> Option<OriginalSourceClassFactoryAttempt<'_>> {
         #[cfg(test)]
         let trace_enabled =
@@ -480,9 +480,9 @@ impl OriginalSourceConstructorCall {
         let trace = |stage: &str, passed: bool| self.trace_source_factory_guard(stage, passed);
         #[cfg(test)]
         if trace_enabled {
-            trace("attempt.input", analysis.resolved_input.is_some());
+            trace("attempt.input", analysis.resolved_input().is_some());
         }
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let context = input.context_registry();
         let current = self.matches_source_context(
             self.original.first()?.image(),
@@ -581,9 +581,9 @@ impl OriginalSourceConstructorCall {
     #[must_use]
     pub fn logical_constructor_shape(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
     ) -> Option<OriginalSourceConstructorShape> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let context = input.context_registry();
         self.matches_source_context(
             self.original.first()?.image(),
@@ -604,9 +604,9 @@ impl OriginalSourceConstructorCall {
     #[must_use]
     pub fn constructor_shape(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
     ) -> Option<OriginalSourceConstructorShape> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let context = input.context_registry();
         self.matches_source_context(
             self.original.first()?.image(),

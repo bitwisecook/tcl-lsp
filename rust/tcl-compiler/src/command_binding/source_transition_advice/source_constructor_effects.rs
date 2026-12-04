@@ -19,7 +19,7 @@
 //! Explicit original constructor-body coverage, independent of call effects.
 
 use super::OriginalSourceClassDeclaration;
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::registry_invocation::{
     OriginalSourceDefinitionMemberScriptBody, OriginalSourceScriptBody,
 };
@@ -90,10 +90,10 @@ impl OriginalSourceConstructorBodyCoverage {
 
     pub(crate) fn for_source_attempt(
         &self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         original: &[NativeWord],
     ) -> Option<OriginalSourceConstructorBodyAttempt> {
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let realm = analysis.retained_command_realm_arc()?;
         let image = realm.original_source_image()?;
         (self.realm.matches_resolved_analysis_input(&self.input)
@@ -227,9 +227,9 @@ fn capture_constructor_member(
 
 pub(super) fn capture(
     class: &OriginalSourceClassDeclaration,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
 ) -> Option<OriginalSourceConstructorBodyCoverage> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let realm = analysis.retained_command_realm_arc()?;
     let image = realm.original_source_image()?;
     let context = input.context_registry();

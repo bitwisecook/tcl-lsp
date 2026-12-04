@@ -375,7 +375,7 @@ impl SourceInvocationBinding {
     pub(super) fn authenticated_argument_syntax_report_eq(
         &self,
         other: &Self,
-        output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
+        output: &dyn crate::command_binding::body_report::ReportOutputPair,
     ) -> Option<()> {
         match (
             &self.original_argument_syntax,
@@ -410,10 +410,10 @@ impl SourceInvocationBinding {
 
     fn current_report_argument_syntax(
         &self,
-        analysis: &crate::analyser::AnalysisResult,
+        analysis: &dyn crate::command_binding::BodyReport,
     ) -> Option<&OriginalSourceArgumentSyntax> {
         let syntax = self.original_argument_syntax.as_deref()?;
-        let input = analysis.resolved_input.as_ref()?;
+        let input = analysis.resolved_input()?;
         let original = syntax.owner.metadata.source_analysis_input()?;
         if !Arc::ptr_eq(&syntax.owner, self.original_analysis_owner.as_ref()?)
             || !Arc::ptr_eq(&syntax.owner.source, &syntax.site.source)

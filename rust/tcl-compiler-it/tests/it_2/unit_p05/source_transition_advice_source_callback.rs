@@ -258,7 +258,11 @@ fn original_callback_registration_retains_actual_installer_and_captured_operand_
         let signature = analysis
             .command_invocations
             .iter()
-            .filter_map(|invocation| invocation.original_callback_signature_lookup.as_ref())
+            .filter_map(|invocation| {
+                tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                    invocation,
+                )
+            })
             .find(|lookup| lookup.prefix().name_input() == prefix.name_input())
             .expect(dialect);
         assert_eq!(signature.original().registration(), registration);

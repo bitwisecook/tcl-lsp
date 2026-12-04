@@ -60,7 +60,8 @@ fn expression_source_candidates_do_not_mix_same_slots_from_foreign_complete_inpu
     let source = "expr {Pi()}";
     let caller = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.find("Pi").unwrap()).unwrap();
-    let occurrence = caller.logical_math_function_at(source, offset).unwrap();
+    let occurrence =
+        tcl_compiler::command_binding::logical_math_function_at(&caller, source, offset).unwrap();
     let target_source = "namespace eval ::tcl::mathfunc {proc Pi {} {}}";
     let target = Analyser::new().analyse(target_source, "tcl");
     let foreign = foreign_analysis(target_source);

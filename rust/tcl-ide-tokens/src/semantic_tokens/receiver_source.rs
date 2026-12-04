@@ -233,7 +233,7 @@ pub(super) fn insert_collection_method(
     if let Some(method) = command.texts.get(1) {
         super::insert_user_configure_options(
             command,
-            class.hierarchy(),
+            &tcl_compiler::analyser::build_class_hierarchy(class.classes().clone()),
             ctx.registry,
             &class.metadata().qualified_name,
             method,
@@ -266,7 +266,7 @@ pub(super) fn insert_project_method(
         if let Some(method) = command.texts.get(1) {
             super::insert_user_configure_options(
                 command,
-                class.hierarchy(),
+                &tcl_compiler::analyser::build_class_hierarchy(class.classes().clone()),
                 ctx.registry,
                 &class.metadata().qualified_name,
                 method,

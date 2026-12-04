@@ -28,7 +28,7 @@ use super::{
     first_tail_command, original_query_document_image, retained_document_image,
     trace_original_source_role_option,
 };
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
@@ -39,12 +39,12 @@ use tcl_registry::facts::FactView;
 #[must_use]
 pub fn source_declared_command_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
 ) -> Option<crate::command_binding::OriginalDeclaredCommandWords> {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let config = input.lexer_config();
     let realm = analysis.retained_command_realm()?;
     let image = retained_document_image(source, realm, config)?;
@@ -94,50 +94,69 @@ pub fn source_declared_command_words(
 }
 
 impl OriginalSourceRegistryContext {
-    /// Capture an independently selected fresh source context. This never
-    /// analyses a detached body as a fresh source or invokes diagnostics.
-    #[must_use]
-    pub fn capture(source: &str, input: tcl_model::input::ResolvedAnalysisInput) -> Self {
-        let (realm, input) =
-            crate::analyser::Analyser::readonly_source_registry_realm(source, input);
-        Self {
-            image: tcl_lexer::SourceImage::document(source),
+    /// A fresh source context over `realm`, the readonly realm the analyser
+    /// selected for `source` under `input`. This never analyses a detached body
+    /// as a fresh source or invokes diagnostics.
+    pub(crate) fn from_readonly_realm(
+        source: &str,
+        input: tcl_model::input::ResolvedAnalysisInput,
+        realm: crate::realm::CommandBindingRealm,
+    ) -> Self {
+        Self::with_purpose(
+            source,
             input,
             realm,
-            purpose: OriginalRegistryCapturePurpose::General,
+            OriginalRegistryCapturePurpose::General,
+        )
+    }
+
+    /// The ordinary standalone structural consumer's context over its exact
+    /// pre-walk realm. `declares_directives` says whether the document holds
+    /// stub, `supports` or `provides` directives.
+    pub(crate) fn standalone_structure_from_readonly_realm(
+        source: &str,
+        input: tcl_model::input::ResolvedAnalysisInput,
+        realm: crate::realm::CommandBindingRealm,
+        declares_directives: bool,
+    ) -> Self {
+        Self {
+            declares_directives,
+            ..Self::with_purpose(
+                source,
+                input,
+                realm,
+                OriginalRegistryCapturePurpose::StandaloneStructure,
+            )
         }
     }
 
-    /// Capture the ordinary standalone structural consumer's exact pre-walk
-    /// input, settings and immutable realm, without producing an `AnalysisResult`.
-    #[must_use]
-    pub fn capture_standalone_structure(
+    /// The fixed package-index survey's context. Its realm alone carries the
+    /// survey-scoped conditional source control.
+    pub(crate) fn package_index_survey_from_readonly_realm(
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
+        realm: crate::realm::CommandBindingRealm,
     ) -> Self {
-        let (realm, input) =
-            crate::analyser::Analyser::readonly_standalone_structure_realm(source, input);
-        Self {
-            image: tcl_lexer::SourceImage::document(source),
+        Self::with_purpose(
+            source,
             input,
             realm,
-            purpose: OriginalRegistryCapturePurpose::StandaloneStructure,
-        }
+            OriginalRegistryCapturePurpose::PackageSurvey,
+        )
     }
 
-    /// Capture the fixed package-index survey's source context. Its realm
-    /// alone carries the survey-scoped conditional source control.
-    pub(crate) fn capture_package_index_survey(
+    fn with_purpose(
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
+        realm: crate::realm::CommandBindingRealm,
+        purpose: OriginalRegistryCapturePurpose,
     ) -> Self {
-        let (realm, input) =
-            crate::analyser::Analyser::readonly_package_index_survey_realm(source, input);
         Self {
             image: tcl_lexer::SourceImage::document(source),
             input,
             realm,
-            purpose: OriginalRegistryCapturePurpose::PackageSurvey,
+            purpose,
+            declares_directives: false,
         }
     }
 
@@ -262,11 +281,11 @@ impl OriginalSourceRegistryContext {
 /// expanded children use only independently retained readonly extents.
 pub fn selected_registry_words(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     segment: &tcl_source::segment::SegmentedCommand,
     registry: FactView<'_>,
 ) -> Option<OriginalRegistryWords> {
-    let config = analysis.body_lexer_config?;
+    let config = analysis.body_lexer_config()?;
     if !analysis.matches_original_source_image(
         &original_query_document_image(source, analysis, config),
         config,
@@ -277,7 +296,7 @@ pub fn selected_registry_words(
     if actual_registry.snapshot().semantic_key() != registry.snapshot().semantic_key() {
         return None;
     }
-    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let context = analysis.resolved_input()?.context_registry();
     selected_registry_words_with_context(
         source,
         config,

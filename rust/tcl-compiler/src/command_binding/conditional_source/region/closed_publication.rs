@@ -19,7 +19,8 @@
 //! One child publication under an exact completed source cut, never an entry.
 
 use super::{ConditionalOutcomeKind, OriginalSingleSourceCutSurvey};
-use crate::analyser::{AnalysisResult, ProcDef};
+use crate::analyser::ProcDef;
+use crate::command_binding::BodyReport;
 use crate::command_binding::{
     OriginalCommandPublication, OriginalCommandPublicationKind, OriginalCompletedCommandWorld,
 };
@@ -33,8 +34,8 @@ use tcl_syntax::naming::NamePolicyProtocol;
 /// root cut. The ordinary child ledger remains absent. This grants no Native
 /// entry, entered frame, compiler admission, execution or source edit.
 pub struct OriginalClosedSourceCutPublication<'a> {
-    prefix: &'a AnalysisResult,
-    child: &'a AnalysisResult,
+    prefix: &'a dyn BodyReport,
+    child: &'a dyn BodyReport,
     outcome: &'a super::OriginalSourceConditionalOutcome,
     child_world: OriginalCompletedCommandWorld,
     publication: OriginalCommandPublication,
@@ -43,8 +44,8 @@ pub struct OriginalClosedSourceCutPublication<'a> {
 impl OriginalClosedSourceCutPublication<'_> {
     /// Exact inherited analysis attachment, not another equal-source analysis.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &AnalysisResult) -> bool {
-        std::ptr::eq(self.child, analysis)
+    pub fn is_for_analysis(&self, analysis: &dyn BodyReport) -> bool {
+        std::ptr::addr_eq(self.child, analysis)
             && self.outcome.matches_prefix_analysis(self.prefix)
             && self.child.retained_command_realm().is_some_and(|realm| {
                 realm
@@ -110,7 +111,7 @@ impl<'a> OriginalSingleSourceCutSurvey<'a> {
             .original_procedure_declarations()
             .any(|row| std::ptr::eq(row, declaration))
             .then_some(())?;
-        let input = self.child.resolved_input.as_ref()?;
+        let input = self.child.resolved_input()?;
         if input.has_logical_source_name_context() || input.has_hosted_source_name_context() {
             return None;
         }

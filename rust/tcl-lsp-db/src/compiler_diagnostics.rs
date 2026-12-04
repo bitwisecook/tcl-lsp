@@ -251,7 +251,8 @@ pub fn compilation_unit_uncached_from_analysis(
     if analysis.analysis_context_unavailable.is_some() {
         return None;
     }
-    let (_image, config) = tcl_compiler::source_graph::current_analysis(text, analysis)?;
+    let (_image, config) =
+        tcl_compiler::command_binding::body_report::current_analysis(text, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),

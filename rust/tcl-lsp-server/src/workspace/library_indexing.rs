@@ -142,7 +142,7 @@ impl Backend {
             .analysis_for(uri, current.text.clone(), current.dialect.clone())
             .await?;
         let Some(current_request) = tcl_compiler::registry_invocation::source_structure::
-            source_logical_command_candidates_at(source, &current_analysis, offset)
+            source_logical_command_candidates_at(source, current_analysis.as_ref(), offset)
         else {
             return Ok(None);
         };

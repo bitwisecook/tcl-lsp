@@ -22,7 +22,7 @@ use super::{
     AdviceCell, AdviceGraph, AdviceInvocationContext, OriginalNativeProcedureBodyCommand,
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape, SourceAdviceWord,
 };
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, ByteNamespacePath, NameBytes};
@@ -434,7 +434,7 @@ impl OriginalNativeDeferredAutoloadAdvice {
 
     /// Exact retained declaration/source/input owner, not an equal text reanalysis.
     #[must_use]
-    pub fn is_for_analysis(&self, analysis: &AnalysisResult) -> bool {
+    pub fn is_for_analysis(&self, analysis: &dyn BodyReport) -> bool {
         self.command.caller_declaration(analysis).is_some()
             && analysis
                 .resolved_registry()
@@ -445,7 +445,7 @@ impl OriginalNativeDeferredAutoloadAdvice {
     #[must_use]
     pub fn caller_declaration<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<
         &'a crate::signature_scan::original_name::SourceDeclarationMetadata<
             crate::analyser::ProcDef,
@@ -505,10 +505,10 @@ impl OriginalNativeDeferredAutoloadAdvice {
 #[must_use]
 pub fn source_native_deferred_autoload_advice_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<OriginalNativeDeferredAutoloadAdvice> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let realm = analysis.retained_command_realm()?;
     let image = realm.original_source_image()?;
     if input.has_logical_source_name_context()

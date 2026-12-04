@@ -25,7 +25,7 @@ pub use frontier::{
 };
 
 use super::{OriginalRegistryWords, source_registry_words_at};
-use crate::analyser::AnalysisResult;
+use crate::command_binding::BodyReport;
 use crate::registry_invocation::{load_trace_flag, load_trace_option};
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -45,8 +45,8 @@ impl OriginalProjectSourceLoad {
     #[must_use]
     pub fn conditional_continuation(
         &self,
-        parent: &crate::analyser::AnalysisResult,
-        child: &crate::analyser::AnalysisResult,
+        parent: &dyn crate::command_binding::BodyReport,
+        child: &dyn crate::command_binding::BodyReport,
     ) -> Option<crate::command_binding::OriginalSourceConditionalContinuation> {
         let point = self.source_point_entry(parent)?;
         parent
@@ -60,8 +60,8 @@ impl OriginalProjectSourceLoad {
     #[must_use]
     pub fn conditional_continuation_with_outcome(
         &self,
-        parent: &AnalysisResult,
-        child_prefix: &AnalysisResult,
+        parent: &dyn BodyReport,
+        child_prefix: &dyn BodyReport,
         outcome: &crate::command_binding::OriginalSourceConditionalOutcome,
     ) -> Option<crate::command_binding::OriginalSourceConditionalContinuation> {
         let point = self.source_point_entry(parent)?;
@@ -81,14 +81,14 @@ impl OriginalProjectSourceLoad {
     #[must_use]
     pub fn source_point_entry(
         &self,
-        parent: &AnalysisResult,
+        parent: &dyn BodyReport,
     ) -> Option<crate::command_binding::OriginalSourcePointEntry> {
         // Optional/dynamic decoding requires a separately owned source ingress.
         // A path association alone cannot attest the host's decoded child image.
         if self.path_at != 0 || self.words.arguments().len() != 1 {
             return None;
         }
-        let input = parent.resolved_input.as_ref()?;
+        let input = parent.resolved_input()?;
         let realm = parent.retained_command_realm()?;
         let image = realm.original_source_image()?;
         if !self.matches_source(image, input)
@@ -174,15 +174,15 @@ impl OriginalProjectSourceLoad {
 #[must_use]
 pub fn original_project_source_load_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<OriginalProjectSourceLoad> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let image = tcl_lexer::SourceImage::document(source);
     analysis
         .matches_original_source_image(&image, input.lexer_config())
         .then_some(())?;
-    let mut candidates = analysis.source_targets.iter().filter_map(|target| {
+    let mut candidates = analysis.source_targets().iter().filter_map(|target| {
         let load = target.original_project_source_load.as_ref()?;
         (target.original_interpreter_source_load.is_none()
             && load.words.head_source()?.span().start() == offset
@@ -207,10 +207,10 @@ pub fn original_project_source_load_at(
 #[must_use]
 pub(crate) fn capture_original_project_source_load_at(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     offset: u32,
 ) -> Option<OriginalProjectSourceLoad> {
-    let input = load_trace_option("input", Some(offset), analysis.resolved_input.as_ref())?;
+    let input = load_trace_option("input", Some(offset), analysis.resolved_input())?;
     let image = tcl_lexer::SourceImage::document(source);
     if !load_trace_flag(
         "image",

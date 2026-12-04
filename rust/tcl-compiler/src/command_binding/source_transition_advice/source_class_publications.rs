@@ -23,7 +23,8 @@ use super::{
     OriginalSourceCommandTransition, OriginalSourceTransitionAdviceTape,
     SourceCommandTransitionObligation,
 };
-use crate::analyser::{AnalysisResult, ClassDef};
+use crate::analyser::ClassDef;
+use crate::command_binding::BodyReport;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use std::sync::Arc;
@@ -77,7 +78,7 @@ impl OriginalSourceClassPublication {
     #[must_use]
     pub fn source_class<'a>(
         &self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Option<&'a SourceDeclarationMetadata<ClassDef>> {
         self.declaration.source_class(analysis)
     }
@@ -186,7 +187,7 @@ impl OriginalSourceClassPublications {
     #[must_use]
     pub fn candidates<'a>(
         &'a self,
-        analysis: &'a AnalysisResult,
+        analysis: &'a dyn BodyReport,
     ) -> Vec<OriginalSourceClassCandidate<'a>> {
         // naming.source.original-class-publications
         // docs/design/analysis/name-resolution-proofs/source-original-class-publications.md
@@ -194,7 +195,7 @@ impl OriginalSourceClassPublications {
             return Vec::new();
         }
         self.candidates_from_retained_records(
-            analysis.resolved_input.as_ref(),
+            analysis.resolved_input(),
             analysis.original_class_declarations(),
         )
     }

@@ -121,7 +121,7 @@ pub fn optimise_under_policy_from_analysis(
     policy: &Policy,
 ) -> OptimisedSource {
     let Some(input) =
-        tcl_compiler::source_graph::current_analysis(source, analysis).and_then(|(_, config)| {
+        tcl_compiler::command_binding::body_report::current_analysis(source, analysis).and_then(|(_, config)| {
             analysis.resolved_input.as_ref().filter(|input| {
                 tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
                     registry,

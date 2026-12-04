@@ -18,6 +18,7 @@
 
 //! Original source bodies retain their selected scoped candidate schema.
 
+use crate::command_binding::BodyReport;
 use std::sync::Arc;
 
 use super::{OriginalConditionalRegistryMetadata, OriginalConditionalVendorRegistryMetadata};
@@ -358,45 +359,43 @@ fn selected_bodies(
     )
 }
 
-impl crate::analyser::AnalysisResult {
-    /// Select the innermost independently retained source scoped-body schema.
-    /// Reporting regions and stale/ambiguous source owners never donate it.
-    #[must_use]
-    pub fn original_scoped_body_in_source(
-        &self,
-        image: &SourceImage,
-        config: LexerConfig,
-        offset: u32,
-    ) -> Option<&OriginalSourceScopedBody> {
-        if !self.matches_original_source_image(image, config) {
-            return None;
+/// Select the innermost independently retained source scoped-body schema.
+/// Reporting regions and stale/ambiguous source owners never donate it.
+#[must_use]
+pub fn original_scoped_body_in_source<'a>(
+    analysis: &'a dyn BodyReport,
+    image: &SourceImage,
+    config: LexerConfig,
+    offset: u32,
+) -> Option<&'a OriginalSourceScopedBody> {
+    if !analysis.matches_original_source_image(image, config) {
+        return None;
+    }
+    let registry = analysis.resolved_registry()?;
+    let context = analysis.resolved_input()?.context_registry();
+    let mut selected: Option<&OriginalSourceScopedBody> = None;
+    for body in analysis.original_scoped_bodies() {
+        let span = body.content_span();
+        if !body.matches_source(image, config)
+            || !body.matches_registry(registry)
+            || body.context() != context.context()
+            || offset < span.start()
+            || offset >= span.end()
+        {
+            continue;
         }
-        let registry = self.resolved_registry()?;
-        let context = self.resolved_input.as_ref()?.context_registry();
-        let mut selected: Option<&OriginalSourceScopedBody> = None;
-        for body in &self.original_scoped_bodies {
-            let span = body.content_span();
-            if !body.matches_source(image, config)
-                || !body.matches_registry(registry)
-                || body.context() != context.context()
-                || offset < span.start()
-                || offset >= span.end()
-            {
+        if let Some(previous) = selected {
+            let prior = previous.content_span();
+            if prior == span && previous != body {
+                return None;
+            }
+            if prior.end() - prior.start() <= span.end() - span.start() {
                 continue;
             }
-            if let Some(previous) = selected {
-                let prior = previous.content_span();
-                if prior == span && previous != body {
-                    return None;
-                }
-                if prior.end() - prior.start() <= span.end() - span.start() {
-                    continue;
-                }
-            }
-            selected = Some(body);
         }
-        selected
+        selected = Some(body);
     }
+    selected
 }
 
 /// Purpose of an original script region inventory, independent of body entry.

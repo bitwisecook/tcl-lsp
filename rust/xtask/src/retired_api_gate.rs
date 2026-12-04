@@ -419,6 +419,55 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "tcl_compiler::MAX_EXACT_COMPLETION_CODES",
         outside_registry_only: false,
     },
+    // Item 250: binding reads a finished report through `BodyReport` and never
+    // names the analyser. Its report helpers, class metadata and current-image
+    // check live under `command_binding`; the readonly realm captures live in
+    // `analyser::registry_context`; the analyser configures itself for a source
+    // point.
+    RetiredPattern {
+        needle: "source_graph::current_analysis",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::original_instance_metadata_order",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::original_direct_metadata_relations_for_records",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::OriginalInstanceClassMetadata",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::OriginalInstanceMethodDisplay",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "original_metadata::original_instance_method_display",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "OriginalSourceRegistryContext::capture",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "OriginalPackageIndexSourceSurvey::capture",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "SourceAnalysisEntry::analyse_in_extensible_host_for_test",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "configure_analyser",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "accepts_analyser_source_settings",
+        outside_registry_only: false,
+    },
     RetiredPattern {
         needle: "tcl_compiler::analyser::ResolvedAnalysisInput",
         outside_registry_only: false,

@@ -46,7 +46,7 @@ pub(in super::super) fn configured_coarse_semantic_tokens(
     analysis: &AnalysisResult,
 ) -> jsonrpc::Result<Vec<u32>> {
     if analysis.resolved_input.is_none()
-        || tcl_compiler::source_graph::current_analysis(text, analysis).is_none()
+        || tcl_compiler::command_binding::body_report::current_analysis(text, analysis).is_none()
     {
         return Err(coarse_semantic_source_changed());
     }

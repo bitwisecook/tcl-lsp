@@ -106,7 +106,8 @@ impl SourceSyntaxStructure {
         source: &str,
         analysis: &AnalysisResult,
     ) -> Option<Vec<SegmentedCommand>> {
-        let (_, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        let (_, config) =
+            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
         Some(SourceStructure::capture(source, Some(analysis), config)?.commands)
     }
 

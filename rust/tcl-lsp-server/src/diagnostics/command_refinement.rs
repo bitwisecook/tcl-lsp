@@ -279,9 +279,11 @@ pub(in super::super) fn settle_cross_file_calls(
     for invocation in &analysis.command_invocations {
         let key = (invocation.range.start(), invocation.range.end());
         if invocation.is_mathfunc_call {
-            let Some(occurrence) =
-                analysis.logical_math_function_at(source, invocation.range.start())
-            else {
+            let Some(occurrence) = tcl_compiler::command_binding::logical_math_function_at(
+                analysis,
+                source,
+                invocation.range.start(),
+            ) else {
                 continue;
             };
             let Some(candidates) = index.logical_math_source_cards(&occurrence, analysis, uri)

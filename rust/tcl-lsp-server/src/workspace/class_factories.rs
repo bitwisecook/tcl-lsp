@@ -174,8 +174,11 @@ async fn publish_factory_index_seeds(
             let source_current = match &row.input {
                 Ok(input) => {
                     row.analysis.resolved_input.as_ref() == Some(input.as_ref())
-                        && tcl_compiler::source_graph::current_analysis(&row.text, &row.analysis)
-                            .is_some()
+                        && tcl_compiler::command_binding::body_report::current_analysis(
+                            &row.text,
+                            &row.analysis,
+                        )
+                        .is_some()
                 }
                 Err(miss) => {
                     row.analysis.analysis_context_unavailable.as_ref() == Some(miss)

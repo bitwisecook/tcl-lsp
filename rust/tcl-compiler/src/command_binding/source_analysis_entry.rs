@@ -40,9 +40,9 @@ pub struct SourceDeclaredCommandContracts(
     Vec<TrustedSourceModuleLoader>,
 );
 impl SourceDeclaredCommandContracts {
+    /// The contracts over `document`, the document's own declared surface.
     pub(crate) fn for_document(
-        source: &str,
-        file_path: Option<&str>,
+        document: &tcl_registry::model::DeclaredSurface,
         input: &tcl_model::input::ResolvedAnalysisInput,
         entry: Option<&SourceAnalysisEntry>,
         workspace: Option<&tcl_registry::model::DeclaredSurface>,
@@ -51,11 +51,6 @@ impl SourceDeclaredCommandContracts {
         // naming.source.original-declared-command-word-contract
         // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
         let context = input.context_registry();
-        let document = crate::analyser::utils::document_declared_surface(
-            source,
-            file_path,
-            input.analyser_profile().name,
-        );
         let mut result = workspace
             .map_or_default(|workspace| workspace.workspace_procedures_under(context.commands()));
         if let Some(inherited) = entry.and_then(|entry| entry.declared_commands.as_ref()) {
@@ -65,7 +60,7 @@ impl SourceDeclaredCommandContracts {
         }
         let document = tcl_registry::model::DocumentCommandSurface::new(
             context.commands().facts(),
-            Some(&document),
+            Some(document),
         );
         for name in document.declared_names() {
             if let Some(command) = document.declared_command(name) {
@@ -737,7 +732,9 @@ impl SourceAnalysisEntry {
 
     /// The entry of a supplied document whose embedding host registers its
     /// own native commands, under the input `dialect` resolves.
-    fn extensible_host_for_test(
+    #[doc(hidden)]
+    #[must_use]
+    pub fn extensible_host_for_test(
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Self {
@@ -746,27 +743,5 @@ impl SourceAnalysisEntry {
             host_extensible_command_table: true,
             ..Self::for_supplied_source(registry, input, input.lexer_config(), Some(profile))
         }
-    }
-
-    /// Analyse `source` as an embedding host that registers its own native
-    /// commands enters it: its object types may carry conversion hooks.
-    #[doc(hidden)]
-    #[must_use]
-    pub fn analyse_in_extensible_host_for_test(
-        source: &str,
-        dialect: &str,
-    ) -> crate::analyser::AnalysisResult {
-        let input = crate::analyser::Analyser::new()
-            .analyse(source, dialect)
-            .resolved_input
-            .expect("a supplied document resolves its input");
-        let entry = Self::extensible_host_for_test(
-            input.borrowed_context_registry().commands().facts(),
-            &input,
-        );
-        crate::analyser::Analyser::new()
-            .with_resolved_input(input.clone())
-            .with_source_analysis_entry(Arc::new(entry))
-            .analyse(source, dialect)
     }
 }

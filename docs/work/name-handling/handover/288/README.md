@@ -64,3 +64,16 @@ The source store is registered with the workspace test shards, native LSP
 archive, SpecTcl compatibility runner and browser workflows. The CI path
 checks report the same catalogue, model and values path drift as
 `2e1941cd5480`. The SpecTcl path contract and workflow mirror checks pass.
+
+## Verification on 4 December 2026
+
+Workspace Clippy and all 50 xtask gates passed at `fe5044471947`.
+The three integration suites were compared by failing test name against
+`2e1941cd5480`. The four core, one database and two server failures
+seen only at the verification revision have follow-ups 566–569 in the
+[plan](../../plan.md).
+
+The browser release check stops in compiler import configuration. Item
+570 owns that blocker and 288 remains open for browser verification.
+Item 571 records the shipped string corpus assertion from the
+additional SpecTcl check.

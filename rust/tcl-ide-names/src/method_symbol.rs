@@ -1326,7 +1326,7 @@ fn metadata_candidate(
     if side == MemberSide::ClassObject {
         return class_object_metadata_candidate(procedures, records, root, &selects);
     }
-    let order = tcl_compiler::analyser::class_hierarchy::original_metadata::
+    let order = tcl_compiler::command_binding::class_metadata::
         original_instance_metadata_order_for_inventory(
             &records.iter().map(|(_, record)| *record).collect::<Vec<_>>(),
             root,
@@ -1409,8 +1409,8 @@ fn class_delegate_order(
     records: &[(&str, &SourceDeclarationMetadata<ClassDef>)],
     root: usize,
 ) -> Option<Vec<usize>> {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::original_direct_metadata_relations_for_records;
     use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+    use tcl_compiler::command_binding::class_metadata::original_direct_metadata_relations_for_records;
     let records = records
         .iter()
         .map(|(_, record)| *record)

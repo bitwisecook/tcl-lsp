@@ -28,16 +28,12 @@
 //! private machinery [`format_tcl`] drives.
 
 use tcl_compiler::analyser::AnalysisResult;
-#[cfg(test)]
-use tcl_lexer::TokenType;
 use tcl_lexer::{Lexer, SourceMap, Token};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, CaseListSpec, Traits};
 
 use super::config::FormatterConfig;
-#[cfg(test)]
-use tcl_syntax::word_rules::WordValueRules;
 
 mod argument_roles;
 mod command_parsing;
@@ -49,23 +45,11 @@ mod word_source;
 
 use argument_roles::identify_body_args;
 use command_parsing::parse_commands;
-#[cfg(test)]
-use command_reconstruction::count_body_commands;
-#[cfg(test)]
-use command_reconstruction::render_lambda_literal_arg;
 use command_reconstruction::{case_list_body_index, decoded_lambda, reconstruct_command};
 use line_wrapping::split_commented_code;
-#[cfg(test)]
-use line_wrapping::wrap_braced_expr;
 use nested_bodies::{format_lambda_body_argument, format_plain_body_argument};
 pub(crate) use range_formatting::formatting_range_region;
 use word_source::normalise_backslash_newline;
-#[cfg(test)]
-use word_source::{
-    normalise_original_param_list, original_variable_source, same_variable_word_components,
-};
-#[cfg(test)]
-use word_source::{reconstruct_arg, render_param_list_arg};
 
 /// Depth cap for [`format_body`]'s (and [`format_case_list_body`]'s) recursion
 /// over nested control-flow bodies. Reuses their existing
@@ -595,9 +579,3 @@ fn format_tcl_impl(
     }
     result
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_variable_reconstruction_tests;

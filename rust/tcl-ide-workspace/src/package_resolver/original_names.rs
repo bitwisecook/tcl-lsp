@@ -1016,7 +1016,9 @@ impl IndexSurveyContext {
         match self {
             Self::Analysed(analysis) => {
                 tcl_compiler::registry_invocation::source_structure::source_registry_words(
-                    content, analysis, command,
+                    content,
+                    analysis.as_ref(),
+                    command,
                 )
             }
             Self::Source(source) => source.registration_words(command),
@@ -1061,7 +1063,7 @@ fn survey_index_entries_from_source(
             let input = loader_analysis_input(profile, registry, config)
                 .with_entry_procedure_frame(tcl_index_entry_frame(index_dir));
             let source =
-                OriginalSourceRegistryContext::capture_standalone_structure(content, input);
+                tcl_compiler::analyser::registry_context::capture_standalone_structure(content, input);
             Some(IndexSurveyContext::Source(Box::new(source)))
         },
     )

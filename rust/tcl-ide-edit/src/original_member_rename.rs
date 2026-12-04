@@ -376,11 +376,11 @@ fn member_family<'b>(
     class: &ClassRecord,
     method: &OriginalSourceMethodMetadata,
 ) -> Result<MemberFamily<'b>, OriginalMemberRenameRefusal> {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::{
+    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+    use tcl_compiler::command_binding::class_metadata::{
         original_direct_metadata_relations_for_records,
         original_instance_metadata_order_for_inventory,
     };
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
     let records = analysis.original_class_declarations().collect::<Vec<_>>();
     let occupied = analysis
         .original_procedure_declarations()
