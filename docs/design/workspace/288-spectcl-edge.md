@@ -332,5 +332,6 @@ described in item 571.
 4 December 2026. In the browser release at `144cd7f46`, the real worker
 loaded a supplied `.tclspec`, ran its hook on a cold and changed document,
 and loaded all eight shipped packs exactly once. The VS Code Chromium
-host activated and served tokens and diagnostics before and after restart.
-Items 586–588 track the navigation failures from the full host runs.
+host activated, served tokens and diagnostics, and answered token requests
+again after restart. Items 586–588 track the navigation failures from the
+full host runs.
