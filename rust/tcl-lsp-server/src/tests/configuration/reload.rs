@@ -172,7 +172,12 @@ async fn scoped_pull_failure_keeps_primary_project_signature_exclusions_isolated
     let file_b = Uri::from_str("file:///proj-b/file.tcl").unwrap();
     *backend.session.workspace.workspace_folders.lock().await =
         vec![folder_a.clone(), folder_b.clone()];
-    *backend.signature_help_disabled_commands.lock().await = vec!["::format".to_owned()];
+    backend
+        .session
+        .apply_signature_help_fallback(&serde_json::json!({
+            "signatureHelp": { "disabledCommands": ["format"] }
+        }))
+        .await;
 
     // A prior successful scoped pull for the sibling must survive a later
     // scoped-request failure while the primary's project INI is recovered.

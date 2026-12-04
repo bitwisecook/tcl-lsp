@@ -34,6 +34,7 @@ pub mod document_path;
 pub mod document_requests;
 pub mod document_store;
 pub mod edit_order;
+mod editor_settings;
 pub mod environment_notice;
 pub mod factory_sources;
 pub mod folder_settings;
@@ -103,6 +104,7 @@ pub struct Session<D, P, C> {
     pub environment_notice: Arc<EnvironmentNotice>,
     /// Global editor feature settings for this connection.
     pub feature_toggles: FeatureToggleState,
+    editor_settings: editor_settings::EditorSettings,
     /// Overrides from the editor and project settings for each workspace folder.
     pub folder_configs: Arc<tokio::sync::Mutex<Vec<(Uri, FolderConfig)>>>,
     /// Coalesces bursts of settings changes for this editor connection.
@@ -136,6 +138,7 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
             packs: PackState::default(),
             environment_notice,
             feature_toggles: FeatureToggleState::default(),
+            editor_settings: editor_settings::EditorSettings::default(),
             folder_configs: Arc::new(tokio::sync::Mutex::new(Vec::new())),
             configuration_reload: Arc::default(),
             fresh_analysis_cache: std::sync::Mutex::default(),
@@ -143,5 +146,74 @@ impl<D, P: Default, C: Default> Session<D, P, C> {
                 recovery_source::RecoveryNameCache::default(),
             )),
         }
+    }
+}
+
+impl<D, P, C> Session<D, P, C> {
+    /// Keep the per-URI retirement classification exhaustive as session fields change.
+    pub fn classify_per_uri_caches(&self) {
+        let Self {
+            workspace:
+                crate::workspace_state::WorkspaceState {
+                    autoloaded_library_uris: _,
+                    rehomed_source_seeds: _,
+                    workspace_index: _,
+                    package_resolver: _,
+                    discovered_tcl: _,
+                    editor_library_paths: _,
+                    workspace_scan_max_files: _,
+                    workspace_folders: _,
+                    workspace_scan_gate: _,
+                    rehoming_gate: _,
+                    workspace_scan_ready: _,
+                    class_factory_generation: _,
+                },
+            // The session classifies token fields in TokenState::retirement_caches.
+            tokens: _,
+            database:
+                crate::DbState {
+                    // Retired by the database's publication path.
+                    db_files: _,
+                    db_tombstones: _,
+                    db_project_members: _,
+                    // Keyed by folder URI.
+                    folder_db_configs: _,
+                    folder_db_config_tombstones: _,
+                    // Session-wide inputs and guards.
+                    analyser_inputs_gate: _,
+                    db: _,
+                    db_project: _,
+                    db_config: _,
+                },
+            dialects:
+                crate::dialect_state::DialectState {
+                    // Owned by the host session that installed it.
+                    document_dialect_overrides: _,
+                    // Keyed by folder URI.
+                    folder_dialects: _,
+                    // Session-wide settings and warning state.
+                    default_dialect: _,
+                    default_dialect_explicit: _,
+                    warned_session_dialect: _,
+                    session_dialect_override: _,
+                },
+            documents: _,
+            client: _,
+            edit_order: _,
+            live_publication: _,
+            environment_notice: _,
+            store: _,
+            packs: _,
+            feature_toggles: _,
+            editor_settings: _,
+            // Keyed by folder URI.
+            folder_configs: _,
+            configuration_reload: _,
+            // Every hit checks the document's full input revision. The LRU
+            // bounds entries that are no longer read.
+            fresh_analysis_cache: _,
+            // Recognition names are keyed by workspace and source inputs.
+            recovery_names: _,
+        } = self;
     }
 }

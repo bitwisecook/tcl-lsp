@@ -30,7 +30,7 @@ async fn signature_help_disabled_commands_apply_and_clear() {
         .await
         .unwrap();
     assert_eq!(
-        *backend.signature_help_disabled_commands.lock().await,
+        backend.session.signature_disabled_for(None).await,
         vec!["::incr".to_owned(), "::set".to_owned()],
     );
 
@@ -42,8 +42,8 @@ async fn signature_help_disabled_commands_apply_and_clear() {
         .unwrap();
     assert!(
         backend
-            .signature_help_disabled_commands
-            .lock()
+            .session
+            .signature_disabled_for(None)
             .await
             .is_empty()
     );
@@ -217,7 +217,7 @@ async fn apply_global_config_applies_every_knob() {
         policy.optimiser.disabled.contains(&DiagCode::O100),
         "optimiser.O100=false should record a force-disable override",
     );
-    assert_eq!(*backend.line_length.lock().await, 120);
+    assert_eq!(backend.session.global_formatting_width().await, 120);
     assert_eq!(reported_workspace_scan_budget(&backend).await, 6000);
     assert_eq!(
         *backend.session.dialects.default_dialect.lock().await,

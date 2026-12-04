@@ -81,17 +81,8 @@ impl Backend {
         }
     }
 
-    /// Resolve the formatter line length for `uri` (per-folder override, else
-    /// the global `tclLsp.formatting.lineLength`).
     pub(in super::super) async fn resolved_line_length(&self, uri: &Uri) -> u32 {
-        let folder = {
-            let configs = self.session.folder_configs.lock().await;
-            longest_folder_match(&configs, uri).and_then(|f| f.line_length)
-        };
-        match folder {
-            Some(len) => len,
-            None => *self.line_length.lock().await,
-        }
+        self.session.resolved_line_length(uri).await
     }
 
     /// The resolved `tclLsp.extraCommands` for `uri`: a folder override wins,
@@ -151,28 +142,17 @@ impl Backend {
         }
     }
 
-    /// The resolved built-in signature-help exclusion list for `uri`: a
-    /// folder override wins, else the process-global list.
     pub(in super::super) async fn resolved_signature_help_disabled_commands(
         &self,
         uri: &Uri,
     ) -> Vec<String> {
-        let folder = {
-            let configs = self.session.folder_configs.lock().await;
-            longest_folder_match(&configs, uri)
-                .and_then(|f| f.signature_help_disabled_commands.clone())
-        };
-        match folder {
-            Some(v) => v,
-            None => self.signature_help_disabled_commands.lock().await.clone(),
-        }
+        self.session
+            .resolved_signature_help_disabled_commands(uri)
+            .await
     }
 
     pub(in super::super) async fn signature_disabled_for(&self, uri: Option<&Uri>) -> Vec<String> {
-        match uri {
-            Some(uri) => self.resolved_signature_help_disabled_commands(uri).await,
-            None => self.signature_help_disabled_commands.lock().await.clone(),
-        }
+        self.session.signature_disabled_for(uri).await
     }
 
     /// The resolved `tclLsp.diagnostics.genericVariablePatterns` for `uri`: a
@@ -196,17 +176,8 @@ impl Backend {
         }
     }
 
-    /// The resolved `tclLsp.formatting` settings object for `uri`: a folder
-    /// override wins, else the process-global section (or `Null`).
     pub(in super::super) async fn resolved_formatting(&self, uri: &Uri) -> serde_json::Value {
-        let folder = {
-            let configs = self.session.folder_configs.lock().await;
-            longest_folder_match(&configs, uri).and_then(|f| f.formatting.clone())
-        };
-        match folder {
-            Some(v) => v,
-            None => self.formatting_settings.lock().await.clone(),
-        }
+        self.session.resolved_formatting(uri).await
     }
 
     /// The resolved `tclLsp.formatting.docstringStyle` setting for `uri`
@@ -254,17 +225,7 @@ impl Backend {
         }
     }
 
-    /// The resolved W111 source-style line length (`tclLsp.style.lineLength`)
-    /// for `uri`: a folder override wins, else the process-global value.
-    /// Distinct from [`Self::resolved_line_length`] (the formatter width).
     pub(in super::super) async fn resolved_style_line_length(&self, uri: &Uri) -> u32 {
-        let folder = {
-            let configs = self.session.folder_configs.lock().await;
-            longest_folder_match(&configs, uri).and_then(|f| f.style_line_length)
-        };
-        match folder {
-            Some(len) => len,
-            None => *self.style_line_length.lock().await,
-        }
+        self.session.resolved_style_line_length(uri).await
     }
 }

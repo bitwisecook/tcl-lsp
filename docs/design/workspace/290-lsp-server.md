@@ -578,3 +578,8 @@ Navigation serves whole-document and range formatting with the admitted
 source and its original terminators. The server supplies the resolved
 formatting settings after analysis. Request indentation wins over the
 settings. Format-on-save still runs through the document handler.
+
+Session applies and resolves the formatting settings, source-style width
+and built-in signature exclusions. The longest matching workspace folder
+supplies overrides. Commands read the global formatter width for effective
+configuration and INI export.

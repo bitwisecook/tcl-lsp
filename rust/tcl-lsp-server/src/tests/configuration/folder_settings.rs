@@ -371,7 +371,12 @@ async fn per_folder_extra_commands_and_patterns_are_isolated() {
 
     // Global sets one extra command; proj-a overrides with its own.
     *backend.extra_commands.lock().await = vec!["globalcmd".to_owned()];
-    *backend.signature_help_disabled_commands.lock().await = vec!["::set".to_owned()];
+    backend
+        .session
+        .apply_signature_help_fallback(&serde_json::json!({
+            "signatureHelp": { "disabledCommands": ["set"] }
+        }))
+        .await;
     let fc = FolderConfig {
         extra_commands: Some(vec!["projacmd".to_owned()]),
         signature_help_disabled_commands: Some(vec!["::incr".to_owned()]),

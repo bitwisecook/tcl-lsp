@@ -133,7 +133,7 @@ impl CrossFileCalls {
         self.command_queries
     }
 
-    /// Whether the source lowering settled the invocation at this span.
+    /// Whether workspace source evidence settled the invocation at this span.
     #[must_use]
     pub fn is_resolved(&self, span: (u32, u32)) -> bool {
         self.resolved.contains(&span)

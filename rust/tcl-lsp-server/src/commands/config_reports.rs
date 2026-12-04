@@ -157,7 +157,7 @@ impl Backend {
         let workspace_scan_max_files = *workspace.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
         let spec_pack_publication = self.spec_pack_configuration_report().await;
-        let line_length = *self.line_length.lock().await;
+        let line_length = self.session.global_formatting_width().await;
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
         let (disabled_sorted, mode) = self.reported_diagnostic_settings(parsed_uri.as_ref()).await;
         Ok(Some(serde_json::json!({
@@ -268,7 +268,7 @@ impl Backend {
             .await
             .resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
-        let line_length = *self.line_length.lock().await;
+        let line_length = self.session.global_formatting_width().await;
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
         tcl_lsp_commands::config_export::render_config_ini(

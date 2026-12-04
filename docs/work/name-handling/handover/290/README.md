@@ -1203,3 +1203,12 @@ settings after analysis through the host, and preserves null for an
 empty edit set. A protocol regression test checks original lone-CR
 terminators and the full and selected edit ranges. Format-on-save
 retains its separate document handler and existing opt-in.
+
+## Editor settings ownership on 4 December 2026
+
+Session applies and resolves the formatting section, formatter and
+source-style widths, and built-in signature-help exclusions. It keeps
+the existing longest-folder lookup and global fallback for each field.
+The signature exclusion fallback uses only the global and editor layers.
+The transport still mirrors analyser settings to its database and
+orchestrates editor settings reloads.
