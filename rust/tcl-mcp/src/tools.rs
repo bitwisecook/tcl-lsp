@@ -407,12 +407,12 @@ fn unminify_error(args: &Value) -> Value {
     let symbol_map = arg_str(args, "symbol_map");
     let minified = arg_str(args, "minified_source");
     let original = arg_str(args, "original_source");
-    let map = tcl_lsp_core::minify::SymbolMap::parse(symbol_map);
+    let map = tcl_ide_format::minify::SymbolMap::parse(symbol_map);
     let mut translated = error_message.to_owned();
     if !minified.is_empty() && !original.is_empty() {
-        translated = tcl_lsp_core::minify::remap_line_references(&translated, minified, original);
+        translated = tcl_ide_format::minify::remap_line_references(&translated, minified, original);
     }
-    let translated = tcl_lsp_core::minify::unminify_error(&translated, &map);
+    let translated = tcl_ide_format::minify::unminify_error(&translated, &map);
     json!({
         "original_error": error_message,
         "translated_error": translated,

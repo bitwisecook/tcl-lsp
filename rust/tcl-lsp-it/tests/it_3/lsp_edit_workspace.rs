@@ -65,6 +65,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::snippets::SnippetContext;
 use tcl_ide_assist::snippets::snippet_completions;
@@ -80,7 +81,7 @@ use tcl_ide_workspace::workspace_symbols::{
     IndexedWorkspaceSymbol, MAX_WORKSPACE_SYMBOL_RESULTS, WorkspaceSymbolKind,
 };
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
+use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -375,8 +376,9 @@ fn minify_is_idempotent_on_already_minified_source() {
 
 // Review N15 and decision 2026-10-22T13:17Z retain the alpha-renaming refusal;
 // independently supported whitespace compaction still preserves execution.
-fn isolated_compact_refusal(source: &str) -> tcl_lsp_core::minify::MinifyResult {
-    use tcl_lsp_core::minify::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_profile};
+fn isolated_compact_refusal(source: &str) -> tcl_ide_format::minify::MinifyResult {
+    use tcl_cli_support::minify::minify_with_profile;
+    use tcl_ide_format::minify::{MinifyOptions, MinifyRefusal, MinifyTier};
     let result = minify_with_profile(
         source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),

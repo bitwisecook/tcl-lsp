@@ -44,10 +44,11 @@ use std::path::{Path, PathBuf};
 use tcl_bigip::model::ModelObject;
 use tcl_bigip::parser::{BigipConfig, Placed, parse_bigip_conf};
 use tcl_bigip_io::paths::read_path;
+use tcl_cli_support::minify::minify_with_profile;
 use tcl_cli_support::registry_for_dialect;
 use tcl_dialect::DialectProfile;
 use tcl_ide_format::formatting::{FormatterConfig, IndentStyle, formatting_with};
-use tcl_lsp_core::minify::{MinifyOptions, MinifyTier, minify_with_profile};
+use tcl_ide_format::minify::{MinifyOptions, MinifyTier};
 
 use crate::cli::{IruleColourArgs, IruleCommand, IruleFormatterArgs, IruleInputArgs};
 

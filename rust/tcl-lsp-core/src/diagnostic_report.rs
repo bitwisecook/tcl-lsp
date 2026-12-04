@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Policy-controlled source optimisation for host tools.
+//! Compatibility entry points for diagnostic reports and source optimisation.
 
 use tcl_registry::facts::FactView;
 
@@ -26,7 +26,8 @@ use tcl_compiler::optimiser::{
     optimise_source_multipass_admitting_with_analysis_input,
 };
 
-use tcl_ide_diagnostics::diagnostic_policy::{Directives, Finding, Policy, apply};
+use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
+use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 pub use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, FindingSource, SourcePass, brace_expr_hints, document_report,
     document_report_with_analysis, document_report_with_sources,
@@ -58,8 +59,7 @@ pub struct OptimisedSource {
 /// squiggles are decided under (#2119). A single-pass profile is
 /// `max_iterations == 1`.
 ///
-/// This explicit standalone facade serves `tcl opt` and the MCP `optimize`
-/// tool. Current document callers use [`optimise_under_policy_from_analysis`].
+/// Compatibility entry point for standalone callers.
 /// The loop is the optimiser's ([`optimise_source_multipass_admitting_standalone_at`]), which re-runs the
 /// optimiser over each pass's text; this function is what it admits on a
 /// pass, so the multipass loop has one owner.
@@ -111,15 +111,11 @@ pub fn optimise_under_policy_at(
             let current_analysis = Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse(current, input.analyser_profile().name);
-            let mut pass_policy = policy.clone();
-            pass_policy.directives = Directives::from_analysis(&current_analysis, current);
-            let report = apply(
-                candidates.iter().cloned().map(Finding::from).collect(),
-                &pass_policy,
-            );
-            // A group applies whole or not at all: a directive over one
-            // member of an O127 pair keeps the other off too (#2149).
-            report.applicable_items(candidates)
+            admit_optimisations(
+                candidates,
+                policy,
+                Directives::from_analysis(&current_analysis, current),
+            )
         },
     );
     OptimisedSource {
@@ -168,13 +164,11 @@ pub fn optimise_under_policy_from_analysis(
             let current_analysis = Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse(current, input.analyser_profile().name);
-            let mut pass_policy = policy.clone();
-            pass_policy.directives = Directives::from_analysis(&current_analysis, current);
-            apply(
-                candidates.iter().cloned().map(Finding::from).collect(),
-                &pass_policy,
+            admit_optimisations(
+                candidates,
+                policy,
+                Directives::from_analysis(&current_analysis, current),
             )
-            .applicable_items(candidates)
         },
     );
     OptimisedSource {

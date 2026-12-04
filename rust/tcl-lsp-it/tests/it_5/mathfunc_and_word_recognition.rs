@@ -494,7 +494,7 @@ fn tp_hover_and_completion_agree_with_the_sweep() {
 fn tp_minify_and_call_graph_handle_the_override() {
     crate::common::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
-    let minified = tcl_lsp_core::minify::minify_tcl(
+    let minified = tcl_cli_support::minify::minify_tcl(
         SWEEP,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         registry.facts(),
@@ -503,7 +503,7 @@ fn tp_minify_and_call_graph_handle_the_override() {
         minified.contains("f(2)"),
         "the expr function-call production must survive minification: {minified}"
     );
-    let graph = tcl_lsp_core::graphs::call_graph(
+    let graph = tcl_cli_support::graphs::call_graph(
         SWEEP,
         registry.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),

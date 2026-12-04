@@ -21,7 +21,7 @@
 //! call graph, find-references, and unknown-command (W123) — all registry
 //! driven. Default dialect tcl9.0 (the ground-truth oracle).
 
-use tcl_lsp_core::graphs;
+use tcl_cli_support::graphs;
 use tcl_registry::CommandRegistry;
 
 /// The nested form (`return [lsort …]`) — the common real shape.

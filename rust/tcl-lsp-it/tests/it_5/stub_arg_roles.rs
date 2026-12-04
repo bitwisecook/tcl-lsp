@@ -33,8 +33,8 @@
 //! stub without the flag, which draws nothing. A declaration that redeclares
 //! a catalogued command answers alone — nearest wins.
 
+use tcl_cli_support::graphs;
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::graphs;
 use tcl_registry::CommandRegistry;
 
 const DIALECT: &str = "tcl8.6";
@@ -743,7 +743,7 @@ fn a_mutator_stub_keeps_the_store_it_reads() {
 fn compacted(source: &str) -> String {
     let registry = CommandRegistry::build_default();
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
-    tcl_lsp_core::minify::minify_tcl_compact(source, profile, false, registry.facts()).0
+    tcl_cli_support::minify::minify_tcl_compact(source, profile, false, registry.facts()).0
 }
 
 /// A local set, `command` run, and the local read back.

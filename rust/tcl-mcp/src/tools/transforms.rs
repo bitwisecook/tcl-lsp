@@ -20,9 +20,9 @@
 
 use super::{PolicyInputs, ToolResult, arg_str, registry, resolve_dialect, tool_error};
 use serde_json::{Value, json};
+use tcl_cli_support::optimise::optimise_under_policy;
 use tcl_compiler::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::diagnostic_report::optimise_under_policy;
 
 pub(super) fn format_source(args: &Value) -> Value {
     let source = arg_str(args, "source");

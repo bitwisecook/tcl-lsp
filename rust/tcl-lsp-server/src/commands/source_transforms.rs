@@ -20,7 +20,14 @@
 
 use std::sync::Arc;
 
-use tcl_lsp_core::{diagnostic_report as core_report, minify as core_minify};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_compiler::optimiser::{
+    Optimisation, optimise_source_multipass_admitting_with_analysis_input,
+};
+use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
+use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
+use tcl_ide_format::minify::{self, MinifyOptions, MinifyTier};
+use tcl_lsp_core::minify::minify_with_analysis;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;
@@ -75,19 +82,19 @@ impl Backend {
         );
         let value = crate::rt::spawn_blocking(move || {
             let tier = if aggressive {
-                core_minify::MinifyTier::Aggressive
+                MinifyTier::Aggressive
             } else if compact {
-                core_minify::MinifyTier::Compact
+                MinifyTier::Compact
             } else {
-                core_minify::MinifyTier::Default
+                MinifyTier::Default
             };
-            let result = core_minify::minify_with_analysis(
+            let result = minify_with_analysis(
                 &text,
                 &analysis,
-                core_minify::MinifyOptions {
+                MinifyOptions {
                     tier,
                     isolated,
-                    ..core_minify::MinifyOptions::default()
+                    ..MinifyOptions::default()
                 },
             );
             let refusals: Vec<_> = result
@@ -136,8 +143,7 @@ impl Backend {
     /// (#2119): the `tclLsp.optimiser.enabled` master switch, the profile's
     /// category set with the per-code overrides, the inline suppression
     /// directives, and a group's edits all or none (#2149) — one shared
-    /// rewrite loop ([`core_report::optimise_under_policy`]) under the
-    /// folder's layers.
+    /// rewrite loop under the folder's layers.
     ///
     /// The `profile` argument, when it names an `OptimisationProfile` — the
     /// vocabulary `tcl opt --profile` parses — is the profile in force, over
@@ -176,9 +182,6 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, Arc::from(analysis_text.as_ref()), doc.dialect.clone())
             .await?;
-        let registry = analysis
-            .resolved_registry()
-            .map(|registry| registry.snapshot().shared_registry());
         let layers = self.resolved_policy_layers(&uri).await;
         let text = analysis_text.into_owned();
         let dialect = doc.dialect.clone();
@@ -200,24 +203,7 @@ impl Backend {
                     tcl_ide_sslictcl::FINDING_SOURCES,
                 )
                 .build();
-            let passes = policy.optimiser.profile.max_iterations();
-            let optimised = registry.as_ref().map_or_else(
-                || core_report::OptimisedSource {
-                    text: text.clone(),
-                    applied: Vec::new(),
-                    iterations: 0,
-                },
-                |registry| {
-                    core_report::optimise_under_policy_from_analysis(
-                        &text,
-                        registry.facts(),
-                        &analysis,
-                        passes,
-                        &policy,
-                    )
-                },
-            );
-            let (source, opts) = (optimised.text, optimised.applied);
+            let (source, opts) = optimise_document_source(&text, &analysis, &policy);
             let line_index = tcl_lexer::LineIndex::new_lsp(&text);
             let items: Vec<serde_json::Value> = opts
                 .iter()
@@ -268,8 +254,8 @@ impl Backend {
             .get(1)
             .and_then(serde_json::Value::as_str)
             .unwrap_or("");
-        let symbol_map = core_minify::SymbolMap::parse(symbol_map_text);
-        let mut translated = core_minify::unminify_error(error_message, &symbol_map);
+        let symbol_map = minify::SymbolMap::parse(symbol_map_text);
+        let mut translated = minify::unminify_error(error_message, &symbol_map);
         // When both the minified and original sources are supplied,
         // remap minified line references to approximate original lines.
         let minified = args.get(2).and_then(serde_json::Value::as_str);
@@ -278,7 +264,7 @@ impl Backend {
             && !minified.is_empty()
             && !original.is_empty()
         {
-            translated = core_minify::remap_line_references(&translated, minified, original);
+            translated = minify::remap_line_references(&translated, minified, original);
         }
         Some(serde_json::json!({
             "originalError": error_message,
@@ -286,4 +272,46 @@ impl Backend {
             "changed": translated != error_message,
         }))
     }
+}
+
+fn optimise_document_source(
+    source: &str,
+    analysis: &AnalysisResult,
+    policy: &Policy,
+) -> (String, Vec<Optimisation>) {
+    let current_input = || {
+        let (_, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        let input = analysis.resolved_input.as_ref()?;
+        let registry = analysis.resolved_registry()?;
+        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+            registry,
+            input,
+            config,
+            analysis.resolved_profile(),
+        )?;
+        Some((registry, input))
+    };
+    let Some((registry, input)) = current_input() else {
+        return (source.to_owned(), Vec::new());
+    };
+
+    let (text, applied, _) = optimise_source_multipass_admitting_with_analysis_input(
+        source,
+        registry,
+        Some(input),
+        policy.optimiser.profile.max_iterations(),
+        |current, candidates| {
+            let directives = if current == source {
+                Directives::from_analysis(analysis, current)
+            } else {
+                // A rewrite can move the command a directive covers.
+                let afterimage = Analyser::new()
+                    .with_resolved_input(input.clone())
+                    .analyse(current, input.analyser_profile().name);
+                Directives::from_analysis(&afterimage, current)
+            };
+            admit_optimisations(candidates, policy, directives)
+        },
+    );
+    (text, applied)
 }

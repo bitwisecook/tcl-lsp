@@ -38,7 +38,12 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-ide-nav = { path = "../tcl-ide-nav" }
+tcl-ide-views = { path = "../tcl-ide-views" }
 # The EDA vendor libraries ship as bundled `.tclspec` loadables, so the CLI
 # needs the pack loader to see them (`docs/design/registry/spec-packs.md`).
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
