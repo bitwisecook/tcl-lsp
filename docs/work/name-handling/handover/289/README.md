@@ -202,12 +202,13 @@ policy as the LSP capture. Every file remains in the comparison. This
 exercises editor-text policy for MCP while the source-byte contracts remain
 in the native integration suites. All 16 tool calls succeeded when the
 corrected harness reran those four fixtures against the same MCP binary.
-The complete corrected MCP capture and the base comparison are pending.
+The complete corrected MCP capture and the base comparison follow below.
 
 The complete `1a63110b` MCP capture wrote 9,956 records across all 55
 shards. The baseline binaries built at `fe504447` and their complete
-captures are running. The early comparison found a `T100` change shared
-by the CLI and MCP on three W214 fixtures, recorded in item 589.
+captures contain the same number of records on each surface. The
+comparison found a `T100` change shared by the CLI and MCP on three W214
+fixtures, recorded in item 589.
 
 The golden comparison now gives a CLI invocation's aggregate summary and
 its exit status distinct record identities. Both are present in the raw
@@ -221,3 +222,12 @@ Sixteen level-argument `T100` findings disappear from twelve records.
 The remaining changes are source-advice token ordinals, and every
 retained token shifts by exactly the number of preceding removed advice
 entries. Validation summaries and exit records agree.
+
+The full MCP comparison changes 18 records in `analyze`, `validate` and
+`review` across the same three fixtures and two profiles. The comparison
+accounts for eight removed level-argument `T100` findings in each verb,
+the corresponding diagnostic totals, and 24 source-advice token shifts.
+The shifts account for earlier allocations in the same client session,
+which invokes `analyze`, `validate`, `review` and `code_actions` in that
+order. Every surviving diagnostic and code-action record otherwise
+agrees. The isolated compiler revision check remains in item 589.
