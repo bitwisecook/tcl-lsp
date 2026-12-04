@@ -978,3 +978,35 @@ Cargo still counts 464 native, 239 browser and 232 WASI normal transport
 dependencies. The transport retains direct access to the database
 handles. The focused verification covers document publication, proposal
 currency and package lookups, and repeats the full native comparisons.
+
+## Local release measurements on 4 December 2026
+
+The same Linux runner built the release profile at `01330b1e` and at
+the immediate pre-split `1a63110b` with only the existing compiler import
+fixes from item 570 applied locally (`610b8b59`, `6125098e`, `964e9505`).
+The local baseline commit is `c598bd68`. Builds took 1,217.5 and 1,278.2
+seconds respectively for baseline and candidate. The 113-file pinned
+corpus ran all three pairs. All six scans timed out, the servers
+disconnected and navigation yielded no usable response samples. The
+16 GiB cgroup's out-of-memory kill count rose from four to eight
+between the first completed pair and the end of the corpus run.
+
+`scripts/perf/split_baseline.py` then ran both binaries on the small
+and source-linked synthetic workspaces, with each execution order once.
+Each small-workspace request row below accepted all 20 samples on each
+side in both orders. Ranges are the two run medians in milliseconds.
+
+| Small workspace request | Pre-split | Item 290 candidate |
+|---|---:|---:|
+| Warm definition | 6.98–7.06 | 7.20–7.48 |
+| References | 40.46–42.99 | 43.27–43.77 |
+| Definition after edit and readiness | 144.10–153.41 | 156.62–159.21 |
+| Formatting | 1.78–2.26 | 1.64–1.96 |
+
+Definitions returned one result and references returned two in every
+accepted sample. The source-linked workspace yielded zero accepted
+definition, reference and after-edit samples on both sides. The
+source-linked formatting medians changed direction across the two
+orders. Item 638 tracks the repeated increase in the small after-edit
+median. These measurements precede the document database custody
+follow-on.
