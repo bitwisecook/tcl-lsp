@@ -28,9 +28,11 @@ use ls_types::{
 /// per token) into a `Vec<SemanticToken>` for the wire layer.
 #[must_use]
 pub fn lift_semantic_token_data(data: &[u32]) -> Vec<SemanticToken> {
-    let mut tokens: Vec<SemanticToken> = Vec::with_capacity(data.len() / 5);
-    for chunk in data.as_chunks::<5>().0 {
-        tokens.push(SemanticToken {
+    let (tokens, remainder) = data.as_chunks::<5>();
+    debug_assert!(remainder.is_empty(), "a captured stream has whole tokens");
+    let mut wire_tokens: Vec<SemanticToken> = Vec::with_capacity(tokens.len());
+    for chunk in tokens {
+        wire_tokens.push(SemanticToken {
             delta_line: chunk[0],
             delta_start: chunk[1],
             length: chunk[2],
@@ -38,7 +40,7 @@ pub fn lift_semantic_token_data(data: &[u32]) -> Vec<SemanticToken> {
             token_modifiers_bitset: chunk[4],
         });
     }
-    tokens
+    wire_tokens
 }
 
 /// Render the replacement data of a token-aligned edit.

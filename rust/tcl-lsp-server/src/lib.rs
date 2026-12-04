@@ -272,7 +272,7 @@ use rename::{
 use semantic_tokens::{
     ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
     SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
-    lift_semantic_token_data, log_range_convergence_settled, range_token_data,
+    log_range_convergence_settled, range_token_data,
 };
 #[cfg(test)]
 use semantic_tokens::{

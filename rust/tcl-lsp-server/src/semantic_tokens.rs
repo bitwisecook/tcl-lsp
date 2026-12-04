@@ -34,8 +34,6 @@ mod range;
 mod refresh;
 mod requests;
 
-pub(super) use tcl_lsp_navigation::semantic_tokens::lift_semantic_token_data;
-
 #[cfg(test)]
 pub(super) use full::EnrichedDelivery;
 use full::log_full_convergence_settled;
