@@ -1357,6 +1357,21 @@ struct ScopeOut<'a> {
     edits: &'a mut Vec<Edit>,
 }
 
+/// Indexed reads are recorded as one reference to the array. Names used by
+/// substitutions within the index can be missing from the scope's read sites.
+fn scope_has_substituted_array_index(source: &str, scope: &Scope) -> bool {
+    scope.variables.values().any(|variable| {
+        variable.references.iter().any(|&span| {
+            let text = slice(source, span);
+            text.starts_with('$')
+                && !text.starts_with("${")
+                && tcl_syntax::naming::split_array_name(text)
+                    .1
+                    .is_some_and(tcl_syntax::naming::is_dynamic_word)
+        })
+    })
+}
+
 /// Recursively rename variables (and params) in a scope, mirroring
 /// `_process_scope`.
 fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut ScopeOut<'_>) {
@@ -1369,7 +1384,8 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
     } = ctx;
     let rename_scope = (scope.kind == ScopeKind::Proc
         || (isolated && scope.kind == ScopeKind::Global))
-        && barriers.allows_scope(scope_label);
+        && barriers.allows_scope(scope_label)
+        && !scope_has_substituted_array_index(source, scope);
 
     if rename_scope {
         // Identify the proc this scope belongs to by its body span — unique per
@@ -1409,6 +1425,19 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             // barred; this guards the same variable observed from a scope
             // that is not.)
             if var_def.link_target.is_some() {
+                continue;
+            }
+            // Element sites carry the array suffix, which the scalar edit
+            // pass cannot rewrite. Keep the same array name at name-word sites.
+            if !var_def.array_indices.is_empty()
+                || std::iter::once(var_def.definition_span)
+                    .chain(var_def.references.iter().copied())
+                    .any(|span| {
+                        tcl_syntax::naming::split_array_name(slice(source, span))
+                            .1
+                            .is_some()
+                    })
+            {
                 continue;
             }
             // Skip variables that are the bare write-target of a mutating
@@ -2948,6 +2977,11 @@ fn reconstruct_raw(
         TokenType::Cmd => format!("[{}]", minify_body(sm.token_text(tok), env, depth + 1)),
         TokenType::Var => {
             let name = sm.token_text(tok);
+            // A bare array reference substitutes its index. Bracing the
+            // name instead would make the index literal.
+            if tok.content_offset == 1 && tcl_syntax::naming::split_array_name(name).1.is_some() {
+                return format!("${name}");
+            }
             // A name that is not a bare `$name` word can only ever be written
             // braced: `${a{b}c}` names the variable `a{b}c`, but `$a{b}c` is
             // the variable `a` followed by the literal `{b}c`. The predicate

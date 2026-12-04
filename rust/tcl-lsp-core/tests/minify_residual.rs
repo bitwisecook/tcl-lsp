@@ -697,6 +697,51 @@ fn command_substitution_strips_quotes_when_brackets_are_already_protected() {
 }
 
 #[test]
+fn minification_preserves_array_index_substitutions() {
+    let substitutions = "set i x\nset a(x) 1\nputs $a([set i])\nputs $a(${i})";
+    let empty = "set a() 1\nputs $a([])";
+    for (source, reads) in [
+        (substitutions, &["$a([set i])", "$a(${i})"][..]),
+        (empty, &["$a([])"][..]),
+    ] {
+        for output in [
+            min(source),
+            compact(source, false).0,
+            agg(source, false).source,
+        ] {
+            for read in reads {
+                assert!(output.contains(read), "missing {read} in {output}");
+            }
+        }
+    }
+}
+
+#[test]
+fn compaction_preserves_names_used_by_array_indexes() {
+    let source = "proc p {} {set items(blue) 1; set key blue; puts $items($key); puts [array names items]}; p";
+    for (output, map) in [compact(source, false), {
+        let result = agg(source, false);
+        (result.source, result.symbol_map)
+    }] {
+        assert!(output.contains("$items($key)"), "{output}");
+        assert!(map.variables.is_empty(), "{map:?}");
+    }
+}
+
+#[test]
+fn literal_array_index_and_unrelated_scalar_still_minify() {
+    let literal = "set {a([set index])} 2\nputs ${a([set index])}";
+    assert_eq!(
+        min(literal),
+        "set {a([set index])} 2;puts ${a([set index])}"
+    );
+    let scalar =
+        "proc p {} {set items(blue) 1; set longscalar done; puts $items(blue); puts $longscalar}";
+    let (output, _) = compact(scalar, false);
+    assert!(!output.contains("longscalar"), "{output}");
+}
+
+#[test]
 fn braced_var_ref_kept_when_next_token_extends_name_in_quotes() {
     // Inside `"x${ab}cd"`, the `${ab}` must keep its braces: a following
     // alphanumeric token (`cd`) would otherwise extend the variable name to
