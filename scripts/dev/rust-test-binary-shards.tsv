@@ -513,6 +513,7 @@
 4	tcl-source	lib	tcl-source	tcl_source
 4	tcl-source::it_4	test	tcl-source	it_4
 4	tcl-ir	lib	tcl-ir	tcl_ir
+4	tcl-ir::cfg_and_procedure_identity	test	tcl-ir	cfg_and_procedure_identity
 4	tcl-source-store	lib	tcl-source-store	tcl_source_store
 2	tcl-bigip-it	lib	tcl-bigip-it	tcl_bigip_it
 2	tcl-bigip-it::integration	test	tcl-bigip-it	integration

@@ -264,7 +264,6 @@ metadata["packages"].append({
     "targets": [
         {"name": "tcl_lsp_it", "kind": ["lib"], "test": True},
         {"name": "conformance", "kind": ["test"], "test": True},
-        {"name": "spectcl_boundaries", "kind": ["test"], "test": True},
     ],
 })
 metadata["workspace_members"].append("path+file:///tcl-lsp-core#0.1.0")
