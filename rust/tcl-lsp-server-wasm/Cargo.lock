@@ -4198,6 +4198,7 @@ dependencies = [
  "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-symbols",
  "tcl-lexer",
  "tcl-lsp-session",

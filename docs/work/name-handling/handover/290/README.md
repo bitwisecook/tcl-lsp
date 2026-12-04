@@ -724,6 +724,28 @@ Documents owns the retained library source and its open-buffer currency
 check. Navigation and workspace callers still capture the generation
 before their worker runs and check it before publishing the answer.
 
+Navigation projects logical call hierarchy advice and issues source-bound
+receipts against the host's retained document inventory. The same lease
+guards the index and the receipt registry. Missing currency withholds
+the response and the prepare, incoming and outgoing projections retain
+the existing URI, range and order.
+
+On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
+with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
+The generated rank policy matches the committed file byte for byte.
+
+The full native suites at `4617a1e1` returned 4,223 pass and 1,017 fail for
+Core, 164 pass, 47 fail and 3 existing ignores for DB, and 240 pass and
+40 fail for Server. The Core and DB failing names match the original
+base `2e1941cd` and the immediate base `1a63110b`. The Server suite adds
+three failing names against the original base and four against the
+immediate base. Items 556/561, 601 and 605 already track the four names
+new to the immediate base. Core's full inventory includes the unit
+target rerun with a 16 MiB stack after the default run hit item 598.
+The run also passed 38 protocol cases, both public badge-retention
+cases, the closed-report acknowledgement case and both source transform
+cases. [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47356061181)
+
 The latest server path count excludes files and directories named for
 tests. It drops from 67,886 lines at `1a63110b` to 53,344 lines at
 `242d670f`. The number of source paths with inherent `Backend` methods

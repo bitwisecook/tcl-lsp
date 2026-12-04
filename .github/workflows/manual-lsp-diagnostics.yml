@@ -15,6 +15,8 @@ on:
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
       - rust/tcl-lsp-documents/src/disk_publication.rs
       - rust/tcl-lsp-documents/src/live_source_publication.rs
+      - rust/tcl-lsp-documents/src/provider_source.rs
+      - rust/tcl-lsp-navigation/src/logical_calls.rs
       - rust/tcl-lsp-server/src/spec_packs/reload.rs
       - rust/tcl-lsp-commands/src/source_transforms.rs
       - rust/tcl-lsp-*/src/code_actions.rs

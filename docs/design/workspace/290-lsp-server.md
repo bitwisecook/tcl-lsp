@@ -427,6 +427,8 @@ outcome. For live edits, opens and dialect changes, the documents crate owns
 the source and project write and runs the host's derived-state callback under
 the same path lease. The host acquires the guards, schedules retries and
 analysis, and updates document readiness for the current revision.
+Documents also checks retained library sources against the open-buffer
+snapshot that the host has admitted for workspace and navigation requests.
 
 The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
@@ -450,6 +452,8 @@ formats navigation responses, code actions and full, range and delta semantic
 tokens. Navigation plans code actions using the diagnostic report and the
 workspace export snapshot. The host checks the action's source and workspace
 currency before returning the response.
+Navigation also projects logical call hierarchy advice and issues its
+source-bound item receipts while the host holds the publication lease.
 The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries,
 diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
