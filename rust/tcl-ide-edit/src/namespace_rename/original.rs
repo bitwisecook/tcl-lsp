@@ -18,16 +18,17 @@
 
 //! Namespace edits from authentic original operands and retained byte geometry.
 
+use crate::RenameRefusal;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
+use tcl_ide_model::positions::{TextEdit, span_to_range};
+use tcl_ide_model::{dispatch_regions, source_structure};
+use tcl_ide_names::namespace_symbol::OriginalNamespaceSymbol;
+use tcl_ide_names::original_name_edit;
 use tcl_lexer::{LineIndex, SourceImage, Span};
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_syntax::naming::{NativeNameContext, NativeNamespaceOperandRename};
-
-use crate::namespace_symbol::OriginalNamespaceSymbol;
-use crate::rename::TextEdit;
-use crate::rename_safety::RenameRefusal;
 
 struct OriginalNamespaceEdits<'a> {
     source: &'a str,
@@ -222,7 +223,7 @@ impl OriginalNamespaceEdits<'_> {
         let projection = tcl_syntax::naming::native_namespace_operand_rename(
             self.symbol.policy().recipe(), current, input.bytes(), wanted, &self.tail_units,
         ).ok_or_else(|| self.refusal(Some(span), "the namespace operand or replacement does not round-trip through its original naming purpose"))?;
-        if !crate::original_name_edit::original_input_matches_source(
+        if !original_name_edit::original_input_matches_source(
             self.source,
             self.analysis,
             input,
@@ -316,14 +317,13 @@ impl OriginalNamespaceEdits<'_> {
                 "the replacement changes unrelated lexical variable units",
             ));
         }
-        let edit =
-            crate::original_name_edit::original_variable_root_name_edit(&self.image, root, &after)
-                .ok_or_else(|| {
-                    self.refusal(
+        let edit = original_name_edit::original_variable_root_name_edit(&self.image, root, &after)
+            .ok_or_else(|| {
+                self.refusal(
                 Some(span),
                 "the replacement changes lexical variable delimiters or its root/index boundary",
             )
-                })?;
+            })?;
         self.roots.push((edit.span(), edit.text().to_owned()));
         Ok(())
     }
@@ -702,7 +702,7 @@ fn check_namespace_value_coverage(
 
 fn namespace_plan_edits(plan: &OriginalNamespaceEdits<'_>) -> Result<Vec<TextEdit>, RenameRefusal> {
     let source = plan.source;
-    let edits = crate::original_name_edit::original_name_input_edits(&plan.image, &plan.requests)
+    let edits = original_name_edit::original_name_input_edits(&plan.image, &plan.requests)
         .ok_or_else(|| plan.refusal(None, "the namespace edit containers conflict or cannot preserve every unrelated original value"))?;
     let mut edits = edits
         .into_iter()
@@ -724,7 +724,7 @@ fn namespace_plan_edits(plan: &OriginalNamespaceEdits<'_>) -> Result<Vec<TextEdi
     Ok(edits
         .into_iter()
         .map(|(span, new_text)| TextEdit {
-            range: crate::definition::span_to_range(source, &index, span),
+            range: span_to_range(source, &index, span),
             new_text,
         })
         .collect())
@@ -924,10 +924,9 @@ fn original_coverage(
     if !analysis.matches_original_source_image(image, config) {
         return None;
     }
-    let structure =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
+    let structure = source_structure::SourceStructure::capture(source, Some(analysis), config)?;
     if structure.scripts().iter().any(|(_, depth)| {
-        crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth.saturating_add(1))
+        dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth.saturating_add(1))
     }) {
         return None;
     }

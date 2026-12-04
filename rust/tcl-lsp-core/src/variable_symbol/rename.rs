@@ -21,14 +21,10 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
 use tcl_ide_model::positions::TextEdit;
-use tcl_model::input::ResolvedAnalysisInput;
 
+use crate::rename::analyse_rename_source;
 use crate::rename_safety::RenameRefusal;
 pub use tcl_ide_edit::variable_rename::ConditionalVariableRenameEdits;
-
-fn analyse_rename_source(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
-    crate::standalone_analysis::analyse_with_input(source, input.clone(), false)
-}
 
 /// Plan all source edits for the selected original variable under its retained input.
 ///

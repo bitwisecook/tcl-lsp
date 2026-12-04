@@ -23,26 +23,30 @@ use super::{
     PendingRenameEdit, PrepareRename, TextEdit, WorkspaceTextEdit, finish_rename_edits,
     is_builtin_command_name, is_safe_symbol_name, namespace_prefix_of, span_to_range,
 };
+use crate::RenameRefusal;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::call_resolution;
+use tcl_ide_nav::references;
+use tcl_ide_workspace::workspace_index;
 use tcl_lexer::LineIndex;
 
 pub(super) fn prepare_named_command_rename(
     source: &str,
     line_index: &LineIndex,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
     target: (&str, u32),
 ) -> Option<PrepareRename> {
     let (word, cursor_offset) = target;
     if let Some((_, proc_def)) =
-        crate::definition::resolve_proc_target_at(analysis, source, cursor_offset, word, resolution)
+        call_resolution::resolve_proc_target_at(analysis, source, cursor_offset, word, resolution)
     {
         return Some(PrepareRename {
             range: span_to_range(source, line_index, proc_def.name_span),
             placeholder: proc_def.name.clone(),
         });
     }
-    let (_, class_def) = crate::definition::resolve_class_target_at(
+    let (_, class_def) = call_resolution::resolve_class_target_at(
         analysis,
         source,
         resolution,
@@ -58,11 +62,11 @@ pub(super) fn prepare_named_command_rename(
 pub(super) fn rename_named_command(
     source: &str,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
     line_index: &LineIndex,
     names: (&str, &str),
     cursor_offset: u32,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     let (word, new_name) = names;
     rename_proc(
         source,
@@ -115,7 +119,7 @@ pub(super) fn rename_named_command(
 /// Find-references, code-lens counts and call-hierarchy are untouched by this
 /// — a dispatch site is a genuine reference under either provenance, and the
 /// gate lives here (in the two rename loops) rather than in
-/// [`crate::references::invocation_references_proc`], which all of them
+/// [`references::invocation_references_proc`], which all of them
 /// share.
 #[must_use]
 fn ensemble_map_dispatch_word(
@@ -139,9 +143,9 @@ pub(super) fn rename_proc(
     cursor_off: u32,
     new_name: &str,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
     line_index: &LineIndex,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     let registry = resolution.registry;
     // Resolve the target the same way go-to-definition does: the proc whose
     // declaration covers the cursor, else C Tcl's namespace-aware call-site
@@ -150,7 +154,7 @@ pub(super) fn rename_proc(
     // another namespace and rewrite the wrong definition (matches
     // `references::references`).
     let (qname, proc_def) =
-        crate::definition::resolve_proc_target_at(analysis, source, cursor_off, word, resolution)?;
+        call_resolution::resolve_proc_target_at(analysis, source, cursor_off, word, resolution)?;
     if let Some(registry) = registry
         && is_builtin_command_name(new_name, registry)
     {
@@ -185,7 +189,7 @@ pub(super) fn rename_proc(
     // emit edits that leave the dispatch running the old name.
     if analysis.command_invocations.iter().any(|inv| {
         !inv.rename_safe
-            && crate::references::invocation_references_proc(analysis, inv, qname, proc_def, source)
+            && references::invocation_references_proc(analysis, inv, qname, proc_def, source)
     }) {
         return Some(Ok(Vec::new()));
     }
@@ -209,7 +213,7 @@ pub(super) fn rename_proc(
         // rename never rewrites a call the reference finder wouldn't report —
         // in particular the namespace gate that keeps a bare `helper` call in
         // `namespace eval ::b` from matching `::a::helper`.
-        if !crate::references::invocation_references_proc(analysis, inv, qname, proc_def, source) {
+        if !references::invocation_references_proc(analysis, inv, qname, proc_def, source) {
             continue;
         }
         let replacement =
@@ -235,15 +239,15 @@ pub(super) fn rename_class(
     cursor_off: u32,
     new_name: &str,
     analysis: &AnalysisResult,
-    resolution: crate::definition::CallResolution<'_>,
+    resolution: call_resolution::CallResolution<'_>,
     line_index: &LineIndex,
-) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+) -> Option<Result<Vec<TextEdit>, RenameRefusal>> {
     let registry = resolution.registry;
     // Declaration under the cursor, else namespace-aware resolution — never a
     // namespace-blind `c.name == word` scan (which from a call site could
     // rename the wrong same-named class in another namespace).
     let (qname, class_def) =
-        crate::definition::resolve_class_target_at(analysis, source, resolution, cursor_off, word)?;
+        call_resolution::resolve_class_target_at(analysis, source, resolution, cursor_off, word)?;
     if let Some(registry) = registry
         && is_builtin_command_name(new_name, registry)
     {
@@ -269,9 +273,7 @@ pub(super) fn rename_class(
     // follow the rename, so refuse it outright.
     if analysis.command_invocations.iter().any(|inv| {
         !inv.rename_safe
-            && crate::references::invocation_references_class(
-                analysis, inv, qname, class_def, source,
-            )
+            && references::invocation_references_class(analysis, inv, qname, class_def, source)
     }) {
         return Some(Ok(Vec::new()));
     }
@@ -294,8 +296,7 @@ pub(super) fn rename_class(
         // rename never rewrites a call the reference finder wouldn't report —
         // in particular the namespace gate that keeps a bare `ClassName new`
         // call in a *different* namespace from being rewritten.
-        if !crate::references::invocation_references_class(analysis, inv, qname, class_def, source)
-        {
+        if !references::invocation_references_class(analysis, inv, qname, class_def, source) {
             continue;
         }
         // Skip an invocation whose range contains the class
@@ -361,7 +362,7 @@ pub(super) fn invocation_replacement(
 pub fn cross_document_symbol_edits(
     qualified_name: &str,
     new_name: &str,
-    index: &crate::workspace_index::WorkspaceIndex,
+    index: &workspace_index::WorkspaceIndex,
     current_uri: &str,
 ) -> Vec<WorkspaceTextEdit> {
     if !index.allows_lexical_rename_advice() || !is_safe_symbol_name(new_name) {
@@ -442,7 +443,7 @@ pub fn cross_document_symbol_edits(
 pub fn workspace_symbol_rename_edits(
     qualified_name: &str,
     new_name: &str,
-    index: &crate::workspace_index::WorkspaceIndex,
+    index: &workspace_index::WorkspaceIndex,
 ) -> Option<Vec<WorkspaceTextEdit>> {
     if !index.allows_lexical_rename_advice() || !is_safe_symbol_name(new_name) {
         return None;

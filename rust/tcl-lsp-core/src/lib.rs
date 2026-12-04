@@ -48,11 +48,9 @@ pub use tcl_ide_names::declaration_outline;
 pub use tcl_ide_nav::declaration;
 pub mod definition;
 pub mod diagnostic_report;
-pub(crate) use tcl_ide_model::dispatch_regions;
 pub use tcl_ide_model::document_floor;
 pub mod document_links;
 pub mod document_symbols;
-pub(crate) use tcl_ide_model::executable_regions;
 pub use tcl_ide_model::expr_context;
 pub mod file_ops;
 pub mod folding;
@@ -77,12 +75,10 @@ pub mod original_declaration;
 pub use tcl_ide_names::original_indexed_location;
 /// Compatibility entry points for original member rename.
 pub mod original_member_rename {
+    pub(crate) use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
     pub use tcl_ide_edit::original_member_rename::{
         OriginalMemberRenameRefusal, original_member_prepare_span, original_member_prepare_span_in,
         original_member_rename_edits,
-    };
-    pub(crate) use tcl_ide_edit::original_member_rename::{
-        original_member_family_spans, original_member_occurrence_census,
     };
 }
 pub use tcl_ide_names::original_name_edit;
