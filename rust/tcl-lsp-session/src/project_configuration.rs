@@ -19,6 +19,7 @@
 //! Project membership and resolved configuration in the language server database.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::BuildHasher;
 
 use ls_types::Uri;
 use salsa::Setter as _;
@@ -127,8 +128,8 @@ fn clear_retired_folder_configuration(db: &mut TclDatabase, handle: AnalyserConf
 /// transaction; semantic-token readers never mutate this input.
 pub fn sync_db_project_with_configurations(
     db: &mut tcl_lsp_db::TclDatabase,
-    files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-    members: &HashSet<Uri>,
+    files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+    members: &HashSet<Uri, impl BuildHasher>,
     project: &mut Option<tcl_lsp_db::Project>,
     global_config: tcl_lsp_db::AnalyserConfig,
     folder_configs: &[(Uri, tcl_lsp_db::AnalyserConfig)],
@@ -173,8 +174,8 @@ pub fn sync_db_project_with_configurations(
 /// source edits and configuration changes.
 pub fn sync_db_project_membership_with_configurations<'a>(
     db: &mut tcl_lsp_db::TclDatabase,
-    files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-    members: &mut HashSet<Uri>,
+    files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+    members: &mut HashSet<Uri, impl BuildHasher>,
     project: &mut Option<tcl_lsp_db::Project>,
     configurations: (
         tcl_lsp_db::AnalyserConfig,

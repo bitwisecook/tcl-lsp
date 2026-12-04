@@ -1335,7 +1335,7 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/dialects/changes.rs	5	41	0	60
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/dialects/language_ids.rs	3	3	0	8
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/dialects/resolution.rs	13	21	0	70
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/edit_order.rs	4	11	0	21
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/path_admission.rs	6	4	0	16
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/path_admission.rs	6	0	0	15
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/per_uri_caches.rs	4	15	0	37
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/reads.rs	10	41	0	48
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/documents/stall_report.rs	3	20	0	8
