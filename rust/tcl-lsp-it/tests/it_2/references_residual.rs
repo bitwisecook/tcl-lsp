@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual-coverage tests for `tcl-lsp-core/src/references.rs` — the
+//! Residual-coverage tests for `tcl-ide-nav/src/references.rs` — the
 //! find-all-references (`references`) and document-highlight
 //! (`document_highlights`) providers.
 //!

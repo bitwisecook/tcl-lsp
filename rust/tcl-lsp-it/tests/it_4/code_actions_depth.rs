@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Depth coverage of the `tcl-lsp-core` code-actions provider
+//! Depth coverage of the `tcl-ide-edit` code-actions provider
 //! (`src/code_actions.rs`), the lowest-covered file in the crate.
 //!
 //! The sibling `lsp_lens_links_symbols.rs` already exercises eight

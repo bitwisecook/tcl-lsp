@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tests for docstring handling on the `tcl-lsp-core` / `tcl-compiler`
+//! Tests for docstring handling on the IDE assist, edit and compiler
 //! public surface.
 //!
 //! Docstring handling spans three behaviours, exposed through a narrow
@@ -26,7 +26,7 @@
 //!     pulls the leading `#`-comment block out of a proc *body*, stripping
 //!     decoration lines and stopping at the first blank line / code line.
 //!   * PARSE + RENDER — the `@brief`/`@param`/`@return` parser and its
-//!     Markdown renderer live in `tcl-lsp-core/src/hover.rs` as the
+//!     Markdown renderer live in `tcl-ide-assist/src/hover.rs` as the
 //!     PRIVATE `format_docstring`.  It is reachable only through the
 //!     public `hover()` entry, which harvests a proc's leading
 //!     doc-comment into `ProcDef.doc` and renders it.  The parse / render
@@ -34,7 +34,7 @@
 //!     leading `#` comments above a `proc` and asserting the rendered
 //!     hover Markdown.
 //!   * GENERATE — the "generate docstring stub" producer lives in
-//!     `tcl-lsp-core/src/code_actions.rs` as the PRIVATE
+//!     `tcl-ide-edit/src/code_actions.rs` as the PRIVATE
 //!     `docstring_actions`, reached through public `code_actions()`.
 //!     It emits a DOXYGEN-style block: a `# @brief` header naming the
 //!     proc, then `# @param <name>`
@@ -822,7 +822,7 @@ fn docstring_style_body_falls_back_to_four_spaces_for_a_single_line_proc() {
 //     empty fields.
 //   * `resolve_tag_style` maps a case-insensitive style string to the enum.
 //
-// GAP catalogue — docstring behaviours with NO `tcl-lsp-core` equivalent
+// GAP catalogue — docstring behaviours without an IDE provider
 // (no public surface to assert against).  Recorded here, not tested.
 //
 // GAP: a bare/qualified proc lookup (`AnalysisResult.find_proc`) —

@@ -116,25 +116,9 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "tcl_registry::commands::",
         outside_registry_only: false,
     },
-    // The source store, pack notice geometry and script encoding have lower owners.
+    // The old feature facade and its SpecTcl edge were removed by 288 and 289.
     RetiredPattern {
-        needle: "tcl_lsp_core::vfs",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::file_uri",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::source_decode",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::code_actions::SpecPackNoticeKind",
-        outside_registry_only: false,
-    },
-    RetiredPattern {
-        needle: "tcl_lsp_core::code_actions::SpecPackNoticeSubject",
+        needle: "tcl_lsp_core",
         outside_registry_only: false,
     },
     RetiredPattern {

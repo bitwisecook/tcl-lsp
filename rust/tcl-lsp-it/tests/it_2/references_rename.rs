@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Behaviour-driven coverage of the `tcl-lsp-core` references and rename
+//! Behaviour-driven coverage of the IDE references and rename
 //! providers (`references::references`, `rename::rename`,
 //! `rename::prepare_rename`, plus `is_safe_symbol_name`).
 //!

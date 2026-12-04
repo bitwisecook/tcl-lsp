@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual-coverage port tests for `tcl-lsp-core/src/minify.rs`.
+//! Residual-coverage port tests for `tcl-ide-format/src/minify.rs`.
 //!
 //! `minify.rs` is the single biggest uncovered lever in the crate (~84.5% line
 //! coverage). The existing `lsp_edit_workspace.rs` and the in-file

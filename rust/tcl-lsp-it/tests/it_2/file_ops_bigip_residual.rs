@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual coverage for two small `tcl-lsp-core` files:
+//! Residual coverage for file renames and BIG-IP documents:
 //!
-//! * `src/file_ops.rs` — `compute_rename_edits` (rewrite `source FILE`
+//! * `tcl-ide-workspace/src/file_ops.rs` — `compute_rename_edits` (rewrite `source FILE`
 //!   literals on rename): `file://` URI / percent-decoding edges, the
 //!   non-file-URI declines, absolute-vs-relative literal styles, the
 //!   workspace-root fallback, and the pure path helpers.
-//! * `src/bigip.rs` — F5 BIG-IP `*.conf` handling: `is_bigip_conf_name`
+//! * `tcl-ide-f5/src/bigip.rs` — F5 BIG-IP `*.conf` handling: `is_bigip_conf_name`
 //!   basename matching and `document_symbols` stanza extraction
 //!   (brace/quote/comment scanning, multi-word object-type resolution,
 //!   nameless-singleton fallback, malformed / unterminated input).

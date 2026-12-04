@@ -59,7 +59,7 @@ pub enum IndentStyle {
 /// Where a docstring comment block is placed relative to a `proc`.
 ///
 /// Consumed by the "Generate docstring" code action
-/// (`tcl_lsp_core::code_actions::code_actions_in_program`): `Preceding` and
+/// (`tcl_ide_edit::code_actions::code_actions_in_program`): `Preceding` and
 /// `Body` choose the insertion point for a newly-generated stub; `None`
 /// suppresses the action entirely (no stub is generated). The formatter
 /// never moves or rewrites an *existing* docstring — this only governs where

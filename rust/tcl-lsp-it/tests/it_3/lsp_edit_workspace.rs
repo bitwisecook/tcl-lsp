@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Behaviour-driven coverage of several `tcl-lsp-core` editing / workspace
+//! Behaviour-driven coverage of several IDE edit and workspace
 //! providers and utilities:
 //!
 //!   * `workspace_index::WorkspaceIndex::symbols_matching` — workspace

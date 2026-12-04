@@ -34,7 +34,7 @@
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
 /// The INI parse and the three-layer merge, shared with every surface
-/// through `tcl-lsp-core`.
+/// through `tcl-ide-workspace`.
 pub use tcl_ide_workspace::config_ini;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
@@ -470,9 +470,8 @@ use workspace::{effective_auto_path, entry_point_uri, is_tcl_source, uri_under_f
 /// [`tower_lsp_server::LspService::new`].
 ///
 /// Each dialect gets its own cached registry built lazily on the
-/// first request that names it — feature providers in
-/// `tcl-lsp-core` take a `&CommandRegistry` so no per-request
-/// rebuild is needed. The cache also owns the plain-Tcl base
+/// first request that names it — feature providers receive
+/// the current registry facts so no per-request rebuild is needed. The cache also owns the plain-Tcl base
 /// registry under the empty-string key, so registries are dropped
 /// with the `Backend` rather than leaked for the process lifetime.
 #[derive(Clone)]

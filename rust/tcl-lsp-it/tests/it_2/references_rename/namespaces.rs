@@ -172,7 +172,7 @@ fn references_namespaced_proc_does_not_leak_to_same_name_in_other_namespace() {
 // it were at the top level and never matched its own proc. Both are fixed by
 // routing through `Analyser::command_resolution_namespace` /
 // `command_resolution_namespace_at`, the single accumulating implementation
-// shared by the analyser and every `tcl-lsp-core` provider.
+// shared by the analyser and every IDE provider.
 
 #[test]
 fn references_two_level_nested_namespace_bare_call_matches_from_same_namespace() {

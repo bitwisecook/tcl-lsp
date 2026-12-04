@@ -155,7 +155,7 @@ fn exact_namespace_import_resolves_source_proc_in_document() {
     // (the wildcard resolver's glob match degrades to exact equality
     // for a literal pattern), matching the already-passing
     // cross-document `namespace_import_call_site_references_the_source_command`
-    // (`tcl-lsp-core::workspace_index`) — this exercises the same-file
+    // (`tcl_ide_workspace::workspace_index`) — this exercises the same-file
     // case that resolver never covers.
     let src = "namespace eval Foo {\n    proc bar {} { return 1 }\n    namespace export bar\n}\nnamespace import ::Foo::bar\nbar\n";
     let analysis = analyse(src);

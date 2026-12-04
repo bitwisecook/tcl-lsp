@@ -228,7 +228,7 @@ mod obj_method_dispatch {
     /// with the method body reading the instance variable.  A fixture without
     /// those members gets the reference count right while leaving the
     /// codeLens *command* empty, which is decided in
-    /// `tcl-lsp-core::code_lens` / `tcl-lsp-server`; this locks in that
+    /// `tcl_ide_nav::code_lens` / `tcl-lsp-server`; this locks in that
     /// find-references itself was never affected by the extra members.
     #[test]
     fn fn_to_tp_exact_issue_956_repro_with_constructor_and_variable() {
