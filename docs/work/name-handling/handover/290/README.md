@@ -1185,3 +1185,12 @@ retry and the unchanged-report comparison. The host supplies the
 participant set, produces the source-bound report and admits reports
 under the existing publication locks. The response retains its
 source version, result ID and existing structured unavailability reason.
+
+## Concurrent optimiser gate comparison on 4 December 2026
+
+At `c18b90a69`, workspace Clippy completed with all targets and warnings
+denied. The generated crate-layer block reproduced byte for byte.
+The gate run also found `file-sizes` newly failing on the concurrent
+compiler change `00bc1c3be`. The optimiser module grew from 1,883 to 2,080
+lines. Item 643 tracks the split separately because compiler source edits
+belong to that session.

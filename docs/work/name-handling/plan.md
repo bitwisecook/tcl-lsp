@@ -1343,6 +1343,8 @@ BIG-IP names and addresses (Q8; [BIG-IP names and addresses](bigip-addresses-des
 
 642. **[designed]** (item 117b, 4 December 2026) `reference_body::derive` takes a `CommandLookup`. `tcl-spectcl`'s loader (`loader/reference.rs`) and `tcl-registry-it`'s reference-body test pass `tcl_registry::default_registry()`, because the pack loader holds no `SurfaceSet`. Pass the loader's selected surfaces instead, as the 1 December 2026 test-partition decision intended. Done when no `reference_body` caller names `default_registry`.
 
+643. **[designed]** (item 290 gate comparison, 4 December 2026) Commit `00bc1c3be` grows `rust/tcl-compiler/src/optimiser/elimination.rs` from 1,883 to 2,080 lines. `make xtask-gates` at `c18b90a69` reports a new `file-sizes` failure at the 2,000-line limit. Split the optimiser module in the compiler work, preserving the #2620 optimiser safety contracts, then run `make xtask-gates`.
+
 288. **[completed]** (beside item 90, after item 251; [design](../../design/workspace/288-spectcl-edge.md); retires [project-layout](../../design/contracts/project-layout.md) rule 4's exception) Remove the upward edge `tcl-spectcl` → `tcl-lsp-core`, which the [tidy plan](architecture-tidy-plan.md#crates)'s dependency rules forbid. 13 `src` files name `tcl-lsp-core` in production (`vfs` and the two spec-pack notice types), plus test modules, three `tests/` files and `SourceUriPathUnavailable` (`rg tcl_lsp_core rust/tcl-spectcl`, 26 November 2026).
    - A new crate below both, `tcl-source-store`, takes `vfs`, `file_uri` and the decoder half of `source_decode`.
    - `ScriptEncoding` moves to `tcl-cmd-core`.
