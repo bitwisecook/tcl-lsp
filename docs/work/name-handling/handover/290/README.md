@@ -1381,3 +1381,18 @@ those lockfiles with Cargo and measured 241 browser and 234 WASI
 dependencies. During close-out, item 292 synchronised the Pages
 workflow's canonical source with the installed workflow for its
 new crate trigger. Item 647 tracks the native limit.
+
+The final hosted Server suite at `d30cf71ad` also completed, with 240
+passed, 40 failed and zero ignored. It added four names and cleared
+one against `1a63110b`. Items 593, 601, 556/561 and 605 cover the four.
+It added two and cleared two against `2e1941cd`, with items 601 and
+605 covering its additions.
+[Final hosted Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47425682848/artifacts/15897896840)
+
+The close-out registered `tcl-native-plan` in the compiler rank and
+crate-role ledgers and regenerated `deny.toml` with
+`cargo xtask crate-layer --write`. The generator accepted 362 crates,
+323 bans and 47 exceptions. The targeted owner-resolution replay
+confirmed that the moved Documents capture route and the two native
+descriptor crate identities now resolve. Item 648 tracks the remaining
+extension-trait route alongside the existing compiler naming issue 639.
