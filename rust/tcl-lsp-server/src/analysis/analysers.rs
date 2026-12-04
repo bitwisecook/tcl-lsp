@@ -54,14 +54,15 @@ impl Backend {
         // it was written to change.
         let pack_key = self.spec_packs().await.key;
         let folder_handles: Vec<tcl_lsp_db::AnalyserConfig> = self
+            .database
             .folder_db_configs
             .lock()
             .await
             .iter()
             .map(|(_, handle)| *handle)
             .collect();
-        let config = *self.db_config.lock().await;
-        let mut db = self.db.lock().await;
+        let config = *self.database.db_config.lock().await;
+        let mut db = self.database.db.lock().await;
         config.set_disabled_diagnostics(&mut *db).to(disabled);
         config.set_non_ascii_mode(&mut *db).to(mode);
         config.set_spec_pack_key(&mut *db).to(pack_key);
@@ -78,7 +79,7 @@ impl Backend {
         config.set_package_provides(&mut *db).to(provides);
         let encoding = self.declared_script_encoding();
         config.set_script_encoding(&mut *db).to(encoding);
-        for (_, handle) in self.folder_db_configs.lock().await.iter() {
+        for (_, handle) in self.database.folder_db_configs.lock().await.iter() {
             handle.set_script_encoding(&mut *db).to(encoding);
         }
     }

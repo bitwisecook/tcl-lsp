@@ -193,7 +193,7 @@ impl Backend {
         for source in expected {
             admissions.push(self.document_path_admission(&source.uri).await?);
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
         let factory_generation = self.class_factory_generation.read().await;
         let mut current = Vec::with_capacity(expected.len());
@@ -450,7 +450,7 @@ impl Backend {
         let guards = if expected.is_empty() {
             None
         } else {
-            let Ok(db) = self.db.try_lock() else {
+            let Ok(db) = self.database.db.try_lock() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             // Configuration values are checked under this same final database
@@ -462,7 +462,7 @@ impl Backend {
                     return Ok(Err(DiagnosticUnavailable::Stale));
                 }
             }
-            let Ok(files) = self.db_files.try_lock() else {
+            let Ok(files) = self.database.db_files.try_lock() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             let published = self

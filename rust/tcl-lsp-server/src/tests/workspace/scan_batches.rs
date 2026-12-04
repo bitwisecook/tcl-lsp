@@ -29,7 +29,7 @@ type CapturedWorkspaceScanInputs = (
 );
 
 async fn captured_workspace_scan_inputs(backend: &Backend) -> CapturedWorkspaceScanInputs {
-    let analyser_inputs_guard = backend.analyser_inputs_gate.read().await;
+    let analyser_inputs_guard = backend.database.analyser_inputs_gate.read().await;
     let epoch = backend.diag_inputs_epoch();
     let document_overrides = backend.document_dialect_override_snapshot().await;
     let folder_dialects = backend.folder_dialect_overrides().await;
@@ -284,9 +284,9 @@ async fn workspace_scan_unavailable_analysis_keeps_coverage_incomplete() {
     let observations = vec![store.workspace_source_inventory(&root)];
     assert!(observations[0].admits_complete_inventory());
     {
-        let _inputs = backend.analyser_inputs_gate.write().await;
-        let config = *backend.db_config.lock().await;
-        let mut db = backend.db.lock().await;
+        let _inputs = backend.database.analyser_inputs_gate.write().await;
+        let config = *backend.database.db_config.lock().await;
+        let mut db = backend.database.db.lock().await;
         config.set_spec_pack_key(&mut *db).to(u64::MAX);
         backend.invalidate_diag_inputs();
     }

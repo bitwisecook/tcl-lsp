@@ -450,7 +450,7 @@ impl Backend {
             rehomed_source_seeds,
             package_revision,
         ) = {
-            let _analyser_inputs = self.analyser_inputs_gate.read().await;
+            let _analyser_inputs = self.database.analyser_inputs_gate.read().await;
             if self.diag_inputs_epoch() != inputs_epoch {
                 return Err(DiagnosticUnavailable::Stale);
             }
@@ -984,7 +984,7 @@ impl Backend {
         diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
         result_id: String,
     ) -> Result<ProposalDiagnostics, DiagnosticUnavailable> {
-        let _analyser_inputs = self.analyser_inputs_gate.read().await;
+        let _analyser_inputs = self.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != currentness.inputs_epoch {
             return Err(DiagnosticUnavailable::Stale);
         }
@@ -994,10 +994,10 @@ impl Backend {
             .proposal_admissions()
             .ok_or(DiagnosticUnavailable::Context)?;
         let documents = self.documents.lock("proposal_diagnostic_revalidate").await;
-        let db = proposal_lock_result(self.db.try_lock())?;
-        let files = proposal_lock_result(self.db_files.try_lock())?;
-        let members = proposal_lock_result(self.db_project_members.try_lock())?;
-        let project = proposal_lock_result(self.db_project.try_lock())?;
+        let db = proposal_lock_result(self.database.db.try_lock())?;
+        let files = proposal_lock_result(self.database.db_files.try_lock())?;
+        let members = proposal_lock_result(self.database.db_project_members.try_lock())?;
+        let project = proposal_lock_result(self.database.db_project.try_lock())?;
         let factory_generation = proposal_lock_result(inputs.class_factory_generation.try_read())?;
         let current_folder_configs = proposal_lock_result(inputs.folder_db_configs.try_lock())?;
         let current_global_config = proposal_lock_result(inputs.db_config.try_lock())?;
@@ -1089,7 +1089,7 @@ impl Backend {
         admission: &Arc<DocumentPathAdmission>,
         inputs_epoch: u64,
     ) -> Result<(), DiagnosticUnavailable> {
-        let _analyser_inputs = self.analyser_inputs_gate.read().await;
+        let _analyser_inputs = self.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != inputs_epoch {
             return Err(DiagnosticUnavailable::Stale);
         }

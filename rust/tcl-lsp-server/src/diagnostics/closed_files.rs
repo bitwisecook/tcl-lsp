@@ -69,14 +69,14 @@ impl Backend {
         }
         // The on-disk-backed salsa source `reindex_index_from_disk` primed; its
         // absence means the URI is untitled / deleted, so clear instead.
-        let Some(file) = self.db_files.lock().await.get(uri).copied() else {
+        let Some(file) = self.database.db_files.lock().await.get(uri).copied() else {
             self.clear_closed_diagnostics(uri).await;
             return;
         };
         // Read the handle's text under the `db` lock alone (the `db_files` lock
         // is released), preserving the global `db` → `db_files` order.
         let text = {
-            let db = self.db.lock().await;
+            let db = self.database.db.lock().await;
             file.text(&*db).clone()
         };
         // Resolve the dialect from the on-disk source the same way `did_open`

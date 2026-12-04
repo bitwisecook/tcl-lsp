@@ -37,22 +37,27 @@ impl Backend {
         &self,
     ) -> Result<PublicationLocks<'_>, LivePublicationWait> {
         let db = self
+            .database
             .db
             .try_lock()
             .map_err(|_| LivePublicationWait::Database)?;
         let files = self
+            .database
             .db_files
             .try_lock()
             .map_err(|_| LivePublicationWait::Files)?;
         let tombstones = self
+            .database
             .db_tombstones
             .try_lock()
             .map_err(|_| LivePublicationWait::Tombstones)?;
         let project_members = self
+            .database
             .db_project_members
             .try_lock()
             .map_err(|_| LivePublicationWait::ProjectMembers)?;
         let project = self
+            .database
             .db_project
             .try_lock()
             .map_err(|_| LivePublicationWait::Project)?;
@@ -65,10 +70,12 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::RehomedSourceSeeds)?;
         let global_config = self
+            .database
             .db_config
             .try_lock()
             .map_err(|_| LivePublicationWait::GlobalConfig)?;
         let folder_configs = self
+            .database
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
@@ -94,6 +101,7 @@ impl Backend {
         &self,
     ) -> Result<LiveSourceLocks<'_>, LivePublicationWait> {
         let db = self
+            .database
             .db
             .try_lock()
             .map_err(|_| LivePublicationWait::Database)?;
@@ -102,30 +110,36 @@ impl Backend {
         // tracked snapshot must acquire `db` before cloning it. Refuse the
         // bundle here so every live setter drops `db` and retries
         // asynchronously instead of retaining the remaining source stores.
-        if self.db.snapshot_report().outstanding != 0 {
+        if self.database.db.snapshot_report().outstanding != 0 {
             return Err(LivePublicationWait::SalsaSnapshots);
         }
         let files = self
+            .database
             .db_files
             .try_lock()
             .map_err(|_| LivePublicationWait::Files)?;
         let tombstones = self
+            .database
             .db_tombstones
             .try_lock()
             .map_err(|_| LivePublicationWait::Tombstones)?;
         let project_members = self
+            .database
             .db_project_members
             .try_lock()
             .map_err(|_| LivePublicationWait::ProjectMembers)?;
         let project = self
+            .database
             .db_project
             .try_lock()
             .map_err(|_| LivePublicationWait::Project)?;
         let global_config = self
+            .database
             .db_config
             .try_lock()
             .map_err(|_| LivePublicationWait::GlobalConfig)?;
         let folder_configs = self
+            .database
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
@@ -188,7 +202,7 @@ impl Backend {
     ) {
         match wait {
             LivePublicationWait::SalsaSnapshots => {
-                drain.get_or_insert_with(|| self.db.begin_snapshot_drain());
+                drain.get_or_insert_with(|| self.database.db.begin_snapshot_drain());
             }
             LivePublicationWait::Database if drain.is_some() => {}
             _ => drop(drain.take()),

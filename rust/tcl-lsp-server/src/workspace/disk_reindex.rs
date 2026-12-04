@@ -215,7 +215,7 @@ impl Backend {
     }
 
     async fn closed_disk_scan_inputs(&self) -> ScanAnalysisInputs {
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let class_factory_generation = *self.class_factory_generation.read().await;
         ScanAnalysisInputs {
             analyser_inputs_epoch: self.diag_inputs_epoch(),

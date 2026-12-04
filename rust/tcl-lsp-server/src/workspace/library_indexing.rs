@@ -295,7 +295,7 @@ impl Backend {
         caller: &LibraryPublicationSource,
         analysed: &[(LibraryPublicationSource, Arc<AnalysisResult>)],
     ) -> bool {
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
         loop {
             if self.diag_inputs_epoch() != epoch {

@@ -198,7 +198,7 @@ impl Backend {
         let Some(saved) = self.readonly_saved_sources(&[&source]).await? else {
             return Ok(None);
         };
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
         let documents = self.documents.lock("original_pattern_hover_publish").await;
         if self.diag_inputs_epoch() != epoch

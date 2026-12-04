@@ -151,8 +151,8 @@ impl Backend {
         retry.retries = retry.retries.saturating_add(1);
         if !retry.reported && retry.since.elapsed() >= EDIT_BARRIER_STALL_WARN {
             retry.reported = true;
-            let db = self.db.contention();
-            let db_files = self.db_files.contention();
+            let db = self.database.db.contention();
+            let db_files = self.database.db_files.contention();
             self.client
                 .log_message(
                     MessageType::WARNING,
@@ -198,32 +198,38 @@ impl Backend {
     ) {
         match wait {
             LivePublicationWait::Database => {
-                self.join_live_publication_queue(self.db.lock(), generation)
+                self.join_live_publication_queue(self.database.db.lock(), generation)
                     .await;
             }
             LivePublicationWait::Files => {
-                self.join_live_publication_queue(self.db_files.lock(), generation)
+                self.join_live_publication_queue(self.database.db_files.lock(), generation)
                     .await;
             }
             LivePublicationWait::Tombstones => {
-                self.join_live_publication_queue(self.db_tombstones.lock(), generation)
+                self.join_live_publication_queue(self.database.db_tombstones.lock(), generation)
                     .await;
             }
             LivePublicationWait::ProjectMembers => {
-                self.join_live_publication_queue(self.db_project_members.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.database.db_project_members.lock(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::Project => {
-                self.join_live_publication_queue(self.db_project.lock(), generation)
+                self.join_live_publication_queue(self.database.db_project.lock(), generation)
                     .await;
             }
             LivePublicationWait::GlobalConfig => {
-                self.join_live_publication_queue(self.db_config.lock(), generation)
+                self.join_live_publication_queue(self.database.db_config.lock(), generation)
                     .await;
             }
             LivePublicationWait::FolderConfigs => {
-                self.join_live_publication_queue(self.folder_db_configs.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.database.folder_db_configs.lock(),
+                    generation,
+                )
+                .await;
             }
             // The census is not an async lock with a queue to join. The
             // bounded sleep in the caller is its fair retry point.
@@ -272,15 +278,17 @@ impl Backend {
         wait: LivePublicationWait,
     ) {
         match wait {
-            LivePublicationWait::Database => drop(self.db.lock().await),
-            LivePublicationWait::Files => drop(self.db_files.lock().await),
-            LivePublicationWait::Tombstones => drop(self.db_tombstones.lock().await),
+            LivePublicationWait::Database => drop(self.database.db.lock().await),
+            LivePublicationWait::Files => drop(self.database.db_files.lock().await),
+            LivePublicationWait::Tombstones => drop(self.database.db_tombstones.lock().await),
             LivePublicationWait::ProjectMembers => {
-                drop(self.db_project_members.lock().await);
+                drop(self.database.db_project_members.lock().await);
             }
-            LivePublicationWait::Project => drop(self.db_project.lock().await),
-            LivePublicationWait::GlobalConfig => drop(self.db_config.lock().await),
-            LivePublicationWait::FolderConfigs => drop(self.folder_db_configs.lock().await),
+            LivePublicationWait::Project => drop(self.database.db_project.lock().await),
+            LivePublicationWait::GlobalConfig => drop(self.database.db_config.lock().await),
+            LivePublicationWait::FolderConfigs => {
+                drop(self.database.folder_db_configs.lock().await)
+            }
             LivePublicationWait::SalsaSnapshots => {
                 crate::rt::sleep(std::time::Duration::from_millis(1)).await;
             }

@@ -262,7 +262,7 @@ impl Backend {
         if doc.version != Some(*version) || doc.raw() != source.as_str() {
             return Err(stale_transform());
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
         let factory_generation = *self.class_factory_generation.read().await;
         let admission = doc.path_admission.clone().ok_or_else(stale_transform)?;
@@ -272,7 +272,7 @@ impl Backend {
             .await
             .map_err(|_| stale_transform())?;
         let config = self.resolved_db_config(uri).await;
-        let configuration = config.diagnostic_report_configuration(&*self.db.lock().await);
+        let configuration = config.diagnostic_report_configuration(&*self.database.db.lock().await);
         let policy = self.resolved_policy_layers(uri).await;
         Ok(Some(Arc::new(TransformSource {
             uri: uri.clone(),
@@ -301,7 +301,7 @@ impl Backend {
         purpose: SourcePublication<'_>,
         mut publish: impl FnMut() -> Option<T>,
     ) -> DocumentSourceResult<Option<T>> {
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
         let config = self.resolved_db_config(&source.uri).await;
         let policy = self.resolved_policy_layers(&source.uri).await;
@@ -369,10 +369,10 @@ impl Backend {
         {
             return Ok(None);
         }
-        let Ok(db) = self.db.try_lock() else {
+        let Ok(db) = self.database.db.try_lock() else {
             return Ok(None);
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.database.db_files.try_lock() else {
             return Ok(None);
         };
         let published = self

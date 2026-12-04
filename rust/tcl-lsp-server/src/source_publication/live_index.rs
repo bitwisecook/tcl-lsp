@@ -134,7 +134,7 @@ impl Backend {
         seed.path_admission.check_for(uri, self.store.as_ref())?;
         let uri_generation = self.live_publication_uri_generation(uri);
         loop {
-            let analyser_inputs_guard = self.analyser_inputs_gate.read().await;
+            let analyser_inputs_guard = self.database.analyser_inputs_gate.read().await;
             let rehoming_guard = self.rehoming_gate.lock().await;
             let class_factory_generation = self.class_factory_generation.read().await;
             if self.diag_inputs_epoch() != seed.analyser_inputs_epoch

@@ -30,10 +30,17 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         .db_set_source(&first_uri, "proc first {} {}", "tcl".to_owned())
         .await
         .unwrap();
-    let project = backend.db_project.lock().await.unwrap();
-    let global = *backend.db_config.lock().await;
-    let first = *backend.db_files.lock().await.get(&first_uri).unwrap();
+    let project = backend.database.db_project.lock().await.unwrap();
+    let global = *backend.database.db_config.lock().await;
+    let first = *backend
+        .database
+        .db_files
+        .lock()
+        .await
+        .get(&first_uri)
+        .unwrap();
     let snapshot = backend
+        .database
         .db
         .snapshot("project_token_before_publication354")
         .await;
@@ -43,14 +50,15 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         Err(LivePublicationWait::SalsaSnapshots)
     ));
     drop(snapshot);
-    let folder_guard = backend.folder_db_configs.lock().await;
+    let folder_guard = backend.database.folder_db_configs.lock().await;
     assert!(matches!(
         backend.try_live_source_locks(),
         Err(LivePublicationWait::FolderConfigs)
     ));
-    assert!(backend.db.try_lock().is_ok());
-    assert!(backend.db_files.try_lock().is_ok());
+    assert!(backend.database.db.try_lock().is_ok());
+    assert!(backend.database.db_files.try_lock().is_ok());
     let snapshot = backend
+        .database
         .db
         .snapshot("project_token_while_config_locked354")
         .await;
@@ -73,8 +81,15 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
         backend.source_path_admissions.as_ref(),
     )
     .unwrap();
-    let second = *backend.db_files.lock().await.get(&second_uri).unwrap();
+    let second = *backend
+        .database
+        .db_files
+        .lock()
+        .await
+        .get(&second_uri)
+        .unwrap();
     let snapshot = backend
+        .database
         .db
         .snapshot("project_token_after_publication354")
         .await;

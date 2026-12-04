@@ -35,7 +35,7 @@ async fn live_publication_releases_gate_while_waiting_fairly_1854() {
             .with_publication_pending(),
     );
 
-    let database = backend.db.lock().await;
+    let database = backend.database.db.lock().await;
     let publishing = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();

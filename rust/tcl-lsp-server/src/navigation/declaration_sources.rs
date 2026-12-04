@@ -89,7 +89,7 @@ impl Backend {
             }
             saved.push((Arc::clone(admission), bytes));
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
         let current = self
             .documents
@@ -284,7 +284,7 @@ impl Backend {
         let Some(saved) = self.readonly_saved_sources(&sources).await? else {
             return Ok(Vec::new());
         };
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
         let documents = self.documents.lock("class_type_location_publish").await;
         if self.diag_inputs_epoch() != epoch

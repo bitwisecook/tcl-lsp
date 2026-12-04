@@ -338,7 +338,7 @@ impl Backend {
             let (class_factory_generation, workspace_class_factories) =
                 self.published_class_factories_for_fresh_analysis().await;
             let (disabled, na_mode, extra, pack_key, resource) = {
-                let db = self.db.lock().await;
+                let db = self.database.db.lock().await;
                 (
                     config
                         .disabled_diagnostics(&*db)
@@ -370,8 +370,8 @@ impl Backend {
         };
         let file_path = path_admission.analyser_path().map(str::to_owned);
         let (workspace_declared_commands, workspace_source_modules) = {
-            let db = self.db.lock().await;
-            let db_files = self.db_files.lock().await;
+            let db = self.database.db.lock().await;
+            let db_files = self.database.db_files.lock().await;
             db_files.get(uri).map_or((None, None), |file| {
                 (
                     file.workspace_declared_commands(&*db).clone(),

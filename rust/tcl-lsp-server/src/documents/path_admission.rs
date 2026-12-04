@@ -374,7 +374,7 @@ impl Backend {
         // `db` and `db_files` (see `debug_assert_published_paths_in_step`), so
         // `db_files` alone yields a consistent pair without waiting on `db`.
         let selected = {
-            let files = self.db_files.lock().await;
+            let files = self.database.db_files.lock().await;
             let Some(file) = files.get(uri) else {
                 return Ok(None);
             };

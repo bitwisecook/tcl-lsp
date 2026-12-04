@@ -22,6 +22,7 @@
 
 pub mod analysis_cooperation;
 pub mod client_sink;
+pub mod db_state;
 pub mod document_path;
 pub mod path_glob;
 pub mod positions;

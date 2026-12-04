@@ -83,12 +83,16 @@ impl Backend {
         // Holding one across an unrelated `.await` — the `db_project` lock, or
         // the whole function on the `None` branch — widens that window for no
         // benefit. Cloning last keeps the snapshot's life exactly the worker's.
-        let project = *self.db_project.lock().await;
+        let project = *self.database.db_project.lock().await;
         let project = project?;
         let source = source.to_owned();
         let analysis = Arc::clone(analysis);
         let disabled = disabled.clone();
-        let db = self.db.snapshot("project_callback_diagnostics_if").await;
+        let db = self
+            .database
+            .db
+            .snapshot("project_callback_diagnostics_if")
+            .await;
         crate::rt::spawn_blocking(move || {
             // The snapshot and retained analysis are read-only. Cancellation
             // discards this projection before any diagnostics are published.
@@ -158,10 +162,10 @@ impl Backend {
         };
         let dialects = provider_source::ProviderDialectSources::of(self);
         let provider_sources = provider_source::ProviderCaptureInputs {
-            db: &self.db,
-            files: &self.db_files,
-            global: &self.db_config,
-            folders: &self.folder_db_configs,
+            db: &self.database.db,
+            files: &self.database.db_files,
+            global: &self.database.db_config,
+            folders: &self.database.folder_db_configs,
             store: &self.store,
             source_path_admissions: &self.source_path_admissions,
             dialects: &dialects,

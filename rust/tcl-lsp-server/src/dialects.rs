@@ -257,7 +257,7 @@ impl Backend {
             return;
         };
         if let Some(trust) = workspace_trust_in(opts) {
-            let _inputs = self.analyser_inputs_gate.write().await;
+            let _inputs = self.database.analyser_inputs_gate.write().await;
             *self.workspace_trust.lock().await = trust;
         }
         *self

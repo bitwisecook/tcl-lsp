@@ -32,7 +32,7 @@ async fn rehoming_snapshot_releases_documents_and_rechecks_open_1854() {
         .await
         .unwrap();
 
-    let database = backend.db.lock().await;
+    let database = backend.database.db.lock().await;
     let snapshot = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
@@ -40,7 +40,7 @@ async fn rehoming_snapshot_releases_documents_and_rechecks_open_1854() {
     });
     crate::rt::timeout(std::time::Duration::from_secs(5), async {
         loop {
-            if backend.db.contention().contains("1 queued waiter") {
+            if backend.database.db.contention().contains("1 queued waiter") {
                 break;
             }
             crate::rt::yield_now().await;

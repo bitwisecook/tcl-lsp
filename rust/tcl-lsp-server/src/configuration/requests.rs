@@ -52,7 +52,7 @@ impl Backend {
         // Code does when the user grants trust. Top-level only: a `tclLsp`
         // section here is the synchronised settings, which the workspace's
         // own settings file can write (`workspace_trust_in`).
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.database.analyser_inputs_gate.write().await;
         let trust_changed = match workspace_trust_in(&params.settings) {
             Some(trust) => {
                 let mut current = self.workspace_trust.lock().await;

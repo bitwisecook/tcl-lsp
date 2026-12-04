@@ -69,7 +69,7 @@ async fn the_session_skip_is_the_layers_production_skip() {
 async fn a_failed_scoped_pull_refreshes_what_a_folder_inherits() {
     async fn inherited_bigip(backend: &Backend, uri: &Uri) -> Option<String> {
         let config = backend.resolved_db_config(uri).await;
-        let db = backend.db.lock().await;
+        let db = backend.database.db.lock().await;
         ResourceAnalyserInputs::from_db_config(config, &*db).bigip_version
     }
 

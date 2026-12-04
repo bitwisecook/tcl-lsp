@@ -229,17 +229,17 @@ impl Backend {
         mut publish: impl FnMut(&ReadonlySourceState<'_>, &Checked) -> Option<T>,
     ) -> DocumentSourceResult<ReadonlyTransaction<T>> {
         let (inputs_epoch, factory_generation) = epochs;
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
         let open = self
             .documents
             .lock("readonly_reference_final_snapshot")
             .await;
-        let Ok(db) = self.db.try_lock() else {
+        let Ok(db) = self.database.db.try_lock() else {
             diagnostic.record("lease.db_busy", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.database.db_files.try_lock() else {
             diagnostic.record("lease.files_busy", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);
         };

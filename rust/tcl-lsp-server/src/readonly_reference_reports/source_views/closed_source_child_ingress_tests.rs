@@ -23,7 +23,7 @@ async fn refused_closed_source_child_path_creates_no_publication() {
         backend.source_child_document_snapshot(&uri).await,
         Err(crate::DocumentSourceUnavailable::Path { .. })
     ));
-    assert!(!backend.db_files.lock().await.contains_key(&uri));
+    assert!(!backend.database.db_files.lock().await.contains_key(&uri));
     assert!(
         !backend
             .source_path_admissions

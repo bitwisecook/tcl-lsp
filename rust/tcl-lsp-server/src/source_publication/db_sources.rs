@@ -207,9 +207,9 @@ impl Backend {
         text: &str,
         dialect: String,
     ) -> DocumentSourceResult<()> {
-        let mut db = self.db.lock().await;
-        let mut files = self.db_files.lock().await;
-        let mut tombstones = self.db_tombstones.lock().await;
+        let mut db = self.database.db.lock().await;
+        let mut files = self.database.db_files.lock().await;
+        let mut tombstones = self.database.db_tombstones.lock().await;
         let membership_changed = Self::set_db_sources_locked(
             &mut db,
             &mut files,
@@ -218,15 +218,15 @@ impl Backend {
             self.store.as_ref(),
             self.source_path_admissions.as_ref(),
         )?;
-        let mut members = self.db_project_members.lock().await;
+        let mut members = self.database.db_project_members.lock().await;
         let member_added = members.insert(uri.clone());
         drop(tombstones);
         let _: () = if membership_changed || member_added {
             // Membership changed — re-set the `Project` file set. A text-only
             // edit leaves it untouched (and does not backdate its aggregates).
-            let mut project = self.db_project.lock().await;
-            let global_config = *self.db_config.lock().await;
-            let folder_configs = self.folder_db_configs.lock().await;
+            let mut project = self.database.db_project.lock().await;
+            let global_config = *self.database.db_config.lock().await;
+            let folder_configs = self.database.folder_db_configs.lock().await;
             Self::sync_db_project_with_configurations(
                 &mut db,
                 &files,
@@ -245,7 +245,7 @@ impl Backend {
     /// to maintain a second, fallible ancestor dependency graph.
     pub(in super::super) async fn invalidate_sidecar_stubs(&self) {
         use salsa::Setter as _;
-        let inputs = self.analyser_inputs_gate.write().await;
+        let inputs = self.database.analyser_inputs_gate.write().await;
         self.invalidate_diag_inputs();
         let sidecar_revision = {
             let mut cache = self
@@ -256,8 +256,8 @@ impl Backend {
             cache.revision()
         };
         let tracked: Vec<Uri> = {
-            let mut db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let mut db = self.database.db.lock().await;
+            let files = self.database.db_files.lock().await;
             let mut uris = Vec::with_capacity(files.len());
             for (uri, file) in files.iter() {
                 let next = file.sidecar_stubs_epoch(&*db).wrapping_add(1);
@@ -288,10 +288,10 @@ impl Backend {
     /// `db_project_members` → `db_project`, matching [`Self::db_set_source`].
     #[cfg(test)]
     pub(in super::super) async fn db_remove_source(&self, uri: &Uri) {
-        let mut db = self.db.lock().await;
-        let mut files = self.db_files.lock().await;
+        let mut db = self.database.db.lock().await;
+        let mut files = self.database.db_files.lock().await;
         let retired = {
-            let mut tombstones = self.db_tombstones.lock().await;
+            let mut tombstones = self.database.db_tombstones.lock().await;
             Self::retire_db_source(
                 &mut db,
                 &mut files,
@@ -300,12 +300,12 @@ impl Backend {
                 self.source_path_admissions.as_ref(),
             )
         };
-        let mut members = self.db_project_members.lock().await;
+        let mut members = self.database.db_project_members.lock().await;
         let member_removed = members.remove(uri);
         if retired || member_removed {
-            let mut project = self.db_project.lock().await;
-            let global_config = *self.db_config.lock().await;
-            let folder_configs = self.folder_db_configs.lock().await;
+            let mut project = self.database.db_project.lock().await;
+            let global_config = *self.database.db_config.lock().await;
+            let folder_configs = self.database.folder_db_configs.lock().await;
             Self::sync_db_project_with_configurations(
                 &mut db,
                 &files,

@@ -114,8 +114,8 @@ impl Backend {
         }
 
         let snapshot = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let db = self.database.db.lock().await;
+            let files = self.database.db_files.lock().await;
             files.get(uri).copied().map(|file| {
                 DocumentState::new(file.text(&*db).clone(), file.dialect(&*db).clone())
                     .with_path_admission(Arc::clone(&admission))

@@ -67,7 +67,7 @@ impl Backend {
     ) -> Option<serde_json::Value> {
         let reload = self.spec_pack_reload.try_lock().ok()?;
         let publication = reload.as_ref()?;
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let current_options = self.spec_pack_discovery().await;
         let studio = self.studio_sources.lock().await;
         if !studio.matches_snapshot(&publication.studio_snapshot)
@@ -79,8 +79,8 @@ impl Backend {
         if !publication.matches_installed(&current_options, &published) {
             return None;
         }
-        let config = *self.db_config.lock().await;
-        let db = self.db.lock().await;
+        let config = *self.database.db_config.lock().await;
+        let db = self.database.db.lock().await;
         if config.spec_pack_key(&*db) != published.packs.key {
             return None;
         }

@@ -120,7 +120,7 @@ async fn a_folder_matching_the_session_shares_its_analyser_handle() {
         )])
         .await;
     assert!(
-        backend.folder_db_configs.lock().await.is_empty(),
+        backend.database.folder_db_configs.lock().await.is_empty(),
         "a folder resolving to the session's inputs shares its handle",
     );
 
@@ -135,7 +135,7 @@ async fn a_folder_matching_the_session_shares_its_analyser_handle() {
             },
         )])
         .await;
-    let handles = backend.folder_db_configs.lock().await;
+    let handles = backend.database.folder_db_configs.lock().await;
     assert_eq!(handles.len(), 1, "a differing skip needs its own handle");
     assert_eq!(handles[0].0, folder);
 }
@@ -250,6 +250,7 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), overriding())])
         .await;
     let first = backend
+        .database
         .folder_db_configs
         .lock()
         .await
@@ -263,12 +264,12 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), FolderConfig::default())])
         .await;
     assert!(
-        backend.folder_db_configs.lock().await.is_empty(),
+        backend.database.folder_db_configs.lock().await.is_empty(),
         "a folder with no overrides must not keep a live handle",
     );
     {
-        let db = backend.db.lock().await;
-        let tombstones = backend.folder_db_config_tombstones.lock().await;
+        let db = backend.database.db.lock().await;
+        let tombstones = backend.database.folder_db_config_tombstones.lock().await;
         let retired = *tombstones
             .get(&folder)
             .expect("the handle must be retired, not dropped");
@@ -284,6 +285,7 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), overriding())])
         .await;
     let second = backend
+        .database
         .folder_db_configs
         .lock()
         .await
@@ -296,7 +298,12 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         "re-enabling an override must revive the retired config input",
     );
     assert!(
-        backend.folder_db_config_tombstones.lock().await.is_empty(),
+        backend
+            .database
+            .folder_db_config_tombstones
+            .lock()
+            .await
+            .is_empty(),
         "a revived config must leave the tombstone map",
     );
 }
@@ -382,6 +389,7 @@ async fn per_folder_config_overrides_global_settings() {
     // handle, so the suppression also reaches the cached analysis.
     assert!(
         backend
+            .database
             .folder_db_configs
             .lock()
             .await
@@ -529,6 +537,7 @@ async fn per_folder_extra_commands_and_patterns_are_isolated() {
     // proj-a gets a salsa handle (it overrides analyser-config inputs).
     assert!(
         backend
+            .database
             .folder_db_configs
             .lock()
             .await

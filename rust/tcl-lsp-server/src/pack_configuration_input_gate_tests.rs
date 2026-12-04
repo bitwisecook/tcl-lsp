@@ -31,7 +31,7 @@ async fn original_folder_and_trust_setters_wait_for_the_report_input_owner() {
         }]),
         ..InitializeParams::default()
     };
-    let inputs = backend.analyser_inputs_gate.read().await;
+    let inputs = backend.database.analyser_inputs_gate.read().await;
     let mut folders = Box::pin(backend.apply_workspace_folders(&params));
     let mut context = std::task::Context::from_waker(std::task::Waker::noop());
     assert!(folders.as_mut().poll(&mut context).is_pending());
@@ -43,7 +43,7 @@ async fn original_folder_and_trust_setters_wait_for_the_report_input_owner() {
         initialization_options: Some(serde_json::json!({"workspaceTrust": "untrusted"})),
         ..InitializeParams::default()
     };
-    let inputs = backend.analyser_inputs_gate.read().await;
+    let inputs = backend.database.analyser_inputs_gate.read().await;
     let mut trust = Box::pin(backend.apply_initialization_options(&params));
     assert!(trust.as_mut().poll(&mut context).is_pending());
     assert_eq!(

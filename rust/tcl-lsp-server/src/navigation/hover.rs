@@ -50,9 +50,9 @@ impl Backend {
         uri: &Uri,
         caller: &DocumentState,
     ) -> Option<FactoryHoverSources> {
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
-        let project = *self.db_project.lock().await.as_ref()?;
+        let db = self.database.db.lock().await;
+        let files = self.database.db_files.lock().await;
+        let project = *self.database.db_project.lock().await.as_ref()?;
         let file = *files.get(uri)?;
         if file.text(&*db).as_str() != caller.text.as_ref() || file.dialect(&*db) != &caller.dialect
         {
@@ -104,8 +104,8 @@ impl Backend {
         caller_analysis: &AnalysisResult,
     ) -> Option<CoreHover> {
         {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let db = self.database.db.lock().await;
+            let files = self.database.db_files.lock().await;
             let file = *files.get(uri)?;
             if file
                 .workspace_class_factories(&*db)
@@ -141,9 +141,9 @@ impl Backend {
             );
         }
         let (snapshot, revision) = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
-            let current_project = self.db_project.lock().await;
+            let db = self.database.db.lock().await;
+            let files = self.database.db_files.lock().await;
+            let current_project = self.database.db_project.lock().await;
             let members: HashSet<_> = project.files(&*db).iter().copied().collect();
             if *current_project != Some(project)
                 || members.len() != sources.len()
@@ -157,6 +157,7 @@ impl Backend {
             }
             let revision = tcl_lsp_db::database_revision(&db);
             let snapshot = self
+                .database
                 .db
                 .snapshot_from(&db, "conditional_foreign_factory_source_hover")?;
             (snapshot, revision)

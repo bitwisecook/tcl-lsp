@@ -33,8 +33,9 @@
 // Long linear fail-closed guard chains and scenario tests; splitting them is
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
-use tcl_session::config_ini;
 use tcl_lsp_session::client_sink;
+use tcl_lsp_session::db_state::DbState;
+use tcl_session::config_ini;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
@@ -581,22 +582,7 @@ pub struct BackendState {
     /// `workspace/configuration` pull.  Empty in a single-root workspace, where
     /// every read falls back to the process-global fields below.
     folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
-    /// Per-folder salsa `AnalyserConfig` input handles, present only for folders
-    /// that override the disabled-diagnostics set or non-ASCII mode.  The
-    /// diagnostics path resolves the handle by longest prefix so a folder's
-    /// W-code suppression reaches the cached `file_analysis` query, not just the
-    /// server-side lift.  Folders without such overrides fall back to
-    /// [`crate::BackendState::db_config`].
-    folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
-    /// Retired per-folder `AnalyserConfig` handles, keyed by folder URI.
-    ///
-    /// The `AnalyserConfig` half of [`crate::BackendState::db_tombstones`], and there for
-    /// the same reason: a folder whose override set empties (or which leaves the
-    /// workspace) drops its handle, and re-enabling an override would allocate a
-    /// second one salsa can never reclaim.  A `.tcl-lsp.ini` watcher re-pulls the
-    /// whole layered config on every save, so the churn is per keystroke-save,
-    /// not per session.
-    folder_db_config_tombstones: Arc<Mutex<HashMap<Uri, tcl_lsp_db::AnalyserConfig>>>,
+    database: DbState,
     /// W108 non-ASCII detection mode (`tclLsp.style.nonAscii`).
     /// [`NonAsciiMode::Default`] until an editor configures it via
     /// `initializationOptions` or `workspace/didChangeConfiguration`.
@@ -864,10 +850,6 @@ pub struct BackendState {
     /// (Server108). A bounded LRU, validated against the full key on every
     /// hit; see [`fresh_analysis_cache`].
     fresh_analysis_cache: std::sync::Mutex<fresh_analysis_cache::FreshAnalysisCache>,
-    /// Serialises analyser-input mutations with the final standalone-index
-    /// epoch check and replacement. Writers hold this across the mutation and
-    /// epoch bump; seed publishers hold a reader through their no-await commit.
-    analyser_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     /// The `now_serving` position the last document-sync barrier stall was
     /// reported at, so a wedge logs once rather than once per blocked request.
     /// See [`Backend::report_edit_barrier_stall`].
@@ -885,45 +867,8 @@ pub struct BackendState {
     /// Default 120, matching
     /// [`tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH`].
     style_line_length: Mutex<u32>,
-    /// Incremental query database (salsa 0.28) — the single memoised store of
-    /// derived facts that is replacing the hand-maintained caches above.  The
-    /// `db` handle is the write side (set inputs); reads clone it onto a
-    /// worker thread and catch `salsa::Cancelled` when a newer edit supersedes
-    /// the request.
-    db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    /// Per-URI salsa `SourceFile` input handles — the input-of-record the
-    /// query graph reads.  Kept current by `did_open` / `did_change`.
-    db_files: Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
     /// Original provider receipt paired with the actual published `SourceFile`.
     source_path_admissions: Arc<PublishedSourcePaths>,
-    /// Retired `SourceFile` handles, keyed by the URI they belonged to.
-    ///
-    /// Salsa never reclaims an input: `SourceFile::new` only ever allocates, so
-    /// a URI that is removed and later re-created would strand its old input —
-    /// full text and every memo keyed on it — for the process's life.  A watched
-    /// `DELETED`→`CREATED` pair (a `git checkout` retriggers one per file), an
-    /// untitled buffer closing, a workspace folder being removed and re-added,
-    /// and a rename's [`Backend::retire_renamed_uri`] all take that path.
-    ///
-    /// So a removal *retires* the handle here with its payload cleared instead
-    /// of dropping it, and [`Backend::db_set_source`] revives it rather than
-    /// allocating a second one.  The cost is one input per distinct URI the
-    /// session ever saw, each holding near-nothing while retired.  Retired
-    /// handles are never in `db_files`, so they never reach the salsa
-    /// [`tcl_lsp_db::Project`] file set either.
-    db_tombstones: Arc<Mutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
-    /// URIs admitted to the Salsa project. An edited open orphan keeps its
-    /// local `db_files` handle but is deliberately absent here, so its dead
-    /// path cannot contribute cross-document facts.
-    db_project_members: Arc<Mutex<HashSet<Uri>>>,
-    /// The salsa `Project` input — the cross-document workspace file set,
-    /// re-set only when `db_project_members` changes.
-    /// `None` until the first document is tracked.
-    db_project: Arc<Mutex<Option<tcl_lsp_db::Project>>>,
-    /// The salsa `AnalyserConfig` input (disabled diagnostics + non-ASCII
-    /// mode); `set_*` on `workspace/didChangeConfiguration`.  Used as the
-    /// fallback when no per-folder override applies to the document.
-    db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
     /// Last-published diagnostics per open document, keyed by URI, for the
     /// pull-diagnostic path.  Written by the push pipeline and read by the
     /// `textDocument/diagnostic` / `workspace/diagnostic` handlers; evicted on
@@ -1164,8 +1109,7 @@ impl Backend {
             workspace_folders: Mutex::new(Vec::new()),
             folder_dialects: Arc::new(Mutex::new(Vec::new())),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
-            folder_db_configs: Arc::new(Mutex::new(Vec::new())),
-            folder_db_config_tombstones: Arc::new(Mutex::new(HashMap::new())),
+            database: DbState::new(initial.db, initial.db_config),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),
@@ -1210,18 +1154,11 @@ impl Backend {
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             fresh_analysis_cache: std::sync::Mutex::default(),
-            analyser_inputs_gate: Arc::new(tokio::sync::RwLock::new(())),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
             line_length: Mutex::new(80),
             style_line_length: Mutex::new(120),
-            db: Arc::new(TrackedMutex::new("db", initial.db)),
-            db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
-            db_tombstones: Arc::new(Mutex::new(HashMap::new())),
-            db_project_members: Arc::new(Mutex::new(HashSet::new())),
-            db_project: Arc::new(Mutex::new(None)),
-            db_config: Arc::new(Mutex::new(initial.db_config)),
             pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
             closed_diag_gen: Arc::new(Mutex::new(HashMap::new())),
             closed_diag_order: Arc::new(Mutex::new(VecDeque::new())),

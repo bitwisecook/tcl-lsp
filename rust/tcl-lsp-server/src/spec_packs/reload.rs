@@ -229,7 +229,7 @@ impl Backend {
             // before anything re-analyses, with the overlay epoch that says
             // the generations behind it are installed.
             self.sync_db_config().await;
-            sync_overlay_epoch(&self.db).await;
+            sync_overlay_epoch(&self.database.db).await;
             installed
         })
     }
@@ -407,7 +407,7 @@ impl Backend {
         // Keep the pack registry and its Salsa key one analyser-input
         // generation. A standalone index seed either commits before this
         // writer or observes the bumped epoch after the complete transition.
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.database.analyser_inputs_gate.write().await;
 
         let mut studio_sources = self.studio_sources.lock().await;
         if !studio_sources.matches_snapshot(&studio_snapshot) {
@@ -443,7 +443,7 @@ impl Backend {
             // or not the new set is empty: take it before anything
             // re-analyses, so no memoised lattice outlives the plan whose
             // hosts computed it.
-            sync_evaluator_epoch(&self.db).await;
+            sync_evaluator_epoch(&self.database.db).await;
             // The new set decides `registry_for_dialect`, and every cached
             // `DiagInputs` holds a registry handle resolved from the old one.
             // Bump only after the registry and Salsa config key are both live.

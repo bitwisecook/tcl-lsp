@@ -81,7 +81,7 @@ impl Backend {
     pub(in super::super) async fn file_rename_input_snapshot(
         &self,
     ) -> Option<FileRenameInputSnapshot> {
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let factory_generation = self.class_factory_generation.read().await;
         let sidecar_revision = self
             .fresh_analysis_cache
@@ -101,6 +101,7 @@ impl Backend {
         site: &'static str,
     ) -> Result<Option<FileRenamePublicationGuards<'a>>, FileRenamePublicationWait> {
         let inputs = self
+            .database
             .analyser_inputs_gate
             .try_read()
             .map_err(|_| FileRenamePublicationWait::Inputs)?;
@@ -136,7 +137,9 @@ impl Backend {
         site: &'static str,
     ) {
         match wait {
-            FileRenamePublicationWait::Inputs => drop(self.analyser_inputs_gate.read().await),
+            FileRenamePublicationWait::Inputs => {
+                drop(self.database.analyser_inputs_gate.read().await)
+            }
             FileRenamePublicationWait::Factory => drop(self.class_factory_generation.read().await),
             FileRenamePublicationWait::Documents => drop(self.documents.lock(site).await),
             FileRenamePublicationWait::IndexRead => drop(self.workspace_index.read().await),

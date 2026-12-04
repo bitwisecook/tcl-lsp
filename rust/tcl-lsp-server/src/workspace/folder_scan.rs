@@ -242,7 +242,7 @@ impl Backend {
         // touching any async mutex.
         let open: HashSet<Uri> = self.scan_open_document_uris().await;
         let package_inputs_epoch = {
-            let analyser_inputs_guard = self.analyser_inputs_gate.read().await;
+            let analyser_inputs_guard = self.database.analyser_inputs_gate.read().await;
             let epoch = self.diag_inputs_epoch();
             drop(analyser_inputs_guard);
             epoch
@@ -257,7 +257,7 @@ impl Backend {
         // Package discovery is asynchronous and may outlast a dialect change.
         // Snapshot the inputs only after it completes, under the same gate that
         // serialises analyser configuration mutations.
-        let analyser_inputs_guard = self.analyser_inputs_gate.read().await;
+        let analyser_inputs_guard = self.database.analyser_inputs_gate.read().await;
         let scan_analyser_inputs_epoch = self.diag_inputs_epoch();
         let package_inputs_current = package_inputs_epoch == scan_analyser_inputs_epoch;
         let document_dialect_overrides = self.document_dialect_override_snapshot().await;
@@ -440,7 +440,7 @@ impl Backend {
         expected_class_factory_generation: u64,
     ) -> bool {
         let mut index = self.workspace_index.write().await;
-        let Ok(analyser_inputs_guard) = self.analyser_inputs_gate.try_read() else {
+        let Ok(analyser_inputs_guard) = self.database.analyser_inputs_gate.try_read() else {
             index.set_source_inventory_snapshot_with_scan_status(provider, observations, false);
             return false;
         };
@@ -470,7 +470,7 @@ impl Backend {
         if !package_inputs_current {
             return false;
         }
-        let Ok(analyser_inputs_guard) = self.analyser_inputs_gate.try_read() else {
+        let Ok(analyser_inputs_guard) = self.database.analyser_inputs_gate.try_read() else {
             return false;
         };
         if self.diag_inputs_epoch() != expected_analyser_inputs_epoch {
@@ -504,14 +504,18 @@ impl Backend {
         scan_analyser_inputs_epoch: u64,
         scan_class_factory_generation: u64,
     ) -> bool {
-        self.analyser_inputs_gate.try_read().is_ok_and(|guard| {
-            let current = self.diag_inputs_epoch() == scan_analyser_inputs_epoch;
-            drop(guard);
-            current
-        }) && self
-            .class_factory_generation
+        self.database
+            .analyser_inputs_gate
             .try_read()
-            .is_ok_and(|generation| *generation == scan_class_factory_generation)
+            .is_ok_and(|guard| {
+                let current = self.diag_inputs_epoch() == scan_analyser_inputs_epoch;
+                drop(guard);
+                current
+            })
+            && self
+                .class_factory_generation
+                .try_read()
+                .is_ok_and(|generation| *generation == scan_class_factory_generation)
     }
 
     /// Reads and analyses `files` across a bounded worker pool, as the
@@ -694,12 +698,12 @@ impl Backend {
 
     fn workspace_scan_evidence_handles(&self) -> EvidenceHandles {
         EvidenceHandles {
-            db_config: Arc::clone(&self.db_config),
-            folder_db_configs: Arc::clone(&self.folder_db_configs),
-            db: Arc::clone(&self.db),
-            db_files: Arc::clone(&self.db_files),
-            db_project_members: Arc::clone(&self.db_project_members),
-            db_project: Arc::clone(&self.db_project),
+            db_config: Arc::clone(&self.database.db_config),
+            folder_db_configs: Arc::clone(&self.database.folder_db_configs),
+            db: Arc::clone(&self.database.db),
+            db_files: Arc::clone(&self.database.db_files),
+            db_project_members: Arc::clone(&self.database.db_project_members),
+            db_project: Arc::clone(&self.database.db_project),
             workspace_index: Arc::clone(&self.workspace_index),
             documents: Arc::clone(&self.documents),
             rehoming_gate: Arc::clone(&self.rehoming_gate),

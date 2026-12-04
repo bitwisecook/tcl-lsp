@@ -200,7 +200,7 @@ impl Backend {
 
         let uri = Uri::from_str(owner.get("uri")?.as_str()?).ok()?;
         let version: i32 = owner.get("version")?.as_i64()?.try_into().ok()?;
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let inputs_epoch = self.diag_inputs_epoch();
         let document = self
             .documents
@@ -213,9 +213,13 @@ impl Backend {
         {
             return None;
         }
-        let file = self.db_files.lock().await.get(&uri).copied()?;
+        let file = self.database.db_files.lock().await.get(&uri).copied()?;
         let config = self.resolved_db_config(&uri).await;
-        let db = self.db.snapshot("capture_explorer_document_input").await;
+        let db = self
+            .database
+            .db
+            .snapshot("capture_explorer_document_input")
+            .await;
         if file.text(&*db) != source || file.dialect(&*db) != dialect {
             return None;
         }
@@ -251,18 +255,29 @@ impl Backend {
     /// Rejoin the retained document, Salsa handle, configuration epoch, and
     /// actual resolved-input Arc after Explorer's asynchronous CPU pass.
     async fn explorer_document_input_is_current(&self, expected: &ExplorerDocumentInput) -> bool {
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         if self.diag_inputs_epoch() != expected.inputs_epoch {
             return false;
         }
-        let Some(file) = self.db_files.lock().await.get(&expected.uri).copied() else {
+        let Some(file) = self
+            .database
+            .db_files
+            .lock()
+            .await
+            .get(&expected.uri)
+            .copied()
+        else {
             return false;
         };
         if file != expected.file {
             return false;
         }
         let config = self.resolved_db_config(&expected.uri).await;
-        let db = self.db.snapshot("explorer_document_input_is_current").await;
+        let db = self
+            .database
+            .db
+            .snapshot("explorer_document_input_is_current")
+            .await;
         if file.text(&*db) != &expected.source || file.dialect(&*db) != &expected.dialect {
             return false;
         }

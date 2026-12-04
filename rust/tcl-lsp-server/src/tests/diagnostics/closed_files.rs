@@ -113,7 +113,7 @@ async fn superseded_closed_run_does_not_publish() {
         inputs_epoch: Some(backend.diag_inputs_epoch()),
         configuration_epoch: backend.diag_inputs_epoch(),
         source_inputs_epoch: Arc::clone(&backend.diag_inputs_epoch),
-        source_inputs_gate: Arc::clone(&backend.analyser_inputs_gate),
+        source_inputs_gate: Arc::clone(&backend.database.analyser_inputs_gate),
         diagnostic_pass: None,
         client: backend.client.as_ref(),
         diagnostic_publisher: &backend.diagnostic_publisher,

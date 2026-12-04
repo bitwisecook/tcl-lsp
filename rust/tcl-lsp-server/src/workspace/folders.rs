@@ -45,7 +45,7 @@ impl Backend {
     /// single-root `root_uri` fallback are supported.
     #[allow(deprecated)] // `root_uri` is the documented single-root fallback when a client sends no `workspace_folders`.
     pub(in super::super) async fn apply_workspace_folders(&self, params: &InitializeParams) {
-        let _inputs = self.analyser_inputs_gate.write().await;
+        let _inputs = self.database.analyser_inputs_gate.write().await;
         if let Some(folders) = &params.workspace_folders {
             let urls: Vec<Uri> = folders.iter().map(|f| f.uri.clone()).collect();
             *self.workspace_folders.lock().await = urls;

@@ -108,7 +108,7 @@ async fn refused_open_and_unknown_change_publish_no_document_source_or_index() {
                 .await
                 .contains_key(&target)
         );
-        assert!(!backend.db_files.lock().await.contains_key(&target));
+        assert!(!backend.database.db_files.lock().await.contains_key(&target));
         assert!(
             !backend
                 .workspace_index
@@ -161,7 +161,7 @@ async fn foreign_live_receipt_is_terminal_before_change_or_fresh_cache_reuse() {
             .await,
         Err(DocumentSourceUnavailable::ForeignReceipt { .. })
     ));
-    assert!(!backend.db_files.lock().await.contains_key(&target));
+    assert!(!backend.database.db_files.lock().await.contains_key(&target));
 }
 
 #[tokio::test]
@@ -182,7 +182,14 @@ async fn malformed_uri_never_reads_the_valid_replacement_character_neighbour() {
         Err(DocumentSourceUnavailable::Path { .. })
     ));
     assert!(backend.reindex_index_from_disk(&malformed).await.is_err());
-    assert!(!backend.db_files.lock().await.contains_key(&malformed));
+    assert!(
+        !backend
+            .database
+            .db_files
+            .lock()
+            .await
+            .contains_key(&malformed)
+    );
     assert!(
         !backend
             .workspace_index

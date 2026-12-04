@@ -132,7 +132,7 @@ impl Backend {
         // Claim writer intent before the first optimistic bundle attempt.
         // Otherwise sustained readers queued on Tokio's fair `db` mutex can
         // prevent `try_lock` from ever reaching the census check below.
-        let mut snapshot_drain = self.db.begin_snapshot_drain();
+        let mut snapshot_drain = self.database.db.begin_snapshot_drain();
         loop {
             let (locks, docs) = match self.try_disk_publication_bundle(site) {
                 Ok(bundle) => bundle,
@@ -170,7 +170,7 @@ impl Backend {
             // order. A writer in flight makes this closed batch unavailable.
             let _analyser_inputs_guard =
                 if let Some(expected_epoch) = expected_analyser_inputs_epoch {
-                    let Ok(guard) = self.analyser_inputs_gate.try_read() else {
+                    let Ok(guard) = self.database.analyser_inputs_gate.try_read() else {
                         return Ok(Self::unavailable_disk_publication(rehoming_guard));
                     };
                     if self.diag_inputs_epoch() != expected_epoch {
@@ -401,7 +401,7 @@ impl Backend {
         // A salsa setter blocks the worker thread inside `cancel_others`
         // while any clone lives. Do not enter that synchronous wait from a
         // background transaction. Holding `db` makes this zero stable.
-        if self.db.snapshot_report().outstanding != 0 {
+        if self.database.db.snapshot_report().outstanding != 0 {
             drop(locks);
             return Err(LivePublicationWait::SalsaSnapshots);
         }

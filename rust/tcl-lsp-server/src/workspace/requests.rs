@@ -37,7 +37,7 @@ impl Backend {
         // added folders, and re-pulls config.
         let removed: Vec<Uri> = params.event.removed.iter().map(|f| f.uri.clone()).collect();
         {
-            let _inputs = self.analyser_inputs_gate.write().await;
+            let _inputs = self.database.analyser_inputs_gate.write().await;
             let mut folders = self.workspace_folders.lock().await;
             for uri in &removed {
                 folders.retain(|f| f != uri);

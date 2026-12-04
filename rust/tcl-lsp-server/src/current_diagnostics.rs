@@ -279,8 +279,8 @@ impl Backend {
         let current = self
             .current_diagnostic_input_parts(uri, &source, &admission)
             .await?;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let db = self.database.db.lock().await;
+        let files = self.database.db_files.lock().await;
         let published = self
             .source_path_admissions
             .lock()
@@ -301,8 +301,8 @@ impl Backend {
         admission: &DocumentPathAdmission,
     ) -> Result<CurrentDiagnosticInput, DiagnosticUnavailable> {
         let config = self.resolved_db_config(uri).await;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let db = self.database.db.lock().await;
+        let files = self.database.db_files.lock().await;
         let file = files
             .get(uri)
             .copied()

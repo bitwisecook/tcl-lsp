@@ -58,14 +58,14 @@ impl Backend {
             }
             documents.push(document);
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.database.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
         let open = self.documents.lock("namespace_advice_final_snapshot").await;
         let index = self.workspace_index.read().await;
-        let Ok(db) = self.db.try_lock() else {
+        let Ok(db) = self.database.db.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.database.db_files.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };
         let published = self

@@ -251,7 +251,7 @@ impl Backend {
         // together precisely so a reader can check them against each other. A
         // stale-looking snapshot next to a phase that never reached
         // `db_set_source` means the snapshot is a bystander.
-        let census = self.db.snapshot_report();
+        let census = self.database.db.snapshot_report();
         let waiting_on = match census.oldest {
             Some((site, age)) => format!(
                 "{} salsa snapshot(s) are outstanding; the oldest was taken by {site} {:.1}s ago",
@@ -305,8 +305,8 @@ impl Backend {
         // The fourth reading: a map holder parked on the workspace index is
         // only explained by who holds the index against it.
         let index = self.workspace_index.contention();
-        let db = self.db.contention();
-        let db_files = self.db_files.contention();
+        let db = self.database.db.contention();
+        let db_files = self.database.db_files.contention();
         self.client
             .log_message(
                 MessageType::WARNING,

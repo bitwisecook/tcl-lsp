@@ -42,7 +42,11 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
             .with_publication_pending(),
     );
 
-    let existing = backend.db.snapshot("issue-1854-pre-drain-reader").await;
+    let existing = backend
+        .database
+        .db
+        .snapshot("issue-1854-pre-drain-reader")
+        .await;
     let publishing = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
@@ -55,6 +59,7 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
     });
     crate::rt::timeout(std::time::Duration::from_secs(5), async {
         while backend
+            .database
             .db
             .snapshots
             .publication_intent
@@ -67,12 +72,16 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
     .await
     .expect("the live publisher must establish drain intent");
 
-    let database = crate::rt::timeout(std::time::Duration::from_secs(5), backend.db.lock())
-        .await
-        .expect("the test must briefly win transient database contention");
+    let database = crate::rt::timeout(
+        std::time::Duration::from_secs(5),
+        backend.database.db.lock(),
+    )
+    .await
+    .expect("the test must briefly win transient database contention");
     crate::rt::sleep(std::time::Duration::from_millis(25)).await;
     assert!(
         backend
+            .database
             .db
             .snapshots
             .publication_intent
@@ -84,7 +93,13 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
 
     let mut later_reader = crate::rt::spawn({
         let backend = Arc::clone(&backend);
-        async move { backend.db.snapshot("issue-1854-post-drain-reader").await }
+        async move {
+            backend
+                .database
+                .db
+                .snapshot("issue-1854-post-drain-reader")
+                .await
+        }
     });
     assert!(
         crate::rt::timeout(std::time::Duration::from_millis(100), &mut later_reader)
@@ -107,8 +122,8 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
         .expect("the reader task must not panic");
     drop(later);
 
-    let db = backend.db.lock().await;
-    let files = backend.db_files.lock().await;
+    let db = backend.database.db.lock().await;
+    let files = backend.database.db_files.lock().await;
     assert_eq!(
         files.get(&uri).map(|file| file.text(&*db).as_str()),
         Some(live_text),

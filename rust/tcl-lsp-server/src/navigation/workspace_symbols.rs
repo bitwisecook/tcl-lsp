@@ -216,7 +216,7 @@ impl Backend {
                 // buffer has not created its first Salsa handle yet and is still
                 // authoritative for its own live symbols.
                 if doc.publication != DocumentPublication::Pending
-                    && !self.db_files.lock().await.contains_key(&uri)
+                    && !self.database.db_files.lock().await.contains_key(&uri)
                 {
                     continue;
                 }
