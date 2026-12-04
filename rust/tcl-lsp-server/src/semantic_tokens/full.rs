@@ -28,18 +28,19 @@ use super::{
     lift_semantic_token_data, next_semantic_tokens_id, rearm_semantic_tokens_test_seam,
     semantic_tokens_test_seam_enabled,
 };
+use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
+use ls_types::{
+    MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
+    SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
+    SemanticTokensResult, Uri,
+};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
-use tower_lsp_server::ls_types::{
-    MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
-    SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
-    SemanticTokensResult, Uri,
-};
-use tower_lsp_server::{Client, jsonrpc};
+use tower_lsp_server::jsonrpc;
 
 pub(in super::super) fn configured_coarse_semantic_tokens(
     text: &str,
@@ -101,7 +102,7 @@ pub(in super::super) enum EnrichedDelivery {
 /// client can re-request without causing the server to repeat its bounded
 /// workspace refresh.
 pub(super) async fn log_full_convergence_settled(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &Uri,
     refreshed: bool,
     enriched: FullSettleOutcome,
@@ -186,8 +187,13 @@ impl Backend {
                 tcl_lsp_db::standalone_token_analysis,
             )
             .data;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         }
         if Self::is_bigip_dialect(&doc.dialect) {
@@ -200,8 +206,13 @@ impl Backend {
                 tcl_lsp_db::standalone_token_analysis,
             )
             .data;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         }
 
@@ -225,8 +236,13 @@ impl Backend {
                         message: format!("semantic_tokens worker panicked: {err}").into(),
                         data: None,
                     })?;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         };
 
@@ -243,7 +259,7 @@ impl Backend {
                         // settled, nothing to converge to.
                         self.rearm_enriched_refresh(uri).await;
                         log_full_convergence_settled(
-                            &self.client,
+                            self.client.as_ref(),
                             uri,
                             false,
                             FullSettleOutcome::ServedEnriched,
@@ -264,7 +280,7 @@ impl Backend {
                     // marker an observer waiting for the convergence decision would
                     // wait for something that is never coming.
                     log_full_convergence_settled(
-                        &self.client,
+                        self.client.as_ref(),
                         uri,
                         false,
                         FullSettleOutcome::Cancelled,
@@ -338,8 +354,13 @@ impl Backend {
         enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) {
         let Some(guard) = ConvergenceGuard::claim(&self.semantic_tokens_convergence, uri) else {
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::Coalesced)
-                .await;
+            log_full_convergence_settled(
+                self.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::Coalesced,
+            )
+            .await;
             return;
         };
         let refresh_ctx = SemanticTokensRefreshCtx {

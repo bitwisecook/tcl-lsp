@@ -72,10 +72,8 @@ fn pos(line: u32, character: u32) -> Position {
 // F5 dialect diagnostics
 
 /// Build a fresh `Backend` for unit tests that only
-/// exercise the dialect-resolution helpers.  `Client`
-/// isn't publicly constructible, so we build via
-/// `LspService::new` and copy the wrapped `Client` into a
-/// fresh `Backend` with reset state.
+/// exercise the dialect-resolution helpers. Construct the client and backend
+/// through `LspService::new`.
 pub(super) fn test_backend() -> Backend {
     test_backend_over(tcl_lsp_db::TclDatabase::with_token_highlighter(
         crate::semantic_tokens::IRULES_TOKENS,
@@ -88,21 +86,23 @@ pub(super) fn test_backend() -> Backend {
 /// against the same database, which is why it cannot simply be swapped in
 /// after the fact.
 fn test_backend_over(db: tcl_lsp_db::TclDatabase) -> Backend {
-    let (service, _socket) = tower_lsp_server::LspService::new(Backend::new);
-    let client = service.inner().client.clone();
-    let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
-    let db_config = default_analyser_config(&db);
-    Backend::from_state(test_backend_state_over(
-        db,
-        client,
-        diagnostic_publisher,
-        db_config,
-    ))
+    let (service, _socket) = tower_lsp_server::LspService::new(|client| {
+        let client: Arc<dyn ClientSink> = Arc::new(client);
+        let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));
+        let db_config = default_analyser_config(&db);
+        Backend::from_state(test_backend_state_over(
+            db,
+            client,
+            diagnostic_publisher,
+            db_config,
+        ))
+    });
+    service.inner().clone()
 }
 
 fn test_backend_state_over(
     db: tcl_lsp_db::TclDatabase,
-    client: Client,
+    client: Arc<dyn ClientSink>,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     db_config: tcl_lsp_db::AnalyserConfig,
 ) -> BackendState {

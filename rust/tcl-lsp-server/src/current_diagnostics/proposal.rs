@@ -861,7 +861,7 @@ impl Backend {
                 return Err(DiagnosticUnavailable::Stale);
             }
             let analysis = Box::pin(compute_base_analysis(
-                &inputs.client,
+                inputs.client.as_ref(),
                 salsa_ctx,
                 &inputs.disabled,
                 &inputs.extra_commands,
@@ -912,7 +912,7 @@ impl Backend {
             projection,
         } = analysis;
         let base = Box::pin(compute_base_analysis(
-            &inputs.client,
+            inputs.client.as_ref(),
             salsa_ctx,
             &inputs.disabled,
             &inputs.extra_commands,

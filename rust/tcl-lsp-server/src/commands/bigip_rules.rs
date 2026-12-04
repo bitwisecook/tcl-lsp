@@ -345,6 +345,6 @@ impl Backend {
         self.client
             .apply_edit(workspace_edit)
             .await
-            .is_ok_and(|response| response.applied)
+            .unwrap_or(false)
     }
 }

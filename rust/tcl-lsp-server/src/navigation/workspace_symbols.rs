@@ -24,15 +24,15 @@ use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
-use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{
+use ls_types::{
     Location, MessageType, Position, Range, SymbolInformation, SymbolKind, Uri,
     WorkspaceSymbolResponse,
 };
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
+use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
 
+use crate::client_sink::ClientSink;
 use crate::documents::{DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable};
 use crate::workspace::new_workspace_index;
 use crate::{Backend, DocumentState};
@@ -94,7 +94,7 @@ impl WorkspaceSymbolDiagnostic {
         );
     }
 
-    pub(in super::super) async fn emit(&self, client: &Client, verdict: &'static str) {
+    pub(in super::super) async fn emit(&self, client: &dyn ClientSink, verdict: &'static str) {
         static ISSUED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let Some(events) = &self.0 else { return };
         let message = {

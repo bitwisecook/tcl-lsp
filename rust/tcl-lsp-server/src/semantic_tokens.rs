@@ -19,11 +19,11 @@
 //! Semantic tokens: the budgeted full and range requests, their convergence continuations and the refresh they ask for.
 
 use super::{Backend, readonly_reference_reports};
+use crate::client_sink::ClientSink;
+use ls_types::{SemanticToken, Uri};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
 /// iRules classifications selected for this server's direct and memoised requests.
 pub(crate) const IRULES_TOKENS: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static> =
@@ -113,7 +113,7 @@ fn rearm_semantic_tokens_test_seam() {
 }
 
 pub(super) struct SemanticTokensRefreshCtx {
-    pub(super) client: Client,
+    pub(super) client: Arc<dyn ClientSink>,
     pub(super) last_semantic_tokens: SemanticTokensCache,
     pub(super) refresh_pending: Arc<std::sync::atomic::AtomicU8>,
     pub(super) refresh_asked: EnrichedRefreshAsked,
@@ -182,7 +182,7 @@ impl Backend {
         if let Ok(Some(tokens)) = enriched.await {
             self.rearm_enriched_refresh(uri).await;
             log_full_convergence_settled(
-                &self.client,
+                self.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::ServedEnriched,
@@ -190,7 +190,13 @@ impl Backend {
             .await;
             return Some(tokens.data);
         }
-        log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::Cancelled).await;
+        log_full_convergence_settled(
+            self.client.as_ref(),
+            uri,
+            false,
+            FullSettleOutcome::Cancelled,
+        )
+        .await;
         None
     }
 }
@@ -205,13 +211,10 @@ fn next_semantic_tokens_id() -> String {
 /// Convert the core's `Vec<u32>` packed semantic-tokens
 /// stream (`[deltaLine, deltaCol, length, type, modifiers]`
 /// per token) into a `Vec<SemanticToken>` for the wire layer.
-pub(super) fn lift_semantic_token_data(
-    data: &[u32],
-) -> Vec<tower_lsp_server::ls_types::SemanticToken> {
-    let mut tokens: Vec<tower_lsp_server::ls_types::SemanticToken> =
-        Vec::with_capacity(data.len() / 5);
+pub(super) fn lift_semantic_token_data(data: &[u32]) -> Vec<SemanticToken> {
+    let mut tokens: Vec<SemanticToken> = Vec::with_capacity(data.len() / 5);
     for chunk in data.as_chunks::<5>().0 {
-        tokens.push(tower_lsp_server::ls_types::SemanticToken {
+        tokens.push(SemanticToken {
             delta_line: chunk[0],
             delta_start: chunk[1],
             length: chunk[2],

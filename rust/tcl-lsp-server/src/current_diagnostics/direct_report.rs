@@ -322,7 +322,7 @@ impl Backend {
         let cancellations =
             super::super::diagnostic_read_cancellation::DiagnosticReadCancellations::default();
         let base = Box::pin(super::super::compute_base_analysis_with_read_cancellations(
-            &inputs.client,
+            inputs.client.as_ref(),
             &salsa_ctx,
             &inputs.disabled,
             &inputs.extra_commands,

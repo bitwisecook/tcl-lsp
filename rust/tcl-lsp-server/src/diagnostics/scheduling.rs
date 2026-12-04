@@ -21,13 +21,12 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use ls_types::{Diagnostic, Uri};
 use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
+use crate::client_sink::{ClientSink, Refresh, bounded_client_request};
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
-use crate::protocol::bounded_client_request;
 use crate::tracked_locks::TrackedMutex;
 use crate::workspace::{EvidenceHandles, refresh_cross_file_evidence};
 
@@ -81,9 +80,9 @@ const DIAG_INPUTS_RESOLVE_ATTEMPTS: u32 = 4;
 /// admission path. Do not detach an independent send per result: the mailbox's
 /// single-consumer order and latest-wins coalescing are the delivery invariant.
 pub(in super::super) async fn deliver_diagnostics(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &Uri,
-    diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+    diags: Vec<Diagnostic>,
     version: Option<i32>,
     client_supports_pull: bool,
 ) {
@@ -91,7 +90,7 @@ pub(in super::super) async fn deliver_diagnostics(
         // Best-effort: a client that advertised pull support is expected to
         // honour the refresh, but a transport error here must not abort the
         // worker (the primed cache still serves the next manual pull).
-        let _ = bounded_client_request(client.workspace_diagnostic_refresh()).await;
+        let _ = bounded_client_request(client.refresh(Refresh::Diagnostics)).await;
     } else {
         client
             .publish_diagnostics(uri.clone(), diags, version)

@@ -34,6 +34,7 @@
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
 use tcl_session::config_ini;
+mod client_sink;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
@@ -85,6 +86,7 @@ use std::task::Poll;
 #[cfg(test)]
 use tcl_compiler::compiler_checks::DiagCode;
 
+use crate::client_sink::ClientSink;
 use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
@@ -399,8 +401,7 @@ use navigation::{
 #[cfg(test)]
 use protocol::rename_file_operation_options;
 use protocol::{
-    FoldingRangeRefreshRequest, bounded_client_request, build_server_capabilities,
-    client_lacks_utf16_support, client_supports_message_action_items,
+    build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
     client_supports_show_document, lift_bigip_range, lift_completion_item, lift_document_symbol,
     lift_folding_range, lift_hover, lift_lsp_range, lift_signature_help, lift_span,
@@ -408,7 +409,7 @@ use protocol::{
     position_within_line,
 };
 #[cfg(test)]
-use protocol::{bounded_client_request_with_timeout, lift_symbol_kind, semantic_tokens_capability};
+use protocol::{lift_symbol_kind, semantic_tokens_capability};
 use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
 use rename::{
@@ -456,7 +457,7 @@ use workspace::{effective_auto_path, entry_point_uri, is_tcl_source, uri_under_f
 
 /// LSP server backend.
 ///
-/// Holds the LSP `Client` for outbound notifications, a document
+/// Holds the editor client sink for outbound messages, a document
 /// store keyed on URL, and a per-dialect [`CommandRegistry`]
 /// cache. Constructed once per LSP session by
 /// [`tower_lsp_server::LspService::new`].
@@ -483,7 +484,7 @@ impl std::ops::Deref for Backend {
 /// Backend clones retain this allocation, without cloning any input or cache.
 #[doc(hidden)]
 pub struct BackendState {
-    client: Client,
+    client: Arc<dyn ClientSink>,
     /// Actual source-bound transform results awaiting a final editor admission.
     document_transforms: std::sync::Mutex<document_transform::TransformLedger>,
     /// Persistent latest-wins diagnostics delivery, isolated from every
@@ -1076,11 +1077,11 @@ struct BackendInitialState {
 }
 
 impl BackendInitialState {
-    fn new(client: &Client, store: &dyn vfs::SourceStore) -> Self {
+    fn new(client: &Arc<dyn ClientSink>, store: &dyn vfs::SourceStore) -> Self {
         let db =
             tcl_lsp_db::TclDatabase::with_token_highlighter(crate::semantic_tokens::IRULES_TOKENS);
         let db_config = default_analyser_config(&db);
-        let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
+        let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(client)));
         // What the user asked not to be told again is read once, here.
         let environment_notice = Arc::new(environment_notice::EnvironmentNotice::load(
             store,
@@ -1143,6 +1144,7 @@ impl Backend {
     #[must_use]
     #[allow(clippy::too_many_lines)] // one initialiser per BackendState field
     pub fn with_store(client: Client, store: Arc<dyn vfs::SourceStore>) -> Self {
+        let client: Arc<dyn ClientSink> = Arc::new(client);
         let initial = BackendInitialState::new(&client, store.as_ref());
         Self::from_state(BackendState {
             client,

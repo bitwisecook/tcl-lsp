@@ -19,13 +19,14 @@
 //! The `initialize`, `initialized` and `shutdown` request handlers.
 
 use crate::{
-    Backend, FoldingRangeRefreshRequest, InitializeParams, InitializeResult, InitializedParams,
-    MessageType, ReloadTrigger, ServerInfo, WorkspaceStartupGuard, bounded_client_request,
-    build_server_capabilities, client_lacks_utf16_support, client_supports_conditional_rename,
-    client_supports_message_action_items, client_supports_pull_diagnostics,
-    client_supports_relative_watch_patterns, client_supports_show_document, jsonrpc,
-    negotiate_position_encoding,
+    Backend, InitializeParams, InitializeResult, InitializedParams, MessageType, ReloadTrigger,
+    ServerInfo, WorkspaceStartupGuard, build_server_capabilities, client_lacks_utf16_support,
+    client_supports_conditional_rename, client_supports_message_action_items,
+    client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
+    client_supports_show_document, jsonrpc, negotiate_position_encoding,
 };
+
+use crate::client_sink::{Refresh, bounded_client_request};
 
 impl Backend {
     pub(crate) async fn serve_initialize(
@@ -71,7 +72,8 @@ impl Backend {
                 .log_message(
                     MessageType::WARNING,
                     "client advertised position encodings without UTF-16; this server \
-                     emits UTF-16 columns and will use UTF-16 regardless",
+                     emits UTF-16 columns and will use UTF-16 regardless"
+                        .to_owned(),
                 )
                 .await;
         }
@@ -91,7 +93,7 @@ impl Backend {
     pub(crate) async fn serve_initialized(&self, _: InitializedParams) {
         let _startup_guard = WorkspaceStartupGuard(&self.workspace_scan_ready);
         self.client
-            .log_message(MessageType::INFO, "tcl-lsp-server initialised")
+            .log_message(MessageType::INFO, "tcl-lsp-server initialised".to_owned())
             .await;
         if let Some(warning) = self.environment_notice.take_load_warning() {
             self.client.log_message(MessageType::WARNING, warning).await;
@@ -171,8 +173,7 @@ impl Backend {
         // genuinely live.  Best-effort and idempotent, exactly as in
         // `did_change_configuration`: a client without refresh support
         // rejects the request, which is harmless.
-        let _ = bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-            .await;
+        let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
     }
 
     pub(crate) async fn serve_shutdown(&self) -> jsonrpc::Result<()> {

@@ -23,12 +23,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::package_source::PackageResolver;
+use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
 use super::configuration::PolicyLayers;
 use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
@@ -37,6 +36,7 @@ use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use super::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
+use crate::client_sink::ClientSink;
 use crate::documents::DocumentStore;
 use crate::{fresh_analysis_cache, provider_source, rewrite_wire, vfs};
 
@@ -164,7 +164,7 @@ pub(super) struct PullDiagEntry {
     /// pull handler compares it against the live document so a cache entry from
     /// an older edit is recomputed rather than served as current.
     pub(super) revision: u64,
-    pub(super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+    pub(super) diagnostics: Vec<Diagnostic>,
 }
 
 /// Per-URI coalescing-scheduler slot (see [`crate::BackendState::diag_slots`]).
@@ -267,7 +267,7 @@ pub(super) struct DiagInputs {
     pub(super) source_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
     pub(super) source_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     pub(super) source_path_admissions: Arc<PublishedSourcePaths>,
-    pub(super) client: Client,
+    pub(super) client: Arc<dyn ClientSink>,
     pub(super) diagnostic_publisher: Arc<DiagnosticPublisher>,
     pub(super) registry: Arc<CommandRegistry>,
     /// Scheduled runs leave the checked open-document registry to the drain,

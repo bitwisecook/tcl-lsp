@@ -115,7 +115,7 @@ async fn superseded_closed_run_does_not_publish() {
         source_inputs_epoch: Arc::clone(&backend.diag_inputs_epoch),
         source_inputs_gate: Arc::clone(&backend.analyser_inputs_gate),
         diagnostic_pass: None,
-        client: &backend.client,
+        client: backend.client.as_ref(),
         diagnostic_publisher: &backend.diagnostic_publisher,
         documents: &backend.documents,
         store: &backend.store,

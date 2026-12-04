@@ -20,30 +20,6 @@
 
 use super::*;
 
-/// `bounded_client_request` must turn a request that never resolves into
-/// an error once its deadline passes — the load-bearing half of issue
-/// #2021's fix: a server-to-client reply that will never arrive must not
-/// keep a handler future (and with it, per `Server::serve`'s contract,
-/// the whole process) alive forever. Goes through the parameterised inner
-/// helper with a short deadline so the test does not have to wait out the
-/// production 10s to prove it.
-#[tokio::test]
-async fn bounded_client_request_errors_once_its_deadline_elapses() {
-    let never: std::future::Pending<jsonrpc::Result<()>> = std::future::pending();
-    let started = std::time::Instant::now();
-    let result =
-        bounded_client_request_with_timeout(std::time::Duration::from_millis(20), never).await;
-    assert!(
-        result.is_err(),
-        "a request that never resolves must time out as an error, not hang forever"
-    );
-    assert!(
-        started.elapsed() < std::time::Duration::from_secs(5),
-        "the timeout must actually bound the wait: took {:?}",
-        started.elapsed()
-    );
-}
-
 #[test]
 fn semantic_tokens_capability_advertises_delta_and_range() {
     use tower_lsp_server::ls_types::SemanticTokensServerCapabilities as Cap;
