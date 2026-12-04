@@ -744,6 +744,15 @@ fn instance_method_definition(
         }
         return Some(vec![span_to_range(source, line_index, span)]);
     }
+    // `my m` written inside a per-object method reaches the owning object's
+    // own table first (#2597).
+    if is_self_dispatch_keyword(&inst)
+        && let Some(span) =
+            crate::references::object_method_target_at_cursor(analysis, source, line, character)
+                .and_then(|target| target.decl_span())
+    {
+        return Some(vec![span_to_range(source, line_index, span)]);
+    }
     // `my m` / `[self] m` / `[self object] m` — an internal call: dispatch
     // starts at the *enclosing* class and reaches unexported methods too
     // (including the `[self]` spellings).
@@ -919,6 +928,21 @@ fn lookup_object_method(
     line: u32,
     character: u32,
 ) -> Option<tcl_lexer::Span> {
+    object_method_record_at(analysis, source, receiver, method, line, character)
+        .map(|record| record.def.name_span)
+}
+
+/// [`lookup_object_method`], answering the whole declaration record rather
+/// than its name span — the anchor the per-object reference, lens and rename
+/// resolvers key their call-site scan on.
+pub(crate) fn object_method_record_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    receiver: &str,
+    method: &str,
+    line: u32,
+    character: u32,
+) -> Option<&'a tcl_compiler::analyser::ObjectMethodDef> {
     let records = analysis.object_methods.get(receiver)?;
     let line_index = LineIndex::new(source);
     let call_offset = byte_offset_at(&line_index, source, line, character);
@@ -932,7 +956,7 @@ fn lookup_object_method(
     // same-scope objects (reassignment) or none at all abstain to the
     // class chain.
     match matched.as_slice() {
-        [only] => Some(only.def.name_span),
+        [only] => Some(only),
         _ => None,
     }
 }
@@ -1013,7 +1037,7 @@ pub fn object_masks_external_dispatch(
 /// key for per-object method matching.  Two uses of the same simple name
 /// belong to the same binding iff their innermost enclosing proc/method
 /// body is the same span (or both sit at the top level, extent `None`).
-fn variable_scope_extent(
+pub(crate) fn variable_scope_extent(
     analysis: &AnalysisResult,
     _name: &str,
     offset: u32,

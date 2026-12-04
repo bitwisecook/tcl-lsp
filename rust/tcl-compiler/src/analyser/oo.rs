@@ -2527,6 +2527,40 @@ pub(super) fn parse_oo_define_inline_in(
     if args.is_empty() {
         return;
     }
+    // `oo::define C self { method m … }` is a wrapper's block form spelled as
+    // an inline member: read each inner member as the prefix form it stands
+    // for, exactly as the braced definition body does (#2597).
+    let expanded = expand_wrapper_block_members(
+        &analyser.source,
+        grammar,
+        args,
+        arg_tokens,
+        analyser.lexer_config(),
+    );
+    let calls: Vec<(&[String], &[Token])> = expanded.as_ref().map_or_else(
+        || vec![(args, arg_tokens)],
+        |inner| {
+            inner
+                .iter()
+                .map(|(texts, argv)| (texts.as_slice(), argv.as_slice()))
+                .collect()
+        },
+    );
+    for (args, arg_tokens) in calls {
+        apply_inline_member(analyser, grammar, (args, arg_tokens), class_def, dialect);
+    }
+}
+
+/// Record one inline member statement (`method NAME ARGS BODY`, `self method
+/// …`) into `class_def`, after the registry's option-availability and
+/// parameter-list checks.
+fn apply_inline_member(
+    analyser: &mut Analyser,
+    grammar: &DefinitionBodyGrammar,
+    (args, arg_tokens): (&[String], &[Token]),
+    class_def: &mut ClassDef,
+    dialect: Option<SurfaceQuery<'_>>,
+) {
     if args
         .first()
         .and_then(|subcmd| grammar.member(subcmd))
@@ -4774,6 +4808,31 @@ mod tests {
         let r = a.analyse(src, "tcl9.0");
         let c = r.all_classes.get("::D").expect("::D recorded");
         assert!(c.class_methods.contains_key("mk"));
+    }
+
+    #[test]
+    fn inline_self_block_records_class_methods_2597() {
+        // TP (#2597). `oo::define C self { method make … }` — the block is the
+        // inline spelling of the wrapper's block form. Oracle (tclsh 9.0.4 /
+        // 8.6.18): `oo::class create C {}; oo::define C self { method make {}
+        // { return 1 } }; C make` -> 1.
+        let src = "oo::class create ::C {}\n\
+                   oo::define ::C self {\n\
+                   method make {} { return 1 }\n\
+                   method other {} { return 2 }\n\
+                   }\n\
+                   ::C make";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "tcl9.0");
+        let c = r.all_classes.get("::C").expect("::C recorded");
+        for name in ["make", "other"] {
+            let md = c
+                .class_methods
+                .get(name)
+                .unwrap_or_else(|| panic!("`{name}` must record as a class method"));
+            assert!(md.is_self_method);
+        }
+        assert!(c.methods.is_empty(), "instance side untouched");
     }
 
     #[test]

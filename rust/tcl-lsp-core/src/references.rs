@@ -154,6 +154,11 @@ use tcl_registry::definer::DeclaredMemberVisibility;
 use crate::definition::LspRange;
 use crate::hover::find_word_span_at_position;
 
+mod object_methods;
+pub(crate) use object_methods::{
+    object_method_spans, object_method_target_at_cursor, object_method_target_for_decl,
+};
+
 /// Byte spans of every call site the namespace-aware proc resolver
 /// attributes to `proc_def` (whose `all_procs` map key is `qname`),
 /// excluding the declaration.
@@ -719,6 +724,14 @@ pub fn references_in_program(
         return out;
     }
 
+    // A per-object method (`oo::objdefine … method m`): its declaration, an
+    // `OBJ m` call on the object that owns it, or a `my m` inside one of that
+    // object's methods.  Checked ahead of the class resolvers because a
+    // per-object method is layered in front of the class chain.
+    if let Some(out) = object_method_references(&ctx) {
+        return out;
+    }
+
     // Class references (checked first, before proc names).
     if let Some(out) = class_references(&ctx, &word) {
         return out;
@@ -1280,6 +1293,29 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
         call_spans,
         include_declaration,
     ))
+}
+
+/// References for the per-object method the cursor names (#2597): its
+/// declaration(s) when `include_declaration`, then every call site on the
+/// object that owns it.
+fn object_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
+    let target = object_method_target_at_cursor(ctx.analysis, ctx.source, ctx.line, ctx.character)?;
+    let (decls, calls) = object_method_spans(ctx.source, ctx.dialect, ctx.analysis, &target);
+    let mut out = Vec::new();
+    if ctx.include_declaration {
+        out.extend(
+            decls
+                .into_iter()
+                .map(|span| span_to_range(ctx.source, ctx.line_index, span)),
+        );
+    }
+    out.extend(
+        calls
+            .into_iter()
+            .map(|span| span_to_range(ctx.source, ctx.line_index, span)),
+    );
+    dedup_ranges(&mut out);
+    Some(out)
 }
 
 /// Build references for a bare `ClassName method` call site: the reverse of
@@ -3666,26 +3702,29 @@ fn obj_method_sites(
         var_receivers_in_scope: true,
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
+        skip_object_overrides: true,
     };
 
-    // Region 1: the whole document.
-    {
-        let mut sink = SpanSink {
-            out: &mut out,
-            seen: &mut seen,
-        };
-        scan_obj_method_region(ctx, 0, source.len(), 0, &mut sink);
+    let mut sink = SpanSink {
+        out: &mut out,
+        seen: &mut seen,
+    };
+    scan_document_regions(ctx, &mut sink);
+    out
+}
+
+/// Run the object-method call-site scan over every region a dispatch can be
+/// written in: the whole document, each proc body, each class member body
+/// and each per-object (`oo::objdefine`) method body.
+///
+/// The top-level scan skips braced body arguments, so the bodies a command
+/// defines are descended into explicitly.
+fn scan_document_regions(ctx: ObjMethodScan<'_>, sink: &mut SpanSink<'_>) {
+    scan_obj_method_region(ctx, 0, ctx.source.len(), 0, sink);
+    for proc_def in ctx.analysis.all_procs.values() {
+        scan_obj_method_body(ctx, proc_def.body_span, sink);
     }
-    // Regions 2/3: proc + method bodies (the top-level scan
-    // skips braced body args, so descend explicitly).
-    for proc_def in analysis.all_procs.values() {
-        let mut sink = SpanSink {
-            out: &mut out,
-            seen: &mut seen,
-        };
-        scan_obj_method_body(ctx, proc_def.body_span, &mut sink);
-    }
-    for class_def in analysis.all_classes.values() {
+    for class_def in ctx.analysis.all_classes.values() {
         for m in class_def
             .methods
             .values()
@@ -3693,14 +3732,12 @@ fn obj_method_sites(
             .chain(class_def.constructors.iter())
             .chain(class_def.destructor.iter())
         {
-            let mut sink = SpanSink {
-                out: &mut out,
-                seen: &mut seen,
-            };
-            scan_obj_method_body(ctx, m.body_span, &mut sink);
+            scan_obj_method_body(ctx, m.body_span, sink);
         }
     }
-    out
+    for record in ctx.analysis.object_methods.values().flatten() {
+        scan_obj_method_body(ctx, record.def.body_span, sink);
+    }
 }
 
 /// The bare-word command receivers a dispatch scan matches — the two kinds
@@ -3730,6 +3767,7 @@ fn obj_method_sites(
 ///   external-package `create NAME`.  Neither records a creating user class,
 ///   so there is no class identity to mis-attribute; an exact text match is
 ///   all the data supports and all it needs to.
+#[derive(Default)]
 struct CommandReceivers {
     class_targets: FxHashSet<String>,
     /// The `::`-rooted **qualified** names of the object commands (`CLASS
@@ -3950,6 +3988,10 @@ struct ObjMethodScan<'a> {
     callback_dispatch_allowed: bool,
     /// Report only the callback sites, not direct `$o m` / `obj m` calls.
     callbacks_only: bool,
+    /// Leave out a call on an object whose own `oo::objdefine` table holds
+    /// `method`: the per-object member is layered in front of the class chain,
+    /// so the call reaches it, not the class's definition this scan is for.
+    skip_object_overrides: bool,
 }
 
 impl ObjMethodScan<'_> {
@@ -4084,7 +4126,16 @@ fn scan_obj_method_region(
                     // neither can admit anything but a genuine bare word.
                     ctx.command_receiver_matches(raw, head.span.start())
                 };
-                if receiver_matches {
+                if receiver_matches
+                    && !(ctx.skip_object_overrides
+                        && object_methods::object_overrides_method(
+                            ctx.analysis,
+                            source,
+                            (raw, head.kind == TokenType::Var),
+                            ctx.method,
+                            head.span.start(),
+                        ))
+                {
                     let m_start = method_tok.span.start() as usize;
                     let m_end = method_tok.span.end() as usize;
                     if m_start < source.len()

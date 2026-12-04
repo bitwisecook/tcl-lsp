@@ -93,6 +93,7 @@ pub use types::{
     ObjectMethodDef, ProcArgTrait, ProcDef, PropertyDef, QualifiedVarRef, RenamedMember, Scope,
     ScopeKind, Severity, StubFlags, SubclassProvidedMethods, UnknownProcInfo, VarDef,
     class_constructor_key, class_destructor_key, class_member_key, class_property_key,
+    object_method_key,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

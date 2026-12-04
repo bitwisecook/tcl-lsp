@@ -249,7 +249,59 @@ pub fn code_lenses(
         );
     }
 
+    emit_object_method_lenses(source, dialect, analysis, &line_index, &mut lenses);
+
     coalesce_by_anchor(lenses)
+}
+
+/// Reference-count lenses for the per-object methods `oo::objdefine` installs
+/// (#2597), one per declaration.  The count is the call sites (declaration
+/// excluded) of the shared per-object scan the peek uses, so the two cannot
+/// drift; the `qname` ([`tcl_compiler::analyser::object_method_key`])
+/// round-trips through `codeLens/resolve` like a class member's.
+fn emit_object_method_lenses(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+    lenses: &mut Vec<(CodeLens, usize)>,
+) {
+    let mut keys: Vec<&String> = analysis.object_methods.keys().collect();
+    keys.sort();
+    let mut done: std::collections::HashSet<u32> = std::collections::HashSet::new();
+    for key in keys {
+        for record in &analysis.object_methods[key] {
+            let name_span = record.def.name_span;
+            if name_span.is_empty() || unresolved_name(key) || !done.insert(name_span.start()) {
+                continue;
+            }
+            let Some(target) =
+                crate::references::object_method_target_for_decl(analysis, name_span)
+            else {
+                continue;
+            };
+            let (_decls, calls) =
+                crate::references::object_method_spans(source, dialect, analysis, &target);
+            let count = calls.len();
+            let start = line_index.position_at_utf16(name_span.start(), source);
+            let end = line_index.position_at_utf16(name_span.end(), source);
+            lenses.push((
+                CodeLens {
+                    range: LspRange {
+                        start_line: start.line,
+                        start_character: start.character.get(),
+                        end_line: end.line,
+                        end_character: end.character.get(),
+                    },
+                    command_title: reference_count_title(count),
+                    command: String::new(),
+                    qname: tcl_compiler::analyser::object_method_key(key, &record.def.name),
+                    fixed_title: dynamic_anchor(source, name_span),
+                },
+                count,
+            ));
+        }
+    }
 }
 
 /// A definition recorded under a name that never folded to a value
@@ -478,6 +530,13 @@ pub fn reference_count_title(count: usize) -> String {
 pub fn lens_qname_exists(analysis: &AnalysisResult, qname: &str) -> bool {
     if analysis.all_procs.contains_key(qname) || analysis.all_classes.contains_key(qname) {
         return true;
+    }
+    if let Some((key, name)) = qname.split_once("::objdefine-method::") {
+        return analysis.object_methods.get(key).is_some_and(|records| {
+            records
+                .iter()
+                .any(|r| r.def.name == name && !r.def.name_span.is_empty())
+        });
     }
     for (class_q, class_def) in &analysis.all_classes {
         let Some(rest) = qname.strip_prefix(class_q.as_str()) else {

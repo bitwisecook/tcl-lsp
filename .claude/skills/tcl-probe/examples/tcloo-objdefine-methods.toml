@@ -1,0 +1,178 @@
+# Per-object methods (#2597): `oo::objdefine OBJ method m`, the block form, and
+# `oo::define C self { method m }` all get references, lens, rename and symbols.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-objdefine-methods.toml
+
+[[case]]
+name = "objdefine-named-object"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+C create one
+oo::objdefine one method ping {} { return pong }
+one ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "one ping#1+4"]
+
+[[case.lsp]]
+op = "references"
+at = "one ping#1+4"
+expect = ["method ping#1+7", "one ping#1+4"]
+expect_declaration = true
+
+[[case.lsp]]
+op = "code-lens"
+at = "method ping#1+7"
+expect_title = "1 reference"
+expect_count = 1
+expect_agree = true
+
+[[case.lsp]]
+op = "rename"
+at = "method ping#1+7"
+new_name = "pong2"
+expect = ["method ping#1+7", "one ping#1+4"]
+
+[[case]]
+name = "objdefine-variable-receiver"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+set o [C new]
+oo::objdefine $o method ping {} { return pong }
+$o ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "$o ping#1+3"]
+
+[[case.lsp]]
+op = "references"
+at = "$o ping#1+3"
+expect = ["method ping#1+7", "$o ping#1+3"]
+
+[[case]]
+name = "objdefine-block-with-my"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+C create one
+oo::objdefine one {
+    method ping {} { return 1 }
+    method go {} { my ping }
+}
+one ping
+one go
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "my ping#1+3", "one ping#1+4"]
+
+[[case.lsp]]
+op = "references"
+at = "my ping#1+3"
+expect = ["method ping#1+7", "my ping#1+3", "one ping#1+4"]
+
+[[case.lsp]]
+op = "symbols"
+expect_count = 4   # class `C`, object `one`, its methods `ping` and `go`
+
+[[case]]
+name = "objdefine-bare-object"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create solo
+oo::objdefine solo method ping {} { return 1 }
+solo ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "solo ping#1+5"]
+
+[[case]]
+name = "objdefine-class-object"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::objdefine C method make {} { return 1 }
+C make
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method make#1+7"
+expect = ["method make#1+7", "C make#1+2"]
+
+[[case.lsp]]
+op = "references"
+at = "C make#1+2"
+expect = ["method make#1+7", "C make#1+2"]
+
+[[case]]
+name = "define-self-block"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C self {
+    method make {} { return 1 }
+}
+C make
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method make#1+7"
+expect = ["method make#1+7", "C make#1+2"]
+
+[[case.lsp]]
+op = "references"
+at = "C make#1+2"
+expect = ["method make#1+7", "C make#1+2"]
+
+# Guard: a per-object method is not credited with another instance's calls.
+[[case]]
+name = "objdefine-other-instance-not-counted"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "ping"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+C create one
+C create two
+oo::objdefine one method ping {} { return pong }
+one ping
+two ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "one ping#1+4"]

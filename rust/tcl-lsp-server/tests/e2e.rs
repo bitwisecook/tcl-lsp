@@ -110,6 +110,8 @@ mod issue1707_ilx_methods;
 mod issue2021_exit_watchdog;
 #[path = "e2e/issue2021_workspace_scan_cap.rs"]
 mod issue2021_workspace_scan_cap;
+#[path = "e2e/issue2597_object_methods.rs"]
+mod issue2597_object_methods;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]

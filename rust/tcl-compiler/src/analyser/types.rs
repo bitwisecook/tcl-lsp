@@ -686,6 +686,16 @@ pub fn class_destructor_key(class_qualified: &str) -> String {
     format!("{class_qualified}::destructor")
 }
 
+/// Stable composite key naming a per-object method added by `oo::objdefine`:
+/// `{receiver}::objdefine-method::{name}` — the receiver key is the one
+/// [`AnalysisResult::object_methods`] files the declaration under.  Its own
+/// third shape, so it never collides with [`class_member_key`]'s output; the
+/// code lens round-trips it through `codeLens/resolve`.
+#[must_use]
+pub fn object_method_key(receiver: &str, name: &str) -> String {
+    format!("{receiver}::objdefine-method::{name}")
+}
+
 /// One per-object method added by an `oo::objdefine`: the method declaration
 /// plus the **objdefine site's**
 /// receiver offset, the anchor a consumer resolves to a variable
