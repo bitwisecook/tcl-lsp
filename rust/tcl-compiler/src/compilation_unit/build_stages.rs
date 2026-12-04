@@ -32,11 +32,11 @@ use super::{
     ModuleWideFacts, OriginalBodyCacheInputs, OriginalLoweringCaches, ProcedureBuildContext,
     UnitBuildOptions, UnitCallerScope, UnitDialect, optimiser_source_owner,
 };
-use crate::cfg_builder::PreparedCfgContext;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_lowering::cfg_builder::PreparedCfgContext;
 use tcl_registry::facts::FactView;
 
 pub(super) struct RetainedLoweredSource {
@@ -55,8 +55,8 @@ pub(super) struct RetainedLoweringInput<'a, 'b> {
     pub(super) entry: Option<&'b tcl_binding::command_binding::SourceAnalysisEntry>,
     pub(super) context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
     pub(super) input: Option<&'b tcl_model::input::ResolvedAnalysisInput>,
-    pub(super) source_body_cache: Option<&'b crate::lowering::SourceBodySyntaxCache<'b>>,
-    pub(super) standalone: Option<crate::lowering::StandaloneSourceInput<'b>>,
+    pub(super) source_body_cache: Option<&'b tcl_lowering::lowering::SourceBodySyntaxCache<'b>>,
+    pub(super) standalone: Option<tcl_lowering::lowering::StandaloneSourceInput<'b>>,
     pub(super) source_settings: Option<&'b Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
 }
 

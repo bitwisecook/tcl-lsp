@@ -23,6 +23,7 @@ use std::borrow::Cow;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::source_word_plans::word_of;
 use tcl_lexer::{LexerConfig, Span, TokenType};
+use tcl_lowering::word_values::{literal_token_value, recorded_word_value};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{AnalysisInputs, CaseArms, FactDomain, FactView};
 use tcl_registry::{InvocationWord, InvocationWordKind, SemanticOperationId};
@@ -52,62 +53,6 @@ pub(super) fn amount_word((text, braced): (&str, bool)) -> InvocationWord<'_> {
     } else {
         word_of(text)
     }
-}
-
-/// A single-token literal word's value as Tcl substitutes it: a bare or
-/// quoted word (`Esc`) under the document's escape grammar, a braced word
-/// (`Str`) with its backslash-newlines collapsed. The const-fold engine
-/// (`const_subst.rs`) cooks a literal word by this same rule, so a
-/// declared route and the engine read one value for one word; `None` for
-/// any other token kind. A word's raw spelling is not its value: `"a\tb"`
-/// is three characters and `{$x}` is not a read of `x`.
-pub(crate) fn literal_token_value<'t>(
-    text: &'t str,
-    kind: TokenType,
-    config: &LexerConfig,
-) -> Option<Cow<'t, str>> {
-    match kind {
-        TokenType::Esc => Some(tcl_lexer::backslash_subst_in(text, config.escapes)),
-        TokenType::Str => Some(WordValueRules::from_config(config).collapse_braced_word(text)),
-        _ => None,
-    }
-}
-
-/// The value of a word a case-list statement recorded as `text`, when the
-/// source states one: a braced word is its content with backslash-newlines
-/// collapsed; a bare or quoted word with nothing to substitute is its escapes
-/// decoded under the document's grammar; `None` for a word that substitutes.
-/// The one decoder of a recorded word, read by the selection's arguments
-/// ([`switch_arguments`]) and by the flattened `switch` chain's operands, so
-/// the two cannot read one word two ways: `a\nb` is three characters and
-/// `{a\b}` is three characters, whichever way the statement is analysed.
-pub(crate) fn recorded_word_value<'t>(
-    text: &'t str,
-    braced: bool,
-    config: &LexerConfig,
-) -> Option<Cow<'t, str>> {
-    if braced {
-        return Some(WordValueRules::from_config(config).collapse_braced_word(text));
-    }
-    (!substitutes(text)).then(|| tcl_lexer::backslash_subst_in(text, config.escapes))
-}
-
-/// Whether a bare or quoted word still has a substitution to make: a `$` or
-/// `[` that no backslash escapes, so `a\$b` is the literal `a$b`. A backslash
-/// escapes the byte after it, and all three bytes are ASCII, so walking bytes
-/// never splits a character.
-pub(super) fn substitutes(text: &str) -> bool {
-    let mut bytes = text.bytes();
-    while let Some(byte) = bytes.next() {
-        match byte {
-            b'\\' => {
-                bytes.next();
-            }
-            b'$' | b'[' => return true,
-            _ => {}
-        }
-    }
-    false
 }
 
 /// What the source says about how an operand's word substitutes, for the

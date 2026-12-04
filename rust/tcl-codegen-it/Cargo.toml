@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-codegen = { path = "../tcl-codegen" }

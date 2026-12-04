@@ -21,11 +21,11 @@
 use super::BranchFold;
 use crate::codegen_helpers::split_list_values;
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaSourceView, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::TokenType;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, SsaStatement, Symbol, ValueKey};
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -245,7 +245,7 @@ fn evaluate_def_dispatch<S: std::hash::BuildHasher>(
 /// the text isn't a simple var reference.
 pub(super) fn resolve_simple_var_ref<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
     text: &str,
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
@@ -258,7 +258,7 @@ pub(super) fn resolve_simple_var_ref<S1: std::hash::BuildHasher, S2: std::hash::
 /// `None` when the text isn't a simple var reference.
 fn simple_var_ref_key<S: std::hash::BuildHasher>(
     text: &str,
-    uses: &HashMap<Symbol, crate::ssa::Version, S>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S>,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> Option<ValueKey> {
@@ -282,7 +282,7 @@ fn simple_var_ref_key<S: std::hash::BuildHasher>(
 /// it; any other `Raw` text leaves the condition undecided.
 #[must_use]
 pub(crate) fn evaluate_branch_under<S: std::hash::BuildHasher>(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue, S>,
     ssa: &SsaFunction,
@@ -295,7 +295,7 @@ pub(crate) fn evaluate_branch_under<S: std::hash::BuildHasher>(
         tcl_syntax::expr::parser::parse_expr_with_grammar(&word, fold.driver.grammar())
     });
     let condition = written.as_ref().unwrap_or(condition);
-    let mut uses: HashMap<Symbol, crate::ssa::Version> = ssa_block
+    let mut uses: HashMap<Symbol, tcl_lowering::ssa::Version> = ssa_block
         .exit_versions
         .iter()
         .map(|(&sym, &ver)| (sym, ver))
@@ -437,7 +437,7 @@ pub fn extract_foreach_elements(
 #[must_use]
 pub fn resolve_foreach_list_via_lattice<'a, S1, S2>(
     list_text: &str,
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: impl Into<SsaSourceView<'a>>,
     rules: tcl_syntax::word_rules::WordValueRules,
@@ -483,7 +483,7 @@ pub(super) fn fold_assign_value<S1: std::hash::BuildHasher, S2: std::hash::Build
     value: &str,
     needs_backsubst: bool,
     statement: &Statement,
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: &SsaFunction,
     driver: &LatticeDriver<'_>,

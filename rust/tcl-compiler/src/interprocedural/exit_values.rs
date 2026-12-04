@@ -146,7 +146,7 @@ pub(crate) struct ExitBody<'b> {
     /// The flow graph.
     pub(crate) cfg: &'b tcl_binding::command_binding::cfg::Function,
     /// Its SSA.
-    pub(crate) ssa: &'b crate::ssa::SsaFunction,
+    pub(crate) ssa: &'b tcl_lowering::ssa::SsaFunction,
 }
 
 impl<'b> ExitBody<'b> {
@@ -248,7 +248,7 @@ fn return_value(
         return expr_value(fu, bn, node, result, reading);
     }
     let config = tcl_lexer::LexerConfig::from_grammar(reading.grammar);
-    if let Some(text) = crate::value_transfer::recorded_word_value(word, braced, &config) {
+    if let Some(text) = tcl_lowering::word_values::recorded_word_value(word, braced, &config) {
         return Some(ExactValue::from_literal(&text));
     }
     var_value(

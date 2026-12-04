@@ -30,9 +30,9 @@ use tcl_registry::value_transfer::{DependencyEvidence, ExactValue, FactDomain, F
 use tcl_registry::value_transfer::{Existence, NumericValue};
 
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaBlock, SsaFunction, SsaSourceView, Symbol, ValueKey};
 use crate::value_transfer::{AnalysisContextKey, LatticeDriver};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_lowering::ssa::{SsaBlock, SsaFunction, SsaSourceView, Symbol, ValueKey};
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue, MAX_CONSTSET_SIZE};
 
@@ -452,7 +452,7 @@ pub struct SccpResult {
     /// the place held before the statement. The definition holds that
     /// version's value and exists exactly when it does, so a read of one
     /// whose prior version is unset is a read before set.
-    pub preserved: HashMap<ValueKey, crate::ssa::Version>,
+    pub preserved: HashMap<ValueKey, tcl_lowering::ssa::Version>,
     /// The statements the solver proved certainly raise where a handler is
     /// thrown to, as `(block, index)` (`DefValues::Raised`): such a
     /// statement's definitions hold what the stores that ran left, and the
@@ -665,9 +665,9 @@ impl SccpResult {
     /// leaves to the rung's fact a read past the guard's region.
     #[must_use]
     pub fn guarded(&self, ssa: &SsaFunction, name: &str, block: BlockId) -> bool {
-        self.existence_guards
-            .iter()
-            .any(|(place, entered)| place == name && crate::loops::dominates(ssa, *entered, block))
+        self.existence_guards.iter().any(|(place, entered)| {
+            place == name && tcl_lowering::loops::dominates(ssa, *entered, block)
+        })
     }
 
     /// The name of the place a key's symbol stands for: an SSA variable, or
@@ -746,7 +746,7 @@ impl SccpResult {
 ///
 /// `trace` bundles the registry-driven whole-module trace facts this
 /// function consults in addition to its own intra-procedural
-/// [`crate::var_observability`] lattice — see [`TraceInputs`]. A caller
+/// [`tcl_lowering::var_observability`] lattice — see [`TraceInputs`]. A caller
 /// with no `Module` in hand (a standalone unit test) passes an empty
 /// `BTreeSet` and `false`, behaviourally identical to "nothing is traced".
 #[must_use]
@@ -759,7 +759,7 @@ impl SccpResult {
 pub fn sccp(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     trace: TraceInputs<'_>,
 ) -> SccpResult {
@@ -778,7 +778,7 @@ pub fn sccp(
 /// use versions' lattice values, which only ever move down the lattice
 /// (`Unknown → Const → Overdefined`), and nested-substitution recursion is
 /// bounded by the engine's structural depth cap
-/// (`crate::const_subst`).
+/// (`tcl_lowering::const_subst`).
 ///
 /// Carries the whole-module command-mutation trust fact
 /// ([`tcl_binding::command_binding::ModuleCommandMutations`]) — a renamed /
@@ -852,7 +852,7 @@ pub struct TraceInputs<'a> {
     /// Actual supplied source availability and lexer axes.
     pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Resolves the variable-trace grammar for the intra-procedural
-    /// [`crate::var_observability`] lattice `sccp` builds internally.
+    /// [`tcl_lowering::var_observability`] lattice `sccp` builds internally.
     pub registry: tcl_registry::facts::FactView<'a>,
     /// [`tcl_binding::command_binding::ir::Module::traced_variables`] — every literal variable
     /// name targeted anywhere in the module by a
@@ -1002,8 +1002,8 @@ impl CallerPlaces {
 /// still be reassigned mid-run by any *other* procedure's own `global NAME;
 /// set NAME …` — a plain call, with nothing textually resembling an alias
 /// from the top level's point of view, and therefore invisible to the
-/// per-function [`crate::var_observability`] scan `sccp` runs internally.
-/// [`crate::var_observability::scan_module_global_names`] computes the
+/// per-function [`tcl_lowering::var_observability`] scan `sccp` runs internally.
+/// [`tcl_lowering::var_observability::scan_module_global_names`] computes the
 /// whole-module fact this closes the gap with; every other caller passes an
 /// empty set (via plain [`sccp`]) and gets identical behaviour to before.
 #[must_use]
@@ -1011,7 +1011,7 @@ impl CallerPlaces {
 pub fn sccp_with_extra_escaping(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     extra_escaping: &HashSet<String>,
     trace: TraceInputs<'_>,
@@ -1038,7 +1038,7 @@ pub fn sccp_with_extra_escaping(
 pub fn sccp_with_builtin_folds(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     extra_escaping: &HashSet<String>,
     trace: TraceInputs<'_>,

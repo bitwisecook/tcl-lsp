@@ -111,7 +111,7 @@ fn frame_use(body: &str, name: &str) -> Option<bool> {
     let mut cfg = function.cfg.clone();
     cfg.facts.metadata_context =
         tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone;
-    let ssa = tcl_compiler::ssa::build_ssa_with_config(
+    let ssa = tcl_lowering::ssa::build_ssa_with_config(
         &cfg,
         registry.facts(),
         tcl_lexer::LexerConfig::for_profile(registry.profile()),

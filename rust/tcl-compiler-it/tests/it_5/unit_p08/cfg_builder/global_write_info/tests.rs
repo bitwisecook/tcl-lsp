@@ -64,10 +64,10 @@ fn module_in(src: &str, registry: &CommandRegistry, environment: &str) -> Module
         std::sync::Arc::new(context),
         config,
     );
-    let lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+    let lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
         .with_dialect(Some(profile))
         .with_resolved_analysis_input(input);
-    tcl_compiler::lowering::lower_to_ir_with(lowerer, src)
+    tcl_lowering::lowering::lower_to_ir_with(lowerer, src)
 }
 
 /// The globals a summary names, each spelling unrooted: the naming owner

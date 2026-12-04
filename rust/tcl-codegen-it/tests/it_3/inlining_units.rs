@@ -70,7 +70,7 @@ fn module_for(source: &str) -> Module {
 }
 
 fn module_for_namespace(source: &str, namespace: &str, registry: &CommandRegistry) -> Module {
-    tcl_compiler::lowering::lower_script_module_for_bytecode(
+    tcl_lowering::lowering::lower_script_module_for_bytecode(
         source,
         namespace,
         registry.facts(),
@@ -464,7 +464,7 @@ fn executable_pipeline_retains_consumed_user_proc_binding() {
     assert_eq!(requirement.parameters, "");
     assert_eq!(requirement.body, " puts hello ");
 
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&module, true);
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&module, true);
     let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry.facts())
         .expect("original source namespace");
     assert_eq!(
@@ -848,7 +848,7 @@ fn repeated_v3_wrap_preserves_transitive_procedure_bindings_in_asm() {
     // return-as-break wrapper.
     let once = inline_module(module_for(source), registry.facts());
     let module = inline_module(once, registry.facts());
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&module, true);
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&module, true);
     let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry.facts())
         .expect("original source namespace");
     let bindings: Vec<_> = asm

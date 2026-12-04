@@ -434,7 +434,7 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
     // `incr` of an unset variable is safe from 8.5: the lowered statement
     // carries the selected context's answer.
     let incr_safe_on_uninit = |lowerer: Lowerer<'_>| {
-        let module = tcl_compiler::lowering::lower_to_ir_with(lowerer, "incr value");
+        let module = tcl_lowering::lowering::lower_to_ir_with(lowerer, "incr value");
         match &module.top_level.statements[0] {
             Statement::Incr { safe_on_uninit, .. } => *safe_on_uninit,
             other => panic!("expected Incr, got {other:?}"),

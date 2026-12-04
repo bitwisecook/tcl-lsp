@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/const_subst.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::const_subst::*;
 use tcl_dialect::TclVersion;
+use tcl_lowering::const_subst::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::TclType;
 use tcl_registry::value_transfer::ExactValue;

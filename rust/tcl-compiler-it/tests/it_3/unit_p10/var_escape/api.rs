@@ -22,8 +22,8 @@
 use std::collections::HashMap; // p10-parent-use
 use tcl_binding::command_binding::ir::Module;
 // p10-parent-use
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::var_escape::api::*;
+use tcl_lowering::lowering::lower_to_ir;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use

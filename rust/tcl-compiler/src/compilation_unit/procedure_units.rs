@@ -23,11 +23,11 @@ use super::source_lowering::module_source_metadata_input;
 use super::{
     FunctionUnit, ModuleTraceFacts, ProcedureBuildContext, UnitDialect, original_lattice_worker,
 };
-use crate::cfg_builder::PreparedCfgContext;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_lowering::cfg_builder::PreparedCfgContext;
 use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
@@ -186,7 +186,8 @@ fn procedure_is_complexity_guarded(
     let body_bytes = proc.map_or(0usize, |p| {
         p.span.end().saturating_sub(p.span.start()) as usize
     });
-    body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES || crate::ssa::is_complexity_guarded(cfg)
+    body_bytes > tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES
+        || tcl_lowering::ssa::is_complexity_guarded(cfg)
 }
 
 fn retain_procedure_source_analysis(

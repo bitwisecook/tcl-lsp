@@ -1405,7 +1405,7 @@ fn direct_regions(ctx: &CodegenCtx, cfg: &CfgFunction) -> Vec<tcl_lexer::Span> {
 /// # Panics
 /// Rejects an analysis graph containing [`Terminator::Complete`] before any
 /// instruction is emitted. Build execution graphs with
-/// [`tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config`]. Analysis
+/// [`tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config`]. Analysis
 /// completion summaries cannot replace runtime invocation continuations.
 pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
     // Completion summaries describe analysis reachability. Execution retains
@@ -1454,7 +1454,7 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
         && let Some(protocol @ tcl_syntax::native_string::NativeStringProtocol::C(_)) =
             ctx.source_string_protocol
         && cfg.executed_source.as_ref().is_some_and(|source| {
-            tcl_compiler::lowering::command_at_time_script_image(&source.text, ctx.lexer_config())
+            tcl_lowering::lowering::command_at_time_script_image(&source.text, ctx.lexer_config())
                 .is_ok_and(|script| script.commands.is_empty() && script.fatal_tail.is_none())
         })
     {

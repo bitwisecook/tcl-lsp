@@ -441,7 +441,7 @@ fn original_assignment_candidate(
     var_name: &str,
     analysis: &AnalysisResult,
 ) -> Result<(), String> {
-    use tcl_compiler::ssa::SsaSourceView;
+    use tcl_lowering::ssa::SsaSourceView;
     let unavailable =
         || "No current original scalar availability and setter proposal is retained".to_owned();
     let config = analysis.body_lexer_config.ok_or_else(unavailable)?;

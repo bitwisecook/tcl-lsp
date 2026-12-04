@@ -35,7 +35,7 @@ fn captured_read_summary(
     let mut summary = Vec::new();
     for (block, body) in &function.ssa.blocks {
         for index in 0..body.statements.len() {
-            let view = tcl_compiler::ssa::SsaSourceView::at_statement(&function.ssa, *block, index);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&function.ssa, *block, index);
             let Some(tokens) = view.source_tokens() else {
                 summary.push(format!("{block:?}/{index}: no carrier"));
                 continue;
@@ -135,7 +135,7 @@ fn reselected_alias_reads_use_the_actual_statement_cell() {
             {
                 continue;
             }
-            let read = tcl_compiler::ssa::SsaSourceView::at_statement(&function.ssa, *block, index)
+            let read = tcl_lowering::ssa::SsaSourceView::at_statement(&function.ssa, *block, index)
                 .read_word(word)
                 .expect("proved selected alias read");
             assert!(read.version.is_some_and(|version| version > 0));

@@ -34,7 +34,7 @@ pub(crate) trait DeclaredArgumentIncomingRead {
         access: &tcl_binding::command_binding::SourceVariableAccess,
         ordinal: usize,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::ssa::SsaIncomingSlotRead>;
+    ) -> Option<tcl_lowering::ssa::SsaIncomingSlotRead>;
 }
 
 impl DeclaredArgumentIncomingRead for OriginalDeclaredProcedureArgumentSlots {
@@ -43,7 +43,7 @@ impl DeclaredArgumentIncomingRead for OriginalDeclaredProcedureArgumentSlots {
         access: &tcl_binding::command_binding::SourceVariableAccess,
         ordinal: usize,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::ssa::SsaIncomingSlotRead> {
+    ) -> Option<tcl_lowering::ssa::SsaIncomingSlotRead> {
         let name = self.arguments().names().get(ordinal)?.try_utf8().ok()?;
         if access.source.span.start() < self.declaration_span().start()
             || access.source.span.end() > self.declaration_span().end()
@@ -68,7 +68,7 @@ impl DeclaredArgumentIncomingRead for OriginalDeclaredProcedureArgumentSlots {
                 cells.push(cell);
             }
         }
-        Some(crate::ssa::SsaIncomingSlotRead {
+        Some(tcl_lowering::ssa::SsaIncomingSlotRead {
             source: access.source.clone(),
             slot: name.to_owned(),
             cells,

@@ -220,7 +220,7 @@ pub const SMALL_BODY_THRESHOLD: usize = 5;
 /// module (`tally_calls`, `has_irreturn_in_unsafe_scope`,
 /// `walk_local_writes`).
 ///
-/// Transitively bounded today via `tcl_compiler::lowering`'s
+/// Transitively bounded today via `tcl_lowering::lowering`'s
 /// `MAX_LOWER_NEST_DEPTH` (every `Script` this module walks is built by
 /// lowering, which already caps its own construction at 256), capped here
 /// independently for defence-in-depth and consistency with every other

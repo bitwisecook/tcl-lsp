@@ -39,9 +39,9 @@
 //! reality) matters far more than precision, because the only consumers turn a
 //! *proven* fact (index in range) into a diagnostic decision.
 
-use crate::ssa::DiagnosticVersion;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::DiagnosticVersion;
 
 #[cfg(test)]
 use tcl_cmd_core::partial_value::{mul, negate, sub};
@@ -51,9 +51,9 @@ use tcl_syntax::expr::ast::UnaryOp;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
 
-use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey, Version};
 use tcl_registry::TclType;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::{ConstValue, LatticeValue};

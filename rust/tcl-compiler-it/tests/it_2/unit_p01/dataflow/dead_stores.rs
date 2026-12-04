@@ -33,7 +33,7 @@ fn parameter_only_function_has_no_physical_store_warnings() {
             .def_use
             .chains
             .values()
-            .all(|chain| { chain.definition.kind != tcl_compiler::def_use::DefKind::Statement })
+            .all(|chain| { chain.definition.kind != tcl_lowering::def_use::DefKind::Statement })
     );
 
     let mut analyser = Analyser::new();

@@ -32,7 +32,7 @@ use tcl_binding::command_binding::ir::ProcedureId;
 pub(crate) fn global_instance_classes(
     ir_module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<ProcedureId, crate::taint::InstanceClassState> {
+) -> HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState> {
     global_instance_classes_with(
         ir_module,
         registry,
@@ -68,7 +68,7 @@ pub(crate) fn global_instance_classes_with(
     registry: tcl_registry::facts::FactView<'_>,
     invocations: &EagerInvocations,
     source_bodies: &HashMap<ProcedureId, &tcl_binding::command_binding::ir::Procedure>,
-) -> HashMap<ProcedureId, crate::taint::InstanceClassState> {
+) -> HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState> {
     let source = crate::taint::TaintSourceContext::for_module(registry, ir_module);
     // Each statement retains its own original words and lookup horizon.
     // Nested source effects only withdraw candidates; they do not prove that
@@ -112,9 +112,9 @@ pub(crate) fn global_instance_classes_with(
         }
     }
     horizons.sort_by_key(|(eager, _)| eager.map_or(u64::MAX, u64::from));
-    let mut classes = crate::taint::InstanceClassState::new();
+    let mut classes = tcl_model::class_factories::InstanceClassState::new();
     let mut applied = 0;
-    let mut out: HashMap<ProcedureId, crate::taint::InstanceClassState> =
+    let mut out: HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState> =
         HashMap::with_capacity(horizons.len());
     for (eager, id) in horizons {
         while let Some(&(statement, tokens, direct)) = sites.get(applied)
@@ -150,9 +150,9 @@ pub(crate) fn global_instance_classes_with(
 pub(crate) fn tainted_global_writes(
     ir_module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
-    global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
+    global_classes: &HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
-    let mut cfg_module = crate::cfg_builder::build_cfg_with_registry_and_config(
+    let mut cfg_module = tcl_lowering::cfg_builder::build_cfg_with_registry_and_config(
         ir_module,
         false,
         registry,
@@ -167,7 +167,7 @@ pub(super) fn tainted_global_writes_from_cfg(
     ir_module: &tcl_binding::command_binding::ir::Module,
     cfg_module: &tcl_binding::command_binding::cfg::CfgModule,
     registry: tcl_registry::facts::FactView<'_>,
-    global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
+    global_classes: &HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let mut cfg_module = cfg_module.clone();
     let writes =
@@ -188,7 +188,7 @@ fn direct_instance_option_writes(
     ir_module: &tcl_binding::command_binding::ir::Module,
     cfg_module: &mut tcl_binding::command_binding::cfg::CfgModule,
     registry: tcl_registry::facts::FactView<'_>,
-    global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
+    global_classes: &HashMap<ProcedureId, tcl_model::class_factories::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
         registry, ir_module,
@@ -203,8 +203,9 @@ fn direct_instance_option_writes(
         .iter_mut()
         .map(|(id, cfg)| {
             let initial = global_classes.get(id).cloned().unwrap_or_default();
-            let mut defs =
-                crate::ssa::enrich_instance_option_defs_with_initial(cfg, registry, &initial);
+            let mut defs = tcl_lowering::ssa::enrich_instance_option_defs_with_initial(
+                cfg, registry, &initial,
+            );
             defs.retain(|name| tcl_syntax::naming::is_absolute(name));
             for block in cfg.blocks.values() {
                 for statement in &block.statements {
@@ -227,13 +228,14 @@ fn direct_instance_option_writes(
                         // Prefer the genuine point-local registered receiver
                         // owner. The command source owner covers ordinary
                         // selected option writers when no instance applies.
-                        let selected =
-                            crate::ssa::original_instance_option_writes(tokens, metadata, registry)
-                                .or_else(|| {
-                                    crate::ssa::original_command_taint_option_writes(
-                                        tokens, metadata, registry,
-                                    )
-                                });
+                        let selected = tcl_lowering::ssa::original_instance_option_writes(
+                            tokens, metadata, registry,
+                        )
+                        .or_else(|| {
+                            tcl_lowering::ssa::original_command_taint_option_writes(
+                                tokens, metadata, registry,
+                            )
+                        });
                         let Some(selected) = selected else {
                             retain_global_call_defs(&mut defs, call_defs);
                             continue;
@@ -243,7 +245,7 @@ fn direct_instance_option_writes(
                             .iter()
                             .filter(|write| write.scope == tcl_registry::VariableScope::Global)
                         {
-                            let Some(name) = crate::ssa::linked_option_definition_name(
+                            let Some(name) = tcl_lowering::ssa::linked_option_definition_name(
                                 tokens,
                                 write.written_argument,
                                 true,

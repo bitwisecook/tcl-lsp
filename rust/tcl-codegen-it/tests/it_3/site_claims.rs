@@ -44,7 +44,7 @@ fn install(registry: &mut CommandRegistry, spec: CommandSpec) {
 
 fn compile(source: &str, registry: &CommandRegistry) -> tcl_bytecode::ModuleAsm {
     let config = tcl_lexer::LexerConfig::default();
-    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
+    let ir = tcl_lowering::lowering::lower_script_module_for_bytecode(
         source,
         "",
         registry.facts(),
@@ -52,7 +52,7 @@ fn compile(source: &str, registry: &CommandRegistry) -> tcl_bytecode::ModuleAsm 
         None,
         false,
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir,
         false,
         registry.facts(),

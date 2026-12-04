@@ -960,7 +960,7 @@ impl Gen {
     /// and the one-frame forward `uplevel 1 [list callee …]`.
     ///
     /// The compiler summarises these per procedure
-    /// (`tcl_compiler::cfg_builder::upvar_info`) and applies the summary
+    /// (`tcl_lowering::cfg_builder::upvar_info`) and applies the summary
     /// at every call site, widening the caller's `defs` or raising a
     /// caller-frame barrier.  Both gate the constant-branch fold and
     /// dead-store elimination that feed this backend's input IR, so the

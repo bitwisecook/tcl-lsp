@@ -104,7 +104,7 @@ fn var_write_typing_shapes_destructure_target_types() {
         any_known(fu, "::line", TclType::String),
         "gets target must be Known String: {:?}; escaping {:?}; operations {:?}",
         fu.types,
-        tcl_compiler::var_observability::analyse_var_observability(&fu.cfg, registry().facts())
+        tcl_lowering::var_observability::analyse_var_observability(&fu.cfg, registry().facts())
             .escaping_var_names(),
         fu.ssa
             .blocks

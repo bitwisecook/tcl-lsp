@@ -262,7 +262,7 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let config = LexerConfig::default();
     let source = "set l {1 2 3}\nlassign $l a b\nlist $a $b\n";
-    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
+    let ir = tcl_lowering::lowering::lower_script_module_for_bytecode(
         source,
         "",
         registry.facts(),
@@ -270,7 +270,7 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
         None,
         false,
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir,
         false,
         registry.facts(),

@@ -112,7 +112,7 @@ fn harvest_table_command_value_spans(
     for unit in cu.all_body_function_units() {
         for (&block, body) in &unit.ssa.blocks {
             for index in 0..body.statements.len() {
-                let view = crate::ssa::SsaSourceView::at_statement(&unit.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&unit.ssa, block, index);
                 let Some(tokens) = view
                     .source_tokens()
                     .filter(|tokens| tokens.synthetic.is_none())

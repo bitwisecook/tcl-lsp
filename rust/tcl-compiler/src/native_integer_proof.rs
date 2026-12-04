@@ -38,12 +38,12 @@ use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDec
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use crate::types::{TypeLattice, TypeShape};
-use crate::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
+use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -141,7 +141,7 @@ pub enum NativeOperandIdentity {
     Ssa(ValueKey),
     /// A bounded ordinary formal input across distinct actual activations.
     /// This cannot supply an SSA value or a native object representation.
-    IncomingSlot(crate::ssa::SsaIncomingSlotRead),
+    IncomingSlot(tcl_lowering::ssa::SsaIncomingSlotRead),
 }
 
 /// Evidence for one operand, retaining its physical or incoming-slot proof.
@@ -520,7 +520,7 @@ struct ProofContext<'a, 'o> {
     unit: &'a CompilationUnit,
     function_unit: &'a FunctionUnit,
     intervals: &'a std::collections::HashMap<ValueKey, Interval>,
-    observability: &'a crate::var_observability::VarObservability<'o>,
+    observability: &'a tcl_lowering::var_observability::VarObservability<'o>,
     params: &'a [String],
     caller: &'a CallerRangeEvidence,
     block: BlockId,

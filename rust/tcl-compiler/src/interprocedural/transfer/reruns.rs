@@ -24,10 +24,10 @@ use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
 };
-use crate::ssa::SsaFunction;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::value_transfer::{ExactValue, Existence};
 
 /// A re-run's identity: the callee, the bytes each parameter and place is
@@ -52,7 +52,7 @@ pub(crate) type RerunSeeds<'s> = (
 );
 
 struct RerunEntrySeeds {
-    seed: HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>,
+    seed: HashMap<(String, tcl_lowering::ssa::Version), tcl_values::lattice::LatticeValue>,
     entries: HashMap<String, Existence>,
 }
 
@@ -61,7 +61,7 @@ fn rerun_entry_seeds(
     links: &[(usize, String)],
     (params, places): RerunSeeds<'_>,
 ) -> RerunEntrySeeds {
-    let mut seed: HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue> =
+    let mut seed: HashMap<(String, tcl_lowering::ssa::Version), tcl_values::lattice::LatticeValue> =
         HashMap::new();
     for (name, value) in declared_params.iter().zip(params) {
         if let Some(value) = value {
@@ -300,7 +300,7 @@ impl<'a> ModuleProcedures<'a> {
             (None, Some(unit)) => &unit.cfg,
             (None, None) => self.cfg.procedures.get(callee)?,
         };
-        if crate::ssa::is_complexity_guarded(cfg)
+        if tcl_lowering::ssa::is_complexity_guarded(cfg)
             || unit.is_some_and(|unit| unit.complexity_guarded)
         {
             return None;
@@ -318,10 +318,10 @@ impl<'a> ModuleProcedures<'a> {
                     .into_iter()
                     .map(|(_, local)| local)
                     .collect();
-                Rc::new(crate::ssa::build_summary_ssa(
+                Rc::new(tcl_lowering::ssa::build_summary_ssa(
                     cfg,
                     (self.registry, self.config),
-                    crate::compilation_unit::function_source_entry(cfg, None),
+                    tcl_lowering::ssa::function_source_entry(cfg, None),
                     Some(&declared.params),
                     tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                         self.registry,
@@ -377,8 +377,8 @@ fn reaching_versions(
     ssa: &SsaFunction,
     result: &SccpResult,
     block: tcl_binding::command_binding::cfg::BlockId,
-    symbol: crate::ssa::Symbol,
-) -> BTreeSet<crate::ssa::Version> {
+    symbol: tcl_lowering::ssa::Symbol,
+) -> BTreeSet<tcl_lowering::ssa::Version> {
     let preds = cfg.predecessors();
     let mut versions = BTreeSet::new();
     let mut seen: HashSet<tcl_binding::command_binding::cfg::BlockId> = HashSet::new();

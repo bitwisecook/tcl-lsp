@@ -247,7 +247,7 @@ impl Analyser {
             .strip_prefix('[')
             .and_then(|s| s.strip_suffix(']'))
             .unwrap_or(trimmed);
-        if !crate::const_subst::head_may_fold(registry.facts(), inner) {
+        if !tcl_lowering::const_subst::head_may_fold(registry.facts(), inner) {
             return None;
         }
         let trust = self.whole_file_command_trust()?;
@@ -260,7 +260,7 @@ impl Analyser {
             self.lookup_logical_const_component(arena, component)
         };
         let operand = self.retained_value_word(value_token)?;
-        crate::const_subst::ConstSubstCtx {
+        tcl_lowering::const_subst::ConstSubstCtx {
             registry: registry.facts(),
             resolution_namespace: &self.command_resolution_namespace(scope_path),
             namespace_context: None,

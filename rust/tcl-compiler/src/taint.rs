@@ -102,6 +102,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use tcl_core_types::{DiagCode, DiagFamily};
+use tcl_model::class_factories::InstanceClassState;
 use tcl_registry::facts::FactView;
 
 use bitflags::bitflags;
@@ -116,7 +117,6 @@ use tcl_registry::{ArgRole, Traits};
 use crate::expr_ast::ExprNode;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Statement;
@@ -124,6 +124,7 @@ use tcl_binding::word_subst::{
     parse_command_substitution_with_config, parse_command_substitution_with_spans_and_config,
 };
 use tcl_dialect::model::SurfaceQuery;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_model::diagnostic::CodeFix;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_source::words::WordExpr;
@@ -575,17 +576,6 @@ impl TaintWarningReport {
     }
 }
 
-/// Build the local receiver → class facts needed by object-method taint
-/// dispatch.
-///
-/// This is the same generic registry contract as the object-type pass, kept
-/// local to a function so the taint lattice does not inherit the object pass's
-/// intentionally scope-blind widening.  It recognises a literal naming
-/// factory (`ttk::entry .e`) and an assigned factory result (`set w
-/// [ttk::entry .e]`).  Conflicting bindings are retained as a set and the
-/// consumer above abstains unless that set is a singleton.
-pub(crate) type InstanceClassState = HashMap<String, HashSet<String>>;
-
 /// Receiver classes reaching each statement entry, keyed by source offset.
 ///
 /// Keeping the state at the program point (rather than an append-only history)
@@ -1016,7 +1006,7 @@ struct SinkWarningContext<'a, H> {
 #[derive(Clone, Copy)]
 struct SourceWarningRead<'a> {
     metadata: &'a SourceWarningMetadata,
-    point: crate::ssa::SsaSourceView<'a>,
+    point: tcl_lowering::ssa::SsaSourceView<'a>,
 }
 
 /// Per-statement read context for the taint-warning emitters: the SSA

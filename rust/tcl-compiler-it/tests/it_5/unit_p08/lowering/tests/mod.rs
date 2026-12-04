@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::lowering::tests`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::lowering::tests`'s moved tests (item 264a, package P08).
 
 mod body_units;
 mod class_members;

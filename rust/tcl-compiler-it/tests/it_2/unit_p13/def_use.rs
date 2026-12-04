@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/def_use.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::def_use::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
+use tcl_lowering::def_use::*;
 
 #[test]
 fn original_source_chains_refuse_same_symbols_from_another_source_image() {

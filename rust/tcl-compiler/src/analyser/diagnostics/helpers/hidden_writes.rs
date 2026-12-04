@@ -60,7 +60,7 @@ pub(super) fn collect_unseen_call_sites(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            if crate::ssa::is_unseen_call_marker(statement)
+            if tcl_lowering::ssa::is_unseen_call_marker(statement)
                 && (initial_global
                     || block
                         .statements
@@ -108,7 +108,8 @@ pub(super) fn collect_expr_cmd_sub_writes(
                 continue;
             };
             let Some(tokens) =
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index).source_tokens()
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index)
+                    .source_tokens()
             else {
                 continue;
             };
@@ -127,7 +128,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
             .get(&block_id)
             .and_then(|block| block.terminator.as_ref())
             && let Some(tokens) =
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, usize::MAX)
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, usize::MAX)
                     .source_tokens()
         {
             let mut names = FxHashSet::default();
@@ -310,7 +311,7 @@ pub(super) fn collect_script_concat_writes(
                 continue;
             }
             let Some(tokens) =
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, bn, index).source_tokens()
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, bn, index).source_tokens()
             else {
                 continue;
             };

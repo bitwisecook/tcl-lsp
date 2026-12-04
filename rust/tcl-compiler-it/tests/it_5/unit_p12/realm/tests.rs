@@ -93,8 +93,8 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
         config,
     );
     let source = "proc retained {} {set original VALUE}; retained";
-    let original = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(current.commands().facts(), config)
+    let original = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(current.commands().facts(), config)
             .with_resolved_analysis_input(input.clone()),
         source,
     );
@@ -941,7 +941,7 @@ fn original_module_realm_matches_its_source_entry_realm_across_native_engine_pro
     let source = "namespace eval N {proc p {} {return OK}}; interp alias {} forwarding {} N::p; rename forwarding moved; moved";
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(engine).commands();
-        let module = tcl_compiler::lowering::lower_to_ir_with_config(
+        let module = tcl_lowering::lowering::lower_to_ir_with_config(
             source,
             registry.facts(),
             tcl_lexer::LexerConfig::default(),

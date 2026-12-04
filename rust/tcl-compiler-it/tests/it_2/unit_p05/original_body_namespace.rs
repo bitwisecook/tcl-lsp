@@ -107,7 +107,7 @@ fn original_immediate_body_namespace_keeps_actual_native_conditional_and_error_p
             SourceNamespaceKey::from_native_entry(fixture.entry.native_entry.as_deref().unwrap())
                 .unwrap();
         assert_eq!(fixture.tokens.len(), 2);
-        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
             fixture.context.commands().facts(),
             config,
         )

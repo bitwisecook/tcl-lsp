@@ -21,14 +21,14 @@
 #![allow(unused_imports)]
 pub(crate) use super::*;
 pub(crate) use tcl_binding::command_binding::ir::Statement;
-pub(crate) use tcl_compiler::lowering_hooks::{ArgTokenKind, LoweringCommand};
+pub(crate) use tcl_lowering::lowering_hooks::{ArgTokenKind, LoweringCommand};
 
 mod tests {
 
     use super::*;
-    use tcl_compiler::lowering::lower_to_ir;
-    use tcl_compiler::lowering_hooks::ArgTokenKind;
     use tcl_lexer::Span;
+    use tcl_lowering::lowering::lower_to_ir;
+    use tcl_lowering::lowering_hooks::ArgTokenKind;
     use tcl_registry::CommandRegistry;
 
     fn reg() -> CommandRegistry {
@@ -116,7 +116,7 @@ mod tests {
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> Statement {
         let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-        let m = tcl_compiler::lowering::lower_to_ir_with_config(
+        let m = tcl_lowering::lowering::lower_to_ir_with_config(
             src,
             registry.facts(),
             tcl_lexer::LexerConfig::from_grammar(dialect.grammar),

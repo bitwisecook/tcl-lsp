@@ -20,13 +20,13 @@
 
 use super::{TaintColour, TaintLattice, TaintSourceContext, TaintWarning};
 use crate::compilation_unit::FunctionUnit;
-use crate::ssa::{SsaSourceView, ValueKey};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::CommandBindingSites;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::{EffectiveCommandWords, EffectiveInvocationWord};
+use tcl_lowering::ssa::{SsaSourceView, ValueKey};
 use tcl_registry::facts::FactView;
 use tcl_registry::resolved_invocation::AuthoredSourceDestructivePathArguments;
 use tcl_source::words::SourceSite;

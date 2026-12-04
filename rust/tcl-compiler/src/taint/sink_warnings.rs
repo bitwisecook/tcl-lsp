@@ -424,7 +424,7 @@ fn taint_warning_report_impl<
                 ssa_stmt,
                 taints,
                 &mut warnings,
-                crate::ssa::SsaSourceView::at_statement(ssa, bn, index),
+                tcl_lowering::ssa::SsaSourceView::at_statement(ssa, bn, index),
                 context,
                 command_head_ctx,
             );
@@ -508,7 +508,7 @@ pub(super) struct BranchTaintCtx<'a, S> {
     pub(super) source: TaintSourceContext<'a>,
     /// The condition's own block — `exit_versions` gives the SSA version of
     /// each condition variable reaching the terminator.
-    ssa_block: &'a crate::ssa::SsaBlock,
+    ssa_block: &'a tcl_lowering::ssa::SsaBlock,
     pub(super) ssa: &'a SsaFunction,
     pub(super) taints: &'a HashMap<ValueKey, TaintLattice, S>,
     pub(super) registry: FactView<'a>,

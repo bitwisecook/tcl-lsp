@@ -31,7 +31,7 @@ mod tests {
     fn original_authored_reporting_labels_preserve_distinct_unpublished_body_ids() {
         crate::install_surfaces();
         let registry = tcl_registry::CommandRegistry::build_default();
-        let module = tcl_compiler::lowering::lower_to_ir(
+        let module = tcl_lowering::lowering::lower_to_ir(
             "proc ::p {} {return FIRST}; proc ::p {} {return SECOND}",
             registry.facts(),
         );

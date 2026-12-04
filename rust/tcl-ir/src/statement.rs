@@ -903,7 +903,7 @@ impl<F: Facts> Statement<F> {
 
     /// Whether this is the barrier a `return` lowers to when it leaves the
     /// procedure or its completion is not known — `return` with options
-    /// (`tcl_compiler::lowering::hooks::control::try_lower_return`) or with an
+    /// (`tcl_lowering::lowering::hooks::control::try_lower_return`) or with an
     /// expanded word. The CFG takes it for a procedure exit, and it writes
     /// no variable.
     #[must_use]

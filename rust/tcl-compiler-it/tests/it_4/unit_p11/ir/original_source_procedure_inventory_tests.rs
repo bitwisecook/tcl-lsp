@@ -28,8 +28,8 @@ fn logical_missing_namespace_module() -> tcl_binding::command_binding::ir::Modul
         std::sync::Arc::clone(&context),
         config,
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         "proc ::uncreated::p {} {global x; set x VALUE}",
     )
@@ -41,7 +41,7 @@ fn allocated_module() -> (tcl_vm::Vm, tcl_binding::command_binding::ir::Module) 
     let profile = registry.profile().unwrap();
     let (owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
         registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
@@ -50,7 +50,7 @@ fn allocated_module() -> (tcl_vm::Vm, tcl_binding::command_binding::ir::Module) 
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
     });
-    let module = tcl_compiler::lowering::lower_to_ir_with(
+    let module = tcl_lowering::lowering::lower_to_ir_with(
         lowerer,
         "proc p {} {global x; set x VALUE}; rename p {}; missing_command",
     );

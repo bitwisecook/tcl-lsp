@@ -27,7 +27,7 @@ fn statement_carriers_require_unanimous_ownership_and_keep_synthetic_phases_dist
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         "set x 1",
         registry.facts(),
         LexerConfig::from_grammar(profile.grammar),
@@ -153,8 +153,8 @@ fn original_logical_declaration_cards_cover_missing_namespace_without_publicatio
         config,
     );
     let source = "proc ::missing::p {argument} {set ::written VALUE}";
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         source,
     );

@@ -74,7 +74,7 @@ impl Lowering<'_> {
         // The definition's own formals, not the caller's.
         let mut options = self.options;
         options.incoming_formals = &[];
-        tcl_compiler::lowering::lower_procedure_target_module_for_bytecode_with_options(
+        tcl_lowering::lowering::lower_procedure_target_module_for_bytecode_with_options(
             tcl_runtime_api::ProcedureCompileTarget {
                 source: body,
                 parameters,

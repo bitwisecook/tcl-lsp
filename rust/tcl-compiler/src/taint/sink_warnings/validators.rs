@@ -23,8 +23,8 @@ use super::super::{
     BlockId, CfgFunction, ExprNode, TaintColour, TaintLattice, TaintWarning, reg_colour,
 };
 use super::sink_emission::sink_colour_mitigated;
-use crate::ssa::SsaFunction;
 use std::collections::{HashMap, HashSet};
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::facts::FactView;
 
 /// The validator guards of one function, read once per report.
@@ -151,7 +151,7 @@ impl<'a> ValidatorGuards<'a> {
     pub(in super::super) fn retain_unvalidated(
         &self,
         block: BlockId,
-        uses: &HashMap<crate::ssa::Symbol, u32>,
+        uses: &HashMap<tcl_lowering::ssa::Symbol, u32>,
         shadowed: &HashSet<String, impl std::hash::BuildHasher>,
         warnings: &mut Vec<TaintWarning>,
         from: usize,

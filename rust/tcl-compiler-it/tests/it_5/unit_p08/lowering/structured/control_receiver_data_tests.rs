@@ -22,7 +22,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn body(source: &str) -> tcl_binding::command_binding::ir::Module {
-    tcl_compiler::lowering::lower_to_ir(
+    tcl_lowering::lowering::lower_to_ir(
         source,
         tcl_registry::CommandRegistry::build_default()
             .project_for_profile(

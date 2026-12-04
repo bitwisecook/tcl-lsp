@@ -68,7 +68,7 @@ pub(in super::super) fn emit_branch_condition_warnings<S: std::hash::BuildHasher
     let Some(fallback_span) = span else {
         return;
     };
-    let source = crate::ssa::SsaSourceView::at_terminator(ctx.ssa, bn);
+    let source = tcl_lowering::ssa::SsaSourceView::at_terminator(ctx.ssa, bn);
     let resolve = |hit: &CoercionOperand| {
         if ctx.ssa.point_contexts.is_some() {
             return expression_read_taint(
@@ -244,7 +244,7 @@ fn emit_one_branch_condition_command<S: std::hash::BuildHasher>(
     let Some(args) = selected.effective.argument_spellings(written_args) else {
         return;
     };
-    let source = crate::ssa::SsaSourceView::at_terminator(ctx.ssa, bn);
+    let source = tcl_lowering::ssa::SsaSourceView::at_terminator(ctx.ssa, bn);
     let Some(uses) =
         branch_source_read_versions(&nested, source_owner.tokens, Span::new(start, end), source)
     else {
@@ -348,7 +348,7 @@ fn branch_source_read_versions(
     nested: &tcl_binding::command_binding::ir::CommandTokens,
     parent_tokens: &tcl_binding::command_binding::ir::CommandTokens,
     span: Span,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
 ) -> Option<HashMap<Symbol, u32>> {
     let binding = nested.source_binding()?;
     let site = binding.invocation_site()?;

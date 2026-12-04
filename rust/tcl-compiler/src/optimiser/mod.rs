@@ -85,9 +85,9 @@ use tcl_lexer::Span;
 use crate::compilation_unit::CompilationUnit;
 
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ssa::ValueKey;
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 
 // Optimisation diagnostic
 
@@ -807,9 +807,9 @@ mod tests {
     fn reset_function_state_clears_propagation_scratch() {
         let mut ctx = PassContext::default();
         ctx.propagated_branch_uses
-            .insert((crate::ssa::Symbol(0), 1));
+            .insert((tcl_lowering::ssa::Symbol(0), 1));
         ctx.propagated_use_groups
-            .insert((crate::ssa::Symbol(0), 1), 0);
+            .insert((tcl_lowering::ssa::Symbol(0), 1), 0);
         ctx.propagated_expr_stmts.insert(("b".into(), 3));
         // cross_event_vars and next_group are intentionally
         // preserved across functions.

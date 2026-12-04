@@ -23,9 +23,9 @@ use super::command_traits::scan_command;
 use super::{
     Aliases, ArgumentValues, MAX_DEPTH, ScanCtx, TraitScanEnv, infer_param_traits_deep_at_depth,
 };
-use crate::cfg_builder::frame_effects::DirectCallerEffects;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::{LexerConfig, TokenType};
+use tcl_lowering::cfg_builder::frame_effects::DirectCallerEffects;
 use tcl_model::procedure::{ProcArgTrait, ScriptParameter};
 use tcl_registry::arg_role::ArgRole;
 use tcl_source::segment::segment_commands_with_offset_and_config;

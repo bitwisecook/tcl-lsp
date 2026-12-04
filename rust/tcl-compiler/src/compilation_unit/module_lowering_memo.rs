@@ -23,12 +23,12 @@
 
 use super::build_stages::{RetainedLoweredSource, RetainedLoweringInput, lower_retained_source};
 use super::{OriginalBodyCacheInputs, UnitBuildOptions};
-use crate::cfg_builder::PreparedCfgContext;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use tcl_binding::command_binding::cfg::CfgModule;
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_lowering::cfg_builder::PreparedCfgContext;
 
 /// Every input lowering reads, owned and compared by value. Built only by an
 /// exhaustive destructure of the lowering request, so an input added there
@@ -227,8 +227,8 @@ impl LoweredModule {
     #[must_use]
     pub fn lower(
         inputs: &ModuleLoweringInputs,
-        body_cache: &crate::lowering::OriginalBodyLoweringCache<'_>,
-        source_body_cache: &crate::lowering::SourceBodySyntaxCache<'_>,
+        body_cache: &tcl_lowering::lowering::OriginalBodyLoweringCache<'_>,
+        source_body_cache: &tcl_lowering::lowering::SourceBodySyntaxCache<'_>,
     ) -> Option<Self> {
         let registry = inputs.registry.registry();
         let lowered = lower_retained_source(

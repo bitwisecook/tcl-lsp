@@ -57,7 +57,7 @@ mod tests {
         .with_resolved_analysis_input(input.clone())
         .with_source_body_syntax_cache(cache);
         lowerer.set_source_analysis_options(entry.options());
-        tcl_compiler::lowering::lower_to_ir_with(lowerer, source)
+        tcl_lowering::lowering::lower_to_ir_with(lowerer, source)
     }
 
     /// Each of the three declarations keeps its own body unit: one generic
@@ -170,7 +170,7 @@ mod tests {
             "proc f {} {puts {*}{a b}}\n",
             "proc f {words} {puts {*}$words}\n",
         ] {
-            let module = tcl_compiler::lowering::lower_to_ir_with(
+            let module = tcl_lowering::lowering::lower_to_ir_with(
                 Lowerer::with_config(registry.facts(), tcl_lexer::LexerConfig::default())
                     .with_source_body_syntax_cache(&cache),
                 source,

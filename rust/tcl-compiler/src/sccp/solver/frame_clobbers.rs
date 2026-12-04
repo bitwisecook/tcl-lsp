@@ -20,10 +20,10 @@
 
 use super::Clobber;
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, Symbol};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol};
 use tcl_registry::facts::FactView;
 
 /// The clobber one statement performs: every place for a barrier or a
@@ -45,7 +45,7 @@ pub(super) fn statement_clobber(
     if matches!(
         statement,
         Statement::Barrier { .. } | Statement::UpFrame { .. }
-    ) || crate::ssa::is_unseen_call_marker(statement)
+    ) || tcl_lowering::ssa::is_unseen_call_marker(statement)
     {
         clobber.all = true;
         return clobber;
@@ -118,7 +118,7 @@ fn touched_symbols(named: &HashSet<String>, ssa: &SsaFunction) -> Vec<Symbol> {
 /// `[lmap v {1} {…}]` run their body here, so the rung clobbers every name
 /// it defines or destroys (#2231's consequence). A
 /// body lowers to the statements the IR builds for it and each is asked
-/// what it defines ([`crate::ssa::defs_of_with_registry`]); a barrier or an
+/// what it defines ([`tcl_lowering::ssa::defs_of_with_registry`]); a barrier or an
 /// up-frame among them, or text nested past the depth cap, touches every
 /// place.
 #[derive(Default)]
@@ -143,8 +143,10 @@ impl BodyTouch {
             if matches!(inner, Statement::Barrier { .. } | Statement::UpFrame { .. }) {
                 self.all = true;
             }
-            self.names
-                .extend(crate::ssa::defs_of_with_registry(inner, Some(registry)));
+            self.names.extend(tcl_lowering::ssa::defs_of_with_registry(
+                inner,
+                Some(registry),
+            ));
             self.statement_words(inner, registry, config, depth);
         });
     }
@@ -278,7 +280,7 @@ fn lower_substitution(
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Box<tcl_binding::command_binding::ir::Module> {
-    Box::new(crate::lowering::lower_to_ir_with_dialect(
+    Box::new(tcl_lowering::lowering::lower_to_ir_with_dialect(
         script,
         registry,
         config,

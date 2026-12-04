@@ -66,8 +66,8 @@ use rustc_hash::FxHashMap;
 use tcl_registry::{DispatchDependencies, TraceOperation, TransitionSubject, WorldStateDomain};
 
 use crate::executable_ir::ExecutableFunction;
-use crate::state_ssa::adapters::WorldInterpreterScope;
 use crate::world_state_ssa::{EdgeCompletion, edge_completion, successors_of};
+use tcl_lowering::state_ssa::adapters::WorldInterpreterScope;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 

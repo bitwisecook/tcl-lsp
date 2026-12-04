@@ -59,7 +59,7 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 ///
 /// # Panics
 /// Rejects analysis-only completion summaries. Supply a CFG built through
-/// [`tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config`], which
+/// [`tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config`], which
 /// retains runtime invocation continuations.
 #[must_use]
 pub fn codegen_function(

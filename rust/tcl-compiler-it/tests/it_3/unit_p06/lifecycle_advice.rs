@@ -44,7 +44,7 @@ fn inventory_with_provider(
 ) {
     let registry = tcl_registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let loader = tcl_compiler::lowering::stock_body_provider_loader(
+    let loader = tcl_lowering::lowering::stock_body_provider_loader(
         tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
         None,
     )

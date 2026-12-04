@@ -30,7 +30,7 @@ use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::native_integer_proof::*;
 use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
-use tcl_compiler::ssa::SsaSourceView;
+use tcl_lowering::ssa::SsaSourceView;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 

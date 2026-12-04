@@ -25,7 +25,7 @@ use tcl_binding::command_binding::SourceCommandBindings;
 fn inventory(source: &str, profile: &str, retain: bool) -> SourceCommandBindings {
     let context = tcl_registry::model::ingress::static_context_for(profile);
     let registry = context.commands();
-    let loader = tcl_compiler::lowering::stock_body_provider_loader(
+    let loader = tcl_lowering::lowering::stock_body_provider_loader(
         tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
         None,
     )

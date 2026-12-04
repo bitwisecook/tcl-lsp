@@ -125,7 +125,7 @@ impl Analyser {
         });
         let Ok(script) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut lowerer =
-                crate::lowering::Lowerer::with_config(context.commands().facts(), config)
+                tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
                     .with_dialect(Some(profile))
                     .with_context_registry(std::sync::Arc::clone(&context));
             if let Some(input) = retained {
@@ -185,7 +185,7 @@ impl Analyser {
 /// Depth cap for [`walk_unknown_stmt`]'s recursion over nested `if`/`for`/
 /// `while`/`foreach`/`catch`/`try`/`switch`/`Block`/`UpFrame` bodies —
 /// Transitively bounded today via `MAX_LOWER_NEST_DEPTH`
-/// (every `Script` this walk sees was built by `crate::lowering`, which
+/// (every `Script` this walk sees was built by `tcl_lowering::lowering`, which
 /// already caps its own construction at 256), capped here independently
 /// for defence-in-depth and consistency with every other full-tree walker
 /// in this crate.

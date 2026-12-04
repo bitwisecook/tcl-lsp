@@ -28,7 +28,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::var_refs::VarReferenceScanner; // p10-parent-use
 use tcl_binding::var_refs::VarScanOptions;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ssa::*; // p10-parent-use
+use tcl_lowering::ssa::*; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use

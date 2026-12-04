@@ -78,7 +78,7 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
                 config,
             ));
             let mut lowerer =
-                tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config);
+                tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config);
             lowerer.set_source_analysis_options(options);
             lowerer.lower(source);
             let module = lowerer.finish_module(source);
@@ -150,7 +150,7 @@ fn original_source_config_and_retained_native_grammar_keep_separate_issuers() {
     assert!(unknown.logical_invocation_dialect().is_none());
     assert_eq!(native_entry_config(config, Some(&unavailable),), config,);
     let source = "set witness 1";
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config);
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config);
     lowerer.set_source_analysis_options(options);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);

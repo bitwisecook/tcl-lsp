@@ -26,7 +26,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 fn alias_composition_preserves_original_evaluation_and_inserted_origins() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "interp alias {} inner {} list second\ninterp alias {} outer {} inner first\nouter $value",
         registry.facts(),
     );

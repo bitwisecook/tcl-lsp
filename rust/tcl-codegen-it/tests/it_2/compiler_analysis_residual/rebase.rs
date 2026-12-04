@@ -104,7 +104,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 if let Some(fu) = cache.get(&key) {
                     return fu.clone();
                 }
-                let prepared = tcl_compiler::cfg_builder::PreparedCfgContext::from_source_input(
+                let prepared = tcl_lowering::cfg_builder::PreparedCfgContext::from_source_input(
                     (
                         req.upvar_procs.clone(),
                         req.proc_params.clone(),
@@ -115,7 +115,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                     registry.facts(),
                     req.source_metadata_input,
                 );
-                let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_prepared_context(
+                let cfg = tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
                     req.qname,
                     req.body,
                     true,

@@ -37,7 +37,6 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
 use tcl_compiler::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
-use tcl_compiler::lowering::lower_to_ir_with_dialect;
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::optimiser::manager::{
     optimise_raw, optimise_source_multipass, optimise_unit, optimise_with_dialect,
@@ -46,6 +45,7 @@ use tcl_compiler::static_loops::{
     DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
 };
 use tcl_core_types::DiagCode;
+use tcl_lowering::lowering::lower_to_ir_with_dialect;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 use tcl_values::expr::FoldPolicy;

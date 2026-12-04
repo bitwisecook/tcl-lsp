@@ -49,7 +49,7 @@ impl Analyser {
                 continue;
             };
             for (index, statement) in data.statements.iter().enumerate() {
-                let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 for (&symbol, &version) in &statement.uses {
                     if statement.quoted_uses.contains(&symbol)
                         || statement.name_only_uses.contains(&symbol)
@@ -133,7 +133,7 @@ impl Analyser {
         considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         context: &tcl_registry::model::ContextRegistry,
         logical: bool,
-    ) -> std::collections::HashMap<crate::ssa::Symbol, Vec<NoMatchOutputOrigin>> {
+    ) -> std::collections::HashMap<tcl_lowering::ssa::Symbol, Vec<NoMatchOutputOrigin>> {
         use tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens;
         let mut origins = std::collections::HashMap::new();
         for &block in considered {
@@ -141,7 +141,7 @@ impl Analyser {
                 continue;
             };
             for index in 0..data.statements.len() {
-                let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
@@ -180,7 +180,7 @@ impl Analyser {
                     .map(tcl_lexer::NativeWord::span);
                 let index = (0..data.statements.len())
                     .find(|&index| {
-                        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                             .source_tokens()
                             .and_then(|tokens| tokens.words().first())
                             .is_some_and(|word| Some(word.source().span) == head)
@@ -318,7 +318,7 @@ fn regexp_literal_no_match(pat: &str, inp: &str, options: &[String]) -> bool {
 struct NoMatchOutputOrigin {
     dominator: tcl_binding::command_binding::cfg::BlockId,
     pub(super) index: usize,
-    pub(super) version: crate::ssa::Version,
+    pub(super) version: tcl_lowering::ssa::Version,
     branch_entry: bool,
 }
 
@@ -350,7 +350,7 @@ fn record_no_match_outputs(
     site: NoMatchCallSite,
     outputs: &[String],
     logical: bool,
-    origins: &mut std::collections::HashMap<crate::ssa::Symbol, Vec<NoMatchOutputOrigin>>,
+    origins: &mut std::collections::HashMap<tcl_lowering::ssa::Symbol, Vec<NoMatchOutputOrigin>>,
 ) {
     let Some(data) = fu.ssa.blocks.get(&site.producer) else {
         return;
@@ -360,7 +360,7 @@ fn record_no_match_outputs(
     } else {
         site.index
     };
-    let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, site.producer, point);
+    let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, site.producer, point);
     for name in outputs {
         let symbol = view.symbol(name).or_else(|| {
             logical
@@ -414,8 +414,8 @@ fn record_no_match_outputs(
 
 fn original_missing_matcher_read_span(
     fu: &crate::compilation_unit::FunctionUnit,
-    view: crate::ssa::SsaSourceView<'_>,
-    symbol: crate::ssa::Symbol,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
+    symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_lexer::Span> {
     view.source_tokens()?
@@ -431,7 +431,7 @@ fn original_missing_matcher_read_span(
                         &access.original_spelling,
                         registry,
                     )
-                    .is_some_and(crate::ssa::SsaReadPresenceAlternatives::may_be_undefined)
+                    .is_some_and(tcl_lowering::ssa::SsaReadPresenceAlternatives::may_be_undefined)
                 || super::super::helpers::original_read_is_live_array_scalar(access, registry)
             {
                 return None;

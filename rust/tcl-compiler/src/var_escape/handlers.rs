@@ -21,7 +21,6 @@
 //! Each function inspects a single `Statement::Call` shape and
 //! mutates the supplied `EscapeState`.
 
-use crate::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
 #[cfg(test)]
 use crate::var_escape::helpers::is_name_first_command;
 #[cfg(test)]
@@ -32,6 +31,7 @@ use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::var_scoping::{
     global_declaration_indices, upvar_local_declaration_indices, variable_declaration_indices,
 };
+use tcl_lowering::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
 use tcl_registry::{ArgRole, InvocationFacts, OwnedSubcommandResolution, StateTransition};
 
 /// True if any word in *tokens* is `{*}`-expanded.

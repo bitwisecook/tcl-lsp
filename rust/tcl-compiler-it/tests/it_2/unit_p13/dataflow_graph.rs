@@ -24,11 +24,11 @@ use std::collections::HashMap as Map;
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::dataflow_graph::*;
-use tcl_compiler::def_use::build_def_use_chains;
 use tcl_compiler::sccp::sccp;
-use tcl_compiler::ssa::SsaFunction;
-use tcl_compiler::ssa::{SsaBlock, SsaStatement};
 use tcl_lexer::Span;
+use tcl_lowering::def_use::build_def_use_chains;
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 use tcl_values::expr::FoldPolicy;
 
 fn assign_const_ssa(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -> SsaStatement {

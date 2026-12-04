@@ -353,7 +353,7 @@ fn the_ir_only_summary_states_no_completion() {
     // Conditional Logical model only; no Native invocation is asserted.
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
-    let ir = tcl_compiler::lowering::lower_to_ir("proc one {} {return 1}\n", registry.facts());
+    let ir = tcl_lowering::lowering::lower_to_ir("proc one {} {return 1}\n", registry.facts());
     let summaries = tcl_compiler::interprocedural::build_interprocedural_analysis(
         &ir,
         registry.facts(),

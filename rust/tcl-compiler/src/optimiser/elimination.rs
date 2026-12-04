@@ -65,11 +65,11 @@ use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::def_use::DefKind;
 use crate::expr_ast::ExprNode;
 use crate::sccp::{SccpResult, cfg_order};
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::def_use::DefKind;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 use super::helpers::spans::{line_delete_span, original_statement_rewrite_span};
@@ -620,11 +620,11 @@ impl<'a> RaiseProof<'a> {
         &self,
         block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
-    ) -> Option<(crate::ssa::Symbol, Vec<u8>)> {
+    ) -> Option<(tcl_lowering::ssa::Symbol, Vec<u8>)> {
         let unit = self.source_unit?;
         let statement = self.statement(block, index)?;
-        let tokens =
-            crate::ssa::SsaSourceView::at_statement(&self.fu.ssa, block, index).source_tokens()?;
+        let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&self.fu.ssa, block, index)
+            .source_tokens()?;
         let mut original = tokens.clone();
         tcl_ir::rebase::rebase_command_tokens(&mut original, self.fu.base_offset);
         let mut selected = None;
@@ -632,9 +632,11 @@ impl<'a> RaiseProof<'a> {
             let Some(span) = word.original_written_span(unit.ir_module.source.bytes()) else {
                 continue;
             };
-            let Some(definition) =
-                crate::ssa::original_analysis_definition_at_unit(unit, span, self.calls.registry)
-            else {
+            let Some(definition) = crate::ssa_source_view::original_analysis_definition_at_unit(
+                unit,
+                span,
+                self.calls.registry,
+            ) else {
                 continue;
             };
             if !std::ptr::eq(definition.function(), self.fu)
@@ -659,9 +661,9 @@ impl<'a> RaiseProof<'a> {
     /// the cycle through another φ operand.
     fn integer_where_bound(
         &self,
-        sym: crate::ssa::Symbol,
-        ver: crate::ssa::Version,
-        visiting: &mut HashSet<crate::ssa::ValueKey>,
+        sym: tcl_lowering::ssa::Symbol,
+        ver: tcl_lowering::ssa::Version,
+        visiting: &mut HashSet<tcl_lowering::ssa::ValueKey>,
     ) -> bool {
         use tcl_values::lattice::{ConstValue, LatticeValue};
         if !visiting.insert((sym, ver)) {
@@ -681,7 +683,7 @@ impl<'a> RaiseProof<'a> {
         if ver == 0 {
             return self.fu.sccp.existence.get(&(sym, 0)) == Some(&Existence::Unbound);
         }
-        let incoming: Option<Vec<crate::ssa::Version>> =
+        let incoming: Option<Vec<tcl_lowering::ssa::Version>> =
             self.fu.ssa.blocks.values().find_map(|b| {
                 b.phis
                     .iter()
@@ -700,7 +702,7 @@ impl<'a> RaiseProof<'a> {
         &self,
         block: tcl_binding::command_binding::cfg::BlockId,
         idx: usize,
-    ) -> Option<&'a crate::ssa::SsaStatement> {
+    ) -> Option<&'a tcl_lowering::ssa::SsaStatement> {
         self.fu
             .ssa
             .blocks
@@ -1001,7 +1003,7 @@ fn store_is_externally_read(
     unit: &CompilationUnit,
     ctx: &PassContext<'_>,
     fu: &FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
 ) -> bool {
     fu.def_use
         .symbol(&fu.ssa, chain.key.0)
@@ -1167,7 +1169,7 @@ fn emit_dead_stores_and_unused(
 
 fn dead_store_candidate_name<'a>(
     fu: &'a FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
 ) -> Option<&'a str> {
     let (cell_name, _) = &chain.key;
     let symbol = fu.def_use.symbol(&fu.ssa, *cell_name)?;
@@ -1186,7 +1188,7 @@ fn dead_store_candidate_name<'a>(
 
 fn dead_store_alias_observed(
     function: &FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
     variable: &str,
     scope_aliases: &HashSet<String>,
     call_by_name: &HashSet<String>,
@@ -1238,7 +1240,7 @@ fn dead_store_textual_reads(ctx: &PassContext<'_>, fu: &FunctionUnit) -> HashSet
 /// unreachable definitions have no reportable source statement.
 fn live_dead_chain_statement<'a>(
     fu: &'a FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
     unreachable: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
 ) -> Option<(
     tcl_binding::command_binding::cfg::BlockId,
@@ -1327,7 +1329,7 @@ fn dead_store_name_observed(
 /// read a `::`-qualified one.
 pub(super) fn store_is_seen_elsewhere(
     fu: &FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
     scope_aliases: &HashSet<String>,
 ) -> bool {
     let (cell, version) = &chain.key;
@@ -1357,10 +1359,11 @@ pub(super) fn store_is_seen_elsewhere(
 /// is read by no handler. Every other edge counts whether or not it runs. A
 /// store a later definition preserves is read wherever that definition is
 /// ([`preserved_and_read`]).
-fn has_running_use(fu: &FunctionUnit, chain: &crate::def_use::DefUseChain) -> bool {
+fn has_running_use(fu: &FunctionUnit, chain: &tcl_lowering::def_use::DefUseChain) -> bool {
     preserved_and_read(fu, chain)
         || chain.uses.iter().any(|site| {
-            site.kind != crate::def_use::UseKind::PhiIncoming || !over_a_closed_entry(fu, site)
+            site.kind != tcl_lowering::def_use::UseKind::PhiIncoming
+                || !over_a_closed_entry(fu, site)
         })
 }
 
@@ -1370,7 +1373,7 @@ fn has_running_use(fu: &FunctionUnit, chain: &crate::def_use::DefUseChain) -> bo
 /// them: `lassign {x y z} a b c` raising at an array `b` leaves `c` as it was,
 /// in a `try` body and in `[catch {…}]` alike, so `set c old` before it is
 /// what a later read of `c` sees.
-fn preserved_and_read(fu: &FunctionUnit, chain: &crate::def_use::DefUseChain) -> bool {
+fn preserved_and_read(fu: &FunctionUnit, chain: &tcl_lowering::def_use::DefUseChain) -> bool {
     let Some(symbol) = fu.def_use.symbol(&fu.ssa, chain.key.0) else {
         return false;
     };
@@ -1388,7 +1391,7 @@ fn preserved_and_read(fu: &FunctionUnit, chain: &crate::def_use::DefUseChain) ->
 /// left closed ([`has_running_use`]): every edge from its predecessor into a
 /// block whose φ takes the value is the edge from the block before a body to
 /// its handler, and none of them is executable.
-fn over_a_closed_entry(fu: &FunctionUnit, site: &crate::def_use::UseSite) -> bool {
+fn over_a_closed_entry(fu: &FunctionUnit, site: &tcl_lowering::def_use::UseSite) -> bool {
     let (Some(pred), Some(symbol)) = (
         fu.cfg.block_id(&site.block),
         fu.def_use.symbol(&fu.ssa, site.variable),
@@ -1422,7 +1425,7 @@ fn over_a_closed_entry(fu: &FunctionUnit, site: &crate::def_use::UseSite) -> boo
 /// [`emit_dead_stores_and_unused`].
 fn dead_chain_code(
     fu: &FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
     is_top_level: bool,
     textually_referenced: &HashSet<String>,
 ) -> Option<(DiagCode, &'static str)> {
@@ -1602,7 +1605,7 @@ fn build_adce_consumers(
     ConsumerMap,
     HashSet<(tcl_names::variable::VariableCellKey, u32)>,
 ) {
-    use crate::def_use::UseKind;
+    use tcl_lowering::def_use::UseKind;
     let mut consumer_stmt_keys: ConsumerMap = HashMap::new();
     let mut keep_forever: HashSet<(tcl_names::variable::VariableCellKey, u32)> = HashSet::new();
     for chain in fu.def_use.chains.values() {

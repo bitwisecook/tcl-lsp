@@ -99,7 +99,7 @@ struct DeadStoreVisibility<'a> {
 
 fn dead_store_has_visible_or_synthetic_effects(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     cell_name: &tcl_names::variable::VariableCellKey,
     var: &str,
     registry: tcl_registry::facts::FactView<'_>,
@@ -164,7 +164,7 @@ fn dead_store_has_visible_or_synthetic_effects(
 /// Supplied availability metadata grants no executable removal.
 fn reportable_dead_assignment_span(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     original_overwrite: bool,
     registry: tcl_registry::facts::FactView<'_>,
     context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
@@ -338,7 +338,7 @@ impl Analyser {
         cell_facts: &super::super::helpers::DiagnosticCellFacts,
         module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
 
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
@@ -532,7 +532,7 @@ impl Analyser {
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
 
         // Pre-compute, per block, the set of statement indices
         // that are dead stores.  Walk every dead Statement-kind
@@ -616,7 +616,7 @@ enum OverwriteDiagnostic {
 
 fn original_overwrite_advice(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
@@ -628,9 +628,9 @@ fn original_overwrite_advice(
     let block_id = fu.cfg.block_id(&definition.block)?;
     block.statements.get(index + 1)?;
     let first =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index).source_tokens()?;
-    let next =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index + 1).source_tokens()?;
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index).source_tokens()?;
+    let next = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index + 1)
+        .source_tokens()?;
     let first_metadata = original_store_metadata(fu, first, registry, module)?;
     let next_metadata = original_store_metadata(fu, next, registry, module)?;
     // Each point must retain its own actual generation. The second query does
@@ -677,7 +677,7 @@ pub(super) fn original_store_metadata<'a>(
 /// changes neither physical liveness nor store-removal permission.
 pub(super) fn original_unrepresented_use_advice(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
@@ -691,7 +691,7 @@ pub(super) fn original_unrepresented_use_advice(
         return false;
     };
     let Some(tokens) =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
     else {
         return false;
     };
@@ -728,7 +728,7 @@ pub(super) fn original_unrepresented_use_advice(
                     return false;
                 };
                 let index = usize::try_from(usage.statement_index).unwrap_or(usize::MAX);
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                     .source_tokens()
                     .is_some_and(|tokens| {
                         tokens.words().iter().any(|word| {
@@ -742,7 +742,7 @@ pub(super) fn original_unrepresented_use_advice(
 
 fn original_unread_store_advice(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
@@ -757,7 +757,7 @@ fn original_unread_store_advice(
         return false;
     };
     let Some(tokens) =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
     else {
         return false;
     };
@@ -782,7 +782,7 @@ fn original_unread_store_advice(
 /// write records carries no reportable liveness of its own.
 fn def_is_element_write(
     fu: &crate::compilation_unit::FunctionUnit,
-    def: &crate::def_use::DefSite,
+    def: &tcl_lowering::def_use::DefSite,
 ) -> bool {
     use tcl_binding::command_binding::ir::Statement;
     fu.cfg

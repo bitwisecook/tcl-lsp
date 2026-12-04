@@ -69,8 +69,8 @@ use tcl_binding::command_binding::ir::{Module as IrModule, Statement};
 use tcl_codegen::codegen::{
     Backend, BytecodeBackend, CodegenCtx, FunctionAsm, ModuleAsm, Op, Operand,
 };
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 // Helpers.

@@ -197,8 +197,8 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
-        defs: &[(String, crate::ssa::ValueKey)],
-        ssa: &crate::ssa::SsaFunction,
+        defs: &[(String, tcl_lowering::ssa::ValueKey)],
+        ssa: &tcl_lowering::ssa::SsaFunction,
         apply: impl FnOnce(
             &tcl_binding::registry_invocation::ResolvedStatementInvocation,
             &tcl_registry::ResolvedInvocation<'_, '_>,

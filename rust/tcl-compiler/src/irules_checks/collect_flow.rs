@@ -25,15 +25,15 @@ use super::{
     IrulesCheckWarning, IrulesSourceQuery, PayloadCall, conditional_source_pairing_message,
     is_irules,
 };
-use crate::cfg_builder::build_cfg_with_registry_and_config;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::lowering::lower_to_ir_with_config;
 use crate::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::build_cfg_with_registry_and_config;
+use tcl_lowering::lowering::lower_to_ir_with_config;
 use tcl_registry::events::{
     CollectionReleaseRequirement, DataCollectionAction, EventRegistry, PayloadCollectionRequirement,
 };

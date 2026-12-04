@@ -168,7 +168,7 @@ fn selection_json(
 /// it left, and the value it published for each place it wrote.
 fn enumerated_loop_json(
     record: &tcl_compiler::sccp::EnumeratedLoop,
-    ssa: &tcl_compiler::ssa::SsaFunction,
+    ssa: &tcl_lowering::ssa::SsaFunction,
     (li, source): (&LineIndex, &str),
 ) -> Value {
     use tcl_registry::value_transfer::ExitRule;
@@ -199,7 +199,7 @@ fn enumerated_loop_json(
 fn refinement_json(
     refinement: &tcl_compiler::sccp::EdgeRefinement,
     sccp: &tcl_compiler::sccp::SccpResult,
-    ssa: &tcl_compiler::ssa::SsaFunction,
+    ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
     use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactDomain, FactView};
     let text = |bytes: &[u8]| crate::formatters::py_repr_str(&String::from_utf8_lossy(bytes));

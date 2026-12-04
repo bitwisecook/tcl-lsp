@@ -34,8 +34,8 @@ use super::source_warnings::{
     find_setter_constraint_warnings_for_module_function,
 };
 use super::{TaintLattice, TaintReplayAnalysis, TaintWarning, TaintWarningReport};
-use crate::ssa::{SsaFunction, ValueKey};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 
 /// Conservatively force every taint value touching a module-traced variable
 /// to fully tainted — the "unknown taint" fix for `trace add variable` /

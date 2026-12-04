@@ -54,12 +54,12 @@ pub(crate) use source_context::{
     NativeValueRefusal, OriginalSummaryExpression, OriginalSummaryScript,
 };
 
-use crate::cfg_builder::global_write_info::GlobalWriteInfo;
-use crate::cfg_builder::upvar_info::UpvarInfo;
 use crate::sccp::FoldTrust;
-use crate::ssa::SsaFunction;
 use crate::value_transfer::ExistenceStep;
 use tcl_binding::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
+use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
+use tcl_lowering::ssa::SsaFunction;
 
 use super::ReturnKind;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
@@ -339,7 +339,7 @@ impl<'a> ModuleProcedures<'a> {
 
     /// [`Self::new`] with a cycle given at most `rounds` rounds to settle.
     pub(crate) fn with_rounds(inputs: ModuleInputs<'a>, rounds: RecursionLimit) -> Self {
-        let frame_effects = crate::cfg_builder::frame_effects::detect_frame_effect_bodies(
+        let frame_effects = tcl_lowering::cfg_builder::frame_effects::detect_frame_effect_bodies(
             inputs.ir,
             inputs.registry,
         );
@@ -385,8 +385,10 @@ impl<'a> ModuleProcedures<'a> {
         cu: &'a crate::compilation_unit::CompilationUnit,
         registry: FactView<'a>,
     ) -> Self {
-        let frame_effects =
-            crate::cfg_builder::frame_effects::detect_frame_effect_bodies(&cu.ir_module, registry);
+        let frame_effects = tcl_lowering::cfg_builder::frame_effects::detect_frame_effect_bodies(
+            &cu.ir_module,
+            registry,
+        );
         Self {
             ir: &cu.ir_module,
             procedures: &cu.ir_module.procedures,

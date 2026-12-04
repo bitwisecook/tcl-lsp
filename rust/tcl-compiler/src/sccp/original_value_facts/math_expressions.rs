@@ -25,9 +25,9 @@ use super::{
     SolvedValueFacts, SolverPurpose,
 };
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaSourceView, Symbol, ValueKey};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::BlockId;
+use tcl_lowering::ssa::{SsaSourceView, Symbol, ValueKey};
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{Env, FoldPolicy, TclValue, const_to_env_value};
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -35,7 +35,7 @@ use tcl_values::lattice::{ConstValue, LatticeValue};
 impl MathDependencies {
     pub(super) fn for_parameters(
         purpose: SolverPurpose,
-        parameters: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+        parameters: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     ) -> Self {
         if purpose == SolverPurpose::ExecutionErasure {
             return Self::default();
@@ -397,7 +397,7 @@ fn analysis_native_contents(
 /// a single [`LatticeValue::Const`] are bound; anything else
 /// leaves the variable unbound so the evaluator returns `None`.
 pub(super) fn env_from_uses<'a, S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: impl Into<SsaSourceView<'a>>,
 ) -> Env {
@@ -420,7 +420,7 @@ pub(super) fn env_from_uses<'a, S1: std::hash::BuildHasher, S2: std::hash::Build
 /// parsing: a non-numeric value becomes an invalid bareword, so leaving it
 /// unbound makes the fold bail (matching Tcl's runtime error).
 pub(super) fn env_from_uses_numeric<'a, S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    uses: &HashMap<Symbol, crate::ssa::Version, S1>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: impl Into<SsaSourceView<'a>>,
 ) -> Env {

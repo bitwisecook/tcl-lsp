@@ -157,7 +157,7 @@ impl FunctionUnit {
     /// bound nor unbound, so no consumer reads it as either and every one
     /// stays silent on it.
     #[must_use]
-    pub fn existence(&self, symbol: crate::ssa::Symbol, point: ExistencePoint) -> FactView {
+    pub fn existence(&self, symbol: tcl_lowering::ssa::Symbol, point: ExistencePoint) -> FactView {
         if self.tier != AnalysisTier::Deep {
             return FactView::Top(DeclineReason::Unavailable(self.tier));
         }

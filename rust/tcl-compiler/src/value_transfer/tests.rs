@@ -21,37 +21,6 @@ use tcl_registry::value_transfer::{
     BodyRegion, EvaluationState, FactDomain, OperandId, TypeFacts, WordStructure,
 };
 
-/// A recorded word has the value Tcl substitutes, or none: a bare or
-/// quoted word has its escapes decoded, and an escaped `$` or `[` is data;
-/// a braced word is its content with the line continuation collapsed and
-/// nothing else decoded; a word with a live substitution, which an escaped
-/// backslash before the `$` does not hide, has no value.
-#[test]
-fn a_recorded_word_has_the_value_tcl_substitutes() {
-    let config = LexerConfig::default();
-    let value =
-        |text: &str, braced: bool| recorded_word_value(text, braced, &config).map(Cow::into_owned);
-    for (text, braced, expected) in [
-        (r"a\nb", false, Some("a\nb")),
-        (r"a\tb", false, Some("a\tb")),
-        (r"a\\b", false, Some(r"a\b")),
-        (r"a\$b", false, Some("a$b")),
-        (r"a\[b", false, Some("a[b")),
-        (r"a\b", true, Some(r"a\b")),
-        ("a\\\nb", true, Some("a b")),
-        ("${x}", true, Some("${x}")),
-        ("a${x}b", false, None),
-        ("a[b]", false, None),
-        (r"\\$x", false, None),
-    ] {
-        assert_eq!(
-            value(text, braced).as_deref(),
-            expected,
-            "{text:?} braced: {braced}"
-        );
-    }
-}
-
 #[test]
 fn split_head_basic() {
     assert_eq!(split_head("cmd arg1 arg2"), ("cmd", Some("arg1 arg2")));

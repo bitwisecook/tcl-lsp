@@ -133,7 +133,7 @@ fn memo_diagnostic_unit(
     let registry = context.commands();
     let body_config = input.lexer_config().normalized();
     let body = |text: &str, namespace: &str| {
-        tcl_compiler::lowering::OriginalBodyLoweringTemplate::lower(
+        tcl_lowering::lowering::OriginalBodyLoweringTemplate::lower(
             text,
             namespace,
             registry.facts(),
@@ -142,7 +142,7 @@ fn memo_diagnostic_unit(
         )
     };
     let syntax =
-        |request: &tcl_compiler::lowering::SourceBodySyntaxRequest| request.lower_neutral();
+        |request: &tcl_lowering::lowering::SourceBodySyntaxRequest| request.lower_neutral();
     let mut lattice = |request: &tcl_compiler::compilation_unit::LatticeRequest<'_>| {
         cache.function(request, registry)
     };

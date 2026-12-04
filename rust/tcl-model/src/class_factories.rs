@@ -226,3 +226,10 @@ fn rehome_member(
             .collect(),
     })
 }
+
+/// The local receiver → class facts object-method taint dispatch reads: each
+/// receiver a factory call bound (a literal naming factory, `ttk::entry .e`,
+/// or an assigned factory result, `set w [ttk::entry .e]`) and the classes
+/// that bound it. Conflicting bindings are retained as a set; a consumer
+/// abstains unless the set is a singleton.
+pub type InstanceClassState = std::collections::HashMap<String, std::collections::HashSet<String>>;

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Liveness-based slot coalescing, the standalone analysis surface in
-//! [`tcl_compiler::slot_allocation`].
+//! [`tcl_lowering::slot_allocation`].
 //!
 //! This exercises the slot-allocation **module in isolation**
 //! (`build_interference`, `coalesce_slots`, `slot_count` over a CFG/SSA plus
@@ -42,12 +42,12 @@ use body_identity::fixture_id;
 use std::collections::HashMap;
 
 use tcl_binding::command_binding::cfg::{BlockId, Function};
-use tcl_compiler::cfg_builder::build_cfg_function;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::slot_allocation::{
+use tcl_lowering::cfg_builder::build_cfg_function;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::slot_allocation::{
     Interference, SlotMapping, build_interference, coalesce_slots, live_out_by_name, slot_count,
 };
-use tcl_compiler::ssa::{SsaFunction, build_ssa};
+use tcl_lowering::ssa::{SsaFunction, build_ssa};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

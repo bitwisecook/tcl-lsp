@@ -66,10 +66,10 @@ use tcl_codegen::codegen::format::{esc, format_function_asm, format_module_asm};
 use tcl_codegen::codegen::{
     FunctionAsm, LiteralTable, LocalVarTable, Op, Operand, codegen_function, codegen_module,
 };
-use tcl_compiler::cfg_builder::{build_cfg, build_cfg_codegen};
 use tcl_compiler::expr_ast::{BinOp, ExprNode, UnaryOp};
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::{build_cfg, build_cfg_codegen};
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 mod bytecoded_commands;

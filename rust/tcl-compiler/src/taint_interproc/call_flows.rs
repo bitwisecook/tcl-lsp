@@ -21,7 +21,6 @@
 use super::ProcTaintSummary;
 use super::summary_inference::return_ctx;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ssa::{Symbol, ValueKey};
 use crate::taint::{LocalInstanceClasses, TaintCtx, TaintLattice, TaintSourceContext, word_taint};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::Terminator;
@@ -31,6 +30,7 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_binding::{command_binding, registry_invocation, word_subst};
 use tcl_lexer::SourceMap;
+use tcl_lowering::ssa::{Symbol, ValueKey};
 use tcl_registry::facts::FactView;
 
 // Call-flow resolution (entry-taint worklist)

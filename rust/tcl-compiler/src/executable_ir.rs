@@ -1147,11 +1147,11 @@ mod tests;
 /// An executable function whose one invocation carries a captured
 /// lifecycle region, for the region and native-lowering tests.
 pub fn evaluated_region_test_fixture() -> ExecutableFunction {
-    use crate::lowering::lower_to_ir;
     use tcl_binding::command_binding::ir::Statement;
     use tcl_binding::execution_region::{
         EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection,
     };
+    use tcl_lowering::lowering::lower_to_ir;
     use tcl_registry::CommandRegistry;
     use tcl_registry::model::semantic::SemanticContext;
     use tcl_source::words::SourceSite;

@@ -34,8 +34,8 @@ fn writes(source: &str) -> DeferredWrites {
         std::sync::Arc::clone(&context),
         LexerConfig::for_file_grammar(profile.grammar),
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
             context.commands().facts(),
             input.lexer_config(),
         )
@@ -179,8 +179,8 @@ fn lambda_deferred_writes_retain_module_metadata_and_refuse_withdrawn_input() {
         LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "after 10 {apply {{} {set ::done 1}}}";
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
             .with_resolved_analysis_input(input.clone()),
         source,
     );
@@ -199,8 +199,8 @@ fn supplied_module(
         std::sync::Arc::clone(context),
         LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
             context.commands().facts(),
             input.lexer_config(),
         )
@@ -405,8 +405,8 @@ fn a_callback_that_reaches_its_frame_by_unstated_names_writes_any_global() {
         );
         let declared =
             tcl_compiler::analyser::utils::document_declared_surface(&source, None, "tcl8.6");
-        let module = tcl_compiler::lowering::lower_to_ir_with(
-            tcl_compiler::lowering::Lowerer::with_config(
+        let module = tcl_lowering::lowering::lower_to_ir_with(
+            tcl_lowering::lowering::Lowerer::with_config(
                 registry.facts(),
                 LexerConfig::for_profile(registry.profile()),
             )

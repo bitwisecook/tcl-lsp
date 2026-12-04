@@ -26,7 +26,7 @@ use tcl_registry::facts::FactView;
 
 /// Whether [`build_extra_call_site_scan_contexts`] has anything to build for
 /// this module — and therefore whether its
-/// [`crate::cfg_builder::prepare_cfg_context`] must be computed.
+/// [`tcl_lowering::cfg_builder::prepare_cfg_context`] must be computed.
 ///
 /// A single predicate so the two builders that gate on it
 /// ([`crate::compilation_unit::CompilationUnit`]'s build and
@@ -169,7 +169,7 @@ pub(super) fn collect_upframes<'a>(
 /// [`needs_extra_call_site_scan_contexts`] says so).
 pub(crate) fn build_extra_call_site_scan_contexts(
     ir_module: &IrModule,
-    cfg_context: Option<&crate::cfg_builder::PreparedCfgContext>,
+    cfg_context: Option<&tcl_lowering::cfg_builder::PreparedCfgContext>,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExtraCallSiteScanContext> {
@@ -181,7 +181,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
         return Vec::new();
     };
     let build = |qname: &str, body: &tcl_binding::command_binding::ir::Script| {
-        crate::cfg_builder::build_cfg_function_with_prepared_context(
+        tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
             qname,
             body,
             true,
@@ -206,7 +206,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                     &method.body,
                     registry,
                 );
-            let cfg = crate::cfg_builder::build_cfg_method_function_with_prepared_context(
+            let cfg = tcl_lowering::cfg_builder::build_cfg_method_function_with_prepared_context(
                 &mqname,
                 &method.body,
                 execution_namespace.clone(),

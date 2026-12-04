@@ -58,7 +58,7 @@ pub fn entry(registry: &CommandRegistry, providers: &[Provider]) -> Arc<SourceAn
                 let version = profile
                     .effective_tcl_version(None)
                     .map(tcl_test_support::tcltest_reference_package_version);
-                return tcl_compiler::lowering::stock_body_provider_loader(
+                return tcl_lowering::lowering::stock_body_provider_loader(
                     tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
                     version,
                 )
@@ -220,7 +220,7 @@ pub fn original_native_module(source: &str, dialect: &str) -> OriginalNativeModu
         ..SourceAnalysisEntry::default()
     };
     let mut lowerer =
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input);
     lowerer.set_source_analysis_options(entry.options());
     lowerer.lower(source);

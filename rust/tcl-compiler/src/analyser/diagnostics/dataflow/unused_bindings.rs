@@ -90,7 +90,7 @@ fn original_dispatch_site(
 /// Named command outputs and synthetic spans do not identify unused assignments.
 fn unused_variable_definition_span(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
 ) -> Option<tcl_lexer::Span> {
     let block = fu.cfg.block_by_name(&definition.block)?;
     let idx = usize::try_from(definition.statement_index).ok()?;
@@ -149,7 +149,7 @@ impl Analyser {
         textually_referenced: &HashSet<String>,
         cell_facts: &super::super::helpers::DiagnosticCellFacts,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
         // A dynamic read (`foreach v [info locals] {… [set $v] …}`) reaches
         // every local by a name no literal `$x` token spells, so "set but
         // never used" is unprovable.  Abstain toward silence.

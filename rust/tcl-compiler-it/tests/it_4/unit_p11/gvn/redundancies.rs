@@ -22,8 +22,8 @@ use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::gvn::*;
-use tcl_compiler::ssa::SsaFunction;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
 
 #[test]

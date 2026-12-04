@@ -103,7 +103,7 @@ pub struct CatchRegionInfo {
 
 /// Detect `catch` regions in the CFG.
 ///
-/// The builder emits `catch_body_N → catch_end_N` ([`tcl_compiler::cfg_builder`]'s
+/// The builder emits `catch_body_N → catch_end_N` ([`tcl_lowering::cfg_builder`]'s
 /// `lower_catch`). The explicit continuation also retains a body ending in
 /// a caught error, which has no normal Goto edge. Unlike try/finally the end block is *not* consumed: it is
 /// the continuation, carrying the result/options variable defs and whatever

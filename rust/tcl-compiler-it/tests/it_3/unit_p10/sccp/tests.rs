@@ -27,10 +27,10 @@ use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::sccp::*;
-use tcl_compiler::ssa::SsaBlock; // p10-parent-use
-use tcl_compiler::ssa::SsaFunction; // p10-parent-use
-use tcl_compiler::ssa::Symbol; // p10-parent-use
-use tcl_compiler::ssa::ValueKey; // p10-parent-use
+use tcl_lowering::ssa::SsaBlock; // p10-parent-use
+use tcl_lowering::ssa::SsaFunction; // p10-parent-use
+use tcl_lowering::ssa::Symbol; // p10-parent-use
+use tcl_lowering::ssa::ValueKey; // p10-parent-use
 use tcl_registry::CommandRegistry; // p10-parent-use
 use tcl_registry::value_transfer::BindingKind; // p10-parent-use
 // p10-parent-use
@@ -66,7 +66,7 @@ fn registry() -> CommandRegistry {
 fn sccp_no_traces(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, tcl_compiler::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
 ) -> SccpResult {
     sccp(
@@ -140,8 +140,8 @@ fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> V
     reads.into_iter().map(|(_, fact)| fact).collect()
 }
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::ssa::SsaStatement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaStatement;
 use tcl_values::expr::FoldPolicy;
 
 /// A block-less SSA function used purely as a variable-name interner for
@@ -350,7 +350,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())
@@ -459,7 +459,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())

@@ -20,11 +20,11 @@
 
 use super::{FunctionLatticeInputs, FunctionUnit, LatticeRequest, ModuleTraceFacts, UnitDialect};
 use crate::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-use crate::cfg_builder::global_write_info::GlobalWriteInfo;
-use crate::cfg_builder::upvar_info::UpvarInfo;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
+use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_registry::facts::FactView;
 
 /// Data consumed by the original CFG and function-lattice workers. Constructing
@@ -46,7 +46,7 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Actual original or certified neutral command bindings.
     pub command_bindings: &'a BodyLatticeCommandBindings,
     /// Exact original procedure-effect owners.
-    pub procedure_summary_owners: &'a crate::cfg_builder::OriginalProcedureSummaryOwners,
+    pub procedure_summary_owners: &'a tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners,
     /// Complete offset-zero lexer policy.
     pub lexer_config: tcl_lexer::LexerConfig,
     /// Actual selected optional profile, distinct from the dialect label.
@@ -83,7 +83,7 @@ struct WorkerContext {
     proc_params: HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
     global_write_procs: HashMap<tcl_binding::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     command_bindings: BodyLatticeCommandBindings,
-    procedure_summary_owners: crate::cfg_builder::OriginalProcedureSummaryOwners,
+    procedure_summary_owners: tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners,
 }
 #[derive(Debug)]
 pub(super) struct OriginalLatticeRequestScope {
@@ -93,7 +93,7 @@ pub(super) struct OriginalLatticeRequestScope {
 impl OriginalLatticeRequestScope {
     pub(super) fn capture(
         module: &tcl_binding::command_binding::ir::Module,
-        context: &crate::cfg_builder::CfgContext,
+        context: &tcl_lowering::cfg_builder::CfgContext,
     ) -> Self {
         Self {
             module: Arc::new(module.clone()),
@@ -336,7 +336,7 @@ impl BodyLatticeInputs {
                 global_write_procs: HashMap::new(),
                 command_bindings: bindings,
                 procedure_summary_owners:
-                    crate::cfg_builder::OriginalProcedureSummaryOwners::default(),
+                    tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners::default(),
             });
         }
         if self.certified_readonly_source_body_id().is_some() {
@@ -377,7 +377,7 @@ impl BodyLatticeInputs {
         {
             return None;
         }
-        let prepared = crate::cfg_builder::PreparedCfgContext::from_metadata_input(
+        let prepared = tcl_lowering::cfg_builder::PreparedCfgContext::from_metadata_input(
             (
                 input.upvar_procs.clone(),
                 input.proc_params.clone(),
@@ -390,7 +390,7 @@ impl BodyLatticeInputs {
                 input.metadata_context,
             ),
         );
-        let cfg = crate::cfg_builder::build_cfg_function_with_prepared_context(
+        let cfg = tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
             input.qname,
             self.body(),
             true,
@@ -572,7 +572,8 @@ impl BodyLatticeInputs {
             proc_params: HashMap::new(),
             global_write_procs: HashMap::new(),
             command_bindings: BodyLatticeCommandBindings::from(template.command_bindings),
-            procedure_summary_owners: crate::cfg_builder::OriginalProcedureSummaryOwners::default(),
+            procedure_summary_owners:
+                tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners::default(),
         });
         let mut body = Self::from(template.body);
         body.original_worker_recipe = Some(Arc::new(OriginalLatticeWorkerRecipe {

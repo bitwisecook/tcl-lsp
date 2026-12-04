@@ -275,7 +275,7 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
         "bytecode compiled for dialect profile tcl8.5 cannot run under tcl8.4"
     );
     let generic_registry = tcl_registry::CommandRegistry::build_default();
-    let generic_ir = tcl_compiler::lowering::lower_to_ir_for_bytecode(
+    let generic_ir = tcl_lowering::lowering::lower_to_ir_for_bytecode(
         "lassign {a b} x",
         generic_registry.facts(),
     );
@@ -288,7 +288,7 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
     );
     let traced_registry = tcl_registry::model::ingress::static_context_for_profile(v85).commands();
     let traced_config = tcl_lexer::LexerConfig::from_grammar(v85.grammar);
-    let traced_ir = tcl_compiler::lowering::lower_to_ir_traced_with_dialect(
+    let traced_ir = tcl_lowering::lowering::lower_to_ir_traced_with_dialect(
         "lassign {a b} x",
         traced_registry.facts(),
         traced_config,

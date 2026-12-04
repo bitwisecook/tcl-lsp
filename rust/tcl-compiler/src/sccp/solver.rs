@@ -23,11 +23,11 @@ use super::{
     BranchFold, BuiltinFoldInputs, EdgeRefinement, EnumeratedLoop, ModuleRun, SccpResult,
     TraceInputs, cfg_order, compute_predecessors,
 };
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::LatticeValue;
@@ -191,7 +191,8 @@ pub(super) fn drive(mut solve: impl FnMut(&Round) -> Solved) -> SccpResult {
 pub(crate) struct SolveInputs<'a> {
     pub(crate) cfg: &'a CfgFunction,
     pub(crate) ssa: &'a SsaFunction,
-    pub(crate) param_constants: Option<&'a HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    pub(crate) param_constants:
+        Option<&'a HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     pub(crate) policy: FoldPolicy,
     pub(crate) extra_escaping: &'a HashSet<String>,
     pub(crate) trace: TraceInputs<'a>,
@@ -463,7 +464,7 @@ fn escaping_names(
     owned: Option<&HashSet<String>>,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> HashSet<String> {
-    let mut escaping = crate::var_observability::analyse_executable_var_observability(
+    let mut escaping = tcl_lowering::var_observability::analyse_executable_var_observability(
         cfg,
         trace.registry,
         executable,
@@ -718,13 +719,13 @@ pub(crate) fn is_externally_mutable(
 /// the names that escape the function, whether a dynamic variable trace may
 /// fire, and the fresh versions each marker for a call to code the module
 /// cannot see in the block gives the names live after it
-/// ([`crate::ssa::SsaFunction::value_clobbers`]).
+/// ([`tcl_lowering::ssa::SsaFunction::value_clobbers`]).
 #[derive(Clone, Copy)]
 pub(super) struct StatementInputs<'a> {
     pub(super) block: BlockId,
     pub(super) escaping: &'a HashSet<String>,
     pub(super) has_dynamic_variable_trace: bool,
-    pub(super) clobbers: Option<&'a crate::ssa::BlockValueClobbers>,
+    pub(super) clobbers: Option<&'a tcl_lowering::ssa::BlockValueClobbers>,
     /// The opaque `catch` bodies the enumeration may run, when the run has
     /// them.
     pub(super) catches: Option<CatchBodies<'a>>,

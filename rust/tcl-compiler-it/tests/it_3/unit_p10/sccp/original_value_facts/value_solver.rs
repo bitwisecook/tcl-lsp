@@ -256,7 +256,7 @@ fn barrier_own_defs_become_overdefined() {
     crate::install_surfaces();
     let mut ssa = bare_ssa();
     let x = ssa.intern_var("x");
-    let mut defs: HashMap<Symbol, tcl_compiler::ssa::Version> = HashMap::new();
+    let mut defs: HashMap<Symbol, tcl_lowering::ssa::Version> = HashMap::new();
     defs.insert(x, 2);
     let barrier = SsaStatement {
         statement: Statement::Barrier {

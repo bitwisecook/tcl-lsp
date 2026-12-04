@@ -91,7 +91,7 @@ fn condition_var_writes_use_the_exact_custom_registry_roles() {
     registry.insert(custom);
 
     let module =
-        tcl_compiler::lowering::lower_to_ir("if {[list slot]} {puts yes}", registry.facts());
+        tcl_lowering::lowering::lower_to_ir("if {[list slot]} {puts yes}", registry.facts());
     let cfg = build_cfg_with_registry(&module, false, registry.facts());
     let condition_defs = cfg
         .top_level

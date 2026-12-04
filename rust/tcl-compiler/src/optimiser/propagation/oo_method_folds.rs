@@ -79,7 +79,7 @@ fn oo_frame_for(
 /// What survives the projection is provably method-local: a name the class
 /// never declares as state, never aliased by `variable` / `my variable` /
 /// `upvar` / `global` inside the body (the per-function
-/// [`crate::var_observability`] scan SCCP runs covers those), and not under a
+/// [`tcl_lowering::var_observability`] scan SCCP runs covers those), and not under a
 /// trace.  A `my …` / `next` / `[self …]` dispatch is then no longer a barrier
 /// for it: object state is the only thing such a dispatch can reach, and every
 /// name that names object state has already left the map.

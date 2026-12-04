@@ -796,7 +796,7 @@ pub(super) fn actual_fact(
         .as_deref()
         .and_then(|tokens| tokens.words().get(argument.checked_add(1)?))
         .and_then(|word| {
-            let view = crate::ssa::SsaSourceView::at_statement(
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(
                 &function.ssa,
                 site.block,
                 site.statement_index as usize,
@@ -809,7 +809,7 @@ pub(super) fn actual_fact(
                     .invocation_site()?;
                 let (symbol, version) =
                     view.captured_argument_value_definition(word, invocation, registry)?;
-                Some(crate::ssa::SsaReadReference {
+                Some(tcl_lowering::ssa::SsaReadReference {
                     symbol,
                     version: Some(version),
                 })
@@ -817,7 +817,7 @@ pub(super) fn actual_fact(
                 view.read_word(word)
             }
         });
-    if let Some(crate::ssa::SsaReadReference {
+    if let Some(tcl_lowering::ssa::SsaReadReference {
         symbol,
         version: Some(version),
     }) = read
@@ -885,14 +885,14 @@ pub(crate) fn direct_call_argument_read(
     unit: &CompilationUnit,
     id: &DirectCallSiteId,
     argument: usize,
-) -> Option<crate::ssa::SsaReadReference> {
+) -> Option<tcl_lowering::ssa::SsaReadReference> {
     if id.module_id != unit.ir_module.procedure_ids.module_id() {
         return None;
     }
     let function = unit.function_for_body(id.body_id)?;
     let tokens = direct_call_tokens(unit, id)?;
     let word = tokens.words().get(argument.checked_add(1)?)?;
-    let view = crate::ssa::SsaSourceView::at_statement(
+    let view = tcl_lowering::ssa::SsaSourceView::at_statement(
         &function.ssa,
         id.block,
         id.statement_index as usize,
@@ -904,7 +904,7 @@ pub(crate) fn direct_call_argument_read(
             invocation,
             unit.ir_module.resolved_registry(),
         )?;
-        Some(crate::ssa::SsaReadReference {
+        Some(tcl_lowering::ssa::SsaReadReference {
             symbol,
             version: Some(version),
         })

@@ -57,14 +57,14 @@ use crate::body_identity;
 mod escape_identity;
 use escape_identity::FixtureEscapes;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::ssa::Version;
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
 use tcl_compiler::var_escape::{
     EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_cfg_function, analyse_var_escape,
     analyse_var_escape_cu, analyse_var_escape_cu_with_registry, analyse_var_escape_with_registry,
     cfg_result_to_summary,
 };
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

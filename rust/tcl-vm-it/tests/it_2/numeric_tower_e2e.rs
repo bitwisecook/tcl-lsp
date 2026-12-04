@@ -39,8 +39,8 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::{lower_to_ir, lower_to_ir_with_dialect};
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::{lower_to_ir, lower_to_ir_with_dialect};
 use tcl_registry::CommandRegistry;
 use tcl_vm::{CompileError, CompileService};
 
@@ -153,7 +153,7 @@ impl CompileService for CompilerSvc {
     }
 
     fn compile(&self, src: &str) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
-        if let Some(msg) = tcl_compiler::lowering::first_fatal_parse_error(src) {
+        if let Some(msg) = tcl_lowering::lowering::first_fatal_parse_error(src) {
             return Err(CompileError::Message(msg));
         }
         let ir = lower_to_ir(src, self.registry.facts());
@@ -170,11 +170,11 @@ impl CompileService for CompilerSvc {
     ) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-        if let Some(msg) = tcl_compiler::lowering::first_fatal_parse_error_with_config(src, config)
+        if let Some(msg) = tcl_lowering::lowering::first_fatal_parse_error_with_config(src, config)
         {
             return Err(CompileError::Message(msg));
         }
-        let ir = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+        let ir = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
             src,
             registry.facts(),
             config,

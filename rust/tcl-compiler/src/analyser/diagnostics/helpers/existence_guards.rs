@@ -54,7 +54,7 @@ pub(in super::super) fn collect_existence_guards(
         {
             let selected = if fu.ssa.point_contexts.is_some() {
                 condition_base.and_then(|base| {
-                    let tokens = crate::ssa::SsaSourceView::at_statement(
+                    let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(
                         &fu.ssa,
                         condition_block,
                         usize::MAX,
@@ -134,7 +134,7 @@ pub(in super::super) fn original_condition_read_is_guarded(
         return false;
     };
     let tokens =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX).source_tokens();
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX).source_tokens();
     let reading = crate::condition_facts::ConditionReading {
         registry,
         config: fu.source_lexer_config(),
@@ -177,7 +177,7 @@ impl ConditionWrites {
     pub(in super::super) fn covers(
         &self,
         name: &str,
-        ssa: &crate::ssa::SsaFunction,
+        ssa: &tcl_lowering::ssa::SsaFunction,
         block: BlockId,
         may_be_defined: bool,
     ) -> bool {
@@ -234,7 +234,7 @@ pub(in super::super) fn collect_condition_writes(
 /// True when `block` is dominated by `dom` (walking the SSA immediate
 /// dominator chain; a block dominates itself).
 pub(in super::super) fn block_dominated_by(
-    ssa: &crate::ssa::SsaFunction,
+    ssa: &tcl_lowering::ssa::SsaFunction,
     block: BlockId,
     dom: BlockId,
 ) -> bool {

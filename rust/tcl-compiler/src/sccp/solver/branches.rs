@@ -26,18 +26,18 @@ use super::super::{
 use super::TerminatorInputs;
 use super::refinements::{Narrowing, restore_values};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::lattice::LatticeValue;
 
 /// Defer using the optimiser's compatibility-wide SSA read view.
 pub(in super::super) fn branch_deferrable(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue>,
     ssa: &SsaFunction,

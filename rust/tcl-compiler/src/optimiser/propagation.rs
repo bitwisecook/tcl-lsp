@@ -125,7 +125,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // unit test, and a test that wants top-level coverage wires the registry
     // the way this pass's own `run_pass` helper does.
     let top_level_extra_escaping = ctx.registry.map(|registry| {
-        crate::var_observability::scan_module_global_names(&cu.ir_module, registry)
+        tcl_lowering::var_observability::scan_module_global_names(&cu.ir_module, registry)
     });
     let no_extra_escaping = std::collections::HashSet::new();
     if let Some(top_level_extra_escaping) = &top_level_extra_escaping {
@@ -515,7 +515,7 @@ fn render_propagation_word(value: &str, config: tcl_lexer::LexerConfig) -> Optio
 fn sccp_value_literal(
     fu: &FunctionUnit,
     var_name: &tcl_names::variable::VariableCellKey,
-    version: crate::ssa::Version,
+    version: tcl_lowering::ssa::Version,
     policy: FoldPolicy,
 ) -> Option<String> {
     use super::helpers::literals::format_constant_with_policy;
@@ -545,14 +545,15 @@ pub(super) fn sccp_constants_for(
 /// [`FunctionUnit`] lattice other consumers read.
 fn sccp_constants_from(
     sccp: &crate::sccp::SccpResult,
-    ssa: &crate::ssa::SsaFunction,
+    ssa: &tcl_lowering::ssa::SsaFunction,
     policy: FoldPolicy,
 ) -> std::collections::HashMap<String, String> {
     use super::helpers::literals::format_constant_with_policy;
 
-    let mut per_var: std::collections::HashMap<crate::ssa::Symbol, Vec<&ConstValue>> =
+    let mut per_var: std::collections::HashMap<tcl_lowering::ssa::Symbol, Vec<&ConstValue>> =
         std::collections::HashMap::new();
-    let mut dirty: std::collections::HashSet<crate::ssa::Symbol> = std::collections::HashSet::new();
+    let mut dirty: std::collections::HashSet<tcl_lowering::ssa::Symbol> =
+        std::collections::HashSet::new();
     for (&(sym, ver), lv) in &sccp.values {
         if dirty.contains(&sym) {
             continue;

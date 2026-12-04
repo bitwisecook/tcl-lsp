@@ -80,8 +80,8 @@ use tcl_compiler::dataflow_graph::{
     DataFlowGraph, EdgeKind, FunctionInputs, extract_dataflow_graph, extract_function_dataflow,
 };
 use tcl_compiler::dead_stores::liveness_dead_stores;
-use tcl_compiler::def_use::{DefKind, DefUseChain, UseKind};
-use tcl_compiler::ssa::Version;
+use tcl_lowering::def_use::{DefKind, DefUseChain, UseKind};
+use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

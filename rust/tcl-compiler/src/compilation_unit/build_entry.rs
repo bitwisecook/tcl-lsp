@@ -287,7 +287,7 @@ impl CompilationUnit {
     /// Like [`Self::build_for_memoized`] but also threads a memoised per-procedure
     /// **body-lowering** callback into the lowering phase,
     /// so an unchanged top-level proc's body IR is reused across edits.  The caller
-    /// installs it only for context-free files (see [`crate::lowering::Lowerer`]'s
+    /// installs it only for context-free files (see [`tcl_lowering::lowering::Lowerer`]'s
     /// `body_cache`); byte-identity is guarded by the corpus differential gates.
     pub fn build_for_memoized_with_body_cache(
         source: &str,
@@ -328,7 +328,7 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: &mut ProcLatticeCache<'_>,
         body_cache: &BodyLoweringCache<'_>,
-        source_body_cache: &crate::lowering::SourceBodySyntaxCache<'_>,
+        source_body_cache: &tcl_lowering::lowering::SourceBodySyntaxCache<'_>,
         entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     ) -> Self {
@@ -357,8 +357,8 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: &mut ProcLatticeCache<'_>,
         (body_cache, source_body_cache, module_cache): (
-            &crate::lowering::OriginalBodyLoweringCache<'_>,
-            &crate::lowering::SourceBodySyntaxCache<'_>,
+            &tcl_lowering::lowering::OriginalBodyLoweringCache<'_>,
+            &tcl_lowering::lowering::SourceBodySyntaxCache<'_>,
             Option<&super::ModuleLoweringCache<'_>>,
         ),
         entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
@@ -397,8 +397,8 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: &mut ProcLatticeCache<'_>,
         (body_cache, source_body_cache, module_cache): (
-            &crate::lowering::OriginalBodyLoweringCache<'_>,
-            &crate::lowering::SourceBodySyntaxCache<'_>,
+            &tcl_lowering::lowering::OriginalBodyLoweringCache<'_>,
+            &tcl_lowering::lowering::SourceBodySyntaxCache<'_>,
             Option<&super::ModuleLoweringCache<'_>>,
         ),
         entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
@@ -551,7 +551,7 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
     ) -> Option<Self> {
-        let owner = crate::lowering::StandaloneSourceInput::retain(
+        let owner = tcl_lowering::lowering::StandaloneSourceInput::retain(
             options.registry,
             input,
             options.config,

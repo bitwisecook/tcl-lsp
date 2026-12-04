@@ -101,7 +101,7 @@ fn heterogeneous_object_collection_drops_element_class() {
                     .map(|(index, statement)| (
                         &statement.defs,
                         &statement.uses,
-                        tcl_compiler::ssa::SsaSourceView::at_statement(&fu.ssa, *id, index)
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, *id, index)
                             .symbol("d"),
                     ))
                     .collect::<Vec<_>>()
@@ -124,7 +124,7 @@ fn type_of(
     for (&block, cfg_block) in &fu.cfg.blocks {
         for index in (0..cfg_block.statements.len()).chain(std::iter::once(usize::MAX)) {
             symbols.extend(
-                tcl_compiler::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).symbol(var),
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).symbol(var),
             );
         }
     }
@@ -390,7 +390,7 @@ fn assert_dict_value_effects(profile: &'static tcl_dialect::DialectProfile) {
         for (&block, cfg_block) in &fu.cfg.blocks {
             for index in (0..cfg_block.statements.len()).chain(std::iter::once(usize::MAX)) {
                 symbols.extend(
-                    tcl_compiler::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                         .symbol(var),
                 );
             }

@@ -52,10 +52,10 @@ use tcl_registry::TclType;
 
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -155,7 +155,7 @@ pub struct CommitCtx<'a> {
     /// SSA form, for variable symbols and per-statement use versions.
     pub ssa: &'a SsaFunction,
     /// Source-name projection at the actual read; value keys remain cell identities.
-    pub source: crate::ssa::SsaSourceView<'a>,
+    pub source: tcl_lowering::ssa::SsaSourceView<'a>,
     /// Per-version inferred types, for each version's initial purity.
     pub types: &'a HashMap<ValueKey, TypeLattice>,
     /// SCCP constants, for the numeric-literal purity distinction.
@@ -215,10 +215,10 @@ impl CommitWalker<'_> {
     /// commitment alone cannot override a callback's current representation.
     fn cost_at_read(
         &self,
-        read: crate::ssa::SsaReadReference,
+        read: tcl_lowering::ssa::SsaReadReference,
         semantic: TclType,
         expected: TclType,
-        advice: crate::ssa::SsaReadRepresentationAdvice,
+        advice: tcl_lowering::ssa::SsaReadRepresentationAdvice,
     ) -> Option<RepresentationCost> {
         let semantic = if advice.already_numeric {
             advice.numeric_category.unwrap_or(TclType::Numeric)
@@ -284,9 +284,9 @@ impl CommitWalker<'_> {
 
     pub(super) fn cost_for_word(
         &self,
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
         word: &tcl_source::words::WordExpr,
-        read: crate::ssa::SsaReadReference,
+        read: tcl_lowering::ssa::SsaReadReference,
         semantic: TclType,
         expected: TclType,
     ) -> Option<RepresentationCost> {
@@ -300,10 +300,10 @@ impl CommitWalker<'_> {
 
     pub(super) fn cost_for_expression(
         &self,
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
         node: &ExprNode,
         origin: ExpressionCostOrigin<'_>,
-        read: crate::ssa::SsaReadReference,
+        read: tcl_lowering::ssa::SsaReadReference,
         semantic: TclType,
         expected: TclType,
     ) -> Option<RepresentationCost> {
@@ -318,8 +318,8 @@ impl CommitWalker<'_> {
 
     pub(super) fn cost_for_native_read(
         &self,
-        source: crate::ssa::SsaSourceView<'_>,
-        read: crate::ssa::SsaReadReference,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
+        read: tcl_lowering::ssa::SsaReadReference,
         semantic: TclType,
         expected: TclType,
     ) -> Option<RepresentationCost> {
@@ -363,7 +363,7 @@ impl CommitWalker<'_> {
             registry: self.registry,
             context: self.context,
             ssa: self.ssa,
-            source: crate::ssa::SsaSourceView::unpositioned(self.ssa),
+            source: tcl_lowering::ssa::SsaSourceView::unpositioned(self.ssa),
             types: self.types,
             values: self.values,
             folded: self.folded,
@@ -377,7 +377,9 @@ impl CommitWalker<'_> {
             registry: self.registry,
             context: self.context,
             ssa: self.ssa,
-            source: crate::ssa::SsaSourceView::at_statement(self.ssa, self.block, self.index),
+            source: tcl_lowering::ssa::SsaSourceView::at_statement(
+                self.ssa, self.block, self.index,
+            ),
             types: self.types,
             values: self.values,
             folded: self.folded,
@@ -549,7 +551,7 @@ fn transfer_block(
     if let Some(ssa_block) = ctx.ssa.blocks.get(&block_id) {
         for (index, ss) in ssa_block.statements.iter().enumerate() {
             let positioned = CommitCtx {
-                source: crate::ssa::SsaSourceView::at_statement(ctx.ssa, block_id, index),
+                source: tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, block_id, index),
                 ..*ctx
             };
             for read in typed_reads_of_statement(&positioned, &ss.statement, &ss.uses) {
@@ -557,7 +559,7 @@ fn transfer_block(
             }
         }
         let positioned = CommitCtx {
-            source: crate::ssa::SsaSourceView::at_terminator(ctx.ssa, block_id),
+            source: tcl_lowering::ssa::SsaSourceView::at_terminator(ctx.ssa, block_id),
             ..*ctx
         };
         // Branch-condition and return-expression reads live on the
@@ -934,7 +936,7 @@ fn push_var_read(
 
 fn push_positioned_read(
     out: &mut Vec<TypedRead>,
-    read: crate::ssa::SsaReadReference,
+    read: tcl_lowering::ssa::SsaReadReference,
     expected: TclType,
     span: Span,
 ) {

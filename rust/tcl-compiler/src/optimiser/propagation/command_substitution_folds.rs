@@ -72,7 +72,7 @@ pub(crate) fn retained_call_at(
 }
 
 /// A result whose literal spelling a script evaluation would read apart from
-/// the result itself ([`crate::const_subst::folded_literal_reads_apart`])
+/// the result itself ([`tcl_lowering::const_subst::folded_literal_reads_apart`])
 /// abstains: `[list string range $s 0 end-2147483649]` evaluates directly,
 /// its braced literal compiles. `dialect` names the release that reads it.
 /// The declared script encoding of the unit's retained source input.
@@ -103,7 +103,7 @@ pub(super) fn fold_retained_builtin(
         profile.vm_runtime_version
     });
     let lookup = |name: &str| constants.and_then(|constants| constants.get(name).cloned());
-    crate::const_subst::ConstSubstCtx {
+    tcl_lowering::const_subst::ConstSubstCtx {
         registry,
         resolution_namespace: "::",
         namespace_context: call
@@ -118,10 +118,10 @@ pub(super) fn fold_retained_builtin(
     }
     .fold_retained_call_with_metadata_context(
         call,
-        crate::const_subst::RetainedCalls::in_module(calls, module),
+        tcl_lowering::const_subst::RetainedCalls::in_module(calls, module),
         metadata,
     )
-    .filter(|value| !crate::const_subst::folded_literal_reads_apart(value, release))
+    .filter(|value| !tcl_lowering::const_subst::folded_literal_reads_apart(value, release))
 }
 
 fn retained_expr_invocation(

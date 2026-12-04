@@ -133,7 +133,7 @@ struct StartupReadFacts {
 
 fn startup_read_facts(
     cell: &tcl_names::variable::VariableCellKey,
-    version: crate::ssa::Version,
+    version: tcl_lowering::ssa::Version,
     killed: bool,
     initial_global: bool,
     global_aliases: &HashSet<String>,
@@ -166,7 +166,7 @@ fn reportable(fact: &FactView) -> Option<Existence> {
 /// Bind source-relative advice to this exact current SSA function. A source
 /// receipt from another body cannot use an equal display name or numeric slot.
 struct StaticReadUseScope<'a> {
-    ssa: &'a crate::ssa::SsaFunction,
+    ssa: &'a tcl_lowering::ssa::SsaFunction,
     source: tcl_binding::command_binding::OriginalProcedureStaticReadAlternatives,
 }
 impl StaticReadUseScope<'_> {
@@ -184,8 +184,8 @@ impl StaticReadUseScope<'_> {
     }
     fn may_select_direct_source_read(
         &self,
-        view: crate::ssa::SsaSourceView<'_>,
-        symbol: crate::ssa::Symbol,
+        view: tcl_lowering::ssa::SsaSourceView<'_>,
+        symbol: tcl_lowering::ssa::Symbol,
         name: &str,
         span: tcl_lexer::Span,
     ) -> bool {
@@ -424,7 +424,7 @@ fn function_declaration_flow(
         (0..data.statements.len())
             .chain(std::iter::once(usize::MAX))
             .find_map(|index| {
-                let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                     .source_tokens()?;
                 let report = tokens.source_binding()?.declaration_flow_report(registry)?;
                 report

@@ -77,7 +77,7 @@ pub(in super::super) fn original_definition_places(
         return Vec::new();
     };
     let Some(tokens) =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
     else {
         return Vec::new();
     };
@@ -177,7 +177,7 @@ pub(in super::super) fn original_read_cannot_be_undefined_at_span(
     let mut found = false;
     for (&block, body) in &fu.ssa.blocks {
         for index in (0..body.statements.len()).chain(std::iter::once(usize::MAX)) {
-            let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
@@ -198,7 +198,7 @@ pub(in super::super) fn original_read_cannot_be_undefined_at_span(
 }
 
 fn original_read_has_defined_contents(
-    view: crate::ssa::SsaSourceView<'_>,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
     access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
@@ -212,11 +212,11 @@ fn original_read_has_defined_contents(
 pub(in super::super) fn original_read_occurrence_at_span(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
-) -> Option<crate::def_use::StorageValueKey> {
+) -> Option<tcl_lowering::def_use::StorageValueKey> {
     let mut selected = None;
     for (&block, body) in &fu.ssa.blocks {
         for index in (0..body.statements.len()).chain(std::iter::once(usize::MAX)) {
-            let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
@@ -240,12 +240,12 @@ pub(in super::super) fn original_read_occurrence_at_span(
 
 /// Original physical cells read at this operation for one represented SSA slot.
 pub(in super::super) fn original_read_cells_at(
-    fu: &crate::ssa::SsaFunction,
+    fu: &tcl_lowering::ssa::SsaFunction,
     point: (BlockId, usize),
     value_cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
-    crate::ssa::SsaSourceView::at_statement(fu, point.0, point.1)
+    tcl_lowering::ssa::SsaSourceView::at_statement(fu, point.0, point.1)
         .source_tokens()
         .into_iter()
         .flat_map(|tokens| &tokens.facts.variable_accesses)
@@ -260,7 +260,7 @@ pub(in super::super) fn original_read_cells_at(
 /// Original root-special-variable key of the exact cell defined here.
 pub(in super::super) fn special_variable_definition(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
@@ -288,8 +288,8 @@ pub(in super::super) fn special_variable_definition_at_span(
     let metadata = fu.invocation_metadata_context(registry)?;
     fu.cfg.blocks.iter().find_map(|(&block, data)| {
         data.statements.iter().enumerate().find_map(|(index, _)| {
-            let tokens =
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
+            let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                .source_tokens()?;
             let contains = |word: &tcl_source::words::WordExpr| {
                 let original = fu.abs_span(word.source().span);
                 original.start() <= span.start() && span.end() <= original.end()
@@ -341,13 +341,14 @@ pub(in super::super) fn globals_written_by_procs(
         .flat_map(|fu| {
             fu.ssa.blocks.iter().flat_map(move |(&block, data)| {
                 (0..data.statements.len()).flat_map(move |index| {
-                    let entered = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
-                        .source_tokens()
-                        .and_then(|tokens| tokens.source_binding())
-                        .is_some_and(|binding| {
-                            binding.runtime_reachability()
+                    let entered =
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                            .source_tokens()
+                            .and_then(|tokens| tokens.source_binding())
+                            .is_some_and(|binding| {
+                                binding.runtime_reachability()
                                 == tcl_binding::command_binding::SourceRuntimeReachability::Reached
-                        });
+                            });
                     entered
                         .then(|| original_definition_places(fu, block, index, registry))
                         .into_iter()
@@ -363,7 +364,7 @@ pub(in super::super) fn globals_written_by_procs(
 /// Whether the exact original definition is visible to a retained external read.
 pub(in super::super) fn definition_has_cell_fact(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     value_cell: &tcl_names::variable::VariableCellKey,
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
     registry: tcl_registry::facts::FactView<'_>,
@@ -393,7 +394,7 @@ pub(in super::super) fn read_has_cell_fact(
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, point.0, point.1);
+    let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, point.0, point.1);
     let Some(tokens) = view.source_tokens() else {
         return false;
     };
@@ -455,7 +456,8 @@ pub(in super::super) fn globals_read_by_procs(
         for (&block, data) in &fu.ssa.blocks {
             for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        .source_tokens()
                 else {
                     continue;
                 };

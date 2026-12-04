@@ -1453,7 +1453,7 @@ fn irule4004_cross_event_write_is_not_hoistable() {
 #[test]
 fn irule4004_counts_writes_in_complexity_guarded_events() {
     crate::install_surfaces();
-    let padding = "x".repeat(tcl_compiler::ssa::DEEP_ANALYSIS_BODY_BYTES);
+    let padding = "x".repeat(tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES);
     let source = format!(
         "when HTTP_REQUEST {{ set state 0 }}\n\
              when HTTP_RESPONSE {{ # {padding}\n set state 1 }}"

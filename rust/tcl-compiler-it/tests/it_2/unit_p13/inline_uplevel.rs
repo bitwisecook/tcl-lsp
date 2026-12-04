@@ -21,8 +21,8 @@
 
 use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_compiler::inline_uplevel::*;
-use tcl_compiler::lowering::Lowerer;
-use tcl_compiler::lowering::lower_to_ir_with;
+use tcl_lowering::lowering::Lowerer;
+use tcl_lowering::lowering::lower_to_ir_with;
 use tcl_registry::CommandRegistry;
 
 fn reg() -> CommandRegistry {

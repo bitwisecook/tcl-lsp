@@ -22,7 +22,7 @@
 
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::model::ingress::static_context_for;
 
 const SQAWK_ASSEMBLE: &str =

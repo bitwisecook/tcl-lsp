@@ -183,7 +183,7 @@ impl<'a> TaintSourceContext<'a> {
             || !module.source_entry().metadata_context.is_standalone()
             || !function.cfg.facts.metadata_context.is_standalone()
             || module.dialect_profile != registry.profile()
-            || !crate::ssa::current_authored_analysis_function(unit, function, registry)
+            || !crate::ssa_source_view::current_authored_analysis_function(unit, function, registry)
             || !function.has_original_semantic_value_owner()
             || function
                 .semantic_value_projection
@@ -232,7 +232,11 @@ impl<'a> TaintSourceContext<'a> {
         }
     }
 
-    pub(super) fn authored_body_formal(self, ssa: &crate::ssa::SsaFunction, name: &str) -> bool {
+    pub(super) fn authored_body_formal(
+        self,
+        ssa: &tcl_lowering::ssa::SsaFunction,
+        name: &str,
+    ) -> bool {
         self.authored_body
             .is_some_and(|body| body.has_formal(ssa, name))
     }
@@ -443,7 +447,7 @@ pub(crate) struct TaintPropagationInputs<'a> {
     pub(crate) registry: FactView<'a>,
     pub(crate) rendered_props: Option<
         &'a std::collections::HashMap<
-            crate::ssa::ValueKey,
+            tcl_lowering::ssa::ValueKey,
             crate::rendered_properties::RenderedValueProps,
         >,
     >,

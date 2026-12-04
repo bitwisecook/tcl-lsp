@@ -678,7 +678,7 @@ struct TaintWarnCtx<'a> {
 fn collect_taint_warnings(
     fu: &FunctionUnit,
     taints: &std::collections::HashMap<
-        tcl_compiler::ssa::ValueKey,
+        tcl_lowering::ssa::ValueKey,
         tcl_compiler::taint::TaintLattice,
     >,
     ctx: TaintWarnCtx<'_>,
@@ -1149,7 +1149,7 @@ pub fn def_use_graph(source: &str, analysis: &AnalysisResult, cu: &CompilationUn
 
 /// A single memory location's display string — `name` (with a `:qualifier`
 /// suffix when the location carries one).
-fn memory_location_str(loc: &tcl_compiler::memory_ssa::MemoryLocation) -> String {
+fn memory_location_str(loc: &tcl_lowering::memory_ssa::MemoryLocation) -> String {
     if loc.qualifier.is_empty() {
         loc.name.clone()
     } else {
@@ -1160,7 +1160,7 @@ fn memory_location_str(loc: &tcl_compiler::memory_ssa::MemoryLocation) -> String
 /// Serialise one function's memory-SSA to the alias wire dict.
 fn memory_function_json(
     fu: &FunctionUnit,
-    mem: Option<&tcl_compiler::memory_ssa::MemorySsaFunction>,
+    mem: Option<&tcl_lowering::memory_ssa::MemorySsaFunction>,
     is_top_level: bool,
     module: &IrModule,
 ) -> Value {

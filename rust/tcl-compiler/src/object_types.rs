@@ -156,7 +156,7 @@ pub struct PhysicalObjectTypeReadEvidence {
     frame: BodyFrameId,
     variable: String,
     place: tcl_names::place::Place,
-    value: crate::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
     class: String,
 }
 
@@ -199,7 +199,7 @@ impl PhysicalObjectTypeReadEvidence {
 
     /// Represented SSA contents read at this physical boundary.
     #[must_use]
-    pub const fn value(&self) -> crate::ssa::ValueKey {
+    pub const fn value(&self) -> tcl_lowering::ssa::ValueKey {
         self.value
     }
 
@@ -644,7 +644,7 @@ fn proven_object_reads(
     {
         for (&block, cfg_block) in &fu.cfg.blocks {
             for index in (0..cfg_block.statements.len()).chain(std::iter::once(usize::MAX)) {
-                let source = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let source = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = source.source_tokens() else {
                     continue;
                 };
@@ -724,7 +724,7 @@ fn proven_object_reads(
 
 fn physical_object_type_read(
     access: &tcl_binding::command_binding::SourceVariableAccess,
-    reference: crate::ssa::SsaReadReference,
+    reference: tcl_lowering::ssa::SsaReadReference,
     unit: &str,
     frame: Option<BodyFrameId>,
     variable: &str,

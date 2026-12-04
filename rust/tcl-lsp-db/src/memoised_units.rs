@@ -28,12 +28,12 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Script;
 use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-use tcl_compiler::cfg_builder::OriginalProcedureSummaryOwners;
-use tcl_compiler::cfg_builder::global_write_info::GlobalWriteInfo;
-use tcl_compiler::cfg_builder::upvar_info::UpvarInfo;
 use tcl_compiler::compilation_unit::{
     CompilationUnit, FunctionUnit, LatticeRequest, UnitBuildOptions,
 };
+use tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners;
+use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_registry::facts::FactView;
 
 /// Interned identity of one top-level `proc`'s **offset-0** static body source
@@ -90,10 +90,10 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
 pub fn original_lower_proc_body<'db>(
     db: &'db dyn TclDb,
     key: ProcBodyKey<'db>,
-) -> tcl_compiler::lowering::OriginalBodyLoweringTemplate {
+) -> tcl_lowering::lowering::OriginalBodyLoweringTemplate {
     let registry = key.snapshot(db).registry.registry();
     let profile = key.snapshot(db).profile.map(|snapshot| snapshot.profile());
-    tcl_compiler::lowering::OriginalBodyLoweringTemplate::lower(
+    tcl_lowering::lowering::OriginalBodyLoweringTemplate::lower(
         key.body_text(db),
         key.namespace(db),
         registry.facts(),
@@ -106,7 +106,7 @@ pub fn original_lower_proc_body<'db>(
 #[salsa::interned]
 pub struct SourceProcBodyKey<'db> {
     #[returns(ref)]
-    pub request: tcl_compiler::lowering::SourceBodySyntaxRequest,
+    pub request: tcl_lowering::lowering::SourceBodySyntaxRequest,
 }
 
 /// The lowering inputs of one document build other than its text, by value.
@@ -241,7 +241,7 @@ pub struct RetainedModules {
 pub fn lower_proc_body_source<'db>(
     db: &'db dyn TclDb,
     key: SourceProcBodyKey<'db>,
-) -> tcl_compiler::lowering::SourceBodySyntaxTemplate {
+) -> tcl_lowering::lowering::SourceBodySyntaxTemplate {
     key.request(db).lower_neutral()
 }
 
@@ -439,11 +439,11 @@ fn build_lattice_memo_candidate<'db>(
 }
 
 type BodyMemos<'db> = (
-    Box<dyn Fn(&str, &str) -> tcl_compiler::lowering::OriginalBodyLoweringTemplate + 'db>,
+    Box<dyn Fn(&str, &str) -> tcl_lowering::lowering::OriginalBodyLoweringTemplate + 'db>,
     Box<
         dyn Fn(
-                &tcl_compiler::lowering::SourceBodySyntaxRequest,
-            ) -> tcl_compiler::lowering::SourceBodySyntaxTemplate
+                &tcl_lowering::lowering::SourceBodySyntaxRequest,
+            ) -> tcl_lowering::lowering::SourceBodySyntaxTemplate
             + 'db,
     >,
 );
@@ -475,7 +475,7 @@ fn lowering_body_memos<'db>(
             original_lower_proc_body(db, key)
         }),
         Box::new(
-            move |request: &tcl_compiler::lowering::SourceBodySyntaxRequest| {
+            move |request: &tcl_lowering::lowering::SourceBodySyntaxRequest| {
                 let key = SourceProcBodyKey::new(db, request.clone());
                 lower_proc_body_source(db, key)
             },
