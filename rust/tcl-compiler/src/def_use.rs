@@ -35,8 +35,8 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::Arc;
 
-use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
 use crate::ssa::{SsaFunction, Symbol, UseClass, Version};
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_names::variable::VariableCellKey;
 
 /// How a variable definition was produced.
@@ -245,7 +245,8 @@ impl DefUseFacts {
         &self,
         ssa: &'a SsaFunction,
         symbol: Symbol,
-    ) -> Option<&'a crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol> {
+    ) -> Option<&'a tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol>
+    {
         let held = self.sources.get(&symbol)?;
         let current = ssa.source_variable_snapshot(symbol)?;
         held.same_owner(&current).then_some(())?;
@@ -284,7 +285,7 @@ impl DefUseFacts {
     /// Rebind current storage keys while retaining the same immutable SSA graph.
     pub(crate) fn relocate_variable_proofs(
         &mut self,
-        relocation: &crate::var_resolve::VariableProofRelocation,
+        relocation: &tcl_binding::var_resolve::VariableProofRelocation,
     ) {
         self.cells = Arc::new(
             self.cells
@@ -468,7 +469,7 @@ pub(crate) fn terminator_read_vars(
             };
             if let Some(v) = value {
                 set.extend(
-                    crate::var_refs::scan_var_ref_forms_braced_with_config(v, config)
+                    tcl_binding::var_refs::scan_var_ref_forms_braced_with_config(v, config)
                         .into_iter()
                         // A `${…}` read's content is a literal name — `${$n}`
                         // reads the variable called `$n` — so its `$` must
@@ -535,7 +536,7 @@ fn add_terminator_uses(
     entry_name: &str,
     ssa: &SsaFunction,
     block: &crate::ssa::SsaBlock,
-    cfg_block: &crate::command_binding::cfg::Block,
+    cfg_block: &tcl_binding::command_binding::cfg::Block,
     config: tcl_lexer::LexerConfig,
 ) {
     let Some(block_id) = ssa.block_id(&block.name) else {
@@ -659,10 +660,10 @@ fn add_source_exit_uses(
 mod tests {
 
     use super::*;
-    use crate::command_binding::cfg::BlockId;
-    use crate::command_binding::ir::Statement;
     use crate::ssa::{Phi, SsaBlock, SsaStatement};
     use std::collections::HashMap;
+    use tcl_binding::command_binding::cfg::BlockId;
+    use tcl_binding::command_binding::ir::Statement;
     use tcl_lexer::Span;
 
     #[test]

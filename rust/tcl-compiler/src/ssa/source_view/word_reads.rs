@@ -20,9 +20,9 @@
 
 use super::super::{SsaReadReference, Symbol, ValueKey, Version};
 use super::SsaSourceView;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_resolve::ContentsOrigin;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_resolve::ContentsOrigin;
 use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
@@ -57,7 +57,7 @@ impl SsaReadPresenceAlternatives {
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct SsaReadRepresentationAdvice {
     pub representation: Option<tcl_syntax::value::ValueRepresentation>,
-    pub container_alternatives: Option<crate::native_numeric::ClosedContainerRepresentations>,
+    pub container_alternatives: Option<tcl_binding::native_numeric::ClosedContainerRepresentations>,
     pub already_numeric: bool,
     /// Unanimous current subtype, or Numeric for closed differing subtypes.
     /// Missing evidence cannot borrow a semantic type or replayed commitment.
@@ -119,7 +119,7 @@ impl<'a> SsaSourceView<'a> {
         source: &SourceSite,
         spelling: &str,
         registry: FactView<'_>,
-    ) -> Option<crate::var_resolve::VariableReadCompletion> {
+    ) -> Option<tcl_binding::var_resolve::VariableReadCompletion> {
         self.read_properties_at(source, spelling, registry)
             .map(|(completion, _)| completion)
     }
@@ -133,7 +133,7 @@ impl<'a> SsaSourceView<'a> {
         source: &SourceSite,
         spelling: &str,
         registry: FactView<'_>,
-    ) -> Option<crate::var_resolve::ContentsPresence> {
+    ) -> Option<tcl_binding::var_resolve::ContentsPresence> {
         self.read_properties_at(source, spelling, registry)
             .map(|(_, presence)| presence)
     }
@@ -149,15 +149,15 @@ impl<'a> SsaSourceView<'a> {
         spelling: &str,
         registry: FactView<'_>,
     ) -> Option<SsaReadPresenceAlternatives> {
-        use crate::var_resolve::ContentsPresence;
-        let access = crate::command_binding::SourceVariableAccess::find_at_source(
+        use tcl_binding::var_resolve::ContentsPresence;
+        let access = tcl_binding::command_binding::SourceVariableAccess::find_at_source(
             &self.source_tokens()?.facts.variable_accesses,
             source,
             spelling,
         )?;
         if access.context_alternatives().is_empty()
             || access.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
         {
             return None;
         }
@@ -190,12 +190,12 @@ impl<'a> SsaSourceView<'a> {
         spelling: &str,
         registry: FactView<'_>,
     ) -> Option<(
-        crate::var_resolve::VariableReadCompletion,
-        crate::var_resolve::ContentsPresence,
+        tcl_binding::var_resolve::VariableReadCompletion,
+        tcl_binding::var_resolve::ContentsPresence,
     )> {
-        use crate::var_resolve::{ContentsPresence, VariableReadCompletion};
+        use tcl_binding::var_resolve::{ContentsPresence, VariableReadCompletion};
 
-        let access = crate::command_binding::SourceVariableAccess::find_at_source(
+        let access = tcl_binding::command_binding::SourceVariableAccess::find_at_source(
             &self.source_tokens()?.facts.variable_accesses,
             source,
             spelling,
@@ -203,7 +203,7 @@ impl<'a> SsaSourceView<'a> {
         let contexts = access.context_alternatives();
         if contexts.is_empty()
             || access.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
         {
             return Some((VariableReadCompletion::Unknown, ContentsPresence::Unknown));
         }
@@ -248,7 +248,7 @@ impl<'a> SsaSourceView<'a> {
         let access = self.word_variable_access(word)?;
         if !exclusive_argument_owner(&access.owner, invocation)
             || access.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
             || !self.read_word_produces_value(word, registry)
         {
             return None;
@@ -303,7 +303,7 @@ impl<'a> SsaSourceView<'a> {
     fn word_variable_access(
         self,
         word: &WordExpr,
-    ) -> Option<&'a crate::command_binding::SourceVariableAccess> {
+    ) -> Option<&'a tcl_binding::command_binding::SourceVariableAccess> {
         let (spelling, source) = word.sole_variable_substitution()?;
         self.source_tokens()?
             .variable_access_for_site(source)
@@ -334,7 +334,7 @@ impl<'a> SsaSourceView<'a> {
         let Some(tokens) = self.source_tokens() else {
             return false;
         };
-        let Some(access) = crate::command_binding::SourceVariableAccess::find_at_source(
+        let Some(access) = tcl_binding::command_binding::SourceVariableAccess::find_at_source(
             &tokens.facts.variable_accesses,
             source,
             original_spelling,
@@ -345,12 +345,12 @@ impl<'a> SsaSourceView<'a> {
     }
 
     fn access_produces_value(
-        access: &crate::command_binding::SourceVariableAccess,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
         registry: FactView<'_>,
     ) -> bool {
         !access.context_alternatives().is_empty()
             && access.context_residual()
-                == crate::command_binding::SourceVariableReadResidual::Closed
+                == tcl_binding::command_binding::SourceVariableReadResidual::Closed
             && access.context_alternatives().iter().all(|context| {
                 let place = access.place_in_context(context, registry);
                 context.read_produces_value(&place, registry)
@@ -369,7 +369,7 @@ impl<'a> SsaSourceView<'a> {
         registry: FactView<'_>,
     ) -> Option<SsaReadReference> {
         let tokens = self.source_tokens()?;
-        let access = crate::command_binding::SourceVariableAccess::find_at_source(
+        let access = tcl_binding::command_binding::SourceVariableAccess::find_at_source(
             &tokens.facts.variable_accesses,
             source,
             original_spelling,
@@ -414,7 +414,8 @@ impl<'a> SsaSourceView<'a> {
                     && place.cell.as_ref().is_some_and(|cell| {
                         cell.generation != tcl_names::place::CellGeneration::Unknown
                     })
-                    && crate::var_resolve::canonical_binding_value_key(&place).as_ref() == Some(key)
+                    && tcl_binding::var_resolve::canonical_binding_value_key(&place).as_ref()
+                        == Some(key)
             })
             .then_some(reference)
     }
@@ -440,7 +441,7 @@ impl<'a> SsaSourceView<'a> {
         self,
         word: &WordExpr,
         registry: FactView<'_>,
-    ) -> Option<crate::native_numeric::ClosedContainerRepresentations> {
+    ) -> Option<tcl_binding::native_numeric::ClosedContainerRepresentations> {
         self.read_word_representation_advice(word, registry)
             .container_alternatives
     }
@@ -466,7 +467,7 @@ impl<'a> SsaSourceView<'a> {
         symbol: Symbol,
         registry: FactView<'_>,
     ) -> SsaReadRepresentationAdvice {
-        use crate::command_binding::SourceVariableReadResidual;
+        use tcl_binding::command_binding::SourceVariableReadResidual;
 
         let Some(reads) = self
             .source_tokens()
@@ -484,7 +485,7 @@ impl<'a> SsaSourceView<'a> {
                 .native_reads
                 .iter()
                 .filter(|read| {
-                    crate::var_resolve::canonical_binding_value_key(&read.place).as_ref()
+                    tcl_binding::var_resolve::canonical_binding_value_key(&read.place).as_ref()
                         == Some(key)
                 })
                 .map(|read| (read.variable_context.as_ref(), read.place.clone())),
@@ -515,7 +516,7 @@ impl<'a> SsaSourceView<'a> {
         spelling: &str,
         registry: FactView<'_>,
     ) -> Option<SsaReadContents> {
-        let access = crate::command_binding::SourceVariableAccess::find_at_source(
+        let access = tcl_binding::command_binding::SourceVariableAccess::find_at_source(
             &self.source_tokens()?.facts.variable_accesses,
             source,
             spelling,
@@ -546,7 +547,7 @@ impl<'a> SsaSourceView<'a> {
                     if statement.statement.span().start() != *offset {
                         continue;
                     }
-                    let writes = crate::place_bridge::def_places_at(
+                    let writes = tcl_binding::place_bridge::def_places_at(
                         &statement.statement,
                         block,
                         index,
@@ -659,10 +660,11 @@ impl<'a> SsaSourceView<'a> {
 /// argument-sensitive passthrough). Interning is map-membership only; no SSA
 /// statement / version map changes, so every analysis result is unaffected.
 pub(super) fn source_read_representations(
-    access: &crate::command_binding::SourceVariableAccess,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: FactView<'_>,
 ) -> SsaReadRepresentationAdvice {
-    if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed {
+    if access.context_residual() != tcl_binding::command_binding::SourceVariableReadResidual::Closed
+    {
         return SsaReadRepresentationAdvice::default();
     }
     captured_read_representations(
@@ -679,7 +681,7 @@ pub(super) fn source_read_representations(
 fn captured_read_representations<'a>(
     reads: impl Iterator<
         Item = (
-            &'a crate::var_resolve::ResolveContext,
+            &'a tcl_binding::var_resolve::ResolveContext,
             tcl_names::place::Place,
         ),
     >,
@@ -706,7 +708,7 @@ fn captured_read_representations<'a>(
         if let Some(current) = context.container_representation_alternatives_at(&place) {
             container_alternatives = Some(container_alternatives.map_or(
                 current,
-                |previous: crate::native_numeric::ClosedContainerRepresentations| {
+                |previous: tcl_binding::native_numeric::ClosedContainerRepresentations| {
                     previous.joined(current)
                 },
             ));
@@ -741,10 +743,10 @@ fn captured_read_representations<'a>(
 }
 
 fn exclusive_argument_owner(
-    owner: &crate::command_binding::SourceVariableEvaluationOwner,
+    owner: &tcl_binding::command_binding::SourceVariableEvaluationOwner,
     invocation: &tcl_names::command::CommandAllocationSite,
 ) -> bool {
-    use crate::command_binding::SourceVariableEvaluationOwner;
+    use tcl_binding::command_binding::SourceVariableEvaluationOwner;
     match owner {
         SourceVariableEvaluationOwner::InvocationArguments {
             invocation: original,
@@ -761,7 +763,7 @@ fn exclusive_argument_owner(
 }
 
 pub(in super::super) fn source_read_place(
-    access: &crate::command_binding::SourceVariableAccess,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: FactView<'_>,
 ) -> tcl_names::place::Place {
     access.place_in_context(&access.variable_context, registry)

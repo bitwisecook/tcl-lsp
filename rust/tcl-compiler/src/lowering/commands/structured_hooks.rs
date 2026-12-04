@@ -19,8 +19,8 @@
 //! Dispatching a structured lowering hook: argv-shape commitment, expansion barriers and the consumed command binding.
 
 use super::super::{Lowerer, seg_word_is_static_literal};
-use crate::command_binding::ir::{CommandBindingSite, CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{CommandBindingSite, CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
 
@@ -28,7 +28,7 @@ use tcl_source::segment::SegmentedCommand;
 /// full materialization frame while lowering another body.
 struct StructuredHookSelection<'a> {
     hook: LoweringHookId,
-    requirement: crate::registry_invocation::SelectedLoweringBindingIdentity<'a>,
+    requirement: tcl_binding::registry_invocation::SelectedLoweringBindingIdentity<'a>,
     error_context: Option<tcl_registry::InlineBodyErrorContext>,
 }
 
@@ -184,7 +184,7 @@ impl Lowerer<'_> {
             return Some(self.lower_default_boxed(seg, namespace));
         }
         let admitted = self.target.is_bytecode().then(|| {
-            crate::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 &tokens,
@@ -196,9 +196,10 @@ impl Lowerer<'_> {
             let admitted = admitted.as_ref()?;
             StructuredHookSelection {
                 hook: admitted.lowering_hook()?,
-                requirement: crate::registry_invocation::SelectedLoweringBindingIdentity::Native(
-                    admitted,
-                ),
+                requirement:
+                    tcl_binding::registry_invocation::SelectedLoweringBindingIdentity::Native(
+                        admitted,
+                    ),
                 error_context: admitted.compiler_operand_error_context(),
             }
         } else {
@@ -456,19 +457,19 @@ impl Lowerer<'_> {
         &mut self,
         seg: &SegmentedCommand,
         resolution_namespace: &str,
-        requirement: crate::registry_invocation::SelectedLoweringBindingIdentity<'_>,
+        requirement: tcl_binding::registry_invocation::SelectedLoweringBindingIdentity<'_>,
     ) {
         let source_tokens = Some(Box::new(self.cmd_tokens(seg)));
-        let name = crate::registry_invocation::static_command_word(
+        let name = tcl_binding::registry_invocation::static_command_word(
             source_tokens.as_deref().expect("retained invocation"),
             self.config.escapes,
             tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
         )
         .unwrap_or_else(|| seg.name().to_owned());
-        let guard = crate::registry_invocation::command_binding_guard(
+        let guard = tcl_binding::registry_invocation::command_binding_guard(
             source_tokens.as_deref().expect("retained invocation"),
         );
-        let namespace_context = crate::registry_invocation::compiled_namespace_context(
+        let namespace_context = tcl_binding::registry_invocation::compiled_namespace_context(
             source_tokens.as_deref().expect("retained invocation"),
         );
         let shape = self.invocation_shape(seg);
@@ -537,7 +538,7 @@ impl Lowerer<'_> {
         &mut self,
         seg: &SegmentedCommand,
         namespace: &str,
-        requirement: crate::registry_invocation::SelectedLoweringBindingIdentity<'_>,
+        requirement: tcl_binding::registry_invocation::SelectedLoweringBindingIdentity<'_>,
     ) -> Statement {
         let lowered = self.lower_catch(seg, namespace);
         if matches!(lowered, Statement::Catch { .. }) {
@@ -551,7 +552,7 @@ impl Lowerer<'_> {
         seg: &SegmentedCommand,
         namespace: &str,
         inline_body_error_context: Option<tcl_registry::InlineBodyErrorContext>,
-        requirement: crate::registry_invocation::SelectedLoweringBindingIdentity<'_>,
+        requirement: tcl_binding::registry_invocation::SelectedLoweringBindingIdentity<'_>,
     ) -> Statement {
         let lowered = self.try_lower_eval_static(seg, namespace, inline_body_error_context);
         if lowered.is_some() {
@@ -564,7 +565,7 @@ impl Lowerer<'_> {
         &mut self,
         seg: &SegmentedCommand,
         namespace: &str,
-        requirement: crate::registry_invocation::SelectedLoweringBindingIdentity<'_>,
+        requirement: tcl_binding::registry_invocation::SelectedLoweringBindingIdentity<'_>,
     ) -> Option<Statement> {
         if seg.args().len() != 3 {
             return None;

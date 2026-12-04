@@ -28,8 +28,9 @@
 mod original;
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::{AnalysisResult, ProcDef, Scope};
-use tcl_compiler::command_binding::ir::{Module as IrModule, ProcedureId};
+use tcl_binding::command_binding::ir::{Module as IrModule, ProcedureId};
+use tcl_binding::declarations::ProcDef;
+use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_compiler::taint::{
@@ -411,7 +412,7 @@ fn find_call_sites_in_scope(
 /// Resolve a top-level call through the same retained target as call hierarchy.
 fn resolve_invocation_target(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     proc_ids: &[ProcedureId],
     source: &str,
     ir_module: &IrModule,

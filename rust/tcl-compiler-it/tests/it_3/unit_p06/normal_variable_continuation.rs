@@ -37,14 +37,13 @@ fn quiet_normal_store_continuation_requires_actual_write_and_handler_closure() {
             false,
         ),
     ] {
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 unknown_entry,
                 ..Default::default()
             },
@@ -84,11 +83,11 @@ fn captured_normal_store_continuation_requires_closed_command_boundary() {
         let source = format!(
             "proc observe args {{}}; set x before; {variable_trace}{execution_trace}set x after; list READY"
         );
-        let analysed = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let analysed = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,

@@ -50,9 +50,6 @@ use super::{
     NativeBinding, NativeLoweringDecline, StatementOutcome, StatementRecord,
 };
 use crate::codegen_helpers::command_text;
-use crate::command_binding::ModuleCommandMutations;
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::dispatch_proof::{
     DispatchEntryAssumption, DispatchProofAnalysis, analyse_original_dispatch_stability,
 };
@@ -61,10 +58,13 @@ use crate::executable_ir::{
     ExecutableTerminator, ExecutableValueId,
 };
 use crate::intervals::Interval;
-use crate::registry_invocation::InvocationMetadataContext;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::types::TypeShape;
 use crate::var_escape::types::ProcEscapeSummary;
+use tcl_binding::command_binding::ModuleCommandMutations;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
 use tcl_values::references::CellPlace;
@@ -293,7 +293,7 @@ impl<'a> Lowerer<'a> {
         // `unit_profile` is the same door `CompilationUnit::build_for_dialect`
         // uses (so `tk` keeps its typed profile).
         let profile = environment
-            .map(|id| crate::environment_ingress::resolve_environment(id).unit_profile());
+            .map(|id| tcl_model::environment_ingress::resolve_environment(id).unit_profile());
         // `expr` resolves `abs(…)` through the command table, so a native
         // math function is only sound while nothing in the module can have
         // replaced one: no dynamic trace, no proc declaring one, and no
@@ -330,7 +330,7 @@ impl<'a> Lowerer<'a> {
                 input.function,
                 input.entry_assumption,
                 input.registry,
-                crate::registry_invocation::InvocationMetadataContext::for_module(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                     input.registry,
                     module,
                 ),

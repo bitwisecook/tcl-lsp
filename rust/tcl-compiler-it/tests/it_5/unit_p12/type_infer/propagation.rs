@@ -19,7 +19,7 @@
 //! The solver over hand-built SSA: constants, phi joins, folded-type refinement and parameters.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 fn empty_sccp(f: &Function, blocks: &[&str]) -> SccpResult {
     SccpResult {
@@ -123,7 +123,7 @@ fn phi_joins_types_from_executable_preds() {
     let exit = cfg.intern_block("exit");
     cfg.blocks.insert(exit, Block::new("exit"));
     cfg.blocks.get_mut(&entry).unwrap().terminator =
-        Some(tcl_compiler::command_binding::cfg::Terminator::Goto {
+        Some(tcl_binding::command_binding::cfg::Terminator::Goto {
             target: exit,
             span: None,
         });

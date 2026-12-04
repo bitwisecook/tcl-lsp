@@ -61,7 +61,7 @@ mod configuration_provenance_tests {
         let parent_source = "source child.tcl";
         let parent = Analyser::new().analyse(parent_source, "tcl9.0");
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 parent_source,
                 &parent,
                 0,

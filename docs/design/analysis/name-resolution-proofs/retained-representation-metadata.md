@@ -32,7 +32,7 @@ No external provider execution answers this source/API implementation contract. 
 - [rust/tcl-compiler/src/shimmer/source_context.rs](../../../../rust/tcl-compiler/src/shimmer/source_context.rs), `ShimmerContext::for_function`: Validate actual function generation/store and normalized source configuration; missing/foreign/config drift refuses rather than reconstructing a profile.
 - [rust/tcl-compiler/src/shimmer/source_context.rs](../../../../rust/tcl-compiler/src/shimmer/source_context.rs), `ShimmerContext::standalone`: Explicitly select standalone compatibility metadata for independently supplied SSA, without recovering absent analysed-function ownership.
 - [rust/tcl-compiler/src/compiler_checks.rs](../../../../rust/tcl-compiler/src/compiler_checks.rs), `CompilerChecks::shimmer_family_checks`: Route representation diagnostic families through the actual FunctionUnit context rather than catalogue-only selection.
-- [rust/tcl-compiler/src/word_subst.rs](../../../../rust/tcl-compiler/src/word_subst.rs), `representation_expression_with_metadata_context`: Join original representation expression source geometry to actual availability and selected parser policy while preserving independent invocation/Normal proof.
+- [rust/tcl-binding/src/word_subst.rs](../../../../rust/tcl-binding/src/word_subst.rs), `representation_expression_with_metadata_context`: Join original representation expression source geometry to actual availability and selected parser policy while preserving independent invocation/Normal proof.
 - [rust/tcl-compiler/src/type_infer.rs](../../../../rust/tcl-compiler/src/type_infer.rs), `TypePropagationMetadata`: Group actual full function metadata and exact source configuration for conditional type/transfer/result candidates without a Native Normal/value grant.
 - [rust/tcl-compiler/src/type_infer.rs](../../../../rust/tcl-compiler/src/type_infer.rs), `TypePropagationMetadata::for_function`: Validate actual retained input/store and normalized config before typing; preserve numeric grammar independently of command catalogue availability.
 - [rust/tcl-compiler/src/type_infer.rs](../../../../rust/tcl-compiler/src/type_infer.rs), `WordTypingCtx`: Carry selected original word grammar and actual metadata through type candidates.
@@ -51,4 +51,4 @@ No external provider execution answers this source/API implementation contract. 
 
 - [rust/tcl-compiler/src/compiler_checks.rs](../../../../rust/tcl-compiler/src/compiler_checks.rs)
 - [rust/tcl-compiler/src/shimmer/source_context.rs](../../../../rust/tcl-compiler/src/shimmer/source_context.rs)
-- [rust/tcl-compiler/src/word_subst.rs](../../../../rust/tcl-compiler/src/word_subst.rs)
+- [rust/tcl-binding/src/word_subst.rs](../../../../rust/tcl-binding/src/word_subst.rs)

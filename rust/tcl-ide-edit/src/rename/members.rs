@@ -486,7 +486,7 @@ pub fn method_target_with_access_in_workspace(
             (
                 selected.class().qualified_name.clone(),
                 selected.method().name.clone(),
-                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
                 MethodAccess::Internal,
             )
         });
@@ -509,7 +509,7 @@ pub fn method_target_with_access_in_workspace(
             return Some((
                 selected.class().qualified_name.clone(),
                 selected.method().name.clone(),
-                selected.receiver() == tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
                 MethodAccess::External,
             ));
         }
@@ -522,7 +522,7 @@ pub fn method_target_with_access_in_workspace(
     {
         let method_decl = class_def.methods.get(&word);
         let classmethod_decl = class_def.class_methods.get(&word);
-        let on_declaration = |m: &tcl_compiler::analyser::MethodDef| {
+        let on_declaration = |m: &tcl_binding::declarations::MethodDef| {
             m.name_span.start() <= cursor && cursor < m.name_span.end()
         };
         let cursor_on_method_decl = method_decl.is_some_and(on_declaration);

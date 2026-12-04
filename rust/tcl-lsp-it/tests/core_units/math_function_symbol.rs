@@ -188,7 +188,7 @@ fn original_math_rename_coverage_keeps_unknown_command_functions_terminal() {
                 true
             )
             .unwrap(),
-            [] as [tcl_compiler::command_binding::OriginalMathFunctionOccurrence; 0]
+            [] as [tcl_binding::command_binding::OriginalMathFunctionOccurrence; 0]
         );
     }
 }

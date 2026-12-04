@@ -19,12 +19,12 @@
 //! Original invocation metadata for a module, function or point, and the owners it refuses.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallback() {
-    use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+    use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
     crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
@@ -49,7 +49,7 @@ fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallb
         .retained_source_tokens_for_statement(&script.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
             None,
             tokens

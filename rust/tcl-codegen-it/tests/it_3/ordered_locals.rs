@@ -27,8 +27,8 @@ mod original_native_request_fixtures {
 mod original_native_request_tests {
     use std::hash::{Hash, Hasher};
     use std::sync::Arc;
-    use tcl_compiler::command_binding::compiled_preflight::ordered_locals::*;
-    use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+    use tcl_binding::command_binding::compiled_preflight::ordered_locals::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
     use tcl_names::command::CommandAllocationSite;
 
     fn retained_locals(
@@ -52,7 +52,7 @@ mod original_native_request_tests {
         let visits: Vec<_> = bindings.compiler_invocations.values().flatten().collect();
         assert_ne!(
             visits,
-            [] as [&tcl_compiler::command_binding::compiler_inventory::SourceCompilerInvocation; 0]
+            [] as [&tcl_binding::command_binding::compiler_inventory::SourceCompilerInvocation; 0]
         );
         assert!(visits.iter().all(|visit| {
             visit

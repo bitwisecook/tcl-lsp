@@ -21,9 +21,9 @@
 use super::super::frame_effects::FrameTarget;
 use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{FrameCommandContext, UpvarBindings, UpvarInfo};
-use crate::command_binding::ResolvedBindingInvocation;
-use crate::command_binding::ir::{CommandTokens, Script};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ResolvedBindingInvocation;
+use tcl_binding::command_binding::ir::{CommandTokens, Script};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
@@ -76,7 +76,7 @@ fn resolve_frame_args<'a>(
         .words()
         .iter()
         .skip(1)
-        .map(crate::registry_invocation::invocation_word)
+        .map(tcl_binding::registry_invocation::invocation_word)
         .collect::<Vec<_>>();
     let mut arguments = InvocationArguments::Structured(&words).with_profile(registry.profile());
     if let Some(dialect) = dialect {
@@ -116,7 +116,7 @@ pub(super) fn record_frame_effect(
         // A script that runs in the callee's own frame, and an opaque
         // injection into whoever called the command, are effects on the
         // frame the command is written in — not on this proc's caller.
-        // `crate::dynamic_names` owns them.
+        // `tcl_binding::dynamic_names` owns them.
         FrameArgLayout::ScriptInCurrentFrame | FrameArgLayout::OpaqueCallerVars => {}
     }
 }
@@ -414,13 +414,15 @@ fn record_constructed_body(
     let Some(bindings) = bindings else {
         return false;
     };
-    let Some(constructed) = crate::command_binding::constructed_script_words_with_metadata_context(
-        word,
-        registry,
-        bindings.source,
-        namespace,
-        Some(bindings.metadata),
-    ) else {
+    let Some(constructed) =
+        tcl_binding::command_binding::constructed_script_words_with_metadata_context(
+            word,
+            registry,
+            bindings.source,
+            namespace,
+            Some(bindings.metadata),
+        )
+    else {
         return false;
     };
     let Some((command, cargs)) = constructed.split_first() else {

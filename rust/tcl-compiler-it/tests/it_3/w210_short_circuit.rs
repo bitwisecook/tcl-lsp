@@ -18,9 +18,9 @@
 
 //! Original completed command values govern expression short-circuit order.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
 

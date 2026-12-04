@@ -406,7 +406,7 @@ fn extend_class_outline(
 
 fn extend_class_source_members(
     analysis: &AnalysisResult,
-    metadata: &tcl_compiler::analyser::ClassDef,
+    metadata: &tcl_binding::declarations::ClassDef,
     position: (&str, &SourceImage, tcl_lexer::LexerConfig, &LineIndex),
     children: &mut Vec<DocumentSymbol>,
     seen: &mut FxHashSet<(tcl_lexer::Span, Vec<u8>)>,
@@ -485,7 +485,7 @@ fn extend_namespace_variable_outline(
     analysis: &AnalysisResult,
     position: (&str, &SourceImage, tcl_lexer::LexerConfig, &LineIndex),
     declarations: Vec<
-        &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+        &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     >,
     variables: &mut tcl_ide_names::variable_symbols::VariableSymbolMap<()>,
     nodes: &mut Vec<Node>,
@@ -527,7 +527,7 @@ fn extend_write_outline<'a>(
     position: (&str, &SourceImage, tcl_lexer::LexerConfig, &LineIndex),
     written: &mut Vec<(
         tcl_lexer::Span,
-        &'a tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+        &'a tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     )>,
     nodes: &mut Vec<Node>,
 ) {
@@ -590,7 +590,7 @@ fn extend_write_outline<'a>(
 }
 
 fn command_home(
-    command: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+    command: &tcl_binding::signature_scan::scope::SignatureSourceCommand,
 ) -> Option<(SignatureNamespaceScope, NamePolicyProtocol)> {
     match command.policy().recipe() {
         NativeNameProtocol::C(_) => Some((

@@ -76,7 +76,7 @@ pub fn obj_method_call_sites(
 pub fn logical_class_command_method_sites(
     source: &str,
     analysis: &AnalysisResult,
-    receiver: &tcl_compiler::analyser::ClassDef,
+    receiver: &tcl_binding::declarations::ClassDef,
     method: &str,
 ) -> Vec<tcl_lexer::Span> {
     let Some(current) =
@@ -98,7 +98,7 @@ pub fn logical_class_command_method_sites(
                 return None;
             }
             let call =
-                tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+                tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                     source,
                     analysis,
                     invocation.range.start(),
@@ -140,9 +140,9 @@ fn original_obj_method_call_sites(
         return Vec::new();
     };
     let receiver = if is_classmethod {
-        tcl_compiler::command_binding::SourceMethodReceiver::Class
+        tcl_binding::command_binding::SourceMethodReceiver::Class
     } else {
-        tcl_compiler::command_binding::SourceMethodReceiver::Instance
+        tcl_binding::command_binding::SourceMethodReceiver::Instance
     };
     let mut sites = Vec::new();
     tcl_ide_model::executable_regions::visit_analysis_executable_commands(
@@ -408,7 +408,7 @@ impl CommandReceivers {
         &self,
         selected: &tcl_ide_names::receiver_identity::RetainedReceiverMethod<'_>,
     ) -> bool {
-        use tcl_compiler::command_binding::SourceMethodReceiver;
+        use tcl_binding::command_binding::SourceMethodReceiver;
         let expected = match selected.receiver() {
             SourceMethodReceiver::Instance => self.instance_target,
             SourceMethodReceiver::Class => self
@@ -520,7 +520,7 @@ pub(super) fn scan_obj_method_region(
                             selected.editable_selector().is_some()
                                 && (ctx.var_receivers_in_scope
                                 || selected.receiver()
-                                    == tcl_compiler::command_binding::SourceMethodReceiver::Class)
+                                    == tcl_binding::command_binding::SourceMethodReceiver::Class)
                                 && ctx.receivers.matches(&selected)
                         });
                 if receiver_matches {

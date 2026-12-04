@@ -41,7 +41,7 @@ fn library_source_candidates_do_not_mix_same_slots_from_foreign_complete_inputs(
     let source = "helper";
     let caller = Analyser::new().analyse(source, "tcl");
     let request =
-        tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+        tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
             source, &caller, 0,
         )
         .unwrap();
@@ -61,7 +61,7 @@ fn expression_source_candidates_do_not_mix_same_slots_from_foreign_complete_inpu
     let caller = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.find("Pi").unwrap()).unwrap();
     let occurrence =
-        tcl_compiler::command_binding::logical_math_function_at(&caller, source, offset).unwrap();
+        tcl_binding::command_binding::logical_math_function_at(&caller, source, offset).unwrap();
     let target_source = "namespace eval ::tcl::mathfunc {proc Pi {} {}}";
     let target = Analyser::new().analyse(target_source, "tcl");
     let foreign = foreign_analysis(target_source);

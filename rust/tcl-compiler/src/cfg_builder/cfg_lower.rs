@@ -25,9 +25,9 @@
 
 use tcl_lexer::Span;
 
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::Statement;
-use crate::ir_helpers::expr_has_command;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::ir_helpers::expr_has_command;
 
 use super::CfgBuilder;
 
@@ -84,7 +84,7 @@ impl CfgBuilder<'_> {
             let false_target = self.bid(&next_dispatch);
             self.condition_owners.insert(
                 clause.condition_span,
-                crate::command_binding::cfg::ConditionOwner {
+                tcl_binding::command_binding::cfg::ConditionOwner {
                     command: *span,
                     skips_constant_dead_script: true,
                 },
@@ -127,7 +127,7 @@ impl CfgBuilder<'_> {
     ///
     /// The statement is a *synthetic marker*: the `command` spelling is only a
     /// label for the disassembly, and codegen recognises it by the typed
-    /// [`crate::command_binding::ir::SyntheticMarker`] on its tokens — `<empty_clause>` is a
+    /// [`tcl_binding::command_binding::ir::SyntheticMarker`] on its tokens — `<empty_clause>` is a
     /// legal Tcl command name a script may define and call.
     fn push_empty_clause(&mut self, block: &str, span: Span) {
         self.push_statement(
@@ -141,8 +141,8 @@ impl CfgBuilder<'_> {
                 reads: vec![],
                 reads_own_defs: false,
                 safe_on_uninit: false,
-                tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                    crate::command_binding::ir::SyntheticMarker::EmptyClause,
+                tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                    tcl_binding::command_binding::ir::SyntheticMarker::EmptyClause,
                 )),
                 foreach_groups: None,
             },

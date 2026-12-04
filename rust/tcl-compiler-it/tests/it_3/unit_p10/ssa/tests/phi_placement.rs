@@ -22,10 +22,10 @@
 //! the public `build_ssa` places phis.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// The names that get a phi in each block of `func`'s SSA.
-fn phi_names(func: &tcl_compiler::command_binding::cfg::Function) -> HashMap<BlockId, Vec<String>> {
+fn phi_names(func: &tcl_binding::command_binding::cfg::Function) -> HashMap<BlockId, Vec<String>> {
     let ssa = build_ssa(func, CommandRegistry::build_default().facts());
     ssa.blocks
         .iter()

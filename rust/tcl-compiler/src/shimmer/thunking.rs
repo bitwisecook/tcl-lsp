@@ -43,11 +43,11 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
-use crate::command_binding::ir::Statement;
 use crate::sccp::cfg_order;
 use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
 use crate::types::{TypeKind, TypeLattice, TypeShape};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
 
 use super::graph::{build_successors, loop_body_blocks};
 use super::span::{def_range_map, phi_span};

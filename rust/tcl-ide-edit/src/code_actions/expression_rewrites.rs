@@ -34,7 +34,7 @@ pub(super) fn expr_rewrite_actions(
     analysis: &AnalysisResult,
     line_index: &LineIndex,
 ) -> Vec<CodeAction> {
-    use tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind;
+    use tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind;
     // Single-line, non-empty selection only.
     if range.start_line != range.end_line || range.start_character >= range.end_character {
         return Vec::new();
@@ -127,7 +127,7 @@ fn original_operator_rewrite_allowed(
     analysis: &AnalysisResult,
     extent: tcl_lexer::Span,
     candidate: &str,
-    kind: tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind,
+    kind: tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind,
 ) -> bool {
     let Some(config) = analysis.body_lexer_config else {
         return false;
@@ -144,7 +144,7 @@ fn original_operator_rewrite_allowed(
     };
     roles.iter().any(|&(argument, role)| {
         role == tcl_registry::ArgRole::Expr
-            && tcl_compiler::registry_invocation::source_structure::original_expression_operator_rewrite(
+            && tcl_binding::registry_invocation::source_structure::original_expression_operator_rewrite(
                 source, analysis, command, argument, candidate, kind,
             ).is_some_and(|proof| proof.original_operand().content_span().ok() == Some(extent))
     })

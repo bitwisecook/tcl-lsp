@@ -20,11 +20,11 @@
 
 use super::BranchFold;
 use crate::codegen_helpers::split_list_values;
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaFunction, SsaSourceView, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::TokenType;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -287,7 +287,7 @@ pub(crate) fn evaluate_branch_under<S: std::hash::BuildHasher>(
     values: &HashMap<ValueKey, LatticeValue, S>,
     ssa: &SsaFunction,
     fold: BranchFold<'_>,
-    original: Option<(&crate::command_binding::ir::CommandTokens, u32)>,
+    original: Option<(&tcl_binding::command_binding::ir::CommandTokens, u32)>,
 ) -> Option<bool> {
     // A substituted condition word reads as the word written as the
     // expression, which agrees with C whenever its value is a number.

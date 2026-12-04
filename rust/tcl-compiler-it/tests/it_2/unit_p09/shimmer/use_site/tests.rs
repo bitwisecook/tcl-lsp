@@ -50,7 +50,7 @@ fn captured_read_summary(
                     .context_alternatives()
                     .iter()
                     .map(|context| {
-                        let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                        let place = tcl_binding::var_resolve::resolve_substitution_access(
                             &access.original_spelling,
                             context,
                             registry.facts(),
@@ -115,7 +115,7 @@ fn reselected_alias_reads_use_the_actual_statement_cell() {
     for (block, body) in &function.ssa.blocks {
         for (index, statement) in body.statements.iter().enumerate() {
             let Some(invocation) =
-                tcl_compiler::registry_invocation::normal_statement_representation(
+                tcl_binding::registry_invocation::normal_statement_representation(
                     registry.facts(),
                     None,
                     &statement.statement,
@@ -473,7 +473,7 @@ fn an_unknown_or_replaced_constructor_cannot_donate_native_range_representation(
     let unit = CompilationUnit::build_for(source, registry.facts(), false);
     let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry.facts());
     assert!(!warnings.is_empty(), "actual authoring entry: {warnings:?}");
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         ..Default::default()
     };

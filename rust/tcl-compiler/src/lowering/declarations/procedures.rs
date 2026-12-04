@@ -20,8 +20,8 @@
 
 use super::super::Lowerer;
 use super::super::script_bodies::over_depth_script;
-use crate::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::word_rules::WordValueRules;
@@ -131,8 +131,8 @@ pub(in super::super) fn parse_formal_param_names(
 /// Retain original creation/publication geometry without borrowing compiler policy.
 fn original_procedure_publication(
     tokens: &CommandTokens,
-) -> Option<crate::signature_scan::scope::SignatureSourceCommand> {
-    use crate::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
+) -> Option<tcl_binding::signature_scan::scope::SignatureSourceCommand> {
+    use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
     let binding = tokens.source_binding()?;
     let input = binding.original_written_name_input(tokens, 1)?;
     let SignatureSourceNameInput::OriginalWord(key) = &input else {
@@ -194,7 +194,7 @@ impl Lowerer<'_> {
                     .source_binding()
                     .and_then(|binding| binding.invocation_site())
                     .cloned(),
-                body_kind: crate::command_binding::ir::ProcedureBodyKind::Named,
+                body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::Named,
                 params,
                 span: seg.span,
                 body,
@@ -364,7 +364,7 @@ impl Lowerer<'_> {
                     .source_binding()
                     .and_then(|binding| binding.invocation_site())
                     .cloned(),
-                body_kind: crate::command_binding::ir::ProcedureBodyKind::Named,
+                body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::Named,
                 params,
                 span: seg.span,
                 body,

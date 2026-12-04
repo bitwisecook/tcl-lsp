@@ -20,11 +20,8 @@
 //! Call once after `build_for_dialect` and before `clear_host` in `proved_under`.
 //! No evaluator invocation, fallback, new source analysis, or authority grant.
 
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::registry_invocation::{
-    InvocationMetadataContext, normal_transfer_invocation_with_metadata_context,
-    resolved_tokens_invocation_with_metadata_context,
-};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::registry_invocation::{InvocationMetadataContext, normal_transfer_invocation_with_metadata_context, resolved_tokens_invocation_with_metadata_context};
 
 pub(super) fn report(
     dialect: &str,
@@ -227,10 +224,10 @@ fn report_statement(
             binding.execution_is_unknown(),
             binding.execution_may_be_absent(),
             normal.as_ref().map(
-                tcl_compiler::registry_invocation::NormalTransferInvocation::variable_binding_phase
+                tcl_binding::registry_invocation::NormalTransferInvocation::variable_binding_phase
             ),
             normal.as_ref().and_then(
-                tcl_compiler::registry_invocation::NormalTransferInvocation::stored_value_argument
+                tcl_binding::registry_invocation::NormalTransferInvocation::stored_value_argument
             )
         );
     }
@@ -244,7 +241,7 @@ fn report_children(
     registry: &tcl_registry::CommandRegistry,
     input: &tcl_model::input::ResolvedAnalysisInput,
     metadata: Option<InvocationMetadataContext<'_>>,
-    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) {
     // Written word is only a candidate when parent-store proof declined.
     let written_candidate = tokens
@@ -252,7 +249,7 @@ fn report_children(
         .get(2)
         .and_then(|word| word.sole_command_substitution())
         .map(|(_, site)| site);
-    let calls = tcl_compiler::word_subst::lifted_calls(Some(tokens), input.lexer_config().nested());
+    let calls = tcl_binding::word_subst::lifted_calls(Some(tokens), input.lexer_config().nested());
     eprintln!(
         "N17G2 public-child-candidates={} completeness=UNOBSERVABLE written-candidate={:?}",
         calls.len(),
@@ -294,7 +291,7 @@ fn report_children(
 }
 
 fn report_ssa(function: &tcl_compiler::compilation_unit::FunctionUnit) {
-    use tcl_compiler::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     if std::env::var("TCL_LSP_TRACE_N17_FOLD").as_deref() != Ok("first-gate-v1") {
         return;
     }
@@ -326,11 +323,11 @@ fn report_ssa(function: &tcl_compiler::compilation_unit::FunctionUnit) {
     }
 }
 
-fn report_parent_call(statement: &tcl_compiler::command_binding::ir::Statement) {
+fn report_parent_call(statement: &tcl_binding::command_binding::ir::Statement) {
     if std::env::var("TCL_LSP_TRACE_N17_FOLD").as_deref() != Ok("first-gate-v1") {
         return;
     }
-    let tcl_compiler::command_binding::ir::Statement::Call { defs, reads, .. } = statement else {
+    let tcl_binding::command_binding::ir::Statement::Call { defs, reads, .. } = statement else {
         return;
     };
     eprintln!("N17G2 parent-call defs={defs:?} reads={reads:?}");

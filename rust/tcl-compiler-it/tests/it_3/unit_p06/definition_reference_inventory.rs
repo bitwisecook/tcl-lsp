@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/definition_reference_inventory.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 //
 //
 //
@@ -36,9 +36,9 @@ fn analyse(source: &str) -> SourceCommandBindings {
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         owner.commands().facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     )
@@ -96,7 +96,7 @@ fn metadata_names_keep_their_definition_phase_and_retired_class() {
         );
         assert_eq!(
             reference.receiver(),
-            tcl_compiler::command_binding::SourceMethodReceiver::Instance
+            tcl_binding::command_binding::SourceMethodReceiver::Instance
         );
         assert_eq!(
             bindings.definition_method_reference_at(

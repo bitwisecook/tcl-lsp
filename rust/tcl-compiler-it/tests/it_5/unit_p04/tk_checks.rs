@@ -87,7 +87,7 @@ frame .outer.inner
         .expect("Tk recorded as available");
     assert_eq!(
         tk.origin,
-        tcl_compiler::signature_scan::types::PackageRequireOrigin::Provides(
+        tcl_binding::signature_scan::types::PackageRequireOrigin::Provides(
             "myExtension".to_owned()
         )
     );
@@ -119,7 +119,7 @@ fn provides_directive_activates_tk() {
         .expect("Tk recorded as available");
     assert_eq!(
         tk.origin,
-        tcl_compiler::signature_scan::types::PackageRequireOrigin::Directive(
+        tcl_binding::signature_scan::types::PackageRequireOrigin::Directive(
             "myExtension".to_owned()
         )
     );
@@ -163,7 +163,7 @@ fn provides_directive_and_configured_edge_compose() {
         .expect("Tk reached through the two edges");
     assert_eq!(
         tk.origin,
-        tcl_compiler::signature_scan::types::PackageRequireOrigin::Provides("myWidgets".to_owned())
+        tcl_binding::signature_scan::types::PackageRequireOrigin::Provides("myWidgets".to_owned())
     );
 }
 

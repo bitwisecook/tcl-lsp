@@ -91,7 +91,7 @@ fn presentation_children(
             if argument.kind == ArgKind::LambdaLiteral
                 && let Some(original) = argument.original_word.as_ref()
                 && let Some(body) =
-                    tcl_compiler::lambda_literal::split_original_lambda_literal(original)
+                    tcl_binding::lambda_literal::split_original_lambda_literal(original)
                         .and_then(|lambda| lambda.braced_body())
             {
                 children.push(identities.presentation_span(body)?);
@@ -130,7 +130,7 @@ fn presentation_children(
         } else if argument.kind == ArgKind::Body {
             children.push(word.content_span().ok()?);
         } else if argument.kind == ArgKind::LambdaLiteral
-            && let Some(body) = tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+            && let Some(body) = tcl_binding::lambda_literal::split_original_lambda_literal(word)
                 .and_then(|lambda| lambda.braced_body())
         {
             children.push(body);

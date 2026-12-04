@@ -88,7 +88,7 @@ fn tk_source_hover_keeps_declared_prerequisite_and_unresolved_availability() {
     assert!(!card.value.contains("**Requires**:"));
     assert_eq!(
         analysis.package_requires,
-        [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+        [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
     );
 }
 

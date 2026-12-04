@@ -18,7 +18,7 @@
 
 use super::*;
 use std::sync::Arc;
-use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
+use tcl_binding::signature_scan::scope::SignatureSourceCommand;
 use tcl_source_store::SourceStore;
 fn original_analysis(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6").clone()
@@ -397,7 +397,7 @@ fn original_source_procedure_candidates_share_slots_and_reindex_currency() {
     let caller = original_analysis("moved; old; deleted");
     for invocation in &caller.command_invocations {
         let input = invocation.original_name_input.as_ref().unwrap();
-        let lookup = tcl_compiler::signature_scan::scope::SignatureSourceLookup::from_input(
+        let lookup = tcl_binding::signature_scan::scope::SignatureSourceLookup::from_input(
             tcl_names::namespace::SignatureNamespaceScope::C(
                 tcl_core_types::ByteNamespacePath::root(),
             ),
@@ -449,7 +449,7 @@ fn original_source_class_candidates_share_current_slots_and_canonical_navigation
     let caller = original_analysis("New; Old; Removed");
     for invocation in &caller.command_invocations {
         let input = invocation.original_name_input.as_ref().unwrap();
-        let lookup = tcl_compiler::signature_scan::scope::SignatureSourceLookup::from_input(
+        let lookup = tcl_binding::signature_scan::scope::SignatureSourceLookup::from_input(
             tcl_names::namespace::SignatureNamespaceScope::C(
                 tcl_core_types::ByteNamespacePath::root(),
             ),

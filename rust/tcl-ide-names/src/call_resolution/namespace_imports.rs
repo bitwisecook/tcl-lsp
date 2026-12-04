@@ -51,7 +51,7 @@ pub(super) fn proc_visible_via_wildcard_import<'a>(
     namespace: &str,
     word: &str,
     call_off: u32,
-) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+) -> Option<&'a tcl_binding::declarations::ProcDef> {
     let source_ns = wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
     analysis
         .all_procs
@@ -328,22 +328,22 @@ fn original_export_command<'a>(
     analysis: &'a AnalysisResult,
     source_ns: &str,
     word: &str,
-) -> Option<&'a tcl_compiler::signature_scan::scope::SignatureSourceCommand> {
+) -> Option<&'a tcl_binding::signature_scan::scope::SignatureSourceCommand> {
     let label = tcl_syntax::naming::qualify(source_ns, word);
     let names = analysis
         .original_procedure_declarations()
         .filter(|record| record.metadata().qualified_name == label)
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::name)
         .chain(
             analysis
                 .original_class_declarations()
                 .filter(|record| record.metadata().qualified_name == label)
-                .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name),
+                .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::name),
         );
     let mut found = None;
     for name in names {
         if found.is_some_and(
-            |previous: &tcl_compiler::signature_scan::scope::SignatureSourceCommand| {
+            |previous: &tcl_binding::signature_scan::scope::SignatureSourceCommand| {
                 previous.slot() != name.slot() || previous.policy() != name.policy()
             },
         ) {

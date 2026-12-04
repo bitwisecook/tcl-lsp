@@ -1053,7 +1053,7 @@ words (`self`'s `object`, and nothing else in the registry today) for
 which this holds; a bare call also counts whenever the command's own
 `Arity` permits omitting the argument. `CommandRegistry::is_self_receiver_call(cmd, arg)`
 is the query — parse the substitution's head and first argument (or
-`None`) with `value_shapes::parse_command_substitution`, then ask the
+`None`) with `tcl_binding::word_subst::parse_command_substitution_with_config`, then ask the
 registry, rather than matching `"self"` in a consumer.
 
 ### `TCLOO_METHOD_CONTEXT` — where a bare spelling resolves
@@ -1687,7 +1687,7 @@ does this for statically-visible bindings. `Lowerer::lower_command`
 (`rust/tcl-compiler/src/lowering/mod.rs`) detects `interp alias {} name {}
 target ?args?` and static `rename oldName newName` as it walks a
 compilation unit (via `tcl_registry::CommandTableEffect` +
-[`alias.rs`](../../../rust/tcl-compiler/src/alias.rs)'s
+[`alias.rs`](../../../rust/tcl-model/src/alias.rs)'s
 `command_table_transitions`) and records each into a `CommandAliasMap`
 (`self.aliases`). `lower_default`
 resolves the call's head through that map (`resolve_alias`) *before*
@@ -1707,7 +1707,7 @@ canonical name has already been substituted in.
 ### The source-text consumers resolve identity themselves
 
 Source-text consumers share the positioned `SourceCommandBindings` owner
-(`rust/tcl-compiler/src/command_binding/`), which retains source command
+(`rust/tcl-binding/src/command_binding/`), which retains source command
 transitions and lookup worlds at their relevant source positions.
 `document_realm_bindings` in `realm.rs` is a legacy head projection over that
 owner, not a separate top-level statement map. Consumers can ask for the

@@ -29,11 +29,11 @@ use body_identity::fixture_id;
 
 use std::collections::HashMap;
 
-use tcl_codegen::codegen::{Op, codegen_function, codegen_module};
-use tcl_compiler::command_binding::cfg::{
+use tcl_binding::command_binding::cfg::{
     Block, BlockId, CfgModule, Function as CfgFunction, Terminator,
 };
-use tcl_compiler::command_binding::ir::{Module as IrModule, Script, Statement};
+use tcl_binding::command_binding::ir::{Module as IrModule, Script, Statement};
+use tcl_codegen::codegen::{Op, codegen_function, codegen_module};
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
@@ -605,8 +605,8 @@ fn foreach_synthetic_ops_carry_no_source_span() {
 
 #[test]
 fn switch_glob_emits_generic_invoke_not_jump_table() {
+    use tcl_binding::command_binding::ir::{SwitchArm, SwitchMode};
     use tcl_compiler::cfg_builder::build_cfg_function;
-    use tcl_compiler::command_binding::ir::{SwitchArm, SwitchMode};
     crate::install_surfaces();
 
     let arm = |pat: &str| SwitchArm {
@@ -916,7 +916,7 @@ fn native_c86_ir(source: &str) -> IrModule {
         config,
         Some(profile),
         false,
-        Some(tcl_compiler::command_binding::SourceAnalysisOptions {
+        Some(tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_entry: Some(&entry),
             ..Default::default()
@@ -973,7 +973,7 @@ fn missing_expression_preparation_cannot_license_an_execution_fold() {
     );
     assert_ne!(
         cfg.top_level.facts.expression_preparations,
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
     cfg.top_level.facts.expression_preparations.clear();
     let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");

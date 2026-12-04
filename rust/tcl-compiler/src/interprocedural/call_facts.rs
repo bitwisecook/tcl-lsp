@@ -274,7 +274,7 @@ pub(super) fn scan_call_statement(
     command: &str,
     args: &[String],
     defs: &[String],
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -369,7 +369,7 @@ pub(super) fn scan_call_statement(
 pub(super) fn scan_role_code_arguments(
     command: &str,
     args: &[String],
-    tokens: Option<&crate::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -379,7 +379,7 @@ pub(super) fn scan_role_code_arguments(
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     let context = ctx.metadata_context();
     let structured = tokens.map(|tokens| {
-        crate::registry_invocation::resolve_command_tokens_with_metadata_context(
+        tcl_binding::registry_invocation::resolve_command_tokens_with_metadata_context(
             ctx.registry,
             context.as_deref().map(Into::into),
             tokens,
@@ -388,7 +388,7 @@ pub(super) fn scan_role_code_arguments(
     let roles;
     let traits;
     if let Some(structured) = structured {
-        let Ok(crate::registry_invocation::RegistryInvocationResolution::Resolved(resolved)) =
+        let Ok(tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(resolved)) =
             structured
         else {
             return;
@@ -507,7 +507,7 @@ pub(super) fn global_alias_names(
     let arguments = args
         .iter()
         .map(|name| {
-            if crate::dynamic_names::names_a_dynamic_variable(name) || name.contains('\0') {
+            if tcl_binding::dynamic_names::names_a_dynamic_variable(name) || name.contains('\0') {
                 InvocationWord::Dynamic
             } else {
                 InvocationWord::Literal(name)

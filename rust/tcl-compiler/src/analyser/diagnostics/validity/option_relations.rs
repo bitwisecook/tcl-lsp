@@ -300,7 +300,7 @@ impl Analyser {
                 .words()
                 .arguments()
                 .get(argument)
-                .and_then(crate::registry_invocation::EffectiveInvocationWord::literal_bytes)
+                .and_then(tcl_binding::registry_invocation::EffectiveInvocationWord::literal_bytes)
                 .and_then(|bytes| std::str::from_utf8(bytes).ok())
                 .map(str::to_owned)
         };

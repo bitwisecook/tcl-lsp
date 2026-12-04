@@ -20,10 +20,11 @@
 //! accessor protocol. This does not establish property installation or lookup.
 
 use super::{CompletionEdit, CompletionItem, CompletionKind};
-use tcl_compiler::analyser::{AnalysisResult, ClassDef};
-use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order;
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::command_binding::class_metadata::original_instance_metadata_order;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
 use tcl_ide_names::original_oo;
 use tcl_lexer::{SourceImage, Span};

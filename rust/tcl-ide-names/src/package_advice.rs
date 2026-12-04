@@ -37,7 +37,7 @@ impl PackageRequirementAdviceKey {
     /// even when the report happens to contain a readable package name.
     #[must_use]
     pub fn from_source_requirement(
-        requirement: &tcl_compiler::signature_scan::types::SignaturePackageRequire,
+        requirement: &tcl_binding::signature_scan::types::SignaturePackageRequire,
     ) -> Self {
         Self::from_original_name(requirement.original_name.as_ref())
     }
@@ -46,7 +46,7 @@ impl PackageRequirementAdviceKey {
     /// signature metadata. Missing original input remains unknown.
     #[must_use]
     pub fn from_original_name(
-        name: Option<&tcl_compiler::signature_scan::original_name::SourcePackageName>,
+        name: Option<&tcl_binding::signature_scan::original_name::SourcePackageName>,
     ) -> Self {
         name.map_or(Self::Unknown, |name| Self::Original(name.key().clone()))
     }
@@ -108,7 +108,7 @@ impl PackageRequirementAdvice {
     /// words. `prefer` is an independently selected caller-point fact.
     #[must_use]
     pub fn from_source_requirement(
-        requirement: &tcl_compiler::signature_scan::types::SignaturePackageRequire,
+        requirement: &tcl_binding::signature_scan::types::SignaturePackageRequire,
         prefer: PackagePrefer,
     ) -> Self {
         Self::new(

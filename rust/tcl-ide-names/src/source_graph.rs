@@ -192,10 +192,10 @@ struct OriginalSourceOrderSite {
     span: tcl_lexer::Span,
     body: Option<tcl_lexer::Span>,
     source_load:
-        Option<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>,
+        Option<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>,
     package_require:
-        Option<tcl_compiler::registry_invocation::source_structure::OriginalSourcePackageReference>,
-    words: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        Option<tcl_binding::registry_invocation::source_structure::OriginalSourcePackageReference>,
+    words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
 }
 
 /// Straight-line source sequence of one document.
@@ -272,7 +272,7 @@ struct SequenceCommand {
 pub struct SourceOrderContext {
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    realm: tcl_compiler::realm::CommandBindingRealm,
+    realm: tcl_binding::realm::CommandBindingRealm,
     sites: Vec<OriginalSourceOrderSite>,
     // Complete only for the retained readonly syntax inventory, never execution.
     command_spans: Vec<tcl_lexer::Span>,
@@ -362,7 +362,7 @@ impl SourceOrderContext {
                 continue;
             }
             let Some(words) = slots[index].take(|| {
-                tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     source, analysis, command,
                 )
             }) else {
@@ -374,7 +374,10 @@ impl SourceOrderContext {
             {
                 continue;
             }
-            let source_load = tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(source, analysis, at);
+            let source_load =
+                tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+                    source, analysis, at,
+                );
             let package_require = words
                 .package_reference(input.borrowed_context_registry())
                 .filter(|reference| {

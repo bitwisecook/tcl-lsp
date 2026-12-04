@@ -24,11 +24,11 @@
 //! execution, normal-completion or native-compilation capability.
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::signature_scan::variable_symbol::{
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::signature_scan::variable_symbol::{
     OriginalVariableAliasTemplate, SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_lexer::Span;
 
@@ -90,7 +90,7 @@ pub enum NavigationVariable<'a> {
     Alias(Box<OriginalVariableAliasTemplate>),
     LogicalFormal {
         procedure: Box<
-            tcl_compiler::registry_invocation::logical_formals::OriginalLogicalProcedureBindings,
+            tcl_binding::registry_invocation::logical_formals::OriginalLogicalProcedureBindings,
         >,
         ordinal: usize,
     },
@@ -163,7 +163,7 @@ impl NavigationVariable<'_> {
             ),
             Self::LogicalFormal { procedure, ordinal } => {
                 let formal = &procedure.formals()[*ordinal];
-                let mut spans = formal.references().iter().map(tcl_compiler::registry_invocation::logical_formals::OriginalLogicalFormalReference::name_span).collect::<Vec<_>>();
+                let mut spans = formal.references().iter().map(tcl_binding::registry_invocation::logical_formals::OriginalLogicalFormalReference::name_span).collect::<Vec<_>>();
                 if include_declaration {
                     spans.push(formal.declaration_span());
                 }
@@ -285,7 +285,7 @@ pub fn select_navigation<'a>(
             }
             // The genuine original read supplies geometry. The template,
             // rather than this text projection, supplies the frame relation.
-            let tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
+            let tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
                 root,
             ) = occurrence.original_name_input()
             else {
@@ -382,8 +382,8 @@ fn logical_root_source_reference<'a>(
     cursor: u32,
     selected: &ControlFlow<Option<&'a SignatureSourceVariableOccurrence>>,
 ) -> Option<LogicalRootSourceReference<'a>> {
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
     let ControlFlow::Break(Some(occurrence)) = selected else {
         return None;
     };
@@ -435,8 +435,8 @@ fn native_root_source_reference<'a>(
     occurrence: &'a SignatureSourceVariableOccurrence,
     cursor: u32,
 ) -> Option<NativeRootSourceReference<'a>> {
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
     let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if input.has_logical_source_name_context() || input.has_hosted_source_name_context() {
@@ -475,7 +475,7 @@ fn native_root_source_reference<'a>(
         .iter()
         .find(|command| command.span == span)?;
     let image = tcl_lexer::SourceImage::document(source);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         current.config(),
         command,
@@ -503,13 +503,13 @@ fn native_root_source_reference<'a>(
 }
 
 fn native_source_read_has_root_frame(
-    read: &tcl_compiler::command_binding::SourceVariableAccess,
+    read: &tcl_binding::command_binding::SourceVariableAccess,
 ) -> bool {
     !read.context_alternatives().is_empty()
         && read.context_alternatives().iter().all(|context| {
             matches!(
                 context.frame_kind,
-                tcl_compiler::var_resolve::VariableFrameKind::Global
+                tcl_binding::var_resolve::VariableFrameKind::Global
             ) && context.namespace_known
                 && context
                     .namespace_identity
@@ -532,7 +532,7 @@ fn logical_formal_navigation(
         character,
     );
     if let Some(procedures) =
-        tcl_compiler::registry_invocation::logical_formals::original_logical_procedure_bindings(
+        tcl_binding::registry_invocation::logical_formals::original_logical_procedure_bindings(
             source, analysis,
         )
     {

@@ -19,7 +19,7 @@
 //! The memoised compiler-check diagnostics against the uncached pass, under edits and for method and body units.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn public_uncached_unit(
     source: &str,

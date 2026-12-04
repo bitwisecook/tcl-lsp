@@ -26,7 +26,7 @@
 //! is left in place and rejected later by the typed lowering — loops must
 //! appear at the statement level.
 
-use tcl_compiler::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::registry::CommandRegistry;
 use tcl_syntax::number::NumberSyntax;

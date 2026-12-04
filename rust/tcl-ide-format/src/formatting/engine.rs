@@ -128,7 +128,7 @@ struct CommandArg {
     /// Original local lexical word, independently of analysis/value receipts.
     lexical_word: tcl_lexer::NativeWord,
     original_word: Option<tcl_lexer::NativeWord>,
-    original_input: Option<tcl_compiler::signature_scan::scope::SignatureSourceNameInput>,
+    original_input: Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
 }
 
 /// A comment line captured during parsing, with its original source
@@ -174,13 +174,13 @@ struct ParsedCommand {
 /// Current source grammar for authoring layout. This carries no execution or
 /// value-equivalence permission; individual expression rewrites remain separate.
 pub(crate) struct FormattingSourceLayout {
-    realm: tcl_compiler::realm::CommandBindingRealm,
+    realm: tcl_binding::realm::CommandBindingRealm,
     analysis: Option<AnalysisResult>,
     input: ResolvedAnalysisInput,
     original: Option<super::analysis_layout::AnalysisFormattingLayout>,
-    decoded_phase: Option<tcl_compiler::lambda_literal::OriginalDecodedLambdaFormattingBody>,
+    decoded_phase: Option<tcl_binding::lambda_literal::OriginalDecodedLambdaFormattingBody>,
     conditional_phase: Option<
-        std::sync::Arc<tcl_compiler::command_binding::OriginalConditionalLambdaFormattingBody>,
+        std::sync::Arc<tcl_binding::command_binding::OriginalConditionalLambdaFormattingBody>,
     >,
 }
 

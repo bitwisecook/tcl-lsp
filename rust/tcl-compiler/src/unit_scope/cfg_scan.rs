@@ -22,13 +22,13 @@ use super::call_recording::{
     record_call_site_evidence, record_unenumerable_targets, unseen_code_is_scanned_host,
 };
 use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame, CallerScopeId};
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::Function as CfgFunction;
-use crate::command_binding::ir;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// A marker that widens the caller frame for, or states the substitution
 /// effects of, the host statement beside it, which performs (and is scanned
@@ -107,9 +107,11 @@ pub(super) fn scan_cfg_callers<'a>(
                 }
                 if standalone {
                     // Explicit compatibility uses local scalar syntax only.
-                    for lifted in
-                        crate::word_subst::lifted_calls_with_surface(tokens, config, &ctx.surface())
-                    {
+                    for lifted in tcl_binding::word_subst::lifted_calls_with_surface(
+                        tokens,
+                        config,
+                        &ctx.surface(),
+                    ) {
                         record_call_site_evidence(
                             out,
                             ctx,
@@ -181,14 +183,14 @@ pub(super) fn record_original_lifted_call_sites(
 ) {
     let inventory = (|| {
         let tokens = tokens?;
-        if !crate::place_bridge::evaluates_arguments(tokens) {
+        if !tcl_binding::place_bridge::evaluates_arguments(tokens) {
             return Some(Vec::new());
         }
         if tokens.synthetic == Some(ir::SyntheticMarker::EvaluatedArguments) {
             let metadata = ctx
                 .original_argument_metadata(tokens, caller.metadata_owner)
                 .ok()??;
-            let mut calls = crate::word_subst::checked_original_argument_lifted_calls(
+            let mut calls = tcl_binding::word_subst::checked_original_argument_lifted_calls(
                 tokens,
                 ctx.registry,
                 metadata,
@@ -203,7 +205,7 @@ pub(super) fn record_original_lifted_call_sites(
                     .source_binding()?
                     .original_lexer_config_for_tokens(child)?;
                 for nested in
-                    crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+                    tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                         child,
                         config,
                         ctx.registry,
@@ -235,7 +237,7 @@ pub(super) fn record_original_lifted_call_sites(
         {
             // An authenticated original procedure call evaluates lexical
             // argument substitutions; braces cannot become expression roles.
-            let mut calls = crate::word_subst::checked_lifted_calls(tokens, config)?;
+            let mut calls = tcl_binding::word_subst::checked_lifted_calls(tokens, config)?;
             for call in &mut calls {
                 let child = call.tokens.as_mut()?;
                 child.inherit_nested_bindings(tokens);
@@ -243,7 +245,7 @@ pub(super) fn record_original_lifted_call_sites(
             }
             Some(calls)
         } else {
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens,
                 config,
                 ctx.registry,
@@ -275,14 +277,14 @@ pub(super) fn record_original_lifted_call_sites(
 ///
 /// A fused `AssignExpr`, `ExprEval` or `Incr` keeps a parsed expression or an
 /// amount string in place of a `CommandTokens`, so
-/// [`crate::word_subst::lifted_calls_with_surface`] above sees nothing at all
+/// [`tcl_binding::word_subst::lifted_calls_with_surface`] above sees nothing at all
 /// in it. `set r [expr {[id 9]}]` and `incr t [id 9]` therefore contributed no
 /// evidence, and a lone visible `id 7` read as `id`'s complete caller set:
 /// O100 folded `return $v` to `return 7` and tclsh 8.6.18's `7 9` became
 /// `7 7` (#2118).
 ///
 /// The surfaces are the same ones
-/// [`crate::ir_helpers::evaluated_command_substitution_surfaces`] names for
+/// [`tcl_binding::ir_helpers::evaluated_command_substitution_surfaces`] names for
 /// the variable-effect walk — the two disagreeing about which commands a
 /// statement runs is the underlying defect.
 fn record_surface_call_sites(
@@ -298,14 +300,16 @@ fn record_surface_call_sites(
         }
         | Statement::ExprEval {
             expr, expr_base, ..
-        } => crate::word_subst::lifted_calls_in_expr(expr, *expr_base, config, &ctx.surface()),
+        } => {
+            tcl_binding::word_subst::lifted_calls_in_expr(expr, *expr_base, config, &ctx.surface())
+        }
         // The amount has no retained word, so a braced `{[f]}` — which runs
         // nothing — is read as a surface too. Over-reporting a caller only
         // retracts evidence; under-reporting one invents agreement.
         Statement::Incr {
             amount: Some(amount),
             ..
-        } => crate::word_subst::lifted_calls_in_text(amount, None, config, &ctx.surface()),
+        } => tcl_binding::word_subst::lifted_calls_in_text(amount, None, config, &ctx.surface()),
         _ => return,
     };
     for mut lifted in lifted {
@@ -345,13 +349,13 @@ fn record_terminator_call_sites(
         Some(cfg::Terminator::Return {
             value_word, expr, ..
         }) => {
-            let mut lifted = crate::word_subst::lifted_calls_in_word(
+            let mut lifted = tcl_binding::word_subst::lifted_calls_in_word(
                 value_word.as_ref(),
                 config,
                 &ctx.surface(),
             );
             if let Some(expr) = expr {
-                lifted.extend(crate::word_subst::lifted_calls_in_expr(
+                lifted.extend(tcl_binding::word_subst::lifted_calls_in_expr(
                     expr,
                     None,
                     config,
@@ -364,7 +368,7 @@ fn record_terminator_call_sites(
             condition,
             condition_base,
             ..
-        }) => crate::word_subst::lifted_calls_in_expr(
+        }) => tcl_binding::word_subst::lifted_calls_in_expr(
             condition,
             *condition_base,
             config,

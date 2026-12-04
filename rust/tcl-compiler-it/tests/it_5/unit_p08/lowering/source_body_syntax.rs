@@ -45,11 +45,11 @@ mod tests {
         source: &str,
         input: &tcl_model::input::ResolvedAnalysisInput,
         cache: &SourceBodySyntaxCache<'_>,
-    ) -> tcl_compiler::command_binding::ir::Module {
+    ) -> tcl_binding::command_binding::ir::Module {
         // The cache serves unentered declarations, which need explicit unknown
         // history; no entry means a fresh interpreter that defines them.
         let entry =
-            tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(input);
+            tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(input);
         let mut lowerer = Lowerer::with_config(
             input.borrowed_context_registry().commands().facts(),
             input.lexer_config(),
@@ -62,7 +62,7 @@ mod tests {
 
     /// Each of the three declarations keeps its own body unit: one generic
     /// `puts` call with no executed source or native admission.
-    fn current_receipts(module: &tcl_compiler::command_binding::ir::Module) {
+    fn current_receipts(module: &tcl_binding::command_binding::ir::Module) {
         assert_eq!(module.facts.original_native_declaration_body_units.len(), 3);
         for id in module.facts.original_native_declaration_body_units.keys() {
             assert!(module.procedure_ids.owns(*id));

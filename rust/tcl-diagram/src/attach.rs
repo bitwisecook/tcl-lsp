@@ -370,7 +370,7 @@ pub fn proc_call_refs_for_analysis(
     // Implementation contract: naming.consumer.original-rule-reference-candidates
     // docs/design/analysis/name-resolution-proofs/original-rule-reference-candidates.md
     let Some((image, config)) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
     else {
         return Vec::new();
     };
@@ -413,14 +413,14 @@ pub fn proc_call_refs_for_analysis(
             continue;
         }
         let command = commands.remove(0);
-        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &SourceMap::new(source),
             config,
             &command,
         );
         realm.stamp_original_tokens(&mut tokens);
         let Some(selected) =
-            tcl_compiler::registry_invocation::original_conditional_vendor_registry_metadata(
+            tcl_binding::registry_invocation::original_conditional_vendor_registry_metadata(
                 context,
                 &tokens,
                 occurrence.name_input(),

@@ -35,7 +35,7 @@ use tcl_lexer::LineIndex;
 pub(super) fn class_variable_rename_refusal(
     source: &str,
     analysis: &AnalysisResult,
-    occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    occurrence: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
     let span = occurrence.span();

@@ -22,7 +22,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::command_binding::{ProvedOperands, ProvedValue, SourceCommandBindings};
+use tcl_binding::command_binding::{ProvedOperands, ProvedValue, SourceCommandBindings};
 use tcl_compiler::compilation_unit::{BINDING_FIXPOINT_ROUNDS, CompilationUnit, UnitBuildOptions};
 use tcl_lexer::{SourceImage, Span};
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
@@ -76,7 +76,7 @@ fn a_proved_operand_answers_an_open_variable_read() {
     let registry = current.commands().facts();
     let image = SourceImage::document(source);
     let analyse = |proved: Option<Arc<dyn ProvedOperands>>| {
-        let options = tcl_compiler::command_binding::SourceAnalysisOptions::default();
+        let options = tcl_binding::command_binding::SourceAnalysisOptions::default();
         match proved {
             Some(proved) => SourceCommandBindings::analyse_with_proved(
                 &image,
@@ -256,7 +256,7 @@ fn the_computed_level_round_supplies_the_folded_level() {
         image: SourceImage::document(source),
         reads: vec![(proved[0].0, proved[0].1.to_owned())],
     });
-    let supplied = tcl_compiler::command_binding::with_proved_operands(supply, analyse);
+    let supplied = tcl_binding::command_binding::with_proved_operands(supply, analyse);
     let own = analyse();
     assert_ne!(
         supplied.retained_command_realm(),
@@ -285,7 +285,7 @@ fn spike_94_fresh_and_incremental_walks_agree_under_the_final_supply() {
                 .map(|(span, text)| (span, text.to_owned()))
                 .collect(),
         });
-        let fresh = tcl_compiler::command_binding::with_proved_operands(supply.clone(), || {
+        let fresh = tcl_binding::command_binding::with_proved_operands(supply.clone(), || {
             tcl_compiler::analyser::Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse(source, "tcl8.6")
@@ -298,7 +298,7 @@ fn spike_94_fresh_and_incremental_walks_agree_under_the_final_supply() {
             0,
             input.lexer_config(),
         );
-        let incremental = tcl_compiler::command_binding::with_proved_operands(supply, || {
+        let incremental = tcl_binding::command_binding::with_proved_operands(supply, || {
             let commands = tcl_source::segment::segment_commands_incremental(
                 &before,
                 &commands,

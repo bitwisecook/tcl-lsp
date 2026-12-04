@@ -69,7 +69,7 @@ impl NamedInstanceMap {
     /// This never enables a compatibility row or changes source selection.
     pub fn extend_conditional_source_cards(
         &mut self,
-        cards: &tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards,
+        cards: &tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards,
     ) {
         for (name, class) in cards.named_instance_display_reports() {
             self.insert_report(name, class.qualified_name.clone(), false);
@@ -191,7 +191,7 @@ pub(super) fn insert_object_method_overrides(
     // `object_classes` is name-keyed regardless of whether the name came from a
     // `set` LHS or a bareword factory, so the same map already carries these —
     // see `object_types::harvest_unit`'s `Statement::Call` arm).
-    let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let original_words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(ctx.full_source),
         ctx.config,
         seg,
@@ -518,14 +518,14 @@ pub(super) fn insert_self_method_overrides(
         })
     }) == Some(true);
     let method_index = if selected_self {
-        let Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)) =
+        let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
             original.and_then(|words| words.origins.as_slice().get(1))
         else {
             return;
         };
         *written
     } else {
-        let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let original_words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(ctx.full_source),
             ctx.config,
             seg,
@@ -567,7 +567,7 @@ pub(super) fn insert_self_method_overrides(
                 .enumerate()
                 .all(|(ordinal, origin)| {
                     *origin
-                        == tcl_compiler::registry_invocation::InvocationWordOrigin::Written(ordinal)
+                        == tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal)
                 })
         })
     {
@@ -597,7 +597,7 @@ fn original_self_accessor(ctx: ScriptCtx<'_>, head: Token) -> bool {
     let [command] = commands.as_slice() else {
         return false;
     };
-    let Some(words) = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
         ctx.full_source,
         analysis,
         command,

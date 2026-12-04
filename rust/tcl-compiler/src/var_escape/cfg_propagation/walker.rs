@@ -33,9 +33,6 @@
 
 use std::collections::HashMap;
 
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::{CommandTokens, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Version};
 use crate::var_escape::cfg_propagation::handlers::{
@@ -45,8 +42,13 @@ use crate::var_escape::cfg_propagation::known_names::collect_known_names_from_cf
 use crate::var_escape::cfg_propagation::state::{CfgEscapeResult, CfgState};
 use crate::var_escape::handlers::has_expand_word;
 use crate::var_escape::helpers::{
-    invocation_facts, invocation_facts_from_tokens, is_dynamic_name, is_dynamic_token,
-    normal_handler_is_frameless, original_substitution_invocations, retained_registry_for_cfg,
+    is_dynamic_name, is_dynamic_token, normal_handler_is_frameless, retained_registry_for_cfg,
+};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::ir_helpers::{
+    invocation_facts, invocation_facts_from_tokens, original_substitution_invocations,
     statement_needs_original_substitution_inventory,
 };
 
@@ -99,7 +101,7 @@ fn handle_call(
     let cmd = command.as_str();
     let facts = invocation_facts(stmt, registry);
     let source_names = tokens.as_ref().and_then(|tokens| {
-        crate::registry_invocation::original_source_name_roles(registry, tokens)
+        tcl_binding::registry_invocation::original_source_name_roles(registry, tokens)
     });
 
     if !normal_handler_is_frameless(stmt, registry) {
@@ -126,7 +128,7 @@ fn handle_call(
             .source_binding()?
             .original_source_metadata_for_advice(tokens, registry)
             .ok()?;
-        crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
             registry, metadata, tokens,
         )
     }) {
@@ -182,8 +184,8 @@ fn handle_eval(
     // Tcl substitutes it at *this* level. A brace-quoted word (`eval {if
     // {$x > 1} {...}}`) is re-parsed and substituted when the inner command
     // runs, so its names escape too. See `var_escape::walker::handle_eval`.
-    let mut scanner = crate::var_refs::VarReferenceScanner::for_registry(
-        crate::var_refs::VarScanOptions::default(),
+    let mut scanner = tcl_binding::var_refs::VarReferenceScanner::for_registry(
+        tcl_binding::var_refs::VarScanOptions::default(),
         registry,
     );
     for ref_ in scanner.scan_word(&body, registry) {
@@ -219,8 +221,8 @@ fn handle_catch(
     }
     // [`scan_word`] for the same over-approximation reason as `handle_eval`:
     // a brace-quoted word inside the caught body still escapes its names.
-    let mut scanner = crate::var_refs::VarReferenceScanner::for_registry(
-        crate::var_refs::VarScanOptions::default(),
+    let mut scanner = tcl_binding::var_refs::VarReferenceScanner::for_registry(
+        tcl_binding::var_refs::VarScanOptions::default(),
         registry,
     );
     for ref_ in scanner.scan_word(body, registry) {
@@ -341,7 +343,9 @@ fn tree_assign_or_incr(
         | Statement::AssignValue { name, .. }
         | Statement::AssignExpr { name, .. }
         | Statement::Incr { name, .. } => tokens.and_then(|tokens| {
-            crate::registry_invocation::original_assignment_name_operand(registry, tokens, name)
+            tcl_binding::registry_invocation::original_assignment_name_operand(
+                registry, tokens, name,
+            )
         }),
         _ => None,
     };
@@ -586,7 +590,9 @@ fn handle_stmt_assign_or_incr(
         | Statement::AssignValue { name, .. }
         | Statement::AssignExpr { name, .. }
         | Statement::Incr { name, .. } => tokens.and_then(|tokens| {
-            crate::registry_invocation::original_assignment_name_operand(registry, tokens, name)
+            tcl_binding::registry_invocation::original_assignment_name_operand(
+                registry, tokens, name,
+            )
         }),
         _ => None,
     };
@@ -803,7 +809,7 @@ fn walk_block(
     {
         let unchanged = tokens.is_some_and(|tokens| {
             (0..tokens.words().len()).any(|written| {
-                crate::registry_invocation::original_expression_operand_advice_for_word(
+                tcl_binding::registry_invocation::original_expression_operand_advice_for_word(
                     registry, tokens, written,
                 )
                 .is_some_and(|advice| advice.expression == *condition)

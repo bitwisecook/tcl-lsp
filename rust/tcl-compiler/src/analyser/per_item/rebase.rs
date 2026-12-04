@@ -38,17 +38,17 @@ fn rebase_vardef(v: &mut tcl_model::scope::VarDef, d: u32) {
     }
 }
 
-fn rebase_proc(p: &mut super::super::types::ProcDef, d: u32) {
+fn rebase_proc(p: &mut tcl_binding::declarations::ProcDef, d: u32) {
     p.name_span = shift(p.name_span, d);
     p.body_span = shift(p.body_span, d);
 }
 
-fn rebase_method(m: &mut super::super::types::MethodDef, d: u32) {
+fn rebase_method(m: &mut tcl_binding::declarations::MethodDef, d: u32) {
     m.name_span = shift(m.name_span, d);
     m.body_span = shift(m.body_span, d);
 }
 
-fn rebase_class(c: &mut super::super::types::ClassDef, d: u32) {
+fn rebase_class(c: &mut tcl_binding::declarations::ClassDef, d: u32) {
     c.name_span = shift(c.name_span, d);
     c.body_span = shift(c.body_span, d);
     for m in c.methods.values_mut().chain(c.class_methods.values_mut()) {
@@ -288,12 +288,12 @@ fn fix_string_set(set: &mut std::collections::HashSet<String>, fix: &impl Fn(&mu
         .collect();
 }
 
-fn fix_proc_names(p: &mut super::super::types::ProcDef, fix: &impl Fn(&mut String)) {
+fn fix_proc_names(p: &mut tcl_binding::declarations::ProcDef, fix: &impl Fn(&mut String)) {
     fix(&mut p.name);
     fix(&mut p.qualified_name);
 }
 
-fn fix_class_names(c: &mut super::super::types::ClassDef, fix: &impl Fn(&mut String)) {
+fn fix_class_names(c: &mut tcl_binding::declarations::ClassDef, fix: &impl Fn(&mut String)) {
     fix(&mut c.name);
     fix(&mut c.qualified_name);
     fix(&mut c.metaclass);

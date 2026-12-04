@@ -28,8 +28,8 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/registry_invocation/source_scoped_body.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_scoped_body.rs), `original_source_scoped_bodies`: Issue original body candidate descriptors only through authentic complete vectors, current context and independently selected source role/conditional metadata owners.
-- [rust/tcl-compiler/src/registry_invocation/source_scoped_body.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_scoped_body.rs), `OriginalSourceScopedBody`: Retain the original body word/content, complete image/configuration/Registry/context and independent applicability obligations without a frame or handler effect.
+- [rust/tcl-binding/src/registry_invocation/source_scoped_body.rs](../../../../rust/tcl-binding/src/registry_invocation/source_scoped_body.rs), `original_source_scoped_bodies`: Issue original body candidate descriptors only through authentic complete vectors, current context and independently selected source role/conditional metadata owners.
+- [rust/tcl-binding/src/registry_invocation/source_scoped_body.rs](../../../../rust/tcl-binding/src/registry_invocation/source_scoped_body.rs), `OriginalSourceScopedBody`: Retain the original body word/content, complete image/configuration/Registry/context and independent applicability obligations without a frame or handler effect.
 - [rust/tcl-compiler/src/analyser/commands.rs](../../../../rust/tcl-compiler/src/analyser/commands.rs), `process_command`: Capture genuine body schema at the actual complete source command instead of restoring it from a reporting region.
 - [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `AnalysisResult`: Retain private original scoped-body inventory alongside the full current analysis owner.
 - [rust/tcl-compiler/src/analyser/per_item.rs](../../../../rust/tcl-compiler/src/analyser/per_item.rs), `analyse_per_item`: Preserve exact scoped-body source ownership across independently current per-item analysis.

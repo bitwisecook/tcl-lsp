@@ -18,12 +18,12 @@
 
 //! Original source carriers for `NativeLowering` descriptor queries.
 
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir::Script;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
@@ -71,7 +71,7 @@ impl OriginalInvocations {
                     continue;
                 }
                 inventory.commands.push(tokens.clone());
-                if let Some(calls) = crate::word_subst::checked_original_argument_lifted_calls(
+                if let Some(calls) = tcl_binding::word_subst::checked_original_argument_lifted_calls(
                     tokens, registry, metadata,
                 ) {
                     inventory
@@ -92,7 +92,7 @@ impl OriginalInvocations {
                 && tokens.facts.source_binding == invoke.source_binding
                 && tokens
                     .source_binding()
-                    .and_then(super::super::command_binding::SourceInvocationBinding::original_recorded_command)
+                    .and_then(tcl_binding::command_binding::SourceInvocationBinding::original_recorded_command)
                     .is_some_and(|(command, _)| command.span == invoke.source.span)
         }))
     }

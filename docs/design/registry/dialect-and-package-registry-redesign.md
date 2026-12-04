@@ -633,7 +633,7 @@ and its three stock descriptors, which every shipped mutator names).
 Dynamic operands widen the affected domain to `May`/`Unknown`.
 
 The single realm is what ships: the compiler's document realm scan
-(`tcl_compiler::realm` — the offset-keyed top-level command-binding state)
+(`tcl_binding::realm` — the offset-keyed top-level command-binding state)
 and the analyser's one `exists` oracle
 (`command_existence_oracle`/`command_binding_knowledge`) produce
 `BindingKnowledge` per program point, W123 fires exactly on `Absent`, and

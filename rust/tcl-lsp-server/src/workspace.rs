@@ -40,7 +40,6 @@ mod disk_reindex;
 mod folder_scan;
 mod folders;
 mod library_indexing;
-mod package_database;
 mod project_inputs;
 mod requests;
 mod scan_batches;
@@ -51,7 +50,6 @@ mod warm;
 mod watched_files;
 
 pub(super) use library_indexing::LibraryPublicationSource;
-pub(super) use package_database::effective_auto_path;
 pub(super) use project_inputs::{
     CrossFileEvidenceSnapshot, capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
 };

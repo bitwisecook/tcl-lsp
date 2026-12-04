@@ -125,7 +125,7 @@ impl Analyser {
             arg_tokens,
             target,
             value..value + 1,
-            super::super::types::AutoPathForm::Assign,
+            tcl_binding::declarations::AutoPathForm::Assign,
         );
         let single = single_token_word.get(value).copied().unwrap_or(false);
         let written = single
@@ -418,7 +418,7 @@ impl Analyser {
                 arg_tokens,
                 written,
                 values_from..args.len(),
-                super::super::types::AutoPathForm::Append,
+                tcl_binding::declarations::AutoPathForm::Append,
             );
         }
         for (index, role) in roles {

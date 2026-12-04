@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::var_resolve::*;
+use tcl_binding::var_resolve::*;
 use tcl_names::variable::VariableExecutionFrame;
 
 fn retain_worker_namespace_geometry(context: &mut ResolveContext) {

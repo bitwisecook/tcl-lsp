@@ -26,7 +26,7 @@ use std::rc::Rc;
 
 use super::format::esc;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 struct OriginalCompilerWords {
     words: Vec<tcl_lexer::NativeWord>,
@@ -134,8 +134,8 @@ impl CodegenCtx<'_> {
     /// The compiler-produced name is not parsed as a synthetic source word.
     pub(super) fn emit_selected_native_command_name(
         &mut self,
-        tokens: &tcl_compiler::command_binding::ir::CommandTokens,
-        named: &tcl_compiler::command_binding::SourceNamedInvocationProof,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+        named: &tcl_binding::command_binding::SourceNamedInvocationProof,
     ) {
         let Some(entry) = self.native_entry else {
             self.push_lit_exact(named.captured_name());
@@ -156,7 +156,7 @@ impl CodegenCtx<'_> {
             .source_binding()
             .and_then(|binding| binding.admitted_named_invocation())
             != Some(named)
-            || tcl_compiler::registry_invocation::native_compiler_replay_source(
+            || tcl_binding::registry_invocation::native_compiler_replay_source(
                 tokens,
                 &named.compilation_site,
             )
@@ -278,7 +278,7 @@ impl CodegenCtx<'_> {
                     namespace_context: self
                         .invocation_tokens
                         .as_deref()
-                        .and_then(tcl_compiler::registry_invocation::compiled_namespace_context),
+                        .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
                     version: self
                         .dialect
                         .and_then(tcl_dialect::DialectProfile::const_fold_version),
@@ -954,7 +954,7 @@ impl CodegenCtx<'_> {
         } else if let Some(binding) = tokens.source_binding() {
             binding.native_compiler_dialect()?.tcl_version?
         } else {
-            tcl_compiler::environment_ingress::authoring_invocation_dialect(
+            tcl_model::environment_ingress::authoring_invocation_dialect(
                 self.registry,
                 self.dialect,
                 self.lexer_config(),
@@ -1000,7 +1000,7 @@ impl CodegenCtx<'_> {
             return Some((Rc::clone(&cached.words), protocol));
         }
         let words = Rc::new(
-            tcl_compiler::registry_invocation::original_native_compiler_words(
+            tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 tokens.words(),
                 tokens.words().first()?.source().span.start(),
@@ -1141,7 +1141,7 @@ impl CodegenCtx<'_> {
                     .as_deref()
                     .is_none_or(|tokens| tokens.facts.source_binding.is_none()) =>
             {
-                tcl_compiler::registry_invocation::compiled_local_name_value(
+                tcl_binding::registry_invocation::compiled_local_name_value(
                     word,
                     self.escapes,
                     self.word_rules,

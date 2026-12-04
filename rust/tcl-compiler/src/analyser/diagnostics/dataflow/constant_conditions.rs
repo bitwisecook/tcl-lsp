@@ -34,7 +34,7 @@ fn header_fact(
     span: tcl_lexer::Span,
 ) -> Option<HeaderFact> {
     let (_, node) = held_loop(fu, span)?;
-    let crate::command_binding::cfg::Terminator::Goto { target, .. } =
+    let tcl_binding::command_binding::cfg::Terminator::Goto { target, .. } =
         fu.cfg.blocks.get(&node.start)?.terminator.as_ref()?
     else {
         return None;
@@ -63,10 +63,10 @@ fn held_loop(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
 ) -> Option<(
-    crate::command_binding::cfg::BlockId,
-    &crate::command_binding::cfg::LoopNode,
+    tcl_binding::command_binding::cfg::BlockId,
+    &tcl_binding::command_binding::cfg::LoopNode,
 )> {
-    use crate::command_binding::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     fu.cfg
         .loop_nodes
         .iter()
@@ -80,15 +80,15 @@ fn held_loop(
 }
 
 /// The blocks a loop's passes may run: every block reachable from the block
-/// its passes start from ([`crate::command_binding::cfg::LoopNode::start`]) without passing
+/// its passes start from ([`tcl_binding::command_binding::cfg::LoopNode::start`]) without passing
 /// the block it leaves to, over the exception edges too — so a handler a pass
 /// may reach, and what follows it, is counted, which only adds to what may
 /// write.
 fn loop_blocks(
     fu: &crate::compilation_unit::FunctionUnit,
-    start: crate::command_binding::cfg::BlockId,
-    end: crate::command_binding::cfg::BlockId,
-) -> HashSet<crate::command_binding::cfg::BlockId> {
+    start: tcl_binding::command_binding::cfg::BlockId,
+    end: tcl_binding::command_binding::cfg::BlockId,
+) -> HashSet<tcl_binding::command_binding::cfg::BlockId> {
     let mut seen = HashSet::new();
     let mut pending = fu.cfg.block_successors(start);
     while let Some(block) = pending.pop() {
@@ -104,7 +104,7 @@ fn loop_blocks(
 /// header condition first.
 fn loop_symbol(
     fu: &crate::compilation_unit::FunctionUnit,
-    blocks: &HashSet<crate::command_binding::cfg::BlockId>,
+    blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
 ) -> Option<crate::ssa::Symbol> {
     fu.ssa.var_symbol(var).or_else(|| {
@@ -126,11 +126,11 @@ fn loop_symbol(
 /// statement's or an arm marker's may-definition, a procedure's write the
 /// call states — and, as unseen, a call to code the module cannot see in the
 /// blocks ([`crate::ssa::is_unseen_call_marker`]), a write to a computed
-/// name in the function ([`crate::dynamic_names::DynamicNameBarrier`]), and
+/// name in the function ([`tcl_binding::dynamic_names::DynamicNameBarrier`]), and
 /// a callback script or variable trace of the module that names it.
 fn loop_writes(
     fu: &crate::compilation_unit::FunctionUnit,
-    blocks: &HashSet<crate::command_binding::cfg::BlockId>,
+    blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
     module: &crate::analyser::bounds_checks::ModuleUnseenWrites,
 ) -> crate::analyser::bounds_checks::LoopWrites {
@@ -155,12 +155,12 @@ fn loop_writes(
 
 /// The integer `var` holds where `node`'s passes start — the end of a
 /// `for`'s start script, the block before any other loop
-/// ([`crate::command_binding::cfg::LoopNode::start`]) — when the unit's solver proves it
+/// ([`tcl_binding::command_binding::cfg::LoopNode::start`]) — when the unit's solver proves it
 /// there, on a path that reaches the loop.
 fn loop_start_integer(
     fu: &crate::compilation_unit::FunctionUnit,
-    node: &crate::command_binding::cfg::LoopNode,
-    blocks: &HashSet<crate::command_binding::cfg::BlockId>,
+    node: &tcl_binding::command_binding::cfg::LoopNode,
+    blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
 ) -> Option<i64> {
     use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -199,8 +199,8 @@ fn loop_exit_is_executable(
         return true;
     }
     let mut successors: std::collections::HashMap<
-        crate::command_binding::cfg::BlockId,
-        Vec<crate::command_binding::cfg::BlockId>,
+        tcl_binding::command_binding::cfg::BlockId,
+        Vec<tcl_binding::command_binding::cfg::BlockId>,
     > = std::collections::HashMap::new();
     for &(from, to) in &fu.sccp.executable_edges {
         successors.entry(from).or_default().push(to);
@@ -211,7 +211,7 @@ fn loop_exit_is_executable(
         let ends_the_procedure = fu.cfg.blocks.get(&block).is_some_and(|block| {
             matches!(
                 block.terminator,
-                Some(crate::command_binding::cfg::Terminator::Return { .. })
+                Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
             )
         });
         if ends_the_procedure {
@@ -241,9 +241,9 @@ fn case_list_command(
                 .statements
                 .iter()
                 .find_map(|statement| match statement {
-                    crate::command_binding::ir::Statement::Switch { span, command, .. }
-                        if span.start() <= pattern.start() && pattern.end() <= span.end() =>
-                    {
+                    tcl_binding::command_binding::ir::Statement::Switch {
+                        span, command, ..
+                    } if span.start() <= pattern.start() && pattern.end() <= span.end() => {
                         Some(command.as_str())
                     }
                     _ => None,
@@ -316,7 +316,7 @@ impl Analyser {
             let Some(block) = fu.cfg.block_by_name(&branch.block) else {
                 continue;
             };
-            let Some(crate::command_binding::cfg::Terminator::Branch {
+            let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                 span: Some(span),
                 false_target,
                 ..

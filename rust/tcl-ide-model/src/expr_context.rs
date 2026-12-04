@@ -35,8 +35,8 @@
 //! callers. Neither source geometry route grants evaluation, Native dispatch or
 //! edit authority.
 
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 
@@ -61,9 +61,8 @@ pub fn mathfunc_call_at(
 /// Conditional metadata from the original Logical expression owner. Every
 /// declaration remains a distinct source allocation; no runtime winner is chosen.
 pub struct MathFuncTarget<'a> {
-    pub occurrence: tcl_compiler::command_binding::OriginalLogicalMathFunctionOccurrence,
-    pub declarations:
-        Option<Vec<&'a tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>>,
+    pub occurrence: tcl_binding::command_binding::OriginalLogicalMathFunctionOccurrence,
+    pub declarations: Option<Vec<&'a tcl_binding::declarations::LogicalSourceProcedureDeclaration>>,
     pub builtin: Option<&'a tcl_registry::CommandSpec>,
 }
 
@@ -76,7 +75,7 @@ pub fn math_function_target_at<'a>(
     cursor_off: u32,
 ) -> Option<MathFuncTarget<'a>> {
     let occurrence =
-        tcl_compiler::command_binding::logical_math_function_at(analysis, source, cursor_off)?;
+        tcl_binding::command_binding::logical_math_function_at(analysis, source, cursor_off)?;
     let declarations = occurrence.source_declarations(analysis);
     let builtin = occurrence.builtin_metadata(analysis);
     Some(MathFuncTarget {
@@ -423,7 +422,7 @@ impl ExpressionOperandSelector<'_> {
                     continue;
                 }
                 let origin = selected.origins.get(index.checked_add(1)?)?;
-                let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) =
+                let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
                     origin
                 else {
                     continue;

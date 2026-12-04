@@ -355,7 +355,7 @@ impl OriginalLinkSelection<'_> {
     }
     fn package_link(
         &self,
-        requirement: &tcl_compiler::signature_scan::types::SignaturePackageRequire,
+        requirement: &tcl_binding::signature_scan::types::SignaturePackageRequire,
     ) -> Option<DocumentLink> {
         let name = requirement.original_name.as_ref()?;
         let input = name.input();
@@ -444,11 +444,9 @@ fn lexical_document_links_in_context(
     }
     commands.sort_by_key(|command| command.span.start());
     for segment in commands {
-        let Some(words) =
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
-                source, analysis, &segment,
-            )
-        else {
+        let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
+            source, analysis, &segment,
+        ) else {
             continue;
         };
         let Some(navigation) = words
@@ -489,7 +487,7 @@ struct LexicalNavigationInputs<'a> {
 
 fn lexical_navigation_link(
     segment: &tcl_source::segment::SegmentedCommand,
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     navigation: tcl_registry::source_navigation::SourceNavigationOperand,
     inputs: &LexicalNavigationInputs<'_>,
 ) -> Option<DocumentLink> {
@@ -498,7 +496,7 @@ fn lexical_navigation_link(
     use tcl_registry::source_navigation::SourceNavigationOperand;
     let (SourceNavigationOperand::File { argument }
     | SourceNavigationOperand::Package { argument }) = navigation;
-    let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) =
+    let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
         *words.origins().get(argument + 1)?
     else {
         return None;
@@ -610,7 +608,7 @@ fn original_logical_link_anchor(
     let span = if tcl_syntax::word_rules::original_static_word_source_bytes(word).is_some() {
         word.content_span().ok()?
     } else {
-        let original = tcl_compiler::registry_invocation::source_structure::original_single_source_command_substitution(word)?;
+        let original = tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution(word)?;
         let words = &original.command().words;
         if words.len() < 2 {
             return None;

@@ -21,8 +21,6 @@
 use super::{
     ProcSummaryInputs, ProcTaintSummary, TaintBasis, formal_names_match, source_formal_arity,
 };
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir::ProcedureId;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::taint::{
@@ -30,6 +28,8 @@ use crate::taint::{
     TaintSourceContext, instance_classes_for_function, propagate_taints, word_taint,
 };
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_registry::Arity;
 use tcl_registry::facts::FactView;
 
@@ -297,7 +297,7 @@ pub(super) fn run_propagation(
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'_>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
-    summaries: &HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
+    summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary>,
 ) -> HashMap<ValueKey, TaintLattice> {
     propagate_taints(
         graph,
@@ -319,8 +319,8 @@ pub(super) fn return_ctx<'a>(
     registry: FactView<'a>,
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
-    known: &'a HashSet<crate::command_binding::ir::ProcedureId>,
-    summaries: &'a HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
+    known: &'a HashSet<tcl_binding::command_binding::ir::ProcedureId>,
+    summaries: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary>,
     instance_classes: &'a LocalInstanceClasses,
 ) -> TaintCtx<'a> {
     TaintCtx {
@@ -348,10 +348,10 @@ pub(super) fn return_ctx<'a>(
 /// direct callees' summaries) instead of re-running the propagation here.
 pub type InferProcSummaryFn<'a> = dyn FnMut(
         &CompilationUnit,
-        crate::command_binding::ir::ProcedureId,
+        tcl_binding::command_binding::ir::ProcedureId,
         Option<&crate::interprocedural::InterproceduralAnalysis>,
-        &HashSet<crate::command_binding::ir::ProcedureId>,
-        &HashMap<crate::command_binding::ir::ProcedureId, ProcTaintSummary>,
+        &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
+        &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary>,
     ) -> ProcTaintSummary
     + 'a;
 

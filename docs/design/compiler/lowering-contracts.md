@@ -67,4 +67,4 @@ literal gates, which barrier it rather than lowering it (issue #1375).
 
 - `rust/tcl-compiler/src/lowering/`
 - `rust/tcl-ir/src/lib.rs`
-- `rust/tcl-compiler/src/ir_helpers.rs`
+- `rust/tcl-binding/src/ir_helpers.rs`

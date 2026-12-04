@@ -19,15 +19,15 @@
 //! Conditional autoload script data, independent of future loader execution.
 
 use std::path::{Path, PathBuf};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     OriginalSourceRegistryContext, OriginalStandaloneListProjection,
     OriginalStandaloneSchemaAbstention, OriginalStandaloneSchemaAbstentions,
 };
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     original_single_source_command_substitution,
     original_single_source_command_substitution_in_plan, source_registry_words_at,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::{InvocationWord, InvocationWords, ResolvedInvocation};
@@ -141,7 +141,7 @@ pub fn survey_original_index_filename<'a>(
 enum LoaderInput<'a> {
     Original(&'a AnalysisResult),
     OriginalSource(
-        &'a tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
+        &'a tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext,
     ),
     Standalone,
 }
@@ -169,7 +169,7 @@ impl<'a> IndexLoader<'a> {
 
     pub(super) fn from_source_context(
         source: &'a str,
-        context: &'a tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext,
+        context: &'a tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext,
     ) -> Option<Self> {
         (context.source_image() == &SourceImage::document(source)).then_some(Self {
             source,
@@ -191,7 +191,7 @@ impl<'a> IndexLoader<'a> {
     fn source_words_at(
         &self,
         offset: u32,
-    ) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         match self.input {
             LoaderInput::Original(analysis) => {
                 source_registry_words_at(self.source, analysis, offset)
@@ -393,7 +393,7 @@ impl<'a> IndexLoader<'a> {
                         matches!(
                             schema.origins().get(argument.checked_add(1)?),
                             Some(
-                                tcl_compiler::registry_invocation::InvocationWordOrigin::Written(_)
+                                tcl_binding::registry_invocation::InvocationWordOrigin::Written(_)
                             )
                         )
                         .then_some(())?;
@@ -633,7 +633,7 @@ impl<'a> IndexLoader<'a> {
                     .skip(1)
                     .any(|(index, origin)| {
                         *origin
-                            != tcl_compiler::registry_invocation::InvocationWordOrigin::Written(
+                            != tcl_binding::registry_invocation::InvocationWordOrigin::Written(
                                 index,
                             )
                     })

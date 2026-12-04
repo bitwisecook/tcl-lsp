@@ -1,23 +1,14 @@
 # from	to	production references
 analyser::types	analyser	1
-analyser::types	analyser::types::AnalysisResult	5
 analyser::types	auto_path_eval	1
-analyser::types	command_binding	64
 analyser::types	compilation_unit	4
-analyser::types	dynamic_names	1
 analyser::types	object_types	1
-analyser::types	realm	4
-analyser::types	registry_invocation	37
-analyser::types	signature_scan	96
 analyser::types	unit_scope	2
 body_analysis_capsule	optimiser	4
-cfg_builder	optimiser	8
 cfg_builder	value_transfer	1
 compiler_checks	irules_checks	11
 condition_facts	value_transfer::queries	1
 const_subst	value_transfer	1
-contents_source	var_resolve	3
-declared_frame_effects	command_binding	1
 def_use	ssa::source_view	1
 interval_bounds	ssa::source_view	1
 intervals	ssa::source_view	1

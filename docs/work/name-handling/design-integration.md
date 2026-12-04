@@ -10,7 +10,7 @@
 
 ## What the code already settles
 
-- **The per-point name world exists.** `ModuleCommandBindings` (`tcl-compiler/src/command_binding.rs:1449`) already holds, per program point and with `Arc` copy-on-write tables:
+- **The per-point name world exists.** `ModuleCommandBindings` (`tcl-binding/src/command_binding.rs:1449`) already holds, per program point and with `Arc` copy-on-write tables:
   - the command table with may-bindings;
   - namespaces, paths, exports and `namespace unknown` handlers;
   - ensembles and packages;

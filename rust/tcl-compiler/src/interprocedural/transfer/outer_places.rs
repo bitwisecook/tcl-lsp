@@ -27,10 +27,10 @@ use tcl_syntax::formal_params::FormalArgumentBinding;
 use super::parameter_roles::{linked_cleanly, links_of};
 use super::source_context::SourceSummaryContext;
 use super::{ModuleInputs, ModuleProcedures, OuterSourcePlace, ParamRole};
-use crate::command_binding::cfg::Function as CfgFunction;
-use crate::command_binding::ir::{CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
 impl ModuleProcedures<'_> {
     /// The `Name` arguments of `qname`'s calls that name a place outside its
@@ -40,7 +40,7 @@ impl ModuleProcedures<'_> {
     /// procedure has no summary.
     pub(super) fn outer_arguments(
         &self,
-        qname: &crate::command_binding::ir::ProcedureId,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
         inputs: &ModuleInputs<'_>,
     ) -> Option<Vec<OuterArgument>> {
         let cfg = inputs.summary_cfg(qname)?;
@@ -182,10 +182,10 @@ impl ModuleProcedures<'_> {
     /// the set runs destroys a variable or a callee may unbind such a place.
     pub(super) fn component_outer_writes(
         &self,
-        component: &[crate::command_binding::ir::ProcedureId],
+        component: &[tcl_binding::command_binding::ir::ProcedureId],
         calls: &HashMap<
-            crate::command_binding::ir::ProcedureId,
-            BTreeSet<crate::command_binding::ir::ProcedureId>,
+            tcl_binding::command_binding::ir::ProcedureId,
+            BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
         >,
         inputs: &ModuleInputs<'_>,
     ) -> Option<Vec<(OuterSourcePlace, ExistenceOutcome)>> {
@@ -280,7 +280,7 @@ impl ModuleProcedures<'_> {
 #[derive(Debug, Clone)]
 pub(super) struct OuterArgument {
     /// The exact retained callee body.
-    callee: crate::command_binding::ir::ProcedureId,
+    callee: tcl_binding::command_binding::ir::ProcedureId,
     /// The `Name` parameter's index.
     param: usize,
     /// The places the argument may name: one, or for a relative name its
@@ -298,7 +298,7 @@ pub(super) struct OuterArgument {
 #[derive(Clone, Copy)]
 struct OuterCall<'c> {
     pub(super) tokens: &'c CommandTokens,
-    pub(super) site: Option<(crate::command_binding::cfg::BlockId, usize)>,
+    pub(super) site: Option<(tcl_binding::command_binding::cfg::BlockId, usize)>,
 }
 
 /// Where a local a procedure links outside its frame lives.
@@ -308,7 +308,7 @@ enum LinkedLocal {
     /// `(block, index)`.
     Outer(
         Box<OuterSourcePlace>,
-        Option<(crate::command_binding::cfg::BlockId, usize)>,
+        Option<(tcl_binding::command_binding::cfg::BlockId, usize)>,
     ),
     /// The place one frame up a `Name` parameter names, which the
     /// parameter's role states.
@@ -322,7 +322,7 @@ enum LinkedLocal {
 /// plans; a local linked twice, to two places, is unnameable.
 fn linked_locals(
     cfg: &CfgFunction,
-    qname: &crate::command_binding::ir::ProcedureId,
+    qname: &tcl_binding::command_binding::ir::ProcedureId,
     source: &SourceSummaryContext<'_>,
 ) -> Option<HashMap<tcl_core_types::NameBytes, LinkedLocal>> {
     use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
@@ -423,7 +423,7 @@ fn insert_outer_source(places: &mut Vec<OuterSourcePlace>, place: OuterSourcePla
 /// Whether some statement of `cfg` may destroy a variable.
 fn destroys_a_variable(
     source: &SourceSummaryContext<'_>,
-    qname: &crate::command_binding::ir::ProcedureId,
+    qname: &tcl_binding::command_binding::ir::ProcedureId,
 ) -> Option<bool> {
     let mut destroys = false;
     for tokens in source.body_commands(qname)? {
@@ -496,7 +496,7 @@ pub(super) fn aliases_unnamed_place(
 pub(super) fn links_local(
     statement: &Statement,
     local: &str,
-    qname: &crate::command_binding::ir::ProcedureId,
+    qname: &tcl_binding::command_binding::ir::ProcedureId,
     source: &SourceSummaryContext<'_>,
 ) -> Option<bool> {
     if statement.synthetic_marker().is_some() {

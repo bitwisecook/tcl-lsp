@@ -19,11 +19,12 @@
 //! Hosted source declaration cards, separate from native names and lookup.
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::types::DefinedSymbol;
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
-use tcl_compiler::signature_scan::vendor_name::{
+use tcl_binding::declarations::DefinedSymbol;
+use tcl_binding::declarations::{ClassDef, ProcDef};
+use tcl_binding::signature_scan::vendor_name::{
     VendorSourceDeclarationMetadata, VendorSourceNameInput,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_syntax::naming::VendorSourceNamePurpose;
 

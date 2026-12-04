@@ -60,7 +60,7 @@ pub(super) fn current_commands(
     analysis: &AnalysisResult,
     registry: FactView<'_>,
 ) -> Option<Vec<SourceCommand>> {
-    use tcl_compiler::registry_invocation::InvocationWordOrigin;
+    use tcl_binding::registry_invocation::InvocationWordOrigin;
     let image = SourceImage::document(source);
     let config = analysis.body_lexer_config?;
     let current_registry = analysis.resolved_registry()?;
@@ -74,7 +74,7 @@ pub(super) fn current_commands(
     let structure = SourceStructure::capture(source, Some(analysis), config)?;
     for segment in structure.into_commands() {
         let Some(selected) =
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
                 source, analysis, &segment,
             )
         else {
@@ -215,7 +215,7 @@ pub(super) fn helper_publication_proposal(
     analysis: &AnalysisResult,
     template: &str,
     call: &str,
-) -> Option<tcl_compiler::command_binding::OriginalSourcePublicationProposal> {
+) -> Option<tcl_binding::command_binding::OriginalSourcePublicationProposal> {
     tcl_compiler::source_graph::original_logical_publication_proposal(
         source, analysis, template, call,
     )

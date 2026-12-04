@@ -20,6 +20,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod semantic_tokens;
+
 use std::ops::ControlFlow;
 
 use ls_types::Position;
@@ -80,7 +82,7 @@ pub fn position_is_command_head(
     index: &LineIndex,
 ) -> bool {
     let Some((image, config)) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
     else {
         return false;
     };
@@ -121,8 +123,8 @@ pub fn position_is_command_head(
             return false;
         };
         let tokens =
-            tcl_compiler::command_binding::ir::CommandTokens::from_segmented(&map, config, command);
-        let Some(words) = tcl_compiler::registry_invocation::original_native_compiler_words(
+            tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, command);
+        let Some(words) = tcl_binding::registry_invocation::original_native_compiler_words(
             &image,
             tokens.words(),
             first.span.start(),

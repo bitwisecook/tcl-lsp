@@ -18,7 +18,8 @@
 
 //! Markdown cards from retained procedure and class declarations.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
+use tcl_binding::declarations::{ClassDef, ProcDef};
+use tcl_compiler::analyser::AnalysisResult;
 
 /// Render a procedure declaration and its harvested documentation.
 #[must_use]
@@ -170,7 +171,7 @@ fn append_class_hierarchy_details(
             record.name() == source_name && record.metadata().name_span == class_def.name_span
         });
         if let Some(record) = records.next().filter(|_| records.next().is_none()) {
-            use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order;
+            use tcl_binding::command_binding::class_metadata::original_instance_metadata_order;
             if let Some(order) =
                 original_instance_metadata_order(analysis, record).filter(|order| order.len() > 1)
             {
@@ -186,7 +187,7 @@ fn append_class_hierarchy_details(
             let mut subclasses = analysis
                 .original_class_declarations()
                 .filter_map(|candidate| {
-                    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+                    use tcl_binding::declarations::OriginalSourceClassRelationKind;
                     use tcl_model::class_members::MemberSide;
                     let parents = candidate.metadata().original_relations.resolve(
                         MemberSide::Instance,

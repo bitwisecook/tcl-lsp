@@ -23,8 +23,8 @@ use std::sync::Arc;
 
 use ls_types::Uri;
 use salsa::plumbing::AsId as _;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
 use tcl_lsp_db::{AnalyserConfig, Project, SourceFile};
 
 use crate::db_state::{DatabaseRevision, DbState};

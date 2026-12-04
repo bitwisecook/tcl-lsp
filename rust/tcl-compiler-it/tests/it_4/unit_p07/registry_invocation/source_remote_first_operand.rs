@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/source_remote_first_operand.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource; // p07-parent-use
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource; // p07-parent-use
 // p07-parent-use
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
@@ -38,7 +38,7 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::registry_invocation::*;
 
 fn analyse(source: &str) -> AnalysisResult {
     tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules")
@@ -49,7 +49,7 @@ fn vendor_source_effect_summary_keeps_native_dialect_unavailable() {
     crate::install_surfaces();
     let source = "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call $h m; ILX::notify $h n}";
     let analysis = analyse(source);
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         source, &analysis, 19,
     )
     .expect("actual original source setter");
@@ -148,13 +148,12 @@ fn first_remote_operand_in_setter_rhs_precedes_outer_store_and_later_opaque_call
         let calls = source_remote_first_operand_associations(&source, &analysis).unwrap();
         assert_eq!(calls.len(), 1, "{first}");
         let first_offset = u32::try_from(source.find("ILX::call").unwrap()).unwrap();
-        let current =
-            tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
-                &source,
-                &analysis,
-                first_offset,
-            )
-            .unwrap();
+        let current = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
+            &source,
+            &analysis,
+            first_offset,
+        )
+        .unwrap();
         assert_eq!(calls[0].invocation(), &current);
         assert!(calls[0].matches_source_analysis(&source, &analysis));
         assert!(

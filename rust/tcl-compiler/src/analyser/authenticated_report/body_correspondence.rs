@@ -21,10 +21,10 @@
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::ModuleDefinitionScripts;
-use crate::command_binding::ir::{MethodKind, Procedure, ProcedureBodyKind, ProcedureId};
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::OriginalOptimiserPreparedUnit;
+use tcl_binding::command_binding::ModuleDefinitionScripts;
+use tcl_binding::command_binding::ir::{MethodKind, Procedure, ProcedureBodyKind, ProcedureId};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::ProcedureModuleId;
 use tcl_lexer::{NativeWord, Span};
 use tcl_names::command::CommandAllocationSite;
@@ -66,8 +66,8 @@ struct ReportBodyOwner {
 /// Coordinates select candidates only after that actual issuer is authenticated.
 pub(super) struct ReportBodyInventory {
     prepared: OriginalOptimiserPreparedUnit,
-    entry: crate::command_binding::SourceAnalysisEntry,
-    hosted_entry: Option<crate::command_binding::SourceAnalysisEntry>,
+    entry: tcl_binding::command_binding::SourceAnalysisEntry,
+    hosted_entry: Option<tcl_binding::command_binding::SourceAnalysisEntry>,
     root: Arc<SourceOriginId>,
     module: ProcedureModuleId,
     bodies: Vec<ReportBodyOwner>,
@@ -167,7 +167,7 @@ impl ReportBodyInventory {
     }
 
     fn collect_body_owners(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         bodies: &mut Vec<ReportBodyOwner>,
     ) -> Option<()> {
@@ -245,7 +245,7 @@ impl ReportBodyInventory {
     }
 
     fn validate_declaration_inventory(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         bodies: &[ReportBodyOwner],
     ) -> Option<()> {
         for (purpose, ids) in [
@@ -306,7 +306,7 @@ impl ReportBodyInventory {
     }
 
     fn retain_event_words(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         bodies: &mut [ReportBodyOwner],
     ) -> Option<()> {
@@ -346,7 +346,7 @@ impl ReportBodyInventory {
     }
 
     fn report_declaration_purposes(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         id: ProcedureId,
     ) -> [(ReportDeclarationPurpose, bool); 5] {
         [
@@ -386,7 +386,7 @@ impl ReportBodyInventory {
     }
 
     fn procedure(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &Procedure,
@@ -472,7 +472,7 @@ impl ReportBodyInventory {
     }
 
     fn has_original_report_body(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &Procedure,
@@ -493,7 +493,7 @@ impl ReportBodyInventory {
 
     fn push(
         bodies: &mut Vec<ReportBodyOwner>,
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: ReportBodyOwner,
@@ -533,7 +533,7 @@ impl ReportBodyInventory {
     // An installed body retains its evaluated value extent. Admit an empty
     // extent only through the same current source card used by the Lowerer.
     fn empty_installed_body(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &ReportBodyOwner,
@@ -603,7 +603,7 @@ impl ReportBodyInventory {
     // An empty allocated declaration keeps its original source and namespace
     // through the complete current declaration card.
     fn empty_allocated_declaration_body(
-        module: &crate::command_binding::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: FactView<'_>,
         id: ProcedureId,
         body: &ReportBodyOwner,

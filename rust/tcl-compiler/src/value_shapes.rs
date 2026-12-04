@@ -18,7 +18,7 @@
 
 //! Shared Tcl value-shape helpers used across compiler passes.
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Parse one authored Tcl word through the canonical word model. Multiple
 /// words or commands do not supply a value shape. The authored word is an
@@ -38,7 +38,7 @@ pub fn value_word_with_config(
         return None;
     }
     let command = commands.pop()?;
-    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(text),
         config,
         &command,
@@ -51,9 +51,9 @@ pub fn value_word_with_config(
 #[must_use]
 pub fn command_substitution_tokens(
     word: &tcl_source::words::WordExpr,
-    parent: Option<&crate::command_binding::ir::CommandTokens>,
+    parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     config: tcl_lexer::LexerConfig,
-) -> Option<Vec<crate::command_binding::ir::CommandTokens>> {
+) -> Option<Vec<tcl_binding::command_binding::ir::CommandTokens>> {
     let (spelling, site) = word.sole_command_substitution()?;
     let inner = spelling.strip_prefix('[')?.strip_suffix(']')?;
     let base = site.span.start().checked_add(1)?;
@@ -62,7 +62,7 @@ pub fn command_substitution_tokens(
         tcl_source::segment::segment_commands_with_offset_and_config(inner, base, config.nested())
             .iter()
             .map(|command| {
-                let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+                let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                     &map,
                     config.nested(),
                     command,
@@ -100,13 +100,12 @@ pub fn whole_word_scalar_var_name(text: &str, config: tcl_lexer::LexerConfig) ->
     tcl_syntax::naming::whole_scalar_variable_reference_name(text, config)
 }
 
-pub use crate::word_subst::{
-    parse_command_substitution_with_config, parse_command_substitution_with_spans_and_config,
-};
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_binding::word_subst::{
+        parse_command_substitution_with_config, parse_command_substitution_with_spans_and_config,
+    };
 
     #[test]
     fn pure_var_bare_and_braced() {

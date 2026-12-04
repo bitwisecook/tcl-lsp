@@ -25,11 +25,11 @@
 //! keeps its own body ID, function, prepared CFG and Source SSA summary.
 
 use super::{CompilationUnit, ProcedureId};
-use crate::command_binding::ir::{Module, Procedure, ProcedureBodyKind};
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::command_binding::{RetainedSourceModuleBindings, SourceInstalledProcedureBody};
 use crate::compilation_unit::FunctionUnit;
 use std::collections::{BTreeMap, BTreeSet};
+use tcl_binding::command_binding::ir::{Module, Procedure, ProcedureBodyKind};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::{RetainedSourceModuleBindings, SourceInstalledProcedureBody};
 use tcl_names::command::{CommandAllocation, CommandAllocationSite};
 use tcl_registry::facts::FactView;
 

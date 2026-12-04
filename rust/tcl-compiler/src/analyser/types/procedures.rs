@@ -19,7 +19,7 @@
 //! Procedure records: `ProcDef` and its parameter traits, `DefinedSymbol`, the pending arity checks and the `unknown` handler's dispatch shape.
 
 use super::original_constructor_call::OriginalConstructorArityCall;
-use super::original_member_context::OriginalLexicalNextCall;
+use tcl_binding::declarations::OriginalLexicalNextCall;
 
 /// One statically recorded `namespace ensemble` subcommand: the command it
 /// dispatches to, plus **how** the ensemble bound the two together.
@@ -38,7 +38,7 @@ pub struct EnsembleSubcommandTarget {
     /// the command actually invoked.
     pub target: String,
     /// Which option declared the mapping.
-    pub provenance: crate::signature_scan::types::EnsembleSubcommandProvenance,
+    pub provenance: tcl_binding::signature_scan::types::EnsembleSubcommandProvenance,
 }
 
 /// A diagnostic request position and reporting label, not a selected target.

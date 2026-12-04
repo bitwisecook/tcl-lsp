@@ -36,7 +36,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::cfg::BlockId;
 use tcl_source::words::NodeId;
 
 /// A version of a mutable state location.
@@ -1340,7 +1340,7 @@ pub mod adapters {
 mod tests {
     use std::collections::BTreeMap;
 
-    use crate::command_binding::cfg::BlockId;
+    use tcl_binding::command_binding::cfg::BlockId;
     use tcl_names::place::{Index, LOCAL_NS, array_elem, array_whole, scalar};
     use tcl_source::words::NodeId;
 

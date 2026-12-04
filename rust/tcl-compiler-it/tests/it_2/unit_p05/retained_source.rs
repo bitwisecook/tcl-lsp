@@ -21,9 +21,9 @@
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::command_binding::ir::Module;
-use tcl_compiler::command_binding::ir::TopLevelKind;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::TopLevelKind;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 const SOURCE: &str = "namespace eval N {proc p {} {return OK}}; N::p";
 
@@ -105,12 +105,12 @@ fn shared_projection_equals_fresh_original_source_in_every_engine_profile() {
         let module = lowered(registry);
         assert!(module.facts.retained_source_bindings.is_some(), "{engine}");
         let reused =
-            tcl_compiler::command_binding::scan_module_command_mutations(&module, registry.facts());
+            tcl_binding::command_binding::scan_module_command_mutations(&module, registry.facts());
         let mut fresh = module;
         fresh.facts.retained_source_bindings = None;
         assert_eq!(
             reused,
-            tcl_compiler::command_binding::scan_module_command_mutations(&fresh, registry.facts()),
+            tcl_binding::command_binding::scan_module_command_mutations(&fresh, registry.facts()),
             "{engine}"
         );
     }

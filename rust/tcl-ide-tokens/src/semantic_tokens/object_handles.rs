@@ -56,7 +56,7 @@ pub(super) fn augment_loop_var_handles(
         analysis,
         &mut |command, _, _| {
             if let Some(words) =
-                tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     source, analysis, command,
                 )
             {
@@ -198,12 +198,12 @@ pub(super) fn augment_snit_handles(
 /// The class a declaration names in this analysis: its canonical record
 /// under a pinned release, its retained logical record otherwise.
 fn declared_source_class<'a>(
-    declaration: &tcl_compiler::command_binding::OriginalSourceClassDeclaration,
+    declaration: &tcl_binding::command_binding::OriginalSourceClassDeclaration,
     analysis: &'a AnalysisResult,
-) -> Option<&'a tcl_compiler::analyser::ClassDef> {
+) -> Option<&'a tcl_binding::declarations::ClassDef> {
     declaration
         .source_class(analysis)
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata)
         .or_else(|| declaration.logical_source_class(analysis))
 }
 
@@ -214,7 +214,7 @@ pub(super) fn selected_member_handle_regions(
     analysis: &AnalysisResult,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<(Span, &'static tcl_registry::definer::DefinitionBodyGrammar)> {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     let mut pending = Vec::new();
     tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
@@ -273,7 +273,7 @@ pub(super) fn selected_member_handle_regions(
 /// constructs on an unknown first word; a literal first word is left to the
 /// analysis, which knows whether it is a type method.
 fn bind_written_bare_construction(
-    setter: &tcl_compiler::registry_invocation::OriginalSourceHandleConstruction,
+    setter: &tcl_binding::registry_invocation::OriginalSourceHandleConstruction,
     context: &tcl_registry::model::ContextRegistry,
     classes: Option<&ClassHierarchy>,
     handles: &mut ObjectClassMap,
@@ -321,7 +321,7 @@ fn bind_original_handle_construction(
     classes: Option<&ClassHierarchy>,
     handles: &mut ObjectClassMap,
 ) {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     let Some(setter) =
         source_structure::source_handle_construction_at(source, analysis, command.span.start())
     else {
@@ -430,7 +430,7 @@ fn bind_object_handle(
 fn bind_loop_vars_for_call(
     written_source: (&str, tcl_lexer::LexerConfig),
     command: &tcl_source::segment::SegmentedCommand,
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
     rules: tcl_syntax::word_rules::WordValueRules,
     collections: &ObjectClassMap,
@@ -443,7 +443,7 @@ fn bind_loop_vars_for_call(
     let Some(argument_roles) = words.roles() else {
         return;
     };
-    let original_words = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let original_words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
@@ -460,7 +460,7 @@ fn bind_loop_vars_for_call(
         else {
             continue;
         };
-        let Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)) =
+        let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
             ordinal
                 .checked_add(2)
                 .and_then(|index| words.origins().get(index))

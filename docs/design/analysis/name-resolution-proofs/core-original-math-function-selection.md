@@ -30,8 +30,8 @@ This Rust consumer contract has no native execution receipt.
 
 - [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs), `occurrences`: Reborrow the complete current original expression-function inventory.
 - [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs), `select_at_offset`: Select the exact original identifier and retain unknown targets as terminal.
-- [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs), `OriginalMathFunctionOccurrence`: Retain actual expression syntax, per-version dispatch and independently selected reference.
-- [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs), `selected_registry_spec`: Validate the retained Registry semantic key before selecting documentation metadata.
+- [rust/tcl-binding/src/command_binding/original_math_function.rs](../../../../rust/tcl-binding/src/command_binding/original_math_function.rs), `OriginalMathFunctionOccurrence`: Retain actual expression syntax, per-version dispatch and independently selected reference.
+- [rust/tcl-binding/src/command_binding/original_math_function.rs](../../../../rust/tcl-binding/src/command_binding/original_math_function.rs), `selected_registry_spec`: Validate the retained Registry semantic key before selecting documentation metadata.
 - [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `prepare`: Select the independently retained math-function procedure allocation for readonly hierarchy preparation.
 - [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `references`: Project matching original expression occurrences through the same canonical allocation while preserving independent document owners.
 - [rust/tcl-registry/src/model/context.rs](../../../../rust/tcl-registry/src/model/context.rs), `source_math_function`: Project readonly lexical function membership from the actual environment core release/build; unknown remains unknown.
@@ -46,6 +46,6 @@ This Rust consumer contract has no native execution receipt.
 ## Evidence
 
 - [rust/tcl-ide-names/src/math_function_symbol.rs](../../../../rust/tcl-ide-names/src/math_function_symbol.rs)
-- [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs)
+- [rust/tcl-binding/src/command_binding/original_math_function.rs](../../../../rust/tcl-binding/src/command_binding/original_math_function.rs)
 - [rust/tcl-registry/src/model/context.rs](../../../../rust/tcl-registry/src/model/context.rs)
 - [rust/tcl-ide-tokens/src/semantic_tokens/argument_tokens.rs](../../../../rust/tcl-ide-tokens/src/semantic_tokens/argument_tokens.rs#L246)

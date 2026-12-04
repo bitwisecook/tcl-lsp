@@ -25,7 +25,7 @@
 use tcl_registry::facts::FactView;
 
 use super::Analyser;
-use crate::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     OriginalPackageIndexSourceSurvey, OriginalSourceRegistryContext,
 };
 

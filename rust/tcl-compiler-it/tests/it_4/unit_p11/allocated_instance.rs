@@ -21,12 +21,12 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use tcl_compiler::allocated_instance::*;
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::VariableProofRelocation;
-use tcl_compiler::var_resolve::canonical_binding_value_key;
-use tcl_compiler::var_resolve::resolve_literal_place;
-use tcl_compiler::var_resolve::restore_execution_frame;
+use tcl_binding::allocated_instance::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::VariableProofRelocation;
+use tcl_binding::var_resolve::canonical_binding_value_key;
+use tcl_binding::var_resolve::resolve_literal_place;
+use tcl_binding::var_resolve::restore_execution_frame;
 use tcl_names::command::AllocationIncarnation;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::SourceOriginId;
@@ -142,7 +142,7 @@ fn direct_values_and_traces_reject_links_but_existing_aliases_can_rebind() {
     );
     let slot = resolve_literal_place("traced", &state, false, registry.facts());
     state.trace_registrations.insert(
-        tcl_compiler::var_resolve::trace_key(&slot),
+        tcl_binding::var_resolve::trace_key(&slot),
         vec![(vec![tcl_registry::TraceOperation::Write], "watch".into())],
     );
     assert_eq!(
@@ -239,16 +239,16 @@ fn retained_local_wrapper_follows_the_new_physical_instance_link() {
         tcl_names::variable::RawBindingSlotId::Variable(Box::new(original.cell.clone().unwrap()));
     let key = state
         .raw_bindings
-        .insert(tcl_compiler::raw_binding::RawBindingSlot {
+        .insert(tcl_binding::raw_binding::RawBindingSlot {
             identity,
-            contents: tcl_compiler::raw_binding::RawBindingContents::Direct(Box::new(
+            contents: tcl_binding::raw_binding::RawBindingContents::Direct(Box::new(
                 original.clone(),
             )),
         });
     state
         .raw_bindings
         .bindings
-        .insert(tcl_compiler::var_resolve::cell_key(&original), key);
+        .insert(tcl_binding::var_resolve::cell_key(&original), key);
     assert_eq!(
         state.link_allocated_instance_variables(
             &allocation,

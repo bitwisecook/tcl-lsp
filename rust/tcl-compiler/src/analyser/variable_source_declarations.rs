@@ -19,8 +19,8 @@
 //! Checked source-symbol joins for actual analyser variable declarations.
 
 use super::{AnalysisResult, Scope};
-use crate::signature_scan::scope::SignatureSourceNameInput;
-use crate::signature_scan::variable_symbol::{
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::variable_symbol::{
     OriginalVariableAliasTemplate, SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
 use tcl_lexer::{LexerConfig, SourceImage, Span};

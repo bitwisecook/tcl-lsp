@@ -176,7 +176,7 @@ redefinition.
 * **Binding lattice (the guard).** Track a binding state per command name so
   only an unperturbed binding may take an inline fast path; any rebinding op
   demotes the name and forces dispatch through the live runtime command
-  table. `tcl_compiler::command_binding` implements this in two layers:
+  table. `tcl_binding::command_binding` implements this in two layers:
   * **Flow-sensitive**, within one CFG — `CommandBinding` runs a forward
     dataflow whose per-name lattice is `BindingKind`: `Bottom` (⊥) →
     `Builtin` / `Proc` / `Command` / `Class` / `Alias` → `Opaque`

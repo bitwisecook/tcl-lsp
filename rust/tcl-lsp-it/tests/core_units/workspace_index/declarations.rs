@@ -40,10 +40,10 @@ p\uD801";
     ]);
     let declarations = index.original_procedure_declarations().collect::<Vec<_>>();
     assert_eq!(declarations.len(), 4);
-    let input = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         declarations[0].1.name_input().clone(),
     );
-    let lookup = tcl_compiler::signature_scan::scope::SignatureSourceLookup::from_input(
+    let lookup = tcl_binding::signature_scan::scope::SignatureSourceLookup::from_input(
         analysis.original_namespace_scope_at(0).unwrap().clone(),
         &input,
     )

@@ -22,7 +22,7 @@ use super::*;
 
 #[test]
 fn version_zero_seed_provenance_does_not_use_display_name() {
-    let cfg = crate::command_binding::cfg::Function::new("::top", "entry");
+    let cfg = tcl_binding::command_binding::cfg::Function::new("::top", "entry");
     let mut ssa = SsaFunction::trivial("::top", cfg.entry, cfg.block_names().to_vec());
     let symbol = ssa.intern_var("::formal");
     let uses = HashMap::from([(symbol, 0)]);

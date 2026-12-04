@@ -298,11 +298,11 @@ fn a_handler_branching_on_dialect_commands_reaches_no_unseen_code() {
         .values()
         .flat_map(|block| &block.statements)
         .filter_map(|stmt| match stmt {
-            tcl_compiler::command_binding::ir::Statement::Call {
+            tcl_binding::command_binding::ir::Statement::Call {
                 tokens: Some(tokens),
                 ..
             }
-            | tcl_compiler::command_binding::ir::Statement::Barrier {
+            | tcl_binding::command_binding::ir::Statement::Barrier {
                 tokens: Some(tokens),
                 ..
             } => tokens.synthetic,

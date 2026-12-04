@@ -19,21 +19,21 @@
 //! Inert source candidates for a body checked only after real publication and entry.
 //! This module issues no Native body, frame, integer or handler execution proof.
 
-use tcl_compiler::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::Span;
 use tcl_registry::NativeLowering;
 use tcl_registry::facts::FactView;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
-use tcl_compiler::command_binding::ModuleInvocationSource;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir::Procedure;
-use tcl_compiler::command_binding::ir::ProcedureId;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Procedure;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_source::words::WordExpr;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -155,7 +155,7 @@ fn plain_scalar(text: &str, expected: &str, config: tcl_lexer::LexerConfig) -> b
 // Same actual global definition guard as the existing guarded native definition path.
 // It authorizes only original dispatch; the runtime actual artifact decides the body.
 fn publication_guard(
-    module: &tcl_compiler::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<tcl_runtime_api::guard::GuardIdentity> {
@@ -187,7 +187,7 @@ fn publication_guard(
     }
     let metadata = InvocationMetadataContext::for_module(registry, module)?;
     (module.original_invocation_source_purpose(registry, metadata)
-        == Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::Execution))
+        == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution))
     .then_some(())?;
     NativeLowering::Definition.definition_guard_identity(dialect)
 }

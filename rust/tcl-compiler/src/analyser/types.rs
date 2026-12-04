@@ -22,55 +22,32 @@
 //! actually populates. Each handler fills in the variant fields of
 //! the records it owns as it walks.
 
-use crate::signature_scan::receipts::BindingReceipts;
 use std::collections::HashMap;
+use tcl_binding::declarations::{
+    AutoPathEntry, ClassDef, DefinedSymbol, DynamicVariableNameSite, InstanceCommandBinding,
+    LogicalSourceClassDeclaration, LogicalSourceProcedureDeclaration, NamespaceRef,
+    ObjectMethodDef, OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration,
+    PackageIfneeded, PackageProvide, ProcDef, QualifiedVarRef, RegexPattern,
+};
 use tcl_model::scope::VarDef;
 
-mod original_configurations;
 mod original_constructor_call;
 mod original_linked_member;
 pub use original_linked_member::{
     OriginalSourceLinkedMember, original_source_linked_member_at,
     original_source_linked_member_reference_spans, original_source_linked_members_for_class,
 };
-mod logical_procedures;
-pub use logical_procedures::LogicalSourceProcedureDeclaration;
 mod logical_object_members;
+mod logical_procedures;
 pub use logical_object_members::{LogicalSourceObjectMemberState, LogicalSourceObjectMembers};
 mod logical_members;
-pub use logical_members::{
-    LogicalSourceClassDeclaration, LogicalSourceMemberDeclaration, LogicalSourceMemberInsertion,
-    LogicalSourceRelationStatement, LogicalSourceSelfSelector,
-};
-mod original_member_context;
-mod original_members;
-mod original_properties;
 mod original_receiver_body;
-mod original_relations;
-mod original_special_members;
-pub use original_configurations::{
-    OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration,
-};
 pub use original_constructor_call::{OriginalConstructorArityAdvice, OriginalConstructorArityCall};
-pub use original_member_context::{OriginalLexicalMemberContext, OriginalLexicalNextCall};
-pub(crate) use original_members::OriginalSourceMethodNameBody;
-pub use original_members::{
-    OriginalSourceMemberDeclaration, OriginalSourceMemberEffect, OriginalSourceMemberEffectKind,
-    OriginalSourceMemberLedger, OriginalSourceMethodMetadata,
-};
-pub use original_properties::{OriginalSourcePropertyLedger, OriginalSourcePropertyMetadata};
 pub use original_receiver_body::OriginalSourceReceiverBodyDeclaration;
-pub use original_relations::{
-    OriginalSourceClassRelation, OriginalSourceClassRelationEffect,
-    OriginalSourceClassRelationKind, OriginalSourceClassRelationLedger,
-};
-pub use original_special_members::{
-    OriginalSourceSpecialMemberLedger, OriginalSourceSpecialMemberMetadata,
-};
 
 use tcl_lexer::Span;
 
-use crate::signature_scan::types::{
+use tcl_binding::signature_scan::types::{
     SignatureCommandAlias, SignatureCommandInvocation, SignaturePackageRequire, SignatureSource,
 };
 use tcl_model::declaration_records::{
@@ -128,23 +105,23 @@ pub struct AnalysisResult {
     /// The requested command generation is unavailable. No source walk was
     /// performed; an empty diagnostic set therefore does not indicate success.
     pub analysis_context_unavailable: Option<tcl_registry::model::OverlayMiss>,
-    pub(super) command_realm: Option<std::sync::Arc<crate::realm::CommandBindingRealm>>,
+    pub(super) command_realm: Option<std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
     pub(super) original_command_world:
-        Option<crate::command_binding::OriginalCompletedCommandWorld>,
+        Option<tcl_binding::command_binding::OriginalCompletedCommandWorld>,
     pub(crate) original_source_region:
-        Option<crate::command_binding::OriginalSourceConditionalRegion>,
+        Option<tcl_binding::command_binding::OriginalSourceConditionalRegion>,
     pub(super) lexical_declaration_advice: bool,
     /// Actual editing inputs retained independently of the dialect label.
     /// This is not a native execution or implementation-identity proof.
     pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     pub(super) original_vendor_source_names: HashMap<
         tcl_lexer::Span,
-        Option<crate::signature_scan::vendor_name::VendorSourceNameOccurrence>,
+        Option<tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence>,
     >,
     pub(super) original_vendor_variable_advice:
-        Vec<crate::signature_scan::vendor_variable::VendorSourceVariableAdvice>,
+        Vec<tcl_binding::signature_scan::vendor_variable::VendorSourceVariableAdvice>,
     pub(super) original_vendor_variable_bodies:
-        Vec<crate::signature_scan::vendor_variable::VendorSourceVariableBody>,
+        Vec<tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBody>,
     /// Root scope tree (`::`).
     pub global_scope: Scope,
     /// Procs keyed by qualified name.
@@ -152,19 +129,20 @@ pub struct AnalysisResult {
     /// Authentic original declaration records, including byte-distinct names
     /// whose Unicode presentation collides. UI maps are projections only.
     pub original_procedure_metadata:
-        Vec<crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>>,
+        Vec<tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>>,
     /// Independently selected hosted procedure source cards, without native slots.
     pub(super) original_vendor_procedure_metadata:
-        Vec<crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>>,
+        Vec<tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>>,
     /// Independently selected hosted class source cards, without native object grants.
     pub(super) original_vendor_class_metadata:
-        Vec<crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ClassDef>>,
+        Vec<tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ClassDef>>,
     /// Immutable original Registry-defined source cards, independent of UI maps.
     pub(super) original_symbol_metadata:
-        Vec<crate::signature_scan::symbol_name::OriginalSourceSymbolDeclaration>,
+        Vec<tcl_binding::signature_scan::symbol_name::OriginalSourceSymbolDeclaration>,
     /// Independently selected hosted Registry symbol source cards.
-    pub(super) original_vendor_symbol_metadata:
-        Vec<crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<DefinedSymbol>>,
+    pub(super) original_vendor_symbol_metadata: Vec<
+        tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<DefinedSymbol>,
+    >,
     /// Every `proc` declaration's own name-token span, in source order —
     /// unlike `all_procs` (a map that, for a qualified name declared more
     /// than once in the same document, retains only the *last* processed
@@ -207,10 +185,11 @@ pub struct AnalysisResult {
     pub(super) logical_class_declarations: Vec<LogicalSourceClassDeclaration>,
     /// Authentic original class declarations, separate from UI `QName` maps.
     pub original_class_metadata:
-        Vec<crate::signature_scan::original_name::SourceDeclarationMetadata<ClassDef>>,
+        Vec<tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<ClassDef>>,
     /// Counted class declarations without a UTF-8 reporting projection.
-    pub original_counted_class_metadata:
-        Vec<crate::signature_scan::original_name::SourceDeclarationMetadata<OriginalCountedClass>>,
+    pub original_counted_class_metadata: Vec<
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<OriginalCountedClass>,
+    >,
     /// Independently targeted original configuration deltas, in analyser walk order.
     pub original_class_configuration_metadata: Vec<OriginalSourceClassConfiguration>,
     /// Own-object configuration deltas keyed by their actual bounded allocations.
@@ -361,7 +340,7 @@ pub struct AnalysisResult {
     /// Authentic original import/forget operands, including opaque byte units.
     /// Display inventories are independent projections and cannot recover these.
     pub(super) original_namespace_patterns:
-        Vec<crate::signature_scan::original_name::SourceNamespacePattern>,
+        Vec<tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
     /// Byte offset of the statement that **destroyed** each qualified command
     /// — `rename OLD {}` and `interp alias {} NAME {}`, the two forms that
     /// delete the command *object* rather than move it.
@@ -392,7 +371,7 @@ pub struct AnalysisResult {
     pub namespace_exports: Vec<SignatureNamespaceExport>,
     /// Original counted export patterns and clear operands with caller geometry.
     pub(super) original_namespace_exports:
-        Vec<crate::signature_scan::original_name::SourceNamespaceExport>,
+        Vec<tcl_binding::signature_scan::original_name::SourceNamespaceExport>,
     /// Unrepresented export operands are May obligations, not evaluated names.
     pub(super) original_namespace_export_unknowns: Vec<Span>,
     /// Recorded `namespace path {…}` declarations, keyed by the declaring
@@ -426,16 +405,16 @@ pub struct AnalysisResult {
     /// Original variable naming occurrences with typed byte geometry. This
     /// metadata supplies no successful store, allocation or live cell receipt.
     pub original_variable_symbols:
-        Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
+        Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
     /// Conditional original write-name source cards. These retain selected
     /// naming grammar and optional authentic frame/home geometry independently
     /// of executed stores, variable-cell selection and rename coverage.
     pub original_variable_write_advice:
-        Vec<crate::signature_scan::variable_symbol::OriginalVariableWriteAdvice>,
+        Vec<tcl_binding::signature_scan::variable_symbol::OriginalVariableWriteAdvice>,
     /// Same-site producer/namespace disagreement withdraws navigation advice.
     pub original_variable_symbol_conflicts: Vec<Span>,
     pub(super) original_variable_roots:
-        Vec<crate::signature_scan::variable_name::SignatureSourceVariableRoot>,
+        Vec<tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot>,
     pub(super) original_variable_alias_sites: Vec<Span>,
     pub(super) original_variable_name_unknowns: Vec<Span>,
     pub(super) original_variable_alias_obligations: Vec<(u32, usize)>,
@@ -443,12 +422,12 @@ pub struct AnalysisResult {
         u32,
         Span,
         Span,
-        crate::registry_invocation::DeclarationVariableAliasPurpose,
+        tcl_binding::registry_invocation::DeclarationVariableAliasPurpose,
     )>,
     pub(super) original_variable_alias_source_operands:
-        Vec<crate::registry_invocation::OriginalSourceVariableAliasOperands>,
+        Vec<tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands>,
     pub(super) original_variable_alias_receipts:
-        Vec<crate::signature_scan::variable_symbol::OriginalVariableAliasReceipt>,
+        Vec<tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasReceipt>,
     /// Words naming a **namespace**, in source order — see [`NamespaceRef`].
     /// Both the declaring `namespace eval` name tokens (`declares: true`) and
     /// every other spelling of the same namespace, so go-to-definition /
@@ -596,9 +575,10 @@ pub struct AnalysisResult {
     /// completion providers read them to surface the scoped command set.  Empty
     /// for documents with no scoped-body commands.
     pub scoped_command_regions: Vec<ScopedBodyRegion>,
-    pub(crate) original_scoped_bodies: Vec<crate::registry_invocation::OriginalSourceScopedBody>,
+    pub(crate) original_scoped_bodies:
+        Vec<tcl_binding::registry_invocation::OriginalSourceScopedBody>,
     pub(crate) original_conditional_registry_metadata:
-        HashMap<u32, Option<crate::registry_invocation::OriginalConditionalRegistryMetadata>>,
+        HashMap<u32, Option<tcl_binding::registry_invocation::OriginalConditionalRegistryMetadata>>,
     /// Names introduced by a scoped-body definer command whose environment sets
     /// `include_sibling_definitions` — keyed by the environment name.  A
     /// `report::defstyle simpletable …` records `"simpletable"` under
@@ -786,7 +766,6 @@ mod class_def;
 mod class_members;
 mod definition_queries;
 mod diagnostic;
-mod occurrence_records;
 mod original_declarations;
 mod procedures;
 mod result_caches;
@@ -799,25 +778,7 @@ pub use channel_handlers::ChannelHandlerUse;
 pub use class_def::{OriginalCountedBodyMethod, OriginalCountedClass};
 pub use class_members::ObjectMemberState;
 
-/// A procedure declaration with binding's receipts.
-pub type ProcDef = tcl_model::procedure::ProcDef<BindingReceipts>;
-
-/// A class record with binding's receipts and the analyser's ledgers.
-pub type ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>;
-
-/// A class member method with binding's receipts.
-pub type MethodDef = tcl_model::class_members::MethodDef<BindingReceipts>;
-
-/// A registry-defined symbol with binding's receipts.
-pub type DefinedSymbol = tcl_model::scope::DefinedSymbol<BindingReceipts>;
-
-/// A per-object method with binding's receipts.
-pub type ObjectMethodDef = tcl_model::class_members::ObjectMethodDef<BindingReceipts>;
 pub use diagnostic::{AnalyserEvidence, Diagnostic, SignedDataGroupComparison};
-pub use occurrence_records::{
-    AutoPathEntry, AutoPathForm, DynamicVariableNameSite, InstanceCommandBinding, NamespaceRef,
-    PackageIfneeded, PackageProvide, QualifiedVarRef, RegexPattern,
-};
 pub use procedures::{
     EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity, PendingUserCallArity,
     UnknownProcInfo,

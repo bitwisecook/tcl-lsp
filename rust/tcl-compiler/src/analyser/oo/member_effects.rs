@@ -19,12 +19,12 @@
 //! What one member row does to its `ClassDef`: declared methods and forwards, properties, relations and slots, visibility and retraction.
 
 use super::super::diagnostics::helpers::has_substitution;
-use super::super::types::{ClassDef, MethodDef};
-use super::super::utils::parse_param_list;
 use super::{
     CollectedMethodBody, MemberDialect, MemberLanding, MemberStatement, member_side, record_method,
 };
-use crate::command_binding::ir::MethodKind;
+use tcl_binding::command_binding::ir::MethodKind;
+use tcl_binding::declarations::{ClassDef, MethodDef};
+use tcl_binding::signature_scan::params::parse_param_list;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::class_members::{
@@ -386,7 +386,7 @@ fn apply_oo_forward(
             name: name.clone(),
             params: Vec::new(),
             params_computed: false,
-            formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+            formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
                 tcl_dialect::ParameterGrammar::Tcl,
             ),
             name_span: span,
@@ -735,7 +735,7 @@ pub(in super::super) fn extract_method_def_in(
         name,
         params,
         params_computed: false,
-        formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
+        formal_count: tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
             tcl_dialect::ParameterGrammar::Tcl,
         ),
         name_span,

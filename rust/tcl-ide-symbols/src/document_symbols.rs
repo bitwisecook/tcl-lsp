@@ -37,7 +37,8 @@
 //!
 //! [`AnalysisResult`]: tcl_compiler::analyser::AnalysisResult
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef, Scope};
+use tcl_binding::declarations::{ClassDef, MethodDef, ProcDef};
+use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_lexer::{LineIndex, Span};
 use tcl_model::class_members::PropertyDef;
 use tcl_model::procedure::ParamDef;
@@ -286,7 +287,7 @@ struct RecoveredTail<'a> {
     source: &'a str,
     line_index: &'a LineIndex,
     current: &'a tcl_ide_model::original_context::CurrentSourceContext<'a>,
-    bindings: &'a tcl_compiler::command_binding::SourceCommandBindings,
+    bindings: &'a tcl_binding::command_binding::SourceCommandBindings,
     rebound: std::collections::HashSet<&'a [u8]>,
 }
 
@@ -347,7 +348,7 @@ impl RecoveredTail<'_> {
             })
             .collect();
         let scan =
-            tcl_compiler::signature_scan::extract_signatures_with_config(text, config, registry);
+            tcl_binding::signature_scan::extract_signatures_with_config(text, config, registry);
         for declaration in &scan.procedure_declarations {
             if !readable.iter().any(|command| {
                 command.span.start() <= declaration.name_range.start()

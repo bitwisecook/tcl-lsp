@@ -21,11 +21,11 @@
 use super::summary_candidates::OriginalProcedureSummaryOwners;
 use super::upvar_info::UpvarInfo;
 use super::{CfgCommandClasses, CfgContext, PreparedCfgContext, frame_effects};
-use crate::command_binding::ModuleCommandBindings;
-use crate::command_binding::ir::Module;
-use crate::command_binding::ir_facts::ModuleBinding;
-use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ModuleCommandBindings;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use tcl_registry::facts::FactView;
 
 // Public API
@@ -34,7 +34,7 @@ use tcl_registry::facts::FactView;
 #[must_use]
 pub fn detect_upvar_procs(
     module: &Module,
-) -> HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo> {
     detect_upvar_procs_with_registry(module, module.resolved_registry())
 }
 
@@ -43,14 +43,14 @@ pub fn detect_upvar_procs(
 pub fn detect_upvar_procs_with_registry(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo> {
     detect_upvar_bodies_with_registry(module, registry)
 }
 
 pub(crate) fn detect_upvar_bodies_with_registry(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo> {
     frame_effects::detect_caller_frame_bodies(module, registry)
 }
 
@@ -66,7 +66,7 @@ impl PreparedCfgContext {
         Self::from_metadata_input(
             context,
             registry,
-            crate::registry_invocation::InvocationMetadataInput::SuppliedSource(input),
+            tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(input),
         )
     }
 
@@ -76,7 +76,7 @@ impl PreparedCfgContext {
     pub fn from_metadata_input(
         context: CfgContext,
         registry: FactView<'_>,
-        metadata: crate::registry_invocation::InvocationMetadataInput<'_>,
+        metadata: tcl_binding::registry_invocation::InvocationMetadataInput<'_>,
     ) -> Self {
         Self {
             context,
@@ -149,7 +149,7 @@ pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> Pr
                 .is_some_and(|retained| retained.positioned_for_module(module, registry).is_some())
                 && match &module.source_entry().metadata_context {
                     CfgMetadataContext::SuppliedSource(_) => {
-                        crate::registry_invocation::InvocationMetadataContext::for_module(
+                        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                             registry, module,
                         )
                         .is_some()
@@ -157,11 +157,11 @@ pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> Pr
                     _ => module.source_metadata_input.is_none(),
                 }
             {
-                crate::registry_invocation::InvocationMetadataInput::Retained(
+                tcl_binding::registry_invocation::InvocationMetadataInput::Retained(
                     &module.source_entry().metadata_context,
                 )
             } else {
-                crate::registry_invocation::InvocationMetadataInput::SuppliedSource(None)
+                tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(None)
             },
         ),
     }

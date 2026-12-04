@@ -33,6 +33,7 @@ serde_json = "1"
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-lsp-session = { path = "../tcl-lsp-session" }

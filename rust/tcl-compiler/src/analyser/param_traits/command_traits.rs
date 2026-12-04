@@ -27,7 +27,7 @@ use tcl_registry::arg_role::ArgRole;
 /// Unknown policy requires agreement across source policies, not a default.
 pub(super) fn is_local_scalar_name(
     name: &str,
-    selected: &crate::registry_invocation::ResolvedStatementInvocation,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
 ) -> bool {
     tcl_syntax::naming::split_element_ref(name).is_none()
         && selected
@@ -46,8 +46,8 @@ pub(super) fn is_local_scalar_name(
 }
 
 pub(super) fn written_template_literal(
-    view: &crate::registry_invocation::InvocationBodyAssistance,
-    selected: &crate::registry_invocation::ResolvedStatementInvocation,
+    view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     written: usize,
 ) -> Option<String> {
     let mut matching = (0..selected.arguments.len())
@@ -60,7 +60,7 @@ pub(super) fn written_template_literal(
 /// Trait navigation is a May projection; alias and value-copy state require
 /// the separate accepted, definite invocation and original written operands.
 pub(super) fn scan_command<'p>(
-    view: Option<&crate::registry_invocation::InvocationBodyAssistance>,
+    view: Option<&tcl_binding::registry_invocation::InvocationBodyAssistance>,
     cmd_args: &[String],
     braced: &[bool],
     values: &ArgumentValues<'p>,
@@ -156,7 +156,7 @@ pub(super) fn scan_command<'p>(
 }
 
 fn apply_possible_evaluation_traits<'p>(
-    candidates: &[crate::registry_invocation::RegistryInvocationShape],
+    candidates: &[tcl_binding::registry_invocation::RegistryInvocationShape],
     args: &[String],
     braced: &[bool],
     values: &ArgumentValues<'p>,
@@ -250,8 +250,8 @@ fn apply_possible_evaluation_traits<'p>(
 }
 
 fn record_selected_aliases<'p>(
-    view: &crate::registry_invocation::InvocationBodyAssistance,
-    selected: &crate::registry_invocation::ResolvedStatementInvocation,
+    view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     values: &ArgumentValues<'p>,
     traits: &mut HashMap<&'p str, HashSet<ProcArgTrait>>,
     aliases: &mut Aliases<'p>,
@@ -294,8 +294,8 @@ fn record_selected_aliases<'p>(
 }
 
 pub(super) fn selected_alias_layout(
-    view: &crate::registry_invocation::InvocationBodyAssistance,
-    selected: &crate::registry_invocation::ResolvedStatementInvocation,
+    view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
 ) -> Option<(tcl_registry::frame_effect::FrameLevel, usize)> {
     use tcl_registry::frame_effect::{FrameArgLayout, FrameArgumentResolution, FrameLevel};
     if let Some(layout) = view.conditional_parameter_source_alias_layout(selected) {
@@ -329,7 +329,7 @@ pub(super) fn selected_alias_layout(
     let words: Vec<_> = selected
         .evaluated_words
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
         .collect();
     let arguments =
         tcl_registry::InvocationArguments::structured(&words).with_dialect(selected.dialect?);
@@ -343,8 +343,8 @@ pub(super) fn selected_alias_layout(
 }
 
 fn apply_definite_writes<'p>(
-    view: &crate::registry_invocation::InvocationBodyAssistance,
-    selected: &crate::registry_invocation::ResolvedStatementInvocation,
+    view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+    selected: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     values: &ArgumentValues<'p>,
     traits: &mut HashMap<&'p str, HashSet<ProcArgTrait>>,
     aliases: &mut Aliases<'p>,

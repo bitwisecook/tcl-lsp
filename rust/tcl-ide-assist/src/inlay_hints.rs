@@ -34,8 +34,8 @@
 //!
 //! Method-call parameter hints inside class bodies are not provided.
 
+use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_compiler::analyser::{AnalysisResult, Scope};
-use tcl_compiler::command_binding::ir::ProcedureId;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_ide_model::format_template::{FormatOperand, FormatTemplate};
@@ -153,7 +153,7 @@ pub fn inlay_hints_in_program(
 
     if let Some(cu) = unit.as_ref()
         && let Some((image, config)) =
-            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
+            tcl_binding::command_binding::body_report::current_analysis(source, analysis)
         && cu.ir_module.source == image
         && cu.ir_module.lexer_config == config
         && cu.ir_module.source_metadata_input == analysis.resolved_input
@@ -236,11 +236,19 @@ fn collect_parameter_hints(
             continue;
         }
         if !analysis.allows_lexical_declaration_advice() {
-            if let Some(prototype) = tcl_compiler::registry_invocation::source_structure::original_procedure_arguments(source, analysis, seg) {
+            if let Some(prototype) =
+                tcl_binding::registry_invocation::source_structure::original_procedure_arguments(
+                    source, analysis, seg,
+                )
+            {
                 emit_original_procedure_hints(source, &prototype, line_index, range, out);
                 continue;
             }
-        } else if let Some(prototype) = tcl_compiler::registry_invocation::source_structure::original_logical_procedure_arguments(source, analysis, seg) {
+        } else if let Some(prototype) =
+            tcl_binding::registry_invocation::source_structure::original_logical_procedure_arguments(
+                source, analysis, seg,
+            )
+        {
             emit_original_logical_procedure_hints(source, &prototype, line_index, range, out);
             continue;
         }
@@ -978,7 +986,7 @@ fn synopsis_groups(synopsis: &str) -> Vec<String> {
 /// topology. Captured values occupy effective slots but have no written anchor.
 fn emit_original_logical_procedure_hints(
     source: &str,
-    prototype: &tcl_compiler::registry_invocation::source_structure::OriginalLogicalProcedureArguments<'_>,
+    prototype: &tcl_binding::registry_invocation::source_structure::OriginalLogicalProcedureArguments<'_>,
     line_index: &LineIndex,
     range: LspRange,
     out: &mut Vec<InlayHint>,
@@ -1025,7 +1033,7 @@ fn emit_original_logical_procedure_hints(
 /// operands keep a parameter slot without borrowing a written source anchor.
 fn emit_original_procedure_hints(
     source: &str,
-    prototype: &tcl_compiler::registry_invocation::source_structure::OriginalProcedureArguments<'_>,
+    prototype: &tcl_binding::registry_invocation::source_structure::OriginalProcedureArguments<'_>,
     line_index: &LineIndex,
     range: LspRange,
     out: &mut Vec<InlayHint>,

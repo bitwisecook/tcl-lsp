@@ -37,7 +37,8 @@
 //! command substitutions establish nested command contexts. Rich doc-comment
 //! rendering is not done — the summary is surfaced verbatim.
 
-use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_binding::declarations::ProcDef;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_names::call_resolution::{
     CallResolution, program_forced_import_abstains, resolve_called_proc,
 };
@@ -155,7 +156,7 @@ pub fn signature_help_in_program_with_options(
     }
     if analysis.allows_retained_logical_declaration_advice() {
         if let Some(call) =
-            tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                 source,
                 analysis,
                 call_offset,
@@ -332,13 +333,13 @@ fn command_context_with_args(
         let segment = segments.iter().find(|segment| {
             segment.span.start() == head_offset && segment.span.end() <= cursor.command_span().end()
         })?;
-        let mut original = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let mut original = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             segment,
         );
         identities.stamp_original_tokens(&mut original);
-        let effective = tcl_compiler::registry_invocation::effective_command_words(&original);
+        let effective = tcl_binding::registry_invocation::effective_command_words(&original);
         if let Some(effective) = effective {
             let wanted = usize::try_from(active_param).ok()?.checked_add(1)?;
             active_parameter = tcl_ide_model::original_invocation::effective_argument_at(
@@ -368,7 +369,7 @@ fn command_context_with_args(
             argument_count = selected.arguments.len();
             source_words = Some(selected);
         } else if arg_token_count == 0 && at_new_word {
-            incomplete_body_command = tcl_compiler::registry_invocation::original_incomplete_body_registry_invocation_assistance(
+            incomplete_body_command = tcl_binding::registry_invocation::original_incomplete_body_registry_invocation_assistance(
                 registry,
                 identities,
                 &original,
@@ -468,7 +469,7 @@ fn subcommand_signature_help(
 /// independently of mutable reporting name/parameter maps. This is descriptive
 /// Logical advice; no formal cell, accepted arity or entered frame follows.
 fn logical_proc_signature_help(
-    header: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
+    header: &tcl_binding::declarations::LogicalSourceProcedureDeclaration,
     active_param: u32,
     unresolved: bool,
 ) -> Option<SignatureHelp> {

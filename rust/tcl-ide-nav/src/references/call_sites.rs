@@ -37,7 +37,7 @@ pub fn proc_reference_spans(
     analysis: &AnalysisResult,
     ctx: call_resolution::CallResolution<'_>,
     qname: &str,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     source: &str,
 ) -> Vec<tcl_lexer::Span> {
     if analysis.allows_retained_logical_declaration_advice() {
@@ -104,7 +104,7 @@ pub fn proc_reference_spans(
 pub(super) fn logical_proc_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
-    target: &tcl_compiler::analyser::ProcDef,
+    target: &tcl_binding::declarations::ProcDef,
 ) -> Vec<tcl_lexer::Span> {
     let collect = || -> Option<Vec<tcl_lexer::Span>> {
         CurrentSourceContext::capture(source, analysis)?;
@@ -120,7 +120,7 @@ pub(super) fn logical_proc_reference_spans(
         let target = selected.next()?;
         selected.next().is_none().then_some(())?;
         let mut spans: Vec<_> =
-            tcl_compiler::registry_invocation::source_structure::source_logical_procedure_calls(
+            tcl_binding::registry_invocation::source_structure::source_logical_procedure_calls(
                 source, analysis,
             )?
             .into_iter()
@@ -135,7 +135,7 @@ pub(super) fn logical_proc_reference_spans(
             })
             .collect();
         for reference in
-            tcl_compiler::registry_invocation::source_structure::source_logical_name_references(
+            tcl_binding::registry_invocation::source_structure::source_logical_name_references(
                 source, analysis,
             )?
         {
@@ -147,7 +147,7 @@ pub(super) fn logical_proc_reference_spans(
             }
         }
         for callback in
-            tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
                 source, analysis,
             )?
         {
@@ -170,7 +170,7 @@ pub(super) fn logical_proc_at_cursor<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     cursor: u32,
-) -> Option<&'a tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration> {
+) -> Option<&'a tcl_binding::declarations::LogicalSourceProcedureDeclaration> {
     let image = tcl_lexer::SourceImage::document(source);
     let input = analysis.resolved_input.as_ref()?;
     let contains = |span: tcl_lexer::Span| span.start() <= cursor && cursor < span.end();
@@ -180,11 +180,16 @@ pub(super) fn logical_proc_at_cursor<'a>(
             header.matches_source(&image, input) && contains(header.metadata().name_span)
         })
         .collect();
-    if let Some(call) = tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(source, analysis, cursor)
+    if let Some(call) =
+        tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
+            source, analysis, cursor,
+        )
         && let Some(header) = call.declaration(analysis)
-    { headers.push(header); }
+    {
+        headers.push(header);
+    }
     for reference in
-        tcl_compiler::registry_invocation::source_structure::source_logical_name_references(
+        tcl_binding::registry_invocation::source_structure::source_logical_name_references(
             source, analysis,
         )?
     {
@@ -195,7 +200,7 @@ pub(super) fn logical_proc_at_cursor<'a>(
         }
     }
     for callback in
-        tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(
+        tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
             source, analysis,
         )?
     {
@@ -215,14 +220,14 @@ pub(super) fn logical_proc_at_cursor<'a>(
 pub(super) fn logical_class_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
-    target: &tcl_compiler::analyser::ClassDef,
+    target: &tcl_binding::declarations::ClassDef,
 ) -> Vec<tcl_lexer::Span> {
     let collect = || -> Option<Vec<tcl_lexer::Span>> {
         CurrentSourceContext::capture(source, analysis)?;
         analysis.logical_source_class_declaration(target)?;
         let mut spans = Vec::new();
         for candidate in
-            tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates(
                 source, analysis,
             )?
         {
@@ -230,7 +235,7 @@ pub(super) fn logical_class_reference_spans(
                 continue;
             };
             let Some(call) =
-                tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+                tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                     source,
                     analysis,
                     head.span().start(),
@@ -247,7 +252,7 @@ pub(super) fn logical_class_reference_spans(
             }
         }
         for reference in
-            tcl_compiler::registry_invocation::source_structure::source_logical_name_references(
+            tcl_binding::registry_invocation::source_structure::source_logical_name_references(
                 source, analysis,
             )?
         {
@@ -259,7 +264,7 @@ pub(super) fn logical_class_reference_spans(
             }
         }
         for callback in
-            tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates(
                 source, analysis,
             )?
         {
@@ -284,7 +289,7 @@ pub(super) fn logical_class_reference_spans(
             };
             for statement in statements {
                 for operand in statement.operands() {
-                    if matches!(operand.target(analysis, receiver), Some(tcl_compiler::command_binding::LogicalSourceClassRelationTarget::Source(class)) if std::ptr::eq(class, target))
+                    if matches!(operand.target(analysis, receiver), Some(tcl_binding::command_binding::LogicalSourceClassRelationTarget::Source(class)) if std::ptr::eq(class, target))
                     {
                         spans.push(operand.operand().span());
                     }
@@ -319,7 +324,7 @@ pub(super) fn logical_class_reference_spans(
 fn forced_shadow_takes_the_call(
     analysis: &AnalysisResult,
     ctx: call_resolution::CallResolution<'_>,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     def_name: &str,
     def_qualified: &str,
 ) -> bool {
@@ -386,9 +391,9 @@ fn indirect_names_reaching(
 #[must_use]
 fn invocation_references_via_indirection(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     indirect: &std::collections::HashMap<String, tcl_compiler::analyser::indirection::Reaching>,
-    target: Option<&tcl_compiler::analyser::ProcDef>,
+    target: Option<&tcl_binding::declarations::ProcDef>,
 ) -> bool {
     if indirect.is_empty() {
         return false;
@@ -458,7 +463,7 @@ fn invocation_references_via_indirection(
 pub(super) fn invocation_references_via_wildcard_import(
     analysis: &AnalysisResult,
     ctx: call_resolution::CallResolution<'_>,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     def_name: &str,
     def_qualified: &str,
 ) -> bool {
@@ -497,7 +502,7 @@ pub(super) fn invocation_references_via_wildcard_import(
 #[must_use]
 fn invocation_references_named(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
     def_name: &str,
     def_qualified: &str,
@@ -639,7 +644,7 @@ fn definition_displaced_from_its_name(
 
 pub(super) enum RetainedDefinition<'a> {
     Absent,
-    Known(Option<&'a tcl_compiler::command_binding::SourceCommandDefinition>),
+    Known(Option<&'a tcl_binding::command_binding::SourceCommandDefinition>),
 }
 
 /// Exact selected declaration, with called-slot identity for edits and terminal
@@ -647,7 +652,7 @@ pub(super) enum RetainedDefinition<'a> {
 /// blocks lexical assistance; foreign allocations are validated against the
 /// caller's document bytes by the declaration helpers.
 pub(super) fn retained_definition<'a>(
-    inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
     terminal: bool,
     qualified: &str,
 ) -> RetainedDefinition<'a> {
@@ -675,16 +680,16 @@ pub(super) fn retained_definition<'a>(
 #[must_use]
 pub fn invocation_calls_proc(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     source: &str,
 ) -> bool {
     if analysis.allows_retained_logical_declaration_advice() {
         if !inv.lookup.is_execution_site() {
             return false;
         }
-        return tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(source, analysis, inv.range.start())
+        return tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(source, analysis, inv.range.start())
             .and_then(|call| call.declaration(analysis))
             .is_some_and(|header| header.metadata().name_span == proc_def.name_span && header.metadata().body_span == proc_def.body_span);
     }
@@ -726,7 +731,7 @@ pub fn invocation_calls_proc(
 #[must_use]
 pub fn invocation_calls_named(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
     def_name: &str,
     def_qualified: &str,
@@ -739,8 +744,7 @@ pub fn invocation_calls_named(
         let Some(definition) = definition else {
             return false;
         };
-        if definition.kind()
-            != tcl_compiler::command_binding::SourceCommandDefinitionKind::Procedure
+        if definition.kind() != tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure
         {
             return false;
         }
@@ -757,7 +761,7 @@ pub fn invocation_calls_named(
     invocation_references_named(analysis, inv, qname, def_name, def_qualified, source)
 }
 
-/// [`invocation_references_named`] specialised for a [`ProcDef`](tcl_compiler::analyser::ProcDef).
+/// [`invocation_references_named`] specialised for a [`ProcDef`](tcl_binding::declarations::ProcDef).
 ///
 /// Gated by [`definition_displaced_from_its_name`]: a call written after an
 /// `interp alias` / `rename` that took this proc's own name over reaches the
@@ -765,9 +769,9 @@ pub fn invocation_calls_named(
 #[must_use]
 pub fn invocation_references_proc(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &tcl_binding::declarations::ProcDef,
     source: &str,
 ) -> bool {
     if !analysis.allows_lexical_declaration_advice() {
@@ -810,7 +814,7 @@ pub fn invocation_references_proc(
     )
 }
 
-/// [`invocation_references_named`] specialised for a [`ClassDef`](tcl_compiler::analyser::ClassDef).
+/// [`invocation_references_named`] specialised for a [`ClassDef`](tcl_binding::declarations::ClassDef).
 ///
 /// Same command-table gate as [`invocation_references_proc`] — a class
 /// command's name is an ordinary command-table slot and an `interp alias`
@@ -818,9 +822,9 @@ pub fn invocation_references_proc(
 #[must_use]
 pub fn invocation_references_class(
     analysis: &AnalysisResult,
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     qname: &str,
-    class_def: &tcl_compiler::analyser::ClassDef,
+    class_def: &tcl_binding::declarations::ClassDef,
     source: &str,
 ) -> bool {
     if !analysis.allows_lexical_declaration_advice() {
@@ -875,7 +879,7 @@ pub(super) fn class_reference_spans(
     analysis: &AnalysisResult,
     ctx: call_resolution::CallResolution<'_>,
     qname: &str,
-    class_def: &tcl_compiler::analyser::ClassDef,
+    class_def: &tcl_binding::declarations::ClassDef,
     source: &str,
 ) -> Vec<tcl_lexer::Span> {
     if analysis.allows_retained_logical_declaration_advice() {

@@ -21,8 +21,8 @@
 use super::super::helpers::spans::{line_delete_span, original_statement_rewrite_span};
 use super::super::{Optimisation, PassContext};
 use super::load_forwarding::cell_is_linked_outside_frame;
-use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::compilation_unit::FunctionUnit;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 use tcl_values::lattice::LatticeValue;
@@ -48,12 +48,12 @@ use tcl_values::lattice::LatticeValue;
 fn statement_may_have_untracked_effects(
     stmt: &Statement,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     traced: &std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
 ) -> bool {
-    use super::super::helpers::expr_simplify::expr_has_command_subst;
     use crate::gvn::is_pure_tokens_with_metadata_context;
+    use tcl_binding::word_subst::expr_has_command_subst;
 
     match stmt {
         Statement::Barrier { .. } | Statement::NativeCall { .. } | Statement::UpFrame { .. } => {
@@ -202,7 +202,7 @@ struct ForwardEnv<'a> {
     pub(super) ctx: &'a PassContext<'a>,
     fu: &'a FunctionUnit,
     pub(super) registry: tcl_registry::facts::FactView<'a>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     aliased: &'a std::collections::HashSet<String>,
     traced: &'a std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
@@ -376,7 +376,7 @@ fn forwarding_value_consumed(
 /// invocation, which Tcl runs after substituting the forwarded variable.
 fn has_non_endpoint_wildcard_aliasing(
     env: &ForwardEnv<'_>,
-    use_block: crate::command_binding::cfg::BlockId,
+    use_block: tcl_binding::command_binding::cfg::BlockId,
     use_idx: usize,
 ) -> bool {
     env.fu.ssa.blocks.iter().any(|(&block_id, block)| {
@@ -458,7 +458,7 @@ fn build_forward_edits(
 /// or an `AssignExpr` whose expression contains one.  Literal
 /// assignments are handled by the O100 / O102 paths instead.
 fn is_computed_assignment(stmt: &Statement) -> bool {
-    use super::super::helpers::expr_simplify::expr_has_command_subst;
+    use tcl_binding::word_subst::expr_has_command_subst;
     match stmt {
         Statement::AssignValue { value, .. } => value.contains('['),
         Statement::AssignExpr { expr, .. } => expr_has_command_subst(expr),
@@ -474,7 +474,7 @@ fn is_computed_assignment(stmt: &Statement) -> bool {
 /// carried by `env`.
 fn intervening_is_safe(
     env: &ForwardEnv<'_>,
-    block: &crate::command_binding::cfg::Block,
+    block: &tcl_binding::command_binding::cfg::Block,
     ssa_block: &crate::ssa::SsaBlock,
     def_idx: usize,
     use_idx: usize,

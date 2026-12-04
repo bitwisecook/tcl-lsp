@@ -19,10 +19,10 @@
 //! Compiler-owned bodies from an original live procedure compilation request.
 
 use crate::compile_service::BytecodeCompileService;
-use tcl_compiler::command_binding::ir::{
+use tcl_binding::command_binding::ir::{
     Module, Procedure, ProcedureBodyKind, ProcedureId, TopLevelKind,
 };
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_runtime_api::{
     CompileError, NativeCompilationEntry, OriginalProcedureCompileRequest, ProcedureDispatch,
 };

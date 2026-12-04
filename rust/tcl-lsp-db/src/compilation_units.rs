@@ -249,7 +249,7 @@ pub(super) fn supplied_unit_build_options<'a>(
     declared: &'a DeclaredSurface,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<UnitBuildOptions<'a>> {
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
         input,
         cfg.to_config(db),

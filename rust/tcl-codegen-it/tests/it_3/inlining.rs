@@ -87,17 +87,17 @@ mod native_compiled_fixture;
 
 use crate::body_identity;
 use body_identity::{fixture_id, fixture_id_if_present};
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[path = "../../../tcl-compiler/tests/support/analysis_body_identity.rs"]
 mod analysis_body_identity;
 use analysis_body_identity::original_body_for_analysis;
 
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_codegen::inlining::{
     InlineDecision, InliningProfitability, SMALL_BODY_THRESHOLD, classify_proc, count_statements,
     inline_module, inlining_profitability,
 };
-use tcl_compiler::command_binding::ir::{Module, Statement};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::inline_uplevel::{
     PassthroughShape, body_has_frame_reach, detect_passthrough_candidates,
@@ -184,7 +184,7 @@ fn assign_pairs(stmts: &[Statement]) -> Vec<(String, String)> {
 /// The escape summary for one proc (for `classify_proc`).
 fn summary_for(
     summaries: &std::collections::HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
-    id: tcl_compiler::command_binding::ir::ProcedureId,
+    id: tcl_binding::command_binding::ir::ProcedureId,
 ) -> Option<&ProcEscapeSummary> {
     summaries.get(&tcl_core_types::BodyFrameId::Body(id))
 }
@@ -1412,14 +1412,14 @@ fn actual_compiled_procedure_rejects_foreign_modified_and_retired_custody() {
     let (id, procedure) = actual.body();
     assert_eq!(
         procedure.body_kind,
-        tcl_compiler::command_binding::ir::ProcedureBodyKind::Installed
+        tcl_binding::command_binding::ir::ProcedureBodyKind::Installed
     );
     assert!(procedure.publication.is_none());
     assert!(procedure.declaration_site.is_none());
     assert_eq!(procedure.params_raw, "");
     assert_eq!(
         actual.module().top_level.statements,
-        [] as [tcl_compiler::command_binding::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
     assert_eq!(actual.module().body_units.len(), 1);
     assert!(actual.refuses_module(foreign.module()));
@@ -1434,7 +1434,7 @@ fn actual_compiled_procedure_rejects_foreign_modified_and_retired_custody() {
         .clear();
     assert!(actual.refuses_module(&changed));
     let mut wrong_issuer = actual.module().clone();
-    wrong_issuer.procedure_ids = tcl_compiler::command_binding::ir::ProcedureIdIssuer::default();
+    wrong_issuer.procedure_ids = tcl_binding::command_binding::ir::ProcedureIdIssuer::default();
     assert!(actual.refuses_module(&wrong_issuer));
     actual.drop_owner();
     assert!(actual.refuses_module(actual.module()));

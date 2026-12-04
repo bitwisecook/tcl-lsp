@@ -61,7 +61,7 @@ impl RewriteObligation {
 /// Its original words retain source geometry, not evaluation or edit permission.
 pub struct SourceMappingArm {
     body: tcl_lexer::Span,
-    words: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     hook: LoweringHookId,
 }
 
@@ -118,7 +118,7 @@ pub fn mapping_arms(
         };
         let words = walk.source_words(source, command)?;
         if words.origins().iter().enumerate().skip(1).any(|(index, origin)| {
-            !matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
+            !matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
         }) {
             return None;
         }
@@ -171,7 +171,7 @@ fn trace_possible(source: &str, analysis: &AnalysisResult, walk: &FrameWalk<'_>)
         analysis,
         &mut |command, _, _| {
             traced |= walk.source_traits(source, command).is_some_and(
-                tcl_compiler::command_binding::trace_registrations::traits_may_register_trace,
+                tcl_binding::command_binding::trace_registrations::traits_may_register_trace,
             );
             false
         },
@@ -221,7 +221,7 @@ fn original_command_at(
         }
         let words = walk.source_words(source, &command)?;
         if words.origins().iter().enumerate().skip(1).any(|(index, origin)| {
-            !matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
+            !matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
         }) {
             return None;
         }
@@ -248,11 +248,11 @@ pub fn selected_proposed_spec(
     let context = analysis.resolved_input.as_ref()?.availability_context();
     let expected = context.resolve_spec(registry, name)?;
     let retained = match analysis.retained_command_realm()?.binding_at(name, at) {
-        tcl_compiler::realm::RealmBindingFact::Unchanged => true,
-        tcl_compiler::realm::RealmBindingFact::Command(target) => context
+        tcl_binding::realm::RealmBindingFact::Unchanged => true,
+        tcl_binding::realm::RealmBindingFact::Command(target) => context
             .resolve_spec(registry, target)
             .is_some_and(|selected| std::ptr::eq(selected, expected)),
-        tcl_compiler::realm::RealmBindingFact::Rebound => false,
+        tcl_binding::realm::RealmBindingFact::Rebound => false,
     };
     retained.then_some(expected)
 }

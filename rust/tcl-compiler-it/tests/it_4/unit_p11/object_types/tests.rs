@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashSet;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::object_types::*;
 use tcl_core_types::BodyFrameId;
@@ -30,7 +30,7 @@ fn provided_unit(
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let entry = crate::unit_support::provider_fixtures::entry(&registry, providers);
     let context = std::sync::Arc::new(
-        tcl_compiler::environment_ingress::context_for_profile(registry.profile().unwrap())
+        tcl_model::environment_ingress::context_for_profile(registry.profile().unwrap())
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let unit = CompilationUnit::build_with_context_registry(
@@ -366,7 +366,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
             })
             .and_then(|tokens| tokens.source_binding())
             .and_then(
-                tcl_compiler::command_binding::SourceInvocationBinding::proved_execution_target,
+                tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
             )
             .and_then(|target| facts.normal_procedure_result(target))
             .and_then(tcl_compiler::types::TypeLattice::tcl_type);
@@ -702,7 +702,7 @@ fn snit_named_constructor_has_nominal_name_without_a_physical_class() {
         &registry,
         &[crate::unit_support::provider_fixtures::Provider::Snit],
     );
-    let selected = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let selected = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
@@ -714,7 +714,7 @@ fn snit_named_constructor_has_nominal_name_without_a_physical_class() {
             .nominal_definition_name_result(registry.facts())
             .is_some()
     );
-    let unprovided = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let unprovided = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         config,
         registry.facts(),

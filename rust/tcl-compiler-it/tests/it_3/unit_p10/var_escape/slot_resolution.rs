@@ -21,10 +21,10 @@
 
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::command_binding::ir::Script;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::var_escape::slot_resolution::*;
 use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
 use tcl_lexer::Span;
@@ -100,7 +100,7 @@ fn typed_slot_data_refuses_changed_or_unowned_original_names() {
     assert!(assign_local_slots(&changed, &ProcEscapeSummary::default(), &[]).is_empty());
     let mut missing = procedure.body.clone();
     missing.command_binding_sites =
-        tcl_compiler::command_binding::ir::CommandBindingSites::default();
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     assert!(assign_local_slots(&missing, &ProcEscapeSummary::default(), &[]).is_empty());
     let mut unowned = assign_const("$literal", "1");
     if let Statement::AssignConst { name_braced, .. } = &mut unowned {
@@ -165,7 +165,7 @@ fn original_global_handler_does_not_supply_local_slot_frame() {
         .unwrap();
     assert_eq!(
         tokens.source_binding().unwrap().variable_context.frame_kind,
-        tcl_compiler::var_resolve::VariableFrameKind::Global
+        tcl_binding::var_resolve::VariableFrameKind::Global
     );
     assert!(assign_local_slots(&module.top_level, &ProcEscapeSummary::default(), &[]).is_empty());
 }
@@ -181,7 +181,7 @@ fn authored_source_name_roles_cannot_donate_normal_slot_eligibility() {
     assert!(module.source_entry().native_entry.is_none());
     assert!(matches!(
         &module.top_level.statements[1],
-        tcl_compiler::command_binding::ir::Statement::Call { .. }
+        tcl_binding::command_binding::ir::Statement::Call { .. }
     ));
     assert!(assign_local_slots(&module.top_level, &ProcEscapeSummary::default(), &[]).is_empty());
 }

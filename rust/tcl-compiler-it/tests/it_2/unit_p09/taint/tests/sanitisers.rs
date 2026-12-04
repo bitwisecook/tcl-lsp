@@ -77,10 +77,10 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
         let source = format!("set x [gets stdin]; {body}");
         let (_owner, native) =
             crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             native_entry: Some(std::sync::Arc::new(native)),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         };
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(

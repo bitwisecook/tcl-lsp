@@ -20,8 +20,8 @@
 
 use super::super::{Lowerer, MAX_LOWER_NEST_DEPTH, word_is_static_braced};
 use super::DefinerCall;
-use crate::command_binding::ir::{CommandTokens, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::ArgRole;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
@@ -40,11 +40,12 @@ impl Lowerer<'_> {
             && binding.has_original_logical_source_name_role_owner()
             && !binding.has_original_source_layout_owner()
         {
-            let selected = crate::registry_invocation::original_logical_source_definition_layout(
-                self.registry,
-                context.source_analysis_input()?,
-                tokens,
-            )?;
+            let selected =
+                tcl_binding::registry_invocation::original_logical_source_definition_layout(
+                    self.registry,
+                    context.source_analysis_input()?,
+                    tokens,
+                )?;
             return Some(DefinerCall {
                 definition_scope: None,
                 descriptor: selected.descriptor,
@@ -67,7 +68,7 @@ impl Lowerer<'_> {
         }
         let realm = tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         invocation.with_metadata_schema(self.registry, context, realm, |selected| {
             let grammar = selected.authored_source_definition_body_grammar()?;
@@ -122,7 +123,7 @@ impl Lowerer<'_> {
         {
             return false;
         }
-        let Some(advice) = crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+        let Some(advice) = tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             self.registry, Some(context), tokens,
         ) else { return true; };
         if advice.unknown_residual || advice.candidates.is_empty() {
@@ -130,7 +131,7 @@ impl Lowerer<'_> {
         }
         let realm = tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
             .unwrap_or(self.invocation_realm);
         advice.candidates.iter().any(|candidate| {
             let Some(spec) =
@@ -195,7 +196,7 @@ impl Lowerer<'_> {
         let values: Vec<_> = source
             .iter()
             .map(|word| {
-                crate::registry_invocation::effective_invocation_word(
+                tcl_binding::registry_invocation::effective_invocation_word(
                     word,
                     self.config.escapes,
                     dialect.word_values,
@@ -206,7 +207,7 @@ impl Lowerer<'_> {
             .iter()
             .zip(&values)
             .map(|(source, value)| {
-                crate::registry_invocation::invocation_word_with_source(
+                tcl_binding::registry_invocation::invocation_word_with_source(
                     source,
                     value,
                     self.config.escapes,
@@ -243,7 +244,7 @@ impl Lowerer<'_> {
                         .tokens()
                         .is_none_or(|tokens| lowerer.definer_invocation_may_supply_body(tokens));
                 installs
-                    || crate::ir_helpers::nested_bodies(stmt)
+                    || tcl_binding::ir_helpers::nested_bodies(stmt)
                         .into_iter()
                         .any(|body| walk(lowerer, body, depth + 1))
             })
@@ -256,7 +257,7 @@ impl Lowerer<'_> {
 /// A proved call of a document procedure or class/object command runs a body
 /// the module already retains, so it supplies no unretained executable root.
 fn invokes_only_retained_source_commands(
-    binding: &crate::command_binding::SourceInvocationBinding,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
 ) -> bool {
     use tcl_names::command::BindingKind;
     if binding.execution_is_unknown() {

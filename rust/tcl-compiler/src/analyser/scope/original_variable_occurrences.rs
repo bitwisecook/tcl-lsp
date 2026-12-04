@@ -30,7 +30,7 @@ impl Analyser {
         scope_path: &[usize],
         form: tcl_registry::resolved_invocation::VariableReceiverOperandForm,
         conditional_metadata: Option<
-            &crate::registry_invocation::OriginalConditionalRegistryMetadata,
+            &tcl_binding::registry_invocation::OriginalConditionalRegistryMetadata,
         >,
     ) {
         let image = tcl_lexer::SourceImage::document(&self.source);
@@ -50,7 +50,7 @@ impl Analyser {
                 && scope_at(&self.result.global_scope, scope_path)
                     .is_some_and(|scope| scope.kind == ScopeKind::Global);
             let Some(advice) =
-                crate::signature_scan::vendor_variable::VendorSourceVariableAdvice::written(
+                tcl_binding::signature_scan::vendor_variable::VendorSourceVariableAdvice::written(
                     original,
                     span,
                     form,
@@ -85,7 +85,7 @@ impl Analyser {
         let namespace = scope_at(&self.result.global_scope, scope_path)
             .and_then(|scope| scope.naming_scope.clone());
         let context = self.analysis_context();
-        let advice = crate::signature_scan::variable_symbol::OriginalVariableWriteAdvice::new(
+        let advice = tcl_binding::signature_scan::variable_symbol::OriginalVariableWriteAdvice::new(
             span,
             input,
             form,
@@ -95,7 +95,7 @@ impl Analyser {
             &context,
         );
         let same_card =
-            |existing: &crate::signature_scan::variable_symbol::OriginalVariableWriteAdvice| {
+            |existing: &tcl_binding::signature_scan::variable_symbol::OriginalVariableWriteAdvice| {
                 // Cheapest test first: most cards are at another span.
                 existing.span() == advice.span()
                     && existing.receiver_form() == advice.receiver_form()
@@ -126,7 +126,7 @@ impl Analyser {
         declaration_span: Span,
         body_span: Span,
         parameters_span: Option<Span>,
-        kind: crate::signature_scan::vendor_variable::VendorSourceVariableBodyKind,
+        kind: tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBodyKind,
     ) {
         let image = tcl_lexer::SourceImage::document(&self.source);
         let config = self.file_lexer_config();
@@ -149,13 +149,15 @@ impl Analyser {
             self.result
                 .original_vendor_source_name_in_source(&image, config, span)
         });
-        let Some(receipt) = crate::signature_scan::vendor_variable::VendorSourceVariableBody::new(
-            declaration,
-            body,
-            parameters,
-            kind,
-            metadata,
-        ) else {
+        let Some(receipt) =
+            tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBody::new(
+                declaration,
+                body,
+                parameters,
+                kind,
+                metadata,
+            )
+        else {
             return;
         };
         if !self
@@ -178,13 +180,14 @@ impl Analyser {
 
     pub(in super::super) fn original_vendor_variable_metadata(
         &self,
-        original: &crate::signature_scan::vendor_name::VendorSourceNameOccurrence,
-    ) -> Option<crate::registry_invocation::VendorRegistryInvocationShape> {
-        let head = crate::signature_scan::vendor_name::VendorSourceNameInput::from_original_word(
-            original.original_words().first()?,
-            original.name_input().policy(),
-        );
-        crate::registry_invocation::vendor_registry_invocation_shape(
+        original: &tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence,
+    ) -> Option<tcl_binding::registry_invocation::VendorRegistryInvocationShape> {
+        let head =
+            tcl_binding::signature_scan::vendor_name::VendorSourceNameInput::from_original_word(
+                original.original_words().first()?,
+                original.name_input().policy(),
+            );
+        tcl_binding::registry_invocation::vendor_registry_invocation_shape(
             &self.analysis_context(),
             &head,
             original.original_words(),
@@ -198,7 +201,7 @@ impl Analyser {
         form: tcl_registry::resolved_invocation::VariableReceiverOperandForm,
         declaration: bool,
     ) {
-        use crate::signature_scan::variable_symbol::{
+        use tcl_binding::signature_scan::variable_symbol::{
             OriginalVariableSymbolPurpose, OriginalVariableSymbolReceiver,
         };
         if self.result.original_variable_alias_sites.contains(&span)
@@ -306,13 +309,14 @@ impl Analyser {
     pub(super) fn original_variable_occurrence(
         &self,
         span: Span,
-        input: crate::signature_scan::scope::SignatureSourceNameInput,
+        input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
         namespace: Option<tcl_names::namespace::SignatureNamespaceScope>,
-        purpose: crate::signature_scan::variable_symbol::OriginalVariableSymbolPurpose,
-        receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
+        purpose: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolPurpose,
+        receiver: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
         declaration: bool,
-    ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
-        use crate::signature_scan::variable_symbol::{
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
+        use tcl_binding::signature_scan::variable_symbol::{
             OriginalVariableSymbolPurpose, SignatureSourceVariableOccurrence,
         };
         let bindings = self.head_identities.source_bindings_ref();
@@ -408,11 +412,12 @@ impl Analyser {
         &self,
         source_input: &tcl_model::input::ResolvedAnalysisInput,
         span: Span,
-        input: crate::signature_scan::scope::SignatureSourceNameInput,
-        receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
+        input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
+        receiver: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
         declaration: bool,
-    ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
-        use crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
+        use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
         let image = tcl_lexer::SourceImage::document(&self.source);
         let scope = self.head_identities.original_logical_variable_scope_at(
             source_input,
@@ -450,18 +455,19 @@ impl Analyser {
     fn original_namespace_storage_occurrence(
         &self,
         span: Span,
-        input: crate::signature_scan::scope::SignatureSourceNameInput,
+        input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
         namespace: &tcl_names::namespace::SignatureNamespaceScope,
-        receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
+        receiver: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
         declaration: bool,
-        site: crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
-    ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
-        use crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
+        site: tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
+        use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
         let bindings = self.head_identities.source_bindings_ref();
         // Bare names in a namespace frame can select a global table
         // on C8. Only the independently retained point owns that hop.
         if matches!(
-            crate::signature_scan::variable_symbol::variable_input_root_geometry(
+            tcl_binding::signature_scan::variable_symbol::variable_input_root_geometry(
                 input.policy().recipe(),
                 receiver.input_form(&input)?,
                 namespace,
@@ -513,8 +519,8 @@ impl Analyser {
         &self,
         span: Span,
         substitution: bool,
-    ) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
-        use crate::signature_scan::scope::SignatureSourceNameInput;
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
+        use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
         let policy = self.declaration_name_policy()?;
         let config = self.file_lexer_config();
         if !substitution && self.selected_logical_declaration_advice() {
@@ -530,7 +536,7 @@ impl Analyser {
                 .map(SignatureSourceNameInput::OriginalWord)
                 .or_else(|| {
                     let (word, _) = self.head_identities.original_written_word_at_span_in_source(&image, span, config)?;
-                    crate::signature_scan::scope::SignatureSourceNameValue::from_original_variable_operand_root(
+                    tcl_binding::signature_scan::scope::SignatureSourceNameValue::from_original_variable_operand_root(
                         &word, self.word_rules(), policy,
                     ).map(SignatureSourceNameInput::OriginalValue)
                 })
@@ -567,11 +573,11 @@ impl Analyser {
         )
         .ok()?;
         let root = if self.selected_logical_declaration_advice() {
-            crate::signature_scan::variable_name::SignatureSourceVariableRoot::from_original_logical_source_executable(
+            tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot::from_original_logical_source_executable(
                 &arena, &image, config, span, self.word_rules(), policy,
             )
         } else {
-            crate::signature_scan::variable_name::SignatureSourceVariableRoot::from_original_executable(
+            tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot::from_original_executable(
                 &arena, &image, config, span, self.word_rules(), policy,
             )
         };

@@ -49,7 +49,7 @@ fn normal_handler_transfer_preserves_unknown_compiler_protocol() {
             .stored_value_literal(&observed, registry.facts())
             .is_none()
     );
-    let statement = tcl_compiler::command_binding::ir::Statement::Call {
+    let statement = tcl_binding::command_binding::ir::Statement::Call {
         span: tokens.words().first().unwrap().source().span,
         command: "set".into(),
         canonical_command: None,
@@ -120,13 +120,13 @@ fn normal_store_resolves_actual_alias_destination_after_arguments() {
         let places = normal.mutation_places(selected, registry.facts());
         assert_eq!(places.len(), 1);
         let target =
-            tcl_compiler::var_resolve::resolve_place("y", selected, false, registry.facts());
+            tcl_binding::var_resolve::resolve_place("y", selected, false, registry.facts());
         assert_eq!(places[0].kind, tcl_names::place::PlaceKind::Scalar);
         assert!(!places[0].observed && !places[0].dynamic);
         assert!(places[0].cell.is_some());
         assert_eq!(places[0].cell, target.cell);
         assert_eq!(
-            tcl_compiler::var_resolve::canonical_binding_value_name(&places[0]),
+            tcl_binding::var_resolve::canonical_binding_value_name(&places[0]),
             Some("::y".to_owned())
         );
         assert_eq!(

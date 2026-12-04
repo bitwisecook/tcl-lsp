@@ -150,8 +150,8 @@ pub struct OriginalOptimiserAssembly {
     unit: CompilationUnit,
     registry: tcl_registry::RegistrySnapshot,
     dialect: Dialect,
-    expected: HashMap<crate::command_binding::ir::ProcedureId, BodyAnalysisCapsule>,
-    seen: HashSet<crate::command_binding::ir::ProcedureId>,
+    expected: HashMap<tcl_binding::command_binding::ir::ProcedureId, BodyAnalysisCapsule>,
+    seen: HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     owner: Option<OriginalOptimiserPreparedUnit>,
     raw: Vec<Optimisation>,
     group_base: u32,
@@ -323,7 +323,7 @@ pub struct OriginalOptimiserRewriteBatch {
     input: tcl_model::input::ResolvedAnalysisInput,
     registry: tcl_registry::RegistrySnapshot,
     members: Vec<OptimisationPayload>,
-    realm: Arc<crate::realm::CommandBindingRealm>,
+    realm: Arc<tcl_binding::realm::CommandBindingRealm>,
     origin: OriginalOptimiserSourceOrigin,
     dialect: Dialect,
 }
@@ -362,7 +362,7 @@ impl From<&Optimisation> for OptimisationPayload {
 impl OriginalOptimiserRewriteBatch {
     /// Exact independently current source interpretation, not a dispatch grant.
     #[must_use]
-    pub fn matches_source_realm(&self, realm: &crate::realm::CommandBindingRealm) -> bool {
+    pub fn matches_source_realm(&self, realm: &tcl_binding::realm::CommandBindingRealm) -> bool {
         self.realm.as_ref() == realm
     }
     /// Original private source-pipeline inputs, independently rejoined by the adopter.
@@ -403,7 +403,8 @@ pub(super) fn issue_final(
     let Some(input) = cu.ir_module.source_metadata_input.as_ref() else {
         return;
     };
-    let Some(realm) = crate::realm::document_realm_bindings_for_module(&cu.ir_module, registry)
+    let Some(realm) =
+        tcl_binding::realm::document_realm_bindings_for_module(&cu.ir_module, registry)
     else {
         return;
     };

@@ -69,10 +69,10 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::Traits;
 
-use crate::command_binding::cfg::{CfgModule, Function as CfgFunction};
-use crate::command_binding::ir::Module as IrModule;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 mod body_invocations;
 mod call_recording;
@@ -187,8 +187,8 @@ impl CalleeEvidence {
 #[derive(Debug, Clone, Default)]
 pub struct CallSiteEvidence {
     by_callee: BTreeMap<String, CalleeEvidence>,
-    by_body: BTreeMap<crate::command_binding::ir::ProcedureId, CalleeEvidence>,
-    body_labels: BTreeMap<crate::command_binding::ir::ProcedureId, String>,
+    by_body: BTreeMap<tcl_binding::command_binding::ir::ProcedureId, CalleeEvidence>,
+    body_labels: BTreeMap<tcl_binding::command_binding::ir::ProcedureId, String>,
     external_opaque_declarations: BTreeSet<tcl_names::command::CommandAllocationSite>,
     by_implementation: BTreeMap<tcl_names::command::CommandAllocation, CalleeEvidence>,
     /// Whether this round consulted a parameter's value set, i.e. whether
@@ -230,7 +230,7 @@ impl CallSiteEvidence {
     pub fn get_for_body(
         &self,
         module: &IrModule,
-        id: crate::command_binding::ir::ProcedureId,
+        id: tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<CalleeEvidence> {
         let procedure = module
             .procedures
@@ -267,17 +267,24 @@ impl CallSiteEvidence {
     /// Local body IDs with recorded evidence; external-only bodies require `get_for_body`.
     pub fn body_callees(
         &self,
-    ) -> impl Iterator<Item = crate::command_binding::ir::ProcedureId> + '_ {
+    ) -> impl Iterator<Item = tcl_binding::command_binding::ir::ProcedureId> + '_ {
         self.by_body.keys().copied()
     }
 
     /// Presentation of a recorded body, without selecting a callee.
     #[must_use]
-    pub fn display_for_body(&self, id: crate::command_binding::ir::ProcedureId) -> Option<&str> {
+    pub fn display_for_body(
+        &self,
+        id: tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<&str> {
         self.body_labels.get(&id).map(String::as_str)
     }
 
-    fn record_opaque_body(&mut self, id: crate::command_binding::ir::ProcedureId, label: &str) {
+    fn record_opaque_body(
+        &mut self,
+        id: tcl_binding::command_binding::ir::ProcedureId,
+        label: &str,
+    ) {
         self.body_labels.insert(id, label.to_owned());
         self.by_body.entry(id).or_default().poison();
     }
@@ -468,7 +475,7 @@ impl CallSiteEvidence {
     fn record_source_call(
         &mut self,
         qname: String,
-        prefix: &[crate::registry_invocation::EffectiveInvocationWord],
+        prefix: &[tcl_binding::registry_invocation::EffectiveInvocationWord],
         argument_count: usize,
         values: &[Option<String>],
         allocation: Option<&tcl_names::command::CommandAllocation>,
@@ -488,7 +495,7 @@ impl CallSiteEvidence {
             let slot = reached.slots.entry(index).or_default();
             let value = if index < prefix.len() {
                 match &prefix[index] {
-                    crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+                    tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                         Some(value)
                     }
                     _ => None,
@@ -528,7 +535,7 @@ pub(crate) struct CallSiteSourceContext<'a> {
     pub module: &'a IrModule,
     pub declared: Option<&'a tcl_registry::model::DeclaredSurface>,
     pub input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    pub identities: &'a crate::realm::CommandBindingRealm,
+    pub identities: &'a tcl_binding::realm::CommandBindingRealm,
 }
 
 struct CallSiteScanCtx<'a, S> {
@@ -540,7 +547,7 @@ struct CallSiteScanCtx<'a, S> {
     registry: FactView<'a>,
     module: &'a IrModule,
     source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    identities: &'a crate::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
     /// The document's own `# tcl-lsp: stub` declarations, when it has any.
     /// Read through [`CallSiteScanCtx::surface`] so a declared argument role
     /// reaches this scan exactly as a catalogue one does.
@@ -554,7 +561,7 @@ struct CallSiteScanCtx<'a, S> {
     previous: &'a CallSiteEvidence,
     /// The unit's procedures, for the declared parameter list of a body the
     /// scan walks as a caller.
-    procedures: &'a crate::command_binding::ir::ProcedureInventory,
+    procedures: &'a tcl_binding::command_binding::ir::ProcedureInventory,
     /// The procedures an unenumerable dispatch in this scan may reach — see
     /// [`unenumerable_reach`] and
     /// [`CallSiteEvidence::record_unenumerable_caller`].
@@ -570,45 +577,47 @@ impl<'a, S> CallSiteScanCtx<'a, S> {
     /// supplied missing, foreign or stale input never reopens that route.
     fn original_metadata<'b>(
         &self,
-        tokens: &'b crate::command_binding::ir::CommandTokens,
-        owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
+        tokens: &'b tcl_binding::command_binding::ir::CommandTokens,
+        owner: &tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
     ) -> Result<
-        Option<crate::registry_invocation::InvocationMetadataContext<'b>>,
-        crate::registry_invocation::RegistryInvocationDecline,
+        Option<tcl_binding::registry_invocation::InvocationMetadataContext<'b>>,
+        tcl_binding::registry_invocation::RegistryInvocationDecline,
     > {
         self.original_metadata_for_purpose(
             tokens,
             owner,
-            crate::command_binding::original_name_value::OriginalWordSourcePurpose::Invocation,
+            tcl_binding::command_binding::original_name_value::OriginalWordSourcePurpose::Invocation,
         )
     }
 
     fn original_argument_metadata<'b>(
         &self,
-        tokens: &'b crate::command_binding::ir::CommandTokens,
-        owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
+        tokens: &'b tcl_binding::command_binding::ir::CommandTokens,
+        owner: &tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
     ) -> Result<
-        Option<crate::registry_invocation::InvocationMetadataContext<'b>>,
-        crate::registry_invocation::RegistryInvocationDecline,
+        Option<tcl_binding::registry_invocation::InvocationMetadataContext<'b>>,
+        tcl_binding::registry_invocation::RegistryInvocationDecline,
     > {
         self.original_metadata_for_purpose(
             tokens,
             owner,
-            crate::command_binding::original_name_value::OriginalWordSourcePurpose::ArgumentEvaluation,
+            tcl_binding::command_binding::original_name_value::OriginalWordSourcePurpose::ArgumentEvaluation,
         )
     }
 
     fn original_metadata_for_purpose<'b>(
         &self,
-        tokens: &'b crate::command_binding::ir::CommandTokens,
-        owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
-        purpose: crate::command_binding::original_name_value::OriginalWordSourcePurpose,
+        tokens: &'b tcl_binding::command_binding::ir::CommandTokens,
+        owner: &tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
+        purpose: tcl_binding::command_binding::original_name_value::OriginalWordSourcePurpose,
     ) -> Result<
-        Option<crate::registry_invocation::InvocationMetadataContext<'b>>,
-        crate::registry_invocation::RegistryInvocationDecline,
+        Option<tcl_binding::registry_invocation::InvocationMetadataContext<'b>>,
+        tcl_binding::registry_invocation::RegistryInvocationDecline,
     > {
-        use crate::command_binding::original_name_value::OriginalWordSourcePurpose;
-        use crate::registry_invocation::{InvocationMetadataContext, RegistryInvocationDecline};
+        use tcl_binding::command_binding::original_name_value::OriginalWordSourcePurpose;
+        use tcl_binding::registry_invocation::{
+            InvocationMetadataContext, RegistryInvocationDecline,
+        };
         let refusal = RegistryInvocationDecline::IncompleteResolution;
         let binding = tokens.source_binding().ok_or(refusal)?;
         if !self
@@ -679,12 +688,12 @@ impl<'a, S> CallSiteScanCtx<'a, S> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum CallerScopeId {
     TopLevel,
-    Procedure(crate::command_binding::ir::ProcedureId),
+    Procedure(tcl_binding::command_binding::ir::ProcedureId),
     Extra(usize),
 }
 
 struct CallerFrame<'a> {
-    metadata_owner: &'a crate::registry_invocation::OwnedInvocationMetadataContext,
+    metadata_owner: &'a tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
     /// Variable-scope identity — the key into `var_facts`, and the callee
     /// key whose recorded arguments a `$param` dispatch word may take.
     scope: CallerScopeId,
@@ -735,12 +744,12 @@ struct ModuleVarFacts {
 pub(crate) struct ExtraCallSiteScanContext {
     /// Method/body-unit identity when this CFG is also consumed by the full
     /// per-unit lattice build. Upframe-only scan contexts leave this absent.
-    analysis_body: Option<crate::command_binding::ir::ProcedureId>,
+    analysis_body: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Variable-scope identity carried by the CFG itself.
     cfg: CfgFunction,
     /// The namespace Tcl selects when this body actually executes.  `TclOO`
     /// instance methods receive their object's namespace only at runtime.
-    execution_namespace: crate::command_binding::ir::ExecutionNamespace,
+    execution_namespace: tcl_binding::command_binding::ir::ExecutionNamespace,
     /// Whether this body contains a command whose target can therefore differ
     /// from the lexical fallback represented by `cfg`.
     requires_runtime_command_namespace: bool,
@@ -749,7 +758,7 @@ pub(crate) struct ExtraCallSiteScanContext {
 impl ExtraCallSiteScanContext {
     pub(crate) fn body_analysis_cfg(
         &self,
-        id: crate::command_binding::ir::ProcedureId,
+        id: tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<&CfgFunction> {
         (self.analysis_body == Some(id)).then_some(&self.cfg)
     }
@@ -766,8 +775,8 @@ impl ExtraCallSiteScanContext {
 pub(crate) fn collect_call_site_constants(
     cfg_module: &CfgModule,
     extra_callers: &[ExtraCallSiteScanContext],
-    procedures: &crate::command_binding::ir::ProcedureInventory,
-    future_call_sites: &[crate::command_binding::SourceFutureCallSite],
+    procedures: &tcl_binding::command_binding::ir::ProcedureInventory,
+    future_call_sites: &[tcl_binding::command_binding::SourceFutureCallSite],
     source: CallSiteSourceContext<'_>,
 ) -> CallSiteEvidence {
     let CallSiteSourceContext {
@@ -820,7 +829,7 @@ pub(crate) fn collect_call_site_constants(
 fn record_future_callers(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
-    sites: &[crate::command_binding::SourceFutureCallSite],
+    sites: &[tcl_binding::command_binding::SourceFutureCallSite],
 ) {
     for site in sites {
         if site.binding.unknown {
@@ -884,7 +893,7 @@ fn run_to_fixpoint(round: impl Fn(&CallSiteEvidence) -> CallSiteEvidence) -> Cal
 /// without it, one `eval $script` anywhere in a workspace would withdraw
 /// every interprocedural seed in every file.
 fn unenumerable_reach(
-    declared: &crate::command_binding::ir::ProcedureInventory,
+    declared: &tcl_binding::command_binding::ir::ProcedureInventory,
     declared_linkage: Traits,
     project_wide: &HashSet<String, impl std::hash::BuildHasher>,
 ) -> Vec<String> {
@@ -936,7 +945,7 @@ fn record_runtime_selected_extra_callers(
     if extra_callers.iter().any(|caller| {
         matches!(
             &caller.execution_namespace,
-            crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
+            tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
         ) && caller.requires_runtime_command_namespace
     }) {
         record_unenumerable_targets(out, ctx);
@@ -945,7 +954,7 @@ fn record_runtime_selected_extra_callers(
 
 #[derive(Clone, Copy)]
 struct SourceCallSiteEntry<'a> {
-    entry: Option<&'a crate::command_binding::SourceAnalysisEntry>,
+    entry: Option<&'a tcl_binding::command_binding::SourceAnalysisEntry>,
     input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
 }
 

@@ -22,8 +22,6 @@ use super::{
     FunctionBuildInputs, FunctionLatticeInputs, FunctionUnit, MethodBodyFacts, ModuleAnalysisFacts,
     ModuleTraceFacts, ParamSeeds, UnitDialect,
 };
-use crate::command_binding::cfg::Function as CfgFunction;
-use crate::command_binding::ir_facts::IrulesEventBodyBinding;
 use crate::def_use::{DefUseFacts, build_def_use_chains};
 use crate::rendered_properties::{RenderedValueProps, propagate_rendered_props_with_config};
 use crate::sccp::SccpResult;
@@ -37,6 +35,8 @@ use crate::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_c
 use crate::types::TypeLattice;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::AnalysisTier;
 
@@ -52,13 +52,13 @@ struct FullSccpInputs<'a> {
 
 struct FullSccpArtifacts {
     fold_policy: tcl_values::expr::FoldPolicy,
-    pub(super) dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    pub(super) dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     pub(super) sccp: SccpResult,
 }
 
 struct FullDerivedArtifacts {
     pub(super) sccp: SccpResult,
-    pub(super) dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    pub(super) dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     pub(super) semantic_value_projection: Arc<crate::sccp::SemanticValueProjection>,
     pub(super) types: HashMap<ValueKey, TypeLattice>,
     pub(super) return_type: TypeLattice,
@@ -79,7 +79,7 @@ fn build_full_ssa_artifacts(
     )
     .with_expression_parser(entry.expression_parser);
     let metadata = inputs.source_metadata_input.and_then(|input| {
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             inputs.registry,
             input,
             inputs.config,
@@ -118,7 +118,7 @@ fn build_full_sccp_artifacts(
         fold_policy,
     } = *full;
     let dynamic_names =
-        crate::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
+        tcl_binding::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase(3);
     let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
@@ -160,9 +160,12 @@ fn build_full_sccp_artifacts(
     let dynamic_names = if sccp.executable_blocks.len() == cfg.blocks.len() {
         dynamic_names
     } else {
-        crate::dynamic_names::dynamic_name_barrier_in(cfg, inputs.registry, inputs.config, |id| {
-            sccp.executable_blocks.contains(id)
-        })
+        tcl_binding::dynamic_names::dynamic_name_barrier_in(
+            cfg,
+            inputs.registry,
+            inputs.config,
+            |id| sccp.executable_blocks.contains(id),
+        )
     };
     FullSccpArtifacts {
         fold_policy,
@@ -180,7 +183,7 @@ fn propagate_full_type_artifacts(
     let type_metadata = TypePropagationMetadata {
         registry: inputs.registry,
         context: inputs.source_metadata_input.and_then(|input| {
-            crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                 inputs.registry,
                 input,
             )
@@ -237,7 +240,7 @@ fn build_full_derived_artifacts(
             crate::sccp::ExistenceMetadataInputs {
                 registry: inputs.registry,
                 context: inputs.source_metadata_input.and_then(|input| {
-                    crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                    tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                         inputs.registry,
                         input,
                     )
@@ -357,7 +360,7 @@ impl FunctionUnit {
     /// per-function [`Self::build`] / [`Self::build_with_param_constants`]
     /// entry points default to an empty set (no object typing); the
     /// compilation-unit builders ([`Self::build_for`] and friends) source the
-    /// real set from [`crate::signature_scan`].
+    /// real set from [`tcl_binding::signature_scan`].
     ///
     /// `trace_facts` ([`ModuleTraceFacts`]) is the module-wide variable-trace
     /// fact, so a name traced by a *different* proc still forces SCCP to
@@ -390,7 +393,7 @@ impl FunctionUnit {
                 known_classes,
                 trace_facts,
                 analysis_context: &crate::value_transfer::AnalysisContextKey::detached(),
-                command_trust: &crate::command_binding::ModuleCommandMutations::default(),
+                command_trust: &tcl_binding::command_binding::ModuleCommandMutations::default(),
                 event_body: None,
             },
         )
@@ -559,7 +562,7 @@ impl FunctionUnit {
     /// analysis context: the per-procedure path of a unit build and of the
     /// memoised lattice, whose key carries the same context. The command
     /// trust the driver folds under is the context's own
-    /// [`crate::command_binding::CommandTrustSnapshot`], so a memoised unit
+    /// [`tcl_binding::command_binding::CommandTrustSnapshot`], so a memoised unit
     /// and a fresh one answer alike by construction, and a module whose
     /// bindings differ is a different key rather than a stale hit (#2164).
     #[must_use]
@@ -664,7 +667,7 @@ impl FunctionUnit {
         known_classes: &HashSet<String>,
         extra_global_escaping: &HashSet<String>,
         trace_facts: ModuleTraceFacts<'_>,
-        command_trust: &crate::command_binding::ModuleCommandMutations,
+        command_trust: &tcl_binding::command_binding::ModuleCommandMutations,
         procedures: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     ) -> Self {
         let UnitDialect {
@@ -698,9 +701,9 @@ impl FunctionUnit {
     }
 
     /// Build a **`TclOO` method body**'s unit from its typed
-    /// [`crate::command_binding::ir::MethodDef`], so the analyses see the method's own params
+    /// [`tcl_binding::command_binding::ir::MethodDef`], so the analyses see the method's own params
     /// *and* the class's instance variables (the cross-definition-block union
-    /// lowering computes — see [`crate::command_binding::ir::MethodDef::instance_vars`]).
+    /// lowering computes — see [`tcl_binding::command_binding::ir::MethodDef::instance_vars`]).
     ///
     /// The instance-variable half feeds the existence fold (a class-level
     /// `variable x` binds `x` in every method frame with no binding command
@@ -712,17 +715,20 @@ impl FunctionUnit {
     pub fn build_for_method(
         name: impl Into<String>,
         cfg: CfgFunction,
-        method: (tcl_ir::ProcedureId, &crate::command_binding::ir::MethodDef),
+        method: (
+            tcl_ir::ProcedureId,
+            &tcl_binding::command_binding::ir::MethodDef,
+        ),
         dialect: UnitDialect<'_>,
         known_classes: &HashSet<String>,
         trace_facts: ModuleTraceFacts<'_>,
-        command_trust: &crate::command_binding::ModuleCommandMutations,
+        command_trust: &tcl_binding::command_binding::ModuleCommandMutations,
     ) -> Self {
         let (body_id, method) = method;
         let facts = Arc::new(MethodBodyFacts::from_method(method));
-        let mut entry_context = crate::var_resolve::ResolveContext::for_frame(
-            crate::var_resolve::VariableFrameKind::Local,
-            crate::var_resolve::BindingIdentity::Bound,
+        let mut entry_context = tcl_binding::var_resolve::ResolveContext::for_frame(
+            tcl_binding::var_resolve::VariableFrameKind::Local,
+            tcl_binding::var_resolve::BindingIdentity::Bound,
             None,
         );
         entry_context.instance_vars = if facts.original_source {
@@ -916,7 +922,7 @@ impl FunctionUnit {
             memory_ssa: None,
             // A guarded unit's lattices are all trivial and every per-proc
             // pass skips it, so the barrier stays clear (never consulted).
-            dynamic_names: crate::dynamic_names::DynamicNameBarrier::default(),
+            dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier::default(),
             complexity_guarded: true,
             tier: AnalysisTier::ComplexityGuarded,
             base_offset: 0,
@@ -958,15 +964,15 @@ fn extend_existence_folds(
 pub(super) fn conditional_function_source_entry(
     cfg: &CfgFunction,
     input: Option<&tcl_model::input::ResolvedAnalysisInput>,
-) -> crate::var_resolve::ResolveContext {
-    let mut entry = crate::var_resolve::ResolveContext::for_frame(
-        crate::var_resolve::VariableFrameKind::Unknown,
-        crate::var_resolve::BindingIdentity::Bound,
-        input.map(crate::command_binding::source_input_dialect),
+) -> tcl_binding::var_resolve::ResolveContext {
+    let mut entry = tcl_binding::var_resolve::ResolveContext::for_frame(
+        tcl_binding::var_resolve::VariableFrameKind::Unknown,
+        tcl_binding::var_resolve::BindingIdentity::Bound,
+        input.map(tcl_binding::command_binding::source_input_dialect),
     );
     entry.source_read_configuration = input.map_or(
-        crate::var_resolve::SourceReadConfiguration::Unavailable,
-        |input| crate::var_resolve::SourceReadConfiguration::Selected(input.lexer_config()),
+        tcl_binding::var_resolve::SourceReadConfiguration::Unavailable,
+        |input| tcl_binding::var_resolve::SourceReadConfiguration::Selected(input.lexer_config()),
     );
     entry.namespace_known = false;
     if let Some(namespace) = cfg.namespace_context.as_deref() {
@@ -978,8 +984,8 @@ pub(super) fn conditional_function_source_entry(
 /// Preserve the actual retained activation before applying a method overlay.
 pub(crate) fn function_source_entry(
     cfg: &CfgFunction,
-    entry_context: Option<&crate::var_resolve::ResolveContext>,
-) -> crate::var_resolve::ResolveContext {
+    entry_context: Option<&tcl_binding::var_resolve::ResolveContext>,
+) -> tcl_binding::var_resolve::ResolveContext {
     let source_entry = cfg
         .command_binding_sites
         .iter()
@@ -1030,7 +1036,7 @@ pub(crate) fn function_source_entry(
         conditional_function_source_entry(cfg, cfg.facts.metadata_context.source_analysis_input())
     } else {
         // Explicit source-absent Standalone model data keeps its own frame API.
-        crate::var_resolve::ResolveContext::for_function(&cfg.name)
+        tcl_binding::var_resolve::ResolveContext::for_function(&cfg.name)
     };
     cfg.namespace_context.as_deref().map_or_else(
         || entry.clone(),

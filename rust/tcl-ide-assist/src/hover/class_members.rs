@@ -107,7 +107,7 @@ pub(super) fn source_constructor_hover(
     let prefix =
         source_structure::original_word_cursor_prefix(source, analysis, cursor_offset).ok()??;
     (prefix.word_index() == 0).then_some(())?;
-    let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+    let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
         source,
         analysis,
         prefix.container_span().start(),
@@ -259,7 +259,7 @@ pub(super) fn class_member_hover_text(
 /// the same way.
 fn member_declaration_hover_text(
     analysis: &AnalysisResult,
-    class_def: &tcl_compiler::analyser::types::ClassDef,
+    class_def: &tcl_binding::declarations::ClassDef,
     word: &str,
     cursor_offset: u32,
 ) -> Option<String> {
@@ -268,7 +268,7 @@ fn member_declaration_hover_text(
         return None;
     }
     let qname = &class_def.qualified_name;
-    let note = |label: &str, m: &tcl_compiler::analyser::types::MethodDef| {
+    let note = |label: &str, m: &tcl_binding::declarations::MethodDef| {
         let suffix = oo_method_resolution_note(analysis, qname, &m.name)
             .map_or(String::new(), |n| format!("  \n{n}"));
         format!(
@@ -313,8 +313,8 @@ pub(super) fn method_dispatch_hover(
     use std::ops::ControlFlow;
     if let Some(selected) = receiver_identity::method_at_cursor(analysis, source, cursor_offset) {
         let label = match selected.receiver() {
-            tcl_compiler::command_binding::SourceMethodReceiver::Instance => "method",
-            tcl_compiler::command_binding::SourceMethodReceiver::Class => "classmethod",
+            tcl_binding::command_binding::SourceMethodReceiver::Instance => "method",
+            tcl_binding::command_binding::SourceMethodReceiver::Class => "classmethod",
         };
         return ControlFlow::Break(Some(Hover::markdown(format!(
             "**{label}** `{}::{}` ({} param(s))",

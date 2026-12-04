@@ -18,10 +18,10 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::command_binding::ir::Module;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan;
-use tcl_compiler::native_compilation_admission::script_admission_plan;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::*;
+use tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan;
+use tcl_binding::native_compilation_admission::script_admission_plan;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_runtime_api::NativeCompilationAdmissionScope;
 
@@ -109,9 +109,9 @@ fn original_native_restoration_retains_required_script_and_procedure_provider_pl
         script_admission_plan(&restored, NativeCompilationAdmissionScope::ProcedureBody),
         NativeCompilationAdmissionPlan::HostProcedure(source),
     );
-    assert!(tcl_compiler::native_compilation_admission::script_requires_admission(&restored));
+    assert!(tcl_binding::native_compilation_admission::script_requires_admission(&restored));
     assert!(Arc::ptr_eq(
-        &tcl_compiler::native_compilation_admission::retained_script_admission(&restored).unwrap(),
+        &tcl_binding::native_compilation_admission::retained_script_admission(&restored).unwrap(),
         &original,
     ));
 }
@@ -196,12 +196,12 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
     let failure = original.failure.as_ref().unwrap();
     assert_ne!(
         failure.dependencies,
-        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationDependency; 0]
+        [] as [tcl_binding::command_binding::compiled_preflight::SourceNativeCompilationDependency;
+            0]
     );
     assert_ne!(
         failure.contexts,
-        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationContext;
-            0]
+        [] as [tcl_binding::command_binding::compiled_preflight::SourceNativeCompilationContext; 0]
     );
     let mut unchanged = module.top_level.clone();
     assert!(owner.restore_script_bindings(&mut unchanged));
@@ -209,7 +209,7 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
         unchanged.facts.native_compilation_admission.as_ref(),
         Some(original)
     );
-    assert!(tcl_compiler::native_compilation_admission::script_requires_admission(&unchanged));
+    assert!(tcl_binding::native_compilation_admission::script_requires_admission(&unchanged));
     for axis in 0..4 {
         let mut restored = module.top_level.clone();
         let admission = Arc::make_mut(

@@ -27,7 +27,7 @@ use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 fn capture(
     source: &str,
 ) -> (

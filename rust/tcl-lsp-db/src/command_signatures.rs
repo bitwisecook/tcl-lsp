@@ -50,7 +50,7 @@ pub fn project_original_command_signatures(
     project: Project,
 ) -> Arc<
     HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
         Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
     >,
 > {
@@ -61,7 +61,7 @@ pub(super) fn merge_original_command_signatures(
     signatures: impl IntoIterator<Item = Arc<Vec<ItemSig>>>,
 ) -> Arc<
     HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
         Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
     >,
 > {
@@ -86,8 +86,7 @@ pub(super) fn merge_original_command_signatures(
 pub fn project_original_command_arities(
     db: &dyn TclDb,
     project: Project,
-) -> Arc<HashMap<tcl_compiler::signature_scan::scope::SignatureSourceCommand, Vec<(usize, usize)>>>
-{
+) -> Arc<HashMap<tcl_binding::signature_scan::scope::SignatureSourceCommand, Vec<(usize, usize)>>> {
     use tcl_compiler::analyser::ItemKind;
     Arc::new(
         project_original_command_signatures(db, project)
@@ -140,11 +139,11 @@ pub(super) fn select_original_command_signatures(
     db: &dyn TclDb,
     name: OriginalCommandSlot<'_>,
     table: &HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
         Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
     >,
 ) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
-    let selected = tcl_compiler::signature_scan::scope::first_matching_byte_publications(
+    let selected = tcl_binding::signature_scan::scope::first_matching_byte_publications(
         name.policy(db),
         std::slice::from_ref(name.slot(db)),
         table.iter(),
@@ -166,7 +165,7 @@ pub(super) fn select_original_command_signatures(
 pub fn original_lookup_command_signatures(
     db: &dyn TclDb,
     project: Project,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
 ) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
     original_lookup_command_signatures_using(db, lookup, |key| {
         original_command_signatures(db, project, key)
@@ -175,7 +174,7 @@ pub fn original_lookup_command_signatures(
 
 pub(super) fn original_lookup_command_signatures_using<'db>(
     db: &'db dyn TclDb,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
     mut query: impl FnMut(
         OriginalCommandSlot<'db>,
     ) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>>,
@@ -215,7 +214,7 @@ pub fn original_command_arity<'db>(
     name: OriginalCommandSlot<'db>,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
     let table = project_original_command_arities(db, project);
-    let matching = tcl_compiler::signature_scan::scope::first_matching_byte_publications(
+    let matching = tcl_binding::signature_scan::scope::first_matching_byte_publications(
         name.policy(db),
         std::slice::from_ref(name.slot(db)),
         table.iter(),
@@ -264,7 +263,7 @@ fn original_command_arity_for_inputs<'db>(
 pub fn original_lookup_command_arities(
     db: &dyn TclDb,
     project: Project,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
     original_lookup_command_arities_with_mode(
         (db, project, ProjectSourceInputMode::Standalone),
@@ -274,7 +273,7 @@ pub fn original_lookup_command_arities(
 
 pub(super) fn original_lookup_command_arities_with_mode(
     source: (&dyn TclDb, Project, ProjectSourceInputMode),
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
     let (db, project, mode) = source;
     let mut slots = Vec::new();

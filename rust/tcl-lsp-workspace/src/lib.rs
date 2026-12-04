@@ -19,8 +19,19 @@
 //! Workspace source discovery and bounded scan workers.
 
 pub mod pack_configuration;
+pub mod package_database;
 mod scan_candidates;
 mod scan_tasks;
 
 pub use scan_candidates::collect_tcl_files;
 pub use scan_tasks::WorkspaceScanTaskWindow;
+
+/// Emit the workspace scan trace when `TCL_LSP_TRACE_WORKSPACE_SCAN` is set.
+#[macro_export]
+macro_rules! workspace_scan_trace {
+    ($($arg:tt)*) => {
+        if std::env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").is_some() {
+            eprintln!("[workspace_scan] {}", format_args!($($arg)*));
+        }
+    };
+}

@@ -35,7 +35,7 @@ impl CodegenCtx<'_> {
             .invocation_tokens
             .as_deref()
             .and_then(|tokens| {
-                tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+                tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                     self.registry,
                     None,
                     tokens,

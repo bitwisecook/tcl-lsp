@@ -38,7 +38,7 @@ fn original_signature_root_and_bodies_keep_file_bom_and_parent_word_geometry() {
         let mut config = input.lexer_config();
         config.leading_bom = bom;
         config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let result = tcl_compiler::signature_scan::extract_signatures_with_config(
+        let result = tcl_binding::signature_scan::extract_signatures_with_config(
             source,
             config,
             registry.facts(),
@@ -81,19 +81,19 @@ fn selected_scan_clauses_use_availability_and_original_keyword_values() {
     // These are readonly signature projections, not executed Tcl results.
     for (environment, count) in [("tcl8.4", 0), ("tcl8.6", 2)] {
         let registry = tcl_registry::model::ingress::static_context_for(environment).commands();
-        let result = tcl_compiler::signature_scan::extract_signatures(
+        let result = tcl_binding::signature_scan::extract_signatures(
             "try {proc guarded {} {}} finally {proc cleanup {} {}}",
             registry.facts(),
         );
         assert_eq!(result.procs.len(), count, "{environment}");
     }
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let escaped = tcl_compiler::signature_scan::extract_signatures(
+    let escaped = tcl_binding::signature_scan::extract_signatures(
         "if 1 th\\en {proc selected {} {}}",
         registry.facts(),
     );
     assert!(escaped.procs.contains_key("::selected"));
-    let computed = tcl_compiler::signature_scan::extract_signatures(
+    let computed = tcl_binding::signature_scan::extract_signatures(
         "if 1 $keyword {proc withheld {} {}}",
         registry.facts(),
     );
@@ -120,7 +120,7 @@ fn selected_scan_variable_elements_use_member_effect_and_written_offsets() {
         subcommands: SUBCOMMANDS,
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "search-path grow auto_path /opt/library",
         registry.facts(),
     );
@@ -129,30 +129,30 @@ fn selected_scan_variable_elements_use_member_effect_and_written_offsets() {
     let selected = tcl_source::segment::segment_commands("search-path grow auto_path /opt/library");
     assert_eq!(result.auto_path_entries[0].range, selected[0].argv[3].span);
     assert_eq!(
-        tcl_compiler::signature_scan::extract_signatures(
+        tcl_binding::signature_scan::extract_signatures(
             "search-path grow unrelated /opt/library",
             registry.facts(),
         )
         .auto_path_entries,
-        [] as [tcl_compiler::signature_scan::types::SignatureAutoPathEntry; 0]
+        [] as [tcl_binding::signature_scan::types::SignatureAutoPathEntry; 0]
     );
 }
 
 fn selected_inventory(
     source: &str,
     registry: &tcl_registry::CommandRegistry,
-    metadata: tcl_compiler::registry_invocation::InvocationMetadataInput<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataInput<'_>,
 ) -> (
     tcl_lexer::LexerConfig,
-    tcl_compiler::command_binding::SourceCommandBindings,
+    tcl_binding::command_binding::SourceCommandBindings,
 ) {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             metadata_context: metadata,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -181,9 +181,9 @@ fn selected_scan_inventory_keeps_replacements_and_direct_renamed_operands() {
         let (config, bindings) = selected_inventory(
             source,
             registry,
-            tcl_compiler::registry_invocation::InvocationMetadataInput::default(),
+            tcl_binding::registry_invocation::InvocationMetadataInput::default(),
         );
-        let selected = tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
+        let selected = tcl_binding::signature_scan::extract_signatures_with_original_bindings(
             source,
             config,
             registry.facts(),
@@ -197,7 +197,7 @@ fn selected_scan_inventory_keeps_replacements_and_direct_renamed_operands() {
     }
     // Compatibility describes the supplied header, without claiming its
     // current installer. Only an actual inventory can exclude replacement.
-    let header = tcl_compiler::signature_scan::extract_signatures(
+    let header = tcl_binding::signature_scan::extract_signatures(
         "proc catch args {}; catch {proc header_only {} {}}",
         registry.facts(),
     );
@@ -221,11 +221,11 @@ fn selected_scan_supplied_availability_and_missing_owner_are_terminal() {
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, older, config);
     for metadata in [
-        tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(Some(&input)),
-        tcl_compiler::registry_invocation::InvocationMetadataInput::SuppliedSource(None),
+        tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(Some(&input)),
+        tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(None),
     ] {
         let (config, bindings) = selected_inventory(source, registry, metadata);
-        let result = tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
+        let result = tcl_binding::signature_scan::extract_signatures_with_original_bindings(
             source,
             config,
             registry.facts(),
@@ -234,7 +234,7 @@ fn selected_scan_supplied_availability_and_missing_owner_are_terminal() {
         assert!(result.procs.is_empty());
     }
     assert!(
-        tcl_compiler::signature_scan::extract_signatures(source, registry.facts())
+        tcl_binding::signature_scan::extract_signatures(source, registry.facts())
             .procs
             .contains_key("::selected")
     );
@@ -252,9 +252,9 @@ fn selected_scan_captured_prefixes_cannot_borrow_written_body_tokens() {
     let (config, bindings) = selected_inventory(
         source,
         registry,
-        tcl_compiler::registry_invocation::InvocationMetadataInput::default(),
+        tcl_binding::registry_invocation::InvocationMetadataInput::default(),
     );
-    let result = tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
+    let result = tcl_binding::signature_scan::extract_signatures_with_original_bindings(
         source,
         config,
         registry.facts(),
@@ -267,7 +267,7 @@ fn selected_scan_captured_prefixes_cannot_borrow_written_body_tokens() {
             .iter()
             .any(|invocation| invocation.name == "branch")
     );
-    let expanded = tcl_compiler::signature_scan::extract_signatures(
+    let expanded = tcl_binding::signature_scan::extract_signatures(
         "catch {*}{proc withheld {} {}}",
         registry.facts(),
     );
@@ -279,7 +279,7 @@ fn multiple_handlers_dispatch_correctly() {
     crate::install_surfaces();
     // The document's own tcl8.6 grammar, as `extract_signatures` derives it.
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "package require Tcl 8.6\nsource /abs/path.tcl\nproc bar {} {}",
         registry.facts(),
     );
@@ -301,7 +301,7 @@ fn custom_registry_hook_dispatches_without_a_command_spelling_branch() {
         analyser_hook: Some(AnalyserHookId::Source),
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "background-load-script /opt/app/init.tcl",
         registry.facts(),
     );
@@ -313,7 +313,7 @@ fn custom_registry_hook_dispatches_without_a_command_spelling_branch() {
 #[test]
 fn qualified_heads_and_registry_subcommand_prefixes_keep_signature_facts() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "::package req Tcl 8.6\n::namespace ev tools {::proc helper {} {}}",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -327,7 +327,7 @@ fn qualified_heads_and_registry_subcommand_prefixes_keep_signature_facts() {
 #[test]
 fn namespace_eval_recurses_into_body() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace eval ns { proc inner {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -339,7 +339,7 @@ fn namespace_eval_recurses_into_body() {
 #[test]
 fn namespace_eval_absolute_rebases_prefix() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace eval outer { namespace eval ::abs { proc foo {} {} } }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -352,7 +352,7 @@ fn namespace_eval_absolute_rebases_prefix() {
 #[test]
 fn handle_if_then_else_recurses_both_branches() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "if {$x} { proc thenproc {} {} } else { proc elseproc {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -365,7 +365,7 @@ fn handle_if_then_else_recurses_both_branches() {
 #[test]
 fn handle_if_elseif_chain_recurses_each_body() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "if {$x} { proc a {} {} } elseif {$y} { proc b {} {} } elseif {$z} { proc c {} {} } else { proc d {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -379,7 +379,7 @@ fn handle_if_elseif_chain_recurses_each_body() {
 #[test]
 fn handle_if_explicit_then_keyword() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "if {$x} then { proc thenproc {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -391,7 +391,7 @@ fn handle_if_explicit_then_keyword() {
 #[test]
 fn handle_catch_braced_body() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "catch { proc inner {} {} } result",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -403,7 +403,7 @@ fn handle_catch_braced_body() {
 #[test]
 fn handle_catch_unbraced_body_skipped() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "catch $script",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -416,7 +416,7 @@ fn handle_catch_unbraced_body_skipped() {
 #[test]
 fn handle_try_with_finally() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "try { proc tryproc {} {} } finally { proc finallyproc {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -429,7 +429,7 @@ fn handle_try_with_finally() {
 #[test]
 fn handle_try_with_on_handler() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "try { proc tryproc {} {} } on error {res opts} { proc onproc {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -442,7 +442,7 @@ fn handle_try_with_on_handler() {
 #[test]
 fn handle_try_with_trap_handler() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "try { proc tryproc {} {} } trap {ARITH DIVZERO} {res opts} { proc trapproc {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -467,7 +467,7 @@ fn class_definer_families_recognised_from_registry() {
         ("snit::widgetadaptor G {}", "::G"),
         ("itcl::class H { variable x }", "::H"),
     ] {
-        let result = tcl_compiler::signature_scan::extract_signatures(
+        let result = tcl_binding::signature_scan::extract_signatures(
             src,
             tcl_registry::model::ingress::static_context_for("")
                 .commands()
@@ -496,7 +496,7 @@ fn qualified_definer_spellings_resolve_to_the_same_specs() {
         ("::snit::widgetadaptor G {}", "::G"),
         ("::itcl::class H { variable x }", "::H"),
     ] {
-        let result = tcl_compiler::signature_scan::extract_signatures(
+        let result = tcl_binding::signature_scan::extract_signatures(
             src,
             tcl_registry::model::ingress::static_context_for("")
                 .commands()
@@ -515,7 +515,7 @@ fn qualified_proc_spelling_recognised() {
     // `::proc` names the same global command as `proc`; canonical
     // registry resolution recognises it where the former name list
     // did not.
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "::proc foo {} {}",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -529,7 +529,7 @@ fn braced_body_non_definer_not_treated_as_definer() {
     crate::install_surfaces();
     // FP guard: a non-definer command with a braced trailing body must
     // record neither a class nor a proc.
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "dict for {k v} $d { puts $k }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -545,7 +545,7 @@ fn oo_define_extension_not_a_class_definer() {
     // FP guard: `oo::define` shares the TclOO definition-body grammar
     // but extends an existing class — the metaclass-trait gate must
     // keep it from minting a class named after its target.
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "oo::define Shape { method area {} {} }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -560,7 +560,7 @@ fn oo_object_instance_creation_not_a_class_definer() {
     // FP guard: `oo::object` carries the metaclass trait but no
     // definition body — `oo::object create obj` makes an instance, not
     // a class.
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "oo::object create obj",
         tcl_registry::model::ingress::static_context_for("")
             .commands()
@@ -572,7 +572,7 @@ fn oo_object_instance_creation_not_a_class_definer() {
 #[test]
 fn top_level_proc_emits_invocation_and_record() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "proc foo {} { set x 1 }",
         tcl_registry::model::ingress::static_context_for("")
             .commands()

@@ -19,12 +19,12 @@
 //! Source-may definitions and clobber receipts: source identity, changed maps and versions reaching post-join observers.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 fn assert_source_may_identity(
     function: &tcl_compiler::compilation_unit::FunctionUnit,
     symbol: Symbol,
-    variable: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    variable: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) {
     assert!(function.ssa.cell_key(symbol).is_none());
     assert_eq!(

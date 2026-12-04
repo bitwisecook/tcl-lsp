@@ -135,7 +135,7 @@ fn inserted_slot(
         policy,
     )
     .unwrap();
-    tcl_compiler::signature_scan::scope::SignatureSourceCommand::procedure_from_key(
+    tcl_binding::signature_scan::scope::SignatureSourceCommand::procedure_from_key(
         &tcl_names::namespace::SignatureNamespaceScope::C(
             tcl_core_types::ByteNamespacePath::root(),
         ),

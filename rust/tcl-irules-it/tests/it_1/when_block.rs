@@ -40,14 +40,14 @@ mod tests {
             ["HTTP_REQUEST", "CLIENT_ACCEPTED"]
         );
         for declaration in inventory.declarations() {
-            let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+            let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
                 metadata,
             ) = declaration.words().source()
             else {
                 panic!("original hosted source card")
             };
             assert!(metadata.obligations().contains(
-                &tcl_compiler::command_binding::VendorCatalogueSourceObligation::AuthoredSourceCoordinates));
+                &tcl_binding::command_binding::VendorCatalogueSourceObligation::AuthoredSourceCoordinates));
             assert_eq!(
                 metadata.shape().original_words().get(1),
                 declaration.words().original_argument_word(0)
@@ -105,7 +105,7 @@ mod tests {
             .declarations()
             .first()
             .expect("conditional source declaration");
-        let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+        let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
             metadata,
         ) = declaration.words().source()
         else {

@@ -71,7 +71,7 @@ pub struct Indirection {
     pub target: String,
     /// Selected authored alias target slot, independent of its reported name.
     /// This is not an entered lookup or a physical command identity.
-    pub target_source_name: Option<crate::signature_scan::scope::SignatureSourceCommand>,
+    pub target_source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// The kind of the final hop — see [`LastHop`].
     pub last_hop: LastHop,
     /// The latest offset among the statements the chain crossed: the whole
@@ -203,7 +203,7 @@ struct Binding<'a> {
     /// Where the name's contents came from: the rename's `OLD` word, or the
     /// alias's target command.
     source: std::borrow::Cow<'a, str>,
-    source_name: Option<crate::signature_scan::scope::SignatureSourceCommand>,
+    source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Offset of the statement that installed it.
     at: u32,
     /// Whether an alias binds leading arguments (never true for a rename).
@@ -248,7 +248,8 @@ fn walk_constructed(
     // held *then*); an alias releases it back to the call, since it re-resolves
     // its target by name every time it fires.
     let mut as_of = call_off;
-    let mut target_source_name: Option<crate::signature_scan::scope::SignatureSourceCommand> = None;
+    let mut target_source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand> =
+        None;
     for _ in 0..MAX_COMMAND_NAME_HOPS {
         if let Some(expected) = &target_source_name {
             if let Some(alias) = result.command_aliases.get(&cur) {

@@ -18,7 +18,7 @@
 
 //! Checked source traversal shared by original-invocation and editor features.
 
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::LexerConfig;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
@@ -92,7 +92,7 @@ pub struct FrameWalk<'a> {
     analysis: &'a tcl_compiler::analyser::AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     nesting: FactView<'a>,
-    identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
     lexical: bool,
     complete: std::cell::Cell<bool>,
     config: LexerConfig,
@@ -146,8 +146,8 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> tcl_compiler::command_binding::ir::CommandTokens {
-        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    ) -> tcl_binding::command_binding::ir::CommandTokens {
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             self.config,
             command,
@@ -160,16 +160,16 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
         self.structure_of_tokens(&self.tokens(source, command))
     }
 
     /// Structure of tokens already stamped for this walk's actual owner.
     pub fn structure_of_tokens(
         &self,
-        tokens: &tcl_compiler::command_binding::ir::CommandTokens,
-    ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
-        tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
+        tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
             self.nesting,
             self.metadata_context()?,
             tokens,
@@ -181,8 +181,8 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> Option<tcl_compiler::registry_invocation::OriginalQuietScalarStoreSourceCoverage<'a>> {
-        tcl_compiler::registry_invocation::original_authored_quiet_store_for_source_coverage(
+    ) -> Option<tcl_binding::registry_invocation::OriginalQuietScalarStoreSourceCoverage<'a>> {
+        tcl_binding::registry_invocation::original_authored_quiet_store_for_source_coverage(
             source,
             self.analysis,
             &self.tokens(source, command),
@@ -196,10 +196,10 @@ impl<'a> FrameWalk<'a> {
         source: &str,
         command: &SegmentedCommand,
     ) -> Option<(
-        tcl_compiler::registry_invocation::ResolvedStatementInvocation,
+        tcl_binding::registry_invocation::ResolvedStatementInvocation,
         tcl_lexer::Span,
     )> {
-        let selected = tcl_compiler::registry_invocation::original_authored_procedure_declaration_for_source_coverage(
+        let selected = tcl_binding::registry_invocation::original_authored_procedure_declaration_for_source_coverage(
             self.nesting, self.metadata_context()?, &self.tokens(source, command),
         )?;
         let words = self.native_words(source, command)?;
@@ -216,9 +216,9 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> Option<tcl_compiler::registry_invocation::OriginalAuthoredResultCompletionSourceCoverage<'a>>
+    ) -> Option<tcl_binding::registry_invocation::OriginalAuthoredResultCompletionSourceCoverage<'a>>
     {
-        tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
+        tcl_binding::registry_invocation::original_authored_result_completion_for_source_coverage(
             source,
             self.analysis,
             &self.tokens(source, command),
@@ -229,8 +229,8 @@ impl<'a> FrameWalk<'a> {
     /// foreign or changed source policy cannot reopen standalone assistance.
     pub fn metadata_context(
         &self,
-    ) -> Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>> {
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             self.nesting,
             self.analysis.resolved_input.as_ref()?,
             self.config,
@@ -244,8 +244,8 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
-        tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
+        tcl_binding::registry_invocation::source_structure::source_registry_words(
             source,
             self.analysis,
             command,
@@ -301,7 +301,7 @@ impl<'a> FrameWalk<'a> {
         source: &str,
         command: &SegmentedCommand,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {
-        tcl_compiler::registry_invocation::original_native_compiler_words(
+        tcl_binding::registry_invocation::original_native_compiler_words(
             &tcl_lexer::SourceImage::document(source),
             self.tokens(source, command).words(),
             command.argv.first()?.span.start(),
@@ -462,7 +462,7 @@ impl<'a> FrameWalk<'a> {
         };
         let body_span = |argument: usize, element: Option<usize>| -> Option<tcl_lexer::Span> {
             let origin = selected.effective.origins.get(argument.checked_add(1)?)?;
-            let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) = origin
+            let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) = origin
             else {
                 return None;
             };
@@ -497,7 +497,7 @@ impl<'a> FrameWalk<'a> {
             }
         };
         if body_kind_matches {
-            use tcl_compiler::registry_invocation::AuthoredSourceCaseBodySelection;
+            use tcl_binding::registry_invocation::AuthoredSourceCaseBodySelection;
             match selected.authored_case_body_selection.as_ref()? {
                 AuthoredSourceCaseBodySelection::Selected(cases) => {
                     if cases.selection_unknown {

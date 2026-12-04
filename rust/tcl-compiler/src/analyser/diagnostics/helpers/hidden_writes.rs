@@ -19,10 +19,10 @@
 //! Names written where the SSA form does not look: unseen calls, command substitutions in expressions and concatenated scripts.
 
 use super::undef_suppression::UndefSuppressionSemantics;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Each `(block, statement)` in the blocks `considered` where code the module
 /// cannot see runs that may set any name the function reads: at the top level
@@ -42,8 +42,8 @@ pub(super) fn collect_unseen_call_sites(
     let Some(metadata) = fu.invocation_metadata_context(registry.facts()) else {
         return Vec::new();
     };
-    let sources = |statement: &crate::command_binding::ir::Statement| {
-        crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
+    let sources = |statement: &tcl_binding::command_binding::ir::Statement| {
+        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
             registry.facts(),
             Some(metadata),
             statement,
@@ -100,7 +100,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            let crate::command_binding::ir::Statement::AssignExpr {
+            let tcl_binding::command_binding::ir::Statement::AssignExpr {
                 expr_base: Some(base),
                 ..
             } = &statement.statement
@@ -118,7 +118,7 @@ pub(super) fn collect_expr_cmd_sub_writes(
                 out.entry(name).or_default().push((block_id, index));
             }
         }
-        if let Some(crate::command_binding::cfg::Terminator::Branch {
+        if let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
             condition_base: Some(base),
             ..
         }) = fu
@@ -143,10 +143,10 @@ pub(super) fn collect_expr_cmd_sub_writes(
 /// Select the authentic Expr operand at its own original source site. An
 /// outer assignment's post-substitution lookup cannot replace a child lookup.
 fn collect_original_expression_writes(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     expression_base: u32,
     semantics: UndefSuppressionSemantics<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     out: &mut FxHashSet<String>,
 ) {
     // naming.diagnostic.original-materialized-write-footprint
@@ -162,11 +162,13 @@ fn collect_original_expression_writes(
         .chain(tokens.nested_bindings().iter().map(|(offset, _)| *offset));
     let mut visited = FxHashSet::default();
     for offset in positions.filter(|offset| visited.insert(*offset)) {
-        let Some(words) = crate::registry_invocation::source_structure::source_registry_words_at(
-            semantics.source,
-            semantics.analysis,
-            offset,
-        ) else {
+        let Some(words) =
+            tcl_binding::registry_invocation::source_structure::source_registry_words_at(
+                semantics.source,
+                semantics.analysis,
+                offset,
+            )
+        else {
             continue;
         };
         let Some(bodies) = words.source_expression_script_bodies_at(input, expression_base) else {
@@ -179,9 +181,9 @@ fn collect_original_expression_writes(
 }
 
 fn collect_original_expression_body_writes(
-    body: &crate::registry_invocation::OriginalSourceScriptBody,
+    body: &tcl_binding::registry_invocation::OriginalSourceScriptBody,
     semantics: UndefSuppressionSemantics<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     out: &mut FxHashSet<String>,
 ) {
     let Some(realm) = semantics.analysis.retained_command_realm() else {
@@ -205,7 +207,7 @@ fn collect_original_expression_body_writes(
         semantics.lexer_config.nested(),
     );
     for segment in segments {
-        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &source,
             semantics.lexer_config,
             &segment,
@@ -219,8 +221,9 @@ fn collect_original_expression_body_writes(
         };
         // The lifted geometry is genuine original syntax. Its own source
         // issuer below validates the complete vector and lookup horizon.
-        for nested in crate::word_subst::checked_lifted_calls(&original, semantics.lexer_config)
-            .unwrap_or_default()
+        for nested in
+            tcl_binding::word_subst::checked_lifted_calls(&original, semantics.lexer_config)
+                .unwrap_or_default()
         {
             if let Some(nested) = nested.tokens
                 && let Some(head) = nested.argv.first()
@@ -235,7 +238,7 @@ fn collect_original_expression_body_writes(
 fn collect_original_command_writes(
     offset: u32,
     semantics: UndefSuppressionSemantics<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     out: &mut FxHashSet<String>,
 ) {
     let Some(realm) = semantics.analysis.retained_command_realm() else {
@@ -254,7 +257,7 @@ fn collect_original_command_writes(
         return;
     };
     let Some(words) =
-        crate::registry_invocation::source_structure::original_registry_words_for_tokens(
+        tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
             semantics.source,
             semantics.analysis,
             &tokens,
@@ -302,7 +305,7 @@ pub(super) fn collect_script_concat_writes(
         for (index, statement) in block.statements.iter().enumerate() {
             if !matches!(
                 statement.statement,
-                crate::command_binding::ir::Statement::Barrier { .. }
+                tcl_binding::command_binding::ir::Statement::Barrier { .. }
             ) {
                 continue;
             }
@@ -312,7 +315,7 @@ pub(super) fn collect_script_concat_writes(
                 continue;
             };
             let Some(words) =
-                crate::registry_invocation::source_structure::original_registry_words_for_tokens(
+                tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
                     semantics.source,
                     semantics.analysis,
                     tokens,
@@ -383,13 +386,13 @@ pub(super) fn collect_script_concat_writes(
 /// Form the effective script bytes from the same selected body suffix.
 /// Returns `None` whenever the source spelling cannot establish those bytes.
 fn concatenated_script_value(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     first: usize,
 ) -> Option<Vec<u8>> {
     let tail = &words.arguments()[first..];
     let values: Option<Vec<_>> = tail
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::literal_bytes)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::literal_bytes)
         .collect();
     let script = if let Some(values) = values {
         match words.dialect().and_then(|dialect| dialect.native_family) {
@@ -408,11 +411,13 @@ fn concatenated_script_value(
             .operands()
             .get(first)
             .and_then(Option::as_ref)
-            .and_then(crate::registry_invocation::source_structure::OriginalOperandSource::word)
+            .and_then(
+                tcl_binding::registry_invocation::source_structure::OriginalOperandSource::word,
+            )
             .filter(|word| word.group().kind == tcl_lexer::WordKind::Braced)?;
         let value = tail
             .first()
-            .and_then(crate::registry_invocation::EffectiveInvocationWord::literal_bytes)?;
+            .and_then(tcl_binding::registry_invocation::EffectiveInvocationWord::literal_bytes)?;
         if word.group().expand {
             return None;
         }

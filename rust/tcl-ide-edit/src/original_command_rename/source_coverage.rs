@@ -27,9 +27,9 @@ use super::{
     reject_selected_command_link_coverage,
 };
 use super::{coverage_trace, require_coverage, trace_coverage_document};
-use tcl_compiler::command_binding::BodyReport;
-use tcl_compiler::command_binding::OriginalSingleSourceCutSurvey;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::BodyReport;
+use tcl_binding::command_binding::OriginalSingleSourceCutSurvey;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::source_graph::reference_matches_declaration;
 use tcl_ide_model::dispatch_regions;
 use tcl_ide_model::original_context::CurrentSourceContext;
@@ -153,7 +153,7 @@ pub(super) struct OriginalInheritedDeclarationSelection<'a> {
     physical: OriginalDeclarationDocument<'a>,
     documents: Vec<OriginalDeclarationDocument<'a>>,
     identity: OriginalDeclarationIdentity,
-    publication: tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>,
+    publication: tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>,
 }
 
 impl<'a> OriginalInheritedDeclarationSelection<'a> {
@@ -291,7 +291,7 @@ impl<'a> OriginalInheritedDeclarationSelection<'a> {
 
     pub(super) fn publication(
         &self,
-    ) -> &tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a> {
+    ) -> &tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a> {
         &self.publication
     }
 
@@ -349,7 +349,7 @@ pub(super) struct RequestContext<'b, 'a> {
     pub destination: &'b ByteCommandSlot,
     pub tail: &'b [u8],
     pub selected_cut:
-        Option<&'b tcl_compiler::command_binding::OriginalClosedSourceCutPublication<'a>>,
+        Option<&'b tcl_binding::command_binding::OriginalClosedSourceCutPublication<'a>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -364,7 +364,7 @@ enum Purpose {
 }
 struct Task<'a> {
     body_layout:
-        Option<std::rc::Rc<tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'a>>>,
+        Option<std::rc::Rc<tcl_binding::registry_invocation::OriginalSourceCutBodyLayout<'a>>>,
     document: OriginalDeclarationDocument<'a>,
     commands: Vec<SegmentedCommand>,
     purpose: Purpose,
@@ -410,8 +410,7 @@ impl<'a> Task<'a> {
         &self,
         walk: &FrameWalk<'a>,
         command: &SegmentedCommand,
-    ) -> Result<tcl_compiler::command_binding::ir::CommandTokens, OriginalCommandRenameRefusal>
-    {
+    ) -> Result<tcl_binding::command_binding::ir::CommandTokens, OriginalCommandRenameRefusal> {
         let mut tokens = walk.tokens(self.document.source, command);
         if let Some(layout) = &self.body_layout {
             let offset = command
@@ -595,7 +594,7 @@ impl<'a> SourceCut<'a> {
         }
         let reference = ordinary.as_ref().or_else(|| {
             conditional.as_ref().map(
-                tcl_compiler::registry_invocation::OriginalSourceCutBodyReference::source_reference,
+                tcl_binding::registry_invocation::OriginalSourceCutBodyReference::source_reference,
             )
         });
         Self::record_reference(reference, &lookup, &input, context, output)?;
@@ -608,7 +607,7 @@ impl<'a> SourceCut<'a> {
             .ok_or(OriginalCommandRenameRefusal::IncompleteCoverage)?;
         if task.purpose == Purpose::Prefix && offset == source_offset {
             let receipt = require_coverage(
-                tcl_compiler::registry_invocation::original_conditional_source_load_for_coverage(
+                tcl_binding::registry_invocation::original_conditional_source_load_for_coverage(
                     document.source,
                     document.analysis,
                     &tokens,
@@ -641,7 +640,7 @@ impl<'a> SourceCut<'a> {
 }
 struct CommandSubject<'a> {
     words: &'a [tcl_lexer::NativeWord],
-    tokens: &'a tcl_compiler::command_binding::ir::CommandTokens,
+    tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     input: &'a SignatureSourceNameInput,
     reference: Option<&'a SourceCommandReference>,
 }
@@ -660,7 +659,7 @@ fn queue_cut_declaration<'a>(
         return Ok(false);
     }
     let Some(receipt) =
-        tcl_compiler::registry_invocation::original_source_cut_procedure_declaration_for_coverage(
+        tcl_binding::registry_invocation::original_source_cut_procedure_declaration_for_coverage(
             task.document.source,
             task.document.analysis,
             command,

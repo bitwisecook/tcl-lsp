@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/dynamic_names/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::dynamic_names::*;
+use tcl_binding::dynamic_names::*;
 use tcl_lexer::LexerConfig;
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
@@ -492,7 +492,7 @@ fn substituted_command_head_raises_no_flag() {
 fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
     use tcl_model::input::ResolvedAnalysisInput;
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::projected_from_point(
@@ -536,8 +536,8 @@ fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
 fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
     use tcl_registry::model::semantic::SemanticContext;
     crate::install_surfaces();
     let purpose = SourceNamePatternPurpose::VariableRoot;
@@ -609,8 +609,8 @@ fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     // Conditional Logical source coordinates, independent of target/edit identity.
     use SourceNamePatternPurpose::{NamespaceName, VariableRoot};
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
     crate::install_surfaces();
     let analysis = Analyser::new().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();

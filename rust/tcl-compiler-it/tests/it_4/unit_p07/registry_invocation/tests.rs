@@ -24,9 +24,9 @@ use tcl_registry::model::semantic::SemanticContext; // p07-parent-use // p07-par
 // p07-parent-use
 use tcl_source::words::WordExpr; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::registry_invocation::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::registry_invocation::*;
 use tcl_registry::StateTransition;
 use tcl_source::segment::segment_commands;
 use tcl_source::words::SourceSite;
@@ -34,7 +34,7 @@ use tcl_source::words::WordOpacity;
 use tcl_syntax::word_rules::WordValueRules; // p07-parent-use
 
 mod expression_operand_advice;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 mod invocation_assistance;
 mod metadata_context;
 mod normal_representation;
@@ -56,7 +56,7 @@ fn literal(text: &str) -> WordExpr {
 fn last_source_tokens(source: &str) -> CommandTokens {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         config,
         registry.facts(),
@@ -77,13 +77,13 @@ fn native_operation_plan_retains_original_words_and_reports_missing_source() {
     let rules = WordValueRules::from_config(&config);
     let source = r"se\x74 value 7";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(
-                tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     registry.facts(),
                     registry.profile(),
                     config,
@@ -91,9 +91,9 @@ fn native_operation_plan_retains_original_words_and_reports_missing_source() {
             ),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
-                ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                ..tcl_model::environment_ingress::authoring_native_compilation()
             },
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     );
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -133,11 +133,11 @@ fn f5_source_tokens_in_realm(
 ) -> CommandTokens {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let config = tcl_lexer::LexerConfig::for_dialect("f5-irules");
-    let analysis = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let analysis = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_realm: realm,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                 tcl_dialect::DialectProfile::find("f5-irules").expect("selected fixture entry"),
@@ -148,7 +148,7 @@ fn f5_source_tokens_in_realm(
                 catch_depth: Some(0),
                 loop_depth: 0,
             },
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     );
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)

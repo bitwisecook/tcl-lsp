@@ -34,9 +34,6 @@ use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDecision};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
@@ -44,6 +41,9 @@ use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisat
 use crate::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use crate::types::{TypeLattice, TypeShape};
 use crate::var_observability::analyse_var_observability_with_metadata_context;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -104,7 +104,7 @@ pub struct NativeAddSite {
     /// Qualified function containing the operation.
     pub function: String,
     /// Retained body identity; the top level has no procedure ID.
-    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
+    pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// CFG/SSA block containing the operation.
     pub block: BlockId,
     /// Statement index within `block`, or `None` for the block terminator.
@@ -334,7 +334,7 @@ pub fn prove_native_integer_adds(
 #[must_use]
 pub fn prove_native_integer_adds_for_body(
     unit: &CompilationUnit,
-    body_id: Option<crate::command_binding::ir::ProcedureId>,
+    body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
     optimisations: SemanticOptimisationConfig,
     policy: NativeIntegerPolicy,
@@ -483,7 +483,7 @@ fn prove_return_candidates(
         let Some(cfg_block) = function_unit.cfg.blocks.get(&block) else {
             continue;
         };
-        let Some(crate::command_binding::cfg::Terminator::Return {
+        let Some(tcl_binding::command_binding::cfg::Terminator::Return {
             expr:
                 Some(ExprNode::Binary {
                     op: BinOp::Add,
@@ -540,7 +540,7 @@ struct CallerRangeEvidence {
 )]
 fn collect_caller_ranges(
     unit: &CompilationUnit,
-    body_id: Option<crate::command_binding::ir::ProcedureId>,
+    body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
     common_plan: &CommonAotProofPlan,
     params: &[String],
@@ -686,7 +686,7 @@ fn direct_actuals<'a>(
     };
     let actuals = if let Some(argument_index) = id.nested_argument {
         let argument = args.get(argument_index as usize)?;
-        crate::value_shapes::parse_command_substitution_with_config(argument, config)?.1
+        tcl_binding::word_subst::parse_command_substitution_with_config(argument, config)?.1
     } else {
         args.clone()
     };
@@ -761,7 +761,7 @@ fn collect_candidate_declines(
         };
         if matches!(
             &cfg_block.terminator,
-            Some(crate::command_binding::cfg::Terminator::Return {
+            Some(tcl_binding::command_binding::cfg::Terminator::Return {
                 expr: Some(ExprNode::Binary {
                     op: BinOp::Add,
                     left,

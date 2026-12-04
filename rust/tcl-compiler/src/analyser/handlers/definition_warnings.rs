@@ -83,7 +83,7 @@ impl Analyser {
         raw_name: &str,
         qualified: &str,
         name_span: Span,
-        source_name: Option<&crate::signature_scan::scope::SignatureSourceCommand>,
+        source_name: Option<&tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     ) {
         // Original structured publication geometry takes precedence over
         // reporting names, including literal colons and isolated interpreters.
@@ -166,7 +166,7 @@ impl Analyser {
         // `registry_for_profile` call did); the ambient answer reads this
         // walk's own — possibly pack-overlaid — context, the same split
         // W120 uses.
-        let base = crate::environment_ingress::context_for_profile(self.profile);
+        let base = tcl_model::environment_ingress::context_for_profile(self.profile);
         base.context()
             .resolve_spec(base.commands().facts(), name)
             .and_then(tcl_registry::CommandSpec::owning_package)
@@ -215,7 +215,7 @@ impl Analyser {
     /// consumed; only positively retained Logical input permits reporting advice.
     pub(in super::super) fn emit_w315_definition_cannot_run(
         &mut self,
-        class: &mut super::super::types::ClassDef,
+        class: &mut tcl_binding::declarations::ClassDef,
     ) {
         let aborts = core::mem::take(&mut class.definition_aborts);
         // naming.diagnostics.original-definition-abort-admission

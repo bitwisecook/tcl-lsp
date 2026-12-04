@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-model = { path = "../tcl-model" }
 tcl-values = { path = "../tcl-values" }

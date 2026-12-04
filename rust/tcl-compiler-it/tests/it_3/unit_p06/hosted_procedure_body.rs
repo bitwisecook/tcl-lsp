@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/hosted_procedure_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_model::input::ResolvedAnalysisInput;
 fn fixture(source: &str) -> (SourceCommandBindings, ResolvedAnalysisInput) {
     fixture_with_history(source, false)
@@ -43,10 +43,10 @@ fn fixture_with_history(
     );
     let registry = input.borrowed_context_registry().commands();
     let entry = if unknown_history {
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_hosted_source(&input)
+        tcl_binding::command_binding::SourceAnalysisEntry::for_hosted_source(&input)
             .expect("hosted F5 input")
     } else {
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+        tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
             registry.facts(),
             &input,
             config,

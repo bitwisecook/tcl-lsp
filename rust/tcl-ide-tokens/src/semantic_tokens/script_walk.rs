@@ -86,7 +86,7 @@ pub(super) struct WalkFacts<'a> {
     pub(super) procedure_formals: std::cell::OnceCell<
         FxHashMap<
             (u32, u32),
-            tcl_compiler::signature_scan::formal_parameters::SignatureSourceFormalParameters,
+            tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters,
         >,
     >,
 }
@@ -130,7 +130,7 @@ pub(super) struct ScriptCtx<'a> {
     pub(super) original_words:
         Option<&'a tcl_ide_model::original_invocation::OriginalRegistryWords>,
     pub(super) declared_words:
-        Option<&'a tcl_compiler::command_binding::OriginalDeclaredCommandWords>,
+        Option<&'a tcl_binding::command_binding::OriginalDeclaredCommandWords>,
     /// The enclosing definition body was opened by a command with no retained
     /// invocation, so its member words are read from the grammar alone.
     pub(super) written_members: bool,
@@ -158,10 +158,10 @@ pub(super) struct ScriptCtx<'a> {
     pub(super) receiver_grammar: Option<&'static DefinitionBodyGrammar>,
     /// Member vocabulary retains its actual source schema and whole body.
     pub(super) original_definition_parent:
-        Option<&'a tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+        Option<&'a tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     /// Complete original argv owner for this current definition-source region.
     pub(super) original_definition_members:
-        Option<&'a tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion>,
+        Option<&'a tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion>,
     /// The enclosing scoped command environment, or `None` outside any scoped
     /// body.  When `Some`, this script runs in a context (a `report::defstyle`
     /// style script) that exposes a curated command set (`top`, `data`,
@@ -186,9 +186,8 @@ pub(super) struct ScriptCtx<'a> {
     /// defined in another file resolves too.  `None` for
     /// the pure-segmentation path.
     pub(super) classes: Option<&'a ClassHierarchy>,
-    pub(super) project_classes: Option<
-        &'a [tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards],
-    >,
+    pub(super) project_classes:
+        Option<&'a [tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards]>,
     /// The local analysis when this request has one, used only for document
     /// package floors on lifecycle-gated registry methods.
     pub(super) analysis: Option<&'a AnalysisResult>,
@@ -500,8 +499,8 @@ pub(super) fn collect_script(
         segment_commands_with_offset_and_config(text, base_offset, ctx.config.at_depth(depth))
     {
         // A cooperative stop point only: a cancelled host read unwinds here.
-        tcl_compiler::analysis_control::unwind_point(
-            tcl_compiler::analysis_control::AnalysisCheckpoint::Command,
+        tcl_model::analysis_control::unwind_point(
+            tcl_model::analysis_control::AnalysisCheckpoint::Command,
         );
         if seg.argv.is_empty() {
             continue;
@@ -546,7 +545,7 @@ pub(super) fn collect_script(
             command_role_overrides(ctx, &seg, original.as_ref(), member_bodies.as_deref());
         let member_parameter_operands = original::definition_member_parameter_operands(ctx, &seg);
         let declared = ctx.analysis.and_then(|analysis| {
-            tcl_compiler::registry_invocation::source_structure::source_declared_command_words(
+            tcl_binding::registry_invocation::source_structure::source_declared_command_words(
                 full_source,
                 analysis,
                 &seg,

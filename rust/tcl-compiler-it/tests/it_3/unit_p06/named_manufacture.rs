@@ -28,11 +28,11 @@ use tcl_dialect::TclVersion;
 fn analyse(
     source: &str,
     version: TclVersion,
-) -> tcl_compiler::command_binding::SourceCommandBindings {
+) -> tcl_binding::command_binding::SourceCommandBindings {
     analyse_with_compilation(
         source,
         version,
-        tcl_compiler::environment_ingress::authoring_native_compilation(),
+        tcl_model::environment_ingress::authoring_native_compilation(),
     )
 }
 
@@ -40,15 +40,15 @@ fn analyse_with_compilation(
     source: &str,
     version: TclVersion,
     compilation: tcl_registry::native_compilation::NativeCompilationContext,
-) -> tcl_compiler::command_binding::SourceCommandBindings {
+) -> tcl_binding::command_binding::SourceCommandBindings {
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
-    tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: compilation,
             ..Default::default()
@@ -89,7 +89,7 @@ fn original_named_manufacture_result_does_not_close_an_unknown_setter_mode() {
     // docs/design/analysis/name-resolution-proofs/tcloo-original-named-manufacture-cell-transfer.md
     for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
         let source = r"oo::class create C {method pick {} {return body}}; set held [C create object\uD800]; $held pick";
-        let mut compilation = tcl_compiler::environment_ingress::authoring_native_compilation();
+        let mut compilation = tcl_model::environment_ingress::authoring_native_compilation();
         compilation.mode = tcl_registry::native_compilation::NativeCompilationMode::Unknown;
         let bindings = analyse_with_compilation(source, version, compilation);
         let offset = u32::try_from(source.find("$held pick").unwrap()).unwrap();

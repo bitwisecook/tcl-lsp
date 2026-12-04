@@ -343,7 +343,7 @@ fn reject_observable_motion(
     analysis: &AnalysisResult,
     walk: &super::FrameWalk<'_>,
 ) -> Result<(), String> {
-    use tcl_compiler::command_binding::trace_registrations;
+    use tcl_binding::command_binding::trace_registrations;
     let mut traced = false;
     let coverage = executable_regions::visit_checked_analysis_executable_commands(
         source,
@@ -389,13 +389,13 @@ struct LogicalExtractionSourceSelection {
     image: tcl_lexer::SourceImage,
     input: ResolvedAnalysisInput,
     invocations: BTreeMap<(u32, u32), Vec<SourceExtractionCommand>>,
-    bodies: Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+    bodies: Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     block: tcl_lexer::Span,
 }
 
 struct SourceExtractionCommand {
     command: SegmentedCommand,
-    words: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
 }
 
 impl LogicalExtractionSourceSelection {
@@ -452,7 +452,7 @@ impl LogicalExtractionSourceSelection {
     fn words_for(
         &self,
         command: &SegmentedCommand,
-    ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         let mut candidates = self
             .invocations
             .get(&(command.span.start(), command.span.end()))?
@@ -956,7 +956,7 @@ fn classify_command_words(
     source: &str,
     command: &SegmentedCommand,
     walk: &super::FrameWalk<'_>,
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     roles: &mut VariableRoles,
 ) -> Result<(), String> {
     let head = command.name();

@@ -908,10 +908,10 @@ pub fn extract_to_datagroup_with_analysis(
 }
 
 fn written_operands_match(
-    words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
 ) -> bool {
     words.origins().iter().enumerate().skip(1).all(|(index, origin)| {
-        matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
+        matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
     })
 }
 

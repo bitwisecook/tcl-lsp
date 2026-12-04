@@ -195,7 +195,7 @@ pub(super) enum PositionHover {
 pub(super) fn current_special_variable_source_hover(
     source: &str,
     analysis: &AnalysisResult,
-    occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    occurrence: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     cursor: u32,
 ) -> Option<Hover> {
     if !analysis.allows_lexical_declaration_advice() {
@@ -207,11 +207,11 @@ pub(super) fn current_special_variable_source_hover(
 pub(super) fn selected_root_special_variable_source_hover(
     source: &str,
     analysis: &AnalysisResult,
-    occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    occurrence: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     cursor: u32,
 ) -> Option<Hover> {
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
     if !declaration_spans(analysis, occurrence.symbol()).is_empty() {
         return None;
     }
@@ -426,7 +426,7 @@ fn infer_var_type_and_taint(
         let declaration = analysis
             .original_variable_symbol_at_offset(cursor)
             .filter(|occurrence| occurrence.is_declaration())
-            .map(tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::span)
+            .map(tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::span)
             .or_else(|| {
                 var_def_at_declaration_offset(&analysis.global_scope, cursor)
                     .map(|definition| definition.definition_span)

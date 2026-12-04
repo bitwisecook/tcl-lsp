@@ -18,9 +18,11 @@
 
 //! Conditional source-plan correspondence for original variable edits.
 use crate::analyser::AnalysisResult;
-use crate::registry_invocation::source_structure::{OriginalRegistrySource, source_registry_words};
-use crate::signature_scan::scope::SignatureSourceNameInput;
-use crate::signature_scan::variable_symbol::{
+use tcl_binding::registry_invocation::source_structure::{
+    OriginalRegistrySource, source_registry_words,
+};
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::variable_symbol::{
     SignatureSourceVariableSlot, SignatureSourceVariableSymbol,
 };
 use tcl_lexer::{ExecutablePart, SourceImage, Span};
@@ -31,7 +33,7 @@ struct ConditionalCall {
     words: Vec<(Span, Vec<u8>)>,
     command: String,
     roles: Vec<(usize, tcl_registry::ArgRole)>,
-    obligations: Vec<crate::command_binding::SourceCommandTransitionObligation>,
+    obligations: Vec<tcl_binding::command_binding::SourceCommandTransitionObligation>,
     unknowns: Vec<Vec<(Span, Vec<u8>)>>,
 }
 
@@ -68,7 +70,7 @@ fn inspect_conditional_variable_source(
     if selected.is_empty() {
         return None;
     }
-    let crate::signature_scan::variable_symbol::SignatureSourceVariableSlot::C {
+    let tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::C {
         namespace,
         simple,
     } = symbol.slot()
@@ -133,7 +135,8 @@ struct ConditionalInspection<'a> {
     analysis: &'a AnalysisResult,
     image: &'a SourceImage,
     input: &'a tcl_model::input::ResolvedAnalysisInput,
-    selected: &'a [&'a crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence],
+    selected:
+        &'a [&'a tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence],
     old_name: &'a [u8],
     proposed_name: &'a [u8],
     plan: &'a tcl_lexer::NativeScriptWordsPlan,
@@ -167,9 +170,9 @@ impl ConditionalInspection<'_> {
             return None;
         }
         if advice.obligations().iter().any(|obligation| !matches!(obligation,
-            crate::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
-            | crate::command_binding::SourceCommandTransitionObligation::ExplicitLogicalSourceApplicability
-            | crate::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
+            tcl_binding::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
+            | tcl_binding::command_binding::SourceCommandTransitionObligation::ExplicitLogicalSourceApplicability
+            | tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
         )) { return None; }
         let roles = words.roles()?.to_vec();
         if roles.iter().any(|(_, role)| {
@@ -234,7 +237,7 @@ impl ConditionalInspection<'_> {
 }
 
 fn cover_role_occurrences(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     roles: &[(usize, tcl_registry::ArgRole)],
     analysis: &AnalysisResult,
     image: &SourceImage,
@@ -266,7 +269,7 @@ fn cover_role_occurrences(
 fn inspect_words(
     command: &tcl_lexer::NativeScriptCommandWords,
     roles: &[(usize, tcl_registry::ArgRole)],
-    selected: &[&crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence],
+    selected: &[&tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence],
     old_name: &[u8],
     proposed_name: &[u8],
     covered: &mut Vec<Span>,

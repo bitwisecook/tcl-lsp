@@ -177,7 +177,7 @@ pub(super) fn apply_rename_traits<'a>(
 /// Apply only the original formal-name fields already checked for this header.
 /// Defaults, list wrappers and unchanged rest parameters remain outside edits.
 pub(super) fn rename_params_in_list(
-    formals: &[tcl_compiler::signature_scan::formal_parameters::OriginalSourceFormalName],
+    formals: &[tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName],
     var_map: &BTreeMap<String, String>,
     edits: &mut Vec<SourceEdit>,
 ) {
@@ -209,7 +209,7 @@ pub(super) fn slice(source: &str, span: Span) -> &str {
 /// Written execution heads selected by the shared current procedure reader.
 pub(super) fn current_proc_call_sites(
     source: &str,
-    procedure: &tcl_compiler::analyser::ProcDef,
+    procedure: &tcl_binding::declarations::ProcDef,
     analysis: &AnalysisResult,
     host: &dyn MinifyHost,
 ) -> Vec<Span> {
@@ -425,7 +425,7 @@ pub(super) fn compact_logical_formals(
         return;
     }
     let Some(inventory) =
-        tcl_compiler::registry_invocation::logical_formals::original_logical_procedure_bindings(
+        tcl_binding::registry_invocation::logical_formals::original_logical_procedure_bindings(
             source, analysis,
         )
     else {
@@ -481,7 +481,7 @@ pub(super) fn compact_logical_formals(
             }
             claimed.insert(short.clone());
             for span in std::iter::once(formal.declaration_span())
-                .chain(formal.references().iter().map(tcl_compiler::registry_invocation::logical_formals::OriginalLogicalFormalReference::name_span))
+                .chain(formal.references().iter().map(tcl_binding::registry_invocation::logical_formals::OriginalLogicalFormalReference::name_span))
             {
                 let range = span.as_range();
                 edits.push(SourceEdit { span: range, text: short.clone() });

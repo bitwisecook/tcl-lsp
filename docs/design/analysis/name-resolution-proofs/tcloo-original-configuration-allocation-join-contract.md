@@ -32,7 +32,7 @@ No native implementation source excerpt is attached. Native outputs cannot estab
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/original_class_configuration.rs](../../../../rust/tcl-compiler/src/command_binding/original_class_configuration.rs), `original_class_configuration_target`: Authenticates the configuration operand and original point independently of a reporting label or external class join.
+- [rust/tcl-binding/src/command_binding/original_class_configuration.rs](../../../../rust/tcl-binding/src/command_binding/original_class_configuration.rs), `original_class_configuration_target`: Authenticates the configuration operand and original point independently of a reporting label or external class join.
 
 - [rust/tcl-compiler/src/analyser/original_members.rs](../../../../rust/tcl-compiler/src/analyser/original_members.rs), `analyser::original_members::tests::original_class_configuration_joins_opaque_target_allocation_and_own_delta` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
 
@@ -44,6 +44,6 @@ No native implementation source excerpt is attached. Native outputs cannot estab
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding/original_class_configuration.rs](../../../../rust/tcl-compiler/src/command_binding/original_class_configuration.rs)
-- [rust/tcl-compiler/src/analyser/types/original_configurations.rs](../../../../rust/tcl-compiler/src/analyser/types/original_configurations.rs)
+- [rust/tcl-binding/src/command_binding/original_class_configuration.rs](../../../../rust/tcl-binding/src/command_binding/original_class_configuration.rs)
+- [rust/tcl-binding/src/declarations/original_configurations.rs](../../../../rust/tcl-binding/src/declarations/original_configurations.rs)
 - [rust/tcl-compiler/src/analyser/original_members.rs](../../../../rust/tcl-compiler/src/analyser/original_members.rs)

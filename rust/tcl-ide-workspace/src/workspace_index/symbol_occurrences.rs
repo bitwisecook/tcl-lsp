@@ -158,12 +158,12 @@ impl WorkspaceIndex {
     /// entry remain independent. Display maps supply no lookup fallback.
     pub fn original_variable_occurrences<'a>(
         &'a self,
-        symbol: &'a tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &'a tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
         exclude_uri: &'a str,
     ) -> impl Iterator<
         Item = (
             &'a str,
-            &'a tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+            &'a tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
         ),
     > + 'a {
         let mut seen = std::collections::HashSet::new();

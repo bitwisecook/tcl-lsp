@@ -23,10 +23,10 @@ use super::body_walk::walk_script;
 use super::frame_commands::{upframe_body_is_braced, widen_beyond_caller};
 use super::logical_frame_invocations::record_logical_frame_statement;
 use super::{UpvarBindings, UpvarInfo};
-use crate::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::{ResolvedBindingInvocation, ResolvedFrameBody};
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::{ResolvedBindingInvocation, ResolvedFrameBody};
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::FrameLevel;
 
@@ -90,7 +90,7 @@ fn record_readable_frame_body(
     info: &mut UpvarInfo,
     depth: u32,
 ) {
-    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         info.caller_frame_opaque_writes = true;
         info.caller_frame_opaque_reads = true;
         return;
@@ -142,14 +142,14 @@ pub(super) fn record_upframe_body_at_depth(
     info: &mut UpvarInfo,
     depth: u32,
 ) {
-    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         info.caller_frame_opaque_writes = true;
         info.caller_frame_opaque_reads = true;
         return;
     }
     let projection = bindings.map_or_else(
         || tcl_registry::VariableWriteProjection {
-            literal_names: crate::ir_helpers::defs_from_ir_script(body),
+            literal_names: tcl_binding::ir_helpers::defs_from_ir_script(body),
             read_before_write_names: Vec::new(),
             opaque_variable_frame: super::super::global_write_info::script_has_dynamic_write_target(
                 body,
@@ -167,7 +167,7 @@ pub(super) fn record_upframe_body_at_depth(
         },
     );
     let requires_runtime_resolution =
-        crate::ir_helpers::requires_runtime_command_namespace(body, registry);
+        tcl_binding::ir_helpers::requires_runtime_command_namespace(body, registry);
     let projected_names: BTreeSet<String> = if source_body_is_braced || !requires_runtime_resolution
     {
         projection.literal_names.into_iter().collect()
@@ -216,7 +216,7 @@ fn compose_selected_frame_alias_writes(
     info: &mut UpvarInfo,
     depth: u32,
 ) {
-    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         info.caller_frame_opaque_writes = true;
         return;
     }
@@ -235,11 +235,11 @@ fn compose_selected_frame_alias_writes(
             info,
         );
 
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let embedded = tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, registry);
         for words in embedded.commands {
             let Some(head) = words
                 .first()
-                .and_then(crate::ir_helpers::CommandWord::literal)
+                .and_then(tcl_binding::ir_helpers::CommandWord::literal)
             else {
                 continue;
             };
@@ -267,7 +267,7 @@ fn compose_selected_frame_alias_writes(
         if matches!(stmt, Statement::UpFrame { .. }) {
             continue;
         }
-        for nested in crate::ir_helpers::nested_bodies(stmt) {
+        for nested in tcl_binding::ir_helpers::nested_bodies(stmt) {
             compose_selected_frame_alias_writes(
                 nested,
                 projected_names,
@@ -295,7 +295,7 @@ fn compose_selected_statement_aliases(
             let metadata = tokens
                 .source_binding()?
                 .original_invocation_metadata_for_module(tokens, bindings.module, registry)?;
-            crate::registry_invocation::original_logical_variable_footprint_with_metadata_context(
+            tcl_binding::registry_invocation::original_logical_variable_footprint_with_metadata_context(
                 registry, metadata, tokens,
             )
         }) {
@@ -318,7 +318,7 @@ fn compose_selected_statement_aliases(
             execution_namespace.for_invocation_context(command, stmt.tokens())
         {
             let normal = stmt.tokens().and_then(|tokens| {
-                crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                     registry,
                     Some(bindings.metadata),
                     tokens,
@@ -339,7 +339,7 @@ fn compose_selected_statement_aliases(
                 }
             }
             if let Some(possible) = stmt.tokens().and_then(|tokens| {
-                crate::registry_invocation::possible_variable_alias_transitions_with_metadata_context(
+                tcl_binding::registry_invocation::possible_variable_alias_transitions_with_metadata_context(
                     registry,
                     Some(bindings.metadata),
                     tokens,
@@ -481,7 +481,7 @@ fn record_nested_upframe_effects(
     info: &mut UpvarInfo,
     depth: u32,
 ) {
-    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         info.caller_frame_opaque_writes = true;
         info.caller_frame_opaque_reads = true;
         return;
@@ -563,7 +563,7 @@ fn record_nested_upframe_effects(
                 },
             ),
             _ => {
-                for body in crate::ir_helpers::nested_bodies(stmt) {
+                for body in tcl_binding::ir_helpers::nested_bodies(stmt) {
                     record_nested_upframe_effects(
                         body,
                         registry,

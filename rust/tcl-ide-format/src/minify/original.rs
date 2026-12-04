@@ -323,7 +323,7 @@ fn scalar_alpha_compaction(
     registry: FactView<'_>,
     host: &dyn MinifyHost,
 ) -> Result<ScalarAlphaPlan, MinifyRefusal> {
-    use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
     let config = analysis
         .body_lexer_config
@@ -396,7 +396,7 @@ fn scalar_alpha_compaction(
     let mut original_formals = analysis.original_variable_symbols.iter().filter(|occurrence| {
         occurrence.symbol() == symbol && occurrence.is_declaration()
             && (local.is_some() || occurrence.receiver()
-                == tcl_compiler::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::FormalDeclaration)
+                == tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::FormalDeclaration)
     });
     let original_formal = original_formals
         .next()
@@ -515,7 +515,7 @@ fn boolean_inversion_edit(
     if candidate == inner {
         return Ok(None);
     }
-    let Some(proof) = tcl_compiler::registry_invocation::source_structure::original_expression_boolean_comparison_inversion(
+    let Some(proof) = tcl_binding::registry_invocation::source_structure::original_expression_boolean_comparison_inversion(
         source, analysis, command, argument, &candidate,
     ) else { return Ok(None); };
     if !proof.matches_source(&SourceImage::document(source), env.config)
@@ -590,11 +590,11 @@ fn source_body_expression_gap_proofs(
     source: &str,
     analysis: &AnalysisResult,
     command: &tcl_source::segment::SegmentedCommand,
-    inventory: &tcl_compiler::registry_invocation::source_structure::OriginalBodySyntaxInventory,
+    inventory: &tcl_binding::registry_invocation::source_structure::OriginalBodySyntaxInventory,
     env: super::MinifyEnv<'_>,
     native_arguments: &[usize],
 ) -> Result<
-    Vec<tcl_compiler::registry_invocation::source_structure::OriginalExpressionSyntaxGapCompaction>,
+    Vec<tcl_binding::registry_invocation::source_structure::OriginalExpressionSyntaxGapCompaction>,
     MinifyRefusal,
 > {
     let mut proofs = Vec::new();
@@ -754,7 +754,7 @@ fn validate_expression_gap_output(
     source: &str,
     output: &str,
     edits: &[SourceGapEdit],
-    proof: &tcl_compiler::registry_invocation::source_structure::OriginalExpressionSyntaxGapCompaction,
+    proof: &tcl_binding::registry_invocation::source_structure::OriginalExpressionSyntaxGapCompaction,
 ) -> Result<(), MinifyRefusal> {
     let original = proof.original_operand().span();
     let emitted = Span::new(
@@ -870,25 +870,25 @@ fn redundant_paren_edits(
 fn append_command_expression_gaps(
     command: &tcl_source::segment::SegmentedCommand,
     inventory: Option<
-        &tcl_compiler::registry_invocation::source_structure::OriginalBodySyntaxInventory,
+        &tcl_binding::registry_invocation::source_structure::OriginalBodySyntaxInventory,
     >,
     env: super::MinifyEnv<'_>,
     image: &SourceImage,
     edits: &mut Vec<SourceGapEdit>,
     expressions: &mut Vec<
-        tcl_compiler::registry_invocation::source_structure::OriginalExpressionSyntaxGapCompaction,
+        tcl_binding::registry_invocation::source_structure::OriginalExpressionSyntaxGapCompaction,
     >,
 ) -> Result<(), MinifyRefusal> {
     let source = env.original_source;
     let analysis = env.analysis;
     let config = env.config;
-    let selected = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let selected = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, command,
     );
     let selected = if selected.as_ref().is_none_or(|words| {
         !matches!(
             words.source(),
-            tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Selected
+            tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Selected
         ) || !words.operands_preserve_source_lookup()
     }) {
         inventory.and_then(|inventory| inventory.words(source, analysis, command))
@@ -923,7 +923,7 @@ fn append_command_expression_gaps(
             // Child scripts keep their independently authenticated script gaps.
             let compacted_candidate =
                 super::strip_expr_whitespace_with_script_compaction(inner, env, 0, false);
-            let Some(proof) = tcl_compiler::registry_invocation::source_structure::original_expression_syntax_gap_compaction(
+            let Some(proof) = tcl_binding::registry_invocation::source_structure::original_expression_syntax_gap_compaction(
             source, analysis, command, argument, &compacted_candidate,
         ).or_else(|| inventory.and_then(|inventory| {
             inventory.expression_gaps(source, analysis, command, argument, &compacted_candidate)

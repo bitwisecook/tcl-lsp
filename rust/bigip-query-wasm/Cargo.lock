@@ -1184,6 +1184,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-binding"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint 0.5.1",
+ "num-integer",
+ "num-traits",
+ "rustc-hash",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror",
+]
+
+[[package]]
 name = "tcl-bytecode-tables"
 version = "0.1.0"
 dependencies = [
@@ -1465,6 +1493,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
  "tcl-core-types",
@@ -1540,6 +1569,7 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -1560,6 +1590,7 @@ version = "0.1.0"
 dependencies = [
  "getrandom 0.2.17",
  "serde",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -1598,6 +1629,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",

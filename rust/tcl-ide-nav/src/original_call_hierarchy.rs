@@ -20,8 +20,8 @@
 
 use crate::call_hierarchy::{CallHierarchyItem, IncomingCall, OutgoingCall};
 use std::ops::ControlFlow;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::positions::span_to_range;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
@@ -316,8 +316,8 @@ impl<'a> OriginalProcedureCalls<'a> {
     }
     fn tokens(
         &self,
-        invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    ) -> Option<tcl_compiler::command_binding::ir::CommandTokens> {
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
         let lookup = invocation.original_lookup.as_ref()?;
         let mut commands = self.commands.iter().filter(|command| {
             command.argv.first().is_some_and(|head| {
@@ -333,7 +333,7 @@ impl<'a> OriginalProcedureCalls<'a> {
 fn procedure_target(
     documents: &[OriginalCallDocument<'_>],
     calls: &OriginalProcedureCalls<'_>,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
 ) -> Option<OriginalDeclarationIdentity> {
     let consumer = &calls.document;
     let tokens = calls.tokens(invocation)?;
@@ -425,7 +425,7 @@ fn procedure_target(
 fn imported_procedure_target(
     documents: &[OriginalCallDocument<'_>],
     consumer: &OriginalCallDocument<'_>,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     workspace: &WorkspaceIndex,
 ) -> Option<OriginalDeclarationIdentity> {
     if invocation.resolved_command_reference.is_some() {
@@ -469,7 +469,7 @@ fn imported_procedure_target(
 fn resolved_procedure_target(
     documents: &[OriginalCallDocument<'_>],
     consumer: &OriginalCallDocument<'_>,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
 ) -> Option<OriginalDeclarationIdentity> {
     let mut matches = documents.iter().flat_map(|document| {
         document
@@ -503,7 +503,7 @@ fn resolved_procedure_target(
 fn math_target(
     documents: &[OriginalCallDocument<'_>],
     consumer: &OriginalCallDocument<'_>,
-    occurrence: &tcl_compiler::command_binding::OriginalMathFunctionOccurrence,
+    occurrence: &tcl_binding::command_binding::OriginalMathFunctionOccurrence,
 ) -> Option<OriginalDeclarationIdentity> {
     let mut selected = documents.iter().flat_map(|owner| {
         owner
@@ -544,13 +544,12 @@ fn source_procedure_edges(
     Span,
 )> {
     let mut edges = Vec::new();
-    for call in
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
-            document.source,
-            document.analysis,
-        )
-        .into_iter()
-        .flatten()
+    for call in tcl_binding::registry_invocation::source_structure::source_original_procedure_calls(
+        document.source,
+        document.analysis,
+    )
+    .into_iter()
+    .flatten()
     {
         // Earlier unknown mutations and pre-lookup operand effects are
         // retained debts of this conditional relation; they may delete or

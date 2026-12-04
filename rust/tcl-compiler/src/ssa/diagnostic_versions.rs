@@ -21,8 +21,8 @@
 //! issues it; this owner reads the version that reaches the boundary.
 
 use super::{SsaFunction, Symbol, Version};
-use crate::command_binding::DiagnosticReadAdvice;
-use crate::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::DiagnosticReadAdvice;
+use tcl_binding::command_binding::cfg::BlockId;
 use tcl_registry::facts::FactView;
 
 /// The existing symbolic value an issued read advice names at a diagnostic

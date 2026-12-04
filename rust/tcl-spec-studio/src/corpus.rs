@@ -282,7 +282,7 @@ fn statements(
                 statements(registry, config, body, depth + 1, out);
             }
         }
-        let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &source_map,
             config,
             &segment,

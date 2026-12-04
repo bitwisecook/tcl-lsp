@@ -228,7 +228,7 @@ fn logical_namespace_write_coordinates_require_current_source_and_store_cards() 
         .analyse(source, "tcl");
     assert_ne!(
         foreign.original_variable_write_advice,
-        [] as [tcl_compiler::signature_scan::variable_symbol::OriginalVariableWriteAdvice; 0]
+        [] as [tcl_binding::signature_scan::variable_symbol::OriginalVariableWriteAdvice; 0]
     );
     let mut donated = analysis.clone();
     donated.original_variable_write_advice = foreign.original_variable_write_advice;

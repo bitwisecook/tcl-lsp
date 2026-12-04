@@ -429,7 +429,7 @@ fn original_call_reference_keeps_local_alias_target_and_builtin_occupancy_termin
                 .first()
                 .and_then(|item| item.identity.as_ref())
                 .and_then(|identity| identity.input())
-                .map(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::bytes),
+                .map(tcl_binding::signature_scan::scope::SignatureSourceNameInput::bytes),
             selected,
             "{source}"
         );

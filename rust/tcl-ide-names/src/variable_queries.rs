@@ -117,7 +117,7 @@ pub fn original_variable_occurrence_at<'a>(
     analysis: &'a AnalysisResult,
     line: u32,
     character: u32,
-) -> Option<&'a tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
+) -> Option<&'a tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
     let offset =
         CurrentSourcePosition::capture_variable(source, analysis, line, character)?.offset();
     analysis.original_variable_symbol_in_source(
@@ -341,7 +341,7 @@ fn param_word_position(
     let literal = !word.expand
         && fragments.len() == 1
         && fragments.first().is_some_and(|token| {
-            tcl_compiler::signature_scan::params::param_word_is_literal(token.kind, true)
+            tcl_binding::signature_scan::params::param_word_is_literal(token.kind, true)
         });
     if literal {
         ParamListPosition::LiteralData

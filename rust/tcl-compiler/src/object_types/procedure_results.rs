@@ -20,10 +20,10 @@
 
 use super::ObjectHandleFacts;
 use super::constructor_harvest::constructor_class;
-use crate::command_binding::ir::ProcedureId;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// Callee proc qualified name → the class of the object it returns (the
@@ -152,9 +152,10 @@ pub(super) fn returning_proc_candidates(
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> HashMap<ProcedureId, String> {
     let mut returns = returning_procs(cu);
-    let Some(context) =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module)
-    else {
+    let Some(context) = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    ) else {
         return returns;
     };
     let metadata = Some(context);
@@ -171,7 +172,7 @@ pub(super) fn returning_proc_candidates(
             .body
             .retained_source_tokens_for_statement(statement);
         let candidates = tokens.map_or_default(|tokens| {
-            crate::registry_invocation::advisory_return_values_with_metadata_context(
+            tcl_binding::registry_invocation::advisory_return_values_with_metadata_context(
                 registry, metadata, tokens,
             )
         });

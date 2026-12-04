@@ -22,9 +22,10 @@
 //! edits preserve the selected original syntax. Naming and other requested
 //! passes report a typed refusal when their independent contracts are absent.
 
-use tcl_compiler::analyser::{AnalysisResult, ProcDef};
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::TextEdit;
 use tcl_lexer::{Lexer, LexerConfig, SourceEdit, SourceMap, Span, Token, apply_edits};
@@ -280,14 +281,14 @@ struct MinifyEnv<'a> {
     /// The registry the argument roles and clause-list shapes come from.
     registry: FactView<'a>,
     /// The document's statically proven command-identity facts
-    /// ([`tcl_compiler::realm`]), so a body / lambda / expression /
+    /// ([`tcl_binding::realm`]), so a body / lambda / expression /
     /// clause-list argument is recognised by the command a head *is* rather
     /// than the one it is spelled as.
     ///
     /// Read *unpositioned*: this recursion re-minifies each nested body from
     /// its own slice, segmented at offset 0, so no document-absolute offset
     /// exists at the point of the query.
-    identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
 }
 
 impl MinifyEnv<'_> {

@@ -18,9 +18,9 @@
 
 //! Read-only method resolution over the workspace's retained inventories.
 
-use tcl_compiler::analyser::{ClassDef, ProcDef};
-use tcl_compiler::command_binding::{OriginalCommandLookup, OriginalCommandPublication};
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::command_binding::{OriginalCommandLookup, OriginalCommandPublication};
+use tcl_binding::declarations::{ClassDef, ProcDef};
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_core_types::ByteCommandSlot;
 use tcl_ide_names::method_symbol::MethodWorkspace;
 use tcl_lexer::{LexerConfig, SourceImage};

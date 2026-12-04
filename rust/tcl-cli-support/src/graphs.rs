@@ -50,7 +50,7 @@ fn supplied_graph_input<'a>(
     input: Option<&'a ResolvedAnalysisInput>,
 ) -> Result<&'a ResolvedAnalysisInput, GraphSourceInputDecline> {
     let input = input.ok_or(GraphSourceInputDecline::MissingSourceInput)?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         registry, input,
     )
     .ok_or(GraphSourceInputDecline::ForeignCommandStore)?;

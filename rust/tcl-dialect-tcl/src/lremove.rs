@@ -68,7 +68,7 @@ pub fn spec() -> CommandSpec {
         // ?index ...?`, and the signature scanner's factory-candidate
         // check only requires a 4-token call whose first argument has no
         // `$`/`[` and whose *last* argument is braced
-        // (`tcl_compiler::signature_scan::handlers::
+        // (`tcl_binding::signature_scan::handlers::
         // maybe_record_factory_candidate`) — so a 2-index call with a
         // literal list and a braced final index, e.g. `lremove {a b c d
         // e} end-1 {1}`, hits that shape exactly, the same collision

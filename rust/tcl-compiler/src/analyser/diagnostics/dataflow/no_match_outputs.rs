@@ -31,7 +31,7 @@ impl Analyser {
     pub(in super::super) fn emit_provably_unset_w210(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        considered: &HashSet<crate::command_binding::cfg::BlockId>,
+        considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         ctx: &ReadBeforeSetCtx<'_>,
         params: &HashSet<&str>,
     ) {
@@ -130,11 +130,11 @@ impl Analyser {
     fn collect_no_match_origins(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        considered: &HashSet<crate::command_binding::cfg::BlockId>,
+        considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         context: &tcl_registry::model::ContextRegistry,
         logical: bool,
     ) -> std::collections::HashMap<crate::ssa::Symbol, Vec<NoMatchOutputOrigin>> {
-        use crate::registry_invocation::source_structure::original_registry_words_for_tokens;
+        use tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens;
         let mut origins = std::collections::HashMap::new();
         for &block in considered {
             let Some(data) = fu.cfg.blocks.get(&block) else {
@@ -163,7 +163,7 @@ impl Analyser {
                     &mut origins,
                 );
             }
-            if let Some(crate::command_binding::cfg::Terminator::Branch {
+            if let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base,
                 true_target,
@@ -210,7 +210,7 @@ impl Analyser {
         condition: &ExprNode,
         base: Option<u32>,
     ) -> Option<(
-        crate::registry_invocation::source_structure::OriginalRegistryWords,
+        tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         bool,
     )> {
         let (command, negated) = match condition {
@@ -248,7 +248,7 @@ impl Analyser {
         let [command] = commands.as_slice() else {
             return None;
         };
-        crate::registry_invocation::source_structure::source_registry_words(
+        tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             command,
@@ -316,7 +316,7 @@ fn regexp_literal_no_match(pat: &str, inp: &str, options: &[String]) -> bool {
 
 /// One unchanged output in the represented source-value projection.
 struct NoMatchOutputOrigin {
-    dominator: crate::command_binding::cfg::BlockId,
+    dominator: tcl_binding::command_binding::cfg::BlockId,
     pub(super) index: usize,
     pub(super) version: crate::ssa::Version,
     branch_entry: bool,
@@ -326,7 +326,7 @@ impl NoMatchOutputOrigin {
     pub(super) fn reaches(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        block: crate::command_binding::cfg::BlockId,
+        block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
         if block == self.dominator {
@@ -339,9 +339,9 @@ impl NoMatchOutputOrigin {
 
 #[derive(Clone, Copy)]
 struct NoMatchCallSite {
-    producer: crate::command_binding::cfg::BlockId,
+    producer: tcl_binding::command_binding::cfg::BlockId,
     pub(super) index: usize,
-    dominator: crate::command_binding::cfg::BlockId,
+    dominator: tcl_binding::command_binding::cfg::BlockId,
     branch_entry: bool,
 }
 
@@ -445,7 +445,7 @@ fn original_missing_matcher_read_span(
 /// A handler descriptor identifies the authored protocol; it never proves an
 /// installed handler, physical target, normal completion or current absence.
 pub(super) fn selected_matcher_no_match_outputs(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<String> {
     use tcl_registry::variable_output::NativeVariableOutputSpec;
@@ -505,7 +505,7 @@ struct SourceMatcherLayout<'a> {
 
 impl<'a> SourceMatcherLayout<'a> {
     fn from_original(
-        words: &'a crate::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &'a tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         context: &tcl_registry::model::ContextRegistry,
     ) -> Option<Self> {
         use tcl_registry::{
@@ -514,7 +514,7 @@ impl<'a> SourceMatcherLayout<'a> {
         };
         let facts = words.with_source_schema(
             context,
-            crate::registry_invocation::source_schema_queries::facts,
+            tcl_binding::registry_invocation::source_schema_queries::facts,
         )?;
         let SuccessfulHandlerSpec::ConditionalVariableOperands(protocol) =
             facts.successful_handler?

@@ -486,7 +486,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             tcl_registry::model::resolve_environment(dialect).grammar(),
         ),
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         &input,
         input.lexer_config(),

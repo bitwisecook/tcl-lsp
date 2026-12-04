@@ -22,13 +22,13 @@ use super::super::{ExistenceEntry, ExistenceInitialState};
 use super::frame_clobbers::{place_base, statement_clobber, terminator_clobber};
 use super::refinements::{BranchFact, existence_guards, existence_refinements, narrowed};
 use super::{Clobber, ExistenceAt, ExistenceRun, RungResults};
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
-use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
 impl ExistenceAt<'_> {
@@ -205,7 +205,7 @@ impl ExistenceRun {
         (escaping, facts, caller_frame): (
             &HashSet<String>,
             &[BranchFact],
-            crate::dynamic_names::DynamicNameBarrier,
+            tcl_binding::dynamic_names::DynamicNameBarrier,
         ),
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Self {
@@ -512,21 +512,21 @@ fn query_only_places(
                 } => {
                     collect_query_names(
                         expr,
-                        crate::existence_query::QueryReading::for_cfg(
+                        tcl_binding::existence_query::QueryReading::for_cfg(
                             cfg, registry, config, parent, *expr_base,
                         ),
                         &mut names,
                     );
                 }
                 Statement::AssignValue { value, .. } => {
-                    let reading = crate::existence_query::QueryReading::for_cfg(
+                    let reading = tcl_binding::existence_query::QueryReading::for_cfg(
                         cfg, registry, config, parent, None,
                     );
                     if cfg.facts.metadata_context.is_standalone() {
                         names.extend(reading.in_text(value).map(|query| query.var));
-                    } else if let Some(calls) = parent
-                        .and_then(|parent| crate::word_subst::checked_lifted_calls(parent, config))
-                    {
+                    } else if let Some(calls) = parent.and_then(|parent| {
+                        tcl_binding::word_subst::checked_lifted_calls(parent, config)
+                    }) {
                         for call in calls {
                             names.extend(
                                 call.tokens
@@ -549,7 +549,7 @@ fn query_only_places(
         {
             collect_query_names(
                 condition,
-                crate::existence_query::QueryReading::for_cfg(
+                tcl_binding::existence_query::QueryReading::for_cfg(
                     cfg,
                     registry,
                     config,
@@ -574,7 +574,7 @@ fn query_only_places(
 /// walking its tree. The explicit stack avoids native recursion depth limits.
 fn collect_query_names(
     expression: &ExprNode,
-    reading: crate::existence_query::QueryReading<'_>,
+    reading: tcl_binding::existence_query::QueryReading<'_>,
     names: &mut Vec<String>,
 ) {
     let mut pending = vec![expression];
@@ -744,7 +744,7 @@ pub(in super::super) fn handler_regions(
             let forward = reach(&starts, &|block| {
                 cfg.blocks
                     .get(&block)
-                    .map_or_default(crate::command_binding::cfg::Block::successors)
+                    .map_or_default(tcl_binding::command_binding::cfg::Block::successors)
             });
             let backward = reach(&starts, &|block| {
                 predecessors.get(&block).cloned().unwrap_or_default()

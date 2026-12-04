@@ -20,10 +20,10 @@
 
 use super::CfgBuilder;
 use super::flow_facts::flow_facts_stmt_with_classes;
-use crate::command_binding::ir::{CommandTokens, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{Span, TokenType};
 use tcl_registry::Traits;
 
@@ -134,7 +134,7 @@ impl CfgBuilder<'_> {
     /// ([`Self::apply_upvar_invalidation`], whose function-level facts this
     /// records too): the names a callee writes into this frame, which join
     /// `written` as the statement's may-definitions
-    /// ([`crate::command_binding::ir::SyntheticMarker::ArmWrites`]); a barrier for a command that
+    /// ([`tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites`]); a barrier for a command that
     /// may write any name (`namespace eval`, `dict with`, `eval $script`, a
     /// callee that aliases a computed name), unless the command leaves the
     /// procedure and `leaves_the_procedure` says that leaving is no resumption
@@ -154,7 +154,7 @@ impl CfgBuilder<'_> {
         }
         let mut unseen = false;
         for script in scripts {
-            crate::command_binding::ir::for_each_statement(script, &mut |inner| {
+            tcl_binding::command_binding::ir::for_each_statement(script, &mut |inner| {
                 let own: &[String] = match inner {
                     Statement::Call { defs, .. } => defs,
                     _ => &[],
@@ -193,7 +193,7 @@ impl CfgBuilder<'_> {
     }
 
     /// The statement that states the names a statement keeps its scripts in
-    /// may write ([`crate::command_binding::ir::SyntheticMarker::ArmWrites`]).
+    /// may write ([`tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites`]).
     fn arm_writes_marker(span: Span, names: BTreeSet<String>) -> Statement {
         Statement::Call {
             span,
@@ -204,15 +204,15 @@ impl CfgBuilder<'_> {
             reads: Vec::new(),
             reads_own_defs: false,
             safe_on_uninit: false,
-            tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                crate::command_binding::ir::SyntheticMarker::ArmWrites,
+            tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites,
             )),
             foreach_groups: None,
         }
     }
 
     /// A widening *effect*, not a command to run: every tracked value is
-    /// widened where it stands ([`crate::command_binding::ir::SyntheticMarker::CallerFrameOpaque`]).
+    /// widened where it stands ([`tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque`]).
     pub(super) fn caller_frame_opaque(span: Span, reason: String) -> Statement {
         Statement::Barrier {
             span,
@@ -220,8 +220,8 @@ impl CfgBuilder<'_> {
             command: "<caller-frame-opaque>".to_owned(),
             canonical_command: None,
             args: Vec::new(),
-            tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                crate::command_binding::ir::SyntheticMarker::CallerFrameOpaque,
+            tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque,
             )),
         }
     }
@@ -344,8 +344,8 @@ impl CfgBuilder<'_> {
                 command: "<global-frame-script>".to_owned(),
                 canonical_command: None,
                 args: Vec::new(),
-                tokens: Some(crate::command_binding::ir::CommandTokens::marker(
-                    crate::command_binding::ir::SyntheticMarker::GlobalFrameScript,
+                tokens: Some(tcl_binding::command_binding::ir::CommandTokens::marker(
+                    tcl_binding::command_binding::ir::SyntheticMarker::GlobalFrameScript,
                 )),
             });
         }
@@ -596,7 +596,7 @@ impl CfgBuilder<'_> {
                         .registry
                         .profile()
                         .map(tcl_registry::model::semantic::SemanticContext::for_profile);
-                    crate::registry_invocation::normal_transfer_invocation(
+                    tcl_binding::registry_invocation::normal_transfer_invocation(
                         self.registry,
                         context,
                         tokens,
@@ -685,7 +685,7 @@ impl CfgBuilder<'_> {
             self.block_mut(current).statements.push(effect);
         }
         let mut catch_defs =
-            crate::ir_helpers::structural_variable_write_projection(stmt).literal_names;
+            tcl_binding::ir_helpers::structural_variable_write_projection(stmt).literal_names;
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
         // so the codegen's eval-fallback can detect the braced

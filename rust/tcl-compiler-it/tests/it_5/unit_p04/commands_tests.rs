@@ -209,7 +209,7 @@ fn bareword_widget_constructor_binds_instance_class() {
     );
     assert!(res.created_instance_commands.is_empty());
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_command_publication_at(
+        tcl_binding::registry_invocation::source_structure::source_command_publication_at(
             BAREWORD_WIDGET,
             &res,
             u32::try_from(BAREWORD_WIDGET.find("ttk::treeview").unwrap()).unwrap()
@@ -235,7 +235,7 @@ fn a_widget_constructor_without_its_package_publishes_no_instance() {
         );
         for call in [".t instate", "$lb curselection"] {
             assert!(
-                tcl_compiler::registry_invocation::source_structure::source_registered_instance_words_at(
+                tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at(
                     source,
                     &res,
                     u32::try_from(source.find(call).unwrap()).unwrap()
@@ -340,7 +340,7 @@ fn interp_create_original_name_positions_keep_option_width_and_terminators() {
     ] {
         let result = Analyser::new().analyse(source, "tcl9.0");
         let publication =
-            tcl_compiler::registry_invocation::source_structure::source_command_publication_at(
+            tcl_binding::registry_invocation::source_structure::source_command_publication_at(
                 source, &result, 0,
             )
             .unwrap();
@@ -379,7 +379,7 @@ fn interp_create_with_no_name_records_nothing() {
     let source = "interp create -safe";
     let result = Analyser::new().analyse(source, "tcl9.0");
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_command_publication_at(
+        tcl_binding::registry_invocation::source_structure::source_command_publication_at(
             source, &result, 0
         )
         .is_none()

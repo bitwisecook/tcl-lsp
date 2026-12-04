@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/authored_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 
@@ -94,13 +94,13 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
             .retained_source_tokens_for_statement(statement)
             .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
                 registry.facts(), None, tokens,
             )
             .is_none()
         );
         assert!(
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 registry.facts(),
                 None,
                 tokens
@@ -176,7 +176,7 @@ fn authored_scalar_source_keeps_alias_array_computed_and_expanded_cases_generic(
                     assert!(
                         matches!(
                             statement,
-                            tcl_compiler::command_binding::ir::Statement::Call { .. }
+                            tcl_binding::command_binding::ir::Statement::Call { .. }
                         ),
                         "{source}"
                     );
@@ -207,7 +207,7 @@ fn authored_scalar_return_refuses_combined_arrays_and_nul_names() {
         let statement = &procedure.body.statements[0];
         assert!(matches!(
             statement,
-            tcl_compiler::command_binding::ir::Statement::Call { .. }
+            tcl_binding::command_binding::ir::Statement::Call { .. }
         ));
     }
 }
@@ -221,7 +221,7 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         registry.facts(),
     );
     let (_, procedure) = module.original_source_procedure_bodies().next().unwrap();
-    let tcl_compiler::command_binding::ir::Statement::If { clauses, .. } =
+    let tcl_binding::command_binding::ir::Statement::If { clauses, .. } =
         &procedure.body.statements[0]
     else {
         panic!("original conditional If source structure");
@@ -233,7 +233,7 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         .retained_source_tokens_for_statement(&child.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry.facts(),
             None,
             tokens
@@ -241,7 +241,7 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         .is_none()
     );
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
             None,
             tokens
@@ -250,17 +250,17 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
     );
     assert!(matches!(
         procedure.body.statements[1],
-        tcl_compiler::command_binding::ir::Statement::Catch { .. }
+        tcl_binding::command_binding::ir::Statement::Catch { .. }
     ));
     let top =
         tcl_compiler::lowering::lower_to_ir("if {$x} {catch {set x 1} result}", registry.facts());
-    let tcl_compiler::command_binding::ir::Statement::If { clauses, .. } =
+    let tcl_binding::command_binding::ir::Statement::If { clauses, .. } =
         &top.top_level.statements[0]
     else {
         panic!("original top-level conditional If");
     };
     assert!(matches!(
         clauses[0].body.statements[0],
-        tcl_compiler::command_binding::ir::Statement::Catch { .. }
+        tcl_binding::command_binding::ir::Statement::Catch { .. }
     ));
 }

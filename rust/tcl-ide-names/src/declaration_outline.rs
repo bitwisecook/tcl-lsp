@@ -46,8 +46,8 @@
 //! [`ArgRole::Name`]: tcl_registry::arg_role::ArgRole::Name
 //! [`ArgRole::Body`]: tcl_registry::arg_role::ArgRole::Body
 
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::arg_role::ArgRole;
@@ -190,7 +190,7 @@ fn collect_configured(
     parent: &'static tcl_registry::definer::DefinitionBodyGrammar,
     (region, body): (
         Span,
-        Option<&tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+        Option<&tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     ),
     depth: u32,
     config: LexerConfig,
@@ -226,7 +226,7 @@ fn configured_command(
     context: &tcl_registry::model::ContextRegistry,
     (parent, enclosing): (
         &'static tcl_registry::definer::DefinitionBodyGrammar,
-        Option<&tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+        Option<&tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     ),
     command: &SegmentedCommand,
     depth: u32,
@@ -235,7 +235,7 @@ fn configured_command(
     // A nested declaration is a member of its block's body: its words are
     // reborrowed from that body's complete plan, not issued as a fresh entry.
     let words = match enclosing {
-        Some(body) => tcl_compiler::registry_invocation::source_structure::source_registry_words_in_definition_body(
+        Some(body) => tcl_binding::registry_invocation::source_structure::source_registry_words_in_definition_body(
             source, analysis, command, body,
         ),
         None => source_registry_words(source, analysis, command),

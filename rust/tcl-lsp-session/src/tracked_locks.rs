@@ -38,7 +38,7 @@ pub fn cancellable_catch<T>(
     db: &tcl_lsp_db::TclDatabase,
     read: impl FnOnce() -> T,
 ) -> Result<T, salsa::Cancelled> {
-    use tcl_compiler::analysis_control::{AnalysisControl, run};
+    use tcl_model::analysis_control::{AnalysisControl, run};
     let token = salsa::Database::cancellation_token(db);
     let control = AnalysisControl::new(move |_| {
         if token.is_cancelled() {

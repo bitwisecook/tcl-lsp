@@ -20,11 +20,11 @@
 
 use super::super::scope::scope_at_mut;
 use super::super::state::Analyser;
-use super::super::types::ClassDef;
 use super::member_effects::apply_slot_member;
 use super::{
     ClassBodyCtx, MemberForm, MemberLanding, MemberStatement, member_label, unwrap_wrapper_member,
 };
+use tcl_binding::declarations::ClassDef;
 use tcl_lexer::{Token, TokenType};
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{DefinitionBodyGrammar, RelationSlot};
@@ -93,7 +93,7 @@ impl Analyser {
             .and_then(super::super::original_definer::OriginalClassDefinerSource::original_name)
             .or_else(|| self.original_provider_class_name(name_span));
         let source_name = original_name.as_ref().and_then(|original| {
-            crate::signature_scan::scope::SignatureSourceCommand::provider_advice_from_key(
+            tcl_binding::signature_scan::scope::SignatureSourceCommand::provider_advice_from_key(
                 &self.declaration_namespace_scope(scope_path)?,
                 original.name_input(),
             )

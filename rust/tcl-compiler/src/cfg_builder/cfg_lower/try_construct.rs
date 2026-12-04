@@ -19,10 +19,10 @@
 //! Flattening `try`: the body region, handler dispatch, completion codes and the `finally` exits.
 
 use super::super::CfgBuilder;
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::Terminator;
-use crate::command_binding::ir;
-use crate::command_binding::ir::Statement;
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink};
 
 impl CfgBuilder<'_> {

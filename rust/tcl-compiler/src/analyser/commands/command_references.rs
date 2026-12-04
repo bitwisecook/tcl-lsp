@@ -35,7 +35,7 @@ impl Analyser {
             return;
         };
         let Some((segment, _)) =
-            crate::registry_invocation::source_structure::original_segment_for_tokens(
+            tcl_binding::registry_invocation::source_structure::original_segment_for_tokens(
                 &self.source,
                 &self.result,
                 &tokens,
@@ -63,12 +63,12 @@ impl Analyser {
             let callback_arity = original.appended_arity();
             let callback_baked_args = original.baked_argument_count();
             self.result.command_invocations.push(
-                crate::signature_scan::types::SignatureCommandInvocation {
+                tcl_binding::signature_scan::types::SignatureCommandInvocation {
                     original_callback_signature_lookup: None,
                     original_callback_prefix: Some(std::sync::Arc::new(original)),
                     original_lookup,
                     original_name_input,
-                    lookup: crate::signature_scan::types::SignatureCommandLookup::DeferredReference,
+                    lookup: tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference,
                     name: head.name,
                     range: head.span,
                     resolved_qualified_name: None,
@@ -111,7 +111,7 @@ impl Analyser {
             resolved,
             argc,
             false,
-            crate::signature_scan::types::SignatureCommandLookup::DeferredReference,
+            tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference,
         );
     }
 
@@ -125,10 +125,10 @@ impl Analyser {
         resolved: String,
         argc: Option<usize>,
         existence_probe: bool,
-        lookup: crate::signature_scan::types::SignatureCommandLookup,
+        lookup: tcl_binding::signature_scan::types::SignatureCommandLookup,
     ) {
         self.result.command_invocations.push(
-            crate::signature_scan::types::SignatureCommandInvocation {
+            tcl_binding::signature_scan::types::SignatureCommandInvocation {
                 original_callback_signature_lookup: None,
                 original_callback_prefix: None,
                 original_lookup: None,
@@ -156,7 +156,7 @@ impl Analyser {
     /// [`Self::push_command_reference`] for the **subcommand word** of an
     /// `<ensemble> <sub> …` dispatch: an existence-probed reference to the
     /// mapped target that also carries the mapping's provenance
-    /// ([`crate::signature_scan::types::SignatureCommandInvocation::ensemble_dispatch`],
+    /// ([`tcl_binding::signature_scan::types::SignatureCommandInvocation::ensemble_dispatch`],
     /// so rename can tell a `-map` key — an arbitrary name it
     /// must leave alone — from a `-subcommands` entry, which is the target's
     /// own tail and has to move with it.
@@ -175,15 +175,15 @@ impl Analyser {
         argc: Option<usize>,
     ) {
         self.result.command_invocations.push(
-            crate::signature_scan::types::SignatureCommandInvocation {
+            tcl_binding::signature_scan::types::SignatureCommandInvocation {
                 original_callback_signature_lookup: None,
                 original_callback_prefix: None,
                 original_lookup: None,
                 original_name_input: None,
                 lookup: head.map_or(
-                    crate::signature_scan::types::SignatureCommandLookup::DeferredReference,
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference,
                     |invocation_offset| {
-                        crate::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
+                        tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
                             invocation_offset,
                         }
                     },
@@ -209,7 +209,7 @@ impl Analyser {
 
     /// [`Self::push_command_reference`] for an `expr` math-function call —
     /// see
-    /// [`crate::signature_scan::types::SignatureCommandInvocation::is_mathfunc_call`].
+    /// [`tcl_binding::signature_scan::types::SignatureCommandInvocation::is_mathfunc_call`].
     /// A dedicated method rather than another positional bool on
     /// [`Self::push_command_reference_with_policy`]: it has exactly one
     /// caller, and a same-typed `existence_probe, is_mathfunc_call` pair
@@ -222,12 +222,12 @@ impl Analyser {
         argc: Option<usize>,
     ) {
         self.result.command_invocations.push(
-            crate::signature_scan::types::SignatureCommandInvocation {
+            tcl_binding::signature_scan::types::SignatureCommandInvocation {
                 original_callback_signature_lookup: None,
                 original_callback_prefix: None,
                 original_lookup: None,
                 original_name_input: None,
-                lookup: crate::signature_scan::types::SignatureCommandLookup::InvocationHead,
+                lookup: tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead,
                 name: written,
                 range: span,
                 resolved_qualified_name: Some(resolved),
@@ -286,11 +286,11 @@ impl Analyser {
                 let resolved = self.resolve_command_qualified_name(name, scope_path);
                 let unanimous = definite.contains(&(idx, role));
                 let lookup = if unanimous {
-                    crate::signature_scan::types::SignatureCommandLookup::ConsumedName {
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::ConsumedName {
                         invocation_offset,
                     }
                 } else {
-                    crate::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
                         invocation_offset,
                     }
                 };
@@ -326,7 +326,7 @@ impl Analyser {
     /// -provider ensemble-aware code needed there.
     ///
     /// [`AnalysisResult::ensemble_subcommand_targets`]: super::super::types::AnalysisResult::ensemble_subcommand_targets
-    /// [`SignatureCommandInvocation`]: crate::signature_scan::types::SignatureCommandInvocation
+    /// [`SignatureCommandInvocation`]: tcl_binding::signature_scan::types::SignatureCommandInvocation
     pub(super) fn record_ensemble_subcommand_invocation(
         &mut self,
         resolved_cmd: &str,

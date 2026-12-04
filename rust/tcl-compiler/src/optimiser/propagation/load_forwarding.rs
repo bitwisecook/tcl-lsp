@@ -20,8 +20,8 @@
 
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, sccp_value_literal};
-use crate::command_binding::ir::Statement;
 use crate::compilation_unit::FunctionUnit;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 use tcl_values::expr::FoldPolicy;
@@ -53,7 +53,7 @@ fn synthetic_forwarding_use(
 /// closed on an unknown answer as well.
 fn compatibility_def_is_external(
     fu: &FunctionUnit,
-    block: crate::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     symbol: crate::ssa::Symbol,
     names: &std::collections::HashSet<String>,
@@ -120,9 +120,9 @@ pub(super) fn cell_is_linked_outside_frame(fu: &FunctionUnit, symbol: crate::ssa
 ///   `extra_escaping` — the top-level's
 ///   [`crate::var_observability::scan_module_global_names`] result, or an
 ///   empty set for an ordinary procedure — plus `trace.traced_variables`,
-///   the registry-driven whole-module [`crate::command_binding::ir::Module::traced_variables`]
+///   the registry-driven whole-module [`tcl_binding::command_binding::ir::Module::traced_variables`]
 ///   fact, and the names a callback script writes,
-///   [`crate::command_binding::ir::Module::deferred_writes`]) via
+///   [`tcl_binding::command_binding::ir::Module::deferred_writes`]) via
 ///   [`crate::sccp::is_externally_mutable`] — the same guard SCCP
 ///   applies to its own lattice, so O102 (independent of the SCCP lattice)
 ///   stays consistent with it.
@@ -132,7 +132,7 @@ pub(super) fn cell_is_linked_outside_frame(fu: &FunctionUnit, symbol: crate::ssa
 ///   (precisely) and cross-block (conservatively).
 pub(super) fn run_load_forwarding(
     ctx: &mut PassContext<'_>,
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     fu: &crate::compilation_unit::FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
     trace: crate::sccp::TraceInputs<'_>,
@@ -267,7 +267,7 @@ fn load_forward_message(code: DiagCode, var_name: &str) -> String {
 }
 
 fn load_forwarding_escaping<'a>(
-    module: &'a crate::command_binding::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     fu: &'a FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
     trace: crate::sccp::TraceInputs<'a>,
@@ -415,7 +415,7 @@ struct LoadForwardReport<'a> {
 fn report_load_forward(
     ctx: &mut PassContext<'_>,
     fu: &crate::compilation_unit::FunctionUnit,
-    site: (crate::command_binding::cfg::BlockId, usize),
+    site: (tcl_binding::command_binding::cfg::BlockId, usize),
     use_stmt: &Statement,
     report: LoadForwardReport<'_>,
 ) {

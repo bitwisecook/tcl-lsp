@@ -125,7 +125,7 @@ impl Backend {
         if context.image() != &tcl_lexer::SourceImage::document(source) {
             return Ok(Vec::new());
         }
-        let matches = |row: &tcl_compiler::analyser::types::NamespaceRef| {
+        let matches = |row: &tcl_binding::declarations::NamespaceRef| {
             row.source_namespace.as_ref() == Some(symbol.scope())
                 && row.name_policy == Some(symbol.policy())
                 && (!declarations_only || row.declares)
@@ -202,7 +202,7 @@ impl Backend {
         };
         let capture = |owner: &str,
                        context: &core_workspace_index::WorkspaceDiagnosticSourceContext,
-                       row: &tcl_compiler::analyser::types::NamespaceRef| {
+                       row: &tcl_binding::declarations::NamespaceRef| {
             if row.source_namespace.as_ref() == Some(symbol.scope())
                 && row.name_policy == Some(symbol.policy())
             {
@@ -302,7 +302,7 @@ impl Backend {
         // Rows whose name is a strict descendant of the cell, captured while
         // the lock is held so the (possibly disk-reading) text lookups below
         // happen outside it.
-        let descendants: Vec<(String, tcl_compiler::analyser::types::NamespaceRef)> = {
+        let descendants: Vec<(String, tcl_binding::declarations::NamespaceRef)> = {
             let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index

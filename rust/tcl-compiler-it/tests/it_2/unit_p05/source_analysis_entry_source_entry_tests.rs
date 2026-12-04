@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn owned_logical_entry_preserves_actual_input_and_refuses_native_axes() {

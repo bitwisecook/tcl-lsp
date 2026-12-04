@@ -19,12 +19,13 @@
 //! The semantic-token request handlers.
 
 use crate::{
-    Arc, Backend, ConvergenceGuard, LspSemanticTokens, RangeConvergenceInputs, RangeSettleOutcome,
+    Arc, Backend, ConvergenceGuard, RangeConvergenceInputs, RangeSettleOutcome,
     SemanticTokensDeltaParams, SemanticTokensFullDeltaResult, SemanticTokensParams,
     SemanticTokensRangeParams, SemanticTokensRangeResult, SemanticTokensResult,
-    coarse_semantic_source_changed, core_semantic_range, jsonrpc, lift_semantic_token_data,
-    log_range_convergence_settled, range_token_data, readonly_reference_reports,
+    coarse_semantic_source_changed, core_semantic_range, jsonrpc, log_range_convergence_settled,
+    range_token_data, readonly_reference_reports,
 };
+use tcl_lsp_navigation::semantic_tokens::range_response;
 
 impl Backend {
     pub(crate) async fn serve_semantic_tokens_full(
@@ -98,10 +99,7 @@ impl Backend {
                 RangeSettleOutcome::NoAnalysis,
             )
             .await;
-            return Ok(Some(SemanticTokensRangeResult::Tokens(LspSemanticTokens {
-                result_id: None,
-                data: lift_semantic_token_data(&tokens.data),
-            })));
+            return Ok(Some(range_response(&tokens.data)));
         }
         let registry = self.registry_for_dialect(&doc.dialect).await;
         // Race the memoised unit + analysis against the fast-path budget; on
@@ -199,9 +197,6 @@ impl Backend {
             log_range_convergence_settled(client, uri.as_str(), refreshed, outcome).await;
         }
 
-        Ok(Some(SemanticTokensRangeResult::Tokens(LspSemanticTokens {
-            result_id: None,
-            data: lift_semantic_token_data(&core_data),
-        })))
+        Ok(Some(range_response(&core_data)))
     }
 }

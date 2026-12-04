@@ -26,10 +26,10 @@
 use std::collections::HashMap;
 use tcl_registry::facts::FactView;
 
-use crate::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::lowering::Lowerer;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::FRAME_REACH_TRAITS;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
@@ -68,7 +68,7 @@ pub enum PassthroughShape {
 pub fn detect_passthrough_candidates(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::command_binding::ir::ProcedureId, PassthroughShape> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, PassthroughShape> {
     let mut out = HashMap::new();
     for (id, proc) in &module.procedures {
         if let Some(shape) =
@@ -85,7 +85,7 @@ pub fn detect_passthrough_candidates(
 pub fn detect_static_passthrough(
     module: &Module,
     registry: FactView<'_>,
-) -> HashMap<crate::command_binding::ir::ProcedureId, Script> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, Script> {
     detect_passthrough_candidates(module, registry)
         .into_iter()
         .filter_map(|(k, v)| match v {
@@ -200,13 +200,13 @@ fn param_body_passthrough_param(
     let mut words: Vec<_> = target
         .prepended
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
         .collect();
     words.extend(
         source_words
             .iter()
             .skip(1)
-            .map(crate::registry_invocation::invocation_word),
+            .map(tcl_binding::registry_invocation::invocation_word),
     );
     let mut arguments =
         tcl_registry::InvocationArguments::Structured(&words).with_profile(registry.profile());
@@ -327,7 +327,7 @@ fn invocation_reaches_frame(stmt: &Statement, registry: FactView<'_>) -> bool {
     };
     let Some(target) = tokens
         .source_binding()
-        .and_then(crate::command_binding::SourceInvocationBinding::proved_target)
+        .and_then(tcl_binding::command_binding::SourceInvocationBinding::proved_target)
     else {
         return true;
     };
@@ -344,13 +344,13 @@ fn invocation_reaches_frame(stmt: &Statement, registry: FactView<'_>) -> bool {
     let mut arguments: Vec<_> = target
         .prepended
         .iter()
-        .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
         .collect();
     arguments.extend(
         source_words
             .iter()
             .skip(1)
-            .map(crate::registry_invocation::invocation_word),
+            .map(tcl_binding::registry_invocation::invocation_word),
     );
     let invocation = tcl_registry::InvocationWords::structured(
         tcl_registry::InvocationWord::Literal(&target.command),
@@ -513,7 +513,7 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: FactView<'_>) {
     let mut top = std::mem::take(&mut module.top_level);
     rewrite_script_in_place(&mut top, "::", &context);
     module.top_level = top;
-    let proc_qnames: Vec<crate::command_binding::ir::ProcedureId> =
+    let proc_qnames: Vec<tcl_binding::command_binding::ir::ProcedureId> =
         module.procedures.keys().copied().collect();
     for qname in proc_qnames {
         if let Some(proc) = module.procedures.get_mut(&qname) {
@@ -533,12 +533,12 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: FactView<'_>) {
 }
 
 struct InlineContext<'a> {
-    candidates: &'a HashMap<crate::command_binding::ir::ProcedureId, PassthroughShape>,
+    candidates: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, PassthroughShape>,
     catalogue: &'a Module,
     registry: FactView<'a>,
-    bindings: &'a crate::command_binding::SourceCommandBindings,
+    bindings: &'a tcl_binding::command_binding::SourceCommandBindings,
     config: tcl_lexer::LexerConfig,
-    entry: &'a crate::command_binding::SourceAnalysisEntry,
+    entry: &'a tcl_binding::command_binding::SourceAnalysisEntry,
     source: &'a str,
 }
 

@@ -391,7 +391,7 @@ impl CodegenCtx<'_> {
     }
 
     fn emit_prepared_expr_at_depth(&mut self, node: &ExprNode) -> bool {
-        let bindings = tcl_compiler::math_function_binding::ExpressionMathBindings::for_origin(
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::for_origin(
             &self.math_invocations,
             self.math_source.as_deref(),
             self.math_expression_base,
@@ -538,7 +538,7 @@ impl CodegenCtx<'_> {
         {
             return None;
         }
-        let bindings = tcl_compiler::math_function_binding::ExpressionMathBindings::for_origin(
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::for_origin(
             &self.math_invocations,
             self.math_source.as_deref(),
             self.math_expression_base,
@@ -558,7 +558,7 @@ impl CodegenCtx<'_> {
             }
             if let Some(required) = proof.fixed_prerequisite()
                 && consumed.borrow().iter().any(
-                    |previous: &tcl_compiler::command_binding::SourceMathInvocation| {
+                    |previous: &tcl_binding::command_binding::SourceMathInvocation| {
                         previous
                             .fixed_prerequisite()
                             .is_some_and(|existing| existing != required)

@@ -19,8 +19,8 @@
 //! Source-ordered workspace class records backed by retained analysis.
 
 use crate::workspace_records::WorkspaceMethod;
+use tcl_binding::command_binding::ir::MethodKind;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::ir::MethodKind;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 use tcl_registry::definer::DeclaredMemberVisibility;
@@ -31,22 +31,21 @@ use tcl_registry::facts::FactView;
 pub struct WorkspaceClass {
     /// Genuine original class publication owner; metadata reports supply none.
     pub original_declaration:
-        Option<tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence>,
+        Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence>,
     /// Exact original own-table member declarations and effects from that owner.
-    pub original_members: Option<tcl_compiler::analyser::types::OriginalSourceMemberLedger>,
+    pub original_members: Option<tcl_binding::declarations::OriginalSourceMemberLedger>,
     /// Completed Logical source membership, independent of original Native ledgers.
-    pub logical_declaration: Option<tcl_compiler::analyser::types::LogicalSourceClassDeclaration>,
+    pub logical_declaration: Option<tcl_binding::declarations::LogicalSourceClassDeclaration>,
     /// Original relation operands and receiver-specific effects from that owner.
-    pub original_relations:
-        Option<tcl_compiler::analyser::types::OriginalSourceClassRelationLedger>,
+    pub original_relations: Option<tcl_binding::declarations::OriginalSourceClassRelationLedger>,
     /// Original object-command publication and relation lookup receipts.
-    pub source_name: Option<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+    pub source_name: Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Whether declaration reports collide across distinct retained source slots.
     pub source_name_ambiguous: bool,
     /// Original caller contexts for superclass and mixin name lookups.
     pub relation_lookups: std::collections::HashMap<
         String,
-        Option<tcl_compiler::signature_scan::scope::SignatureSourceLookup>,
+        Option<tcl_binding::signature_scan::scope::SignatureSourceLookup>,
     >,
     /// Document the class is defined in.
     pub uri: String,
@@ -77,7 +76,7 @@ pub struct WorkspaceClass {
     pub unexports: Vec<String>,
     /// Members this record explicitly `self export`s — the **class-object**
     /// side's counterpart of [`Self::exports`], from
-    /// [`tcl_compiler::analyser::ClassDef::class_exports`].
+    /// [`tcl_binding::declarations::ClassDef::class_exports`].
     ///
     /// Its own channel because the instance-side pair is the instance-side
     /// record by contract: a `self unexport m` folded into `exports`/`unexports`
@@ -97,7 +96,7 @@ pub struct WorkspaceClass {
     pub class_unexports: Vec<String>,
     /// Members this record **retracts** (`deletemethod` / `renamemethod`)
     /// without declaring them itself — the cross-document tombstones of
-    /// [`tcl_compiler::analyser::ClassDef::retracted_members`].
+    /// [`tcl_binding::declarations::ClassDef::retracted_members`].
     ///
     /// A `via_define` stub in another file has no local method table to remove
     /// from, so without these the workspace keeps advertising a method that
@@ -109,12 +108,12 @@ pub struct WorkspaceClass {
     pub retracted_members: Vec<MemberRetractionRecord>,
     /// `true` when this record is a cross-file `oo::define` extension stub
     /// rather than the class's own `oo::class create` site (see
-    /// [`tcl_compiler::analyser::ClassDef::via_define`]).  Go-to-definition
+    /// [`tcl_binding::declarations::ClassDef::via_define`]).  Go-to-definition
     /// prefers a real creation site over a stub.
     pub via_define: bool,
     /// The definer command as written (`"oo::class"`, `"snit::type"`,
     /// `"itcl::class"`, …) — see
-    /// [`tcl_compiler::analyser::ClassDef::metaclass`].  Lets a cross-file
+    /// [`tcl_binding::declarations::ClassDef::metaclass`].  Lets a cross-file
     /// consumer tell [incr Tcl]'s class-scoped `proc` (dispatched as a
     /// single `::`-qualified identifier) apart from a `TclOO`
     /// `classmethod` / snit `typemethod` (dispatched as two bare words)
@@ -127,7 +126,7 @@ pub struct WorkspaceClass {
     definer_profile: Option<tcl_registry::definer::ObjectSystemProfile>,
     /// Whether this class's **own command** constructs an instance from a
     /// bare unrecognised word and yields its name — see
-    /// [`tcl_compiler::analyser::ClassDef::class_command_fallback`] (Tk's
+    /// [`tcl_binding::declarations::ClassDef::class_command_fallback`] (Tk's
     /// `::tk::IconList .il`).
     ///
     /// Carried across the document boundary because the proof lives on the
@@ -224,7 +223,7 @@ impl WorkspaceClass {
 #[must_use]
 pub fn class_definition_grammar(
     analysis: &AnalysisResult,
-    class: &tcl_compiler::analyser::types::ClassDef,
+    class: &tcl_binding::declarations::ClassDef,
 ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
     class_family_registry(analysis)?
         .get(&class.metaclass)?

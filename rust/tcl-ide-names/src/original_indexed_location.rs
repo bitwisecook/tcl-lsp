@@ -23,8 +23,9 @@
 //! caller projects a location or counts it. This carrier grants no lookup,
 //! native cell, namespace existence, Normal completion or source edit.
 
-use tcl_compiler::analyser::{AnalysisResult, types::NamespaceRef};
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
+use tcl_binding::declarations::NamespaceRef;
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
 
 use crate::namespace_symbol::OriginalNamespaceSymbol;
@@ -32,10 +33,10 @@ use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SourceFact {
-    RegistrySymbol(tcl_compiler::signature_scan::symbol_name::OriginalSourceSymbolDeclaration),
+    RegistrySymbol(tcl_binding::signature_scan::symbol_name::OriginalSourceSymbolDeclaration),
     Declaration(tcl_ide_model::source_declaration::OriginalDeclarationIdentity),
     VendorDeclaration {
-        input: tcl_compiler::signature_scan::vendor_name::VendorSourceNameInput,
+        input: tcl_binding::signature_scan::vendor_name::VendorSourceNameInput,
         purpose: tcl_syntax::naming::VendorSourceNamePurpose,
     },
     Variable(SignatureSourceVariableOccurrence),
@@ -79,7 +80,7 @@ impl OriginalIndexedSourceLocation {
     pub fn from_registry_symbol(
         uri: impl Into<String>,
         context: &WorkspaceDiagnosticSourceContext,
-        declaration: &tcl_compiler::signature_scan::symbol_name::OriginalSourceSymbolDeclaration,
+        declaration: &tcl_binding::signature_scan::symbol_name::OriginalSourceSymbolDeclaration,
     ) -> Option<Self> {
         declaration
             .matches_source(context.image(), context.config())
@@ -305,8 +306,8 @@ pub struct LogicalIndexedDeclarationLocation {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum LogicalDeclaration {
-    Procedure(Box<tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>),
-    Class(Box<tcl_compiler::analyser::types::LogicalSourceClassDeclaration>),
+    Procedure(Box<tcl_binding::declarations::LogicalSourceProcedureDeclaration>),
+    Class(Box<tcl_binding::declarations::LogicalSourceClassDeclaration>),
 }
 
 impl LogicalIndexedDeclarationLocation {
@@ -315,7 +316,7 @@ impl LogicalIndexedDeclarationLocation {
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        declaration: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
+        declaration: &tcl_binding::declarations::LogicalSourceProcedureDeclaration,
     ) -> Option<Self> {
         declaration
             .matches_source(context.image(), input)
@@ -335,7 +336,7 @@ impl LogicalIndexedDeclarationLocation {
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        declaration: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
+        declaration: &tcl_binding::declarations::LogicalSourceClassDeclaration,
     ) -> Option<Self> {
         declaration
             .matches_source(context.image(), input)
@@ -358,7 +359,7 @@ impl LogicalIndexedDeclarationLocation {
     #[must_use]
     pub fn retains_procedure(
         &self,
-        current: &tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration,
+        current: &tcl_binding::declarations::LogicalSourceProcedureDeclaration,
     ) -> bool {
         let LogicalDeclaration::Procedure(held) = &self.declaration else {
             return false;
@@ -373,7 +374,7 @@ impl LogicalIndexedDeclarationLocation {
     #[must_use]
     pub fn retains_class(
         &self,
-        current: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
+        current: &tcl_binding::declarations::LogicalSourceClassDeclaration,
     ) -> bool {
         let LogicalDeclaration::Class(held) = &self.declaration else {
             return false;
@@ -435,7 +436,7 @@ impl LogicalIndexedVariableLocation {
     #[must_use]
     pub fn symbol(
         &self,
-    ) -> &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol {
+    ) -> &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol {
         self.occurrence.symbol()
     }
 
@@ -502,7 +503,7 @@ impl LogicalIndexedVariableLocation {
 pub struct LogicalIndexedNamespaceLocation {
     uri: String,
     context: WorkspaceDiagnosticSourceContext,
-    occurrence: tcl_compiler::signature_scan::original_name::LogicalSourceNamespaceOccurrence,
+    occurrence: tcl_binding::signature_scan::original_name::LogicalSourceNamespaceOccurrence,
     implicit_parent: Option<OriginalNamespaceSymbol>,
 }
 
@@ -510,7 +511,7 @@ impl LogicalIndexedNamespaceLocation {
     pub fn capture(uri: &str, analysis: &AnalysisResult, row: &NamespaceRef) -> Option<Self> {
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
         let occurrence =
-            tcl_compiler::signature_scan::original_name::LogicalSourceNamespaceOccurrence::capture(
+            tcl_binding::signature_scan::original_name::LogicalSourceNamespaceOccurrence::capture(
                 analysis, row,
             )?;
         (context.image() == occurrence.image()).then_some(Self {
@@ -596,8 +597,8 @@ pub struct LogicalIndexedMemberLocation {
     uri: String,
     context: WorkspaceDiagnosticSourceContext,
     input: tcl_model::input::ResolvedAnalysisInput,
-    self_selector: Option<tcl_compiler::analyser::types::LogicalSourceSelfSelector>,
-    member: tcl_compiler::analyser::types::LogicalSourceMemberDeclaration,
+    self_selector: Option<tcl_binding::declarations::LogicalSourceSelfSelector>,
+    member: tcl_binding::declarations::LogicalSourceMemberDeclaration,
 }
 
 impl LogicalIndexedMemberLocation {
@@ -606,7 +607,7 @@ impl LogicalIndexedMemberLocation {
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        member: tcl_compiler::analyser::types::LogicalSourceMemberDeclaration,
+        member: tcl_binding::declarations::LogicalSourceMemberDeclaration,
     ) -> Option<Self> {
         member
             .class()
@@ -631,8 +632,8 @@ impl LogicalIndexedMemberLocation {
         uri: &str,
         context: &WorkspaceDiagnosticSourceContext,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        member: tcl_compiler::analyser::types::LogicalSourceMemberDeclaration,
-        request: &tcl_compiler::analyser::types::LogicalSourceSelfSelector,
+        member: tcl_binding::declarations::LogicalSourceMemberDeclaration,
+        request: &tcl_binding::declarations::LogicalSourceSelfSelector,
     ) -> Option<Self> {
         member
             .class()
@@ -652,7 +653,7 @@ impl LogicalIndexedMemberLocation {
 
     /// Retained declaration metadata for presentation after the guarded source lift.
     #[must_use]
-    pub fn source_member(&self) -> &tcl_compiler::analyser::types::LogicalSourceMemberDeclaration {
+    pub fn source_member(&self) -> &tcl_binding::declarations::LogicalSourceMemberDeclaration {
         &self.member
     }
 
@@ -665,7 +666,7 @@ impl LogicalIndexedMemberLocation {
     #[must_use]
     pub fn retains_class(
         &self,
-        current: &tcl_compiler::analyser::types::LogicalSourceClassDeclaration,
+        current: &tcl_binding::declarations::LogicalSourceClassDeclaration,
     ) -> bool {
         current.matches_source(self.context.image(), &self.input)
             && std::ptr::eq(current.metadata(), self.member.class().metadata())

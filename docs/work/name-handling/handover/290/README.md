@@ -221,3 +221,105 @@ base and the `353ff6a9f` candidate. The baseline build stops at the
 The outcome is the same when the benchmark accepts Cargo build warnings.
 No request latency comparison is available for those revisions.
 [Paired release run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296526071)
+
+The 925-case conformance partition at `ebb828fc8` completed with 480
+passes and 445 failures. Its failing names match all three preceding
+split proof revisions. Against `2e1941cd`, the same four cases remain
+tracked in item 566. The subsequent diagnostic pipeline target
+reported one new failing name against `bcb0736c`, recorded in item 591.
+
+The warning-denying browser release at `353ff6a9f` grew the externref
+table and accepted the host's supplied pack. The Node protocol run
+reproduces items 586 and 587. The hosted VS Code web run reproduces the
+two navigation timeouts in item 588 and reports two diagnostic failures
+tracked in item 592.
+[Hosted browser job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703531)
+
+WASI built the release at `353ff6a9f` with warnings denied and passed all
+27 unit tests. The Wasmtime end-to-end run exercises the sealed module
+and reaches the same opaque `puts` definition assertion as the browser.
+Item 587 tracks the shared failure.
+[WASI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703542)
+
+## Final transport custody checks on 4 December 2026
+
+`cargo xtask crate-layer --write` at `59670f486` checked 357 crates,
+318 generated bans and 48 exceptions. The output matched the checked-in
+`deny.toml` byte for byte. All 50 `make xtask-gates` checks passed, and
+the gate-name comparison against `1a63110b` found zero new failures.
+Workspace Clippy with `--all-targets -- -D warnings` passed at the same
+revision.
+[Lint and gate run with the generated file](https://github.com/bitwisecook/tcl-lsp/actions/runs/47299989739)
+
+The subsequent browser and WASI transport builds at `e4d1729e0` both
+succeeded with warnings denied. The browser loaded the supplied pack and
+all eight shipped packs. WASI passed all 27 unit tests, wrote a compiled
+pack cache into the preopen and ran the non-tabulated host hook. Both
+hosts reproduced the opaque-command definition failure in item 587.
+The browser and web extension also reproduced items 586, 588 and 592.
+[Final host build and runtime checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296825686)
+
+The item 259 edit probes rebuilt `tcl-lsp-server` and
+`tcl-lsp-server-it` at `1a63110b`, and added `tcl-lsp-navigation` to
+that set at `59670f486`. The warmed runs took 35.3 and 363.7 seconds
+respectively on separate hosted runners. Item 594 tracks the timing.
+[Commands and measurements](../../../build-test-cost/current-state.md#server-and-navigation-hover-edits)
+
+The exact native run adds a pack-backed optimisation failure after the
+pack diagnostic clears. Item 595 records the missing O129 rewrite and
+the Tcl and Jim oracle result. The separate compiler-check database
+opt-in reached 525 of 895 corpus files with no mismatches before a
+bounded slice timeout. Item 596 records that timeout and the range left
+for comparison.
+
+## Completed native comparison on 4 December 2026
+
+The three native suites completed at `ebb828fc8` using Tclsh 8.4.20,
+8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and this revision's Tcl VM and
+Rust runtime. Each `added/cleared` count compares failing test names.
+
+| Suite | Passed | Failed | Inherited opt-ins | vs. `2e1941cd` | vs. `1a63110b` | vs. `bcb0736c` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tcl-lsp-core-it` (now `tcl-lsp-it`) | 4222 | 1017 | 0 | 20/1 | 0/0 | 0/0 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0/0 | 0/0 | 0/0 |
+| `tcl-lsp-server-it` | 238 | 40 | 0 | 3/3 | 4/1 | 3/2 |
+
+The server names added against `1a63110b` are
+`diagnostic_pipeline_public::global_exclude_glob_filters_only_matching_documents_and_can_be_cleared`
+(591), `documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols`
+(593), `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561) and
+`spec_packs_public::syncing_a_workspace_pack_makes_an_open_document_analyzable`
+(595). The three original-base additions are tracked in 568, 591 and
+595. The rest of the original-base additions in the core suite are
+recorded in 566 and 574–581, with the same names as the previous stage.
+
+The isolated reruns at the same revision passed the diagnostic exclusion
+and pack-backed constant-fold tests. The source-pair test again received
+an empty initial workspace symbol result before sending the rename.
+The comparison table retains the full-run outcomes. The inherited
+compiler-check corpus opt-in also timed out in a five-file retry starting
+at offset 525, as recorded in item 596.
+
+## Handler custody follow-on on 4 December 2026
+
+The documents crate issues and looks up the bounded document-transform
+and source-context receipts. The transport still checks the retained
+inputs and publishes the receipt under the current source transaction.
+The diagnostics crate shapes complete, verified optimiser rewrite
+groups for the wire. The transport supplies the document or proposal
+source association. The navigation crate formats full, range and delta
+semantic-token responses. The transport keeps the cache and source
+publication transactions. The classifier manifests and WASM selection
+include the concurrent compiler split's `tcl-binding` package.
+
+The workspace crate builds and extends the package resolver, folds
+document-local `auto_path` and module paths, and resolves configured
+library paths in their existing order. The transport requests scans
+and publishes the resulting resolver under its existing transaction.
+The shared scan trace uses the same opt-in environment setting.
+
+The commands crate maps the 39 execute-command names to typed routes and
+supplies their advertised order. The transport forwards the typed routes
+through the existing request and publication paths. The wire tests check
+advertisement order and the null response for an unsupported name.

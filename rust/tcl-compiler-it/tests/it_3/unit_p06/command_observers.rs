@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/command_observers.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
 
@@ -131,6 +131,6 @@ fn absent_traced_target_rejects_installation_before_later_dispatch() {
     );
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::NotEntered
+        tcl_binding::command_binding::SourceRuntimeReachability::NotEntered
     );
 }

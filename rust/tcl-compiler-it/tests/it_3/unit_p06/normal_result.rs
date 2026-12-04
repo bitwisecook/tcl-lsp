@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/normal_result.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 //
 //
 //
@@ -41,9 +41,9 @@ fn inventory_for(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -54,13 +54,13 @@ fn original_tokens(
     source: &str,
     offset: usize,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::command_binding::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let command = commands
         .iter()
         .find(|command| usize::try_from(command.span.start()).unwrap() == offset)
         .unwrap();
-    tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
@@ -81,7 +81,7 @@ fn original_normal_results_validate_source_words_and_relocation() {
     assert!(other.original_normal_result(&tokens).is_none());
     let mut discarded = binding;
     discarded
-        .relocate_variable_proofs(&tcl_compiler::var_resolve::VariableProofRelocation::default());
+        .relocate_variable_proofs(&tcl_binding::var_resolve::VariableProofRelocation::default());
     assert!(discarded.original_normal_result(&tokens).is_none());
 }
 
@@ -412,7 +412,7 @@ fn original_jim_fresh_store_completion_uses_the_selected_write_kernel() {
             source,
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,

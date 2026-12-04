@@ -82,7 +82,7 @@ pub fn serialise_liveness(result: &ExplorerResult) -> Value {
                             })
                         })
                         .collect();
-                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "chains": chains, "deadStores": dead_stores })
+                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "chains": chains, "deadStores": dead_stores })
             })
             .collect(),
     )
@@ -220,7 +220,7 @@ fn serialise_dataflow_function(
         .collect();
     json!({
         "name": f.function_name,
-        "bodyId": snap.unit.body_id.map(tcl_compiler::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+        "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
         "kind": snap.kind.as_str(),
         "nodes": nodes,
         "edges": edges,

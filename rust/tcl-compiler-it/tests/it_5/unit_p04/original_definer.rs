@@ -119,7 +119,7 @@ fn counted_class_metadata_declines_unowned_or_computed_bodies() {
     let analysis = Analyser::new().analyse("oo::class create C {}", "tcl8.6");
     assert_eq!(
         analysis.original_counted_class_metadata,
-        [] as [tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
+        [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
             tcl_compiler::analyser::types::OriginalCountedClass,
         >; 0]
     );
@@ -140,7 +140,7 @@ fn original_class_definers_preserve_moves_captured_prefixes_and_declaration_site
         let analysis = Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("Maker").unwrap()).unwrap();
         let receipt =
-            tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 source, &analysis, offset,
             )
             .unwrap();
@@ -156,7 +156,7 @@ fn original_class_definers_preserve_moves_captured_prefixes_and_declaration_site
             receipt.name_input().original_word().unwrap()
         );
         assert!(receipt.factory().obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability));
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability));
     }
 }
 
@@ -196,7 +196,7 @@ fn original_oo_configuration_updates_the_canonical_member_ledger() {
         "oo::class create C {}; oo::define C method first {} {}; oo::define C method second {} {}";
     let mut analysis = Analyser::new().analyse(source, "tcl8.6");
     let declaration =
-        tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+        tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
             source, &analysis, 0,
         )
         .unwrap();

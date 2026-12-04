@@ -19,7 +19,7 @@
 //! Conditional original definer selection for canonical declaration producers.
 
 use super::{Analyser, types::AnalysisResult};
-use crate::command_binding::OriginalSourceClassDeclaration;
+use tcl_binding::command_binding::OriginalSourceClassDeclaration;
 use tcl_lexer::{SourceMap, Token};
 use tcl_registry::definer::{DefinitionBodyGrammar, DefinitionDispatcher, DefinitionShape};
 
@@ -35,7 +35,7 @@ impl OriginalClassDefinerSource {
         // naming.source.original-class-constructor-call
         // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
         let declaration =
-            crate::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 source, analysis, offset,
             )?;
         Self::from_declaration(analysis, declaration)
@@ -107,15 +107,15 @@ impl OriginalClassDefinerSource {
     }
     pub(super) fn original_name(
         &self,
-    ) -> Option<crate::signature_scan::original_name::SourceOriginalNameOccurrence> {
-        crate::signature_scan::original_name::SourceOriginalNameOccurrence::from_original_class_factory(&self.declaration)
+    ) -> Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence> {
+        tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence::from_original_class_factory(&self.declaration)
     }
 }
 
 /// Whole original class-call vector selected by the shared source graph.
 /// This retains source declaration grammar and metadata, not Native dispatch.
 pub(super) struct OriginalClassCallSource {
-    pub(super) call: crate::command_binding::OriginalSourceConstructorCall,
+    pub(super) call: tcl_binding::command_binding::OriginalSourceConstructorCall,
     pub(super) grammar: &'static DefinitionBodyGrammar,
     pub(super) arguments: Vec<String>,
     pub(super) tokens: Vec<Token>,
@@ -123,18 +123,18 @@ pub(super) struct OriginalClassCallSource {
 
 impl OriginalClassCallSource {
     pub(super) fn capture(source: &str, analysis: &AnalysisResult, offset: u32) -> Option<Self> {
-        let call = crate::registry_invocation::source_structure::trace_jim_source_option(
+        let call = tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             "capture.constructor",
-            crate::registry_invocation::source_structure::source_constructor_call_at(
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                 source, analysis, offset,
             ),
         )?;
         let context = analysis.resolved_input.as_ref()?.context_registry();
-        let grammar = crate::registry_invocation::source_structure::trace_jim_source_option(
+        let grammar = tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             "capture.grammar",
             call.class_declaration().grammar(&context),
         )?;
-        crate::registry_invocation::source_structure::trace_jim_source_option(
+        tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             "capture.source_class",
             call.class_declaration().source_class(analysis),
         )?;
@@ -157,7 +157,7 @@ impl OriginalClassCallSource {
 
 /// Whole selected configuration source, independent of Native definition entry.
 pub(super) struct OriginalClassConfigurationSource {
-    pub(super) target: crate::command_binding::OriginalSourceConfiguredClassReference,
+    pub(super) target: tcl_binding::command_binding::OriginalSourceConfiguredClassReference,
     pub(super) arguments: Vec<String>,
     pub(super) tokens: Vec<Token>,
     pub(super) single: Vec<bool>,
@@ -166,9 +166,10 @@ impl OriginalClassConfigurationSource {
     fn capture(source: &str, analysis: &AnalysisResult, offset: u32) -> Option<Self> {
         // naming.source.original-class-reference
         // docs/design/analysis/name-resolution-proofs/source-original-class-reference.md
-        let target = crate::registry_invocation::source_structure::source_configured_class_at(
-            source, analysis, offset,
-        )?;
+        let target =
+            tcl_binding::registry_invocation::source_structure::source_configured_class_at(
+                source, analysis, offset,
+            )?;
         let declaration = target.class_declaration();
         if analysis.allows_retained_logical_declaration_advice() {
             declaration.logical_source_class(analysis)?;
@@ -229,7 +230,7 @@ fn original_argument_projection(
 /// Compare advisory arguments with the retained constructor's actual values
 /// and original words. Captured-prefix operands keep their own source tokens.
 pub(super) fn constructor_arguments_match(
-    call: &crate::command_binding::OriginalSourceConstructorCall,
+    call: &tcl_binding::command_binding::OriginalSourceConstructorCall,
     arguments: &[String],
     tokens: &[Token],
 ) -> bool {
@@ -295,7 +296,7 @@ fn capture_counted_class_declaration(
     scope_path: &[usize],
     declaration: &OriginalSourceClassDeclaration,
 ) -> Option<
-    crate::signature_scan::original_name::SourceDeclarationMetadata<
+    tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
         super::types::OriginalCountedClass,
     >,
 > {
@@ -310,11 +311,11 @@ fn capture_counted_class_declaration(
         .traits
         .contains(tcl_registry::Traits::IS_OO_METACLASS)
         .then_some(())?;
-    let occurrence = crate::signature_scan::original_name::SourceOriginalNameOccurrence::from_original_class_factory(declaration)?;
+    let occurrence = tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence::from_original_class_factory(declaration)?;
     std::str::from_utf8(occurrence.name_input().bytes())
         .is_err()
         .then_some(())?;
-    let publication = crate::signature_scan::scope::SignatureSourceCommand::object_from_key(
+    let publication = tcl_binding::signature_scan::scope::SignatureSourceCommand::object_from_key(
         &analyser.declaration_namespace_scope(scope_path)?,
         occurrence.name_input(),
     )?;
@@ -333,7 +334,7 @@ fn capture_counted_class_declaration(
     let body = &arguments
         .get(usize::from(method.definition_body_at?))?
         .original;
-    let words = crate::registry_invocation::source_structure::source_registry_words_at(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         &analyser.source,
         &analyser.result,
         offset,
@@ -355,7 +356,7 @@ fn capture_counted_class_declaration(
         body: std::sync::Arc::new(selected),
         initial_methods,
     };
-    crate::signature_scan::original_name::SourceDeclarationMetadata::new(
+    tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::new(
         &occurrence,
         publication,
         record,
@@ -382,7 +383,7 @@ impl Analyser {
         scope_path: &[usize],
     ) -> Option<bool> {
         let declaration =
-            crate::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 &self.source,
                 &self.result,
                 token.span.start(),

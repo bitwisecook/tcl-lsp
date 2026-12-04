@@ -24,9 +24,9 @@ use super::{
     FlowDispatch, HttpFlowState, IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery,
     OriginalIrulesFlowCommand, is_irules,
 };
-use crate::command_binding::ir::{Script, Statement};
 use crate::compilation_unit::CompilationUnit;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::events::EventRegistry;

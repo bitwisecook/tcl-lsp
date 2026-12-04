@@ -95,7 +95,7 @@ fn logical_cursor_frames_follow_actual_empty_bodies_and_refuse_unselected_braces
             u32::try_from(source.find("outerLocal").unwrap()).unwrap(),
         )
         .unwrap();
-    let tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
+    let tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
         frame: outer,
         ..
     } = formal.symbol().slot()
@@ -140,7 +140,7 @@ fn logical_cursor_frames_follow_actual_empty_bodies_and_refuse_unselected_braces
             u32::try_from(source.find("innerLocal").unwrap()).unwrap(),
         )
         .unwrap();
-    let tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
+    let tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
         frame,
         ..
     } = inner_formal.symbol().slot()

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::{
     OriginalSourceConditionalOutcome, OriginalSourceConditionalRegion,
 };
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, OriginalConditionalCommandWorld,
     original_command_prepare_span_in_with_selected_source_view,
@@ -55,7 +55,7 @@ impl Fixture {
         let prefix = Analyser::new().analyse(source, "tcl8.6");
         let source_offset = u32::try_from(source.find("source child").unwrap()).unwrap();
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 source,
                 &prefix,
                 source_offset,
@@ -91,8 +91,8 @@ impl Fixture {
     fn with_suffix_body_layout(
         &self,
         check: impl FnOnce(
-            &tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'_>,
-            &tcl_compiler::command_binding::ir::CommandTokens,
+            &tcl_binding::registry_invocation::OriginalSourceCutBodyLayout<'_>,
+            &tcl_binding::command_binding::ir::CommandTokens,
         ),
     ) {
         self.with_body_layout(None, check);
@@ -102,8 +102,8 @@ impl Fixture {
         &self,
         child_command: Option<usize>,
         check: impl FnOnce(
-            &tcl_compiler::registry_invocation::OriginalSourceCutBodyLayout<'_>,
-            &tcl_compiler::command_binding::ir::CommandTokens,
+            &tcl_binding::registry_invocation::OriginalSourceCutBodyLayout<'_>,
+            &tcl_binding::command_binding::ir::CommandTokens,
         ),
     ) {
         let survey = self
@@ -122,7 +122,7 @@ impl Fixture {
             Vec::new()
         };
         let command = child_command.map_or(&survey.suffix_commands()[0], |index| &commands[index]);
-        let declaration = tcl_compiler::registry_invocation::original_source_cut_procedure_declaration_for_coverage(
+        let declaration = tcl_binding::registry_invocation::original_source_cut_procedure_declaration_for_coverage(
                 source, analysis, command, &survey,
             ).expect("actual cut-owned declaration");
         let span = declaration.body().content_span();
@@ -267,7 +267,7 @@ fn single_cut_child_top_level_return_stays_refused() {
     let prefix = Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("source child").unwrap()).unwrap();
     let outcome =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+        tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
             source, &prefix, offset,
         )
         .and_then(|load| {
@@ -518,7 +518,7 @@ fn assert_logical_source_rename_issuer_unavailable(namespace_source: &str, child
         assert_eq!(parent.resolved_input.as_ref(), Some(&input));
         let offset = u32::try_from(source.find("source child").unwrap()).unwrap();
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 source, &parent, offset,
             )
             .expect("actual Logical project-source load card");
@@ -550,13 +550,12 @@ fn assert_logical_source_rename_issuer_unavailable(namespace_source: &str, child
 fn native_namespace_fixture(source: &'static str, child_source: &'static str) -> Fixture {
     let fixture = Fixture::new(source, child_source);
     let offset = u32::try_from(source.find("source child").unwrap()).unwrap();
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            source,
-            &fixture.prefix,
-            offset,
-        )
-        .unwrap();
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        source,
+        &fixture.prefix,
+        offset,
+    )
+    .unwrap();
     let point = load.source_point_entry(&fixture.prefix).unwrap();
     assert!(point.matches_parent_analysis(&fixture.prefix));
     assert!(point.matches_child_analysis(&fixture.child));
@@ -704,7 +703,7 @@ fn cut_body_result_coverage_keeps_inherited_purpose_and_selects_registered_resul
     );
     fixture.with_body_layout(Some(0), |layout, tokens| {
             let before = tokens.facts.source_binding.clone();
-            assert!(tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
+            assert!(tcl_binding::registry_invocation::original_authored_result_completion_for_source_coverage(
                 fixture.child_source, &fixture.child, tokens,
             ).is_none());
             let coverage = layout.result_completion_coverage(fixture.child_source, &fixture.child, tokens)
@@ -716,7 +715,7 @@ fn cut_body_result_coverage_keeps_inherited_purpose_and_selects_registered_resul
             assert_eq!(tokens.facts.source_binding, before);
             assert!(!tokens.source_binding().unwrap().unobserved_native_dispatch());
             assert!(fixture.child.original_completed_command_world().is_none());
-            assert!(tcl_compiler::registry_invocation::original_authored_result_completion_for_source_coverage(
+            assert!(tcl_binding::registry_invocation::original_authored_result_completion_for_source_coverage(
                 fixture.child_source, &fixture.child, tokens,
             ).is_none());
             let foreign = fixture.child.clone();

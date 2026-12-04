@@ -24,12 +24,12 @@ use super::*;
 fn puts_blocks(
     unit: &CompilationUnit,
     proc: &str,
-) -> Vec<tcl_compiler::command_binding::cfg::BlockId> {
+) -> Vec<tcl_binding::command_binding::cfg::BlockId> {
     let function = unit
         .procedures
         .get(&fixture_id(&unit.procedures, proc))
         .expect("the procedure");
-    let mut found: Vec<(u32, tcl_compiler::command_binding::cfg::BlockId)> = function
+    let mut found: Vec<(u32, tcl_binding::command_binding::cfg::BlockId)> = function
         .cfg
         .blocks
         .iter()
@@ -52,7 +52,7 @@ fn puts_blocks(
 fn value_in(
     unit: &CompilationUnit,
     proc: &str,
-    block: tcl_compiler::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     var: &str,
     version: u32,
 ) -> Option<LatticeValue> {

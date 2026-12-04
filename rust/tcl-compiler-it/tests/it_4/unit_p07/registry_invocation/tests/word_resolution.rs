@@ -19,8 +19,8 @@
 //! Effective and registry words: alias composition, literals, compiled local names and dynamics.
 
 use super::*;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn alias_composition_preserves_original_evaluation_and_inserted_origins() {
@@ -72,7 +72,7 @@ fn document_target_composes_arguments_without_registry_semantics() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc custom {prefix value} {return $value}\ninterp alias {} invoke {} custom FIXED\ninvoke $value";
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         config,
         registry.facts(),

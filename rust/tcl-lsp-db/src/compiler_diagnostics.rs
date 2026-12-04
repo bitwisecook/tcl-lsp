@@ -216,7 +216,7 @@ pub(super) fn fresh_compiler_document_unit(
         config,
     );
     let declared = tcl_compiler::analyser::utils::document_declared_surface(text, None, dialect);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         &input,
         config,
@@ -252,9 +252,9 @@ pub fn compilation_unit_uncached_from_analysis(
         return None;
     }
     let (_image, config) =
-        tcl_compiler::command_binding::body_report::current_analysis(text, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(text, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
         input,
         config,
@@ -270,7 +270,7 @@ pub fn compilation_unit_uncached_from_analysis(
         None,
         input.unit_profile().name,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         input,
         config,

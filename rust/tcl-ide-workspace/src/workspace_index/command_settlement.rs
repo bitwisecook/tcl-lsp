@@ -347,7 +347,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn original_invocations_of<'a>(
         &'a self,
-        declaration: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        declaration: &tcl_binding::signature_scan::scope::SignatureSourceCommand,
         exclude_uri: &str,
         follow_links: bool,
     ) -> Vec<&'a WorkspaceInvocation> {
@@ -566,7 +566,7 @@ impl WorkspaceIndex {
 
     fn original_definition_target(
         &self,
-        definition: &tcl_compiler::command_binding::SourceCommandDefinition,
+        definition: &tcl_binding::command_binding::SourceCommandDefinition,
     ) -> Option<SettledCommandTarget> {
         let site = &definition.allocation().site;
         self.original_procedure_declarations()
@@ -591,7 +591,7 @@ impl WorkspaceIndex {
 
     pub(super) fn original_assistance_target(
         &self,
-        lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+        lookup: &tcl_binding::command_binding::OriginalCommandLookup,
         follow_links: bool,
     ) -> Option<SettledCommandTarget> {
         let mut candidates = Vec::new();
@@ -604,8 +604,8 @@ impl WorkspaceIndex {
                             .and_then(|definition| self.original_definition_target(definition))
                     } else {
                         matches!(publication.kind(),
-                            tcl_compiler::command_binding::OriginalCommandPublicationKind::Procedure
-                            | tcl_compiler::command_binding::OriginalCommandPublicationKind::Object)
+                            tcl_binding::command_binding::OriginalCommandPublicationKind::Procedure
+                            | tcl_binding::command_binding::OriginalCommandPublicationKind::Object)
                         .then(|| {
                             SettledCommandTarget::OriginalSlot(
                                 publication.slot().clone(),
@@ -663,7 +663,7 @@ impl WorkspaceIndex {
     /// only for a single definition nothing visible can rebind.
     fn workspace_assistance_target(
         &self,
-        lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+        lookup: &tcl_binding::command_binding::OriginalCommandLookup,
         follow_links: bool,
     ) -> Option<SettledCommandTarget> {
         let target = self.original_assistance_target(lookup, follow_links)?;

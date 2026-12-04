@@ -24,9 +24,9 @@ use super::dead_stores::{
 use super::find_case_mismatch;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashMap;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -39,17 +39,17 @@ struct OriginalDispatchProtocol {
 struct OriginalDispatchPeer {
     pub(super) protocol: OriginalDispatchProtocol,
     body_span: tcl_lexer::Span,
-    publication: crate::signature_scan::scope::SignatureSourceCommand,
+    publication: tcl_binding::signature_scan::scope::SignatureSourceCommand,
 }
 
 fn original_dispatch_site(
-    module: &crate::command_binding::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     site: &super::super::super::state::VarCommandSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let mut retained = false;
     for (script, _) in module.executable_script_roots() {
-        crate::command_binding::ir::for_each_statement(script, &mut |statement| {
+        tcl_binding::command_binding::ir::for_each_statement(script, &mut |statement| {
             let Some(tokens) = statement.tokens() else {
                 return;
             };
@@ -106,8 +106,8 @@ fn unused_variable_definition_span(
     // is no `_` placeholder — so flagging it would punish the idiom.
     if matches!(
         stmt,
-        crate::command_binding::ir::Statement::Call { .. }
-            | crate::command_binding::ir::Statement::Barrier { .. }
+        tcl_binding::command_binding::ir::Statement::Call { .. }
+            | tcl_binding::command_binding::ir::Statement::Barrier { .. }
     ) {
         return None;
     }
@@ -306,11 +306,14 @@ impl Analyser {
     fn param_name_sources_for(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: &crate::command_binding::ir::Procedure,
-        module: Option<&crate::command_binding::ir::Module>,
-    ) -> Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName> {
+        ir_proc: &tcl_binding::command_binding::ir::Procedure,
+        module: Option<&tcl_binding::command_binding::ir::Module>,
+    ) -> Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName> {
         let select = || {
-            crate::command_binding::body_report::current_analysis(&self.source, &self.result)?;
+            tcl_binding::command_binding::body_report::current_analysis(
+                &self.source,
+                &self.result,
+            )?;
             if fu.source_metadata_input() != self.result.resolved_input.as_ref() {
                 return None;
             }
@@ -338,7 +341,7 @@ impl Analyser {
             )?;
             fields
                 .iter()
-                .map(crate::signature_scan::formal_parameters::OriginalSourceFormalName::name)
+                .map(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::name)
                 .eq(ir_proc.params.iter().map(String::as_bytes))
                 .then_some(fields)
         };
@@ -348,10 +351,10 @@ impl Analyser {
     fn param_reference_candidates_for(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::command_binding::ir::Procedure,
-        module: Option<&crate::command_binding::ir::Module>,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        module: Option<&tcl_binding::command_binding::ir::Module>,
     ) -> Option<std::collections::BTreeSet<String>> {
-        crate::command_binding::body_report::current_analysis(&self.source, &self.result)?;
+        tcl_binding::command_binding::body_report::current_analysis(&self.source, &self.result)?;
         if fu.source_metadata_input() != self.result.resolved_input.as_ref() {
             return None;
         }
@@ -373,11 +376,12 @@ impl Analyser {
         if fu.body_id != Some(id) || !std::ptr::eq(original, procedure) {
             return None;
         }
-        let selected = crate::registry_invocation::source_structure::source_registry_words_at(
-            &self.source,
-            &self.result,
-            site.offset,
-        )?;
+        let selected =
+            tcl_binding::registry_invocation::source_structure::source_registry_words_at(
+                &self.source,
+                &self.result,
+                site.offset,
+            )?;
         let context = self.result.resolved_input.as_ref()?.context_registry();
         let mut bodies = selected
             .source_script_bodies(&context)
@@ -389,7 +393,7 @@ impl Analyser {
         if bodies.next().is_some() {
             return None;
         }
-        crate::registry_invocation::original_body_reference_candidates(
+        tcl_binding::registry_invocation::original_body_reference_candidates(
             &self.source,
             &self.result,
             &body,
@@ -408,8 +412,8 @@ impl Analyser {
     pub(in super::super) fn emit_unused_param_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: &crate::command_binding::ir::Procedure,
-        module: Option<&crate::command_binding::ir::Module>,
+        ir_proc: &tcl_binding::command_binding::ir::Procedure,
+        module: Option<&tcl_binding::command_binding::ir::Module>,
     ) {
         // Empty-body procs (``proc foo {a b} {}``) are signature
         // placeholders — stubs declaring an API whose implementation
@@ -433,7 +437,7 @@ impl Analyser {
             }
             // Quoted source keywords are positional protocol markers.
             if param_sources.get(idx).is_some_and(
-                crate::signature_scan::formal_parameters::OriginalSourceFormalName::quoted_marker,
+                tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::quoted_marker,
             ) {
                 continue;
             }
@@ -496,7 +500,7 @@ impl Analyser {
                     DiagCode::W214,
                     param_sources
                         .get(idx)
-                        .and_then(crate::signature_scan::formal_parameters::OriginalSourceFormalName::source_span)
+                        .and_then(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::source_span)
                         .unwrap_or(ir_proc.span),
                     message,
                     Severity::Hint,
@@ -506,10 +510,10 @@ impl Analyser {
 
     fn original_dispatch_peers(
         &self,
-        module: &crate::command_binding::ir::Module,
-    ) -> FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer> {
+        module: &tcl_binding::command_binding::ir::Module,
+    ) -> FxHashMap<tcl_binding::command_binding::ir::ProcedureId, OriginalDispatchPeer> {
         let mut peers = FxHashMap::default();
-        if crate::command_binding::body_report::current_analysis(&self.source, &self.result)
+        if tcl_binding::command_binding::body_report::current_analysis(&self.source, &self.result)
             .is_none()
         {
             return peers;
@@ -558,8 +562,8 @@ impl Analyser {
     /// with an authentic, arity-compatible dispatcher in the same source scope.
     fn dispatch_protocol_signatures(
         &self,
-        module: &crate::command_binding::ir::Module,
-        peers: &FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer>,
+        module: &tcl_binding::command_binding::ir::Module,
+        peers: &FxHashMap<tcl_binding::command_binding::ir::ProcedureId, OriginalDispatchPeer>,
     ) -> HashSet<OriginalDispatchProtocol> {
         let Some(registry) = self.result.resolved_registry() else {
             return HashSet::new();
@@ -600,7 +604,7 @@ impl Analyser {
     fn original_dispatch_namespace<'a>(
         &'a self,
         site: &super::super::super::state::VarCommandSite,
-        peers: &'a FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer>,
+        peers: &'a FxHashMap<tcl_binding::command_binding::ir::ProcedureId, OriginalDispatchPeer>,
     ) -> Option<&'a tcl_names::namespace::SignatureNamespaceScope> {
         let mut containing = peers
             .values()

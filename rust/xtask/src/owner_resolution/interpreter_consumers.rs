@@ -581,7 +581,7 @@ pub(super) fn validate_native_coroutine_consumers(root: &Path) -> Result<Vec<Str
             "NativeCoroutineStep::",
         ),
         (
-            "rust/tcl-compiler/src/command_binding/compiled_preflight/original_preparation.rs",
+            "rust/tcl-binding/src/command_binding/compiled_preflight/original_preparation.rs",
             "NativeInstructionPlan::Coroutine(",
         ),
         (
@@ -690,7 +690,7 @@ pub(super) fn validate_execution_name_policy_consumers(root: &Path) -> Result<Ve
         "rust/tcl-codegen/src/codegen/values.rs",
         "rust/tcl-codegen/src/codegen/native_control.rs",
         "rust/tcl-codegen/src/codegen/statements.rs",
-        "rust/tcl-compiler/src/command_binding/native_variable_tables.rs",
+        "rust/tcl-binding/src/command_binding/native_variable_tables.rs",
     ] {
         let source = read(root, path)?;
         if source.contains("entry.name_protocol") || !source.contains("entry.command_name_policy()")

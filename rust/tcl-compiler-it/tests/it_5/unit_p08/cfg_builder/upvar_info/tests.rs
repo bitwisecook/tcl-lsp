@@ -19,7 +19,7 @@
 //! Moved from `rust/tcl-compiler/src/cfg_builder/upvar_info/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Script;
 use tcl_registry::CommandRegistry;
 
 /// The body source of a summarised procedure (the in-crate original lowered
@@ -83,7 +83,7 @@ fn logical_proc_info(src: &str, qname: &str) -> UpvarInfo {
 }
 
 fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = if logical {
@@ -111,15 +111,15 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
 #[test]
 fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         native_entry: Some(std::sync::Arc::new(native)),
         ..Default::default()
     };

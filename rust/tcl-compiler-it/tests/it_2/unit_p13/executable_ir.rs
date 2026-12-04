@@ -20,11 +20,11 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
-use tcl_compiler::command_binding::ir::Script;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::executable_ir::*;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_core_types::Code as CompletionCode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
@@ -55,9 +55,9 @@ fn substitution(text: &str, span: u32) -> WordExpr {
     }
 }
 
-fn tokens(words: Vec<WordExpr>) -> tcl_compiler::command_binding::ir::CommandTokens {
+fn tokens(words: Vec<WordExpr>) -> tcl_binding::command_binding::ir::CommandTokens {
     let argv_texts = words.iter().map(WordExpr::legacy_text).collect::<Vec<_>>();
-    tcl_compiler::command_binding::ir::CommandTokens {
+    tcl_binding::command_binding::ir::CommandTokens {
         argv: words.iter().map(|word| word.source().span).collect(),
         argv_texts,
         word_exprs: words,
@@ -66,7 +66,7 @@ fn tokens(words: Vec<WordExpr>) -> tcl_compiler::command_binding::ir::CommandTok
         all_tokens: Vec::new(),
         expand_word: None,
         synthetic: None,
-        facts: tcl_compiler::command_binding::ir_facts::InvocationBinding::default(),
+        facts: tcl_binding::command_binding::ir_facts::InvocationBinding::default(),
         source_bpf_command: None,
     }
 }
@@ -199,7 +199,7 @@ fn original_expression_source(
     let (context, module) = &*fixture;
     let function = build_linear_executable_ir_with_metadata_context(
         context.commands().facts(),
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             context.commands().facts(),
             module,
         ),
@@ -846,7 +846,7 @@ fn explicit_unknown_dispatch_keeps_runtime_words_without_builtin_facts() {
         unreachable!();
     };
     tokens.facts.source_binding =
-        Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+        Some(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -951,7 +951,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
                 panic!("actual source expression");
             };
             assert!(
-                tcl_compiler::registry_invocation::original_lowered_expression_syntax(
+                tcl_binding::registry_invocation::original_lowered_expression_syntax(
                     expr,
                     *expr_base,
                     operation.original_tokens.as_deref().unwrap(),
@@ -1351,7 +1351,7 @@ fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
     let script = Script::from_statements(vec![
         Statement::If {
             span: Span::new(0, 20),
-            clauses: vec![tcl_compiler::command_binding::ir::IfClause {
+            clauses: vec![tcl_binding::command_binding::ir::IfClause {
                 condition: ExprNode::Literal {
                     text: "1".into(),
                     start: 0,

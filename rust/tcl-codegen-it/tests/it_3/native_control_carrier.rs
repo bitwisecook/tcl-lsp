@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::ir::{Module, Statement};
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_registry::CommandRegistry;
 
 // tcl-lsp — a language server and toolchain for Tcl
@@ -39,8 +39,8 @@ use tcl_registry::CommandRegistry;
 
 // Executable native control retains its compiler's original source vector.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::lowering::*;
 use tcl_runtime_api::{CompileService, ScriptCompileTarget};
 

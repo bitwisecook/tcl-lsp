@@ -18,14 +18,15 @@
 
 //! Protected scripts and loops: every command in order under one evaluation state, with the writes the state admits.
 
-use super::argument_words::{OperandSource, view_of};
+use super::argument_words::OperandSource;
 use super::lattice_inputs::Words;
 use super::{
-    ArgWord, LatticeDriver, LatticeInputs, ScriptRun, binding_of, place_named, record_binding,
-    split_head,
+    ArgWord, LatticeDriver, LatticeInputs, ScriptRun, binding_of, record_binding, split_head,
 };
-use crate::command_binding::ir::CommandTokens;
 use std::cell::RefCell;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::source_word_plans::place_named;
+use tcl_binding::command_binding::source_word_plans::view_of;
 use tcl_registry::value_transfer::{
     AnalysisInputs, BinderName, BindingKind, Budget, BudgetLimit, CompletionOutcome, DeclineReason,
     DependencyEvidence, DomainFact, EvalAnswer, EvaluationState, ExactValue,

@@ -353,7 +353,7 @@ pub(super) fn emit_numeric_coercion_warnings<S: std::hash::BuildHasher>(
         // Keep the original word's substitution contract after decoding.
         let effective = call
             .tokens
-            .and_then(crate::registry_invocation::effective_command_words);
+            .and_then(tcl_binding::registry_invocation::effective_command_words);
         if call
             .effective
             .or(effective.as_ref())

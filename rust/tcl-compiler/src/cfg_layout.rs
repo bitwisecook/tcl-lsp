@@ -33,7 +33,7 @@
 
 use std::collections::HashMap;
 
-use crate::command_binding::cfg::{Function, Terminator};
+use tcl_binding::command_binding::cfg::{Function, Terminator};
 
 /// Which kind of control-flow edge this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

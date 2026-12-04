@@ -21,13 +21,13 @@
 use super::execution_regions::stock_body_provider_loader;
 use super::script_bodies::unavailable_original_body_script;
 use super::{Lowerer, LoweringMetadataOrigin, SourceEntryOrigin};
-use crate::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Module;
 
 impl Lowerer<'_> {
     pub(super) fn retain_module_source_bindings(&mut self) {
         self.module.facts.retained_source_bindings =
             self.module_source_bindings.as_deref().and_then(|bindings| {
-                crate::command_binding::RetainedSourceModuleBindings::retain(
+                tcl_binding::command_binding::RetainedSourceModuleBindings::retain(
                     bindings,
                     &self.module,
                     self.registry,
@@ -78,7 +78,7 @@ impl Lowerer<'_> {
         {
             return entry.frame().clone();
         }
-        crate::command_binding::source_analysis_frame(
+        tcl_binding::command_binding::source_analysis_frame(
             self.native_entry
                 .as_deref()
                 .filter(|_| self.nest_depth == 1),
@@ -141,7 +141,7 @@ impl Lowerer<'_> {
             }
         }
         self.module.plain_command_dispatch = self.target.is_trace_visible();
-        self.module.facts.source_entry = crate::command_binding::SourceAnalysisEntry {
+        self.module.facts.source_entry = tcl_binding::command_binding::SourceAnalysisEntry {
             source_point_entry: self.source_point_entry.clone(),
             analyser_source_settings: self.analyser_source_settings.clone(),
             metadata_context: self.source_metadata_input().retain(),
@@ -212,17 +212,18 @@ impl Lowerer<'_> {
         let registry = self.registry;
         let standalone_metadata = self.metadata_origin == LoweringMetadataOrigin::Standalone
             && self.source_entry_origin == SourceEntryOrigin::Authoring;
-        let declared_frame_effects = crate::declared_frame_effects::collect_declared_frame_effects(
-            registry,
-            self.source_declared_commands
-                .as_ref()
-                .or(self.declared_commands),
-        );
+        let declared_frame_effects =
+            tcl_binding::declared_frame_effects::collect_declared_frame_effects(
+                registry,
+                self.source_declared_commands
+                    .as_ref()
+                    .or(self.declared_commands),
+            );
         let mut module = self.module;
         module.declared_frame_effects = declared_frame_effects;
         module.facts.retained_source_bindings =
             self.module_source_bindings.as_deref().and_then(|bindings| {
-                crate::command_binding::RetainedSourceModuleBindings::retain(
+                tcl_binding::command_binding::RetainedSourceModuleBindings::retain(
                     bindings,
                     &module,
                     registry,
@@ -230,7 +231,7 @@ impl Lowerer<'_> {
                 )
             });
         if observer_facts {
-            crate::command_binding::trace_registrations::populate_trace_facts(
+            tcl_binding::command_binding::trace_registrations::populate_trace_facts(
                 &mut module,
                 registry,
                 standalone_metadata,

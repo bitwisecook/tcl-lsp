@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/body_analysis_capsule/readonly_authored_coverage.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 
 fn fixture() -> (

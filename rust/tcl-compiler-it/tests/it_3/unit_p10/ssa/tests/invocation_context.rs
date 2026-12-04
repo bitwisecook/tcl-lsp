@@ -49,7 +49,7 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use std::sync::Arc;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
     crate::install_surfaces();
     let (context, unit) = original_operand_metadata_fixture();
     let function = &unit.top_level;

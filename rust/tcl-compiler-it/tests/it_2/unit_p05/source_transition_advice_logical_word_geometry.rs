@@ -53,7 +53,7 @@ fn logical_body_word_geometry_keeps_dynamic_heads_without_selected_schema() {
         assert_eq!(word.try_text().unwrap(), "${ns}::dowork");
         assert!(!word.group().expand);
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+            tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                 source, &analysis, start
             )
             .is_none()

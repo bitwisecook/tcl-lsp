@@ -20,7 +20,7 @@
 
 use super::super::state::Analyser;
 use super::{DispatchSite, VarOrCmdSite, WorkspaceCommandPhases};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{Token, TokenType};
 
 impl Analyser {
@@ -192,7 +192,7 @@ impl Analyser {
             })
             .unwrap_or_default();
         self.result.command_invocations.push(
-            crate::signature_scan::types::SignatureCommandInvocation {
+            tcl_binding::signature_scan::types::SignatureCommandInvocation {
                 original_name_input,
                 original_callback_signature_lookup: None,
                 original_callback_prefix: None,
@@ -201,7 +201,7 @@ impl Analyser {
                 resolution_candidates: folded_candidates,
                 indirect: computed,
                 rename_safe: !computed,
-                ..crate::signature_scan::types::SignatureCommandInvocation::written(
+                ..tcl_binding::signature_scan::types::SignatureCommandInvocation::written(
                     cmd_name.to_owned(),
                     cmd_tok.span,
                     arg_count,
@@ -260,13 +260,13 @@ impl Analyser {
             .cloned();
         let resolved = self.resolve_command_qualified_name(&target_name, scope_path);
         self.result.command_invocations.push(
-            crate::signature_scan::types::SignatureCommandInvocation {
+            tcl_binding::signature_scan::types::SignatureCommandInvocation {
                 original_callback_signature_lookup: None,
                 original_callback_prefix: None,
                 original_lookup: None,
                 original_name_input,
                 lookup:
-                    crate::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
+                    tcl_binding::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
                         invocation_offset: offset,
                     },
                 name: target_name,

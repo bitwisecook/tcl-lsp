@@ -38,16 +38,16 @@ use super::{DiagSlot, IndexedDiagnosticChange};
 pub(in super::super) struct IndexedDiagnosticFacts {
     original_source: Option<core_workspace_index::WorkspaceDiagnosticSourceContext>,
     original_procs: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     >,
     original_classes: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ClassDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ClassDef,
         >,
     >,
-    original_publications: Vec<tcl_compiler::command_binding::OriginalCommandPublication>,
+    original_publications: Vec<tcl_binding::command_binding::OriginalCommandPublication>,
     pub(in super::super) procs: HashSet<(String, tcl_registry::Arity)>,
     pub(in super::super) classes: HashSet<String>,
     links: Vec<core_workspace_index::WorkspaceCommandLink>,
@@ -374,7 +374,7 @@ impl OrphanCommandDependencies {
         }
         // Keep the entire actual source input live; missing source ownership
         // cannot become a complete dependency result merely because it has rows.
-        tcl_compiler::command_binding::body_report::current_analysis(
+        tcl_binding::command_binding::body_report::current_analysis(
             &tcl_lexer::normalise_lone_cr(&document.text),
             self.analysis.as_ref(),
         )
@@ -482,8 +482,8 @@ pub(in super::super) fn original_diagnostic_consumers(
         {
             if matches!(
                 invocation.lookup,
-                tcl_compiler::signature_scan::types::SignatureCommandLookup::DeferredReference
-                    | tcl_compiler::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
+                tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference
+                    | tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
             ) {
                 continue;
             }

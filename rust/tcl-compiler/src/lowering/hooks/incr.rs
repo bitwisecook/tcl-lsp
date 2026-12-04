@@ -32,8 +32,8 @@
 //! runtime sees the original argument list and arity checks fire on
 //! the unmodified word vector.
 
-use crate::command_binding::ir::Statement;
 use crate::lowering_hooks::{ArgTokenKind, LoweringCommand, has_expansion, make_call};
+use tcl_binding::command_binding::ir::Statement;
 
 /// Lower `incr` to [`Statement::Incr`] or fall back to
 /// [`Statement::Call`] when the call shape is not the
@@ -60,7 +60,8 @@ pub fn try_lower_incr(cmd: &LoweringCommand<'_>, safe_on_uninit: bool) -> Statem
     // (`incr a($i)`) is not a computed name — the array is named statically
     // and codegen builds the key at run time — the same line
     // `names_a_dynamic_variable` already draws for `scan_command`.
-    if !cmd.arg_is_static_literal(0) && crate::dynamic_names::names_a_dynamic_variable(&cmd.args[0])
+    if !cmd.arg_is_static_literal(0)
+        && tcl_binding::dynamic_names::names_a_dynamic_variable(&cmd.args[0])
     {
         return make_call(cmd);
     }

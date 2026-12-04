@@ -95,7 +95,7 @@ fn suggest(source: &str) -> Vec<Value> {
 /// Heuristic report candidates and independent current extraction eligibility.
 fn suggest_for_analysis(source: &str, analysis: &AnalysisResult) -> Vec<Value> {
     let Some((_, config)) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
     else {
         return Vec::new();
     };
@@ -121,12 +121,12 @@ fn suggest_for_analysis(source: &str, analysis: &AnalysisResult) -> Vec<Value> {
         let mut cand = original_exact_switch_source_at_analysis(source, analysis, cursor)
             .and_then(|original| analyse_switch(&original, line, config));
         if cand.is_none() {
-            let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
                 source, analysis, command,
             );
             let plan = words.as_ref().filter(|words| {
                 words.origins().len() == command.texts.len() && words.origins().iter().enumerate().skip(1).all(|(index, origin)| {
-                    matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
+                    matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
                 })
             }).and_then(|words| {
                 words.with_source_schema(&context, |schema| {

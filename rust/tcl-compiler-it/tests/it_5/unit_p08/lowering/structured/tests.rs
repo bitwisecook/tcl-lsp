@@ -384,11 +384,11 @@ fn try_dash_handler_body_is_fallthrough() {
     // The fallthrough handler carries no statements of its own.
     assert_eq!(
         handlers[0].body.statements,
-        [] as [tcl_compiler::command_binding::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
     assert_ne!(
         handlers[1].body.statements,
-        [] as [tcl_compiler::command_binding::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 
@@ -407,7 +407,7 @@ fn try_braced_dash_handler_body_is_fallthrough() {
     assert!(handlers[0].fallthrough);
     assert_eq!(
         handlers[0].body.statements,
-        [] as [tcl_compiler::command_binding::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 
@@ -454,7 +454,7 @@ fn try_quoted_dash_handler_body_is_fallthrough() {
     assert!(handlers[0].fallthrough);
     assert_eq!(
         handlers[0].body.statements,
-        [] as [tcl_compiler::command_binding::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 

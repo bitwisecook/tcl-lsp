@@ -77,7 +77,7 @@ fn original_registry_symbol_names_keep_opaque_inputs_without_command_identity_fr
     );
     assert_eq!(
         shadow.all_defined_symbols,
-        [] as [tcl_compiler::analyser::types::DefinedSymbol; 0]
+        [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
 }
 
@@ -175,14 +175,14 @@ fn original_registry_symbol_advice_preserves_hosted_source_event_declarations() 
     let invalid = Analyser::new().analyse("when HTTP_REQUEST set", "f5-irules");
     assert_eq!(
         invalid.all_defined_symbols,
-        [] as [tcl_compiler::analyser::types::DefinedSymbol; 0]
+        [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
     let shadowed =
         Analyser::new().analyse("proc when {args} {}; when HTTP_REQUEST {}", "f5-irules");
     assert_eq!(shadowed.original_vendor_symbol_declarations().count(), 0);
     assert_eq!(
         shadowed.all_defined_symbols,
-        [] as [tcl_compiler::analyser::types::DefinedSymbol; 0]
+        [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
     let uncertain = Analyser::new().analyse("unknown_mutator; when HTTP_REQUEST {}", "f5-irules");
     assert_eq!(
@@ -212,7 +212,7 @@ fn original_formal_counts_survive_procedure_and_signature_records() {
             let source = format!("proc target {{{formals}}} {{return ok}}");
             let analysis = Analyser::new().analyse(&source, profile);
             let proc = analysis.all_procs.get("::target").expect(profile);
-            let scan = tcl_compiler::signature_scan::extract_signatures(
+            let scan = tcl_binding::signature_scan::extract_signatures(
                 &source,
                 analysis.resolved_registry().unwrap(),
             );

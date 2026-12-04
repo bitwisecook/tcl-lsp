@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Source self-method and self-property references over the class relation
-//! order of [`crate::command_binding::class_metadata`].
+//! order of [`tcl_binding::command_binding::class_metadata`].
 
 mod source_method_reference;
 

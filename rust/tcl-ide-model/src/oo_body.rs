@@ -84,7 +84,7 @@ pub fn outer_definition_grammar(
     registry.outer_definition_body_grammar(command, args)
 }
 
-pub use tcl_compiler::realm::HeadWords;
+pub use tcl_binding::realm::HeadWords;
 
 /// The grammar the recursion into `head`'s body arguments should carry,
 /// given the enclosing grammar `cur` (`None` = not in a definition body).

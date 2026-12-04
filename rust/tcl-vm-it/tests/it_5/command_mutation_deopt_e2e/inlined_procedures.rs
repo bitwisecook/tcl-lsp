@@ -31,7 +31,7 @@ impl InliningCompilerSvc {
     ) -> Result<
         (
             tcl_bytecode::ModuleAsm,
-            tcl_compiler::command_binding::ir::Module,
+            tcl_binding::command_binding::ir::Module,
         ),
         CompileError,
     > {
@@ -48,7 +48,7 @@ impl InliningCompilerSvc {
             std::sync::Arc::clone(&context),
             config,
         );
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
             registry.facts(),
             &input,
             config,
@@ -73,7 +73,7 @@ impl InliningCompilerSvc {
 }
 
 fn compiled_body_at_declaration<'a>(
-    ir: &tcl_compiler::command_binding::ir::Module,
+    ir: &tcl_binding::command_binding::ir::Module,
     module: &'a tcl_bytecode::ModuleAsm,
     declaration: usize,
     report_name: &str,

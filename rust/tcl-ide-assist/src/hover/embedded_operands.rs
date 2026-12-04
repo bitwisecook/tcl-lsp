@@ -101,7 +101,7 @@ fn original_pattern_workspace_allowed(
     words: &OriginalRegistryWords,
     index: &WorkspaceIndex,
 ) -> Option<()> {
-    use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+    use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
     let OriginalRegistrySource::Conditional(metadata) = &words.source else {
         return None;
     };

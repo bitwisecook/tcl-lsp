@@ -29,7 +29,7 @@ This Rust consumer contract has no native execution receipt.
 ## Consumer bindings
 
 - [rust/tcl-ide-model/src/source_walk.rs](../../../../rust/tcl-ide-model/src/source_walk.rs), `FrameWalk`: Retain actual complete source/configuration/availability through selected original role and same-source-body traversal; nominal spelling and captures cannot invent an entered frame.
-- [rust/tcl-compiler/src/registry_invocation.rs](../../../../rust/tcl-compiler/src/registry_invocation.rs), `original_structured_invocation`: Expose the existing conditional complete-origin structure issuer without a textual Registry fallback.
+- [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs), `original_structured_invocation`: Expose the existing conditional complete-origin structure issuer without a textual Registry fallback.
 - [rust/tcl-registry/src/traits.rs](../../../../rust/tcl-registry/src/traits.rs), `is_frame_sensitive`: Apply the pure frame-sensitivity predicate only to independently selected authentic Traits; it does not select a command or issue body/edit permission.
 - [rust/tcl-ide-edit/src/refactor/inline_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/inline_proc.rs), `reject_frame_sensitive_body`: Use selected original Traits and complete source body coverage before conditional Logical splicing advice; physical frame and edit gates remain independent.
 - [rust/tcl-ide-edit/src/refactor/extract_proc.rs](../../../../rust/tcl-ide-edit/src/refactor/extract_proc.rs), `extract_proc`: Create FrameWalk from the actual current source and complete AnalysisResult, retaining selected variable grammar and independent extraction/edit premises.
@@ -45,4 +45,4 @@ This Rust consumer contract has no native execution receipt.
 ## Evidence
 
 - [rust/tcl-ide-model/src/source_walk.rs](../../../../rust/tcl-ide-model/src/source_walk.rs)
-- [rust/tcl-compiler/src/registry_invocation.rs](../../../../rust/tcl-compiler/src/registry_invocation.rs)
+- [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs)

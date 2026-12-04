@@ -53,7 +53,7 @@
 //! optimisation. Literal escape decoding is delegated to `tcl-lexer` under
 //! the selected profile rather than reimplemented here.
 
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::TclVersion;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
@@ -94,7 +94,7 @@ pub struct ConstSubstCtx<'a> {
     /// at every point this fold's result could be observed — i.e. the name
     /// was never `rename`d, `interp alias`ed, or shadowed by a user proc
     /// anywhere in the module. Consumers back this with a whole-module,
-    /// flow-insensitive scan ([`crate::command_binding::ModuleCommandMutations`]);
+    /// flow-insensitive scan ([`tcl_binding::command_binding::ModuleCommandMutations`]);
     /// a flow-sensitive "no rename seen so far" answer is NOT sound here
     /// (a rename buried in a proc body can fire before a later call runs).
     pub trusts: &'a dyn Fn(&str) -> bool,
@@ -124,7 +124,7 @@ pub struct ResolvedConstSubst<Value = String> {
     /// registry implementation dependency, and its shape.
     pub invocations: Vec<FoldedInvocation>,
     /// The spec-pack facts the fold rests on: one rung-1 claim for each
-    /// folding spec a pack supplied ([`crate::site_claims::pack_facts_claim`]),
+    /// folding spec a pack supplied ([`tcl_binding::site_claims::pack_facts_claim`]),
     /// nested folds included.
     pub site_claims: Vec<tcl_runtime_api::SiteClaim>,
     /// Registry-declared return type of the outer invocation.
@@ -259,13 +259,13 @@ static EMPTY_TRACE_INVENTORY: std::collections::BTreeSet<String> =
 
 #[derive(Clone, Copy)]
 pub(crate) struct RetainedCalls<'a> {
-    sites: &'a [crate::word_subst::LiftedCall],
+    sites: &'a [tcl_binding::word_subst::LiftedCall],
     traced_commands: &'a std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
 }
 
 impl<'a> RetainedCalls<'a> {
-    pub(crate) fn new(sites: &'a [crate::word_subst::LiftedCall]) -> Self {
+    pub(crate) fn new(sites: &'a [tcl_binding::word_subst::LiftedCall]) -> Self {
         Self {
             sites,
             traced_commands: &EMPTY_TRACE_INVENTORY,
@@ -286,8 +286,8 @@ impl<'a> RetainedCalls<'a> {
     }
 
     pub(crate) fn in_module(
-        sites: &'a [crate::word_subst::LiftedCall],
-        module: &'a crate::command_binding::ir::Module,
+        sites: &'a [tcl_binding::word_subst::LiftedCall],
+        module: &'a tcl_binding::command_binding::ir::Module,
     ) -> Self {
         Self::new(sites).with_traces(&module.traced_commands, module.has_dynamic_trace)
     }
@@ -299,9 +299,9 @@ impl<'a> ConstSubstCtx<'a> {
     /// inventory; textual command trust is not used by this entry point.
     pub(crate) fn fold_retained_call_with_metadata_context(
         &self,
-        call: &crate::word_subst::LiftedCall,
+        call: &tcl_binding::word_subst::LiftedCall,
         calls: RetainedCalls<'_>,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<String> {
         self.fold_retained_at_depth(call, calls, 0, context)
     }
@@ -311,9 +311,9 @@ impl<'a> ConstSubstCtx<'a> {
     /// A frame-fact answer is not a request and selects nothing.
     pub(crate) fn select_retained_call_with_metadata_context(
         &self,
-        call: &crate::word_subst::LiftedCall,
+        call: &tcl_binding::word_subst::LiftedCall,
         calls: RetainedCalls<'_>,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<SelectedConstFold> {
         match self.select_retained_at_depth(call, calls, 0, context)? {
             RetainedFold::Answered(_) => None,
@@ -323,10 +323,10 @@ impl<'a> ConstSubstCtx<'a> {
 
     fn fold_retained_at_depth(
         &self,
-        call: &crate::word_subst::LiftedCall,
+        call: &tcl_binding::word_subst::LiftedCall,
         calls: RetainedCalls<'_>,
         depth: u32,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<String> {
         match self.select_retained_at_depth(call, calls, depth, context)? {
             RetainedFold::Answered(value) => Some(value),
@@ -336,10 +336,10 @@ impl<'a> ConstSubstCtx<'a> {
 
     fn select_retained_at_depth(
         &self,
-        call: &crate::word_subst::LiftedCall,
+        call: &tcl_binding::word_subst::LiftedCall,
         calls: RetainedCalls<'_>,
         depth: u32,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<RetainedFold<'a>> {
         if depth > MAX_CONST_SUBST_DEPTH {
             return None;
@@ -349,14 +349,14 @@ impl<'a> ConstSubstCtx<'a> {
         let target = binding.proved_execution_target();
         target.filter(|target| target.registry_backed)?;
         let invocation =
-            crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 self.registry,
                 Some(context),
                 tokens,
             )?;
 
         if calls.has_dynamic_trace
-            || crate::registry_invocation::source_fold_has_execution_trace(
+            || tcl_binding::registry_invocation::source_fold_has_execution_trace(
                 self.registry,
                 context,
                 tokens,
@@ -416,9 +416,9 @@ impl<'a> ConstSubstCtx<'a> {
     /// effects. Known child contents do not erase its actual invocation.
     pub(crate) fn retained_arguments_with_metadata_context(
         &self,
-        call: &crate::word_subst::LiftedCall,
+        call: &tcl_binding::word_subst::LiftedCall,
         calls: RetainedCalls<'_>,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<Vec<String>> {
         self.retained_arguments_at_depth(call, calls, 0, context)
     }
@@ -427,19 +427,19 @@ impl<'a> ConstSubstCtx<'a> {
     /// command-substitution occurrence or a projected word range.
     pub(crate) fn retained_token_arguments_with_metadata_context(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         calls: RetainedCalls<'_>,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<Vec<String>> {
         self.retained_token_arguments_at_depth(tokens, calls, 0, context)
     }
 
     fn retained_arguments_at_depth(
         &self,
-        call: &crate::word_subst::LiftedCall,
+        call: &tcl_binding::word_subst::LiftedCall,
         calls: RetainedCalls<'_>,
         depth: u32,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<Vec<String>> {
         self.retained_token_arguments_at_depth(call.tokens.as_ref()?, calls, depth, context)
     }
@@ -447,14 +447,14 @@ impl<'a> ConstSubstCtx<'a> {
     /// Observe the existing variable-word refusal without additional queries.
     fn retained_argument_variable_access_closed(
         &self,
-        access: &crate::command_binding::SourceVariableAccess,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
     ) -> bool {
         let alternatives = access.context_alternatives().len();
         if alternatives == 0 {
             return false;
         }
         let residual = access.context_residual();
-        if residual != crate::command_binding::SourceVariableReadResidual::Closed {
+        if residual != tcl_binding::command_binding::SourceVariableReadResidual::Closed {
             return false;
         }
         access.context_alternatives().iter().all(|context| {
@@ -471,13 +471,13 @@ impl<'a> ConstSubstCtx<'a> {
     /// caller's lattice can supply that value.
     fn retained_argument_variable_bound_without_contents(
         &self,
-        access: &crate::command_binding::SourceVariableAccess,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
     ) -> bool {
         !access.context_alternatives().is_empty()
             && access.context_residual()
-                == crate::command_binding::SourceVariableReadResidual::Closed
+                == tcl_binding::command_binding::SourceVariableReadResidual::Closed
             && access.context_alternatives().iter().all(|context| {
-                context.binding_identity == crate::var_resolve::BindingIdentity::Bound
+                context.binding_identity == tcl_binding::var_resolve::BindingIdentity::Bound
                     && self.retained_argument_read_produces_value(
                         context,
                         &access.place_in_context(context, self.registry),
@@ -487,22 +487,22 @@ impl<'a> ConstSubstCtx<'a> {
 
     fn retained_argument_read_produces_value(
         &self,
-        context: &crate::var_resolve::ResolveContext,
+        context: &tcl_binding::var_resolve::ResolveContext,
         place: &tcl_names::place::Place,
     ) -> bool {
         context.read_produces_value(place, self.registry)
             && !(place.is_global()
                 && context.invocation_dialect.is_some_and(|dialect| {
-                    crate::var_resolve::cell_key(place).is_native_error_storage(dialect)
+                    tcl_binding::var_resolve::cell_key(place).is_native_error_storage(dialect)
                 }))
     }
 
     fn retained_token_arguments_at_depth(
         &self,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         calls: RetainedCalls<'_>,
         depth: u32,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<Vec<String>> {
         if !context.matches_registry(self.registry) {
             return None;
@@ -510,7 +510,8 @@ impl<'a> ConstSubstCtx<'a> {
         let binding = tokens.source_binding()?;
         let target = binding.proved_execution_target()?;
         let dialect = binding.variable_context.invocation_dialect?;
-        let effective = crate::registry_invocation::effective_words_for_target(tokens, target)?;
+        let effective =
+            tcl_binding::registry_invocation::effective_words_for_target(tokens, target)?;
         effective
             .words
             .iter()
@@ -519,23 +520,22 @@ impl<'a> ConstSubstCtx<'a> {
             .map(|(index, word)| {
                 if matches!(
                     effective.origins.get(index + 1),
-                    Some(crate::registry_invocation::InvocationWordOrigin::BindingPrefix(_))
+                    Some(tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_))
                 ) && !binding.object_callback_effects_closed()
                 {
-
                     return None;
                 }
                 let value = || {
-                    if let Some(crate::registry_invocation::InvocationWordOrigin::Written(
+                    if let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(
                         written,
                     )) = effective.origins.get(index + 1)
                         && let Some(value) = written
                             .checked_sub(1)
                             .and_then(|argument| binding.evaluated_written_argument_value(argument))
-                        {
-                            return Some(value.to_owned());
-                        }
-                    crate::registry_invocation::effective_invocation_word(
+                    {
+                        return Some(value.to_owned());
+                    }
+                    tcl_binding::registry_invocation::effective_invocation_word(
                         word,
                         dialect.lexer_grammar.escapes,
                         dialect.word_values,
@@ -548,9 +548,9 @@ impl<'a> ConstSubstCtx<'a> {
                     tcl_source::words::WordExpr::Literal { .. }
                     | tcl_source::words::WordExpr::BracedLiteral { .. } => value(),
                     tcl_source::words::WordExpr::Template { parts, .. }
-                        if parts
-                            .iter()
-                            .all(|part| matches!(part, tcl_source::words::WordPart::Text { .. })) =>
+                        if parts.iter().all(|part| {
+                            matches!(part, tcl_source::words::WordPart::Text { .. })
+                        }) =>
                     {
                         value()
                     }
@@ -566,18 +566,19 @@ impl<'a> ConstSubstCtx<'a> {
                             return None;
                         }
                         let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
-                        let name =
-                            tcl_syntax::naming::whole_scalar_variable_reference_name(spelling, config)?;
+                        let name = tcl_syntax::naming::whole_scalar_variable_reference_name(
+                            spelling, config,
+                        )?;
                         (self.lookup_var)(name)
                     }
                     tcl_source::words::WordExpr::CommandSubstitution { source, .. } => {
-                        let mut selected = calls.sites
+                        let mut selected = calls
+                            .sites
                             .iter()
                             .filter(|child| child.span.start() == source.span.start());
                         let child = selected.next()?;
                         if selected.next().is_some() {
-
-                    return None;
+                            return None;
                         }
                         self.fold_retained_at_depth(child, calls, depth + 1, context)
                     }
@@ -742,7 +743,10 @@ impl<'a> ConstSubstCtx<'a> {
                     |_| true,
                 ),
             });
-            site_claims.extend(crate::site_claims::pack_facts_claim(self.registry, spec));
+            site_claims.extend(tcl_binding::site_claims::pack_facts_claim(
+                self.registry,
+                spec,
+            ));
             return Some(ResolvedConstSubst {
                 value: ExactValue::utf8(folded),
                 invocations,
@@ -794,7 +798,10 @@ impl<'a> ConstSubstCtx<'a> {
         });
         // A pack-supplied spec answered at compile time: the constant rests
         // on that pack's facts, so the site claims them (rung 1).
-        site_claims.extend(crate::site_claims::pack_facts_claim(self.registry, spec));
+        site_claims.extend(tcl_binding::site_claims::pack_facts_claim(
+            self.registry,
+            spec,
+        ));
         Some(ResolvedConstSubst {
             value: folded,
             invocations,

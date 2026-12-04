@@ -18,9 +18,7 @@
 
 //! Original optimiser report/source association for diagnostic presentation.
 
-use super::{
-    AnalysisResult, Arc, DiagnosticPass, HashMap, Uri, core_code_actions, core_policy, core_report,
-};
+use super::{AnalysisResult, Arc, DiagnosticPass, Uri, core_report};
 
 /// The actual report producer's source purpose, never decoded from wire data.
 #[derive(Clone)]
@@ -37,7 +35,7 @@ pub(super) enum RewriteWireSource {
 }
 
 impl RewriteWireSource {
-    fn association(
+    pub(super) fn association(
         &self,
         doc: &core_report::DocumentSource<'_>,
         analysis: &AnalysisResult,
@@ -56,7 +54,7 @@ impl RewriteWireSource {
                 inputs_epoch,
             } => {
                 if proposal.as_ref() != doc.text
-                    || tcl_compiler::command_binding::body_report::current_analysis(
+                    || tcl_binding::command_binding::body_report::current_analysis(
                         doc.analysis_text,
                         analysis,
                     )
@@ -79,64 +77,4 @@ impl RewriteWireSource {
             }
         }
     }
-}
-
-/// Serialize only a complete independently issued worker group for this source.
-/// The JSON is presentation data. Existing action/transform owners remain the
-/// only consumers that can grant an edit after their own currentness checks.
-pub(super) fn original_rewrite_payloads(
-    doc: &core_report::DocumentSource<'_>,
-    report: &core_policy::Report,
-    analysis: Option<&AnalysisResult>,
-    source: Option<&RewriteWireSource>,
-) -> HashMap<*const core_policy::Finding, serde_json::Value> {
-    let mut payloads = HashMap::new();
-    let Some((analysis, source)) = analysis.zip(source) else {
-        return payloads;
-    };
-    let Some(guard) =
-        core_code_actions::DiagnosticEditSource::for_analysis(doc.analysis_text, analysis)
-    else {
-        return payloads;
-    };
-    let Some(association) = source.association(doc, analysis) else {
-        return payloads;
-    };
-    for rewrite in report.applicable_rewrites() {
-        if !guard.matches_optimiser_rewrite_group(&rewrite.members) {
-            continue;
-        }
-        let edits = rewrite
-            .members
-            .iter()
-            .map(|finding| {
-                let (replacement, _, _) = finding.rewrite_payload()?;
-                Some(serde_json::json!({
-                    "replacement": replacement,
-                    "startOffset": finding.span.start(),
-                    "endOffset": finding.span.end(),
-                }))
-            })
-            .collect::<Option<Vec<_>>>();
-        let Some(edits) = edits else { continue };
-        let payload = if let Some(group) = rewrite.group {
-            serde_json::json!({
-                "group": group,
-                "edits": edits,
-                "sourceAssociation": association,
-            })
-        } else {
-            let [edit] = edits.as_slice() else { continue };
-            let mut edit = edit.clone();
-            edit["sourceAssociation"] = association.clone();
-            edit
-        };
-        payloads.extend(
-            rewrite
-                .members
-                .iter()
-                .map(|finding| (std::ptr::from_ref(*finding), payload.clone())),
-        );
-    }
-    payloads
 }

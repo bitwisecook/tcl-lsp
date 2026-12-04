@@ -19,7 +19,7 @@
 //! Word effects, calls to unseen code and opaque `switch` and `catch` in the built SSA: the versions they read, define and leave live.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// The SSA of `source`'s function `name`, built as a unit builds it.
 fn ssa_of_function(source: &str, name: &str) -> SsaFunction {
@@ -375,7 +375,7 @@ fn an_opaque_switch_arm_that_may_write_any_name_is_followed_by_a_barrier() {
             matches!(
                 &statement.statement,
                 Statement::Barrier { tokens: Some(tokens), .. }
-                    if tokens.synthetic == Some(tcl_compiler::command_binding::ir::SyntheticMarker::CallerFrameOpaque)
+                    if tokens.synthetic == Some(tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque)
             )
         })
     };
@@ -411,7 +411,7 @@ fn an_opaque_switch_arm_that_may_write_any_name_is_followed_by_a_barrier() {
 fn is_unseen_call_marker(stmt: &Statement) -> bool {
     matches!(stmt, Statement::Call { .. })
         && stmt.synthetic_marker()
-            == Some(tcl_compiler::command_binding::ir::SyntheticMarker::UnseenCall)
+            == Some(tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall)
 }
 
 /// The marker beside an opaque `switch`, `catch` or `try` for the names its
@@ -419,7 +419,7 @@ fn is_unseen_call_marker(stmt: &Statement) -> bool {
 fn is_arm_writes_marker(stmt: &Statement) -> bool {
     matches!(stmt, Statement::Call { .. })
         && stmt.synthetic_marker()
-            == Some(tcl_compiler::command_binding::ir::SyntheticMarker::ArmWrites)
+            == Some(tcl_binding::command_binding::ir::SyntheticMarker::ArmWrites)
 }
 
 /// A statement the CFG builder synthesised rather than lowered from source.
@@ -431,11 +431,11 @@ fn is_synthetic_statement(stmt: &Statement) -> bool {
 /// at `index` belongs to: the next statement, for a statement host.
 fn word_effects_host(infos: &[SsaStatement], index: usize) -> Option<usize> {
     match infos.get(index)?.statement.word_effects_host()? {
-        tcl_compiler::command_binding::ir::WordEffectsHost::Statement => {
+        tcl_binding::command_binding::ir::WordEffectsHost::Statement => {
             let host = index + 1;
             (host < infos.len()).then_some(host)
         }
-        tcl_compiler::command_binding::ir::WordEffectsHost::Dispatch => None,
+        tcl_binding::command_binding::ir::WordEffectsHost::Dispatch => None,
     }
 }
 

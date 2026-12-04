@@ -22,9 +22,9 @@
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_binding::registry_invocation::source_structure::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::auto_path_eval::SourceCutPathAdvice;
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_compiler::auto_path_eval::{ConditionalRegionPathInventory, SourceCutPathAdvice};
 
 fn load(source: &str, parent: &AnalysisResult, text: &str) -> OriginalProjectSourceLoad {
     original_project_source_load_at(
@@ -215,7 +215,7 @@ fn assert_foreign_frontier_keeps_its_own_region(
     first: &OriginalProjectSourceLoad,
     later: &OriginalProjectSourceLoad,
     first_cut: &OriginalProjectSourceCurrentCut,
-    region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+    region: &tcl_binding::command_binding::OriginalSourceConditionalRegion,
 ) {
     let foreign_child = Analyser::new()
         .analyse_with_source_point_entry("", "tcl8.6", first_cut.point())
@@ -267,7 +267,7 @@ fn region_path_inventory_uses_only_its_actual_remaining_commands() {
     );
     assert!(folded.lookup_at("::before", at).is_none());
     assert!(region.path_inventory(&parent).is_none());
-    assert!(tcl_compiler::command_binding::body_report::current_analysis(source, &view).is_none());
+    assert!(tcl_binding::command_binding::body_report::current_analysis(source, &view).is_none());
 }
 
 #[test]
@@ -299,15 +299,13 @@ fn whole_scope_join_refuses_a_region_view_but_keeps_full_child_views() {
     crate::install_surfaces();
     let source = "source first.tcl; source second.tcl";
     let parent = Analyser::new().analyse(source, "tcl8.6");
-    assert!(
-        tcl_compiler::command_binding::body_report::current_analysis(source, &parent).is_some()
-    );
+    assert!(tcl_binding::command_binding::body_report::current_analysis(source, &parent).is_some());
     let first = load(source, &parent, "source first");
     let cut = expect_cut(first.frontier(&parent));
     let child = Analyser::new()
         .analyse_with_source_point_entry("", "tcl8.6", cut.point())
         .unwrap();
-    assert!(tcl_compiler::command_binding::body_report::current_analysis("", &child).is_some());
+    assert!(tcl_binding::command_binding::body_report::current_analysis("", &child).is_some());
     let continuation = first.conditional_continuation(&parent, &child).unwrap();
     let chain = continuation.source_regions(&parent, &child).unwrap();
     let region = chain.regions().first().unwrap();
@@ -315,7 +313,7 @@ fn whole_scope_join_refuses_a_region_view_but_keeps_full_child_views() {
         .analyse_source_region(region, &parent, &child)
         .unwrap();
     assert!(region.matches_region_analysis(&view));
-    assert!(tcl_compiler::command_binding::body_report::current_analysis(source, &view).is_none());
+    assert!(tcl_binding::command_binding::body_report::current_analysis(source, &view).is_none());
     // Image matching remains available to genuine region-specific APIs.
     let input = view.resolved_input.as_ref().unwrap();
     assert!(view.matches_original_source_image(

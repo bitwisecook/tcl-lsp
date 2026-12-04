@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 fn analyse(source: &str) -> (SourceCommandBindings, Arc<CommandRegistry>) {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -30,7 +30,7 @@ fn analyse(source: &str) -> (SourceCommandBindings, Arc<CommandRegistry>) {
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
         registry.facts(),
         SourceAnalysisOptions {
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
             )),
@@ -71,7 +71,7 @@ fn word_variable_sites_equal_the_native_read_inventory_on_every_c_release() {
         for segment in
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
         {
-            let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+            let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &map, config, &segment,
             );
             for word in tokens.words() {
@@ -174,7 +174,7 @@ fn reads_in_one_word_keep_their_actual_alias_selection() {
     let places: Vec<_> = accesses
         .iter()
         .map(|access| {
-            tcl_compiler::var_resolve::resolve_substitution_access(
+            tcl_binding::var_resolve::resolve_substitution_access(
                 &access.original_spelling,
                 &access.variable_context,
                 registry.facts(),
@@ -252,7 +252,7 @@ fn read_snapshot_precedes_its_own_observer_effect() {
     assert_eq!(accesses.len(), 1);
     let access = &accesses[0];
     assert!(!access.variable_context.dynamic_bindings);
-    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+    let place = tcl_binding::var_resolve::resolve_substitution_access(
         &access.original_spelling,
         &access.variable_context,
         registry.facts(),

@@ -39,7 +39,7 @@ fn source_point_trace(source: &str, body: &str) -> Vec<String> {
             let Some(binding) = &tokens.facts.source_binding else {
                 return format!("{:?}: no source binding", tokens.argv_texts);
             };
-            let normal = tcl_compiler::registry_invocation::normal_transfer_invocation(
+            let normal = tcl_binding::registry_invocation::normal_transfer_invocation(
                 registry.facts(), None, tokens,
             );
             format!(
@@ -64,7 +64,7 @@ fn positioned_alias_traits_use_selected_frame_and_transition_grammar() {
             let source = format!("proc writer {{n}} {{upvar {level} $n local; set local NEW}}");
             let unit =
                 CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect);
-            let identities = tcl_compiler::realm::document_realm_bindings_for_module(
+            let identities = tcl_binding::realm::document_realm_bindings_for_module(
                 &unit.ir_module,
                 registry.facts(),
             )

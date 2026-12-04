@@ -23,10 +23,10 @@ use super::{
     BodyCacheFn, CompileTarget, HostCommandTable, Lowerer, LoweringMetadataOrigin,
     OriginalBodyLoweringCache, SourceBodyMode, SourceEntryOrigin, StandaloneSourceInput, WordSpace,
 };
-use crate::alias::CommandAliasMap;
-use crate::command_binding::SourceAnalysisOptions;
-use crate::command_binding::ir::Module;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::ir::Module;
+use tcl_model::alias::CommandAliasMap;
 use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_registry::facts::FactView;
@@ -98,10 +98,12 @@ impl<'r> Lowerer<'r> {
             source_entry_origin: SourceEntryOrigin::Authoring,
             supplied_source: None,
             invocation_realm: tcl_dialect::model::InvocationRealm::RuleLoader,
-            invocation_dialect: Some(crate::environment_ingress::authoring_invocation_dialect(
-                registry, None, config,
-            )),
-            native_compilation: crate::environment_ingress::authoring_native_compilation(),
+            invocation_dialect: Some(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
+                    registry, None, config,
+                ),
+            ),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             compiled_variable_provider: None,
             expression_parser: None,
             hosted_execution_context: None,
@@ -214,7 +216,7 @@ impl<'r> Lowerer<'r> {
             && self.metadata_origin == LoweringMetadataOrigin::Standalone
         {
             self.dialect_context = dialect.map(|profile| {
-                let context = crate::environment_ingress::context_for_profile(profile);
+                let context = tcl_model::environment_ingress::context_for_profile(profile);
                 if context.commands().facts().snapshot().semantic_key()
                     == self.registry.snapshot().semantic_key()
                 {
@@ -230,12 +232,13 @@ impl<'r> Lowerer<'r> {
     fn retain_authoring_dialect(&mut self, dialect: Option<&'static tcl_dialect::DialectProfile>) {
         self.dialect = dialect;
         if self.source_entry_origin == SourceEntryOrigin::Authoring {
-            self.invocation_dialect =
-                Some(crate::environment_ingress::authoring_invocation_dialect(
+            self.invocation_dialect = Some(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     self.registry,
                     dialect,
                     self.config,
-                ));
+                ),
+            );
         }
     }
 
@@ -335,7 +338,7 @@ impl<'r> Lowerer<'r> {
         input: &tcl_model::input::ResolvedAnalysisInput,
         settings: Option<&std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
     ) {
-        let (entry, issued) = crate::command_binding::SuppliedSourceAnalysisIssuance::issue(
+        let (entry, issued) = tcl_binding::command_binding::SuppliedSourceAnalysisIssuance::issue(
             self.registry,
             input,
             self.config,
@@ -423,7 +426,7 @@ impl<'r> Lowerer<'r> {
                 source_point_entry: options.source_point_entry,
                 analyser_source_settings: options.analyser_source_settings,
                 metadata_context:
-                    crate::registry_invocation::InvocationMetadataInput::SuppliedSource(None),
+                    tcl_binding::registry_invocation::InvocationMetadataInput::SuppliedSource(None),
                 unknown_entry: true,
                 host_extensible_command_table: options.host_extensible_command_table,
                 ..SourceAnalysisOptions::default()

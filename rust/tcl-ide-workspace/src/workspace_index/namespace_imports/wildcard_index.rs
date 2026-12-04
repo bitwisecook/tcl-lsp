@@ -28,6 +28,7 @@ use super::{
     export_events, exported_at_site, glob_import_site, importing_namespace_of, ns_eq,
 };
 use std::collections::HashSet;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata as Declared;
 use tcl_ide_names::namespace_import::ExportVerdict;
 use tcl_ide_names::source_graph::RunPoint;
 use tcl_syntax::naming::unroot_rooted_key;
@@ -66,8 +67,8 @@ pub(in super::super) struct ExportGate<'a> {
 #[derive(Clone, Copy)]
 pub(in super::super) struct ExportQuery<'p, 's, 'n> {
     pub(in super::super) pattern:
-        Option<&'p tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
-    pub(super) subjects: &'s [&'n tcl_compiler::signature_scan::scope::SignatureSourceCommand],
+        Option<&'p tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
+    pub(super) subjects: &'s [&'n tcl_binding::signature_scan::scope::SignatureSourceCommand],
     source_known: bool,
 }
 
@@ -322,8 +323,8 @@ impl<'a> WildcardImportIndex<'a> {
             .flat_map(|doc| {
                 doc.original_procs
                     .iter()
-                    .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name)
-                    .chain(doc.original_classes.iter().map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name))
+                    .map(Declared::name)
+                    .chain(doc.original_classes.iter().map(Declared::name))
             })
             .collect::<Vec<_>>();
         let mut rows_by_ns: std::collections::HashMap<&str, Vec<GlobImportRow<'a>>> =
@@ -892,7 +893,7 @@ impl<'a> WildcardImportIndex<'a> {
                 continue;
             }
             if found.is_some_and(
-                |previous: &tcl_compiler::signature_scan::scope::SignatureSourceCommand| {
+                |previous: &tcl_binding::signature_scan::scope::SignatureSourceCommand| {
                     previous.slot() != subject.slot() || previous.policy() != subject.policy()
                 },
             ) {

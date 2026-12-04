@@ -546,6 +546,10 @@ supplies the truth table and transport families as a dev-dependency of
 the adapters and integration tests. The truth table calls the real
 standalone analysis through a fixture host. Its test-only configuration
 does not enable features on `tcl-ide-diagnostics`.
+On 4 December 2026, the combined CLI, MCP and server test-and-build
+sequence reused one diagnostics compiler artifact. All seven fixture
+tests agree by name with the pre-split revision.
+[Fixture verification](../../work/name-handling/handover/316/README.md#completed-host-comparison-on-4-december-2026)
 
 Workspace Clippy, all 50 xtask gates and the host lockfile check passed
 at `1a63110b`. The 4 December native comparison completed for all three
@@ -553,8 +557,12 @@ integration packages at that revision. The test-only host preserves the conforma
 failure-name set. The public core comparison has 16 new failing names
 and one fewer from the preceding suite. Items 574–581 record the new
 cases and their observed behavior. The database and server have no new
-failures against the preceding stage. Both server policy truth-table tests
+failures against the preceding stage. Both public server policy integration tests
 passed. The complete CLI and MCP golden comparisons distinguish 386
 changed records, all accounted for by the three W214 fixtures in item
-589. The release benchmark and item 259 edit measurements are pending.
+589. The item 259 hover edit rebuilds five workspace packages, down
+from seventeen before the split, and rebuilds no domain crate. A BIG-IP
+model edit rebuilds only the F5 adapter among IDE crates. The exact
+pre-split release build fails at the compiler imports tracked in item
+570, so the paired latency comparison has no result.
 [Verification evidence](../../work/name-handling/handover/289/README.md#completed-native-integration-comparison-on-4-december-2026)

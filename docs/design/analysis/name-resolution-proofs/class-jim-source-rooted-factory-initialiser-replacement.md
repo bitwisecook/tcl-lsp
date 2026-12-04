@@ -64,7 +64,7 @@ No appliance execution answers this exact original input question; stock C and J
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/source_transition_advice/source_class_reference.rs](../../../../rust/tcl-compiler/src/command_binding/source_transition_advice/source_class_reference.rs), `command_binding::source_transition_advice::source_class_reference::tests::original_class_factory_initialisers_keep_alias_and_procedure_publication_distinct` (linked): Independent source barriers withhold earlier rooted constructor/get headers under selected factory initialisers; no successful object call, private alias slot or extra native input follows.
+- [rust/tcl-binding/src/command_binding/source_transition_advice/source_class_reference.rs](../../../../rust/tcl-binding/src/command_binding/source_transition_advice/source_class_reference.rs), `command_binding::source_transition_advice::source_class_reference::tests::original_class_factory_initialisers_keep_alias_and_procedure_publication_distinct` (linked): Independent source barriers withhold earlier rooted constructor/get headers under selected factory initialisers; no successful object call, private alias slot or extra native input follows.
 - [rust/tcl-syntax/src/naming/native.rs](../../../../rust/tcl-syntax/src/naming/native.rs), `naming::native::alias_publication_retains_its_distinct_native_entry_point` (linked): Pure native-name purpose coverage retains alias original spelling and shared counted root comparison; C/Jim/NUL unit cases are implementation coverage, not extra observations of the ASCII rooted factory probe.
 
 ## Evidence

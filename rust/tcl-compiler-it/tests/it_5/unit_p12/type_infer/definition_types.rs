@@ -117,7 +117,7 @@ fn var_write_typing_shapes_destructure_target_types() {
                     .map(|symbol| fu.ssa.var_name(*symbol))
                     .collect::<Vec<_>>(),
                 &statement.may_defs,
-                tcl_compiler::registry_invocation::resolved_statement_invocation(
+                tcl_binding::registry_invocation::resolved_statement_invocation(
                     registry().facts(),
                     None,
                     &statement.statement,

@@ -94,15 +94,15 @@ pub fn select_application_folds(
         return Err(ClosedSourceRefusal::Source);
     }
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
             .ok_or(ClosedSourceRefusal::Source)?;
     let mut selected = Vec::new();
     for statement in &module.top_level.statements {
         // The ordinary O129 visitor's sites only.
         if !matches!(
             statement,
-            crate::command_binding::ir::Statement::Call { .. }
-                | crate::command_binding::ir::Statement::AssignValue { .. }
+            tcl_binding::command_binding::ir::Statement::Call { .. }
+                | tcl_binding::command_binding::ir::Statement::AssignValue { .. }
         ) {
             continue;
         }
@@ -131,7 +131,7 @@ pub fn select_application_folds(
                 namespace_context: call
                     .tokens
                     .as_ref()
-                    .and_then(crate::registry_invocation::compiled_namespace_context),
+                    .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
                 version: None,
                 defining_class: None,
                 trusts: &|_| false,
@@ -364,16 +364,16 @@ fn candidate_inventory(
         return Err(ClosedSourceRefusal::Budget);
     }
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
             .ok_or(ClosedSourceRefusal::Source)?;
     let mut commands = Vec::new();
     let mut scalars: Vec<String> = Vec::new();
     for statement in &module.top_level.statements {
         if !matches!(
             statement,
-            crate::command_binding::ir::Statement::Call { .. }
-                | crate::command_binding::ir::Statement::AssignValue { .. }
-                | crate::command_binding::ir::Statement::AssignConst { .. }
+            tcl_binding::command_binding::ir::Statement::Call { .. }
+                | tcl_binding::command_binding::ir::Statement::AssignValue { .. }
+                | tcl_binding::command_binding::ir::Statement::AssignConst { .. }
         ) {
             return Err(ClosedSourceRefusal::Source);
         }
@@ -387,7 +387,7 @@ fn candidate_inventory(
             return Err(ClosedSourceRefusal::Source);
         };
         let invocation =
-            crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
                 tokens,

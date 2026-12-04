@@ -28,8 +28,8 @@ This original-source implementation contract supplies no native process, reached
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/original_callback_lookup.rs](../../../../rust/tcl-compiler/src/command_binding/original_callback_lookup.rs), `OriginalCallbackPrefix`: Retain the original readonly prefix child, selected baked/appended count and independently available callback lookup purpose.
-- [rust/tcl-compiler/src/signature_scan/types.rs](../../../../rust/tcl-compiler/src/signature_scan/types.rs), `SignatureCommandInvocation`: Carry the immutable original callback prefix separately from mutable invocation reporting fields.
+- [rust/tcl-binding/src/command_binding/original_callback_lookup.rs](../../../../rust/tcl-binding/src/command_binding/original_callback_lookup.rs), `OriginalCallbackPrefix`: Retain the original readonly prefix child, selected baked/appended count and independently available callback lookup purpose.
+- [rust/tcl-binding/src/signature_scan/types.rs](../../../../rust/tcl-binding/src/signature_scan/types.rs), `SignatureCommandInvocation`: Carry the immutable original callback prefix separately from mutable invocation reporting fields.
 - [rust/tcl-compiler/src/analyser/diagnostic_subject/callback.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject/callback.rs), `SourceCallbackAritySubject::from_source_signatures`: Join exact original procedure headers through the retained lookup and issue typed source-signature incompatibility only.
 - [rust/tcl-compiler/src/analyser/diagnostic_subject/callback.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject/callback.rs), `SourceCallbackArgumentCounts`: Preserve finite alternatives or a lower bound without inventing an actual callback argv.
 - [rust/tcl-compiler/src/analyser/diagnostic_subject/callback.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject/callback.rs), `SourceCallbackArityIssue`: Retain exact source-signature mismatch independently of message text.

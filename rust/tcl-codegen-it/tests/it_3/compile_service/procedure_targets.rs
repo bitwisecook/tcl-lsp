@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
@@ -193,7 +193,7 @@ fn procedure_target_roots_literal_colon_constructed_namespace_once() {
                 binding.and_then(|binding| binding.proved_handler_target()),
                 binding.and_then(|binding| binding.proved_execution_target()),
                 binding.map(|binding| &binding.evaluated_argument_values),
-                tcl_compiler::registry_invocation::namespace_directive_footprint(
+                tcl_binding::registry_invocation::namespace_directive_footprint(
                     registry.facts(),
                     None,
                     tokens,

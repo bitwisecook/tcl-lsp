@@ -22,6 +22,7 @@
 
 pub mod document_state;
 pub mod path_admission;
+pub mod transform_receipts;
 
 use ls_types::{Range, TextDocumentContentChangeEvent};
 use std::sync::Arc;

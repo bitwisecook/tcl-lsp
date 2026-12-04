@@ -19,8 +19,8 @@
 //! Namespace edits from authentic original operands and retained byte geometry.
 
 use crate::RenameRefusal;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
 use tcl_ide_model::positions::{TextEdit, span_to_range};
 use tcl_ide_model::{dispatch_regions, source_structure};
@@ -254,7 +254,7 @@ impl OriginalNamespaceEdits<'_> {
 
     fn record_variable_root(
         &mut self,
-        root: &tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot,
+        root: &tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot,
         current: NativeNameContext<'_>,
         span: Span,
         wanted: NativeNameContext<'_>,
@@ -404,7 +404,7 @@ fn record_namespace_declarations(
     analysis: &AnalysisResult,
     symbol: &OriginalNamespaceSymbol,
 ) -> Result<(), RenameRefusal> {
-    use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SourceCommandPublication};
+    use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SourceCommandPublication};
     for (input, site, publication) in analysis
         .original_procedure_declarations()
         .map(|row| (row.name_input(), row.declaration_site(), row.name()))
@@ -463,7 +463,7 @@ fn record_namespace_declarations(
 fn record_absolute_namespace_command(
     plan: &mut OriginalNamespaceEdits<'_>,
     input: &SignatureSourceNameInput,
-    invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
 ) -> Result<(), RenameRefusal> {
     // Original executable heads (including static expansions) have
     // direct absolute namespace geometry. Mere catalogue roles and
@@ -644,7 +644,7 @@ fn record_unknown_namespace_operands(
 
 fn check_namespace_value_coverage(
     plan: &OriginalNamespaceEdits<'_>,
-    realm: &tcl_compiler::realm::CommandBindingRealm,
+    realm: &tcl_binding::realm::CommandBindingRealm,
     coverage: &OriginalNamespaceCoverage,
     config: tcl_lexer::LexerConfig,
 ) -> Result<(), RenameRefusal> {

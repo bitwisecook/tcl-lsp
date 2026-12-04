@@ -19,8 +19,8 @@
 //! Execution equivalence for proposed expression rewrites, before substitution.
 
 use crate::expr_ast::ExprNode;
-use crate::math_function_binding::ExpressionMathBindings;
-use crate::native_numeric::SourceOperandProofs;
+use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_binding::native_numeric::SourceOperandProofs;
 use tcl_values::expr::{Env, FoldPolicy, analyse_tcl_expr_with_retained_operands};
 
 /// Why mathematical simplification cannot establish executable equivalence.
@@ -130,7 +130,7 @@ pub fn expression_rewrite_equivalence(
         policy,
         &|function, start| {
             let call = bindings?.resolved_call(function, start)?;
-            crate::math_function_binding::native_fold_dependency(call.invocation)?;
+            tcl_binding::math_function_binding::native_fold_dependency(call.invocation)?;
             Some(call.target())
         },
         operands,
@@ -177,8 +177,8 @@ pub fn expression_rewrite_equivalence(
     if after.result_dependency.is_some() {
         return Err(Decline::NativeResultDependency);
     }
-    (crate::native_numeric::SourceNativeNumber::from_value(&before.value)
-        == crate::native_numeric::SourceNativeNumber::from_value(&after.value))
+    (tcl_binding::native_numeric::SourceNativeNumber::from_value(&before.value)
+        == tcl_binding::native_numeric::SourceNativeNumber::from_value(&after.value))
     .then_some(())
     .ok_or(Decline::ValueChanged)
 }

@@ -29,6 +29,7 @@ use tcl_lsp_session::tracked_locks::cancellable_catch;
 use tcl_lsp_session::workspace_evidence::replace_workspace_class_factories;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_workspace::workspace_scan_trace;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::configuration::longest_folder_match;
@@ -180,7 +181,7 @@ async fn publish_factory_index_seeds(
             let source_current = match &row.input {
                 Ok(input) => {
                     row.analysis.resolved_input.as_ref() == Some(input.as_ref())
-                        && tcl_compiler::command_binding::body_report::current_analysis(
+                        && tcl_binding::command_binding::body_report::current_analysis(
                             &row.text,
                             &row.analysis,
                         )

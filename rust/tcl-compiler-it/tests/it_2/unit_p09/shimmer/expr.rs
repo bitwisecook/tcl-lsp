@@ -356,7 +356,7 @@ mod tests {
                                         .iter()
                                         .map(|context| {
                                             let place =
-                                                tcl_compiler::var_resolve::resolve_substitution_access(
+                                                tcl_binding::var_resolve::resolve_substitution_access(
                                                     &access.original_spelling,
                                                     context,
                                                     native_registry.facts(),

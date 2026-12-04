@@ -19,8 +19,9 @@
 //! Original definition-member reference syntax used solely for rename hazards.
 
 use std::collections::{BTreeSet, VecDeque};
-use tcl_compiler::analyser::{AnalysisResult, ClassDef};
-use tcl_compiler::registry_invocation::{OriginalSourceScriptBody, source_structure};
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::registry_invocation::{OriginalSourceScriptBody, source_structure};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_registry::model::ContextRegistry;
@@ -96,7 +97,7 @@ fn inventory(
 impl MemberReferenceScan<'_> {
     fn class_matches(
         &self,
-        declaration: &tcl_compiler::command_binding::OriginalSourceClassDeclaration,
+        declaration: &tcl_binding::command_binding::OriginalSourceClassDeclaration,
     ) -> bool {
         if self.analysis.allows_retained_logical_declaration_advice() {
             declaration.logical_source_class(self.analysis) == Some(self.class)

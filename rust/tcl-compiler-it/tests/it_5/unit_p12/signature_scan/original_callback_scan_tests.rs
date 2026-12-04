@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/signature_scan/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::signature_scan::types::SignatureScanResult;
-use tcl_compiler::signature_scan::*;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
+use tcl_binding::signature_scan::types::SignatureScanResult;
+use tcl_binding::signature_scan::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;

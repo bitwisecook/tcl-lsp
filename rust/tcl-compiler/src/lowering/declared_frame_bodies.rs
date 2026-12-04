@@ -19,8 +19,8 @@
 //! Each called procedure's body, lowered again in its own declared frame.
 
 use super::{IrulesExecutionContext, Lowerer, Procedure};
-use crate::command_binding::ir::{ProcedureBodyKind, Script};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{ProcedureBodyKind, Script};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableExecutionFrame;
 
 impl Lowerer<'_> {
@@ -44,7 +44,7 @@ impl Lowerer<'_> {
             .filter(|(_, procedure)| procedure.body_kind == ProcedureBodyKind::Named)
             .filter_map(|(id, procedure)| {
                 let frame =
-                    crate::command_binding::SourceOriginalVariableFrame::from_authored_procedure(
+                    tcl_binding::command_binding::SourceOriginalVariableFrame::from_authored_procedure(
                         procedure, &input,
                     )?
                     .frame()

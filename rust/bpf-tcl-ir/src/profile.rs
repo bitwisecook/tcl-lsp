@@ -40,8 +40,8 @@
 //! A user profile body may contain **only** `field` declarations — anything
 //! else is rejected rather than silently dropped.
 
-use tcl_compiler::command_binding::ir::IfClause;
-use tcl_compiler::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir::IfClause;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::registry::CommandRegistry;
 
@@ -174,7 +174,7 @@ pub fn collect_profile(
 
 fn resolve_profile(
     args: &[String],
-    tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     span: Span,
     registry: &CommandRegistry,
     source: &OriginalBpfSource,

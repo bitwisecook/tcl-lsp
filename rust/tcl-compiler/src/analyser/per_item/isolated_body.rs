@@ -96,7 +96,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // (lowering the body-only `a.source` would miss a `rename` elsewhere
     // in the file).
     a.command_trust = Some(std::sync::Arc::new(db.command_trust.as_ref().map_or_else(
-        crate::command_binding::ModuleCommandMutations::distrust_all,
+        tcl_binding::command_binding::ModuleCommandMutations::distrust_all,
         |snap| snap.to_mutations(),
     )));
     // Source spans are `u32`; a proc body longer than 4 GiB is not

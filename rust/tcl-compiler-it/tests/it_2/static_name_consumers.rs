@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::HashMap;
-use tcl_compiler::alias::{CommandAliasMap, resolve_alias};
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_compiler::auto_path_eval::PathConstantLookup;
 use tcl_compiler::auto_path_eval::{
     constant_path_assignments, fold_constant_assignments, fold_constant_assignments_with_imports,
 };
-use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_dialect::TclVersion;
+use tcl_model::alias::{CommandAliasMap, resolve_alias};
 use tcl_registry::model::ingress::resolve_environment;
 
 #[test]

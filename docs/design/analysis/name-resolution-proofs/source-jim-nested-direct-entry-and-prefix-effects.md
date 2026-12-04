@@ -55,4 +55,4 @@ No actual BIG-IP response to these exact inputs is retained. Local C Tcl/Jim out
 - [runtime/rust/tests/data/native_jim_nested_direct_entry_prefix_effects_original/627/tcl9.0](../../../../runtime/rust/tests/data/native_jim_nested_direct_entry_prefix_effects_original/627/tcl9.0)
 - [runtime/rust/tests/data/native_jim_nested_direct_entry_prefix_effects_original/627/tcl9.1](../../../../runtime/rust/tests/data/native_jim_nested_direct_entry_prefix_effects_original/627/tcl9.1)
 - [runtime/rust/tests/data/native_jim_nested_direct_entry_prefix_effects_original/627/Jim](../../../../runtime/rust/tests/data/native_jim_nested_direct_entry_prefix_effects_original/627/Jim)
-- [rust/tcl-compiler/src/command_binding](../../../../rust/tcl-compiler/src/command_binding)
+- [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)

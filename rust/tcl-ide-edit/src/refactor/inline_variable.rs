@@ -28,7 +28,7 @@ use tcl_source::segment::SegmentedCommand;
 
 use super::{RefactorEdit, Refactoring};
 use crate::ActionKind;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Inline the variable defined by the `set` command at byte offset
 /// `cursor`.
@@ -56,7 +56,7 @@ pub fn inline_variable(
         let (var_name, value_index) = logical_set_operands(source, analysis, &cmd)?;
         let words = walk.source_words(source, &cmd)?;
         // Captured names have no declaration operand at this invocation.
-        let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(_) =
+        let tcl_binding::registry_invocation::InvocationWordOrigin::Written(_) =
             words.origins().get(1)?
         else {
             return None;
@@ -160,7 +160,7 @@ pub fn inline_variable(
 struct LogicalVariableInliningRecipe {
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    setter: tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    setter: tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     rhs: tcl_lexer::NativeWord,
     receiver: tcl_lexer::NativeWord,
     name: String,
@@ -208,7 +208,7 @@ impl LogicalVariableInliningRecipe {
         let (selected_name, value_index) = logical_set_operands(source, analysis, command)?;
         if selected_name != name
             || setter.origins().iter().enumerate().any(|(index, origin)| {
-                !matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
+                !matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
             })
             || walk.native_words(source, command)?.get(value_index)? != rhs
             || rhs.image() != &image
@@ -410,7 +410,7 @@ fn logical_set_operands(
     let name = std::str::from_utf8(words.arguments()[0].literal_bytes()?)
         .ok()?
         .to_owned();
-    let tcl_compiler::registry_invocation::InvocationWordOrigin::Written(value) =
+    let tcl_binding::registry_invocation::InvocationWordOrigin::Written(value) =
         words.origins().get(2)?
     else {
         return None;
@@ -424,8 +424,8 @@ struct OriginalInlineContext<'a> {
     image: tcl_lexer::SourceImage,
     config: LexerConfig,
     registry: FactView<'a>,
-    metadata: Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>>,
-    original: tcl_compiler::command_binding::ir::CommandTokens,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
+    original: tcl_binding::command_binding::ir::CommandTokens,
     offset: u32,
 }
 
@@ -445,7 +445,7 @@ fn original_inline_binding(
         config: analysis.body_lexer_config?,
         registry: analysis.resolved_registry()?,
         metadata: None,
-        original: tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        original: tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             analysis.body_lexer_config?,
             command,
@@ -499,7 +499,7 @@ fn original_inline_binding(
 fn point_inline_binding(
     context: &OriginalInlineContext<'_>,
     function: &tcl_compiler::compilation_unit::FunctionUnit,
-    block: tcl_compiler::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<OriginalInlineBinding> {
     use tcl_compiler::ssa::SsaSourceView;
@@ -514,12 +514,11 @@ fn point_inline_binding(
     {
         return None;
     }
-    let normal =
-        tcl_compiler::registry_invocation::normal_transfer_invocation_with_metadata_context(
-            context.registry,
-            Some(context.metadata?),
-            tokens,
-        );
+    let normal = tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+        context.registry,
+        Some(context.metadata?),
+        tokens,
+    );
     #[cfg(debug_assertions)]
     if std::env::var_os("TCL_LSP_TRACE_ORIGINAL_VARIABLE_TRANSFER").is_some() {
         eprintln!(
@@ -567,7 +566,7 @@ fn value_read_binding(
     context: &OriginalInlineContext<'_>,
     function: &tcl_compiler::compilation_unit::FunctionUnit,
     view: tcl_compiler::ssa::SsaSourceView<'_>,
-    block: tcl_compiler::command_binding::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     symbol: tcl_compiler::ssa::Symbol,
     version: tcl_compiler::ssa::Version,
@@ -799,7 +798,7 @@ fn require_supported_inline_source_history(
         &mut |command, _, _| {
             let observers = tcl_registry::Traits::INTROSPECTS_BY_NAME
                 | tcl_registry::Traits::CURRENT_FRAME_INTROSPECTION
-                | tcl_compiler::command_binding::trace_registrations::TRACE_REGISTRATION_TRAITS
+                | tcl_binding::command_binding::trace_registrations::TRACE_REGISTRATION_TRAITS
                 | tcl_registry::Traits::CREATES_SCOPE_ALIAS
                 | tcl_registry::Traits::DYNAMIC_EVAL_BODY;
             if walk
@@ -914,7 +913,7 @@ fn logical_inline_definition_span(
     analysis: &AnalysisResult,
     command: &SegmentedCommand,
     name: &str,
-    setter: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+    setter: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     walk: &super::FrameWalk<'_>,
     position: (Span, &tcl_lexer::SourceImage, &CurrentSourceContext<'_>),
 ) -> Option<Span> {

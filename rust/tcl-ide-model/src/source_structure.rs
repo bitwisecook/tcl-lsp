@@ -57,16 +57,15 @@ pub struct SourceStructure {
     pub(crate) bodies: Vec<Span>,
     pub(crate) scripts: Vec<(Span, u32)>,
     pub(crate) compiler_body_syntax:
-        Option<tcl_compiler::registry_invocation::source_structure::OriginalBodySyntaxInventory>,
+        Option<tcl_binding::registry_invocation::source_structure::OriginalBodySyntaxInventory>,
     // Refusal-only source contexts: none establishes an entered or new frame.
     pub(crate) caller_context_unavailable_bodies: Vec<Span>,
     // The subset run during their command's own invocation, in another frame.
     pub(crate) invocation_scoped_bodies: Vec<Span>,
-    definition_members:
-        Vec<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion>,
+    definition_members: Vec<tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion>,
     definition_members_unavailable: Vec<Span>,
     scoped_environment_regions: Vec<(
-        tcl_compiler::registry_invocation::OriginalSourceScriptBody,
+        tcl_binding::registry_invocation::OriginalSourceScriptBody,
         u32,
     )>,
     package_census: Option<PackageCensusState>,
@@ -74,22 +73,22 @@ pub struct SourceStructure {
     definition_cursor_unavailable: Vec<Span>,
     definition_command_parents: Vec<(
         Span,
-        tcl_compiler::registry_invocation::OriginalSourceScriptBody,
+        tcl_binding::registry_invocation::OriginalSourceScriptBody,
     )>,
 }
 
 struct DefinitionCursorRegion {
     span: Span,
     depth: u32,
-    parent: Option<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
-    members: Option<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion>,
+    parent: Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
+    members: Option<tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion>,
     plan: Option<tcl_lexer::NativeScriptWordsPlan>,
 }
 
 #[derive(Default)]
 struct PackageCensusState {
     references:
-        Vec<tcl_compiler::registry_invocation::source_structure::OriginalSourcePackageReference>,
+        Vec<tcl_binding::registry_invocation::source_structure::OriginalSourcePackageReference>,
     unavailable: Vec<Span>,
     syntax_unavailable: Vec<Span>,
     package_unavailable: Vec<Span>,
@@ -106,16 +105,16 @@ enum CapturePurpose {
 type PendingSourceRegion = (
     Span,
     u32,
-    Option<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+    Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
 );
 
 struct SourceScriptContext<'a> {
     analysis: &'a AnalysisResult,
     depth: u32,
     purpose: CapturePurpose,
-    definition_parent: Option<&'a tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+    definition_parent: Option<&'a tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     definition_members:
-        Option<&'a tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion>,
+        Option<&'a tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion>,
 }
 
 struct SourceCaptureContext<'a> {
@@ -155,7 +154,7 @@ impl SourceStructure {
     #[must_use]
     pub fn compiler_body_syntax(
         &self,
-    ) -> Option<&tcl_compiler::registry_invocation::source_structure::OriginalBodySyntaxInventory>
+    ) -> Option<&tcl_binding::registry_invocation::source_structure::OriginalBodySyntaxInventory>
     {
         self.compiler_body_syntax.as_ref()
     }
@@ -217,7 +216,7 @@ impl SourceStructure {
             commands: Vec::new(),
             compiler_body_syntax: (purpose == CapturePurpose::SyntaxCompaction)
                 .then(|| analysis.and_then(|analysis| {
-                    tcl_compiler::registry_invocation::source_structure::OriginalBodySyntaxInventory::capture(source, analysis)
+                    tcl_binding::registry_invocation::source_structure::OriginalBodySyntaxInventory::capture(source, analysis)
                 })).flatten(),
             bodies: Vec::new(),
             scripts: Vec::new(),
@@ -309,7 +308,7 @@ impl SourceStructure {
         capture: &SourceCaptureContext<'_>,
         region: Span,
         depth: u32,
-        definition_parent: Option<&tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+        definition_parent: Option<&tcl_binding::registry_invocation::OriginalSourceScriptBody>,
         queue: &mut VecDeque<PendingSourceRegion>,
     ) -> Option<()> {
         let SourceCaptureContext {
@@ -407,7 +406,7 @@ impl SourceStructure {
     pub fn definition_parent_of(
         &self,
         command: Span,
-    ) -> Option<&tcl_compiler::registry_invocation::OriginalSourceScriptBody> {
+    ) -> Option<&tcl_binding::registry_invocation::OriginalSourceScriptBody> {
         let mut parents = self
             .definition_command_parents
             .iter()

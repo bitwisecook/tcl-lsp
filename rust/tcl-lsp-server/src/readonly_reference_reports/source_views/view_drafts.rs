@@ -24,11 +24,11 @@ use super::{
     OriginalSourceViewDraft, PublishedOriginalSourceView,
 };
 use std::collections::HashSet;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tcl_compiler::auto_path_eval::SourceCutPathAdvice;
 use tcl_compiler::auto_path_eval::{
     FoldedPathConstants, PathConstantAssignments, PathConstantValue,
 };
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 
 impl IncomingSourcePathAdvice {
     pub(super) fn matches_inherited(&self, inherited: &InheritedSourceView) -> bool {

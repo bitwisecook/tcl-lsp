@@ -19,8 +19,8 @@
 //! Whether a call, or a command its substitutions run, reaches code the module cannot see.
 
 use super::{CODE_RUNNING_TRAITS, CfgBuilder, statement_has_literal_head};
-use crate::command_binding::ModuleCommandBindings;
-use crate::command_binding::ir::Statement;
+use tcl_binding::command_binding::ModuleCommandBindings;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
 use tcl_registry::Traits;
 
@@ -57,10 +57,10 @@ impl CfgBuilder<'_> {
                 .borrow()
                 .resolved_embedded_head(head, &self.invocation_namespace)
         };
-        let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+        let observe = |words: &[tcl_binding::ir_helpers::CommandWord], conditional: bool| {
             self.observe_in_source_order(&state, &unseen, words, conditional);
         };
-        let _ = crate::ir_helpers::evaluated_command_substitutions_with_replay(
+        let _ = tcl_binding::ir_helpers::evaluated_command_substitutions_with_replay(
             stmt,
             self.registry,
             Some(&resolve),
@@ -77,7 +77,7 @@ impl CfgBuilder<'_> {
         &self,
         state: &std::cell::RefCell<ModuleCommandBindings>,
         unseen: &std::cell::Cell<bool>,
-        words: &[crate::ir_helpers::CommandWord],
+        words: &[tcl_binding::ir_helpers::CommandWord],
         conditional: bool,
     ) {
         if !unseen.get()
@@ -156,12 +156,12 @@ impl CfgBuilder<'_> {
     fn command_reaches_unseen(
         &self,
         bindings: &ModuleCommandBindings,
-        words: &[crate::ir_helpers::CommandWord],
+        words: &[tcl_binding::ir_helpers::CommandWord],
         depth: u32,
     ) -> bool {
         let Some(head) = words
             .first()
-            .and_then(crate::ir_helpers::CommandWord::literal)
+            .and_then(tcl_binding::ir_helpers::CommandWord::literal)
         else {
             return true;
         };
@@ -179,7 +179,7 @@ impl CfgBuilder<'_> {
             return true;
         }
         let reaches = |text: &str| {
-            crate::ir_helpers::tokenise_command_words(text, self.config)
+            tcl_binding::ir_helpers::tokenise_command_words(text, self.config)
                 .iter()
                 .any(|inner| self.command_reaches_unseen(bindings, inner, depth + 1))
         };
@@ -187,7 +187,7 @@ impl CfgBuilder<'_> {
         // from the statement, whose words are the only ones scanned for them.
         if depth > 0
             && words.iter().filter(|word| word.substituted).any(|word| {
-                crate::var_refs::command_subst_texts_with_config(&word.raw, self.config)
+                tcl_binding::var_refs::command_subst_texts_with_config(&word.raw, self.config)
                     .iter()
                     .any(|inner| reaches(inner))
             })
@@ -231,7 +231,7 @@ impl CfgBuilder<'_> {
             .filter(|index| substitutes || concatenates || expressions.contains(index))
             .any(|index| match words.get(index + 1) {
                 Some(word) if !word.substituted => {
-                    crate::var_refs::command_subst_texts_with_config(&word.text, self.config)
+                    tcl_binding::var_refs::command_subst_texts_with_config(&word.text, self.config)
                         .iter()
                         .any(|inner| reaches(inner))
                 }
@@ -295,7 +295,7 @@ impl CfgBuilder<'_> {
                 .prepended
                 .iter()
                 .map(|word| match word {
-                    crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+                    tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                         Some(value.as_str())
                     }
                     _ => None,

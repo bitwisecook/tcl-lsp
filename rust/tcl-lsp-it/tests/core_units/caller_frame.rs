@@ -1088,7 +1088,7 @@ oo::class create Widget {
         let read = offset_of(source, "$name\"") + 1;
         let command = find_original_command_at(source, call, analysis)
             .expect("original constructor dispatch");
-        let template = tcl_compiler::command_binding::original_declared_self_method_template(
+        let template = tcl_binding::command_binding::original_declared_self_method_template(
             analysis, source, &command, read,
         )
         .expect("the constructor's original mixin method");
@@ -1228,7 +1228,7 @@ oo::class create Derived {
         let call = offset_of(source, "peekname;");
         let procedure = analysis
             .original_procedure_declarations()
-            .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
+            .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata)
             .find(|procedure| procedure.qualified_name == "::peekname")
             .expect("the original callee declaration");
         assert_eq!(procedure.caller_frame_literals.get("name"), Some(&false));

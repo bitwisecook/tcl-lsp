@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 
 pub trait OriginalFixtureFunctions {
@@ -57,7 +57,7 @@ impl OriginalFixtureFunctions for CompilationUnit {
                 let procedure = self.ir_module.body_units.get(&id)?;
                 (self.ir_module.procedure_ids.owns(id)
                     && procedure.body_kind
-                        == tcl_compiler::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                     && procedure.publication.is_none()
                     && procedure.declaration_site.as_ref().is_some_and(|site| {
                         site.source.source_image().bytes() == self.source.as_bytes()

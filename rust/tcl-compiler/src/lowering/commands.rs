@@ -19,9 +19,9 @@
 //! Lowering one command: its tokens and metadata, the selection between structured hooks, registered hooks and the default call.
 
 use super::Lowerer;
-use crate::command_binding::ir::{CommandBindingSite, CommandTokens, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::lowering_hooks::{LoweringCommand, ResolvedLowering};
+use tcl_binding::command_binding::ir::{CommandBindingSite, CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
@@ -57,14 +57,14 @@ impl Lowerer<'_> {
         }
         let footprint = match self.invocation_metadata_context() {
             Some(context) => {
-                crate::registry_invocation::namespace_directive_footprint_with_metadata_context(
+                tcl_binding::registry_invocation::namespace_directive_footprint_with_metadata_context(
                     self.registry,
                     Some(context),
                     tokens,
                 )
             }
             None if self.allows_standalone_registry_metadata() => {
-                crate::registry_invocation::namespace_directive_footprint(
+                tcl_binding::registry_invocation::namespace_directive_footprint(
                     self.registry,
                     None,
                     tokens,
@@ -78,7 +78,7 @@ impl Lowerer<'_> {
             .map_or(namespace, |binding| binding.lookup_namespace.as_str());
         if let Some(site) = tokens
             .source_binding()
-            .and_then(crate::command_binding::SourceInvocationBinding::invocation_site)
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_site)
             && !self
                 .namespace_directive_sites
                 .insert((site.clone(), namespace.to_owned()))
@@ -224,7 +224,7 @@ impl Lowerer<'_> {
             return CommandLoweringStep::lowered(declaration);
         }
         if self.target.is_bytecode()
-            && crate::registry_invocation::proved_native_admitted_inline_operation(&tokens)
+            && tcl_binding::registry_invocation::proved_native_admitted_inline_operation(&tokens)
                 .is_none()
         {
             self.retain_entered_namespace_body(seg, namespace, &tokens);
@@ -260,11 +260,13 @@ impl Lowerer<'_> {
             {
                 return CommandLoweringStep::Default;
             }
-            if let Some(admitted) = crate::registry_invocation::admitted_native_compiler_invocation(
-                self.registry,
-                None,
-                &tokens,
-            ) {
+            if let Some(admitted) =
+                tcl_binding::registry_invocation::admitted_native_compiler_invocation(
+                    self.registry,
+                    None,
+                    &tokens,
+                )
+            {
                 admitted.descriptor_key().label().to_owned()
             } else if let Some(label) = self.retained_metadata_descriptor_label(&tokens) {
                 label
@@ -299,7 +301,7 @@ impl Lowerer<'_> {
         }
 
         if self.target.is_bytecode()
-            && crate::registry_invocation::proved_native_admitted_inline_operation(&tokens)
+            && tcl_binding::registry_invocation::proved_native_admitted_inline_operation(&tokens)
                 .is_none()
         {
             // A declaration still supplies a deferred body inventory. Its
@@ -343,7 +345,7 @@ impl Lowerer<'_> {
         namespace: &str,
         tokens: &CommandTokens,
     ) -> Option<Box<Statement>> {
-        let selected = crate::registry_invocation::original_operand_evaluation_update(
+        let selected = tcl_binding::registry_invocation::original_operand_evaluation_update(
             self.registry,
             self.invocation_metadata_context()?,
             tokens,
@@ -411,7 +413,7 @@ impl Lowerer<'_> {
             .as_deref()
             .map(tcl_registry::model::ContextRegistry::context);
         let admitted = self.target.is_bytecode().then(|| {
-            crate::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
                 None,
                 hook_cmd.tokens.as_ref()?,
@@ -420,7 +422,9 @@ impl Lowerer<'_> {
         let logical = (!self.target.is_bytecode())
             .then(|| self.logical_structured_invocation(hook_cmd.tokens.as_ref()?));
         let requirement = if let Some(admitted) = &admitted {
-            crate::registry_invocation::SelectedLoweringBindingIdentity::Native(admitted.as_ref()?)
+            tcl_binding::registry_invocation::SelectedLoweringBindingIdentity::Native(
+                admitted.as_ref()?,
+            )
         } else {
             logical.as_ref()?.as_ref()?.lowering_identity()
         };
@@ -444,7 +448,7 @@ impl Lowerer<'_> {
             )?
         };
         let tokens = self.cmd_tokens(seg);
-        let name = crate::registry_invocation::static_command_word(
+        let name = tcl_binding::registry_invocation::static_command_word(
             &tokens,
             self.config.escapes,
             tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
@@ -455,10 +459,12 @@ impl Lowerer<'_> {
             name,
             requirement.binding_identity(),
         )
-        .with_namespace_context(crate::registry_invocation::compiled_namespace_context(
+        .with_namespace_context(
+            tcl_binding::registry_invocation::compiled_namespace_context(&tokens),
+        )
+        .with_guard(tcl_binding::registry_invocation::command_binding_guard(
             &tokens,
-        ))
-        .with_guard(crate::registry_invocation::command_binding_guard(&tokens));
+        ));
         if let Statement::ExprEval {
             command_binding, ..
         } = &mut lowered.statement

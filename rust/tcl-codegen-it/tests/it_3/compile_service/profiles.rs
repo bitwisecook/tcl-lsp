@@ -293,8 +293,7 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
 
     let config = LexerConfig::from_grammar(profile.grammar);
     let input = fresh_document_input(registry, config, profile).expect("fresh input");
-    let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
     let mut options = entry.options();
     options.native_compilation.mode =
         tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject;

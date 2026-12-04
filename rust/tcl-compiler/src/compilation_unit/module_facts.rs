@@ -19,11 +19,11 @@
 //! Whole-module facts every per-function build shares: the class roster, known classes and connection-scoped names.
 
 use super::{ModuleWideFacts, UnitBuildOptions};
-use crate::command_binding::cfg::CfgModule;
-use crate::command_binding::ir::Module as IrModule;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::CfgModule;
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// The names an iRules `when` handler of the module may find bound on
@@ -44,16 +44,16 @@ pub(super) fn connection_scoped_names(
     let mut any = false;
     for (id, cfg) in &cfg_module.procedures {
         if !module.procedures.get(id).is_some_and(|body| {
-            body.body_kind == crate::command_binding::ir::ProcedureBodyKind::Event
+            body.body_kind == tcl_binding::command_binding::ir::ProcedureBodyKind::Event
         }) {
             continue;
         }
-        any |= crate::dynamic_names::dynamic_name_barrier(cfg, registry, config).writes;
+        any |= tcl_binding::dynamic_names::dynamic_name_barrier(cfg, registry, config).writes;
         for block in cfg.blocks.values() {
             for statement in &block.statements {
                 names.extend(crate::ssa::defs_of_with_registry(statement, Some(registry)));
-                for script in crate::ir_helpers::nested_bodies(statement) {
-                    crate::command_binding::ir::for_each_statement(script, &mut |inner| {
+                for script in tcl_binding::ir_helpers::nested_bodies(statement) {
+                    tcl_binding::command_binding::ir::for_each_statement(script, &mut |inner| {
                         names.extend(crate::ssa::defs_of_with_registry(inner, Some(registry)));
                     });
                 }
@@ -81,8 +81,8 @@ pub struct RetainedSourceClassFacts {
     pub(super) config: tcl_lexer::LexerConfig,
     pub(super) registry: tcl_registry::RegistrySemanticKey,
     pub(super) input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    pub(super) entry: crate::command_binding::SourceAnalysisEntry,
-    owner: Option<Arc<crate::command_binding::RetainedSourceModuleBindings>>,
+    pub(super) entry: tcl_binding::command_binding::SourceAnalysisEntry,
+    owner: Option<Arc<tcl_binding::command_binding::RetainedSourceModuleBindings>>,
     names: Arc<HashSet<String>>,
 }
 
@@ -93,7 +93,9 @@ impl RetainedSourceClassFacts {
         names: Arc<HashSet<String>>,
     ) -> Option<Arc<Self>> {
         if let Some(input) = &module.source_metadata_input {
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+                registry, module,
+            )?;
             if input.lexer_config() != module.lexer_config {
                 return None;
             }
@@ -177,7 +179,7 @@ impl ModuleWideFacts {
 
 /// Fully-qualified names of every class defined in `source`.
 ///
-/// Sourced from [`crate::signature_scan`] (which records `oo::class create` and
+/// Sourced from [`tcl_binding::signature_scan`] (which records `oo::class create` and
 /// `itcl::class` definitions) so the standalone analyser build and the
 /// incremental/db build derive an *identical* set from the same source — the
 /// precondition for the two paths agreeing on constructor (`Foo new`) typing.
@@ -225,7 +227,7 @@ pub(super) fn collect_known_classes(
         if !bindings.matches_original_source_image(&module.source, module.lexer_config) {
             return None;
         }
-        crate::signature_scan::extract_signatures_with_original_bindings(
+        tcl_binding::signature_scan::extract_signatures_with_original_bindings(
             source,
             module.lexer_config,
             registry,
@@ -234,7 +236,11 @@ pub(super) fn collect_known_classes(
     } else if module.source_metadata_input.is_none()
         && module.source_entry().metadata_context.is_standalone()
     {
-        crate::signature_scan::extract_signatures_with_config(source, module.lexer_config, registry)
+        tcl_binding::signature_scan::extract_signatures_with_config(
+            source,
+            module.lexer_config,
+            registry,
+        )
     } else {
         return None;
     };

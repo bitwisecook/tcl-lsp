@@ -69,13 +69,13 @@ pub(super) struct SourceWordsRowInputs {
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum HeadMetadataRow {
     Absent,
-    Recorded(Option<Box<crate::registry_invocation::OriginalConditionalRegistryMetadata>>),
+    Recorded(Option<Box<tcl_binding::registry_invocation::OriginalConditionalRegistryMetadata>>),
 }
 
 pub(super) type SourceWordsRows = Vec<(
     tcl_source::segment::SegmentedCommand,
     SourceWordsRowInputs,
-    Option<crate::registry_invocation::source_structure::OriginalRegistryWords>,
+    Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
 )>;
 
 pub(super) type SourceWordsTable = rustc_hash::FxHashMap<(u32, u32), SourceWordsRows>;
@@ -94,7 +94,7 @@ pub struct SourceWordsMemo(std::sync::Mutex<Option<(SourceWordsStamp, SourceWord
 
 /// A memoised answer, which may itself be "no words".
 pub(crate) struct MemoisedSourceWords(
-    pub(crate) Option<crate::registry_invocation::source_structure::OriginalRegistryWords>,
+    pub(crate) Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
 );
 
 impl Clone for SourceWordsMemo {
@@ -184,7 +184,7 @@ impl AnalysisResult {
     pub(crate) fn memoise_source_words(
         &self,
         segment: &tcl_source::segment::SegmentedCommand,
-        words: Option<&crate::registry_invocation::source_structure::OriginalRegistryWords>,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
     ) {
         let Some(stamp) = self.source_words_stamp() else {
             return;

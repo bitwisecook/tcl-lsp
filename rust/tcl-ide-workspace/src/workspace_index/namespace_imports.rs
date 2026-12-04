@@ -62,7 +62,7 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::signature_scan::original_name::SourceNamespacePattern,
+            &tcl_binding::signature_scan::original_name::SourceNamespacePattern,
         ),
     > {
         self.docs.iter().flat_map(|doc| {
@@ -77,8 +77,8 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn original_import_export_verdict(
         &self,
-        pattern: &tcl_compiler::signature_scan::original_name::SourceNamespacePattern,
-        name: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        pattern: &tcl_binding::signature_scan::original_name::SourceNamespacePattern,
+        name: &tcl_binding::signature_scan::scope::SignatureSourceCommand,
         import_uri: &str,
     ) -> ExportVerdict {
         if !self
@@ -364,7 +364,7 @@ impl WorkspaceIndex {
 pub(super) struct ImportChainTarget<'a> {
     report: String,
     pub(super) pattern:
-        Option<&'a tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
+        Option<&'a tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
 }
 
 /// One actual document input consumed by conditional namespace source advice.
@@ -411,12 +411,12 @@ pub enum ConditionalNamespaceDebt {
 #[derive(Debug, Clone)]
 pub struct ConditionalNamespaceImportAdvice {
     pub(super) target: Option<String>,
-    subjects: Vec<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+    subjects: Vec<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     documents: Vec<NamespaceAdviceDocument>,
     order: Arc<tcl_ide_names::source_graph::RunOrder>,
     pub(super) generation: u64,
-    patterns: Vec<tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
-    pub(super) exports: Vec<tcl_compiler::signature_scan::original_name::SourceNamespaceExport>,
+    patterns: Vec<tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
+    pub(super) exports: Vec<tcl_binding::signature_scan::original_name::SourceNamespaceExport>,
 }
 
 impl ConditionalNamespaceImportAdvice {
@@ -538,11 +538,11 @@ pub(super) struct NamespaceImports<'a> {
 pub(super) struct WildcardImportIndex<'a> {
     pub(super) source_patterns: Vec<(
         &'a str,
-        &'a tcl_compiler::signature_scan::original_name::SourceNamespacePattern,
+        &'a tcl_binding::signature_scan::original_name::SourceNamespacePattern,
     )>,
     pub(super) purpose: tcl_ide_names::namespace_import::NamespaceStatementPurpose,
     pub(super) original_subjects:
-        Vec<&'a tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+        Vec<&'a tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     pub(super) imports_by_ns: std::collections::HashMap<&'a str, NamespaceImports<'a>>,
     /// Every **exact** `namespace import` link, by importing namespace. The
     /// exact-pattern twin of [`Self::imports_by_ns`]: the two tables are one

@@ -26,9 +26,9 @@ use super::super::{
 use super::{
     ControlContext, FunctionBuilder, IdAllocator, RegionEmissionSite, StatementTail, child_path,
 };
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::registry_invocation::{
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationDecline,
     RegistryInvocationResolution as InvocationResolution,
     resolve_command_tokens_with_metadata_context,
@@ -43,7 +43,7 @@ impl FunctionBuilder {
         &mut self,
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         stages: &[Stage],
     ) {
         let owner = (|| {
@@ -56,7 +56,7 @@ impl FunctionBuilder {
             }
             let config = binding.original_argument_lexer_config(tokens)?;
             let image = binding.original_argument_source_image(tokens)?;
-            let words = crate::registry_invocation::original_native_compiler_words(
+            let words = tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 tokens.words(),
                 tokens.argv.first()?.start(),
@@ -69,12 +69,12 @@ impl FunctionBuilder {
                     // Only the legacy no-context entry or actual static adapter
                     // selects standalone compatibility. A borrowed availability
                     // view cannot reconstruct its original Arc/source owner.
-                    None => crate::registry_invocation::OwnedInvocationMetadataContext::Standalone,
+                    None => tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone,
                     Some(context) if context.is_standalone() => {
-                        crate::registry_invocation::OwnedInvocationMetadataContext::Standalone
+                        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone
                     }
                     Some(context) => {
-                        crate::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+                        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                             context.source_analysis_input(),
                         )
                     }
@@ -145,7 +145,7 @@ impl FunctionBuilder {
                 .source_binding
                 .clone()
                 .map(Box::new),
-            effective_words: crate::registry_invocation::effective_command_words(
+            effective_words: tcl_binding::registry_invocation::effective_command_words(
                 source_call.tokens,
             ),
             node: node.clone(),
@@ -176,9 +176,9 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         site: &RegionEmissionSite<'_>,
         block: ExecutableBlockId,
-        region: &crate::execution_region::EvaluatedBodyRegion,
+        region: &tcl_binding::execution_region::EvaluatedBodyRegion,
     ) -> Result<StatementTail, SourceCompatibilityDecline> {
-        use crate::execution_region::RegionSelection;
+        use tcl_binding::execution_region::RegionSelection;
         let statement_index = site.node.path().last().copied().unwrap_or(0) as usize;
         if region.scope.is_some() || region.possible_bodies.is_some() {
             return Err(SourceCompatibilityDecline::UnsupportedStatement {
@@ -234,7 +234,7 @@ impl FunctionBuilder {
                     resolution,
                     original_words: words,
                     source_binding: call.tokens.facts.source_binding.clone(),
-                    effective_words: crate::registry_invocation::effective_command_words(
+                    effective_words: tcl_binding::registry_invocation::effective_command_words(
                         call.tokens,
                     ),
                     node: site.node.clone(),
@@ -244,7 +244,7 @@ impl FunctionBuilder {
                 entry: phase_entries[0],
             }),
         );
-        if region.repetition == crate::execution_region::RegionRepetition::MayRepeat
+        if region.repetition == tcl_binding::execution_region::RegionRepetition::MayRepeat
             && region.selection != RegionSelection::Never
         {
             let next = self.dispatch(join, completion, site.control);
@@ -266,11 +266,11 @@ impl FunctionBuilder {
         &mut self,
         registry: FactView<'_>,
         site: &RegionEmissionSite<'_>,
-        region: &crate::execution_region::EvaluatedBodyRegion,
+        region: &tcl_binding::execution_region::EvaluatedBodyRegion,
         phase_entries: &[ExecutableBlockId],
         join: ExecutableBlockId,
     ) -> Result<(), SourceCompatibilityDecline> {
-        use crate::execution_region::RegionTarget;
+        use tcl_binding::execution_region::RegionTarget;
         for (index, phase) in region.phases.iter().enumerate() {
             let target = |route| match route {
                 RegionTarget::Phase(next) => Some(phase_entries[next]),
@@ -370,7 +370,7 @@ fn plan_word_entry(
 struct SourceCall<'a> {
     command: &'a str,
     args: &'a [String],
-    pub(in super::super) tokens: &'a crate::command_binding::ir::CommandTokens,
+    pub(in super::super) tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
 }
 
 fn source_call(
@@ -405,7 +405,7 @@ fn source_call(
 }
 
 fn exact_words(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     statement_index: usize,
     command: &str,
     args: &[String],
@@ -430,7 +430,7 @@ fn exact_words(
 fn resolve_invocation_facts(
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     statement_index: usize,
 ) -> Result<InvocationResolution, SourceCompatibilityDecline> {
     match resolve_command_tokens_with_metadata_context(registry, context, tokens) {
@@ -493,8 +493,8 @@ enum Stage {
         completion: CompletionId,
         resolution: InvocationResolution,
         original_words: Vec<WordExpr>,
-        source_binding: Option<Box<crate::command_binding::SourceInvocationBinding>>,
-        effective_words: Option<crate::registry_invocation::EffectiveCommandWords>,
+        source_binding: Option<Box<tcl_binding::command_binding::SourceInvocationBinding>>,
+        effective_words: Option<tcl_binding::registry_invocation::EffectiveCommandWords>,
         node: NodeId,
         source: SourceSite,
     },

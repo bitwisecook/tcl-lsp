@@ -19,9 +19,9 @@
 //! `AnalysisResult` queries over definitions: ensembles, class factories and hierarchy, the declaration a call reaches and the body enclosing an offset.
 
 use super::AnalysisResult;
-use super::ClassDef;
-use super::ProcDef;
 use super::procedures::EnsembleSubcommandTarget;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::ProcDef;
 use tcl_lexer::Span;
 use tcl_model::class_factories::ClassFactoryIndex;
 
@@ -180,10 +180,11 @@ impl AnalysisResult {
     #[must_use]
     pub fn proc_for_definition(
         &self,
-        definition: &crate::command_binding::SourceCommandDefinition,
+        definition: &tcl_binding::command_binding::SourceCommandDefinition,
         source: &str,
     ) -> Option<&ProcDef> {
-        if definition.kind() != crate::command_binding::SourceCommandDefinitionKind::Procedure {
+        if definition.kind() != tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure
+        {
             return None;
         }
         let allocation = definition.allocation();
@@ -229,10 +230,10 @@ impl AnalysisResult {
     #[must_use]
     pub fn class_for_definition(
         &self,
-        definition: &crate::command_binding::SourceCommandDefinition,
+        definition: &tcl_binding::command_binding::SourceCommandDefinition,
         source: &str,
     ) -> Option<&ClassDef> {
-        if definition.kind() != crate::command_binding::SourceCommandDefinitionKind::Class {
+        if definition.kind() != tcl_binding::command_binding::SourceCommandDefinitionKind::Class {
             return None;
         }
         let allocation = definition.allocation();
@@ -294,7 +295,7 @@ impl AnalysisResult {
 
     pub(super) fn definition_tokens(
         &self,
-        definition: &crate::command_binding::SourceCommandDefinition,
+        definition: &tcl_binding::command_binding::SourceCommandDefinition,
         source: &str,
     ) -> Option<Vec<Span>> {
         let allocation = definition.allocation();

@@ -25,14 +25,13 @@ use super::range::unindexed_semantic_tokens;
 use super::refresh::{ConvergenceGuard, refresh_if_coalesced};
 use super::{
     SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokenCoreData, SemanticTokensRefreshCtx,
-    lift_semantic_token_data, next_semantic_tokens_id, rearm_semantic_tokens_test_seam,
-    semantic_tokens_test_seam_enabled,
+    next_semantic_tokens_id, rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
 };
 use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
+use crate::{LspSemanticTokens, lift_semantic_token_data};
 use ls_types::{
-    MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
-    SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
+    MessageType, SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
     SemanticTokensResult, Uri,
 };
 use std::ops::ControlFlow;
@@ -40,6 +39,7 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
+use tcl_lsp_navigation::semantic_tokens::{full_delta_response, full_response, token_delta_edit};
 use tower_lsp_server::jsonrpc;
 
 pub(in super::super) fn configured_coarse_semantic_tokens(
@@ -47,7 +47,7 @@ pub(in super::super) fn configured_coarse_semantic_tokens(
     analysis: &AnalysisResult,
 ) -> jsonrpc::Result<Vec<u32>> {
     if analysis.resolved_input.is_none()
-        || tcl_compiler::command_binding::body_report::current_analysis(text, analysis).is_none()
+        || tcl_binding::command_binding::body_report::current_analysis(text, analysis).is_none()
     {
         return Err(coarse_semantic_source_changed());
     }
@@ -461,11 +461,11 @@ impl Backend {
                     };
 
                     let data = data.take()?;
-                    let mut wire = wire.take()?;
+                    let wire = wire.take()?;
                     let result_id = next_semantic_tokens_id();
-                    wire.result_id = Some(result_id.clone());
+                    let wire = full_response(wire, result_id.clone());
                     cache.insert(uri.clone(), (result_id, data));
-                    Some(Some(SemanticTokensResult::Tokens(wire)))
+                    Some(Some(wire))
                 })
                 .await?
                 .into_coarse_token_attempt());
@@ -480,12 +480,11 @@ impl Backend {
             .lock()
             .await
             .insert(uri.clone(), (result_id.clone(), core_data.clone()));
-        Ok(ControlFlow::Break(Ok(Some(SemanticTokensResult::Tokens(
-            LspSemanticTokens {
-                result_id: Some(result_id),
-                data: lift_semantic_token_data(&core_data),
-            },
-        )))))
+        let wire = LspSemanticTokens {
+            result_id: None,
+            data: lift_semantic_token_data(&core_data),
+        };
+        Ok(ControlFlow::Break(Ok(Some(full_response(wire, result_id)))))
     }
 
     pub(in super::super) async fn semantic_tokens_full_delta_attempt(
@@ -527,17 +526,8 @@ impl Backend {
                     let baseline_current = baseline.as_ref().is_some_and(|(id, _)| {
                         cache.get(uri).is_some_and(|(current, _)| current == id)
                     });
-                    let wire = if let Some(edits) = edits.take().filter(|_| baseline_current) {
-                        SemanticTokensFullDeltaResult::TokensDelta(SemanticTokensDelta {
-                            result_id: Some(result_id.clone()),
-                            edits,
-                        })
-                    } else {
-                        SemanticTokensFullDeltaResult::Tokens(LspSemanticTokens {
-                            result_id: Some(result_id.clone()),
-                            data: full.take()?,
-                        })
-                    };
+                    let edits = edits.take().filter(|_| baseline_current);
+                    let wire = full_delta_response(result_id.clone(), edits, || full.take())?;
                     cache.insert(uri.clone(), (result_id, data));
                     Some(Some(wire))
                 })
@@ -559,27 +549,12 @@ impl Backend {
             cache.insert(uri.clone(), (result_id.clone(), new_data.clone()));
             prev
         };
-        if let Some(edits) =
-            baseline.and_then(|(_, old_data)| semantic_token_delta_edits(&old_data, &new_data))
-        {
-            // Matching baseline: answer with the minimal token-aligned edit
-            // (an empty edit list when nothing changed) rather than the whole
-            // stream — the incremental path every `full/delta`-capable editor
-            // benefits from.
-            Ok(ControlFlow::Break(Ok(Some(
-                SemanticTokensFullDeltaResult::TokensDelta(SemanticTokensDelta {
-                    result_id: Some(result_id),
-                    edits,
-                }),
-            ))))
-        } else {
-            Ok(ControlFlow::Break(Ok(Some(
-                SemanticTokensFullDeltaResult::Tokens(LspSemanticTokens {
-                    result_id: Some(result_id),
-                    data: lift_semantic_token_data(&new_data),
-                }),
-            ))))
-        }
+        let edits =
+            baseline.and_then(|(_, old_data)| semantic_token_delta_edits(&old_data, &new_data));
+        let wire = full_delta_response(result_id, edits, || {
+            Some(lift_semantic_token_data(&new_data))
+        });
+        Ok(ControlFlow::Break(Ok(wire)))
     }
 }
 
@@ -590,11 +565,7 @@ fn semantic_token_delta_edits(
     let edit = core_semantic_tokens::diff(old_data, new_data).ok()?;
     Some(
         edit.into_iter()
-            .map(|edit| SemanticTokensEdit {
-                start: edit.start,
-                delete_count: edit.delete_count,
-                data: Some(lift_semantic_token_data(&edit.data)),
-            })
+            .map(|edit| token_delta_edit(edit.start, edit.delete_count, &edit.data))
             .collect(),
     )
 }

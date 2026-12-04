@@ -19,7 +19,7 @@
 //! Reads and stores under logical source metadata: literal names, quiet scalar mutations, dictionary scopes and conditional store symbols.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
@@ -292,7 +292,7 @@ fn caller_frame_opaque_at(
         block.statements.iter().any(|statement| {
             statement.statement.span().start() == start
                 && statement.statement.synthetic_marker()
-                    == Some(tcl_compiler::command_binding::ir::SyntheticMarker::CallerFrameOpaque)
+                    == Some(tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque)
         })
     })
 }

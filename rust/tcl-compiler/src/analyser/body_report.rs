@@ -27,30 +27,34 @@ use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 
-use super::types::{
-    AnalysisResult, ClassDef, LogicalSourceClassDeclaration, LogicalSourceProcedureDeclaration,
-    NamespaceRef, OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration, ProcDef,
-    Scope,
-};
-use crate::command_binding::body_report::ReportRows;
-use crate::command_binding::ir::Module;
-use crate::command_binding::{
+use super::types::{AnalysisResult, Scope};
+use tcl_binding::command_binding::body_report::ReportRows;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::{
     BodyReport, OriginalCompletedCommandWorld, OriginalLogicalProcedureBody,
     OriginalSourceConditionalRegion,
 };
-use crate::realm::CommandBindingRealm;
-use crate::registry_invocation::source_structure::OriginalRegistryWords;
-use crate::registry_invocation::{OriginalConditionalRegistryMetadata, OriginalSourceScopedBody};
-use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
-use crate::signature_scan::original_name::SourceDeclarationMetadata;
-use crate::signature_scan::types::{
+use tcl_binding::declarations::OriginalLexicalMemberContext;
+use tcl_binding::declarations::{
+    ClassDef, LogicalSourceClassDeclaration, LogicalSourceProcedureDeclaration, NamespaceRef,
+    OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration, ProcDef,
+};
+use tcl_binding::realm::CommandBindingRealm;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
+use tcl_binding::registry_invocation::{
+    OriginalConditionalRegistryMetadata, OriginalSourceScopedBody,
+};
+use tcl_binding::signature_scan::formal_parameters::SignatureSourceFormalParameters;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::types::{
     SignatureCommandAlias, SignatureCommandInvocation, SignatureSource,
 };
-use crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
-use crate::signature_scan::vendor_name::VendorSourceNameOccurrence;
-use crate::signature_scan::vendor_variable::{
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
+use tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence;
+use tcl_binding::signature_scan::vendor_variable::{
     VendorSourceVariableAdvice, VendorSourceVariableBody,
 };
+use tcl_model::scope::ScopeKind;
 
 impl BodyReport for AnalysisResult {
     fn resolved_input(&self) -> Option<&ResolvedAnalysisInput> {
@@ -93,8 +97,11 @@ impl BodyReport for AnalysisResult {
         Self::allows_retained_logical_declaration_advice(self)
     }
 
-    fn global_scope(&self) -> &Scope {
-        &self.global_scope
+    fn original_lexical_member_context_at(
+        &self,
+        offset: u32,
+    ) -> Option<&OriginalLexicalMemberContext> {
+        lexical_context_at(&self.global_scope, offset, None)
     }
     fn original_namespace_scope_at(&self, offset: u32) -> Option<&SignatureNamespaceScope> {
         Self::original_namespace_scope_at(self, offset)
@@ -238,7 +245,7 @@ impl BodyReport for AnalysisResult {
         &self,
         source: &str,
         registry: FactView<'_>,
-    ) -> Option<crate::command_binding::OriginalSourceRequestIdentity> {
+    ) -> Option<tcl_binding::command_binding::OriginalSourceRequestIdentity> {
         Self::original_optimiser_request_owner(self, source, registry)
             .map(crate::compilation_unit::OriginalOptimiserSourceOrigin::request_identity)
     }
@@ -250,4 +257,28 @@ impl BodyReport for AnalysisResult {
         Self::original_optimiser_source_unit(self, source, registry, None)
             .map(|unit| unit.ir_module)
     }
+}
+
+fn lexical_context_at<'a>(
+    scope: &'a Scope,
+    offset: u32,
+    incoming: Option<&'a OriginalLexicalMemberContext>,
+) -> Option<&'a OriginalLexicalMemberContext> {
+    let current = match scope.kind {
+        ScopeKind::Method => scope.original_member_context.as_deref(),
+        ScopeKind::Proc => None,
+        ScopeKind::Global | ScopeKind::Namespace | ScopeKind::Uplevel => incoming,
+    };
+    let mut children = scope.children.iter().filter(|child| {
+        child
+            .body_span
+            .is_some_and(|span| span.start() <= offset && offset < span.end())
+    });
+    if let Some(child) = children.next() {
+        if children.next().is_some() {
+            return None;
+        }
+        return lexical_context_at(child, offset, current);
+    }
+    current
 }

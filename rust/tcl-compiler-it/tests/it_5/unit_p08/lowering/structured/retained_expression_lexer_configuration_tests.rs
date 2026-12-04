@@ -18,7 +18,7 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/retained_expression_lexer_configuration_tests.rs` (item 264a, package P08).
 
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::expr_ast::ExprNode;
 
 #[test]

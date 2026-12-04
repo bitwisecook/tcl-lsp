@@ -422,8 +422,8 @@ impl Analyser {
         let total = commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
-            if crate::analysis_control::checkpoint(
-                crate::analysis_control::AnalysisCheckpoint::Command,
+            if tcl_model::analysis_control::checkpoint(
+                tcl_model::analysis_control::AnalysisCheckpoint::Command,
             ) {
                 break;
             }

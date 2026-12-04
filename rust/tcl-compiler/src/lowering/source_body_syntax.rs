@@ -19,9 +19,9 @@
 //! Conditional source syntax is cached separately from executed body proofs.
 
 use super::{CommandTokens, Lowerer, Script, SegmentedCommand, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::hash::{Hash, Hasher};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum SourcePurpose {
@@ -32,9 +32,9 @@ enum SourcePurpose {
 
 #[derive(Debug, Clone)]
 pub(super) enum SourceBodySyntaxOwner {
-    Native(std::sync::Arc<crate::command_binding::OriginalNativeProcedureBody>),
-    Logical(std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>),
-    Authored(std::sync::Arc<crate::registry_invocation::OriginalAuthoredProcedureBody>),
+    Native(std::sync::Arc<tcl_binding::command_binding::OriginalNativeProcedureBody>),
+    Logical(std::sync::Arc<tcl_binding::command_binding::OriginalLogicalProcedureBody>),
+    Authored(std::sync::Arc<tcl_binding::registry_invocation::OriginalAuthoredProcedureBody>),
 }
 
 impl SourceBodySyntaxOwner {
@@ -83,7 +83,7 @@ struct SyntaxDependencies {
     namespace: String,
     config: tcl_lexer::LexerConfig,
     input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    entry: crate::command_binding::SourceAnalysisEntry,
+    entry: tcl_binding::command_binding::SourceAnalysisEntry,
     registry: tcl_registry::RegistrySemanticKey,
     calls: Vec<CallInput>,
     grammar: Vec<tcl_registry::InvocationFacts>,
@@ -314,7 +314,7 @@ impl Lowerer<'_> {
             {
                 return None;
             }
-            let written = crate::registry_invocation::original_native_compiler_words(
+            let written = tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 original.words(),
                 original.words().first()?.source().span.start(),

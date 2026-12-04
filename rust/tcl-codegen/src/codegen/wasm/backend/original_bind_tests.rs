@@ -21,7 +21,7 @@
 use super::*;
 use std::fmt::Write as _;
 use std::sync::Arc;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
 
 fn original_module() -> WasmModule {
@@ -35,7 +35,7 @@ fn original_module() -> WasmModule {
         Arc::clone(&context),
         config,
     );
-    let mut entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let mut entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("complete original Logical source input");
     entry.compiled_variable_provider = Some(
         tcl_native_model::native_compiled_variables::LogicalCompiledVariableProvider::Tcl84CoreSimulation,
@@ -55,11 +55,11 @@ fn original_module() -> WasmModule {
     );
     assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(matches!(
-        tcl_compiler::native_compilation_admission::script_admission_plan(
+        tcl_binding::native_compilation_admission::script_admission_plan(
             &unit.ir_module.top_level,
-            tcl_compiler::native_compilation_admission::NativeCompilationAdmissionScope::Script,
+            tcl_binding::native_compilation_admission::NativeCompilationAdmissionScope::Script,
         ),
-        tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
+        tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
     ));
     let module = super::super::compile_wasm(
         &unit,

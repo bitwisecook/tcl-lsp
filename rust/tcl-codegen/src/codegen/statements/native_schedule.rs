@@ -337,7 +337,7 @@ impl CodegenCtx<'_> {
                 compiler,
                 selected_worker: None,
                 nested_compilers: Vec::new(),
-                guard: tcl_compiler::registry_invocation::native_command_binding_guard(guard),
+                guard: tcl_binding::registry_invocation::native_command_binding_guard(guard),
             }
         });
         let instruction = plan.original_instruction(&command.words)?.clone();

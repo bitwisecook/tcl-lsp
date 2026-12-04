@@ -72,7 +72,7 @@ fn a_source_shell_keeps_the_document_and_interprets_nothing() {
     assert!(shell.resolved_input.is_some());
     let image = shell
         .retained_command_realm()
-        .and_then(tcl_compiler::realm::CommandBindingRealm::original_source_image)
+        .and_then(tcl_binding::realm::CommandBindingRealm::original_source_image)
         .expect("the shell retains the document");
     assert_eq!(image.bytes(), source.as_bytes());
 
@@ -88,7 +88,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Incremental source analysis must converge; this grants no entry.
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.1");
+    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.1");
     let previous = "puts before";
     let source = "puts \"${a{}\"";
     for braced_var in [

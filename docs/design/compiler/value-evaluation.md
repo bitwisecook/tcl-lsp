@@ -2222,7 +2222,7 @@ implementation against the library's real behaviour.
 - `rust/tcl-spec-studio/src/coverage.rs`, `render_spectcl.rs`, `schema.rs`, `draft.rs`, `help.rs` — the four-surface gates, `Surface::Excluded`, `GAPS`
 - `rust/tcl-mcp/src/spectcl.rs` — `spectcl_check`, `CtxScan`, `shape_cacheability`, `declaration_conflict`
 - `rust/tcl-lsp-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `function_lattice`
-- `rust/tcl-compiler/src/command_binding.rs` — `CommandTrustSnapshot`
+- `rust/tcl-binding/src/command_binding.rs` — `CommandTrustSnapshot`
 - `rust/tcl-irule-test/tcl/_mock_stubs.tcl` — the generated simulator stubs, which are not evaluators
 - `docs/references/command-spec/fields.md` — the generated field reference, the three route statements included
 - `ai/claude/skills/spec-author/SKILL.md` — the inference surface

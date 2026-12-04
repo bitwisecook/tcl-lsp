@@ -18,7 +18,7 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/switch_span_tests.rs` (item 264a, package P08).
 
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
 

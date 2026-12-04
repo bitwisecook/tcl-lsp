@@ -64,7 +64,7 @@ fn logical_original_tokens(
     context: &Arc<tcl_registry::model::ContextRegistry>,
 ) -> (
     tcl_compiler::analyser::AnalysisResult,
-    tcl_compiler::command_binding::ir::CommandTokens,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
@@ -74,7 +74,7 @@ fn logical_original_tokens(
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segments.last().expect("actual final original command"),

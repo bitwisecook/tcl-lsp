@@ -141,13 +141,13 @@ pub fn ensemble_subcommand_target<'a>(
 pub fn proc_declaration_at(
     analysis: &AnalysisResult,
     cursor_off: u32,
-) -> Option<&tcl_compiler::analyser::ProcDef> {
+) -> Option<&tcl_binding::declarations::ProcDef> {
     let image = analysis.retained_command_realm()?.original_source_image()?;
     let retained_source = std::str::from_utf8(image.bytes()).ok()?;
     CurrentSourceContext::capture(retained_source, analysis)?;
     if analysis.allows_retained_logical_declaration_advice() {
         return logical_procedure_header_at(analysis, cursor_off)
-            .map(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::metadata);
+            .map(tcl_binding::declarations::LogicalSourceProcedureDeclaration::metadata);
     }
     let covers = |span: tcl_lexer::Span| span.start() <= cursor_off && cursor_off < span.end();
     if let Some(proc_def) = analysis.all_procs.values().find(|p| covers(p.name_span)) {
@@ -165,7 +165,7 @@ pub fn proc_declaration_at(
 pub(super) fn logical_procedure_header_at(
     analysis: &AnalysisResult,
     cursor_off: u32,
-) -> Option<&tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration> {
+) -> Option<&tcl_binding::declarations::LogicalSourceProcedureDeclaration> {
     let mut selected = analysis
         .logical_source_procedure_declarations()
         .filter(|header| {
@@ -182,10 +182,10 @@ pub(super) fn logical_called_procedure_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     cursor_off: u32,
-) -> Option<&'a tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration> {
+) -> Option<&'a tcl_binding::declarations::LogicalSourceProcedureDeclaration> {
     CurrentSourceContext::capture(source, analysis)?;
     let call =
-        tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
+        tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_for_cursor(
             source,
             analysis,
             cursor_off,
@@ -203,7 +203,7 @@ pub fn ensemble_called_procedure<'a>(
     (head, sub): (&str, &str),
     cursor_off: u32,
     view: CallResolution<'_>,
-) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+) -> Option<&'a tcl_binding::declarations::ProcDef> {
     let receipt = analysis
         .command_invocations
         .iter()
@@ -238,7 +238,7 @@ pub fn ensemble_called_procedure<'a>(
 pub fn invocation_head_at(
     analysis: &AnalysisResult,
     cursor_off: u32,
-) -> Option<&tcl_compiler::signature_scan::types::SignatureCommandInvocation> {
+) -> Option<&tcl_binding::signature_scan::types::SignatureCommandInvocation> {
     analysis
         .command_invocations
         .iter()
@@ -341,7 +341,7 @@ fn resolved_indirect_head_name(analysis: &AnalysisResult, cursor_off: u32) -> Op
 fn indirect_invocation_head_at(
     analysis: &AnalysisResult,
     cursor_off: u32,
-) -> Option<&tcl_compiler::signature_scan::types::SignatureCommandInvocation> {
+) -> Option<&tcl_binding::signature_scan::types::SignatureCommandInvocation> {
     analysis
         .command_invocations
         .iter()
@@ -361,7 +361,7 @@ fn indirect_invocation_head_at(
 pub fn resolved_indirect_head_proc(
     analysis: &AnalysisResult,
     cursor_off: u32,
-) -> Option<&tcl_compiler::analyser::ProcDef> {
+) -> Option<&tcl_binding::declarations::ProcDef> {
     let invocation = indirect_invocation_head_at(analysis, cursor_off)?;
     let definition = if let Some(reference) = &invocation.resolved_command_reference {
         Some(
@@ -394,8 +394,8 @@ pub fn resolved_indirect_head_proc(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalAutoloadHead {
     name: tcl_names::word::SignatureSourceNameKey,
-    invocation: tcl_compiler::command_binding::SourceInvocationBinding,
-    unresolved_lookup: Option<tcl_compiler::command_binding::OriginalCommandLookup>,
+    invocation: tcl_binding::command_binding::SourceInvocationBinding,
+    unresolved_lookup: Option<tcl_binding::command_binding::OriginalCommandLookup>,
 }
 
 impl OriginalAutoloadHead {
@@ -411,7 +411,7 @@ impl OriginalAutoloadHead {
         &self,
     ) -> (
         &tcl_names::word::SignatureSourceNameKey,
-        &tcl_compiler::command_binding::SourceInvocationBinding,
+        &tcl_binding::command_binding::SourceInvocationBinding,
     ) {
         (&self.name, &self.invocation)
     }
@@ -422,7 +422,7 @@ impl OriginalAutoloadHead {
     #[must_use]
     pub const fn unresolved_source_lookup(
         &self,
-    ) -> Option<&tcl_compiler::command_binding::OriginalCommandLookup> {
+    ) -> Option<&tcl_binding::command_binding::OriginalCommandLookup> {
         self.unresolved_lookup.as_ref()
     }
 }
@@ -435,7 +435,7 @@ pub fn original_autoload_head_at(
     line: u32,
     character: u32,
 ) -> Option<OriginalAutoloadHead> {
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
     let input = analysis.resolved_input.as_ref()?;
     let config = analysis.body_lexer_config?;
     let image = tcl_lexer::SourceImage::document(source);
@@ -447,7 +447,7 @@ pub fn original_autoload_head_at(
     }
     let offset = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
     let mut sites = analysis.command_invocations.iter().filter(|site| {
-        site.lookup == tcl_compiler::signature_scan::types::SignatureCommandLookup::InvocationHead
+        site.lookup == tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead
             && site.range.start() <= offset
             && offset < site.range.end()
     });
@@ -508,7 +508,7 @@ pub fn command_head_and_namespace_at(
         }
         let offset = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
         let mut candidates =
-            tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates(
+            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates(
                 source, analysis,
             )?
             .into_iter()

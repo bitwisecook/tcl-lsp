@@ -20,24 +20,27 @@
 
 use super::super::scope::scope_at_mut;
 use super::super::state::Analyser;
-use super::super::types::ProcDef;
-use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::finite_foreach_source::FiniteNameLookup;
 use super::{qualify, scope_name_for_routine};
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::params::{param_name_spans_for_token, parse_param_list};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::procedure::ParamDef;
 
 struct ResolvedProcedureReportingName {
-    pub(super) finite: Option<(crate::signature_scan::scope::SignatureSourceCommand, String)>,
+    pub(super) finite: Option<(
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
+        String,
+    )>,
     pub(super) resolved: String,
 }
 
 /// The four per-proc facts [`Analyser::infer_proc_param_traits`] derives from
 /// one view of a proc body: the per-parameter trait map, the caller-frame
-/// parameter names ([`super::super::types::ProcDef::caller_frame_params`]), the
+/// parameter names ([`tcl_binding::declarations::ProcDef::caller_frame_params`]), the
 /// literal caller-frame targets
-/// ([`super::super::types::ProcDef::caller_frame_literals`], name → written-through-alias),
-/// and the script contracts ([`super::super::types::ProcDef::script_parameters`]).
+/// ([`tcl_binding::declarations::ProcDef::caller_frame_literals`], name → written-through-alias),
+/// and the script contracts ([`tcl_binding::declarations::ProcDef::script_parameters`]).
 pub(super) type ProcParamFacts = (
     std::collections::HashMap<
         String,
@@ -137,18 +140,20 @@ impl Analyser {
 
     pub(super) fn procedure_reporting_names(
         &self,
-        original_name: Option<&crate::signature_scan::original_name::SourceOriginalNameOccurrence>,
+        original_name: Option<
+            &tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence,
+        >,
         name_word: Token,
         scope_path: &[usize],
         ns_prefix: &str,
         resolved_name: &str,
     ) -> (
-        Option<crate::signature_scan::scope::SignatureSourceCommand>,
+        Option<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
         String,
         String,
     ) {
         let source_name = original_name.and_then(|original| {
-            crate::signature_scan::scope::SignatureSourceCommand::procedure_from_key(
+            tcl_binding::signature_scan::scope::SignatureSourceCommand::procedure_from_key(
                 &self.declaration_namespace_scope(scope_path)?,
                 original.name_input(),
             )
@@ -168,7 +173,7 @@ impl Analyser {
             .unwrap_or_else(|| qualify(ns_prefix, resolved_name));
         let simple = source_name
             .as_ref()
-            .and_then(crate::signature_scan::scope::SignatureSourceCommand::simple_name)
+            .and_then(tcl_binding::signature_scan::scope::SignatureSourceCommand::simple_name)
             .unwrap_or_else(|| crate::naming::key_tail(&qualified).to_string());
         (source_name, qualified, simple)
     }
@@ -180,7 +185,7 @@ impl Analyser {
         single: bool,
     ) -> (Vec<ParamDef>, bool) {
         let params_computed =
-            !crate::signature_scan::params::param_word_is_literal(token.kind, single);
+            !tcl_binding::signature_scan::params::param_word_is_literal(token.kind, single);
         let params = if params_computed {
             Vec::new()
         } else {
@@ -192,8 +197,8 @@ impl Analyser {
     fn declared_procedure_formal_count(
         &self,
         token: Token,
-    ) -> crate::signature_scan::formal_count::SourceFormalCount {
-        use crate::signature_scan::formal_count::SourceFormalCount;
+    ) -> tcl_binding::signature_scan::formal_count::SourceFormalCount {
+        use tcl_binding::signature_scan::formal_count::SourceFormalCount;
         let Some(dialect) = self.original_source_invocation_dialect() else {
             return SourceFormalCount::Unknown;
         };
@@ -213,7 +218,7 @@ impl Analyser {
     pub(super) fn original_procedure_declaration_name(
         &self,
         name_tok: Token,
-    ) -> Option<crate::signature_scan::original_name::SourceOriginalNameOccurrence> {
+    ) -> Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence> {
         self.declaration_name_policy().and_then(|policy| {
             self.head_identities
                 .original_source_name_at_span(
@@ -238,13 +243,15 @@ impl Analyser {
 
     pub(super) fn retain_procedure_declaration_metadata(
         &mut self,
-        original_name: Option<&crate::signature_scan::original_name::SourceOriginalNameOccurrence>,
+        original_name: Option<
+            &tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence,
+        >,
         proc: &ProcDef,
         name_span: Span,
     ) {
         if self.selected_logical_declaration_advice()
             && let Some(declaration) =
-                super::super::types::LogicalSourceProcedureDeclaration::capture(
+                tcl_binding::declarations::LogicalSourceProcedureDeclaration::capture(
                     &self.result,
                     &self.source,
                     self.resolved_analysis_input(),
@@ -254,18 +261,18 @@ impl Analyser {
             self.result.logical_procedure_declarations.push(declaration);
         }
         if let (Some(original), Some(name)) = (
-            crate::registry_invocation::source_structure::trace_jim_source_option(
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                 "jim.proc.original_name",
                 original_name,
             ),
-            crate::registry_invocation::source_structure::trace_jim_source_option(
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                 "jim.proc.source_name",
                 proc.source_name.as_ref(),
             ),
         ) && let Some(record) =
-            crate::registry_invocation::source_structure::trace_jim_source_option(
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                 "jim.proc.declaration_record",
-                crate::signature_scan::original_name::SourceDeclarationMetadata::new(
+                tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::new(
                     original,
                     name.clone(),
                     proc.clone(),
@@ -280,11 +287,12 @@ impl Analyser {
             self.file_lexer_config(),
             name_span,
         ) {
-            let record = crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata::new(
-                original,
-                tcl_syntax::naming::VendorSourceNamePurpose::ProcedureName,
-                proc.clone(),
-            );
+            let record =
+                tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata::new(
+                    original,
+                    tcl_syntax::naming::VendorSourceNamePurpose::ProcedureName,
+                    proc.clone(),
+                );
             if !self
                 .result
                 .original_vendor_procedure_metadata
@@ -330,11 +338,11 @@ impl Analyser {
     /// cost of a fresh `build_default` on every proc.
     ///
     /// Returns the trait map together with
-    /// [`ProcDef::caller_frame_params`](super::super::types::ProcDef::caller_frame_params)
+    /// [`ProcDef::caller_frame_params`](tcl_binding::declarations::ProcDef::caller_frame_params)
     /// — the strictly narrower "this parameter's value names a variable in the
     /// *immediate caller's* frame" fact, which the trait map alone cannot
     /// answer because it records no frame level — and
-    /// [`ProcDef::caller_frame_literals`](super::super::types::ProcDef::caller_frame_literals),
+    /// [`ProcDef::caller_frame_literals`](tcl_binding::declarations::ProcDef::caller_frame_literals),
     /// the literal caller-frame names the body spells itself (`upvar 1 name
     /// name`).  Computed here, from the same
     /// body text and the same dialect config, so the three can never be
@@ -515,10 +523,10 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
     ) -> Option<tcl_registry::ProcedureWords> {
-        use crate::registry_invocation::source_structure::trace_jim_source_option as observed;
+        use tcl_binding::registry_invocation::source_structure::trace_jim_source_option as observed;
         let words = observed(
             "analyser.proc.words",
-            crate::registry_invocation::source_structure::source_registry_words_at(
+            tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                 &self.source,
                 &self.result,
                 head.span.start(),
@@ -573,20 +581,18 @@ impl Analyser {
     }
 
     fn original_procedure_source_arguments_match(
-        words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         args: &[String],
         arg_tokens: &[Token],
     ) -> Option<()> {
-        use crate::registry_invocation::source_structure::trace_jim_source_option as observed;
+        use tcl_binding::registry_invocation::source_structure::trace_jim_source_option as observed;
         if words.arguments().len() != args.len() || arg_tokens.len() != args.len() {
             observed::<()>("analyser.proc.argument_count", None);
             return None;
         }
         for (index, (text, token)) in args.iter().zip(arg_tokens).enumerate() {
             if words.origins().get(index + 1)
-                != Some(&crate::registry_invocation::InvocationWordOrigin::Written(
-                    index + 1,
-                ))
+                != Some(&tcl_binding::registry_invocation::InvocationWordOrigin::Written(index + 1))
             {
                 observed::<()>("analyser.proc.origin", None);
                 return None;
@@ -1028,7 +1034,7 @@ impl Analyser {
             .values()
             .find(|proc| proc.body_span == span)
             .and_then(|proc| proc.source_name.as_ref())
-            .and_then(crate::signature_scan::scope::SignatureSourceCommand::body_scope);
+            .and_then(tcl_binding::signature_scan::scope::SignatureSourceCommand::body_scope);
         let index = parent.children.len();
         parent.children.push(child);
         let mut child_path = path.to_vec();
@@ -1064,7 +1070,7 @@ impl Analyser {
             name_tok.span,
             body_tok.span,
             Some(params_tok.span),
-            crate::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Procedure,
+            tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Procedure,
         );
 
         // Parameters become locals in the proc scope. Each param's

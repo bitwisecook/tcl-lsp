@@ -27,7 +27,8 @@ use super::{assigned_name_value_indices, is_plain_scalar_name, namespace_body_in
 mod original;
 pub(crate) use original::extend_path_constant_assignments_from_analysis_commands;
 pub use original::{
-    SourceCutPathAdvice, constant_path_assignments_from_analysis, path_source_word_is_available,
+    ConditionalRegionPathInventory, SourceCutPathAdvice, constant_path_assignments_from_analysis,
+    path_source_word_is_available,
 };
 
 /// A selected global home or an original lexical local activation.
@@ -89,7 +90,7 @@ pub struct PathConstantAssignments {
     source_config: Option<tcl_lexer::LexerConfig>,
     source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     source_image: Option<tcl_lexer::SourceImage>,
-    source_realm: Option<std::sync::Arc<crate::realm::CommandBindingRealm>>,
+    source_realm: Option<std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
     recorded_end: u32,
     writes: Vec<PathConstantWrite>,
     scopes: Vec<Scope>,
@@ -124,7 +125,7 @@ impl PathConstantAssignments {
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
-        realm: &std::sync::Arc<crate::realm::CommandBindingRealm>,
+        realm: &std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
     ) -> bool {
         self.source_input.as_ref() == Some(input)
             && self.source_config == Some(input.lexer_config())
@@ -654,7 +655,7 @@ fn collect(
     base: u32,
     out: &mut PathConstantAssignments,
 ) {
-    let generation = crate::environment_ingress::context_for_profile(profile);
+    let generation = tcl_model::environment_ingress::context_for_profile(profile);
     let registry = generation.commands().facts();
     for command in commands {
         let Some(head) = command.texts.first() else {

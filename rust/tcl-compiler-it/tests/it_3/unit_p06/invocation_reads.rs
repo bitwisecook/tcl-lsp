@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/invocation_reads.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::SourceVariableAccess;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceVariableAccess;
+use tcl_binding::command_binding::*;
 
 fn analyse(source: &str) -> (SourceCommandBindings, tcl_registry::CommandRegistry) {
     let registry = tcl_registry::CommandRegistry::build_default();

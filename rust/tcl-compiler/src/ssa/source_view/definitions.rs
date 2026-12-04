@@ -20,7 +20,7 @@
 
 use super::super::{Symbol, supplied_ssa_metadata};
 use super::{OriginalSourceSsaDefinitionName, SsaSourceView};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
@@ -30,7 +30,7 @@ use tcl_registry::facts::FactView;
 #[derive(Debug, Clone)]
 pub struct OriginalSsaDefinitionName {
     pub(in super::super) span: tcl_lexer::Span,
-    pub(super) input: crate::signature_scan::scope::SignatureSourceNameInput,
+    pub(super) input: tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     pub(in super::super) cell: VariableCellKey,
 }
 
@@ -45,7 +45,7 @@ impl OriginalSsaDefinitionName {
     #[must_use]
     pub const fn original_name_input(
         &self,
-    ) -> &crate::signature_scan::scope::SignatureSourceNameInput {
+    ) -> &tcl_binding::signature_scan::scope::SignatureSourceNameInput {
         &self.input
     }
 
@@ -62,7 +62,7 @@ impl OriginalSsaDefinitionName {
 /// movement or edit permission.
 #[derive(Debug, Clone)]
 pub struct OriginalFreshScalarVariableProposal {
-    pub(in super::super) slot: crate::var_resolve::FreshScalarVariableSlot,
+    pub(in super::super) slot: tcl_binding::var_resolve::FreshScalarVariableSlot,
     site: tcl_names::command::CommandAllocationSite,
     pub(in super::super) config: tcl_lexer::LexerConfig,
 }
@@ -101,7 +101,7 @@ impl OriginalFreshScalarVariableProposal {
 #[derive(Debug, Clone)]
 pub struct OriginalFreshScalarAssignmentProposal {
     pub(in super::super) variable: OriginalFreshScalarVariableProposal,
-    pub(in super::super) command: crate::command_binding::OriginalScalarAssignmentCommand,
+    pub(in super::super) command: tcl_binding::command_binding::OriginalScalarAssignmentCommand,
 }
 
 impl OriginalFreshScalarAssignmentProposal {
@@ -113,21 +113,21 @@ impl OriginalFreshScalarAssignmentProposal {
 
     /// Independently selected current registered setter and authored word.
     #[must_use]
-    pub const fn command(&self) -> &crate::command_binding::OriginalScalarAssignmentCommand {
+    pub const fn command(&self) -> &tcl_binding::command_binding::OriginalScalarAssignmentCommand {
         &self.command
     }
 }
 
 #[cfg(debug_assertions)]
 fn trace_original_definition_place(
-    tokens: &crate::command_binding::ir::CommandTokens,
-    context: &crate::var_resolve::ResolveContext,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    context: &tcl_binding::var_resolve::ResolveContext,
     written: usize,
     place: &tcl_names::place::Place,
     key: &tcl_names::variable::VariableCellKey,
 ) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_SSA_DEFINITION").is_some() {
-        let selected = crate::var_resolve::canonical_binding_value_key(place);
+        let selected = tcl_binding::var_resolve::canonical_binding_value_key(place);
         eprintln!(
             "original_definition site={} written={} policy={} frame={:?} place={:?} dynamic={} selected={} matches={} generation={:?}",
             tokens
@@ -182,7 +182,7 @@ impl SsaSourceView<'_> {
         let metadata = registry
             .profile()
             .map(tcl_registry::model::semantic::SemanticContext::for_profile)
-            .map(crate::registry_invocation::InvocationMetadataContext::from);
+            .map(tcl_binding::registry_invocation::InvocationMetadataContext::from);
         self.original_definition_name_with_metadata_context(symbol, registry, metadata)
     }
 
@@ -194,7 +194,7 @@ impl SsaSourceView<'_> {
         self,
         symbol: Symbol,
         registry: FactView<'_>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     ) -> Option<OriginalSsaDefinitionName> {
         use tcl_registry::native_compilation::VariableOperandBindingPhase;
         let (block, index) = self.point?;
@@ -213,7 +213,7 @@ impl SsaSourceView<'_> {
             metadata,
         )?;
         let selected_invocation =
-            crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
                 tokens,
@@ -252,7 +252,7 @@ impl SsaSourceView<'_> {
         for (written, place) in invocation.written_definition_places(context, registry) {
             #[cfg(debug_assertions)]
             trace_original_definition_place(tokens, context, written, &place, key);
-            if crate::var_resolve::canonical_binding_value_key(&place).as_ref() != Some(key) {
+            if tcl_binding::var_resolve::canonical_binding_value_key(&place).as_ref() != Some(key) {
                 continue;
             }
             let written = written.checked_add(1)?;
@@ -281,7 +281,7 @@ impl SsaSourceView<'_> {
         self,
         symbol: Symbol,
         unit: &crate::compilation_unit::CompilationUnit,
-        body: crate::command_binding::ir::ProcedureId,
+        body: tcl_binding::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<OriginalSourceSsaDefinitionName> {
         let function = unit.function_for_body(Some(body))?;
@@ -365,7 +365,7 @@ impl SsaSourceView<'_> {
         }
         let binding = tokens.source_binding()?;
         if binding.runtime_reachability()
-            != crate::command_binding::SourceRuntimeReachability::Reached
+            != tcl_binding::command_binding::SourceRuntimeReachability::Reached
         {
             return None;
         }

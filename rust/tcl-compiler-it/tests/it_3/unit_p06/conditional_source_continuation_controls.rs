@@ -24,11 +24,10 @@ fn finite_continuation_joins_same_parent_child_and_reuses_only_live_actual_owner
     crate::install_surfaces();
     let source = "source child.tcl; set after ONE; source next.tcl";
     let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            source, &parent, 0,
-        )
-        .unwrap();
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        source, &parent, 0,
+    )
+    .unwrap();
     let point = load.source_point_entry(&parent).unwrap();
     let child = tcl_compiler::analyser::Analyser::new()
         .analyse_with_source_point_entry("", "tcl8.6", &point)

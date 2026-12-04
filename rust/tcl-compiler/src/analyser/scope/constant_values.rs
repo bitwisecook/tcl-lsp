@@ -191,11 +191,12 @@ impl Analyser {
         token: Token,
     ) -> Option<tcl_lexer::NativeWord> {
         let config = self.file_lexer_config();
-        let image = crate::registry_invocation::source_structure::original_query_document_image(
-            &self.source,
-            &self.result,
-            config,
-        );
+        let image =
+            tcl_binding::registry_invocation::source_structure::original_query_document_image(
+                &self.source,
+                &self.result,
+                config,
+            );
         self.result
             .matches_original_source_image(&image, config)
             .then_some(())?;
@@ -230,7 +231,7 @@ impl Analyser {
             usize::try_from(component.span.start()).ok()?,
             0,
         )?;
-        let root = crate::signature_scan::variable_name::SignatureSourceVariableRoot::from_original_logical_source_executable(
+        let root = tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot::from_original_logical_source_executable(
             arena, arena.image(), arena.config(), span, self.word_rules(), self.declaration_name_policy()?,
         )?;
         if root.is_separate_array_root() {
@@ -266,11 +267,12 @@ impl Analyser {
     /// reached with two values, has none.
     pub(in super::super) fn frozen_value_word(&self, token: Token) -> Option<String> {
         let config = self.file_lexer_config();
-        let image = crate::registry_invocation::source_structure::original_query_document_image(
-            &self.source,
-            &self.result,
-            config,
-        );
+        let image =
+            tcl_binding::registry_invocation::source_structure::original_query_document_image(
+                &self.source,
+                &self.result,
+                config,
+            );
         self.result
             .matches_original_source_image(&image, config)
             .then_some(())?;

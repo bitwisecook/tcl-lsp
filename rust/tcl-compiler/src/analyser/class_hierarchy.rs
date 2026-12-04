@@ -33,7 +33,7 @@ pub mod original_metadata;
 use std::collections::{HashMap, HashSet};
 
 use super::mro::{build_mro_map, tcloo_linearise};
-use super::types::{ClassDef, MethodDef};
+use tcl_binding::declarations::{ClassDef, MethodDef};
 
 /// The name a `constructor` body carries wherever a member is identified by
 /// name — `ClassDef::constructors`' own `MethodDef::name`, the tail of the
@@ -59,7 +59,7 @@ pub enum SourceMemberKind {
     /// policy; they are not decoded as Unicode report text.
     NativeMethod {
         /// Actual canonical declared name input, without a new byte recipe.
-        input: Box<crate::signature_scan::scope::SignatureSourceNameInput>,
+        input: Box<tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
         /// Actual definition receiver table, independent of receiver entry.
         side: tcl_model::class_members::MemberSide,
     },
@@ -97,7 +97,7 @@ pub fn class_member_def(class_def: &ClassDef, member: &SourceMemberKind) -> Opti
 fn native_source_member_def(
     class: &ClassDef,
     side: tcl_model::class_members::MemberSide,
-    input: &crate::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
 ) -> Option<tcl_core_types::Answer<MethodDef>> {
     // Missing source inventory is not absence and cannot skip a provider.
     let _complete = class.original_members.methods(side)?;
@@ -266,7 +266,7 @@ pub struct ClassHierarchy {
     /// Original relation lookups behind unresolved hierarchy rows.
     /// Conflicting rows retain no lookup; report text never restores one.
     original_unresolved_relations:
-        HashMap<String, Option<crate::signature_scan::scope::SignatureSourceLookup>>,
+        HashMap<String, Option<tcl_binding::signature_scan::scope::SignatureSourceLookup>>,
     /// Class → its owner-resolved **direct** `mixin` edges, in declaration
     /// order — the same resolution [`Self::mro_map`] linearises through, kept
     /// so a consumer can tell which *branch* of the call chain a provider was
@@ -318,7 +318,7 @@ impl ClassHierarchy {
     pub(super) fn original_unresolved_relation(
         &self,
         row: &str,
-    ) -> Option<&crate::signature_scan::scope::SignatureSourceLookup> {
+    ) -> Option<&tcl_binding::signature_scan::scope::SignatureSourceLookup> {
         self.original_unresolved_relations.get(row)?.as_ref()
     }
 
@@ -799,7 +799,7 @@ pub fn resolve_retained_logical_class_name(
 /// Missing, colliding or foreign-policy records do not establish class identity.
 #[must_use]
 pub fn resolve_class_lookup<S: std::hash::BuildHasher>(
-    lookup: &crate::signature_scan::scope::SignatureSourceLookup,
+    lookup: &tcl_binding::signature_scan::scope::SignatureSourceLookup,
     classes: &HashMap<String, ClassDef, S>,
 ) -> Option<String> {
     for candidate in lookup.candidates()? {
@@ -832,7 +832,7 @@ pub fn resolve_written_class_name_in_context<S: std::hash::BuildHasher>(
     policy: tcl_syntax::naming::NamePolicyProtocol,
     classes: &HashMap<String, ClassDef, S>,
 ) -> Option<String> {
-    let lookup = crate::signature_scan::scope::SignatureSourceLookup::new(
+    let lookup = tcl_binding::signature_scan::scope::SignatureSourceLookup::new(
         policy,
         namespace.clone(),
         name.to_owned(),
@@ -853,7 +853,7 @@ pub fn resolve_written_class_name_in_scope<S: std::hash::BuildHasher>(
             class
                 .source_name
                 .as_ref()
-                .map(crate::signature_scan::scope::SignatureSourceCommand::policy)
+                .map(tcl_binding::signature_scan::scope::SignatureSourceCommand::policy)
         })
         .collect();
     let mut selected = None;
@@ -901,7 +901,7 @@ pub fn resolve_written_class_name<S: std::hash::BuildHasher>(
             class
                 .source_name
                 .as_ref()
-                .map(crate::signature_scan::scope::SignatureSourceCommand::policy)
+                .map(tcl_binding::signature_scan::scope::SignatureSourceCommand::policy)
         })
         .collect();
     let mut selected = None;

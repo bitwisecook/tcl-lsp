@@ -23,23 +23,23 @@ use super::super::uses::uses_of_classified_in_context;
 use super::super::{RegistryClobberNames, SsaInvocationContext};
 use super::read_references::{invocation_read_bindings, source_read_bindings};
 use super::{ArrayElems, SsaDefinitionSites, SsaIdentitySet, SsaVariableIdentity};
-use crate::command_binding::cfg;
-use crate::command_binding::cfg::BlockId;
-use crate::command_binding::ir::Statement;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::var_refs::{VarReferenceScanner, VarScanOptions};
-use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
+use tcl_binding::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
 fn original_source_may_call(
     function: &cfg::Function,
     statement: &Statement,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     registry: FactView<'_>,
-) -> Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites> {
+) -> Option<tcl_binding::command_binding::OriginalSourceCallMayWrites> {
     original_source_may_call_from_inventory(
         &function.facts.source_may_calls,
         statement,
@@ -51,12 +51,12 @@ fn original_source_may_call(
 pub(super) fn original_source_may_call_from_inventory(
     inventory: &HashMap<
         (usize, u32),
-        Vec<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites>,
+        Vec<tcl_binding::command_binding::OriginalSourceCallMayWrites>,
     >,
     statement: &Statement,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     registry: FactView<'_>,
-) -> Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites> {
+) -> Option<tcl_binding::command_binding::OriginalSourceCallMayWrites> {
     let site = statement.tokens()?.source_binding()?.invocation_site()?;
     let candidates =
         inventory.get(&(std::sync::Arc::as_ptr(&site.source) as usize, site.offset))?;
@@ -130,19 +130,20 @@ pub(super) fn collect_array_elems(
     let mut elems = ArrayElems::default();
     for (&id, block) in &func.blocks {
         for (index, statement) in block.statements.iter().enumerate() {
-            for target in crate::place_bridge::def_places_at(statement, id, index, points, registry)
-                .into_iter()
-                .chain(crate::place_bridge::read_places_at(
-                    statement, id, index, points, registry,
-                ))
+            for target in
+                tcl_binding::place_bridge::def_places_at(statement, id, index, points, registry)
+                    .into_iter()
+                    .chain(tcl_binding::place_bridge::read_places_at(
+                        statement, id, index, points, registry,
+                    ))
             {
                 elems.note(target);
             }
         }
         if let Some(terminator) = &block.terminator {
-            for target in
-                crate::place_bridge::terminator_read_places_at(terminator, id, points, registry)
-            {
+            for target in tcl_binding::place_bridge::terminator_read_places_at(
+                terminator, id, points, registry,
+            ) {
                 elems.note(target);
             }
         }
@@ -224,9 +225,9 @@ pub(super) fn expand_uses(
 }
 
 pub(super) type AuthoredScalarSourceAccess = (
-    crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     String,
-    crate::registry_invocation::AuthoredSourceVariableAccess,
+    tcl_binding::registry_invocation::AuthoredSourceVariableAccess,
 );
 
 pub(super) fn authored_scalar_source_variable(
@@ -235,9 +236,9 @@ pub(super) fn authored_scalar_source_variable(
     index: usize,
     registry: FactView<'_>,
 ) -> Option<(
-    crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     String,
-    crate::registry_invocation::AuthoredSourceVariableAccess,
+    tcl_binding::registry_invocation::AuthoredSourceVariableAccess,
 )> {
     let tokens = points.source_tokens_at(block, index)?;
     let site = tokens.source_binding()?.invocation_site()?;
@@ -248,20 +249,20 @@ pub(super) fn authored_scalar_source_variable(
         i64::from(site.offset) - i64::from(offset),
     );
     let invocation =
-        crate::registry_invocation::original_authored_scalar_invocation(&original, registry);
+        tcl_binding::registry_invocation::original_authored_scalar_invocation(&original, registry);
     let scalar = invocation.map(|invocation| invocation.scalar_source_variable(registry));
     scalar
         .flatten()
         .map(|(symbol, name, definition)| {
             let access = if definition {
-                crate::registry_invocation::AuthoredSourceVariableAccess::Write
+                tcl_binding::registry_invocation::AuthoredSourceVariableAccess::Write
             } else {
-                crate::registry_invocation::AuthoredSourceVariableAccess::Read
+                tcl_binding::registry_invocation::AuthoredSourceVariableAccess::Read
             };
             (symbol, name, access)
         })
         .or_else(|| {
-            crate::registry_invocation::original_authored_script_scalar_variable(
+            tcl_binding::registry_invocation::original_authored_script_scalar_variable(
                 &original, registry,
             )
         })
@@ -274,7 +275,7 @@ fn record_authored_terminator_use(
     defined_here: &SsaIdentitySet,
     nonlocal_names: &mut SsaIdentitySet,
 ) {
-    if let Some((symbol, _, crate::registry_invocation::AuthoredSourceVariableAccess::Read)) =
+    if let Some((symbol, _, tcl_binding::registry_invocation::AuthoredSourceVariableAccess::Read)) =
         authored_scalar_source_variable(points, bn, usize::MAX, registry)
     {
         let identity = SsaVariableIdentity::Source(symbol);

@@ -19,10 +19,10 @@
 //! Moved from `tcl-compiler/src/command_binding/lifecycle_advice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::*;
 
 fn inventory(
     suffix: &str,
@@ -56,7 +56,7 @@ fn inventory_with_provider(
         &source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()
                 .map(tcl_native_model::InvocationDialect::of_profile),
@@ -65,7 +65,7 @@ fn inventory_with_provider(
             } else {
                 &[]
             },
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -95,7 +95,7 @@ fn scoped_lifecycle_coverage_keeps_declared_issuer_frame_and_original_source() {
     );
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+        tcl_binding::command_binding::SourceRuntimeReachability::Reached
     );
 
     // An abrupt root keeps this independent declaration survey Conditional.
@@ -104,7 +104,7 @@ fn scoped_lifecycle_coverage_keeps_declared_issuer_frame_and_original_source() {
     let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+        tcl_binding::command_binding::SourceRuntimeReachability::Conditional
     );
     for phase in [
         SourceBodyPhase::Setup,

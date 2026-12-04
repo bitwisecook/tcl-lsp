@@ -305,7 +305,7 @@ fn expression_data_at(word: &NativeWord, analysis: &AnalysisResult, off: u32) ->
 }
 
 fn lambda_data_at(word: &NativeWord, off: u32) -> Option<bool> {
-    let elements = tcl_compiler::lambda_literal::split_original_lambda_literal(word)?;
+    let elements = tcl_binding::lambda_literal::split_original_lambda_literal(word)?;
     if elements
         .braced_body()
         .is_some_and(|body| contains(body, off))

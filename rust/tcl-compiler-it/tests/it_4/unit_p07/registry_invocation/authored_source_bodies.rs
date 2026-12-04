@@ -26,11 +26,11 @@
 // p07-parent-use
 // p07-parent-use
 
-use tcl_compiler::command_binding::ir::ProcedureBodyKind;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir::ProcedureBodyKind;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
-fn assert_unentered_authored_body(body: &tcl_compiler::command_binding::ir::Script) {
+fn assert_unentered_authored_body(body: &tcl_binding::command_binding::ir::Script) {
     assert!(body.executed_source.is_none());
     assert!(body.facts.native_compilation_admission.is_none());
     assert!(body.facts.native_compilation_failure.is_none());
@@ -49,7 +49,7 @@ fn assert_bytecode_keeps_authored_bodies_unpublished(registry: &CommandRegistry,
     );
     assert_ne!(
         bytecode.top_level.statements,
-        [] as [tcl_compiler::command_binding::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
     assert!(bytecode.top_level.statements.iter().any(|statement| {
         bytecode
@@ -145,7 +145,7 @@ fn authored_declaration_cards_retain_actual_source_bodies_without_publication() 
         .retained_source_tokens_for_statement(&procedure.body.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry.facts(),
             None,
             body_tokens
@@ -153,7 +153,7 @@ fn authored_declaration_cards_retain_actual_source_bodies_without_publication() 
         .is_none()
     );
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
             None,
             body_tokens

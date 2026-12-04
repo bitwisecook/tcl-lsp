@@ -55,16 +55,16 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
 
-use tcl_compiler::command_binding::ModuleInvocationSource;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir::Module;
-use tcl_compiler::command_binding::ir::Procedure;
-use tcl_compiler::command_binding::ir::Script;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Procedure;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
 use tcl_compiler::expr_ast::{ExprNode, render_expr};
-use tcl_compiler::var_refs::{VarReferenceScanner, VarScanOptions};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -100,13 +100,13 @@ enum Exit {
 #[derive(Clone, Copy)]
 pub(super) struct SourceContext<'a> {
     pub(super) registry: FactView<'a>,
-    pub(super) metadata: tcl_compiler::registry_invocation::InvocationMetadataContext<'a>,
+    pub(super) metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'a>,
     pub(super) config: LexerConfig,
     variable_lookup: tcl_dialect::VariableLookupPolicy,
     /// The software source model the module was read under.
-    purpose: tcl_compiler::command_binding::OriginalInvocationSourcePurpose,
+    purpose: tcl_binding::command_binding::OriginalInvocationSourcePurpose,
     image: &'a tcl_lexer::SourceImage,
-    retained: &'a tcl_compiler::command_binding::RetainedSourceModuleBindings,
+    retained: &'a tcl_binding::command_binding::RetainedSourceModuleBindings,
     module: &'a Module,
 }
 
@@ -120,14 +120,14 @@ impl<'a> SourceContext<'a> {
         {
             return None;
         }
-        let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             registry, module,
         )?;
         let purpose = module.original_invocation_source_purpose(registry, metadata)?;
         if !matches!(
             purpose,
-            tcl_compiler::command_binding::OriginalInvocationSourcePurpose::Logical
-                | tcl_compiler::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation
+            tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+                | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation
         ) {
             return None;
         }
@@ -165,9 +165,9 @@ impl<'a> SourceContext<'a> {
     pub(super) fn invocation(
         self,
         tokens: &CommandTokens,
-    ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
         self.accepts_tokens(tokens)?;
-        tcl_compiler::registry_invocation::original_source_model_operation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_source_model_operation_invocation_with_metadata_context(
             self.registry,
             self.metadata,
             tokens,
@@ -507,7 +507,7 @@ impl Frame<'_> {
         for word in tokens.words() {
             self.original_word_reads(word, bound)?;
         }
-        let calls = tcl_compiler::word_subst::checked_lifted_calls(tokens, self.source.config)?;
+        let calls = tcl_binding::word_subst::checked_lifted_calls(tokens, self.source.config)?;
         for call in calls {
             let child = call.tokens.as_ref()?;
             let invocation = self.source.invocation(child)?;

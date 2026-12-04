@@ -155,7 +155,7 @@ impl DocumentRecords {
             .as_ref()
             .and_then(|context| context.image().try_text().ok())
             .and_then(|source| {
-                tcl_compiler::registry_invocation::source_structure::source_class_publications(
+                tcl_binding::registry_invocation::source_structure::source_class_publications(
                     source, analysis,
                 )
             });
@@ -164,14 +164,14 @@ impl DocumentRecords {
             .as_ref()
             .and_then(|context| context.image().try_text().ok())
             .and_then(|source| {
-                tcl_compiler::registry_invocation::source_structure::source_procedure_publications(
+                tcl_binding::registry_invocation::source_structure::source_procedure_publications(
                     source, analysis,
                 )
             });
         if let (Some(context), Some(input)) = (&self.diagnostic_source, &analysis.resolved_input)
             && input.has_logical_source_name_context()
             && let Ok(source) = context.image().try_text()
-            && let Some(calls) = tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates(source, analysis)
+            && let Some(calls) = tcl_binding::registry_invocation::source_structure::source_logical_command_candidates(source, analysis)
         {
             self.logical_command_calls.extend(calls.into_iter().filter_map(|candidates| {
                 candidates.matches_source(context.image(), input).then(|| WorkspaceLogicalCommandCall {
@@ -520,7 +520,7 @@ impl DocumentRecords {
             self.variable_aliases.extend(
                 templates
                     .into_iter()
-                    .filter(tcl_compiler::signature_scan::variable_symbol::OriginalVariableAliasTemplate::is_declaration)
+                    .filter(tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasTemplate::is_declaration)
                     .map(|source| WorkspaceVariableAlias {
                         uri: uri.to_owned(),
                         source,

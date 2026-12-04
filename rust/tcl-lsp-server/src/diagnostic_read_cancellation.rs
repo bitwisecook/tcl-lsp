@@ -33,8 +33,8 @@ pub(super) fn terminal_if_context(
 
 #[cfg(test)]
 mod tests {
-    use tcl_compiler::analysis_control::{AnalysisCheckpoint, checkpoint};
     use tcl_lsp_session::tracked_locks::{SnapshotCancellation, cancellable_catch};
+    use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
 
     use super::*;
 

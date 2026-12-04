@@ -18,15 +18,15 @@
 
 //! Original source collection associations, independently of inferred labels.
 
-use crate::command_binding::BodyReport;
-use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
-use crate::registry_invocation::source_structure::{self, OriginalRegistryWords};
-use crate::registry_invocation::source_structure::{
+use tcl_binding::command_binding::BodyReport;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::source_structure::{self, OriginalRegistryWords};
+use tcl_binding::registry_invocation::source_structure::{
     OriginalCollectionElementSource, OriginalCollectionReceiverPath,
     OriginalObjectCollectionSourceCandidates,
 };
-use crate::signature_scan::variable_symbol::{
+use tcl_binding::signature_scan::variable_symbol::{
     SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage};
@@ -37,8 +37,8 @@ enum CollectionSourcePlace {
     Variable(SignatureSourceVariableSymbol),
     DeclaredField {
         class: Box<
-            crate::signature_scan::original_name::SourceDeclarationMetadata<
-                crate::analyser::ClassDef,
+            tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ClassDef,
             >,
         >,
         side: MemberSide,
@@ -61,7 +61,7 @@ struct CollectionWrite {
 struct CollectionHandle {
     place: CollectionSourcePlace,
     extraction: u32,
-    setter: crate::registry_invocation::OriginalSourceHandleConstruction,
+    setter: tcl_binding::registry_invocation::OriginalSourceHandleConstruction,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CollectionLoop {
@@ -69,7 +69,7 @@ struct CollectionLoop {
     target: SignatureSourceVariableOccurrence,
     field: tcl_syntax::word_rules::OriginalSourceListElement,
     words: OriginalRegistryWords,
-    body: crate::registry_invocation::OriginalSourceScriptBody,
+    body: tcl_binding::registry_invocation::OriginalSourceScriptBody,
     variable: SignatureSourceVariableOccurrence,
 }
 
@@ -78,7 +78,7 @@ struct CollectionLoop {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalObjectCollectionSources {
     input: tcl_model::input::ResolvedAnalysisInput,
-    realm: std::sync::Arc<crate::realm::CommandBindingRealm>,
+    realm: std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
     image: SourceImage,
     writes: Vec<CollectionWrite>,
     handles: Vec<CollectionHandle>,
@@ -503,10 +503,10 @@ impl OriginalObjectCollectionSources {
 // A genuine source constructor does not establish an unchanged extractor or
 // writer. Keep unknown lookup/earlier mutation terminal on the actual schema.
 fn collection_lookup_is_available(words: &OriginalRegistryWords) -> bool {
-    use crate::command_binding::{
+    use source_structure::OriginalRegistrySource;
+    use tcl_binding::command_binding::{
         OriginalCatalogueSourceObligation as O, SourceCommandTransitionObligation as T,
     };
-    use source_structure::OriginalRegistrySource;
     match words.source() {
         OriginalRegistrySource::Selected | OriginalRegistrySource::Scoped(_) => true,
         OriginalRegistrySource::SourceTransitions(advice) => {
@@ -585,10 +585,10 @@ pub fn original_object_collection_sources_at(
 fn collection_class_is_lexical(
     analysis: &dyn BodyReport,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    class: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-        crate::analyser::ClassDef,
+    class: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
-    method: &crate::command_binding::ir::MethodDef,
+    method: &tcl_binding::command_binding::ir::MethodDef,
     side: MemberSide,
     method_span: tcl_lexer::Span,
     offset: u32,
@@ -596,8 +596,8 @@ fn collection_class_is_lexical(
     Some(
         if matches!(
             method.kind,
-            crate::command_binding::ir::MethodKind::Constructor
-                | crate::command_binding::ir::MethodKind::Destructor
+            tcl_binding::command_binding::ir::MethodKind::Constructor
+                | tcl_binding::command_binding::ir::MethodKind::Destructor
         ) {
             class
                 .metadata()
@@ -671,7 +671,7 @@ fn collection_place(
     occurrence: &SignatureSourceVariableOccurrence,
     offset: u32,
 ) -> Option<CollectionSourcePlace> {
-    use crate::signature_scan::variable_symbol::{
+    use tcl_binding::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
     let input = analysis.resolved_input()?;
@@ -700,7 +700,7 @@ fn collection_place(
     let Some(method) = unit.ir_module.methods.get(&id) else {
         return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
     };
-    let side = if method.kind == crate::command_binding::ir::MethodKind::ClassMethod {
+    let side = if method.kind == tcl_binding::command_binding::ir::MethodKind::ClassMethod {
         MemberSide::ClassObject
     } else {
         MemberSide::Instance

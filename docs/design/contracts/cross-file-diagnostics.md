@@ -74,7 +74,7 @@ own codes, message shape, severity and disable filter — a cross-file arity
 problem is the same defect as a same-file one and is classified identically.
 
 The envelope comes from `WorkspaceProc::arity`, which is
-`tcl_compiler::analyser::ProcDef::arity` — so `args` tails, defaults, and
+`tcl_binding::declarations::ProcDef::arity` — so `args` tails, defaults, and
 computed parameter lists are represented by that reporting schema. Original
 formal topology and effective original argv retain their separate purpose; an
 index envelope supplies no entered binder, frame or native compilation fact.

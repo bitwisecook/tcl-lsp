@@ -712,8 +712,8 @@ fn cross_file_constructor_dispatch_resolves() {
     // `[::Pin new] configure -node 5` where `Pin` is defined in another
     // file: the project's class cards supply the class, as the project
     // token query does. Without a provider the selector is not a method.
+    use tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards;
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards;
     super::super::install_surfaces();
     let library = Analyser::new().analyse(
         "oo::configurable create ::Pin { property node }\n",

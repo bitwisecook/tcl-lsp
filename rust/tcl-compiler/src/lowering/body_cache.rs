@@ -19,9 +19,9 @@
 //! Lowering a procedure body in isolation for the body cache, and which bodies are eligible.
 
 use super::{Lowerer, lower_with};
-use crate::command_binding::SourceCommandBindings;
-use crate::command_binding::ir::{Module, Script};
-use crate::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir::{Module, Script};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_registry::facts::FactView;
 

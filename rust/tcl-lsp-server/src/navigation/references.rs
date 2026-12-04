@@ -167,7 +167,7 @@ impl Backend {
             position.line,
             position.character,
         );
-        let declared = |occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| {
+        let declared = |occurrence: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence| {
             !tcl_ide_names::variable_symbol::declaration_spans(analysis, occurrence.symbol())
                 .is_empty()
         };

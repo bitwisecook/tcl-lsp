@@ -46,7 +46,7 @@ fn proc_visible_from_namespace<'a>(
     namespace: &str,
     word: &str,
     call_off: u32,
-) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+) -> Option<&'a tcl_binding::declarations::ProcDef> {
     if let Some(input) = invocation_head_at(analysis, call_off)
         .and_then(|invocation| invocation.original_name_input.as_ref())
     {
@@ -149,7 +149,7 @@ pub fn resolve_called_proc<'a>(
     word: &str,
     call_off: u32,
     ctx: CallResolution<'_>,
-) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+) -> Option<&'a tcl_binding::declarations::ProcDef> {
     if !analysis.allows_lexical_declaration_advice() {
         let std::ops::ControlFlow::Break(Some(identity)) =
             crate::declarations::select_at_offset(ctx.uri(), source, analysis, call_off)
@@ -160,7 +160,7 @@ pub fn resolve_called_proc<'a>(
     }
     if analysis.allows_retained_logical_declaration_advice() {
         return logical_called_procedure_at(analysis, source, call_off)
-            .map(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::metadata);
+            .map(tcl_binding::declarations::LogicalSourceProcedureDeclaration::metadata);
     }
     if let Some(reference) = invocation_head_at(analysis, call_off)
         .and_then(|invocation| invocation.resolved_command_reference.as_ref())
@@ -358,7 +358,7 @@ pub fn resolve_proc_target_at<'a>(
     cursor_off: u32,
     word: &str,
     ctx: CallResolution<'_>,
-) -> Option<(&'a String, &'a tcl_compiler::analyser::ProcDef)> {
+) -> Option<(&'a String, &'a tcl_binding::declarations::ProcDef)> {
     if let std::ops::ControlFlow::Break(selected) =
         crate::math_function_symbol::select_at_offset(source, analysis, cursor_off)
     {
@@ -454,7 +454,7 @@ pub fn resolve_class_target_at<'a>(
     ctx: CallResolution<'_>,
     cursor_off: u32,
     word: &str,
-) -> Option<(&'a String, &'a tcl_compiler::analyser::ClassDef)> {
+) -> Option<(&'a String, &'a tcl_binding::declarations::ClassDef)> {
     if !analysis.allows_lexical_declaration_advice() {
         let std::ops::ControlFlow::Break(Some(identity)) =
             crate::declarations::select_at_offset(ctx.uri(), source, analysis, cursor_off)
@@ -529,7 +529,7 @@ fn fallback_proc_by_simple_name<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     word: &str,
-) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+) -> Option<&'a tcl_binding::declarations::ProcDef> {
     if analysis.allows_retained_logical_declaration_advice() {
         CurrentSourceContext::capture(source, analysis)?;
         // Reporting assistance only: actual call/target selection is terminal
@@ -551,7 +551,7 @@ fn fallback_proc_by_simple_name<'a>(
                             .cmp(&right.metadata().name_span.start())
                     })
             })
-            .map(tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration::metadata);
+            .map(tcl_binding::declarations::LogicalSourceProcedureDeclaration::metadata);
     }
     analysis
         // drift-ok: deterministic reporting fallback after checked source call selection
@@ -570,7 +570,7 @@ fn fallback_proc_by_simple_name<'a>(
 /// Whether `proc_def`'s name token actually spells its name in `source` —
 /// the available evidence that the proc was defined in *this* document
 /// rather than carried in from another file's analysis.
-fn name_token_in_document(source: &str, proc_def: &tcl_compiler::analyser::ProcDef) -> bool {
+fn name_token_in_document(source: &str, proc_def: &tcl_binding::declarations::ProcDef) -> bool {
     source
         .get(proc_def.name_span.start() as usize..proc_def.name_span.end() as usize)
         .is_some_and(|text| text.ends_with(proc_def.name.as_str()))

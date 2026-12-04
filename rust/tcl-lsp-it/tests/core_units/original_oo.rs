@@ -49,7 +49,7 @@ fn original_class_head_selection_keeps_earlier_call_horizons_and_known_terminals
     ] {
         let offset = u32::try_from(source.find(call).unwrap()).unwrap();
         let receipt =
-            tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                 source, &analysis, offset,
             );
         assert_eq!(receipt.is_some(), expected, "{call}");
@@ -70,7 +70,7 @@ fn original_class_completion_declines_a_captured_selector_position() {
     ] {
         let analysis = Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("A ").unwrap()).unwrap();
-        let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source, &analysis, offset,
         )
         .unwrap();

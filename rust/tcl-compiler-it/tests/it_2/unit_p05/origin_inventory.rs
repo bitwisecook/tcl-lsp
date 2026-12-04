@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::SourceExpressionPreparation;
+use tcl_binding::command_binding::SourceExpressionPreparation;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
 
@@ -111,9 +111,9 @@ fn entered_namespace_keeps_constructed_colon_owner() {
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     );
     let invocation = bindings.invocation_at_source("namespace", 0);

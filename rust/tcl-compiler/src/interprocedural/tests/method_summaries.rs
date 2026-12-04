@@ -39,8 +39,8 @@ fn instance_write_candidates_keep_literal_destinations_and_dynamic_unknowns() {
         )
     );
     assert!(!writes.contains("field"));
-    let dynamic = crate::command_binding::ir::Script::from_statements(vec![
-        crate::command_binding::ir::Statement::AssignConst {
+    let dynamic = tcl_binding::command_binding::ir::Script::from_statements(vec![
+        tcl_binding::command_binding::ir::Statement::AssignConst {
             span: tcl_lexer::Span::new(0, 0),
             name: "$target".into(),
             name_braced: false,

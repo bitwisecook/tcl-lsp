@@ -22,8 +22,8 @@
 //! constructors supply separate possible extension labels. Neither nearby set
 //! words nor control-body syntax proves an evaluated handle or current cell.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
-use tcl_compiler::registry_invocation::{
+use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
+use tcl_binding::registry_invocation::{
     OriginalSourceRemoteFirstOperandAssociation, RemoteResultSourceObligation,
     source_remote_first_operand_associations,
 };

@@ -120,7 +120,7 @@ pub use tcl_ide_names::workspace_records::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceVariableAlias {
     uri: String,
-    source: tcl_compiler::signature_scan::variable_symbol::OriginalVariableAliasTemplate,
+    source: tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasTemplate,
 }
 
 /// A readonly Logical call recipe retained by an indexed source view.
@@ -131,13 +131,13 @@ pub struct WorkspaceLogicalCommandCall {
     uri: String,
     input: tcl_model::input::ResolvedAnalysisInput,
     source: WorkspaceDiagnosticSourceContext,
-    candidates: Arc<tcl_compiler::command_binding::OriginalLogicalCommandCandidates>,
+    candidates: Arc<tcl_binding::command_binding::OriginalLogicalCommandCandidates>,
 }
 
 impl WorkspaceLogicalCommandCall {
     /// Original scope and word geometry for declaration suggestions only.
     #[must_use]
-    pub fn candidates(&self) -> &tcl_compiler::command_binding::OriginalLogicalCommandCandidates {
+    pub fn candidates(&self) -> &tcl_binding::command_binding::OriginalLogicalCommandCandidates {
         &self.candidates
     }
 
@@ -195,24 +195,24 @@ struct DocumentRecords {
     /// Complete original declarations, including opaque names and records
     /// whose presentation collides. These are declaration inventories, not
     /// claims that a command is installed or callable at a particular time.
-    original_command_world: Option<tcl_compiler::command_binding::OriginalCompletedCommandWorld>,
+    original_command_world: Option<tcl_binding::command_binding::OriginalCompletedCommandWorld>,
     original_source_procedures:
-        Option<tcl_compiler::command_binding::OriginalSourceProcedurePublications>,
-    original_source_classes: Option<tcl_compiler::command_binding::OriginalSourceClassPublications>,
+        Option<tcl_binding::command_binding::OriginalSourceProcedurePublications>,
+    original_source_classes: Option<tcl_binding::command_binding::OriginalSourceClassPublications>,
     original_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     logical_command_calls: Vec<WorkspaceLogicalCommandCall>,
     logical_namespace_locations:
         Vec<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation>,
     logical_procedure_declarations:
-        Vec<tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>,
+        Vec<tcl_binding::declarations::LogicalSourceProcedureDeclaration>,
     original_procs: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     >,
     original_classes: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ClassDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ClassDef,
         >,
     >,
     original_symbols: Vec<IndexedWorkspaceSymbol>,
@@ -220,7 +220,7 @@ struct DocumentRecords {
         Vec<tcl_ide_names::vendor_declaration::RetainedOriginalVendorDeclaration>,
     original_method_queries: Vec<tcl_ide_names::method_symbol::OriginalMethodQuery>,
     original_variables:
-        Vec<tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
+        Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
     variables: Vec<WorkspaceVariable>,
     variable_refs: Vec<WorkspaceVariableRef>,
     variable_aliases: Vec<WorkspaceVariableAlias>,
@@ -242,7 +242,7 @@ struct DocumentRecords {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     original_namespace_patterns:
-        Vec<tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
+        Vec<tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,

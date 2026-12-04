@@ -66,7 +66,7 @@ pub(super) fn scan_expr_for_calls(
         // descend through the source text the same way as for `Command`;
         // a braced `{…}` one does not substitute.
         ExprNode::String { text, .. } => {
-            if let Some(inner) = crate::word_subst::quoted_operand_body(text) {
+            if let Some(inner) = tcl_binding::word_subst::quoted_operand_body(text) {
                 scan_source_for_calls(inner, ctx, facts, 0);
             }
         }
@@ -215,7 +215,7 @@ pub(super) fn scan_source_for_calls(
         for idx in lambda_indices {
             if let Some(&tok) = cmd.argv.get(idx + 1)
                 && tok.kind == tcl_lexer::TokenType::Str
-                && let Some(elems) = crate::lambda_literal::split_lambda_literal(source, tok)
+                && let Some(elems) = tcl_binding::lambda_literal::split_lambda_literal(source, tok)
                 && let Some(body_span) = elems.body
                 && let Some(body_text) =
                     source.get(body_span.start() as usize..body_span.end() as usize)

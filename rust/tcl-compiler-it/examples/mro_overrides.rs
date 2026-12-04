@@ -43,9 +43,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use tcl_binding::declarations::ClassDef;
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::ClassDef;
 
 fn collect_tcl_files(root: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(root) else {

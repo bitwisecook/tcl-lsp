@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/named_invocation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -67,7 +67,7 @@ fn named_private_invocation_resolves_after_argument_mutations() {
     );
     assert_eq!(
         binding.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     let final_at = u32::try_from(source.rfind("saved final").unwrap()).unwrap();
     assert!(

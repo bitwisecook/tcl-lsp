@@ -25,7 +25,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use super::source_rewrite::{RewriteObligation, select};
 use super::{RefactorEdit, Refactoring};
 use crate::ActionKind;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_ide_model::source_walk::FrameWalk;
 
 /// Convert the `expr` command at `cursor` to braced form, or `None` when the

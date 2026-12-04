@@ -23,14 +23,14 @@ use super::{
     IncomingSourcePathAdvice, InheritedSourceView, OriginalSourceViewAttempt,
     OriginalSourceViewDraft, PublishedOriginalSourceView,
 };
-use tcl_compiler::command_binding::OriginalSourcePointEntry;
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
+use tcl_binding::command_binding::OriginalSourcePointEntry;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tower_lsp_server::ls_types::Uri;
 
 impl super::super::super::FreshAnalysisDriver {
     pub(super) fn analyse_conditional_region(
         mut self: Box<Self>,
-        region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+        region: &tcl_binding::command_binding::OriginalSourceConditionalRegion,
         parent: &tcl_compiler::analyser::AnalysisResult,
         child_prefix: &tcl_compiler::analyser::AnalysisResult,
     ) -> DocumentSourceResult<Option<super::super::super::FreshAnalysisSeed>> {

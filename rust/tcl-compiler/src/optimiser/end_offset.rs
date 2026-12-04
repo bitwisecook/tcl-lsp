@@ -34,15 +34,15 @@
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, TokenType};
 
-use crate::command_binding::ir::{Script, Statement};
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::{BinOp, ExprNode};
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::{Optimisation, PassContext};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Which length builtin produced an end-offset candidate.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -57,10 +57,10 @@ enum LengthKind {
 /// Missing metadata cannot acquire executable permission from hint spelling.
 #[derive(Clone, Copy)]
 struct EndOffsetSource<'a> {
-    tokens: &'a crate::command_binding::ir::CommandTokens,
+    tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     script: &'a Script,
     config: tcl_lexer::LexerConfig,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     parser: Option<tcl_syntax::expr::parser::ExprParseContext>,
 }
 
@@ -69,11 +69,11 @@ impl EndOffsetSource<'_> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> Option<crate::command_binding::ir::CommandTokens> {
+    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
         let tokens = if self.tokens.argv.first() == command.argv.first().map(|word| &word.span) {
             self.tokens.clone()
         } else {
-            let mut nested = crate::command_binding::ir::CommandTokens::from_segmented(
+            let mut nested = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 self.config,
                 command,
@@ -89,12 +89,12 @@ impl EndOffsetSource<'_> {
     fn shape(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::command_binding::ir::CommandTokens,
-    ) -> Option<crate::registry_invocation::RegistryInvocationShape> {
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    ) -> Option<tcl_binding::registry_invocation::RegistryInvocationShape> {
         let metadata = self
             .metadata
             .filter(|metadata| metadata.matches_registry(registry))?;
-        let assistance = crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+        let assistance = tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             registry, Some(metadata), tokens,
         )?;
         assistance.unanimous_command_words()?;
@@ -134,7 +134,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // profile — the segmenter re-reads statement source here.
     let config = cu.ir_module.lexer_config;
     let actual = ctx.registry.and_then(|registry| {
-        crate::registry_invocation::retained_module_metadata_context(registry, &cu.ir_module)
+        tcl_binding::registry_invocation::retained_module_metadata_context(registry, &cu.ir_module)
     });
     let metadata = actual.as_deref().map(Into::into);
     let parser = cu.ir_module.source_metadata_input.as_ref().map(|input| {
@@ -172,17 +172,18 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 /// Collect every statement's span, recursing through control-flow bodies
 /// so commands nested in `if` / `for` / `while` / `switch` / `try`
 /// bodies are reached. `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn collect_statement_spans<'a>(
     script: &'a Script,
     out: &mut Vec<(
         Span,
         &'a Script,
-        &'a crate::command_binding::ir::CommandTokens,
+        &'a tcl_binding::command_binding::ir::CommandTokens,
     )>,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     for stmt in &script.statements {
@@ -392,14 +393,14 @@ fn closed_source_candidate(
 /// Closed initial case: one list index, one native length read, decimal
 /// subtraction, and two unchanged observer-free reads of a known valid list.
 fn closed_list_end_offset(
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     script: &Script,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     config: tcl_lexer::LexerConfig,
     replacement: &str,
 ) -> Option<()> {
-    use crate::registry_invocation::resolved_tokens_invocation_with_metadata_context;
+    use tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context;
     use tcl_registry::{IntrinsicId, SemanticOperationId};
     let outer = resolved_tokens_invocation_with_metadata_context(registry, Some(metadata), tokens)?;
     if outer.facts.operation != SemanticOperationId::Intrinsic(IntrinsicId::ListIndex)
@@ -411,7 +412,8 @@ fn closed_list_end_offset(
     }
     let (_, first_read) = tokens.words()[1].sole_variable_substitution()?;
     let (spelling, site) = tokens.words()[2].sole_command_substitution()?;
-    let mut expression = crate::word_subst::nested_command_words(spelling, site, config).ok()?;
+    let mut expression =
+        tcl_binding::word_subst::nested_command_words(spelling, site, config).ok()?;
     expression.inherit_nested_bindings(tokens);
     let selected =
         resolved_tokens_invocation_with_metadata_context(registry, Some(metadata), &expression)?;
@@ -470,18 +472,18 @@ fn closed_list_end_offset(
 }
 
 fn prepared_length_subtraction(
-    tokens: &crate::command_binding::ir::CommandTokens,
-    expression: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    expression: &tcl_binding::command_binding::ir::CommandTokens,
     script: &Script,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: tcl_native_model::InvocationDialect,
 ) -> Option<(
-    crate::command_binding::ir::CommandTokens,
+    tcl_binding::command_binding::ir::CommandTokens,
     i32,
     tcl_native_model::InvocationDialect,
 )> {
-    let prepared = crate::math_function_binding::ExpressionMathBindings::new(script, None)
+    let prepared = tcl_binding::math_function_binding::ExpressionMathBindings::new(script, None)
         .at_invocation(expression.words().first()?.source().span.start())?;
     let context =
         tcl_values::expr::FoldPolicy::for_retained_entry(registry, Some(dialect), &config)
@@ -521,7 +523,7 @@ fn prepared_length_subtraction(
         base.checked_add(*start)?,
         base.checked_add(*end)?,
     ));
-    let mut length = crate::word_subst::nested_command_words(text, &site, config).ok()?;
+    let mut length = tcl_binding::word_subst::nested_command_words(text, &site, config).ok()?;
     length.inherit_nested_bindings(tokens);
     Some((length, subtraction, dialect))
 }
@@ -530,7 +532,7 @@ fn prepared_length_subtraction(
 /// Insertion end semantics are different; later multi-index operands operate
 /// on sublists. Neither can inherit the first container's end coordinate.
 fn end_offset_command_shape(
-    shape: &crate::registry_invocation::RegistryInvocationShape,
+    shape: &tcl_binding::registry_invocation::RegistryInvocationShape,
 ) -> Option<(Vec<usize>, usize, LengthKind)> {
     use tcl_registry::{IntrinsicId, SemanticOperationId};
     let SemanticOperationId::Intrinsic(operation) = shape.operation else {
@@ -562,11 +564,11 @@ fn end_offset_command_shape(
 }
 
 fn written_word(
-    shape: &crate::registry_invocation::RegistryInvocationShape,
+    shape: &tcl_binding::registry_invocation::RegistryInvocationShape,
     index: usize,
 ) -> Option<usize> {
     match shape.effective.origins.get(index)? {
-        crate::registry_invocation::InvocationWordOrigin::Written(index) => Some(*index),
+        tcl_binding::registry_invocation::InvocationWordOrigin::Written(index) => Some(*index),
         _ => None,
     }
 }
@@ -577,12 +579,16 @@ fn original_index_expression(
     source: &str,
     registry: tcl_registry::facts::FactView<'_>,
     advice: EndOffsetSource<'_>,
-    parent: &crate::command_binding::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     index: usize,
-) -> Option<(crate::command_binding::ir::CommandTokens, ExprNode, u32)> {
+) -> Option<(
+    tcl_binding::command_binding::ir::CommandTokens,
+    ExprNode,
+    u32,
+)> {
     let (spelling, site) = parent.words().get(index)?.sole_command_substitution()?;
     let mut expression =
-        crate::word_subst::nested_command_words(spelling, site, advice.config).ok()?;
+        tcl_binding::word_subst::nested_command_words(spelling, site, advice.config).ok()?;
     expression.inherit_nested_bindings(parent);
     let shape = advice.shape(registry, &expression)?;
     if shape.operation
@@ -600,7 +606,7 @@ fn original_index_expression(
     else {
         return None;
     };
-    let base = crate::word_subst::word_content_base(
+    let base = tcl_binding::word_subst::word_content_base(
         *expression.argv.get(written)?,
         *expression.single_token_word.get(written)?,
         text,
@@ -617,7 +623,7 @@ fn try_end_offset_from_length_expr(
     source: &str,
     registry: tcl_registry::facts::FactView<'_>,
     advice: EndOffsetSource<'_>,
-    parent: &crate::command_binding::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     index: usize,
 ) -> Option<(LengthKind, String, i64)> {
     let (expression, node, base) =
@@ -653,7 +659,8 @@ fn try_end_offset_from_length_expr(
         base.checked_add(*start)?,
         base.checked_add(*end)?,
     ));
-    let mut length = crate::word_subst::nested_command_words(text, &site, advice.config).ok()?;
+    let mut length =
+        tcl_binding::word_subst::nested_command_words(text, &site, advice.config).ok()?;
     length.inherit_nested_bindings(&expression);
     let shape = advice.shape(registry, &length)?;
     let kind = match shape.operation {

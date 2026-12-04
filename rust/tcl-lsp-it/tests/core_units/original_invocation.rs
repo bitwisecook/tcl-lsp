@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistrySource, source_registry_words,
 };
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::value_transfer::OriginalDiagnosticValues;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;

@@ -47,7 +47,7 @@ fn monolithic_namespace_compiler_owns_original_member_coordinates() {
         b"namespace eval ::n {set x \"}",
     ] {
         let image = SourceImage::native(source);
-        let analysis = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let analysis = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             std::str::from_utf8(source).unwrap(),
             LexerConfig::from_grammar(profile.grammar),
             registry.facts(),

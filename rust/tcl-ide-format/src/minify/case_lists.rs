@@ -98,7 +98,7 @@ pub(super) fn minify_case_list(
     cl: &tcl_registry::CaseListSpec,
     env: MinifyEnv<'_>,
     depth: u32,
-    bodies: &[tcl_compiler::registry_invocation::OriginalSourceScriptBody],
+    bodies: &[tcl_binding::registry_invocation::OriginalSourceScriptBody],
 ) -> String {
     let Some(elements) = case_list_elements(inner) else {
         return inner.to_owned();

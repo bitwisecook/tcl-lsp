@@ -33,8 +33,8 @@ use tcl_registry::facts::FactView;
 /// method provider or model a maker/default delegate's native attachment.
 pub(super) fn original_class_method_items(
     analysis: &AnalysisResult,
-    root: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    root: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
     partial: &str,
 ) -> Vec<CompletionItem> {
@@ -48,8 +48,8 @@ pub(super) fn original_class_method_items(
 
 pub(super) fn original_method_candidate_items(
     analysis: &AnalysisResult,
-    root: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    root: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
     partial: &str,
     side: tcl_model::class_members::MemberSide,
@@ -59,8 +59,8 @@ pub(super) fn original_method_candidate_items(
 
 pub(super) fn original_instance_method_candidate_items_at(
     analysis: &AnalysisResult,
-    root: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    root: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
     source: &str,
     cursor: u32,
@@ -98,8 +98,8 @@ pub(super) fn original_instance_method_candidate_items_at(
 
 pub(super) fn original_method_candidate_items_at(
     analysis: &AnalysisResult,
-    root: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    root: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
     partial: &str,
     side: tcl_model::class_members::MemberSide,
@@ -151,15 +151,15 @@ struct OriginalMethodEditContext<'a, 'b> {
 
 fn original_method_candidate_items_with_own_at(
     analysis: &AnalysisResult,
-    root: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    root: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
     partial: &str,
     side: tcl_model::class_members::MemberSide,
     edit_context: OriginalMethodEditContext<'_, '_>,
     own: &[original_oo::OwnObjectMethodCandidate<'_>],
 ) -> Vec<CompletionItem> {
-    use tcl_compiler::command_binding::class_metadata::original_instance_metadata_order;
+    use tcl_binding::command_binding::class_metadata::original_instance_metadata_order;
     use tcl_model::class_members::MemberSide;
     let providers = original_instance_metadata_order(analysis, root).unwrap_or_else(|| vec![root]);
     if side == MemberSide::Instance
@@ -260,8 +260,8 @@ fn original_method_candidate_items_with_own_at(
 /// name decides its visibility, as `info object methods $o -all` reports.
 fn extend_builtin_instance_method_items(
     analysis: &AnalysisResult,
-    providers: &[&tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    providers: &[&tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >],
     partial: &str,
     items: &mut Vec<CompletionItem>,
@@ -427,7 +427,7 @@ pub(super) fn method_items(
         let Some(cd) = analysis.all_classes.get(cls) else {
             continue;
         };
-        let bucketed: Vec<(&String, &tcl_compiler::analyser::MethodDef)> = match bucket {
+        let bucketed: Vec<(&String, &tcl_binding::declarations::MethodDef)> = match bucket {
             MethodBucket::Instance => cd.methods.iter().collect(),
             MethodBucket::Class => cd
                 .class_methods
@@ -714,8 +714,8 @@ fn extend_generated_method_items(
 
 fn extend_original_property_method_items(
     analysis: &AnalysisResult,
-    provider: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ClassDef,
+    provider: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
     >,
     side: tcl_model::class_members::MemberSide,
     partial: &str,

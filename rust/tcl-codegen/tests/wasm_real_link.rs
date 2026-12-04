@@ -100,10 +100,10 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::codegen::wasm::{
     SemanticOptimisationPassId, WasmCodegenPlan, WasmCompileOptions, compile_wasm,
 };
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
@@ -559,7 +559,7 @@ fn report_actual_native_admission(
     unit: &CompilationUnit,
     output: &tcl_codegen::codegen::wasm::WasmCompilation,
 ) {
-    use tcl_compiler::native_compilation_admission::{
+    use tcl_binding::native_compilation_admission::{
         NativeCompilationAdmissionScope, script_admission_plan,
     };
     eprintln!(

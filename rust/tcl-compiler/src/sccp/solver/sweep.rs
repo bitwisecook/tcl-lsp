@@ -25,10 +25,10 @@ use super::statements::{clobber_at_unseen_call, sccp_process_statements};
 use super::{
     BlockExit, CatchBodies, StatementInputs, SweepContext, SweepLifecycle, TerminatorInputs,
 };
-use crate::command_binding::cfg::BlockId;
 use crate::ssa::ValueKey;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::BlockId;
 use tcl_values::lattice::LatticeValue;
 
 impl SweepContext<'_> {

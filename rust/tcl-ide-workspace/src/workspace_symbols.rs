@@ -318,7 +318,7 @@ fn original_label(bytes: &[u8]) -> String {
 }
 
 fn command_labels(
-    command: &tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+    command: &tcl_binding::signature_scan::scope::SignatureSourceCommand,
 ) -> (String, Option<String>) {
     let name = original_label(command.slot().simple.as_bytes());
     let container = if command.slot().namespace.is_root() {

@@ -20,23 +20,23 @@
 
 use super::super::super::state::Analyser;
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::signature_scan::params::bind_proc_formals;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::signature_scan::params::bind_proc_formals;
 use tcl_lexer::Span;
 use tcl_source::segment::SegmentedCommand;
 
 impl Analyser {
     fn logical_segment_invocation_completion(
         registry: tcl_registry::facts::FactView<'_>,
-        metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         #[cfg(test)] trace: &impl Fn(&str, bool),
     ) -> Option<(
-        crate::registry_invocation::ResolvedStatementInvocation,
+        tcl_binding::registry_invocation::ResolvedStatementInvocation,
         tcl_registry::registry::InvocationCompletion,
     )> {
         let invocation =
-            crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
                 registry, metadata, tokens,
             );
         #[cfg(test)]
@@ -69,10 +69,10 @@ impl Analyser {
     }
 
     fn written_segment_completion(
-        effective: &crate::registry_invocation::EffectiveCommandWords,
+        effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
         completion: tcl_registry::registry::InvocationCompletion,
     ) -> tcl_registry::registry::InvocationCompletion {
-        use crate::registry_invocation::InvocationWordOrigin;
+        use tcl_binding::registry_invocation::InvocationWordOrigin;
         use tcl_registry::registry::InvocationCompletion;
         match completion {
             InvocationCompletion::ReturnsResult(Some(index)) => {
@@ -97,8 +97,8 @@ impl Analyser {
         &self,
         logical_source: bool,
         retained: Option<&tcl_model::input::ResolvedAnalysisInput>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-        tokens: &crate::command_binding::ir::CommandTokens,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         trace: &impl Fn(&str, bool),
     ) {
@@ -122,10 +122,6 @@ impl Analyser {
         );
         let advice = binding.and_then(|binding| binding.declaration_operand_layout_advice(tokens));
         trace("declaration.layout", advice.is_some());
-        trace(
-            "declaration.closed",
-            advice.is_some_and(|advice| advice.closed_logical_source_lookup()),
-        );
     }
 
     /// Completion follows the actual selected implementation and frozen argv.
@@ -137,7 +133,7 @@ impl Analyser {
         use tcl_registry::registry::InvocationCompletion;
         let context = self.analysis_context();
         let registry = context.commands();
-        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &self.cached_source_map(),
             self.file_lexer_config(),
             seg,
@@ -160,7 +156,7 @@ impl Analyser {
             }
         };
         let metadata = retained.and_then(|input| {
-            crate::registry_invocation::InvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
                 registry.facts(),
                 input,
                 self.file_lexer_config(),
@@ -178,7 +174,7 @@ impl Analyser {
             return InvocationCompletion::Unknown;
         };
         let logical_source =
-            purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
+            purpose == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical;
         #[cfg(test)]
         if trace_enabled {
             self.trace_segment_source_guards(
@@ -207,7 +203,7 @@ impl Analyser {
         } else {
             // Native completion retains its independently proved handler path.
             let Some(invocation) =
-                crate::registry_invocation::resolved_tokens_invocation_in_context(
+                tcl_binding::registry_invocation::resolved_tokens_invocation_in_context(
                     &context, &tokens,
                 )
             else {

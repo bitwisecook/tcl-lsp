@@ -262,13 +262,13 @@ fn cross_file_call_site_evidence(
 }
 
 /// The qualified names of every procedure `document` declares, from the same
-/// [`tcl_compiler::signature_scan`] the analyser and the LSP index use.
+/// [`tcl_binding::signature_scan`] the analyser and the LSP index use.
 /// The fresh complete-document ingress selects the actual file grammar.
 fn document_proc_names(
     document: &InputDocument,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<String> {
-    tcl_compiler::signature_scan::extract_signatures(
+    tcl_binding::signature_scan::extract_signatures(
         &document.analysis_source(),
         registry_for_dialect(dialect.name).facts(),
     )

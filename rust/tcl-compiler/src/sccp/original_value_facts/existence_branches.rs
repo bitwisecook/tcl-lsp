@@ -19,20 +19,21 @@
 //! Folding `info exists` and `array exists` conditions into constant branches, from the names a body may define or unset.
 
 use super::super::ConstantBranch;
-use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
-use crate::command_binding::ir::Statement;
 use crate::ssa::SsaFunction;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_registry::facts::FactView;
 
 fn retain_source_call_name_coverage(
     registry: FactView<'_>,
-    tokens: &crate::command_binding::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     defined: &mut FxHashSet<String>,
     unset: &mut FxHashSet<String>,
 ) {
-    let Some(names) = crate::registry_invocation::original_source_name_roles(registry, tokens)
+    let Some(names) =
+        tcl_binding::registry_invocation::original_source_name_roles(registry, tokens)
     else {
         return;
     };
@@ -65,9 +66,9 @@ pub(super) fn scan_defined_and_unset(
 ) -> (
     FxHashSet<String>,
     FxHashSet<String>,
-    crate::dynamic_names::DynamicNameBarrier,
+    tcl_binding::dynamic_names::DynamicNameBarrier,
 ) {
-    use crate::dynamic_names::DynamicNameBarrier;
+    use tcl_binding::dynamic_names::DynamicNameBarrier;
     let mut defined = FxHashSet::default();
     let mut unset = FxHashSet::default();
     let mut unknown = DynamicNameBarrier::default();
@@ -90,7 +91,8 @@ pub(super) fn scan_defined_and_unset(
                 | Statement::AssignExpr { .. }
                 | Statement::AssignValue { .. }
                 | Statement::Incr { .. } => {
-                    let projection = crate::ir_helpers::structural_variable_write_projection(stmt);
+                    let projection =
+                        tcl_binding::ir_helpers::structural_variable_write_projection(stmt);
                     unknown.writes |= projection.opaque_variable_frame;
                     for name in projection.literal_names {
                         unknown.writes |= name.contains('\0');
@@ -127,14 +129,14 @@ fn retain_nominal_call_name_writes(
     command: &str,
     args: &[String],
     metadata: ExistenceMetadataInputs<'_>,
-    context: crate::registry_invocation::InvocationMetadataContext<'_>,
+    context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     (defined, unset, unknown): (
         &mut FxHashSet<String>,
         &mut FxHashSet<String>,
-        &mut crate::dynamic_names::DynamicNameBarrier,
+        &mut tcl_binding::dynamic_names::DynamicNameBarrier,
     ),
 ) {
-    use crate::dynamic_names::DynamicNameBarrier;
+    use tcl_binding::dynamic_names::DynamicNameBarrier;
     use tcl_registry::{ArgRole, Traits};
     // Explicit nominal argv has no original invocation or Native permission.
     let arguments: Vec<_> = args.iter().map(String::as_str).collect();
@@ -160,7 +162,7 @@ fn retain_nominal_call_name_writes(
             *unknown = (*unknown).union(DynamicNameBarrier::OPAQUE_SCRIPT);
             continue;
         };
-        if crate::dynamic_names::names_a_dynamic_variable(name) || name.contains('\0') {
+        if tcl_binding::dynamic_names::names_a_dynamic_variable(name) || name.contains('\0') {
             if destroys {
                 unknown.destroys = true;
             } else {
@@ -181,20 +183,20 @@ fn retain_call_name_writes(
     stmt: &Statement,
     cfg: &CfgFunction,
     metadata: ExistenceMetadataInputs<'_>,
-    context: crate::registry_invocation::InvocationMetadataContext<'_>,
+    context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     (defined, unset, unknown): (
         &mut FxHashSet<String>,
         &mut FxHashSet<String>,
-        &mut crate::dynamic_names::DynamicNameBarrier,
+        &mut tcl_binding::dynamic_names::DynamicNameBarrier,
     ),
 ) {
-    use crate::dynamic_names::DynamicNameBarrier;
-    use crate::registry_invocation::EffectiveInvocationWord;
+    use tcl_binding::dynamic_names::DynamicNameBarrier;
+    use tcl_binding::registry_invocation::EffectiveInvocationWord;
     use tcl_registry::ArgRole;
     defined.extend(defs.iter().cloned());
     if let Some(tokens) = stmt.tokens() {
         let Some(names) =
-            crate::registry_invocation::possible_variable_name_operands_with_metadata_context(
+            tcl_binding::registry_invocation::possible_variable_name_operands_with_metadata_context(
                 metadata.registry,
                 Some(context),
                 tokens,
@@ -265,8 +267,8 @@ fn retain_call_name_writes(
 
 /// The entry facts one function frame contributes to the existence fold
 /// ([`existence_constant_branches`]), sourced from the typed IR for whichever
-/// kind of body it is — a [`crate::command_binding::ir::Procedure`], a
-/// [`crate::command_binding::ir::MethodDef`], or neither (the top level, a lambda).
+/// kind of body it is — a [`tcl_binding::command_binding::ir::Procedure`], a
+/// [`tcl_binding::command_binding::ir::MethodDef`], or neither (the top level, a lambda).
 ///
 /// Bundled rather than passed positionally so a new fact reaches both
 /// consumers of the fold — the analyser's I230 and the optimiser's O101 — by
@@ -279,7 +281,7 @@ pub struct ExistenceFrame<'a> {
     /// Empty for the top level and for any body with no parameter list.
     pub params: &'a [String],
     /// Names auto-bound to out-of-frame *object* storage on entry — a
-    /// `TclOO` method body's [`crate::command_binding::ir::MethodDef::instance_vars`].
+    /// `TclOO` method body's [`tcl_binding::command_binding::ir::MethodDef::instance_vars`].
     /// `None` for every body kind that has none.
     pub object_state: Option<&'a HashSet<String>>,
     /// Whether this body is the document's **initial global frame** (the
@@ -296,7 +298,7 @@ pub struct ExistenceMetadataInputs<'a> {
     /// Actual graph command store.
     pub registry: FactView<'a>,
     /// Supplied availability; absence and foreign stores refuse folding.
-    pub context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    pub context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
 }
 
 /// Existence folds from exact invocation and contents-presence proofs.
@@ -322,11 +324,11 @@ pub fn existence_constant_branches_with_ssa(
 
 fn known_existence_query(
     var: &str,
-    kind: crate::existence_query::ExistenceKind,
+    kind: tcl_binding::existence_query::ExistenceKind,
     frame: ExistenceFrame<'_>,
     (defined, unset): (&FxHashSet<String>, &FxHashSet<String>),
     aliased: &HashSet<String>,
-    dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
 ) -> Option<bool> {
     let unknown_writes = dynamic_names.writes;
     Some(if let Some(base) = array_element_base(var) {
@@ -387,7 +389,10 @@ fn known_existence_query(
             //   f 1                                        ;# → no
             //   proc g {a} { array set a {x 1} }
             //   g 1  ;# → can't set "a(x)": variable isn't array
-            matches!(kind, crate::existence_query::ExistenceKind::AnyVariable)
+            matches!(
+                kind,
+                tcl_binding::existence_query::ExistenceKind::AnyVariable
+            )
         } else if !defined.contains(var) {
             // `set $switch {}` may have defined exactly this name — the
             // argparse idiom.
@@ -422,7 +427,7 @@ pub fn existence_constant_branches_with_ssa_with_metadata_context(
             cfg,
             frame,
             metadata,
-            crate::dynamic_names::dynamic_name_barrier(cfg, registry, config),
+            tcl_binding::dynamic_names::dynamic_name_barrier(cfg, registry, config),
             config,
         );
     };
@@ -440,7 +445,7 @@ pub fn existence_constant_branches_with_ssa_with_metadata_context(
                 return None;
             };
             let tokens = points.source_tokens_at(id, usize::MAX)?;
-            let (query, context) = crate::existence_query::in_expr_at_with_metadata_context(
+            let (query, context) = tcl_binding::existence_query::in_expr_at_with_metadata_context(
                 condition,
                 *base,
                 tokens,
@@ -448,18 +453,19 @@ pub fn existence_constant_branches_with_ssa_with_metadata_context(
                 config,
                 Some(context),
             )?;
-            let place =
-                crate::var_resolve::resolve_literal_place(&query.var, &context, false, registry);
+            let place = tcl_binding::var_resolve::resolve_literal_place(
+                &query.var, &context, false, registry,
+            );
             let exists = match context.contents_presence(&place) {
-                crate::var_resolve::ContentsPresence::Undefined => false,
-                crate::var_resolve::ContentsPresence::Defined => match query.kind {
-                    crate::existence_query::ExistenceKind::AnyVariable => true,
-                    crate::existence_query::ExistenceKind::Array => {
+                tcl_binding::var_resolve::ContentsPresence::Undefined => false,
+                tcl_binding::var_resolve::ContentsPresence::Defined => match query.kind {
+                    tcl_binding::existence_query::ExistenceKind::AnyVariable => true,
+                    tcl_binding::existence_query::ExistenceKind::Array => {
                         // Literal scalar contents and untouched own formal cells
                         // prove scalar storage. Other defined cells may be arrays.
                         let formal = frame.params.contains(&query.var)
                             && context.contents_origin(&place)
-                                == crate::var_resolve::ContentsOrigin::Incoming
+                                == tcl_binding::var_resolve::ContentsOrigin::Incoming
                             && place.cell.as_ref().is_some_and(|cell| {
                                 matches!(
                                     &cell.owner, tcl_names::place::CellOwner::Activation(owner)
@@ -472,8 +478,8 @@ pub fn existence_constant_branches_with_ssa_with_metadata_context(
                         false
                     }
                 },
-                crate::var_resolve::ContentsPresence::Unknown
-                | crate::var_resolve::ContentsPresence::DefinedOrUndefined => return None,
+                tcl_binding::var_resolve::ContentsPresence::Unknown
+                | tcl_binding::var_resolve::ContentsPresence::DefinedOrUndefined => return None,
             };
             let value = exists ^ query.negated;
             let (taken, not_taken) = if value {
@@ -535,7 +541,7 @@ fn array_element_base(var: &str) -> Option<&str> {
 /// body's assignment scan cannot see.
 ///
 /// `dynamic_names` carries the function's
-/// [dynamic-name barrier](crate::dynamic_names) and gates each direction
+/// [dynamic-name barrier](tcl_binding::dynamic_names) and gates each direction
 /// independently:
 ///
 /// - a **dynamic write** (`set $switch {}`) can define *any* name, so the
@@ -548,7 +554,7 @@ fn array_element_base(var: &str) -> Option<&str> {
 ///
 /// [`ExistenceFrame::object_state`] carries the frame's *auto-bound*
 /// out-of-frame names — a `TclOO` method body's
-/// [`crate::command_binding::ir::MethodDef::instance_vars`].
+/// [`tcl_binding::command_binding::ir::MethodDef::instance_vars`].
 /// A class-level `variable x` declaration binds `x` in **every**
 /// method's frame with no `variable` statement in the body itself, so
 /// [`crate::optimiser::elimination::scan_scope_aliases`] (which only sees the
@@ -593,7 +599,7 @@ pub fn existence_constant_branches(
     cfg: &CfgFunction,
     frame: ExistenceFrame<'_>,
     registry: tcl_registry::facts::FactView<'_>,
-    dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ConstantBranch> {
     let metadata = ExistenceMetadataInputs {
@@ -612,7 +618,7 @@ pub fn existence_constant_branches_with_metadata_context(
     cfg: &CfgFunction,
     frame: ExistenceFrame<'_>,
     metadata: ExistenceMetadataInputs<'_>,
-    dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ConstantBranch> {
     let registry = metadata.registry;
@@ -723,8 +729,8 @@ pub fn existence_constant_branches_with_metadata_context(
         else {
             continue;
         };
-        let Some(crate::existence_query::ExistenceQuery { var, negated, kind }) =
-            crate::existence_query::in_expr_with_metadata_context(
+        let Some(tcl_binding::existence_query::ExistenceQuery { var, negated, kind }) =
+            tcl_binding::existence_query::in_expr_with_metadata_context(
                 condition,
                 registry,
                 config,

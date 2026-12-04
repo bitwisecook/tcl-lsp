@@ -201,10 +201,10 @@ pub(super) async fn widen_recovery_extra_commands(
     text: &str,
     analysis: &AnalysisResult,
 ) -> RecoveryNames {
-    let Some(input) = tcl_compiler::command_binding::body_report::current_analysis(text, analysis)
+    let Some(input) = tcl_binding::command_binding::body_report::current_analysis(text, analysis)
         .and_then(|(_, config)| {
             analysis.resolved_input.as_ref().filter(|input| {
-                tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
                     ctx.registry.facts(),
                     input,
                     config,

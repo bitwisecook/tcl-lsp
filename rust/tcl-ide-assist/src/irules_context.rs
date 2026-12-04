@@ -63,7 +63,7 @@ fn lexical_event_handlers(
     config: tcl_lexer::LexerConfig,
     registry: tcl_registry::facts::FactView<'_>,
     generation: &tcl_registry::model::ContextRegistry,
-    realm: &tcl_compiler::realm::CommandBindingRealm,
+    realm: &tcl_binding::realm::CommandBindingRealm,
     events: &tcl_registry::events::EventRegistry,
 ) -> Vec<(String, tcl_lexer::Span)> {
     tcl_syntax::event_handler::event_handlers_with_head_predicate(source, config, |head, offset| {

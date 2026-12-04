@@ -31,7 +31,7 @@ pub(in super::super) struct VariableLinkTarget {
     pub(in super::super) original_target_namespace:
         Option<tcl_names::namespace::SignatureNamespaceScope>,
     pub(in super::super) original_target_receiver:
-        crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
+        tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
 }
 
 impl Analyser {
@@ -171,7 +171,7 @@ impl Analyser {
         span: Span,
         scope_path: &[usize],
     ) -> bool {
-        use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+        use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
         !self.structural_rebind
             && self.interp_path_stack.is_empty()
             && self.result.ns_var_global_fallback()
@@ -248,8 +248,9 @@ impl Analyser {
         local_span: Span,
         target_span: Span,
         original_target_namespace: Option<tcl_names::namespace::SignatureNamespaceScope>,
-        original_target_receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
-    ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
+        original_target_receiver: tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
         self.result
             .original_variable_symbols
             .retain(|site| site.span() != local_span && site.span() != target_span);
@@ -273,13 +274,13 @@ impl Analyser {
                 let scope = self.head_identities.original_logical_variable_scope_at(
                     &input, &tcl_lexer::SourceImage::document(&self.source), target_span, &name,
                 )?;
-                return crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_logical_alias_target(
+                return tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_logical_alias_target(
                     target_span, name, namespace, original_target_receiver, scope,
                 );
             }
-            crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_original_input(
+            tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_original_input(
                 target_span, name, namespace,
-                crate::signature_scan::variable_symbol::OriginalVariableSymbolPurpose::NamespaceStorage, original_target_receiver, true,
+                tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolPurpose::NamespaceStorage, original_target_receiver, true,
             )
         });
         if let Some(site) = original.as_ref() {
@@ -303,7 +304,7 @@ impl Analyser {
 
     pub(in super::super) fn define_original_namespace_alias_target(
         &mut self,
-        occurrence: &crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+        occurrence: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
     ) {
         let Some(key) = occurrence.symbol().checked_c_namespace_key() else {
             return;
@@ -357,9 +358,9 @@ impl Analyser {
     fn original_variable_alias_receipt(
         &self,
         local_span: Span,
-        target: &crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
-    ) -> Option<crate::signature_scan::variable_symbol::OriginalVariableAliasReceipt> {
-        use crate::registry_invocation::DeclarationVariableAliasPurpose as Purpose;
+        target: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasReceipt> {
+        use tcl_binding::registry_invocation::DeclarationVariableAliasPurpose as Purpose;
         #[cfg(debug_assertions)]
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ALIAS_TEMPLATE_SOURCE").is_some() {
             eprintln!(
@@ -444,12 +445,13 @@ impl Analyser {
         if local_input.policy() != target.symbol().policy() {
             return None;
         }
-        let local = crate::signature_scan::variable_symbol::original_variable_alias_local_name(
-            &local_input,
-            purpose,
-        )?;
+        let local =
+            tcl_binding::signature_scan::variable_symbol::original_variable_alias_local_name(
+                &local_input,
+                purpose,
+            )?;
         Some(
-            crate::signature_scan::variable_symbol::OriginalVariableAliasReceipt::new(
+            tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasReceipt::new(
                 frame,
                 local,
                 target.symbol().clone(),
@@ -481,8 +483,8 @@ impl Analyser {
     pub(super) fn original_static_variable_operand_input(
         &self,
         span: Span,
-    ) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
-        use crate::signature_scan::scope::SignatureSourceNameInput;
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
+        use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
         self.head_identities
             .original_source_name_at_span(
                 span,
@@ -502,7 +504,7 @@ impl Analyser {
         &self,
         invocation_offset: u32,
         span: Span,
-    ) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
         // Implementation contract: naming.source.original-point-operand-projection
         // docs/design/analysis/name-resolution-proofs/original-point-operand-projection.md
         let policy = self.declaration_name_policy()?;
@@ -520,7 +522,7 @@ impl Analyser {
     pub(in super::super) fn original_variable_operand_input(
         &self,
         span: Span,
-    ) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
         self.original_qualified_variable_input(span, false)
     }
 

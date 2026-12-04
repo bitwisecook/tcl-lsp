@@ -66,7 +66,7 @@ fn loaded_tk_callback_unit(
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     entry.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &input,
         ));
     let source = format!("package require Tk\n{source}");

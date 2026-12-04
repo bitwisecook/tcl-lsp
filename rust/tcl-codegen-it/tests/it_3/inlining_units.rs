@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::ir::{Module, Statement};
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::inlining::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 
 pub(super) fn logical_module_for(
@@ -41,7 +41,7 @@ pub(super) fn logical_module_for(
             .authored_name_policy()
             .is_some()
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("actual explicit Logical source input");
     let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
@@ -127,7 +127,7 @@ pub(super) fn has_inline_binding(stmts: &[Statement]) -> bool {
 }
 
 /// Select exactly one issued fixture body by its reporting label.
-fn fixture_id(module: &Module, display: &str) -> tcl_compiler::command_binding::ir::ProcedureId {
+fn fixture_id(module: &Module, display: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let mut matching = module
         .procedures
         .iter()
@@ -141,7 +141,7 @@ fn fixture_id(module: &Module, display: &str) -> tcl_compiler::command_binding::
 /// Every command word of every call in `proc`'s body, nested ones included.
 fn call_heads(module: &Module, proc: &str) -> Vec<String> {
     let mut heads = Vec::new();
-    tcl_compiler::command_binding::ir::for_each_statement(
+    tcl_binding::command_binding::ir::for_each_statement(
         &module
             .procedures
             .get(&fixture_id(module, proc))
@@ -160,7 +160,7 @@ fn call_heads(module: &Module, proc: &str) -> Vec<String> {
 /// the value)`.
 fn result_stores(module: &Module, proc: &str) -> Vec<(bool, String)> {
     let mut stores = Vec::new();
-    tcl_compiler::command_binding::ir::for_each_statement(
+    tcl_binding::command_binding::ir::for_each_statement(
         &module
             .procedures
             .get(&fixture_id(module, proc))
@@ -192,7 +192,7 @@ fn spliced(source: &str, callee: &str) -> bool {
 /// The words of every call to `command` in `proc`'s body.
 fn call_words(module: &Module, proc: &str, command: &str) -> Vec<Vec<String>> {
     let mut found = Vec::new();
-    tcl_compiler::command_binding::ir::for_each_statement(
+    tcl_binding::command_binding::ir::for_each_statement(
         &module
             .procedures
             .get(&fixture_id(module, proc))
@@ -988,7 +988,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     assert!(input.has_logical_source_name_context());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
@@ -1639,7 +1639,7 @@ fn original_inlining_eligibility_retains_whole_module_and_selected_frame_context
     // Conditional Logical IR transform only; no Native cell or entry is issued.
     let source = "proc ::p {x} {return $x}; p VALUE; puts after";
     let (context, module) = logical_module_for(source);
-    let inlines = |module: &tcl_compiler::command_binding::ir::Module| {
+    let inlines = |module: &tcl_binding::command_binding::ir::Module| {
         has_inline_binding(
             &inline_module(module.clone(), context.commands().facts())
                 .top_level
@@ -1672,7 +1672,7 @@ fn original_inlining_eligibility_retains_whole_module_and_selected_frame_context
     let mut missing_tokens = module.clone();
     let proc = missing_tokens.procedures.get_mut(&p_id).unwrap();
     proc.body.command_binding_sites =
-        tcl_compiler::command_binding::ir::CommandBindingSites::default();
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     let Statement::Return { tokens, .. } = &mut proc.body.statements[0] else {
         panic!("genuine original return fixture");
     };

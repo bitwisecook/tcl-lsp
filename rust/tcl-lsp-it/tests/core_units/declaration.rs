@@ -595,10 +595,10 @@ fn original_scope_roles(
     source: &str,
     config: LexerConfig,
     command: &tcl_source::segment::SegmentedCommand,
-    identities: &tcl_compiler::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
     registry: &CommandRegistry,
-) -> Option<tcl_compiler::registry_invocation::OriginalDeclarationAssistance> {
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+) -> Option<tcl_binding::registry_invocation::OriginalDeclarationAssistance> {
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
@@ -611,7 +611,7 @@ fn authored_body_commands(
     source: &str,
     config: LexerConfig,
     command: &tcl_source::segment::SegmentedCommand,
-    roles: &tcl_compiler::registry_invocation::OriginalDeclarationAssistance,
+    roles: &tcl_binding::registry_invocation::OriginalDeclarationAssistance,
 ) -> Vec<tcl_source::segment::SegmentedCommand> {
     let plan = tcl_lexer::native_script_words_in(
         tcl_lexer::SourceImage::document(source),
@@ -638,7 +638,7 @@ fn scanned_declaration_lines(src: &str, target: &str) -> Vec<u32> {
     let registry = reg();
     let profile = tcl_catalogue::profile_for_dialect("tcl8.6");
     let config = LexerConfig::for_profile(Some(profile));
-    let identities = tcl_compiler::realm::document_realm_bindings(src, profile, registry.facts());
+    let identities = tcl_binding::realm::document_realm_bindings(src, profile, registry.facts());
     let roots = tcl_source::segment::segment_commands_with_offset_and_config(src, 0, config);
     let procedure = roots.last().expect("fixture procedure");
     let Some(roles) = original_scope_roles(src, config, procedure, &identities, &registry) else {

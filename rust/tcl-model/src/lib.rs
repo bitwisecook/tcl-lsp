@@ -41,7 +41,9 @@
 //! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
 //!   workspace indices built from them.
 
+pub mod alias;
 pub mod analyses;
+pub mod analysis_control;
 pub mod bounded_set;
 pub mod class_def;
 pub mod class_factories;
@@ -50,6 +52,7 @@ pub mod commit_state;
 pub mod completion;
 pub mod declaration_records;
 pub mod diagnostic;
+pub mod environment_ingress;
 pub mod input;
 pub mod procedure;
 pub mod receipts;

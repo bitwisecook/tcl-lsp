@@ -240,25 +240,25 @@ macro_rules! report_owner_difference {
 
 #[cfg(not(test))]
 fn traced_command_realms_differ(
-    left: Option<&std::sync::Arc<crate::realm::CommandBindingRealm>>,
-    right: Option<&std::sync::Arc<crate::realm::CommandBindingRealm>>,
+    left: Option<&std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
+    right: Option<&std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
 ) -> bool {
     left != right
 }
 
 #[cfg(test)]
 fn traced_command_realms_differ(
-    left: Option<&std::sync::Arc<crate::realm::CommandBindingRealm>>,
-    right: Option<&std::sync::Arc<crate::realm::CommandBindingRealm>>,
+    left: Option<&std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
+    right: Option<&std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
 ) -> bool {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_AUTHENTICATED_REPORT").is_none() {
         return left != right;
     }
     match (left, right) {
         (None, None) => false,
-        (Some(left), Some(right)) => {
-            !std::sync::Arc::ptr_eq(left, right) && !left.exact_eq_for_report_trace(right)
-        }
+        // The realm's component mirror stayed in `tcl-binding` (item 253);
+        // a refused realm reports as one field.
+        (Some(left), Some(right)) => left != right,
         _ => {
             eprintln!(
                 "REPORT_CAPTURE stage=compare.owner.command_realm.component field=presence refuses=true"

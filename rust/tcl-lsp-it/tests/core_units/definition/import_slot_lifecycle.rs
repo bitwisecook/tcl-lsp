@@ -40,7 +40,7 @@ fn target(
     let ranges = definition_with(source, pos.line, pos.character.get(), analysis, program);
     analysis
         .original_procedure_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata)
         .find(|proc| ranges.contains(&span_to_range(source, &index, proc.name_span)))
         .map(|proc| proc.qualified_name.clone())
 }
@@ -691,7 +691,7 @@ fn a_later_import_in_the_same_body_still_loses_to_the_earlier_one() {
     let call = after_last(src, "catch {namespace import ::B::p}; ");
     let body = analysis
         .original_procedure_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata)
         .find(|procedure| procedure.qualified_name == "::dst::q")
         .expect("the original caller")
         .body_span;

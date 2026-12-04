@@ -328,7 +328,7 @@ fn select_vendor_context(
     let options = shape
         .source_completion_options(
             current.registry(),
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
                 current.registry(),
                 analysis.resolved_input.as_ref()?,
                 current.config(),

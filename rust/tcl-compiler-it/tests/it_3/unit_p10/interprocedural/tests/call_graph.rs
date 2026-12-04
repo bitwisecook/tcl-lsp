@@ -19,7 +19,7 @@
 //! Direct call edges: alias prefixes, `apply` lambda bodies, logical source calls, cycles, namespaces and rebinding of a body command.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn document_alias_prefix_preserves_the_call_graph_target() {
@@ -266,7 +266,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
         .body
         .retained_source_tokens_for_statement(&caller_body.body.statements[0])
         .unwrap();
-    let calls = tcl_compiler::registry_invocation::original_logical_procedure_calls_for_module(
+    let calls = tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
         tokens, &module, registry,
     )
     .expect("actual conditional original call and declaration owners");
@@ -274,13 +274,13 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     assert_eq!(calls[0].id(), target);
     assert!(calls[0].accepts_arguments());
     assert!(
-        tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry, None, tokens,
         )
         .is_none()
     );
     let identities =
-        tcl_compiler::realm::document_realm_bindings_for_module(&module, registry).unwrap();
+        tcl_binding::realm::document_realm_bindings_for_module(&module, registry).unwrap();
     let analysis = build_interprocedural_analysis(
         &module,
         registry,
@@ -299,7 +299,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     let mut changed = tokens.clone();
     changed.argv_texts[0] = "different".to_owned();
     assert!(
-        tcl_compiler::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
             &changed, &module, registry,
         )
         .is_none()
@@ -307,7 +307,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     let mut stale = module.clone();
     stale.source = tcl_lexer::SourceImage::document("proc different {} {return OK}");
     assert!(
-        tcl_compiler::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
             tokens, &stale, registry,
         )
         .is_none()

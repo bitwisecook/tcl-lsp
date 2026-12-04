@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::registry_invocation::InvocationWordOrigin;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::InvocationWordOrigin;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 
 fn last_words(
     source: &str,
     dialect: &str,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     let analysis = Analyser::new().analyse(source, dialect);
     let config = analysis.body_lexer_config.unwrap();
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -84,7 +84,7 @@ fn authored_source_tape_refusals_do_not_reissue_stock_declaration_advice() {
 
 fn logical_last_body_words(
     source: &str,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     let analysis = Analyser::new().analyse(source, "tcl");
     let config = analysis.body_lexer_config?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
@@ -146,7 +146,7 @@ fn authored_source_transitions_keep_order_prefixes_and_conditional_authority() {
         assert!(
             advice
                 .obligations()
-                .contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
+                .contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
         );
         assert!(analysis.original_completed_command_world().is_none());
         let context = analysis.resolved_input.as_ref().unwrap().context_registry();
@@ -180,7 +180,7 @@ fn authored_source_transitions_keep_order_prefixes_and_conditional_authority() {
                 crate::unit_support::native_entry::captured_native_entry_with_owner(
                     tcl_dialect::DialectProfile::find(dialect).unwrap(),
                 );
-            let entry = std::sync::Arc::from(tcl_compiler::command_binding::SourceAnalysisEntry {
+            let entry = std::sync::Arc::from(tcl_binding::command_binding::SourceAnalysisEntry {
                 native_entry: Some(std::sync::Arc::new(native_entry)),
                 ..Default::default()
             });
@@ -224,7 +224,7 @@ fn authored_immediate_bodies_keep_mutation_and_callback_obligations_separate() {
         assert!(
             advice
                 .obligations()
-                .contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
+                .contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
         );
         let child = u32::try_from(source.find("puts child").unwrap()).unwrap();
         assert!(advice.uncertain_operations().iter().any(|words| {
@@ -269,7 +269,7 @@ fn authored_immediate_bodies_keep_mutation_and_callback_obligations_separate() {
             assert!(
                 advice
                     .obligations()
-                    .contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
+                    .contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
             );
             let observer = u32::try_from(source.find(registration).unwrap()).unwrap();
             assert!(
@@ -309,7 +309,7 @@ fn authored_dynamic_operands_keep_source_advice_before_the_future_barrier() {
         assert!(
             advice
                 .obligations()
-                .contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
+                .contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation)
         );
         assert!(
             advice
@@ -319,7 +319,7 @@ fn authored_dynamic_operands_keep_source_advice_before_the_future_barrier() {
         );
         assert_eq!(
             words.arguments()[0],
-            tcl_compiler::registry_invocation::EffectiveInvocationWord::Dynamic
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic
         );
         assert!(!words.operands_preserve_source_lookup());
         assert!(source_registry_words(source, &analysis, &commands[3]).is_none());
@@ -604,7 +604,7 @@ fn authored_logical_source_advice_keeps_its_explicit_input_and_original_operands
         assert!(syntax.words(&commands[0]).is_none());
         let foreign_generation =
             context.with_command_store(context.commands().snapshot().shared_registry());
-        let _tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+        let _tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             commands.last().unwrap(),

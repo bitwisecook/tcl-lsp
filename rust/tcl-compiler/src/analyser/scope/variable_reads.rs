@@ -63,7 +63,7 @@ impl Analyser {
             if tok.span.end() > source_len {
                 continue;
             }
-            let Some((name, braced)) = crate::var_refs::original_variable_reference_form(
+            let Some((name, braced)) = tcl_binding::var_refs::original_variable_reference_form(
                 &self.source,
                 *tok,
                 self.file_lexer_config(),
@@ -88,7 +88,7 @@ impl Analyser {
             let mut extra: Vec<VarReadSite> = Vec::new();
             let lexer_config = self.file_lexer_config();
             let expr_idx: std::collections::HashSet<usize> =
-                crate::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     &self.source,
                     &self.result,
                     cmd,
@@ -319,7 +319,7 @@ impl VarReadSite {
 /// **reads** — the `m` of `info exists m` / `array get m` / `[set m]`, and
 /// the literal `$n` of `[set {$n}]`.
 ///
-/// Original source roles from [`crate::var_refs::original_variable_name_role_words`], so no
+/// Original source roles from [`tcl_binding::var_refs::original_variable_name_role_words`], so no
 /// command is named here: any spec declaring an [`ArgRole::VarRead`] position
 /// contributes its use sites to `VarDef::references`, which is what
 /// Find References / document-highlight / the minifier's rename pass consume.
@@ -333,7 +333,7 @@ fn collect_name_role_reads(
     cmd: &tcl_source::segment::SegmentedCommand,
     out: &mut Vec<VarReadSite>,
 ) {
-    for w in crate::var_refs::original_variable_name_role_words(source, analysis, cmd) {
+    for w in tcl_binding::var_refs::original_variable_name_role_words(source, analysis, cmd) {
         if w.role != tcl_registry::ArgRole::VarRead {
             continue;
         }
@@ -385,7 +385,7 @@ pub(super) fn collect_script_command_reads(
     for tok in &cmd.all_tokens {
         if tok.kind == tcl_lexer::TokenType::Var && Some(tok.span) != head_span {
             if let Some((name, braced)) =
-                crate::var_refs::original_variable_reference_form(source, *tok, lexer_config)
+                tcl_binding::var_refs::original_variable_reference_form(source, *tok, lexer_config)
             {
                 out.push(VarReadSite::substituted(name, tok.span, braced));
             }
@@ -396,10 +396,11 @@ pub(super) fn collect_script_command_reads(
     // The substituted command's own `VarRead`-role name words — `puts [set
     // m]` and `puts [info exists m]` read `m`, which nothing else here sees.
     collect_name_role_reads(source, analysis, cmd, out);
-    let selected =
-        crate::registry_invocation::source_structure::source_registry_words(source, analysis, cmd);
+    let selected = tcl_binding::registry_invocation::source_structure::source_registry_words(
+        source, analysis, cmd,
+    );
     let roles = selected.as_ref().map_or_default(
-        crate::registry_invocation::source_structure::OriginalRegistryWords::written_argument_roles,
+        tcl_binding::registry_invocation::source_structure::OriginalRegistryWords::written_argument_roles,
     );
     let expr_idx: std::collections::HashSet<_> = roles
         .iter()
@@ -468,11 +469,13 @@ fn collect_expr_reads(
         let abs = Span::new(tok.span.start() + base, tok.span.end() + base);
         match tok.kind {
             tcl_lexer::TokenType::Var => {
-                if let Some((name, braced)) = crate::var_refs::original_variable_reference_form(
-                    source,
-                    Token { span: abs, ..tok },
-                    lexer_config,
-                ) {
+                if let Some((name, braced)) =
+                    tcl_binding::var_refs::original_variable_reference_form(
+                        source,
+                        Token { span: abs, ..tok },
+                        lexer_config,
+                    )
+                {
                     out.push(VarReadSite::substituted(name, abs, braced));
                 }
             }

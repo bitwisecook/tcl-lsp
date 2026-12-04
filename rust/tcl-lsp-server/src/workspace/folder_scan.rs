@@ -26,14 +26,16 @@ use std::sync::Arc;
 
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_workspace::package_database::{
+    build_package_resolver, extend_resolver_with_document_auto_paths,
+};
+use tcl_lsp_workspace::workspace_scan_trace;
 use tcl_lsp_workspace::{WorkspaceScanTaskWindow, collect_tcl_files};
 use tokio::sync::Semaphore;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use super::class_factories::{reindex_unopened_factory_consumers, sync_workspace_class_factories};
-use super::package_database::build_package_resolver;
-use super::package_database::extend_resolver_with_document_auto_paths;
 use super::project_inputs::{
     sync_workspace_declared_commands, sync_workspace_source_modules,
     sync_workspace_subclass_methods,

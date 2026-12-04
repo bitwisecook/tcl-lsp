@@ -51,7 +51,7 @@ fn source_compilation_unit(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
     let (_image, config) =
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if registry.snapshot().semantic_key()
         != input
@@ -67,7 +67,7 @@ fn source_compilation_unit(
         None,
         input.unit_profile().name,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         input,
         config,

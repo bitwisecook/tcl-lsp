@@ -20,8 +20,8 @@
 
 use super::super::Lowerer;
 use super::super::commands::resolved_top_level_priority;
-use crate::command_binding::ir::{CommandTokens, Procedure, Statement};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
@@ -176,9 +176,9 @@ impl Lowerer<'_> {
 
     fn original_hosted_when_event_word(
         &self,
-        context: crate::registry_invocation::InvocationMetadataContext<'_>,
-        bindings: &crate::command_binding::SourceCommandBindings,
-        candidates: &[crate::command_binding::SourceRuleDeclarationCandidate],
+        context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
+        bindings: &tcl_binding::command_binding::SourceCommandBindings,
+        candidates: &[tcl_binding::command_binding::SourceRuleDeclarationCandidate],
         source: (
             &SegmentedCommand,
             &tcl_lexer::SourceImage,
@@ -234,10 +234,11 @@ impl Lowerer<'_> {
             )?;
             tcl_syntax::naming::VendorSourceNamePolicy::authored(hosted)
         }), "hosted-policy")?;
-        let head = crate::signature_scan::vendor_name::VendorSourceNameInput::from_original_word(
-            words.first()?,
-            policy,
-        );
+        let head =
+            tcl_binding::signature_scan::vendor_name::VendorSourceNameInput::from_original_word(
+                words.first()?,
+                policy,
+            );
         let written = std::str::from_utf8(Self::trace_report_event_option(
             head.literal_units(tcl_syntax::naming::VendorSourceNamePurpose::CommandHead),
             "original-head-units",
@@ -251,9 +252,10 @@ impl Lowerer<'_> {
         }) {
             return None;
         }
-        let input = crate::signature_scan::vendor_name::VendorSourceNameInput::from_original_word(
-            word, policy,
-        );
+        let input =
+            tcl_binding::signature_scan::vendor_name::VendorSourceNameInput::from_original_word(
+                word, policy,
+            );
         let literal = Self::trace_report_event_option(
             input.literal_units(tcl_syntax::naming::VendorSourceNamePurpose::EventName),
             "hosted-event-units",
@@ -314,7 +316,7 @@ impl Lowerer<'_> {
         }
         let tokens = self.cmd_tokens(seg);
         let words = Self::trace_report_event_option(
-            crate::registry_invocation::original_native_compiler_words(
+            tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 &tokens.word_exprs,
                 seg.span.start(),
@@ -415,7 +417,7 @@ impl Lowerer<'_> {
 
         let (image, event_word) = self.original_when_source_geometry(seg, event_name);
         let event_body = std::sync::Arc::new(
-            crate::command_binding::ir::SourceIrulesEventBody::from_lowering(
+            tcl_binding::command_binding::ir::SourceIrulesEventBody::from_lowering(
                 event_name,
                 seg.span,
                 &body,
@@ -434,7 +436,7 @@ impl Lowerer<'_> {
                 .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .cloned(),
-            body_kind: crate::command_binding::ir::ProcedureBodyKind::Event,
+            body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::Event,
             params: vec![],
             span: seg.span,
             body,

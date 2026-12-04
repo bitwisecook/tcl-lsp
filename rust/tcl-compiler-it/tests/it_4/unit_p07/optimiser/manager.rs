@@ -74,7 +74,7 @@ fn supplied_multipass_refreshes_conditional_candidates_for_each_source_image() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -376,14 +376,14 @@ fn native_existence_optimisations(source: &str) -> Vec<Optimisation> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let capture = crate::unit_support::native_entry::captured_native_entry(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(capture.as_entry().clone())),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
             ..Default::default()
         },
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
@@ -430,7 +430,7 @@ fn info_exists_rewrite_requires_actual_selected_entry() {
     let declaration = "proc f {a} {if {[info exists a]} {puts hi}}";
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let unknown = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let unknown = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()

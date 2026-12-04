@@ -172,9 +172,13 @@ fn index_input(
         .into_iter()
         .next()?;
         let content = word.content_span().ok()?;
-        if !crate::var_refs::original_variable_name_role_words(source, advice.analysis, &command)
-            .iter()
-            .any(|operand| operand.span == content && operand.word.as_bytes() == value)
+        if !tcl_binding::var_refs::original_variable_name_role_words(
+            source,
+            advice.analysis,
+            &command,
+        )
+        .iter()
+        .any(|operand| operand.span == content && operand.word.as_bytes() == value)
         {
             return None;
         }

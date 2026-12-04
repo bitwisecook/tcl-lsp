@@ -55,17 +55,17 @@
 //! `if` / `while` / `for` conditions — those go through
 //! `branch_folding::optimise_branch_proc_calls` only.
 
-use crate::command_binding::SourceOriginLexical;
-use crate::command_binding::ir::{Script, Statement};
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::ExprNode;
+use tcl_binding::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
 use super::helpers::expr_simplify::NumericCtx;
 use super::{Optimisation, PassContext};
-use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Run the expression-simplification pass across every function
 /// in `cu`.
@@ -97,10 +97,10 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }
 }
 
-type Procedures = crate::command_binding::ir::ProcedureInventory;
+type Procedures = tcl_binding::command_binding::ir::ProcedureInventory;
 
 /// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_script(
     ctx: &mut PassContext<'_>,
     script: &Script,
@@ -108,7 +108,8 @@ fn walk_script(
     procedures: &Procedures,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     for stmt in &script.statements {
@@ -244,7 +245,7 @@ fn report_original_expression_candidates(
     };
     for tokens in originals {
         let Some(advice) =
-            crate::registry_invocation::original_expression_operand_advice(registry, &tokens)
+            tcl_binding::registry_invocation::original_expression_operand_advice(registry, &tokens)
         else {
             continue;
         };
@@ -302,18 +303,18 @@ fn report_original_expression_candidates(
 /// Original child advice shares its actual Module owner and point horizons.
 /// Syntax metadata cannot grant expression execution or rewrite equivalence.
 fn original_expression_candidate_tokens(
-    tokens: &crate::command_binding::ir::CommandTokens,
-    module: &crate::command_binding::ir::Module,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
-) -> Option<Vec<crate::command_binding::ir::CommandTokens>> {
+) -> Option<Vec<tcl_binding::command_binding::ir::CommandTokens>> {
     if config.normalized() != module.lexer_config.normalized() {
         return None;
     }
     let metadata = tokens
         .source_binding()?
         .original_invocation_metadata_for_module(tokens, module, registry)?;
-    let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+    let calls = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens, config, registry, metadata,
     )?;
     let mut originals = calls
@@ -353,7 +354,7 @@ impl OriginalExpressionStatementSource {
     pub(super) fn capture_with_tokens(
         ctx: &PassContext<'_>,
         statement: &Statement,
-        outer: &crate::command_binding::ir::CommandTokens,
+        outer: &tcl_binding::command_binding::ir::CommandTokens,
         expression: &ExprNode,
     ) -> Option<Self> {
         let registry = ctx.registry?;
@@ -374,7 +375,7 @@ impl OriginalExpressionStatementSource {
         let mut selected = None;
         for tokens in original_expression_candidate_tokens(outer, module, registry, config)? {
             let Some(context) =
-                crate::registry_invocation::original_literal_expression_context_advice(
+                tcl_binding::registry_invocation::original_literal_expression_context_advice(
                     registry, &tokens,
                 )
             else {
@@ -407,7 +408,7 @@ impl OriginalExpressionStatementSource {
                 continue;
             }
             for operand in original.native_words() {
-                let Some(substitution) = crate::registry_invocation::source_structure::original_single_source_command_substitution(operand) else {
+                let Some(substitution) = tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution(operand) else {
                     continue;
                 };
                 if substitution.command().words.as_slice() != child.native_words() {
@@ -492,10 +493,9 @@ fn try_rewrite_assign_expr(
     expr: &ExprNode,
     numeric: NumericCtx<'_>,
 ) {
-    use super::helpers::expr_simplify::{
-        expr_has_command_subst, instcombine_expr_typed, try_strength_reduce_expr_typed,
-    };
+    use super::helpers::expr_simplify::{instcombine_expr_typed, try_strength_reduce_expr_typed};
     use super::helpers::spans::original_statement_rewrite_span;
+    use tcl_binding::word_subst::expr_has_command_subst;
 
     let Some(rewrite_span) = original_statement_rewrite_span(ctx, span) else {
         return;
@@ -642,10 +642,9 @@ fn try_rewrite_return_expr(
     expr: &ExprNode,
     numeric: NumericCtx<'_>,
 ) {
-    use super::helpers::expr_simplify::{
-        expr_has_command_subst, instcombine_expr_typed, try_strength_reduce_expr_typed,
-    };
+    use super::helpers::expr_simplify::{instcombine_expr_typed, try_strength_reduce_expr_typed};
     use super::helpers::spans::original_statement_rewrite_span;
+    use tcl_binding::word_subst::expr_has_command_subst;
 
     let Some(rewrite_span) = original_statement_rewrite_span(ctx, span) else {
         return;
@@ -798,7 +797,7 @@ fn try_rewrite_expr(
             .zip(ctx.registry)
             .and_then(|(module, registry)| {
                 let bindings =
-                    crate::math_function_binding::ExpressionMathBindings::for_module_statement(
+                    tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
                         module, span,
                     )?;
                 let context = ctx.fold_policy().preparation_context()?;

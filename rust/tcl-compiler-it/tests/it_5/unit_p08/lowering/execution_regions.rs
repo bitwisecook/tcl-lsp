@@ -21,15 +21,15 @@
 #![allow(unused_imports)]
 pub(crate) use super::Lowerer;
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::command_binding::ExecutedScriptWords;
-pub(crate) use tcl_compiler::command_binding::ir::CommandTokens;
-pub(crate) use tcl_compiler::command_binding::ir::Script;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
-pub(crate) use tcl_compiler::execution_region::{
+pub(crate) use tcl_binding::command_binding::ExecutedScriptWords;
+pub(crate) use tcl_binding::command_binding::ir::CommandTokens;
+pub(crate) use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+pub(crate) use tcl_binding::execution_region::{
     EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection,
 };
-pub(crate) use tcl_compiler::registry_invocation::effective_command_words;
-use tcl_compiler::variable_bindings::FunctionSourceTokens;
+pub(crate) use tcl_binding::registry_invocation::effective_command_words;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 pub(crate) use tcl_registry::InvocationArguments;
 pub(crate) use tcl_registry::body_execution::{
     BodyExecutionSelection, BodyExecutionSpec, BodyOperand,
@@ -43,8 +43,9 @@ mod tests {
     use crate::body_identity::{fixture_id, fixture_id_if_present};
 
     use super::*;
-    use tcl_compiler::command_binding::SourceAnalysisOptions;
-    use tcl_compiler::command_binding::ir::Statement;
+    use tcl_binding::command_binding::SourceAnalysisOptions;
+    use tcl_binding::command_binding::declared_surface_package_loader;
+    use tcl_binding::command_binding::ir::Statement;
     use tcl_compiler::lowering::lower_to_ir_with;
     use tcl_registry::CommandRegistry;
 
@@ -81,7 +82,7 @@ mod tests {
             .blocks
             .iter()
             .filter_map(|(block, data)| match &data.terminator {
-                Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
+                Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                     condition_base,
                     ..
                 }) => Some((*block, *condition_base)),
@@ -94,7 +95,7 @@ mod tests {
         assert!(
             matches!(
                 function.cfg.blocks[&block].terminator.as_ref(),
-                Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
+                Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                     condition: tcl_compiler::expr_ast::ExprNode::Binary {
                         op: tcl_compiler::expr_ast::BinOp::Contains,
                         ..
@@ -132,7 +133,7 @@ mod tests {
         );
     }
 
-    fn lower(source: &str, trust: bool) -> tcl_compiler::command_binding::ir::Module {
+    fn lower(source: &str, trust: bool) -> tcl_binding::command_binding::ir::Module {
         lower_stock_version(source, trust, "2.5.11")
     }
 
@@ -140,7 +141,7 @@ mod tests {
         source: &str,
         trust: bool,
         version: &str,
-    ) -> tcl_compiler::command_binding::ir::Module {
+    ) -> tcl_binding::command_binding::ir::Module {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("C Tcl profile");
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let provider = stock_body_provider_loader(
@@ -154,13 +155,13 @@ mod tests {
             trusted_package_loaders: &providers,
             unknown_entry: false,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         });
         lower_to_ir_with(lowerer, source)
     }
 
-    fn region(module: &tcl_compiler::command_binding::ir::Module) -> Option<&EvaluatedBodyRegion> {
+    fn region(module: &tcl_binding::command_binding::ir::Module) -> Option<&EvaluatedBodyRegion> {
         fixture_id_if_present(&module.procedures, "::p")
             .and_then(|id| module.procedures.get(&id))?
             .body
@@ -222,8 +223,8 @@ mod tests {
         assert_ne!(
             cfg.top_level.analysis_edges,
             [] as [(
-                tcl_compiler::command_binding::cfg::BlockId,
-                tcl_compiler::command_binding::cfg::BlockId
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
             ); 0]
         );
     }
@@ -236,7 +237,7 @@ mod tests {
         let region = region(&module).expect("selected possible switch topology");
         assert_eq!(
             region.residual_effects,
-            tcl_compiler::execution_region::WrapperEffectProjection::OpaqueResidual
+            tcl_binding::execution_region::WrapperEffectProjection::OpaqueResidual
         );
         let selected = region.possible_bodies.as_ref().expect("possible bodies");
         assert_eq!(selected.conditional_sources.len(), 2);
@@ -332,8 +333,8 @@ mod tests {
         assert_ne!(
             cfg.top_level.analysis_edges,
             [] as [(
-                tcl_compiler::command_binding::cfg::BlockId,
-                tcl_compiler::command_binding::cfg::BlockId
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
             ); 0]
         );
     }
@@ -355,11 +356,11 @@ mod tests {
             );
             assert_eq!(
                 region.phases[0].normal,
-                tcl_compiler::execution_region::RegionTarget::Phase(1)
+                tcl_binding::execution_region::RegionTarget::Phase(1)
             );
             assert_eq!(
                 region.phases[0].abrupt,
-                tcl_compiler::execution_region::RegionTarget::Phase(2)
+                tcl_binding::execution_region::RegionTarget::Phase(2)
             );
         }
     }
@@ -451,12 +452,12 @@ mod tests {
         let region = region(&module).expect("scoped original lifecycle");
         assert!(region.dependencies.iter().any(|dependency| matches!(
             dependency, ExecutionRegionDependency::ConditionalDispatch { binding, .. }
-                if binding.runtime_reachability() == tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+                if binding.runtime_reachability() == tcl_binding::command_binding::SourceRuntimeReachability::Conditional
                     && binding.proved_execution_target().is_none()
         )));
         assert_eq!(region.dependencies.iter().filter(|dependency| matches!(
             dependency, ExecutionRegionDependency::ConditionalPhaseDispatch { binding, .. }
-                if binding.runtime_reachability() == tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+                if binding.runtime_reachability() == tcl_binding::command_binding::SourceRuntimeReachability::Conditional
                     && binding.proved_execution_target().is_none()
         )).count(), 3);
         assert!(region.dependencies.iter().all(|dependency| !matches!(

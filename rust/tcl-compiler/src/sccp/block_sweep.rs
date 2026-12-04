@@ -20,10 +20,10 @@
 
 use super::statement_transfer::held_value;
 use super::{join, set_value};
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ssa::{SsaBlock, SsaFunction, Symbol, ValueKey};
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_values::lattice::LatticeValue;
 
 pub(super) struct BlockSweepState {
@@ -176,7 +176,7 @@ pub(super) fn seed_live_in_roots<S: std::hash::BuildHasher>(
         if let Some(Terminator::Branch { condition, .. }) = &block.terminator
             && let Some(sb) = ssa.blocks.get(bn)
         {
-            for var in crate::var_refs::vars_in_expr(condition, grammar) {
+            for var in tcl_binding::var_refs::vars_in_expr(condition, grammar) {
                 let Some(sym) = branch_symbol(*bn, &var) else {
                     continue;
                 };

@@ -313,7 +313,7 @@ pub fn substitute_expr_constants_for_execution<S: std::hash::BuildHasher>(
     expr: &str,
     constants: &std::collections::HashMap<String, String, S>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    operands: &crate::native_numeric::SourceOperandProofs,
+    operands: &tcl_binding::native_numeric::SourceOperandProofs,
 ) -> SubstitutionResult {
     let selected = dialect.map(tcl_native_model::InvocationDialect::of_profile);
     let proved = constants

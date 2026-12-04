@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/source_loop.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn finite_original_iterations_preserve_command_values_and_body_order() {
@@ -35,7 +35,7 @@ fn finite_original_iterations_preserve_command_values_and_body_order() {
             repeated
                 .lookup_command_word(command)
                 .selected_slot_presence(),
-            tcl_compiler::command_binding::SourceCommandSlotPresence::present()
+            tcl_binding::command_binding::SourceCommandSlotPresence::present()
         );
     }
     let after = u32::try_from(source.find("set result").unwrap()).unwrap();
@@ -117,7 +117,7 @@ fn analyse_entered(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             host_extensible_command_table,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -140,12 +140,12 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
         (
             "tcl8.6",
             None,
-            tcl_compiler::command_binding::SourceVariableReadResidual::Unknown,
+            tcl_binding::command_binding::SourceVariableReadResidual::Unknown,
         ),
         (
             "tcl9.0",
             None,
-            tcl_compiler::command_binding::SourceVariableReadResidual::Unknown,
+            tcl_binding::command_binding::SourceVariableReadResidual::Unknown,
         ),
     ] {
         let source = "proc f {items} {foreach i $items {lappend r $i}; puts READY; return $r}";
@@ -157,7 +157,7 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
             .find(|read| read.original_spelling == "$r")
             .expect("the final original read is retained before its completion");
         let variables = &read.variable_context;
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "r",
             variables,
             false,
@@ -197,7 +197,7 @@ fn pooled_empty_iteration_keeps_unproved_root_effects_open() {
             .unwrap();
         assert_eq!(
             read.context_residual(),
-            tcl_compiler::command_binding::SourceVariableReadResidual::Unknown,
+            tcl_binding::command_binding::SourceVariableReadResidual::Unknown,
             "{dialect}"
         );
     }
@@ -276,7 +276,7 @@ fn empty_or_failing_iterator_cannot_enter_its_body() {
             bindings
                 .invocation_at_source("set", body)
                 .runtime_reachability(),
-            tcl_compiler::command_binding::SourceRuntimeReachability::Reached,
+            tcl_binding::command_binding::SourceRuntimeReachability::Reached,
             "{source}",
         );
     }
@@ -299,12 +299,12 @@ fn possibly_empty_iteration_retains_the_unwritten_successor() {
             .expect("the final original read is retained before its completion");
         assert_eq!(
             read.context_residual(),
-            tcl_compiler::command_binding::SourceVariableReadResidual::Closed,
+            tcl_binding::command_binding::SourceVariableReadResidual::Closed,
             "{dialect}"
         );
         assert!(!read.context_alternatives().is_empty(), "{dialect}");
         for variables in read.context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_literal_place(
+            let place = tcl_binding::var_resolve::resolve_literal_place(
                 read.original_spelling.trim_start_matches('$'),
                 variables,
                 false,
@@ -312,7 +312,7 @@ fn possibly_empty_iteration_retains_the_unwritten_successor() {
             );
             assert_eq!(
                 variables.closed_contents_presence(&place),
-                Some(tcl_compiler::var_resolve::ContentsPresence::DefinedOrUndefined),
+                Some(tcl_binding::var_resolve::ContentsPresence::DefinedOrUndefined),
                 "{dialect}: {:?}",
                 variables.contents_presence(&place)
             );

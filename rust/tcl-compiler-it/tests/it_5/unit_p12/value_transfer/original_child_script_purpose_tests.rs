@@ -85,7 +85,7 @@ fn original_return_region_keeps_bom_alias_first_close_and_whole_word_config() {
             .find(|(_, block)| {
                 matches!(
                     &block.terminator,
-                    Some(tcl_compiler::command_binding::cfg::Terminator::Return {
+                    Some(tcl_binding::command_binding::cfg::Terminator::Return {
                         span: Some(_),
                         ..
                     })

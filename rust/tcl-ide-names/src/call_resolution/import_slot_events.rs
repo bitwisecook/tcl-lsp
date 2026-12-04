@@ -436,7 +436,7 @@ fn trace_slot_query(analysis: &AnalysisResult, importing_ns: &str, word: &str, c
 fn slot_call_inputs(
     analysis: &AnalysisResult,
     call_off: u32,
-) -> Vec<&tcl_compiler::signature_scan::scope::SignatureSourceNameInput> {
+) -> Vec<&tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
     analysis
         .command_invocations
         .iter()
@@ -451,7 +451,7 @@ fn slot_call_inputs(
             invocation
                 .original_lookup
                 .as_ref()
-                .map(tcl_compiler::command_binding::OriginalCommandLookup::name_input)
+                .map(tcl_binding::command_binding::OriginalCommandLookup::name_input)
         })
         .collect::<Vec<_>>()
 }
@@ -459,14 +459,14 @@ fn slot_call_inputs(
 fn slot_named_publications<'a>(
     analysis: &'a AnalysisResult,
     word: &str,
-) -> Vec<&'a tcl_compiler::signature_scan::scope::SignatureSourceCommand> {
+) -> Vec<&'a tcl_binding::signature_scan::scope::SignatureSourceCommand> {
     analysis
         .original_procedure_declarations()
-        .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name)
+        .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::name)
         .chain(
             analysis
                 .original_class_declarations()
-                .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::name),
+                .map(tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::name),
         )
         .filter(|name| name.slot().simple.try_utf8().ok() == Some(word))
         .collect::<Vec<_>>()

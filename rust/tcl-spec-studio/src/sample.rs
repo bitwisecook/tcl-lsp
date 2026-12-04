@@ -55,11 +55,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::registry_invocation::{
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::registry_invocation::{
     EffectiveInvocationWord, effective_invocation_word, invocation_word_with_source,
 };
+use tcl_compiler::analyser::state::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex, SourceMap, SourceSegmentationPurpose};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::arg_role::ArgRole;

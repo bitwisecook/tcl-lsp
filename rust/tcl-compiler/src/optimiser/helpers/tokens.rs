@@ -55,14 +55,14 @@ pub fn extract_body_text(
     if command.is_partial || command.argv.len() != 1 {
         return None;
     }
-    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(raw),
         config,
         command,
     );
     let [word] = tokens.words() else { return None };
-    let crate::registry_invocation::EffectiveInvocationWord::Literal(mut text) =
-        crate::registry_invocation::effective_invocation_word(
+    let tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(mut text) =
+        tcl_binding::registry_invocation::effective_invocation_word(
             word,
             config.escapes,
             tcl_syntax::word_rules::WordValueRules::from_config(&config),
@@ -83,7 +83,7 @@ pub fn extract_body_text(
     }
     let body_map = tcl_lexer::SourceMap::new(&text);
     if body_commands.iter().any(|command| {
-        crate::command_binding::ir::CommandTokens::from_segmented(&body_map, config, command)
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&body_map, config, command)
             .words()
             .iter()
             .any(|word| matches!(word, tcl_source::words::WordExpr::Opaque { .. }))

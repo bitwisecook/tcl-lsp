@@ -325,8 +325,8 @@ fn retain_logical_body_spans(
 }
 
 fn retain_original_member_bodies(
-    methods: &tcl_compiler::analyser::types::OriginalSourceMemberLedger,
-    specials: &tcl_compiler::analyser::types::OriginalSourceSpecialMemberLedger,
+    methods: &tcl_binding::declarations::OriginalSourceMemberLedger,
+    specials: &tcl_binding::declarations::OriginalSourceSpecialMemberLedger,
     image: &tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
     retain: &mut impl FnMut(Span) -> Option<()>,

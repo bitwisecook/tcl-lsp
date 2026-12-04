@@ -47,10 +47,10 @@ run and CLI/MCP build each compiled diagnostics once under the same feature
 set. Their transitive compilation units differ. [Item 259 measurement](../../../build-test-cost/current-state.md#diagnostics-fixtures-item-316)
 
 The exact LSP integration comparison at `1a63110b` finished and the
-server adds no failing name against `fe504447`. Both server policy
-truth-table tests passed. The migrated public
+server adds no failing name against `fe504447`. Both public server policy
+integration tests passed. The migrated public
 diagnostics-default fixture exposes the W155 catalogue mismatch
-tracked in item 578. CLI and MCP golden captures remain open.
+tracked in item 578. The full CLI and MCP golden comparison is in the item 289 handover.
 [Full comparison](../289/README.md#completed-native-integration-comparison-on-4-december-2026)
 
 A combined test-profile build selected the CLI, MCP and server fixtures at
@@ -59,3 +59,19 @@ feature list. The ensuing `cargo build --profile test` reused the same
 artifact as fresh. The CLI rewrite policy test passed. The CLI diagnostics
 truth table reports missing W242 at the three explicit opt-ins tracked in
 item 578. [Build and test receipt](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296083130/job/144915862636)
+
+## Completed host comparison on 4 December 2026
+
+The same seven CLI, MCP and server fixture tests ran at `fe504447` and
+`1a63110b`. Four passed and three failed on each revision. Both captures
+report the same W242 omissions in the CLI and MCP, and the same S100,
+O101 and W100 action-offer mismatches in the server unit test. Both
+public LSP policy integration tests passed at `1a63110b`.
+
+The combined selection includes the MCP binary, the CLI integration
+harness and the server unit harness. At `1a63110b` it produces one
+`tcl-ide-diagnostics` compiler artifact with an empty feature list. The
+subsequent optimized `cargo build --profile test` reports the same
+artifact as fresh. The separately measured LSP-only and CLI/MCP-only
+selections still resolve different transitive dependency units.
+[Base and candidate test receipts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47301248726)

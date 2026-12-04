@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_source_context_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -58,7 +58,7 @@ fn original_source_correspondence_keeps_its_retained_full_editing_input() {
         assert!(cloned.matches_original_source_image(&image, config));
         let mut changed = analysis.clone();
         let foreign_profile =
-            tcl_compiler::environment_ingress::resolve_environment(if dialect == "jim" {
+            tcl_model::environment_ingress::resolve_environment(if dialect == "jim" {
                 "tcl8.6"
             } else {
                 "jim"

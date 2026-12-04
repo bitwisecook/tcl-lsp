@@ -21,7 +21,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 fn phase(
     source: &str,
 ) -> (
@@ -39,7 +39,7 @@ fn phase(
         input.lexer_config(),
     );
     let command = commands.last().unwrap();
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, &analysis, command,
     )
     .unwrap();
@@ -116,7 +116,7 @@ fn logical_decoded_phase_keeps_original_parent_and_conditional_role_debt() {
             .any(|(_, role)| *role == tcl_registry::ArgRole::Body)
     );
     assert!(!words.operands_preserve_source_lookup());
-    let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(
+    let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(
         advice,
     ) = words.source()
     else {

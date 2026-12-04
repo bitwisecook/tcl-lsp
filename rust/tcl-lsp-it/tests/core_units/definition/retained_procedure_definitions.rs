@@ -48,7 +48,7 @@ fn logical_definition_calls_retain_original_alias_move_and_redefinition_headers(
         let offset = u32::try_from(source.find(needle).unwrap() + 1).unwrap();
         let position = LineIndex::new(source).position_at_utf16(offset, source);
         let call =
-            tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                 source,
                 &analysis,
                 u32::try_from(source.find(needle).unwrap()).unwrap(),
@@ -85,7 +85,7 @@ fn logical_definition_call_refusals_do_not_resurrect_report_procedure_names() {
     for needle in ["helper ignored", "builtin text", "$head data"] {
         let offset = u32::try_from(source.find(needle).unwrap()).unwrap();
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_logical_procedure_call_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                 source, &analysis, offset,
             )
             .is_none()

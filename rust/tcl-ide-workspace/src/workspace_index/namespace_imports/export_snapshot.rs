@@ -101,7 +101,7 @@ impl WorkspaceIndex {
 #[derive(Debug, Default)]
 pub struct NamespaceExportSnapshot {
     original_exports: Vec<WorkspaceNamespaceExport>,
-    original_declarations: Vec<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
+    original_declarations: Vec<tcl_binding::signature_scan::scope::SignatureSourceCommand>,
     /// Export rows by exporting namespace, `::`-stripped so the two spellings
     /// an import pattern and an export record may carry still meet.
     pub(super) exports_by_ns: std::collections::HashMap<String, Vec<WorkspaceNamespaceExport>>,
@@ -133,7 +133,7 @@ impl tcl_ide_names::namespace_import::NamespaceExportOracle for NamespaceExportS
                 continue;
             }
             if subject.is_some_and(
-                |previous: &tcl_compiler::signature_scan::scope::SignatureSourceCommand| {
+                |previous: &tcl_binding::signature_scan::scope::SignatureSourceCommand| {
                     previous.slot() != declaration.slot()
                         || previous.policy() != declaration.policy()
                 },

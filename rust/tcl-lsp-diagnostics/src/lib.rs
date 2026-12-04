@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod publisher;
+mod rewrite_payload;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
@@ -45,6 +46,22 @@ pub fn published_report(
         report.declare_analyser_skip(policy);
     }
     report
+}
+
+/// Render shown findings with rewrite data bound to the host's source receipt.
+/// The host proves currency before yielding its association. The renderer
+/// accepts only whole rewrite groups from the supplied analysis.
+#[must_use]
+pub fn lift_report_with_rewrites(
+    doc: &core_report::DocumentSource<'_>,
+    report: &core_policy::Report,
+    analysis: Option<&AnalysisResult>,
+    association: impl FnOnce(&AnalysisResult) -> Option<serde_json::Value>,
+) -> Vec<ls_types::Diagnostic> {
+    let payloads = rewrite_payload::original_rewrite_payloads(doc, report, analysis, association);
+    lift_report(doc.text, report, |finding| {
+        payloads.get(&std::ptr::from_ref(finding)).cloned()
+    })
 }
 
 /// The wire severity for a shared [`tcl_core_types::Severity`], as every

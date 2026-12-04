@@ -307,10 +307,10 @@ fn serialise_world_invocations(availability: &ExecutableAnalysisAvailability) ->
                 }
                 InvocationResolution::Unresolved(reason) => {
                     let abstention = match reason {
-                        tcl_compiler::registry_invocation::OwnedInvocationResolutionUnresolved::ComputedHead { .. } => "computed-head",
-                        tcl_compiler::registry_invocation::OwnedInvocationResolutionUnresolved::UnknownLiteralHead { .. } => "unknown-literal-head",
-                        tcl_compiler::registry_invocation::OwnedInvocationResolutionUnresolved::UnprovedBinding { .. } => "unproved-binding",
-                        tcl_compiler::registry_invocation::OwnedInvocationResolutionUnresolved::UnprovedNativeImplementationLookup { .. } => "unproved-native-implementation-lookup",
+                        tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved::ComputedHead { .. } => "computed-head",
+                        tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved::UnknownLiteralHead { .. } => "unknown-literal-head",
+                        tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved::UnprovedBinding { .. } => "unproved-binding",
+                        tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved::UnprovedNativeImplementationLookup { .. } => "unproved-native-implementation-lookup",
                     };
                     json!({
                         "resolution": "unresolved",

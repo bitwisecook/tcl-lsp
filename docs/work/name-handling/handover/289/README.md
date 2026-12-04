@@ -231,3 +231,13 @@ The shifts account for earlier allocations in the same client session,
 which invokes `analyze`, `validate`, `review` and `code_actions` in that
 order. Every surviving diagnostic and code-action record otherwise
 agrees. The isolated compiler revision check remains in item 589.
+
+## Edit cost on 4 December 2026
+
+The hosted item 259 probe ran locked workspace Clippy before and after
+an inert source edit. All six commands succeeded. The measured hover
+edit rebuilds `tcl-ide-assist`, `tcl-lsp-it`, `tcl-lsp-server`,
+`tcl-lsp-server-it` and `tcl-mcp`. A BIG-IP model edit rebuilds
+`tcl-ide-f5` as its only IDE crate. The worktree-cost records include
+Cargo unit counts and elapsed times.
+[Measurement](../../../build-test-cost/current-state.md#ide-hover-and-big-ip-model-edits)

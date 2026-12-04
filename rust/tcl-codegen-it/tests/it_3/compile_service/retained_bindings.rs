@@ -418,7 +418,7 @@ fn inlining_preserves_callee_structured_bindings_through_cfg_and_codegen() {
         inlined.top_level.statements.iter().all(|statement| {
             !matches!(
                 statement,
-                tcl_compiler::command_binding::ir::Statement::Call { command, .. }
+                tcl_binding::command_binding::ir::Statement::Call { command, .. }
                     if command == "direct" || command == "wrapped"
             )
         }),

@@ -176,7 +176,7 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
     assert!(
-        tcl_compiler::registry_invocation::source_structure::original_logical_source_words_at(
+        tcl_binding::registry_invocation::source_structure::original_logical_source_words_at(
             source, &analysis, 0
         )
         .is_some()
@@ -216,7 +216,7 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
     );
     let native = Analyser::new().analyse(source, "tcl8.6");
     assert!(
-        tcl_compiler::registry_invocation::source_structure::original_logical_source_words_at(
+        tcl_binding::registry_invocation::source_structure::original_logical_source_words_at(
             source, &native, 0
         )
         .is_none()

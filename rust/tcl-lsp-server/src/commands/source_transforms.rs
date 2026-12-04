@@ -281,10 +281,10 @@ fn optimise_document_source(
 ) -> (String, Vec<Optimisation>) {
     let current_input = || {
         let (_, config) =
-            tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+            tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         let input = analysis.resolved_input.as_ref()?;
         let registry = analysis.resolved_registry()?;
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             registry,
             input,
             config,
@@ -357,8 +357,8 @@ impl minify::MinifyHost for DocumentMinifyHost {
         &self,
         source: &str,
         analysis: &AnalysisResult,
-        invocation: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-        procedure: &tcl_compiler::analyser::ProcDef,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+        procedure: &tcl_binding::declarations::ProcDef,
     ) -> bool {
         tcl_ide_nav::references::invocation_references_proc(
             analysis,
@@ -373,7 +373,7 @@ impl minify::MinifyHost for DocumentMinifyHost {
         &self,
         source: &str,
         analysis: &AnalysisResult,
-        symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
         new_tail: &str,
     ) -> Option<Vec<tcl_ide_model::positions::TextEdit>> {
         tcl_ide_edit::variable_rename::original_variable_rename_edits(

@@ -33,7 +33,7 @@ model is keyed by method name alone: two extensions may both register
 |---|---|
 | Which word is the handle / the method, and whether the call awaits a reply | `tcl_registry::remote_method`, hung off `CommandSpec::remote_method` |
 | Which original iRule words supply readonly ILX method/constructor candidates | `tcl_irules::ilx`, through the shared guarded source context |
-| Whether a variable handle read has an original constructor/setter association | `tcl_compiler::registry_invocation::source_remote_first_operand_associations` |
+| Whether a variable handle read has an original constructor/setter association | `tcl_binding::registry_invocation::source_remote_first_operand_associations` |
 | Which JavaScript registrations an extension source declares | `tcl_irules::ilx` |
 | Which extension source an `ILX::init PLUGIN EXTENSION` refers to | `tcl_lsp_core::ilx_navigation` |
 | Wire-level definition / hover / references | `tcl_lsp_server` (three thin tiers) |

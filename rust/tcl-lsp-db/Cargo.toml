@@ -30,6 +30,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }

@@ -19,8 +19,8 @@
 //! The original direct child body a Logical frame invocation names, lowered
 //! under its unchanged Module owner for the frame-effect scans.
 
-use crate::command_binding::ir::{CommandTokens, Module, Script};
-use crate::registry_invocation::OriginalLogicalFrameInvocation;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Script};
+use tcl_binding::registry_invocation::OriginalLogicalFrameInvocation;
 use tcl_registry::facts::FactView;
 
 pub(crate) trait LogicalFrameSourceBody {

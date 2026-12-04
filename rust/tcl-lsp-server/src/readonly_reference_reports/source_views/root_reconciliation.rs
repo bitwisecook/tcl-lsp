@@ -26,7 +26,7 @@ use super::{
     SOURCE_VIEW_CONTENTION_ATTEMPTS, SOURCE_VIEW_CONTENTION_BACKOFF,
 };
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
 use tower_lsp_server::ls_types::Uri;
 
 impl OriginalSourceRootScope {

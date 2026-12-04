@@ -40,11 +40,11 @@ fn reached_iteration_assignments_replace_missing_incoming_provenance() {
         );
         assert_eq!(
             state.contents_origin(&target),
-            tcl_compiler::var_resolve::ContentsOrigin::WrittenAt(77)
+            tcl_binding::var_resolve::ContentsOrigin::WrittenAt(77)
         );
         assert_eq!(
             state.contents_presence(&target),
-            tcl_compiler::var_resolve::ContentsPresence::Defined
+            tcl_binding::var_resolve::ContentsPresence::Defined
         );
         assert_eq!(state.literal_value(name, registry.facts()), None);
     }
@@ -101,7 +101,7 @@ fn iteration_kind_error_preserves_prior_stores_and_selected_container_policy() {
         );
         assert_eq!(
             state.contents_origin(&first),
-            tcl_compiler::var_resolve::ContentsOrigin::WrittenAt(77),
+            tcl_binding::var_resolve::ContentsOrigin::WrittenAt(77),
             "{profile}"
         );
     }
@@ -127,7 +127,7 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
             .blocks
             .iter()
             .filter_map(|(&block, body)| {
-                let Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
+                let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                     condition,
                     condition_base,
                     ..
@@ -162,12 +162,12 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
         }
     }
 }
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::cell_key;
-use tcl_compiler::var_resolve::resolve_literal_access;
-use tcl_compiler::var_resolve::resolve_literal_place;
-use tcl_compiler::var_resolve::resolve_place;
-use tcl_compiler::variable_bindings::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::cell_key;
+use tcl_binding::var_resolve::resolve_literal_access;
+use tcl_binding::var_resolve::resolve_literal_place;
+use tcl_binding::var_resolve::resolve_place;
+use tcl_binding::variable_bindings::*;
 use tcl_names::place;
 use tcl_names::place::PlaceKind;
 use tcl_registry::CommandRegistry;
@@ -307,8 +307,8 @@ fn caller_reference_distinguishes_defined_unknown_contents_from_absence() {
         CallerReferenceBinding::Bound
     );
     assert_eq!(
-        tcl_compiler::var_resolve::canonical_literal_variable_name("v", &child, registry.facts()),
-        tcl_compiler::var_resolve::canonical_literal_variable_name(
+        tcl_binding::var_resolve::canonical_literal_variable_name("v", &child, registry.facts()),
+        tcl_binding::var_resolve::canonical_literal_variable_name(
             "parameter",
             &parent,
             registry.facts()
@@ -362,8 +362,8 @@ fn no_value_list_append_preserves_existing_cells_and_initialises_missing_cells()
             .facts();
         let target = resolve_literal_place("new", &state, false, registry.facts());
         state.contents_presence.insert(
-            tcl_compiler::var_resolve::cell_key(&target),
-            tcl_compiler::var_resolve::ContentsPresence::Undefined,
+            tcl_binding::var_resolve::cell_key(&target),
+            tcl_binding::var_resolve::ContentsPresence::Undefined,
         );
         transfer_source_namespace_cells(
             &mut state,
@@ -531,7 +531,7 @@ fn braced_substitution_preserves_literal_element_and_dollar_name() {
         "trace add variable {a($i)} read callback\ntrace add variable {$x} read callback",
         "tcl8.6",
         |state, registry| {
-            let literal = tcl_compiler::var_resolve::resolve_substitution_access(
+            let literal = tcl_binding::var_resolve::resolve_substitution_access(
                 "${a($i)}",
                 state,
                 registry.facts(),
@@ -543,7 +543,7 @@ fn braced_substitution_preserves_literal_element_and_dollar_name() {
             );
             assert!(literal.observed);
             assert!(!resolve_literal_access("a(k)", state, false, registry.facts(), Read).observed);
-            let dynamic = tcl_compiler::var_resolve::resolve_substitution_access(
+            let dynamic = tcl_binding::var_resolve::resolve_substitution_access(
                 "$a($i)",
                 state,
                 registry.facts(),
@@ -555,7 +555,7 @@ fn braced_substitution_preserves_literal_element_and_dollar_name() {
             );
             assert!(dynamic.observed);
             assert!(
-                tcl_compiler::var_resolve::resolve_substitution_access(
+                tcl_binding::var_resolve::resolve_substitution_access(
                     "${$x}",
                     state,
                     registry.facts(),

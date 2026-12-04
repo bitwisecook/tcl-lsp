@@ -30,10 +30,10 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+use tcl_binding::command_binding::SourceInvocationBinding;
+use tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext;
+use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::command_binding::SourceInvocationBinding;
-use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
-use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
 use tcl_core_types::NameBytes;
 use tcl_ide_names::package_advice::{PackageRequirementAdvice, PackageRequirementAdviceKey};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
@@ -489,7 +489,7 @@ impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
     #[must_use]
     pub fn resolve_conditional_native_autoload_source(
         &self,
-        advice: &tcl_compiler::registry_invocation::source_structure::OriginalNativeDeferredAutoloadAdvice,
+        advice: &tcl_binding::registry_invocation::source_structure::OriginalNativeDeferredAutoloadAdvice,
     ) -> Vec<PathBuf> {
         for candidate in advice.candidates() {
             if let Some(entries) = self
@@ -1021,10 +1021,10 @@ impl IndexSurveyContext {
         &self,
         content: &str,
         command: &tcl_source::segment::SegmentedCommand,
-    ) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         match self {
             Self::Analysed(analysis) => {
-                tcl_compiler::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     content,
                     analysis.as_ref(),
                     command,

@@ -72,7 +72,7 @@ pub(super) fn source_colour(
 pub(super) fn instance_source_colour(
     command: &str,
     args: &[&str],
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     instance: (Option<&LocalInstanceClasses>, Option<u32>),
     receiver: Option<(&WordExpr, tcl_lexer::LexerConfig)>,
 ) -> Option<TaintLattice> {

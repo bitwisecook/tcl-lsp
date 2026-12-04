@@ -42,7 +42,7 @@ fn a_head_holding_a_created_widget_path_is_a_present_command() {
                         .invocation_at_source("", at)
                         .lookup_command_word(".e")
                         .selected_slot_presence(),
-                    tcl_compiler::command_binding::SourceCommandSlotPresence::present(),
+                    tcl_binding::command_binding::SourceCommandSlotPresence::present(),
                     "{release}: {source}"
                 );
                 assert!(
@@ -66,7 +66,7 @@ fn a_head_holding_a_created_widget_path_is_a_present_command() {
                 .invocation_at_source("", at)
                 .lookup_command_word(".e")
                 .selected_slot_presence(),
-            tcl_compiler::command_binding::SourceCommandSlotPresence::present(),
+            tcl_binding::command_binding::SourceCommandSlotPresence::present(),
             "{release}"
         );
     }
@@ -160,7 +160,7 @@ fn deleting_a_widget_withdraws_its_binding() {
                 .selected_slot_presence();
             assert_ne!(
                 presence,
-                tcl_compiler::command_binding::SourceCommandSlotPresence::present(),
+                tcl_binding::command_binding::SourceCommandSlotPresence::present(),
                 "{release}: {source}"
             );
         }

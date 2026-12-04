@@ -20,7 +20,7 @@
 
 use super::super::{CodegenCtx, Op, Operand};
 use super::{NativeEmissionTask, authored_name_policy};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 impl CodegenCtx<'_> {
     /// Use retained original words when the selected compiler owns preparation
@@ -39,7 +39,7 @@ impl CodegenCtx<'_> {
         let Some(dialect) = binding.compiler_word_dialect() else {
             return false;
         };
-        let Some(original) = tcl_compiler::registry_invocation::original_native_compiler_words(
+        let Some(original) = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             words,
             offset,
@@ -76,7 +76,7 @@ impl CodegenCtx<'_> {
     /// the original compiler registration still owns before-argument selection.
     fn emit_authored_original_expression(
         &mut self,
-        binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         original: &[tcl_lexer::NativeWord],
     ) -> bool {
         use tcl_registry::native_compiler_words::NativeCompilerWords;
@@ -147,7 +147,7 @@ impl CodegenCtx<'_> {
 
     pub(in super::super) fn emit_native_original_preparation_invocation(
         &mut self,
-        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> bool {
         if self.plain_command_dispatch {
             return false;
@@ -165,7 +165,7 @@ impl CodegenCtx<'_> {
         let Some(dialect) = binding.compiler_word_dialect() else {
             return false;
         };
-        let Some(original) = tcl_compiler::registry_invocation::original_native_compiler_words(
+        let Some(original) = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             words,
             offset,

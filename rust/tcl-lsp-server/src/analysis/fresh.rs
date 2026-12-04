@@ -111,10 +111,10 @@ impl FreshAnalysisDriver {
         self: Box<Self>,
         text: &str,
         dialect: &str,
-        control: tcl_compiler::analysis_control::AnalysisControl,
+        control: tcl_model::analysis_control::AnalysisControl,
     ) -> Result<
         DocumentSourceResult<FreshAnalysisSeed>,
-        tcl_compiler::analysis_control::AnalysisInterrupted,
+        tcl_model::analysis_control::AnalysisInterrupted,
     > {
         if let Err(error) = self
             .path_admission

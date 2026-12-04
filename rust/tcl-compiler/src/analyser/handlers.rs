@@ -44,7 +44,7 @@ use tcl_lexer::{Span, Token, TokenType};
 
 use super::state::Analyser;
 #[cfg(test)]
-use super::types::{ClassDef, ProcDef};
+use tcl_binding::declarations::{ClassDef, ProcDef};
 #[cfg(test)]
 use tcl_model::class_def::MetaclassProvenance;
 #[cfg(test)]
@@ -145,7 +145,7 @@ impl Analyser {
     pub(super) fn selected_logical_declaration_advice(&self) -> bool {
         // naming.minifier.complete-logical-metadata
         // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-        crate::signature_scan::original_name::LogicalSourceNamePurpose::for_input(
+        tcl_binding::signature_scan::original_name::LogicalSourceNamePurpose::for_input(
             &self.resolved_analysis_input(),
             self.source_analysis_entry.as_deref(),
         )
@@ -169,7 +169,7 @@ impl Analyser {
             if self.source_analysis_entry.is_some() {
                 return None;
             }
-            return crate::command_binding::SourceAnalysisEntry::for_fresh_hosted_source(
+            return tcl_binding::command_binding::SourceAnalysisEntry::for_fresh_hosted_source(
                 &self.resolved_analysis_input(),
             )
             .filter(|entry| !entry.unknown_entry)
@@ -279,7 +279,7 @@ impl Analyser {
         &self,
         cmd_name: &str,
         scope_path: &[usize],
-    ) -> Option<&super::types::ProcDef> {
+    ) -> Option<&tcl_binding::declarations::ProcDef> {
         if cmd_name.is_empty() {
             return None;
         }

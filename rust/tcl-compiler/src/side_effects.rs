@@ -60,9 +60,9 @@ pub fn scope_from_varname(name: &str) -> (StorageScope, Option<String>) {
 }
 
 fn variable_effect_context<'a>(
-    context: &'a crate::var_resolve::ResolveContext,
+    context: &'a tcl_binding::var_resolve::ResolveContext,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-) -> std::borrow::Cow<'a, crate::var_resolve::ResolveContext> {
+) -> std::borrow::Cow<'a, tcl_binding::var_resolve::ResolveContext> {
     // An explicit metadata profile supplies lookup policy only when the
     // retained point has not already selected its execution dialect.
     if context.invocation_dialect.is_none()
@@ -81,15 +81,17 @@ fn resolved_variable_scope(
     name: &str,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    context: &crate::var_resolve::ResolveContext,
+    context: &tcl_binding::var_resolve::ResolveContext,
 ) -> (StorageScope, Option<String>, String) {
     let context = variable_effect_context(context, dialect);
     let context = context.as_ref();
-    let Some((place, canonical)) = crate::var_resolve::canonical_namespace_variable_place(
-        name, context, registry,
-    )
-    .and_then(|place| crate::var_resolve::canonical_place_key(&place).map(|key| (place, key))) else {
-        let place = crate::var_resolve::resolve_place(name, context, false, registry);
+    let Some((place, canonical)) =
+        tcl_binding::var_resolve::canonical_namespace_variable_place(name, context, registry)
+            .and_then(|place| {
+                tcl_binding::var_resolve::canonical_place_key(&place).map(|key| (place, key))
+            })
+    else {
+        let place = tcl_binding::var_resolve::resolve_place(name, context, false, registry);
         let scope = if place.dynamic {
             StorageScope::Unknown
         } else if place.ns == tcl_names::place::LOCAL_NS {
@@ -109,7 +111,7 @@ pub(crate) fn namespace_storage_scope_for_place(
     place: &tcl_names::place::Place,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> StorageScope {
-    let Some(canonical) = crate::var_resolve::canonical_place_key(place) else {
+    let Some(canonical) = tcl_binding::var_resolve::canonical_place_key(place) else {
         return StorageScope::Unknown;
     };
     canonical_namespace_storage_scope(place, &canonical, dialect).0
@@ -229,7 +231,7 @@ pub fn classify_side_effects(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     callee_summary: Option<&CalleeSummary>,
 ) -> CommandSideEffects {
-    let mut context = crate::var_resolve::ResolveContext::default();
+    let mut context = tcl_binding::var_resolve::ResolveContext::default();
     if crate::taint::is_irules_dialect(dialect) {
         context.known_namespaces.extend(
             tcl_registry::f5::runtime_namespaces(tcl_registry::f5::BigIpExecutionContext::TmmIRule)
@@ -252,7 +254,7 @@ pub fn classify_side_effects_with_context(
     args: &[String],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     callee_summary: Option<&CalleeSummary>,
-    context: &crate::var_resolve::ResolveContext,
+    context: &tcl_binding::var_resolve::ResolveContext,
 ) -> CommandSideEffects {
     if let Some(summary) = callee_summary {
         return classify_from_callee_summary(summary, dialect);
@@ -589,7 +591,7 @@ fn classify_variable_assignment(
     idx: usize,
     traits: Traits,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    context: &crate::var_resolve::ResolveContext,
+    context: &tcl_binding::var_resolve::ResolveContext,
 ) -> CommandSideEffects {
     let context = variable_effect_context(context, dialect);
     let context = context.as_ref();
@@ -629,8 +631,8 @@ fn classify_variable_assignment(
     // interpreter effect. A source alias retains that owner; a same-named
     // procedure local or named namespace cell does not.
     if is_write {
-        let place = crate::var_resolve::resolve_place(varname, context, false, registry);
-        if let Some(target) = crate::var_resolve::root_namespace_variable_simple_name(&place)
+        let place = tcl_binding::var_resolve::resolve_place(varname, context, false, registry);
+        if let Some(target) = tcl_binding::var_resolve::root_namespace_variable_simple_name(&place)
             .and_then(|simple| {
                 tcl_registry::special_vars::special_var_write_effect(
                     simple,
@@ -695,7 +697,7 @@ fn dialect_side_effect_hints(
     subcommand: Option<&str>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Option<Vec<SideEffect>> {
-    let generation = dialect.map(crate::environment_ingress::context_for_profile);
+    let generation = dialect.map(tcl_model::environment_ingress::context_for_profile);
     let hints = tcl_registry::model::side_effect_hints_in_context(
         registry,
         generation

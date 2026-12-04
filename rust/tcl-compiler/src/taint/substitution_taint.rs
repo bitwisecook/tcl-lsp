@@ -24,11 +24,11 @@ use super::registry_colours::{
 };
 use super::word_taint::word_taint;
 use super::{TaintColour, TaintCtx, TaintLattice, is_sanitiser};
-use crate::command_binding::ir::CommandTokens;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
 use crate::ssa::{Symbol, ValueKey};
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
@@ -43,12 +43,12 @@ pub(super) fn expr_yields_boolean(expr: &ExprNode) -> bool {
 
 /// `[expr {$a eq $b}]` yields only `0`/`1`, whatever its operands held.
 fn expression_invocation_yields_boolean(
-    invocation: Option<&crate::registry_invocation::ResolvedStatementInvocation>,
+    invocation: Option<&tcl_binding::registry_invocation::ResolvedStatementInvocation>,
     ctx: TaintCtx<'_>,
 ) -> bool {
     invocation
         .and_then(|invocation| {
-            crate::word_subst::source_expression_from_invocation(
+            tcl_binding::word_subst::source_expression_from_invocation(
                 invocation,
                 ctx.dialect,
                 tcl_lexer::Span::new(0, 0),
@@ -162,11 +162,11 @@ pub(super) fn expr_command_taint<S: std::hash::BuildHasher>(
 pub(super) fn retained_taint_substitution(word: &str, ctx: TaintCtx<'_>) -> Option<CommandTokens> {
     let parent = ctx.source_tokens?;
     let mut nested = if let Some(source_word) = ctx.source_word {
-        crate::word_subst::whole_word_command_tokens(source_word, ctx.lexer_config())?
+        tcl_binding::word_subst::whole_word_command_tokens(source_word, ctx.lexer_config())?
     } else {
         let offset = ctx.word_offset?;
         let span = Span::new(offset, offset.checked_add(u32::try_from(word.len()).ok()?)?);
-        crate::word_subst::nested_command_words(
+        tcl_binding::word_subst::nested_command_words(
             word,
             &tcl_source::words::SourceSite::source(span),
             ctx.lexer_config(),
@@ -180,11 +180,15 @@ pub(super) fn retained_taint_substitution(word: &str, ctx: TaintCtx<'_>) -> Opti
 fn retained_normal_taint(
     tokens: &CommandTokens,
     ctx: TaintCtx<'_>,
-) -> Option<crate::registry_invocation::NormalTaintInvocation> {
+) -> Option<tcl_binding::registry_invocation::NormalTaintInvocation> {
     if ctx.source.allows_nominal_metadata() && ctx.source.metadata.is_none() {
-        return crate::registry_invocation::normal_taint_invocation(ctx.registry, None, tokens);
+        return tcl_binding::registry_invocation::normal_taint_invocation(
+            ctx.registry,
+            None,
+            tokens,
+        );
     }
-    crate::registry_invocation::normal_taint_invocation_with_metadata_context(
+    tcl_binding::registry_invocation::normal_taint_invocation_with_metadata_context(
         ctx.registry,
         ctx.source.metadata,
         tokens,
@@ -192,7 +196,7 @@ fn retained_normal_taint(
 }
 
 fn normal_result_taint(
-    normal: &crate::registry_invocation::NormalTaintInvocation,
+    normal: &tcl_binding::registry_invocation::NormalTaintInvocation,
 ) -> Option<TaintLattice> {
     if let Some(colour) = normal.source_colour() {
         return Some(TaintLattice::from_colours(reg_colour(colour)));
@@ -201,8 +205,8 @@ fn normal_result_taint(
 }
 
 fn hosted_substitution_is_taint_source(
-    metadata: &crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    metadata: &tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     args: &[String],
     registry: FactView<'_>,
 ) -> bool {
@@ -220,13 +224,13 @@ fn hosted_substitution_is_taint_source(
 }
 
 fn substitution_transform_colour(
-    normal: Option<&crate::registry_invocation::NormalTaintInvocation>,
+    normal: Option<&tcl_binding::registry_invocation::NormalTaintInvocation>,
     ctx: TaintCtx<'_>,
     (cmd, hosted): (&str, bool),
     arg_refs: &[&str],
 ) -> Option<TaintColour> {
     normal
-        .and_then(crate::registry_invocation::NormalTaintInvocation::transform_colour)
+        .and_then(tcl_binding::registry_invocation::NormalTaintInvocation::transform_colour)
         .map(reg_colour)
         .or_else(|| {
             (hosted || (ctx.source.allows_nominal_metadata() && ctx.source_tokens.is_none()))
@@ -237,7 +241,7 @@ fn substitution_transform_colour(
 
 fn substitution_arguments_taint<S: std::hash::BuildHasher>(
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     (nested, ctx): (Option<&CommandTokens>, TaintCtx<'_>),
@@ -264,7 +268,7 @@ fn substitution_arguments_taint<S: std::hash::BuildHasher>(
 
 fn finish_substitution_taint(
     mut t: TaintLattice,
-    normal: Option<&crate::registry_invocation::NormalTaintInvocation>,
+    normal: Option<&tcl_binding::registry_invocation::NormalTaintInvocation>,
     ctx: TaintCtx<'_>,
     cmd: (&str, bool),
     arg_refs: &[&str],
@@ -299,8 +303,8 @@ fn finish_substitution_taint(
 /// carries its colour. No rewrite, fold or proof reads these.
 fn hosted_result_taint(
     (metadata, effective): (
-        &crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
-        &crate::registry_invocation::EffectiveCommandWords,
+        &tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata,
+        &tcl_binding::registry_invocation::EffectiveCommandWords,
     ),
     written: &[String],
     args: &[String],
@@ -394,7 +398,7 @@ fn classify_substitution_taint(
         return Err(taint);
     }
     let resolved = nested.as_ref().and_then(|nested| {
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             ctx.registry,
             ctx.source.metadata,
             nested,
@@ -407,18 +411,18 @@ fn classify_substitution_taint(
         .as_ref()
         .filter(|_| ctx.source.metadata.is_some())
         .and_then(|tokens| {
-            crate::registry_invocation::hosted_source_taint_invocation(ctx.registry, tokens)
+            tcl_binding::registry_invocation::hosted_source_taint_invocation(ctx.registry, tokens)
         });
     let effective = nested
         .as_ref()
-        .and_then(crate::registry_invocation::effective_command_words);
+        .and_then(tcl_binding::registry_invocation::effective_command_words);
     let effective_args = effective
         .as_ref()
         .and_then(|effective| effective.argument_spellings(args));
     let point_target = nested
         .as_ref()
         .and_then(|nested| nested.source_binding())
-        .and_then(crate::command_binding::SourceInvocationBinding::proved_target);
+        .and_then(tcl_binding::command_binding::SourceInvocationBinding::proved_target);
     let registry_allowed =
         (ctx.source.allows_nominal_metadata() && ctx.source_tokens.is_none()) || resolved.is_some();
     if let Some(hosted) = hosted.as_ref() {
@@ -490,10 +494,10 @@ struct SubstitutionTaintPlan {
     cmd: String,
     /// `cmd` is a handler's vendor command, classified from its hosted row;
     /// the effective words of that row.
-    pub(super) hosted: Option<crate::registry_invocation::EffectiveCommandWords>,
+    pub(super) hosted: Option<tcl_binding::registry_invocation::EffectiveCommandWords>,
     pub(super) effective_args: Option<Vec<String>>,
-    pub(super) effective: Option<crate::registry_invocation::EffectiveCommandWords>,
-    normal: Option<crate::registry_invocation::NormalTaintInvocation>,
+    pub(super) effective: Option<tcl_binding::registry_invocation::EffectiveCommandWords>,
+    normal: Option<tcl_binding::registry_invocation::NormalTaintInvocation>,
     nested: Option<CommandTokens>,
     /// The written head is proved to name this registry command, though no
     /// normal invocation was retained.
@@ -604,7 +608,7 @@ fn proved_point_transform(
 /// written spelling, with a brace group's braces, which the raw condition
 /// requires before it trusts a word's text as its value.
 pub(super) fn hosted_argument_spellings(
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     args: &[String],
 ) -> Vec<String> {
     args.iter()

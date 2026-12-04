@@ -66,7 +66,7 @@ fn build_in(source: &str, dialect: &str) -> InterproceduralAnalysis {
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
     let identities =
-        tcl_compiler::realm::document_realm_bindings_for_module(&cu.ir_module, registry.facts())
+        tcl_binding::realm::document_realm_bindings_for_module(&cu.ir_module, registry.facts())
             .expect("fixture's retained Module source owner");
     build_interprocedural_analysis(
         &cu.ir_module,

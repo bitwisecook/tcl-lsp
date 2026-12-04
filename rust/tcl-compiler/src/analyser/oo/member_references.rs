@@ -19,9 +19,9 @@
 //! The command references a member names, and the members a literal loop installs one per element.
 
 use super::super::state::Analyser;
-use super::super::types::{ClassDef, MethodDef};
 use super::{MemberLanding, MemberStatement, default_visibility, unwrap_wrapper_member};
-use crate::command_binding::ir::MethodKind;
+use tcl_binding::command_binding::ir::MethodKind;
+use tcl_binding::declarations::{ClassDef, MethodDef};
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::arg_role::ArgRole;
@@ -64,7 +64,8 @@ fn literal_loop_elements(
     list_tok: Token,
     list_single_token: bool,
 ) -> Option<Vec<(String, Span)>> {
-    if !crate::signature_scan::params::param_word_is_literal(list_tok.kind, list_single_token) {
+    if !tcl_binding::signature_scan::params::param_word_is_literal(list_tok.kind, list_single_token)
+    {
         return None;
     }
     let list_content_start = list_tok.span.start() + u32::from(list_tok.content_offset);
@@ -187,7 +188,7 @@ impl Analyser {
     /// dynamic word (`superclass $base`) names no static command and is skipped.
     /// Whether one command of a definition body installs members this walk
     /// cannot read, making the class's recorded member tables a lower bound
-    /// ([`super::super::types::ClassDef::member_set_incomplete`]).
+    /// ([`tcl_binding::declarations::ClassDef::member_set_incomplete`]).
     ///
     /// Two shapes qualify, neither matched by keyword:
     ///
@@ -399,9 +400,10 @@ impl Analyser {
                 name,
                 params: Vec::new(),
                 params_computed: true,
-                formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
-                    tcl_dialect::ParameterGrammar::Tcl,
-                ),
+                formal_count:
+                    tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
+                        tcl_dialect::ParameterGrammar::Tcl,
+                    ),
                 name_span,
                 body_span,
                 kind: kind.as_str().to_string(),

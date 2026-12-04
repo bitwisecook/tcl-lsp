@@ -27,7 +27,6 @@ use super::{
     DocumentSourceUnavailable, DocumentState, FromStr, HashSet, NonAsciiMode, PolicyLayers,
     ResourceAnalyserInputs, Uri, jsonrpc,
 };
-use std::collections::VecDeque;
 use tcl_ide_model::wire_session::EditorWireSession;
 use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
@@ -120,7 +119,7 @@ impl TransformWorkerSource {
         analysis: &AnalysisResult,
         purpose: TransformWorkerPurpose,
     ) -> Option<Self> {
-        tcl_compiler::command_binding::body_report::current_analysis(source, analysis)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         Some(Self {
             source: Arc::from(source),
             input: analysis.resolved_input.clone()?,
@@ -176,46 +175,14 @@ pub(super) struct TransformSource {
     evaluator_epoch: u64,
 }
 
-struct TransformResult {
+pub(super) struct TransformResult {
     source: Arc<TransformSource>,
     replacement: String,
     workers: Arc<[TransformWorkerSource]>,
 }
 
-/// A bounded, allocation-local ledger. Handles only recover their original
-/// result; caller-provided labels or replacement bytes cannot issue authority.
-pub(super) struct TransformLedger {
-    issuer: Option<EditorWireSession>,
-    next: u64,
-    entries: VecDeque<(String, Arc<TransformResult>)>,
-    source_contexts: VecDeque<(String, Arc<TransformSource>)>,
-}
-
-impl Default for TransformLedger {
-    fn default() -> Self {
-        Self {
-            // An independently allocated transport issuer for this ledger.
-            // Entropy failure withholds new bound results, never a donor ID.
-            issuer: EditorWireSession::allocate(),
-            next: 0,
-            entries: VecDeque::new(),
-            source_contexts: VecDeque::new(),
-        }
-    }
-}
-
-impl TransformLedger {
-    fn insert(&mut self, result: TransformResult) -> Option<(String, EditorWireSession)> {
-        let issuer = self.issuer?;
-        self.next = self.next.checked_add(1)?;
-        let id = self.next.to_string();
-        if self.entries.len() == 128 {
-            self.entries.pop_front();
-        }
-        self.entries.push_back((id.clone(), Arc::new(result)));
-        Some((id, issuer))
-    }
-}
+pub(super) type TransformLedger =
+    tcl_lsp_documents::transform_receipts::TransformLedger<TransformSource, TransformResult>;
 
 /// Metadata publication is separate from a worker-issued edit result. Only
 /// the transform variant checks/retains workers or can issue edit receipts.
@@ -430,7 +397,7 @@ impl Backend {
             let mut value = value.take()?;
             let (id, issuer) = self.document_transforms.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(TransformResult { source: Arc::clone(&result), replacement: replacement.take()?, workers: Arc::clone(&workers) })?;
+                .insert_result(TransformResult { source: Arc::clone(&result), replacement: replacement.take()?, workers: Arc::clone(&workers) })?;
             value["editReceipt"] = serde_json::json!({
                 "id": id, "issuer": issuer, "uri": source.uri.as_str(), "version": source.version, "source": source.source.as_ref(),
             });
@@ -481,19 +448,11 @@ impl Backend {
             return Ok(None);
         };
         self.with_current_transform_source(&source, SourcePublication::Context, || {
-            let mut ledger = self
+            let (id, issuer) = self
                 .document_transforms
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let issuer = ledger.issuer?;
-            ledger.next = ledger.next.checked_add(1)?;
-            let id = ledger.next.to_string();
-            if ledger.source_contexts.len() == 128 {
-                ledger.source_contexts.pop_front();
-            }
-            ledger
-                .source_contexts
-                .push_back((id.clone(), Arc::clone(&source)));
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert_context(Arc::clone(&source))?;
             Some(serde_json::json!({
                 "schema": 1, "purpose": "current-document-source-context",
                 "id": id, "issuer": issuer, "uri": source.uri.as_str(),
@@ -537,20 +496,11 @@ impl Backend {
         else {
             return Ok(false);
         };
-        let source = {
-            let ledger = self
-                .document_transforms
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if ledger.issuer != Some(issuer) {
-                return Ok(false);
-            }
-            ledger
-                .source_contexts
-                .iter()
-                .find(|(key, _)| key == id)
-                .map(|(_, source)| Arc::clone(source))
-        };
+        let source = self
+            .document_transforms
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .context(id, issuer);
         let Some(source) = source else {
             return Ok(false);
         };
@@ -593,22 +543,11 @@ impl Backend {
         else {
             return Ok(Some(serde_json::Value::Bool(false)));
         };
-        let result = {
-            let ledger = self
-                .document_transforms
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            // Check original ledger/session before even considering the local
-            // numeric handle; another Backend can have the same first ID.
-            if ledger.issuer != Some(issuer) {
-                return Ok(Some(serde_json::Value::Bool(false)));
-            }
-            ledger
-                .entries
-                .iter()
-                .find(|(key, _)| key == id)
-                .map(|(_, result)| Arc::clone(result))
-        };
+        let result = self
+            .document_transforms
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .result(id, issuer);
         let Some(result) = result else {
             return Ok(Some(serde_json::Value::Bool(false)));
         };

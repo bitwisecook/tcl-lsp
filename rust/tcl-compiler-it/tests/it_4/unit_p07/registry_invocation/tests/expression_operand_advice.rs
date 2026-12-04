@@ -44,7 +44,7 @@ fn default_return_operand_advice_preserves_generic_calls_and_replacements() {
             .get(&fixture_id(&unit.ir_module.procedures, "::make"))
             .expect("authored fixture body");
         let mut values = Vec::new();
-        tcl_compiler::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
+        tcl_binding::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
             if let Some(tokens) = procedure
                 .body
                 .retained_source_tokens_for_statement(statement)

@@ -53,7 +53,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
     let registry = CommandRegistry::build_default();
     let formals = tcl_syntax::list::join_list(params);
     let source = tcl_syntax::list::join_list(["proc", "__trait_probe", &formals, body]);
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         tcl_dialect::DialectProfile::find("tcl9.0").unwrap(),
         registry.facts(),
@@ -87,10 +87,10 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
 fn realm_for_body(
     prelude: &str,
     body: &str,
-) -> (tcl_compiler::realm::CommandBindingRealm, tcl_lexer::Span) {
+) -> (tcl_binding::realm::CommandBindingRealm, tcl_lexer::Span) {
     let source = format!("{prelude}proc __trait_probe {{body v}} {{{body}}}");
     let registry = CommandRegistry::build_default();
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         registry.facts(),
@@ -284,10 +284,10 @@ fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> 
         executed_source: None,
         original_logical_body: None,
         identities: if registry.profile().is_some() {
-            tcl_compiler::realm::CommandBindingRealm::none()
+            tcl_binding::realm::CommandBindingRealm::none()
         } else {
             Box::leak(Box::new({
-                tcl_compiler::realm::document_realm_bindings(
+                tcl_binding::realm::document_realm_bindings(
                     "",
                     tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
                     tcl_registry::default_registry().facts(),

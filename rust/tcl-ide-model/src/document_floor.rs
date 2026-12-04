@@ -32,8 +32,8 @@
 //! this — that is why the arity gate defers its verdict to a post-walk flush
 //! rather than asking mid-walk.
 
+use tcl_binding::signature_scan::types::SignaturePackageRequire;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::types::SignaturePackageRequire;
 
 /// One document's resolved-floor context, as a request-time provider sees it.
 ///
@@ -86,7 +86,7 @@ impl<'a> DocumentFloor<'a> {
 
     fn input_is_current(
         &self,
-        input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+        input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     ) -> bool {
         let Some(config) = self.analysis.body_lexer_config else {
             return false;
@@ -94,7 +94,7 @@ impl<'a> DocumentFloor<'a> {
         let Some(image) = self
             .analysis
             .retained_command_realm()
-            .and_then(tcl_compiler::realm::CommandBindingRealm::original_source_image)
+            .and_then(tcl_binding::realm::CommandBindingRealm::original_source_image)
         else {
             return false;
         };

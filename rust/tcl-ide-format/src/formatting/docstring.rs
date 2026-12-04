@@ -27,7 +27,7 @@
 //! The code-actions layer and the MCP docstring tools share this one
 //! implementation.
 
-use tcl_compiler::analyser::ProcDef;
+use tcl_binding::declarations::ProcDef;
 
 use super::config::DocstringTagStyle;
 

@@ -23,13 +23,14 @@ use super::super::folded_type::FoldedType;
 use super::super::run_records::{answer_label, outcome_paths};
 use super::super::{
     DefAnswer, ExistenceStep, ExpressionEvaluation, Lattice, LatticeDriver, Ordered, binding_of,
-    lattice_of_outcomes, named_defs, place_named, result_of,
+    lattice_of_outcomes, named_defs, result_of,
 };
-use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::expr_ast::ExprNode;
 use crate::sccp::{DefValues, RaisedDefs};
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::source_word_plans::place_named;
 use tcl_registry::value_transfer::{
     AnalysisInputs, CommandSemantics, CompletionOutcome, EvalRoute, LiftedAnswer, NestedPolicy,
     OperandId, PlaceRef, StoreOutcome, TargetId,

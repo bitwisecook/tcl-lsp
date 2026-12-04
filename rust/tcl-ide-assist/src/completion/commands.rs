@@ -29,7 +29,8 @@ use super::{
     package_version_floor, word_prefix_at_position,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_binding::declarations::ProcDef;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::document_floor::DocumentFloor;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_names::object_dispatch::object_member_state_at;
@@ -285,7 +286,7 @@ pub(super) fn proc_completions(
         .and_then(|realm| realm.original_source_image())
         .and_then(|image| image.try_text().ok())
         .and_then(|source| {
-            tcl_compiler::registry_invocation::source_structure::source_procedure_publications(
+            tcl_binding::registry_invocation::source_structure::source_procedure_publications(
                 source, analysis,
             )
         });
@@ -578,8 +579,8 @@ pub(super) fn extend_builtin_completion_items(
 }
 
 fn push_native_proc_candidate(
-    declaration: &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ProcDef,
+    declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ProcDef,
     >,
     slot: &tcl_core_types::ByteCommandSlot,
     policy: tcl_syntax::naming::NamePolicyProtocol,

@@ -89,7 +89,7 @@ impl Analyser {
                         .all_procs
                         .get(&tcl_syntax::naming::root_unrooted_key(target))
                 })
-                .map(super::super::types::ProcDef::arity)
+                .map(tcl_binding::declarations::ProcDef::arity)
                 .or_else(|| {
                     if tcl_syntax::naming::is_qualified(target.as_bytes()) {
                         return None;
@@ -143,7 +143,7 @@ impl Analyser {
         &self,
         class_name: &str,
         method: &str,
-        cd: Option<&super::super::types::ClassDef>,
+        cd: Option<&tcl_binding::declarations::ClassDef>,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
         reach: tcl_registry::definer::MethodReach,
     ) -> bool {
@@ -231,7 +231,7 @@ impl Analyser {
     ///   [`Self::method_set_unknowable`].
     fn builtin_object_method_reachable(
         &self,
-        cd: &super::super::types::ClassDef,
+        cd: &tcl_binding::declarations::ClassDef,
         method: &str,
         reach: tcl_registry::definer::MethodReach,
     ) -> bool {
@@ -257,9 +257,9 @@ impl Analyser {
     /// Used by the class-definition assistance path; source-owned instance
     /// receipts retain their independent method-inventory completeness.
     ///
-    /// [`ClassDef::inheritance_unknown`]: super::super::types::ClassDef::inheritance_unknown
-    /// [`ClassDef::member_set_incomplete`]: super::super::types::ClassDef::member_set_incomplete
-    pub(super) fn method_set_unknowable(&self, cd: &super::super::types::ClassDef) -> bool {
+    /// [`ClassDef::inheritance_unknown`]: tcl_binding::declarations::ClassDef::inheritance_unknown
+    /// [`ClassDef::member_set_incomplete`]: tcl_binding::declarations::ClassDef::member_set_incomplete
+    pub(super) fn method_set_unknowable(&self, cd: &tcl_binding::declarations::ClassDef) -> bool {
         // A class manufactured by a user-defined metaclass whose `create`
         // override could not be read has an unknown superclass list, which is
         // the same situation as a superclass outside the index: a method it

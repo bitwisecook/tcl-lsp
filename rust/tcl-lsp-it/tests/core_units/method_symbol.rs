@@ -420,7 +420,7 @@ fn logical_class_calls_keep_their_separate_source_consumer_domain() {
         result.body_lexer_config.unwrap(),
     );
     let command = commands.last().unwrap();
-    let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+    let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
         source,
         &result,
         command.argv[0].span.start(),

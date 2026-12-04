@@ -29,10 +29,10 @@ use super::{
     BranchFold, MathDependencies, SolvedValueFacts, SolverPurpose, StatementInputs, StoreInputs,
     TerminatorInputs, ValueFactInputs,
 };
-use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
 use crate::expr_ast::ExprNode;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_registry::facts::FactView;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::LatticeValue;
@@ -48,7 +48,7 @@ fn seed_value_facts(
         ssa.point_contexts.as_ref().map_or_else(
             || ssa.var_symbol(name),
             |points| {
-                crate::var_resolve::canonical_variable_key(
+                tcl_binding::var_resolve::canonical_variable_key(
                     name,
                     points.before_statement(cfg.entry, 0),
                     registry,
@@ -290,7 +290,7 @@ pub(super) fn compatibility_escaping(
         return HashSet::new();
     }
     let metadata = trace.source_metadata_input.and_then(|input| {
-        crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
             trace.registry,
             input,
         )

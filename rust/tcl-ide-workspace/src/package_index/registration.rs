@@ -32,7 +32,7 @@ pub(super) struct Registration {
     local: Option<(String, Vec<Vec<Token>>)>,
     _premise: Option<
         std::sync::Arc<
-            tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
+            tcl_binding::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
         >,
     >,
 }
@@ -83,10 +83,10 @@ pub(super) fn select_original_advertisement(
     registry: FactView<'_>,
     config: LexerConfig,
     premise: std::sync::Arc<
-        tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
+        tcl_binding::registry_invocation::source_structure::OriginalPackageIndexAdvertisement,
     >,
 ) -> Option<Registration> {
-    use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+    use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
     let OriginalRegistrySource::SourceTransitions(advice) = premise.words().source() else {
         return None;
     };

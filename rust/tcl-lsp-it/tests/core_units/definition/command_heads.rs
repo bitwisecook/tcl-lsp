@@ -43,7 +43,7 @@ fn jump_to_alias_target_proc() {
     assert!(reference.definition().is_none());
     assert_eq!(
         reference.linked_definition().unwrap().kind(),
-        tcl_compiler::command_binding::SourceCommandDefinitionKind::Procedure
+        tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure
     );
     // Cursor on `mycmd` invocation on line 2.
     let locs = definition(src, 2, 2, &analysis);

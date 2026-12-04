@@ -32,6 +32,7 @@ name = "tcl-mcp"
 path = "src/main.rs"
 
 [dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-session = { path = "../tcl-session" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
 tcl-ide-assist = { path = "../tcl-ide-assist" }

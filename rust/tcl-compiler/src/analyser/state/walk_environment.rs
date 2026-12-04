@@ -42,7 +42,7 @@ impl Analyser {
                 .options()
                 .source_invocation_dialect(self.lexer_config()),
             None => self.registry.as_deref().map(|registry| {
-                crate::environment_ingress::authoring_invocation_dialect(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     registry.facts(),
                     None,
                     self.lexer_config(),
@@ -270,10 +270,11 @@ impl Analyser {
         if let Some(context) = &self.context {
             return Ok(std::sync::Arc::clone(context));
         }
-        let environment = crate::environment_ingress::resolve_environment(self.profile.name);
-        let keyed =
-            crate::environment_ingress::DocumentEnvironment::keyed_versions(&self.library_versions);
-        crate::environment_ingress::analysis_registry(&environment, &keyed, self.pack_overlay)
+        let environment = tcl_model::environment_ingress::resolve_environment(self.profile.name);
+        let keyed = tcl_model::environment_ingress::DocumentEnvironment::keyed_versions(
+            &self.library_versions,
+        );
+        tcl_model::environment_ingress::analysis_registry(&environment, &keyed, self.pack_overlay)
     }
 
     /// Internal generation access after an entry has checked availability.
@@ -319,13 +320,14 @@ impl Analyser {
             self.environment = None;
             return input.availability_context().ambient_package("Tk");
         }
-        let environment = crate::environment_ingress::resolve_environment(dialect);
+        let environment = tcl_model::environment_ingress::resolve_environment(dialect);
         self.profile = environment.analyser_profile();
         self.ingress_grammar = Some(environment.grammar());
         self.unit_profile = Some(environment.unit_profile());
-        let keyed =
-            crate::environment_ingress::DocumentEnvironment::keyed_versions(&self.library_versions);
-        let generation = match crate::environment_ingress::analysis_registry(
+        let keyed = tcl_model::environment_ingress::DocumentEnvironment::keyed_versions(
+            &self.library_versions,
+        );
+        let generation = match tcl_model::environment_ingress::analysis_registry(
             &environment,
             &keyed,
             self.pack_overlay,

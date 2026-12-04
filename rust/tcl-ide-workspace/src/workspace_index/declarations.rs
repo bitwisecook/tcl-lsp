@@ -92,8 +92,8 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-                tcl_compiler::analyser::ProcDef,
+            &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ProcDef,
             >,
         ),
     > {
@@ -112,8 +112,8 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-                tcl_compiler::analyser::ProcDef,
+            &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ProcDef,
             >,
             &tcl_core_types::ByteCommandSlot,
             tcl_syntax::naming::NamePolicyProtocol,
@@ -139,8 +139,8 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-                tcl_compiler::analyser::ClassDef,
+            &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ClassDef,
             >,
             &tcl_core_types::ByteCommandSlot,
             tcl_syntax::naming::NamePolicyProtocol,
@@ -190,8 +190,8 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-                tcl_compiler::analyser::ClassDef,
+            &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ClassDef,
             >,
         ),
     > {
@@ -242,7 +242,7 @@ impl WorkspaceIndex {
     ) -> impl Iterator<
         Item = (
             &str,
-            &tcl_compiler::command_binding::OriginalCommandPublication,
+            &tcl_binding::command_binding::OriginalCommandPublication,
         ),
     > {
         self.docs.iter().flat_map(|doc| {
@@ -260,11 +260,11 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn original_command_candidates(
         &self,
-        lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+        lookup: &tcl_binding::command_binding::OriginalCommandLookup,
     ) -> Option<
         Vec<(
             &str,
-            &tcl_compiler::command_binding::OriginalCommandPublication,
+            &tcl_binding::command_binding::OriginalCommandPublication,
         )>,
     > {
         lookup.matching_slot_publications(self.original_command_publications().map(
@@ -277,17 +277,17 @@ impl WorkspaceIndex {
     /// normal completion, current command lifetime or a writable reference.
     pub fn original_procedure_candidates(
         &self,
-        lookup: &tcl_compiler::signature_scan::scope::SignatureSourceLookup,
+        lookup: &tcl_binding::signature_scan::scope::SignatureSourceLookup,
     ) -> Vec<(
         &str,
-        &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     )> {
         let Some(candidates) = lookup.candidates() else {
             return Vec::new();
         };
-        tcl_compiler::signature_scan::scope::first_matching_byte_slots(
+        tcl_binding::signature_scan::scope::first_matching_byte_slots(
             lookup.policy(),
             &candidates,
             self.original_procedure_source_candidates()
@@ -298,17 +298,17 @@ impl WorkspaceIndex {
     /// Object declaration candidates under the same shared lookup purpose.
     pub fn original_class_candidates(
         &self,
-        lookup: &tcl_compiler::signature_scan::scope::SignatureSourceLookup,
+        lookup: &tcl_binding::signature_scan::scope::SignatureSourceLookup,
     ) -> Vec<(
         &str,
-        &tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ClassDef,
+        &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ClassDef,
         >,
     )> {
         let Some(candidates) = lookup.candidates() else {
             return Vec::new();
         };
-        tcl_compiler::signature_scan::scope::first_matching_byte_slots(
+        tcl_binding::signature_scan::scope::first_matching_byte_slots(
             lookup.policy(),
             &candidates,
             self.original_class_source_candidates()

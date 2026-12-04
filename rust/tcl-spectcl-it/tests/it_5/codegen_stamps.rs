@@ -463,7 +463,7 @@ fn bundled_source(name: &str, source: &str) -> (PackSet, Arc<CommandRegistry>) {
 /// The facts a VM holds for `set`, under this thread's evaluator revision —
 /// the one the compiling thread's sites recorded.
 fn facts(set: &PackSet) -> Vec<PackFactStamp> {
-    set.fact_stamps(tcl_compiler::site_claims::evaluator_revision())
+    set.fact_stamps(tcl_binding::site_claims::evaluator_revision())
 }
 
 /// Compile this whole-document fixture through the production service, which

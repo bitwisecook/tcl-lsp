@@ -19,9 +19,9 @@
 //! The caller inventory of original CFG statements and nested bodies under their retained owners.
 
 use super::*;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::variable_bindings::FunctionSourceTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 fn original_caller_fixture(source: &str, config: tcl_lexer::LexerConfig) -> IrModule {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();

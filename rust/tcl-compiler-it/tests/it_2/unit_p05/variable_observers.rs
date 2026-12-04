@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/variable_observers.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceAnalysisOptions;
 
 fn analyse(source: &str) -> SourceCommandBindings {
     analyse_for(source, "tcl8.6")
@@ -57,7 +57,7 @@ fn original_length_at(bindings: &SourceCommandBindings, source: &str) -> bool {
 
 #[test]
 fn native_constant_allows_reads_and_rejects_a_following_store() {
-    use tcl_compiler::command_binding::SourceRuntimeReachability::{NotEntered, Reached};
+    use tcl_binding::command_binding::SourceRuntimeReachability::{NotEntered, Reached};
     crate::install_surfaces();
     let source = "const fixed 3; set fixed; set fixed 4; llength stable";
     for profile in ["tcl9.0", "tcl9.1"] {
@@ -77,7 +77,7 @@ fn native_constant_allows_reads_and_rejects_a_following_store() {
 
 #[test]
 fn suppressed_unset_and_redeclaration_preserve_a_native_constant() {
-    use tcl_compiler::command_binding::SourceRuntimeReachability::{NotEntered, Reached};
+    use tcl_binding::command_binding::SourceRuntimeReachability::{NotEntered, Reached};
     crate::install_surfaces();
     let source = "const fixed 3; array unset fixed; unset -nocomplain fixed; const fixed 8; set fixed 4; llength stable";
     let bindings = analyse_for(source, "tcl9.1");
@@ -221,7 +221,7 @@ fn recreated_root_read_trace_is_independent_of_the_retired_root_guard() {
 }
 
 fn original_constant_at(
-    context: &tcl_compiler::var_resolve::ResolveContext,
+    context: &tcl_binding::var_resolve::ResolveContext,
     source: &str,
     receiver_offset: usize,
 ) -> Option<String> {
@@ -240,21 +240,21 @@ fn original_constant_at(
         .iter()
         .flat_map(|command| &command.words)
         .find(|word| usize::try_from(word.span().start()).unwrap() == receiver_offset)?;
-    let input = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         tcl_names::word::SignatureSourceNameKey::from_original_native_word(
             word,
             tcl_syntax::word_rules::WordValueRules::from_config(&config),
             context.execution_name_policy?.native_recipe()?,
         )?,
     );
-    let receiver = tcl_compiler::var_resolve::resolve_evaluated_variable_input(
+    let receiver = tcl_binding::var_resolve::resolve_evaluated_variable_input(
         tcl_syntax::naming::NativeVariableInputForm::Combined(input.bytes()),
         context,
         false,
         registry.facts(),
         tcl_registry::TraceOperation::Write,
     );
-    let key = tcl_compiler::var_resolve::canonical_binding_value_key(&receiver)?;
+    let key = tcl_binding::var_resolve::canonical_binding_value_key(&receiver)?;
     context.constant_values.get(&key).cloned()
 }
 #[test]

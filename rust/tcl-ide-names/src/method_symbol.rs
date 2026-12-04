@@ -23,17 +23,16 @@
 //! metadata supplies no live object, native dispatch, edit or execution grant.
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::types::{
-    OriginalSourceMemberDeclaration, OriginalSourceMethodMetadata,
-};
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::{
     OriginalCommandLookup, OriginalCommandPublication, OriginalSourceClassProcCall,
     OriginalSourceConstructorCall,
 };
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::declarations::{ClassDef, ProcDef};
+use tcl_binding::declarations::{OriginalSourceMemberDeclaration, OriginalSourceMethodMetadata};
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::ByteCommandSlot;
 use tcl_ide_model::executable_regions::visit_analysis_executable_commands;
 use tcl_ide_model::hover::Hover;
@@ -46,12 +45,9 @@ use tcl_syntax::naming::NamePolicyProtocol;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OwnObjectMethod {
-    configuration: tcl_compiler::command_binding::OriginalSourceObjectConfigurationTarget,
+    configuration: tcl_binding::command_binding::OriginalSourceObjectConfigurationTarget,
     method: OriginalSourceMethodMetadata,
-    entry: Option<(
-        tcl_compiler::command_binding::SourceReceiverMethodEntry,
-        u64,
-    )>,
+    entry: Option<(tcl_binding::command_binding::SourceReceiverMethodEntry, u64)>,
     call_point: bool,
 }
 
@@ -151,7 +147,7 @@ pub struct OriginalMethodCandidate {
     uri: String,
     class_input: Option<SignatureSourceNameInput>,
     class: Option<CommandAllocationSite>,
-    object: Option<tcl_compiler::command_binding::OriginalSourceObjectConfigurationTarget>,
+    object: Option<tcl_binding::command_binding::OriginalSourceObjectConfigurationTarget>,
     method: OriginalSourceMethodMetadata,
     call_point: bool,
 }
@@ -161,7 +157,7 @@ impl OriginalMethodCandidate {
     #[must_use]
     pub const fn own_object(
         &self,
-    ) -> Option<&tcl_compiler::command_binding::OriginalSourceObjectConfigurationTarget> {
+    ) -> Option<&tcl_binding::command_binding::OriginalSourceObjectConfigurationTarget> {
         self.object.as_ref()
     }
 
@@ -319,14 +315,11 @@ fn consumer_currency(analysis: &AnalysisResult) -> Option<(SourceImage, tcl_lexe
 }
 
 fn own_query(
-    configuration: &tcl_compiler::command_binding::OriginalSourceObjectConfigurationTarget,
+    configuration: &tcl_binding::command_binding::OriginalSourceObjectConfigurationTarget,
     method: &OriginalSourceMethodMetadata,
     selector: (SignatureSourceNameInput, Span),
     is_declaration: bool,
-    entry: Option<(
-        tcl_compiler::command_binding::SourceReceiverMethodEntry,
-        u64,
-    )>,
+    entry: Option<(tcl_binding::command_binding::SourceReceiverMethodEntry, u64)>,
     call_point: bool,
     currency: (SourceImage, tcl_lexer::LexerConfig),
 ) -> OriginalMethodQuery {
@@ -415,8 +408,8 @@ fn temporal_query(
         ));
     }
     let side = match selected.receiver() {
-        tcl_compiler::command_binding::SourceMethodReceiver::Instance => MemberSide::Instance,
-        tcl_compiler::command_binding::SourceMethodReceiver::Class => MemberSide::ClassObject,
+        tcl_binding::command_binding::SourceMethodReceiver::Instance => MemberSide::Instance,
+        tcl_binding::command_binding::SourceMethodReceiver::Class => MemberSide::ClassObject,
     };
     let mut classes = analysis
         .original_class_declarations()
@@ -488,7 +481,7 @@ fn command_query(
         return ControlFlow::Break(None);
     }
     if let Some(call) =
-        tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source,
             analysis,
             command.argv[0].span.start(),
@@ -502,7 +495,7 @@ fn command_query(
         return ControlFlow::Break(source_class_call_query(analysis, call));
     }
     if let Some(call) =
-        tcl_compiler::registry_invocation::source_structure::source_class_proc_call_at(
+        tcl_binding::registry_invocation::source_structure::source_class_proc_call_at(
             source,
             analysis,
             command.argv[0].span.start(),
@@ -555,7 +548,7 @@ fn unresolved_class_lookup_query(
         let Some(definition) = reference.definition() else {
             return ControlFlow::Continue(());
         };
-        if definition.kind() != tcl_compiler::command_binding::SourceCommandDefinitionKind::Class {
+        if definition.kind() != tcl_binding::command_binding::SourceCommandDefinitionKind::Class {
             return ControlFlow::Continue(());
         }
         true
@@ -1046,7 +1039,7 @@ fn publication_class_roots(
     records: &[(&str, &SourceDeclarationMetadata<ClassDef>)],
     publications: &[(
         &str,
-        &tcl_compiler::command_binding::OriginalCommandPublication,
+        &tcl_binding::command_binding::OriginalCommandPublication,
     )],
 ) -> Option<(Vec<usize>, bool)> {
     let mut class_roots = Vec::new();
@@ -1055,9 +1048,8 @@ fn publication_class_roots(
         let definition = publication.definition()?;
         let definition_site = &definition.allocation().site;
         if publication.kind()
-            == tcl_compiler::command_binding::OriginalCommandPublicationKind::Object
-            && definition.kind()
-                == tcl_compiler::command_binding::SourceCommandDefinitionKind::Class
+            == tcl_binding::command_binding::OriginalCommandPublicationKind::Object
+            && definition.kind() == tcl_binding::command_binding::SourceCommandDefinitionKind::Class
         {
             let mut matching_records = records.iter().enumerate().filter(|(_, (owner, record))| {
                 *owner == uri
@@ -1074,9 +1066,9 @@ fn publication_class_roots(
             continue;
         }
         if publication.kind()
-            == tcl_compiler::command_binding::OriginalCommandPublicationKind::Procedure
+            == tcl_binding::command_binding::OriginalCommandPublicationKind::Procedure
             && definition.kind()
-                == tcl_compiler::command_binding::SourceCommandDefinitionKind::Procedure
+                == tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure
             && workspace
                 .original_procedure_declarations()
                 .any(|(owner, declaration)| {
@@ -1326,7 +1318,7 @@ fn metadata_candidate(
     if side == MemberSide::ClassObject {
         return class_object_metadata_candidate(procedures, records, root, &selects);
     }
-    let order = tcl_compiler::command_binding::class_metadata::
+    let order = tcl_binding::command_binding::class_metadata::
         original_instance_metadata_order_for_inventory(
             &records.iter().map(|(_, record)| *record).collect::<Vec<_>>(),
             root,
@@ -1409,8 +1401,8 @@ fn class_delegate_order(
     records: &[(&str, &SourceDeclarationMetadata<ClassDef>)],
     root: usize,
 ) -> Option<Vec<usize>> {
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
-    use tcl_compiler::command_binding::class_metadata::original_direct_metadata_relations_for_records;
+    use tcl_binding::command_binding::class_metadata::original_direct_metadata_relations_for_records;
+    use tcl_binding::declarations::OriginalSourceClassRelationKind;
     let records = records
         .iter()
         .map(|(_, record)| *record)

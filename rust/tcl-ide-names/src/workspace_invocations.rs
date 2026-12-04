@@ -32,12 +32,12 @@ pub struct WorkspaceInvocation {
     logical_source_domain: Option<bool>,
     /// Original naming producer. Reporting names cannot recreate its bytes,
     /// source channel or independently selected dialect policy.
-    pub original_name_input: Option<tcl_compiler::signature_scan::scope::SignatureSourceNameInput>,
+    pub original_name_input: Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput>,
     /// Positioned original lookup geometry, separate from declaration advice
     /// and from a successfully selected command implementation.
-    pub original_lookup: Option<tcl_compiler::command_binding::OriginalCommandLookup>,
+    pub original_lookup: Option<tcl_binding::command_binding::OriginalCommandLookup>,
     /// Lookup purpose retained independently of the source edit span.
-    pub lookup: tcl_compiler::signature_scan::types::SignatureCommandLookup,
+    pub lookup: tcl_binding::signature_scan::types::SignatureCommandLookup,
     /// Document the call site is in.
     pub uri: String,
     /// Command head as written at the call site (no namespace
@@ -57,10 +57,10 @@ pub struct WorkspaceInvocation {
     pub resolved_user_definition: Option<String>,
     /// Actual source implementation selected at this call, independent of its
     /// current slot and the document-final declaration inventory.
-    pub resolved_definition: Option<tcl_compiler::command_binding::SourceCommandDefinition>,
+    pub resolved_definition: Option<tcl_binding::command_binding::SourceCommandDefinition>,
     /// Complete called-slot navigation receipt. A known non-definition cannot
     /// borrow a same-named procedure or class from workspace assistance.
-    pub resolved_command_reference: Option<tcl_compiler::command_binding::SourceCommandReference>,
+    pub resolved_command_reference: Option<tcl_binding::command_binding::SourceCommandReference>,
     /// Byte span of the command-head token in `uri`'s source.
     pub range: Span,
     /// The span does not carry the written command name (an indirect site —
@@ -75,14 +75,13 @@ pub struct WorkspaceInvocation {
     pub rename_safe: bool,
     /// `Some(provenance)` when this site is the **subcommand word** of an
     /// `<ensemble> <sub> …` dispatch, mirroring
-    /// [`tcl_compiler::signature_scan::types::SignatureCommandInvocation::ensemble_dispatch`]
+    /// [`tcl_binding::signature_scan::types::SignatureCommandInvocation::ensemble_dispatch`]
     /// so the cross-document rename path applies the same gate
     /// the in-document one does: a `-map` key is an arbitrary name, so it
     /// must survive a rename of its target unchanged; a `-subcommands` entry
     /// is the target's tail and must follow it.  References report the site
     /// either way.
-    pub ensemble_dispatch:
-        Option<tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance>,
+    pub ensemble_dispatch: Option<tcl_binding::signature_scan::types::EnsembleSubcommandProvenance>,
     /// Span of the innermost proc/class **body** containing this call site,
     /// within [`Self::uri`]; `None` when the call sits at load level.
     ///
@@ -149,7 +148,7 @@ pub fn workspace_invocations<'a>(
 }
 
 fn resolved_user_definition(
-    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
 ) -> Option<String> {
     if inv.resolved_user_definition {
         inv.resolved_qualified_name.clone()

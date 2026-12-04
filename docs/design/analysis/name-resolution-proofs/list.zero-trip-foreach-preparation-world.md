@@ -102,8 +102,8 @@ int main(void) {
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/object_callbacks.rs](../../../../rust/tcl-compiler/src/command_binding/object_callbacks.rs), `SourceCommandBindings::prepare_object_callbacks`: Separately closes actual original object conversion world effects; bytes/cache do not donate class proof.
-- [rust/tcl-compiler/src/command_binding/object_callbacks.rs](../../../../rust/tcl-compiler/src/command_binding/object_callbacks.rs), `command_binding::object_callbacks::tests::stock_conversion_effects_stay_open_on_unknown_zero_trip_inputs` (linked): Retains unknown incoming scalar conversion effects; ordinary current containers require independent selected method/class proof.
+- [rust/tcl-binding/src/command_binding/object_callbacks.rs](../../../../rust/tcl-binding/src/command_binding/object_callbacks.rs), `SourceCommandBindings::prepare_object_callbacks`: Separately closes actual original object conversion world effects; bytes/cache do not donate class proof.
+- [rust/tcl-binding/src/command_binding/object_callbacks.rs](../../../../rust/tcl-binding/src/command_binding/object_callbacks.rs), `command_binding::object_callbacks::tests::stock_conversion_effects_stay_open_on_unknown_zero_trip_inputs` (linked): Retains unknown incoming scalar conversion effects; ordinary current containers require independent selected method/class proof.
 
 ## Evidence
 

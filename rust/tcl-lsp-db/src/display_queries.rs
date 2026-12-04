@@ -23,9 +23,8 @@ use super::document_analysis::file_analysis_incremental;
 use super::{AnalyserConfig, Project, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{
-    Analyser, AnalysisResult, ClassDef, ClassHierarchy, build_class_hierarchy,
-};
+use tcl_binding::declarations::ClassDef;
+use tcl_compiler::analyser::{Analyser, AnalysisResult, ClassHierarchy, build_class_hierarchy};
 use tcl_ide_symbols::document_symbols::DocumentSymbol;
 use tcl_ide_symbols::folding::FoldingRange;
 use tcl_ide_tokens::SemanticTokens;
@@ -137,7 +136,7 @@ pub struct FileTokenFacts {
     pub named_instances: NamedInstanceMap,
     /// Genuine original class/factory/instance source-display owners.
     pub class_cards:
-        Option<tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards>,
+        Option<tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards>,
 }
 
 /// The light (structure-only) per-file tier feeding [`project_class_index`] and
@@ -177,7 +176,7 @@ pub fn file_token_facts(db: &dyn TclDb, file: SourceFile) -> Arc<FileTokenFacts>
 pub(super) fn token_facts_from_analysis(result: AnalysisResult) -> Arc<FileTokenFacts> {
     let mut named_instances = NamedInstanceMap::from_analysis(&result);
     let class_cards =
-        tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards::capture(
+        tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards::capture(
             &result,
         );
     if let Some(cards) = &class_cards {

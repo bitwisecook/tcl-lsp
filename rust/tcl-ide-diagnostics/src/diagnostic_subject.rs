@@ -252,11 +252,11 @@ enum DeclaredObligationDescription {
     LogicalSourceApplicability,
     UnknownEarlierMutation,
 }
-impl From<tcl_compiler::command_binding::OriginalDeclaredSourceObligation>
+impl From<tcl_binding::command_binding::OriginalDeclaredSourceObligation>
     for DeclaredObligationDescription
 {
-    fn from(value: tcl_compiler::command_binding::OriginalDeclaredSourceObligation) -> Self {
-        use tcl_compiler::command_binding::OriginalDeclaredSourceObligation;
+    fn from(value: tcl_binding::command_binding::OriginalDeclaredSourceObligation) -> Self {
+        use tcl_binding::command_binding::OriginalDeclaredSourceObligation;
         match value {
             OriginalDeclaredSourceObligation::DeferredLogicalBodyApplicability => {
                 Self::DeferredLogicalBodyApplicability
@@ -351,11 +351,11 @@ enum RegisteredInstanceObligationDescription {
     UnavailableCallbackLookupFrame,
     UnacceptedSourceArity,
 }
-impl From<&tcl_compiler::command_binding::SourceCommandTransitionObligation>
+impl From<&tcl_binding::command_binding::SourceCommandTransitionObligation>
     for RegisteredInstanceObligationDescription
 {
-    fn from(value: &tcl_compiler::command_binding::SourceCommandTransitionObligation) -> Self {
-        use tcl_compiler::command_binding::SourceCommandTransitionObligation as Obligation;
+    fn from(value: &tcl_binding::command_binding::SourceCommandTransitionObligation) -> Self {
+        use tcl_binding::command_binding::SourceCommandTransitionObligation as Obligation;
         match value {
             Obligation::WrittenTransitionApplicability => Self::WrittenTransitionApplicability,
             Obligation::OriginalCallbackTargetApplicability => {
@@ -742,9 +742,9 @@ pub struct DiagnosticSubjectData {
 }
 
 fn command_availability_description(
-    original: &tcl_compiler::registry_invocation::OriginalSourceCommandAvailability,
+    original: &tcl_binding::registry_invocation::OriginalSourceCommandAvailability,
 ) -> SubjectDescription {
-    use tcl_compiler::registry_invocation::CommandSourceAvailabilityDomain as Domain;
+    use tcl_binding::registry_invocation::CommandSourceAvailabilityDomain as Domain;
     use tcl_registry::model::CommandSourceUnavailabilityKind as Kind;
     SubjectDescription::CommandAvailability {
         command: original.descriptor().command().to_owned(),
@@ -769,10 +769,10 @@ fn command_availability_description(
 }
 
 fn callback_capture_description(
-    target: &tcl_compiler::command_binding::OriginalSourceCallbackProcedureTarget,
+    target: &tcl_binding::command_binding::OriginalSourceCallbackProcedureTarget,
     ordinal: usize,
 ) -> Option<CallbackCaptureDescription> {
-    use tcl_compiler::registry_invocation::InvocationWordOrigin as Origin;
+    use tcl_binding::registry_invocation::InvocationWordOrigin as Origin;
     let word = target.argument_word(ordinal)?;
     Some(CallbackCaptureDescription {
         origin: match target.argument_origin(ordinal)? {
@@ -806,7 +806,7 @@ fn callback_capture_description(
 fn callback_target_description(
     selection: &tcl_compiler::analyser::SourceCallbackSignatureLookup,
 ) -> Option<CallbackTargetDescription> {
-    use tcl_compiler::command_binding::OriginalSourceCallbackProcedureTargetKind as Kind;
+    use tcl_binding::command_binding::OriginalSourceCallbackProcedureTargetKind as Kind;
     let original = selection.original();
     let count = selection.captured_argument_count()?;
     let (kind, slot, captures, lineage) = if let Some(target) = original.target() {

@@ -519,7 +519,7 @@ fn computed_namespace_word(
     cmd: &tcl_source::segment::SegmentedCommand,
     cell: &str,
     roles: Option<&[(usize, tcl_registry::ArgRole)]>,
-    metadata: Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(Span, HazardKind)> {
     for (idx, word) in cmd.texts.iter().skip(1).enumerate() {
         if !word.contains(['$', '[']) {
@@ -533,10 +533,10 @@ fn computed_namespace_word(
             None => HazardKind::UnknownRole,
         };
         if matches!(kind, HazardKind::Computed)
-            && tcl_compiler::dynamic_names::source_name_pattern_can_spell(
+            && tcl_binding::dynamic_names::source_name_pattern_can_spell(
                 word,
                 cell,
-                tcl_compiler::dynamic_names::SourceNamePatternPurpose::NamespaceName,
+                tcl_binding::dynamic_names::SourceNamePatternPurpose::NamespaceName,
                 metadata,
             ) == Some(false)
         {
@@ -580,7 +580,7 @@ fn namespace_rename_hazard(
     };
     let config = current.config();
     let metadata = analysis.resolved_input.as_ref().and_then(|input| {
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             current.registry(),
             input,
             config,
@@ -610,13 +610,13 @@ fn namespace_rename_hazard(
             positive = dispatch_regions::dispatch_scan_regions(source, analysis, dialect, cmd);
             positive.as_slice()
         };
-        let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, analysis, cmd,
         );
         let roles = words
             .as_ref()
             .filter(|words| words.roles().is_some())
-            .map(tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords::written_argument_roles);
+            .map(tcl_binding::registry_invocation::source_structure::OriginalRegistryWords::written_argument_roles);
         if let Some(computed) = computed_namespace_word(cmd, cell, roles.as_deref(), metadata) {
             hazard = Some(computed);
             return;

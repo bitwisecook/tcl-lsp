@@ -24,8 +24,8 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
 #[test]
 fn logical_alias_templates_keep_actual_procedure_and_namespace_source_frames() {

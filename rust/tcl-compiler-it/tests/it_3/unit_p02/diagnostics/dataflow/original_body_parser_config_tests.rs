@@ -48,7 +48,7 @@ fn original_body_reference_suppression_follows_the_references_in_the_body() {
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Unknown literal heads cannot grant a script role to inert argument data.
     let config = tcl_lexer::LexerConfig::for_file_grammar(
-        tcl_compiler::environment_ingress::resolve_environment("tcl9.1").grammar(),
+        tcl_model::environment_ingress::resolve_environment("tcl9.1").grammar(),
     );
     assert!(body_references_param(
         "puts $parameter",

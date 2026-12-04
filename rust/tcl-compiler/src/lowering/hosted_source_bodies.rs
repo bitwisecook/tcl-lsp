@@ -54,7 +54,7 @@ impl Lowerer<'_> {
 
     fn retain_hosted_procedure_body(
         &mut self,
-        card: &std::sync::Arc<crate::command_binding::OriginalHostedProcedureBody>,
+        card: &std::sync::Arc<tcl_binding::command_binding::OriginalHostedProcedureBody>,
     ) {
         let Some(input) = self.module.source_metadata_input.as_ref() else {
             return;
@@ -97,7 +97,7 @@ impl Lowerer<'_> {
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: parameters,
             span: card.span(),
             body,

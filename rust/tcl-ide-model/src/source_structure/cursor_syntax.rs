@@ -298,7 +298,7 @@ pub fn original_complete_cursor_word(
 pub(crate) fn original_variable_word_end(
     source: &str,
     analysis: &AnalysisResult,
-    root: &tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot,
+    root: &tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot,
     end: u32,
 ) -> Option<()> {
     let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
@@ -389,7 +389,7 @@ pub fn original_method_site_at(
     if command.is_partial {
         return None;
     }
-    if tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    if tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, command,
     )
     .is_some_and(|words| {

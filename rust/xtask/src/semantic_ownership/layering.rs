@@ -41,6 +41,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-values",
     "tcl-model",
     "tcl-ir",
+    "tcl-binding",
 ];
 
 #[derive(Deserialize)]
@@ -109,69 +110,92 @@ struct Dependency {
     features: Vec<String>,
 }
 
+/// The workspace crates a foundation crate may depend on, or `None` for a
+/// crate with no foundation owner list.
+fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
+    match package {
+        "tcl-bigip-schema" => Some(&["tcl-dialect"]),
+        "tcl-native-model" => Some(&[
+            "tcl-cmd-core",
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-lexer",
+            "tcl-runtime-api",
+            "tcl-syntax",
+        ]),
+        "tcl-source" => Some(&["tcl-core-types", "tcl-dialect", "tcl-lexer", "tcl-syntax"]),
+        "tcl-names" => Some(&[
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-lexer",
+            "tcl-native-model",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-syntax",
+        ]),
+        "tcl-values" => Some(&[
+            "tcl-dialect",
+            "tcl-expr",
+            "tcl-lexer",
+            "tcl-names",
+            "tcl-native-model",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-source",
+            "tcl-syntax",
+        ]),
+        "tcl-source-store" => Some(&["tcl-cmd-core", "tcl-dialect", "tcl-platform"]),
+        "tcl-model" => Some(&[
+            "tcl-cmd-core",
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-lexer",
+            "tcl-names",
+            "tcl-native-model",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-source",
+            "tcl-syntax",
+            "tcl-values",
+        ]),
+        "tcl-ir" => Some(&[
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-expr",
+            "tcl-lexer",
+            "tcl-model",
+            "tcl-names",
+            "tcl-native-model",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-source",
+            "tcl-syntax",
+        ]),
+        "tcl-binding" => Some(&[
+            "tcl-cmd-core",
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-expr",
+            "tcl-ir",
+            "tcl-lexer",
+            "tcl-model",
+            "tcl-names",
+            "tcl-native-model",
+            "tcl-regex",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-source",
+            "tcl-syntax",
+            "tcl-values",
+        ]),
+        _ => None,
+    }
+}
+
 fn foundation_violations(packages: &[Package]) -> Vec<String> {
     let mut violations = Vec::new();
     for package in packages {
-        let allowed: Option<&[&str]> = match package.name.as_str() {
-            "tcl-bigip-schema" => Some(&["tcl-dialect"]),
-            "tcl-native-model" => Some(&[
-                "tcl-cmd-core",
-                "tcl-core-types",
-                "tcl-dialect",
-                "tcl-lexer",
-                "tcl-runtime-api",
-                "tcl-syntax",
-            ]),
-            "tcl-source" => Some(&["tcl-core-types", "tcl-dialect", "tcl-lexer", "tcl-syntax"]),
-            "tcl-names" => Some(&[
-                "tcl-core-types",
-                "tcl-dialect",
-                "tcl-lexer",
-                "tcl-native-model",
-                "tcl-registry",
-                "tcl-runtime-api",
-                "tcl-syntax",
-            ]),
-            "tcl-values" => Some(&[
-                "tcl-dialect",
-                "tcl-expr",
-                "tcl-lexer",
-                "tcl-names",
-                "tcl-native-model",
-                "tcl-registry",
-                "tcl-runtime-api",
-                "tcl-source",
-                "tcl-syntax",
-            ]),
-            "tcl-source-store" => Some(&["tcl-cmd-core", "tcl-dialect", "tcl-platform"]),
-            "tcl-model" => Some(&[
-                "tcl-cmd-core",
-                "tcl-core-types",
-                "tcl-dialect",
-                "tcl-lexer",
-                "tcl-names",
-                "tcl-native-model",
-                "tcl-registry",
-                "tcl-runtime-api",
-                "tcl-source",
-                "tcl-syntax",
-                "tcl-values",
-            ]),
-            "tcl-ir" => Some(&[
-                "tcl-core-types",
-                "tcl-dialect",
-                "tcl-expr",
-                "tcl-lexer",
-                "tcl-model",
-                "tcl-names",
-                "tcl-native-model",
-                "tcl-registry",
-                "tcl-runtime-api",
-                "tcl-source",
-                "tcl-syntax",
-            ]),
-            _ => None,
-        };
+        let allowed = foundation_owners(&package.name);
         for dependency in &package.dependencies {
             if allowed.is_some_and(|owners| {
                 !(owners.contains(&dependency.name.as_str())

@@ -36,7 +36,7 @@ use super::{CrossFileCalls, SourceInheritance};
 pub(in super::super) fn defined_original_commands_from_analysis(
     text: &str,
     result: &AnalysisResult,
-) -> Vec<tcl_compiler::signature_scan::scope::SignatureSourceCommand> {
+) -> Vec<tcl_binding::signature_scan::scope::SignatureSourceCommand> {
     let Some(input) = result.resolved_input.as_ref() else {
         return Vec::new();
     };
@@ -47,7 +47,7 @@ pub(in super::super) fn defined_original_commands_from_analysis(
         return Vec::new();
     }
     let inventory =
-        tcl_compiler::registry_invocation::source_structure::source_procedure_publications(
+        tcl_binding::registry_invocation::source_structure::source_procedure_publications(
             text, result,
         );
     let mut procedures = inventory.as_ref().map_or_else(
@@ -66,7 +66,7 @@ pub(in super::super) fn defined_original_commands_from_analysis(
         },
     );
     if let Some(inventory) =
-        tcl_compiler::registry_invocation::source_structure::source_class_publications(text, result)
+        tcl_binding::registry_invocation::source_structure::source_class_publications(text, result)
     {
         procedures.extend(
             inventory
@@ -214,7 +214,7 @@ pub(in super::super) fn settle_call_against_workspace<'a>(
     analysis: &AnalysisResult,
     registry: &CommandRegistry,
     uri: &str,
-    inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    inv: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
     exports: &dyn tcl_ide_names::namespace_import::NamespaceExportOracle,
     call_off: u32,
 ) -> Option<&'a str> {
@@ -279,7 +279,7 @@ pub(in super::super) fn settle_cross_file_calls(
     for invocation in &analysis.command_invocations {
         let key = (invocation.range.start(), invocation.range.end());
         if invocation.is_mathfunc_call {
-            let Some(occurrence) = tcl_compiler::command_binding::logical_math_function_at(
+            let Some(occurrence) = tcl_binding::command_binding::logical_math_function_at(
                 analysis,
                 source,
                 invocation.range.start(),
@@ -300,7 +300,7 @@ pub(in super::super) fn settle_cross_file_calls(
             continue;
         }
         let Some(request) =
-            tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
                 source,
                 analysis,
                 invocation.range.start(),

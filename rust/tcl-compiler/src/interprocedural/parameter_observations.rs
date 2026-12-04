@@ -19,10 +19,10 @@
 //! How a body uses each parameter, read from the original source words: references, forwarding, aliases, conditions and returns.
 
 use super::{LocalFacts, ProcArgTrait, ProcScan, ScanCtx};
-use crate::command_binding::ir::ProcedureId;
-use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 pub(super) fn original_parameter_observation_owner(scan: ProcScan<'_>) -> Option<ProcedureId> {
@@ -57,7 +57,9 @@ pub(super) fn original_parameter_observation_owner(scan: ProcScan<'_>) -> Option
             card.matches_procedure(module, procedure)
         } else {
             let topology =
-                crate::var_escape::original_slots::original_procedure_topology(module, procedure)?;
+                tcl_binding::command_binding::argument_slots::original_procedure_topology(
+                    module, procedure,
+                )?;
             if topology
                 .bindings(topology.parameters().len())
                 .ok()?
@@ -152,7 +154,7 @@ pub(super) fn original_word_reference_names(
 }
 
 fn original_command_parameter_names(ctx: ScanCtx<'_>) -> Option<HashSet<String>> {
-    let (_, words) = crate::registry_invocation::original_command_words_for_module(
+    let (_, words) = tcl_binding::registry_invocation::original_command_words_for_module(
         ctx.registry,
         ctx.source_module,
         ctx.current_tokens?,
@@ -172,7 +174,7 @@ pub(super) fn note_original_command_references(ctx: ScanCtx<'_>, facts: &mut Loc
         facts.param_observations_incomplete = true;
     }
     let Some(roles) = ctx.current_tokens.and_then(|tokens| {
-        crate::registry_invocation::original_source_name_roles(ctx.registry, tokens)
+        tcl_binding::registry_invocation::original_source_name_roles(ctx.registry, tokens)
     }) else {
         facts.param_observations_incomplete = true;
         return;
@@ -233,7 +235,7 @@ pub(super) fn note_original_authored_body_call_parameters(
         return;
     }
     let Some(calls) = ctx.current_tokens.and_then(|tokens| {
-        crate::registry_invocation::original_authored_body_procedure_calls_for_module(
+        tcl_binding::registry_invocation::original_authored_body_procedure_calls_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,
@@ -257,7 +259,7 @@ pub(super) fn note_original_authored_body_call_parameters(
 /// commands; runtime entry/lookup/observer uncertainty remains explicit.
 pub(super) fn note_original_authored_alias_parameters(ctx: ScanCtx<'_>, facts: &mut LocalFacts) {
     let command = ctx.current_tokens.and_then(|tokens| {
-        crate::registry_invocation::original_authored_parameter_source_command_for_module(
+        tcl_binding::registry_invocation::original_authored_parameter_source_command_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,
@@ -334,7 +336,7 @@ pub(super) fn original_parameter_expression_config(
     ctx: ScanCtx<'_>,
 ) -> Option<tcl_lexer::LexerConfig> {
     let tokens = ctx.current_tokens?;
-    let (config, words) = crate::registry_invocation::original_command_words_for_module(
+    let (config, words) = tcl_binding::registry_invocation::original_command_words_for_module(
         ctx.registry,
         ctx.source_module,
         tokens,
@@ -353,8 +355,8 @@ pub(super) fn original_parameter_expression_config(
         (module.procedure_ids.owns(id) && card.matches_procedure(module, procedure))
             .then_some(())?;
         let mut matches = false;
-        crate::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
-            use crate::command_binding::ir::Statement;
+        tcl_binding::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
+            use tcl_binding::command_binding::ir::Statement;
             let original = |node: &crate::expr_ast::ExprNode, original_base: Option<u32>| {
                 std::ptr::eq(node, expression) && original_base == base
             };
@@ -404,7 +406,7 @@ pub(super) fn original_parameter_expression_config(
         operands.next()?;
         operands.next().is_none().then_some(config)
     } else {
-        let (original, _) = crate::registry_invocation::original_lowered_expression_syntax(
+        let (original, _) = tcl_binding::registry_invocation::original_lowered_expression_syntax(
             expression, base, tokens,
         )?;
         (original == config).then_some(config)
@@ -422,7 +424,7 @@ pub(super) fn note_original_return_parameter(
     let name = || {
         let value = value?;
         let tokens = ctx.current_tokens?;
-        let (_, words) = crate::registry_invocation::original_command_words_for_module(
+        let (_, words) = tcl_binding::registry_invocation::original_command_words_for_module(
             ctx.registry,
             ctx.source_module,
             tokens,

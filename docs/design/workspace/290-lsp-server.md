@@ -397,14 +397,16 @@ settings requests and coalescing, source input updates and retirement,
 tracked factory hover inputs, and semantic-token convergence state.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
-checked path admission, canonical file URIs and store-backed publication guards.
-The transport calls
-the workspace crate for candidate discovery, bounded scans and SpecTcl pack
-discovery, loading and overlay installation, diagnostics
-for report assembly, rendering and outbound coalescing, navigation for
-snapshot and conditional factory hover, and commands for registry queries,
-BIG-IP, XC, Explorer and diagram computation. Source and version checks
-still surround those calls. The F5 adapter owns model validation, object references and document links.
+checked path admission, canonical file URIs, store-backed publication guards
+and bounded transform receipts. The workspace crate owns candidate discovery,
+bounded scans, package indexing and search paths, and SpecTcl pack discovery,
+loading and overlay installation. The diagnostics crate assembles and
+renders reports, formats optimiser rewrite groups, and coalesces outbound
+messages. The navigation crate answers snapshot and conditional factory
+hover and formats full, range and delta semantic tokens. The commands crate
+owns registry queries and BIG-IP, XC, Explorer and diagram computation.
+Source and version checks still surround those calls. The F5 adapter owns
+model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
 pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
@@ -417,7 +419,8 @@ Only the transport package directly depends on `tower-lsp-server`.
 
 The native normal dependency cone contains 461 dependencies at this stage
 and contained 454 immediately before item 290. The design's earlier
-202-dependency target and rebuild measurements remain open. The
-pre-split release build stops at the compiler import errors in item 570
+202-dependency target remains open. The measured hover edit
+rebuilds navigation, transport and the server integration host. Item
+594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in
 the [handover](../../work/name-handling/handover/290/README.md).

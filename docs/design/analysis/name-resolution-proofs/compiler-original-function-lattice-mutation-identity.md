@@ -28,7 +28,7 @@ No native execution of this Rust implementation question is claimed.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `ModuleCommandMutations::snapshot`: Existing complete canonical sorted mutation snapshot and exact reconstruction, without a new trust classification.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `ModuleCommandMutations::snapshot`: Existing complete canonical sorted mutation snapshot and exact reconstruction, without a new trust classification.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `build_procedure_units`: Pass exact mutation obligations in each original memo request and retain independent current CFG equality.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `FunctionUnit::build_for_lattice`: Consume actual keyed mutation obligations for the fold owner rather than substituting an untouched module.
 - [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `FnLatticeEntry`: Structurally retain full original event and module mutation identity in the interned function key.

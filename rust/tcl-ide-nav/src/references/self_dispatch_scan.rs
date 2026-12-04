@@ -238,14 +238,14 @@ fn original_self_dispatch(
     ctx: MyMethodScan<'_>,
     command: &tcl_source::segment::SegmentedCommand,
 ) -> bool {
-    use tcl_compiler::registry_invocation::source_structure;
+    use tcl_binding::registry_invocation::source_structure;
     let Some(input) = ctx.analysis.resolved_input.as_ref() else {
         return false;
     };
     let context = input.context_registry();
     if let Some(words) = source_structure::source_registry_words(ctx.source, ctx.analysis, command)
         && words.origins().get(1)
-            == Some(&tcl_compiler::registry_invocation::InvocationWordOrigin::Written(1))
+            == Some(&tcl_binding::registry_invocation::InvocationWordOrigin::Written(1))
         && words.with_source_schema(&context, |schema| {
             schema
                 .semantics

@@ -24,7 +24,7 @@ use super::{
     CONDITION_TRUTH_OFFSET, LoopFrame, TCL_BREAK, TCL_CONTINUE, WasmEmitter,
 };
 use crate::codegen::emit::Emit;
-use tcl_compiler::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_ALIGN, WASM32_COMPLETION_CODE_OFFSET, WASM32_POINTER_BYTES,
 };

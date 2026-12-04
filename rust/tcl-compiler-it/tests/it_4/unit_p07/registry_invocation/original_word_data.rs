@@ -21,11 +21,11 @@
 
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::command_binding::ir::CommandTokens;
-use tcl_compiler::command_binding::ir::Module;
-use tcl_compiler::command_binding::ir::Statement;
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::*;
 
 fn original_module(source: &str) -> (std::sync::Arc<tcl_registry::model::ContextRegistry>, Module) {
     let context =
@@ -158,8 +158,7 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
     no_input.source_metadata_input = None;
     assert!(original_literal_argument_data_for_module(facts, &no_input, original, 0).is_none());
     let mut synthetic = original.clone();
-    synthetic.synthetic =
-        Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
+    synthetic.synthetic = Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
     assert!(original_literal_argument_data_for_module(facts, &module, &synthetic, 0).is_none());
     let mut detached = original.clone();
     detached.facts.source_binding = None;

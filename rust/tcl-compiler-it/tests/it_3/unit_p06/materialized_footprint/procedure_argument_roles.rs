@@ -19,7 +19,7 @@
 //! Original procedure argument roles and argv: native and Logical owners and their refusals.
 
 use super::*;
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn original_logical_procedure_roles_keep_declaration_layout_separate_from_allocation_advice() {
@@ -42,7 +42,7 @@ fn original_logical_procedure_roles_keep_declaration_layout_separate_from_alloca
         assert!(binding.proved_handler_target().is_none());
         let mut changed = tokens.clone();
         changed.synthetic =
-            Some(tcl_compiler::command_binding::ir::SyntheticMarker::EvaluatedArguments);
+            Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments);
         let mut altered_config = input.lexer_config();
         altered_config.strict_quoting = !altered_config.strict_quoting;
     }
@@ -61,17 +61,17 @@ fn original_logical_procedure_argv_keeps_unentered_alias_prefix_and_literal_chil
     assert!(binding.unknown);
     assert_eq!(
         binding.targets,
-        [] as [tcl_compiler::command_binding::SourceCommandTarget; 0]
+        [] as [tcl_binding::command_binding::SourceCommandTarget; 0]
     );
     assert!(binding.proved_execution_target().is_none());
     assert!(binding.proved_handler_target().is_none());
     assert_ne!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+        tcl_binding::command_binding::SourceRuntimeReachability::Reached
     );
     assert_ne!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+        tcl_binding::command_binding::SourceRuntimeReachability::Conditional
     );
 }
 

@@ -25,9 +25,9 @@
 //! members, and live command substitutions.
 
 use crate::original_invocation::schema_script_arguments;
+use tcl_binding::lambda_literal::{split_lambda_literal, split_original_lambda_literal};
+use tcl_binding::realm::CommandBindingRealm;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::lambda_literal::{split_lambda_literal, split_original_lambda_literal};
-use tcl_compiler::realm::CommandBindingRealm;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Token, TokenType, close_quote_offset_in};
 use tcl_registry::definer::DefinitionBodyGrammar;
@@ -319,7 +319,7 @@ struct ExecutableWalker<'a, F> {
     region_probe: Option<&'a mut RegionProbe>,
     coverage_regions: Option<&'a mut Vec<(tcl_lexer::Span, u32)>>,
     analysis: Option<&'a AnalysisResult>,
-    definition_parent: Option<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+    definition_parent: Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
 }
 
 impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
@@ -345,7 +345,7 @@ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
         &mut self,
         span: tcl_lexer::Span,
         depth: u32,
-        parent: Option<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
+        parent: Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
         context: ExecutableContext,
     ) -> bool {
         let previous = std::mem::replace(&mut self.definition_parent, parent);
@@ -512,7 +512,7 @@ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
         command: &SegmentedCommand,
         depth: u32,
         definition_members: Option<
-            &tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion,
+            &tcl_binding::registry_invocation::OriginalSourceDefinitionMemberRegion,
         >,
     ) -> bool {
         // naming.core.original-executable-region-context
@@ -544,7 +544,7 @@ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
             return false;
         }
         if let Some(words) =
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
                 self.source,
                 analysis,
                 command,
@@ -552,7 +552,7 @@ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
         {
             for body in words.source_script_bodies_for(
                 &context,
-                tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
             ) {
                 let parent = body.definition_parent_for(&context, self.definition_parent.as_ref());
                 if self.original_region(
@@ -579,14 +579,14 @@ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
             return self.original_lambda_regions(&words, &context, depth);
         }
         if let Some(declared) =
-            tcl_compiler::registry_invocation::source_structure::source_declared_command_words(
+            tcl_binding::registry_invocation::source_structure::source_declared_command_words(
                 self.source,
                 analysis,
                 command,
             )
         {
             for body in declared.source_script_bodies_for(
-                tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
             ) {
                 if self.original_region(
                     body.content_span(),
@@ -603,7 +603,7 @@ impl<F: FnMut(&SegmentedCommand, HeadWords<'_>, ExecutableContext) -> bool>
 
     fn original_lambda_regions(
         &mut self,
-        words: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         context: &tcl_registry::model::ContextRegistry,
         depth: u32,
     ) -> bool {

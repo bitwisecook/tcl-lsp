@@ -473,7 +473,7 @@ impl<F: Facts> Script<F> {
 /// `tcl_compiler::lowering`, which already caps its own construction at 256 and
 /// emits a `Statement::Barrier` past that point), capped here independently
 /// for defence-in-depth and consistency with every other full-tree walker in
-/// this crate (`optimiser::MAX_OPTIMISER_WALK_DEPTH`,
+/// this crate (`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`,
 /// `codegen::structured::MAX_STRUCTURED_DEPTH`), since this is a `pub`
 /// utility any future caller could hand a `Script` built some other way.
 const MAX_FOR_EACH_STATEMENT_DEPTH: tcl_core_types::RecursionLimit =

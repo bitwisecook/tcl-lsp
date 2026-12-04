@@ -67,9 +67,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use crate::analyser::state::VarCommandSite;
-use crate::analyser::types::ClassDef;
-use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::declarations::ClassDef;
 
 /// Why an object→class binding (or a dispatch) collapsed to ⊤.
 ///
@@ -436,7 +436,7 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
     let mut out: HashMap<String, Vec<AssignKind>> = HashMap::new();
     let registry = cu.ir_module.resolved_registry();
     let Some(context) =
-        crate::registry_invocation::retained_module_metadata_context(registry, &cu.ir_module)
+        tcl_binding::registry_invocation::retained_module_metadata_context(registry, &cu.ir_module)
     else {
         return out;
     };
@@ -448,7 +448,7 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
             for stmt in &block.statements {
                 // `oo::objdefine $var …` — per-object mutation of the receiver.
                 if let Some(invocation) = stmt.tokens().and_then(|tokens| {
-                    crate::registry_invocation::source_structure::original_registry_words_for_module(
+                    tcl_binding::registry_invocation::source_structure::original_registry_words_for_module(
                         &cu.ir_module, registry, tokens,
                     )
                 })
@@ -461,7 +461,7 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
                     out.entry(v).or_default().push(AssignKind::PerObject);
                 }
                 let assignments = stmt.tokens().map_or_default(|tokens| {
-                    crate::registry_invocation::advisory_value_assignments_in_context(
+                    tcl_binding::registry_invocation::advisory_value_assignments_in_context(
                         &context, tokens,
                     )
                 });
@@ -486,11 +486,11 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
 /// index alone cannot promote an unknown invocation into a known class.
 fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
     word: &tcl_source::words::WordExpr,
-    parent: Option<&crate::command_binding::ir::CommandTokens>,
+    parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
     index: &HashMap<String, ClassDef, S>,
     config: tcl_lexer::LexerConfig,
-    context: crate::registry_invocation::InvocationMetadataContext<'_>,
+    context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
 ) -> AssignKind {
     use tcl_source::words::WordExpr;
     use tcl_source::words::WordPart;
@@ -512,7 +512,7 @@ fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
         }
         if let Some(tokens) = commands.last()
             && let Some(assistance) =
-                crate::registry_invocation::registry_invocation_assistance_with_metadata_context(
+                tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
                     registry,
                     Some(context),
                     tokens,
@@ -542,19 +542,19 @@ fn classify_bound_rhs<S: std::hash::BuildHasher + Clone>(
 
 /// Original written receiver syntax, independent of entered object identity.
 fn original_objdefine_receiver(
-    statement: &crate::command_binding::ir::Statement,
-    invocation: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    statement: &tcl_binding::command_binding::ir::Statement,
+    invocation: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
 ) -> Option<String> {
     let tokens = statement.tokens()?;
-    let crate::registry_invocation::InvocationWordOrigin::Written(written) =
+    let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
         invocation.origins().get(1)?
     else {
         return None;
     };
     let written_argument = written.checked_sub(1)?;
     let word = tokens.words().get(*written)?;
-    let (crate::command_binding::ir::Statement::Call { args, .. }
-    | crate::command_binding::ir::Statement::Barrier { args, .. }) = statement
+    let (tcl_binding::command_binding::ir::Statement::Call { args, .. }
+    | tcl_binding::command_binding::ir::Statement::Barrier { args, .. }) = statement
     else {
         return None;
     };
@@ -951,7 +951,7 @@ mod tests {
     }
 
     fn cls(qname: &str, supers: &[&str], methods: &[&str]) -> ClassDef {
-        use crate::analyser::types::MethodDef;
+        use tcl_binding::declarations::MethodDef;
         use tcl_lexer::Span;
         let mut cd = ClassDef {
             name: qname.trim_start_matches("::").to_string(),
@@ -966,9 +966,10 @@ mod tests {
                     name: (*m).to_string(),
                     params: Vec::new(),
                     params_computed: false,
-                    formal_count: crate::signature_scan::formal_count::SourceFormalCount::Authored(
-                        tcl_dialect::ParameterGrammar::Tcl,
-                    ),
+                    formal_count:
+                        tcl_binding::signature_scan::formal_count::SourceFormalCount::Authored(
+                            tcl_dialect::ParameterGrammar::Tcl,
+                        ),
                     name_span: Span::new(0, 0),
                     body_span: Span::new(0, 0),
                     kind: "method".into(),

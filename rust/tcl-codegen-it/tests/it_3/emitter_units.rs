@@ -21,7 +21,7 @@ use crate::body_identity::fixture_id;
 #[test]
 fn procedure_emission_keeps_body_geometry_separate_from_its_display_name() {
     use std::sync::Arc;
-    use tcl_compiler::command_binding::ir::{Script, Statement};
+    use tcl_binding::command_binding::ir::{Script, Statement};
     use tcl_core_types::ByteNamespacePath;
     use tcl_names::command::{AllocationIncarnation, CommandAllocationSite};
     use tcl_names::namespace::SourceNamespaceKey;
@@ -118,7 +118,7 @@ fn unavailable_procedure_namespace_keeps_the_original_declaration_call() {
         .statements
         .iter()
         .find_map(|statement| match statement {
-            tcl_compiler::command_binding::ir::Statement::Call { tokens, .. } => tokens.as_ref(),
+            tcl_binding::command_binding::ir::Statement::Call { tokens, .. } => tokens.as_ref(),
             _ => None,
         })
         .expect("actual original declaration call");

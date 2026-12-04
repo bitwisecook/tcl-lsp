@@ -18,8 +18,10 @@
 
 //! Original Registry and declared source syntax shared by naming and diagnostics.
 
-use crate::registry_invocation::source_structure::{OriginalOperandSource, OriginalRegistryWords};
 use std::sync::Arc;
+use tcl_binding::registry_invocation::source_structure::{
+    OriginalOperandSource, OriginalRegistryWords,
+};
 use tcl_lexer::{NativeWord, Span, Token};
 
 // The source-schema callback lends a different argv lifetime at each call.
@@ -219,7 +221,7 @@ impl RegistrySourceDiagnosticSubject {
         let argument = self.argument?;
         matches!(
             self.words.origins().get(argument.checked_add(1)?),
-            Some(crate::registry_invocation::InvocationWordOrigin::BindingPrefix(_))
+            Some(tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_))
         )
         .then_some(())?;
         Some(self.words.head_source()?.word()?.span())
@@ -441,14 +443,14 @@ impl OriginalDiagnosticInvocation {
         argument.checked_add(1).is_some_and(|index| {
             matches!(
                 self.words.origins().get(index),
-                Some(crate::registry_invocation::InvocationWordOrigin::BindingPrefix(_))
+                Some(tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_))
             )
         })
     }
     pub(super) fn written_index(&self, argument: usize) -> Option<usize> {
         self.operand(argument)?;
         match self.words.origins().get(argument.checked_add(1)?)? {
-            crate::registry_invocation::InvocationWordOrigin::Written(index) => {
+            tcl_binding::registry_invocation::InvocationWordOrigin::Written(index) => {
                 index.checked_sub(1)
             }
             _ => None,
@@ -689,7 +691,7 @@ pub enum DeclaredSourceDiagnosticKind {
 /// handler, concatenation semantics or successful execution are inherited.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeclaredSourceDiagnosticSubject {
-    words: Arc<crate::command_binding::OriginalDeclaredCommandWords>,
+    words: Arc<tcl_binding::command_binding::OriginalDeclaredCommandWords>,
     kind: DeclaredSourceDiagnosticKind,
     argument: Option<usize>,
     span: Span,
@@ -697,7 +699,7 @@ pub struct DeclaredSourceDiagnosticSubject {
 impl DeclaredSourceDiagnosticSubject {
     /// Original source contract with full input, provenance and obligations.
     #[must_use]
-    pub fn words(&self) -> &crate::command_binding::OriginalDeclaredCommandWords {
+    pub fn words(&self) -> &tcl_binding::command_binding::OriginalDeclaredCommandWords {
         &self.words
     }
     /// Authored diagnostic purpose, independent of presentation or codes.
@@ -716,7 +718,7 @@ impl DeclaredSourceDiagnosticSubject {
         self.span
     }
     pub(super) fn at_extent(
-        words: Arc<crate::command_binding::OriginalDeclaredCommandWords>,
+        words: Arc<tcl_binding::command_binding::OriginalDeclaredCommandWords>,
         kind: DeclaredSourceDiagnosticKind,
         span: Span,
     ) -> Option<super::DiagnosticSubject> {
@@ -750,7 +752,7 @@ impl DeclaredSourceDiagnosticSubject {
 #[derive(Debug)]
 pub(super) enum OriginalDiagnosticSource {
     Registry(OriginalDiagnosticInvocation),
-    Declared(Arc<crate::command_binding::OriginalDeclaredCommandWords>),
+    Declared(Arc<tcl_binding::command_binding::OriginalDeclaredCommandWords>),
 }
 impl OriginalDiagnosticSource {
     /// Effective source roles retain Registry or declaration ownership.
@@ -817,7 +819,7 @@ impl OriginalDiagnosticSource {
             Self::Declared(original) => &original.descriptor().name,
         }
     }
-    pub(super) fn arguments(&self) -> &[crate::registry_invocation::EffectiveInvocationWord] {
+    pub(super) fn arguments(&self) -> &[tcl_binding::registry_invocation::EffectiveInvocationWord] {
         match self {
             Self::Registry(original) => original.words().arguments(),
             Self::Declared(original) => original.arguments(),

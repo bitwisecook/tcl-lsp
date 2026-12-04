@@ -20,7 +20,7 @@
 
 use super::super::config::FormatterConfig;
 use super::{ArgKind, FormattingSourceLayout, ParsedCommand};
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::SourceMap;
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, Traits};
@@ -282,7 +282,7 @@ fn apply_expression_bracing(
     config: &FormatterConfig,
     registry: FactView<'_>,
 ) {
-    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &SourceMap::new(whole),
         config.lexer_config(),
         segment,
@@ -304,7 +304,7 @@ fn apply_selected_operand_geometry(
     selected: &tcl_ide_model::original_invocation::OriginalRegistryWords,
 ) {
     for (ordinal, operand) in selected.operands.iter().enumerate() {
-        let Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)) =
+        let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
             selected.origins.get(ordinal.saturating_add(1))
         else {
             continue;
@@ -365,7 +365,7 @@ fn apply_selected_command_roles(
     cmd.source_traits = Some(traits);
     cmd.source_case = case.and_then(|(descriptor, ordinal)| {
         match selected.origins.get(ordinal.checked_add(1)?)? {
-            tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)
+            tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)
                 if *written > 0 && *written < cmd.args.len() =>
             {
                 Some((*written, descriptor))
@@ -381,7 +381,7 @@ fn apply_selected_command_roles(
     apply_selected_operand_geometry(cmd, selected);
     let mut written_roles = Vec::new();
     for &(ordinal, role) in roles {
-        let Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)) =
+        let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
             selected.origins.get(ordinal.saturating_add(1))
         else {
             continue;
@@ -422,7 +422,7 @@ fn apply_selected_command_roles(
         .skip(1)
         .enumerate()
         .all(|(index, origin)| {
-            *origin == tcl_compiler::registry_invocation::InvocationWordOrigin::Written(index + 1)
+            *origin == tcl_binding::registry_invocation::InvocationWordOrigin::Written(index + 1)
         });
     if identity_arguments && selected.arguments.len() + 1 == cmd.args.len() {
         cmd.resolved_name.clone_from(&selected.command);

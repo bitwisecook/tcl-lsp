@@ -18,10 +18,11 @@
 
 //! Conditional source instance candidates, independent of receiver identity.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef};
-use tcl_compiler::command_binding::OriginalSourceClassInstanceWords;
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::command_binding::OriginalSourceClassInstanceWords;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
 use tcl_names::word::SignatureSourceNameKey;
 
@@ -192,7 +193,7 @@ pub fn instance_completion_source<'a>(
         .max_by_key(|command| command.argv[0].span.start())?;
     let offset = command.argv.first()?.span.start();
     if let Some(receipt) =
-        tcl_compiler::registry_invocation::source_structure::source_class_instance_words_at(
+        tcl_binding::registry_invocation::source_structure::source_class_instance_words_at(
             source, analysis, offset,
         )
     {

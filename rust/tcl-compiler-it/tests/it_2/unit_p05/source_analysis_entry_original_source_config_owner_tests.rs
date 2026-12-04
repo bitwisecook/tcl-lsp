@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/source_analysis_entry.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn original_source_config_survives_independent_handler_policy_without_native_entry() {
@@ -55,7 +55,7 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
             };
             assert_eq!(options.native_lexer_config(config), config);
             let bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     config,
                     registry.facts(),

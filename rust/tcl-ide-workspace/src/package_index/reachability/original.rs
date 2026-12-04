@@ -19,11 +19,11 @@
 //! Conditional package-index paths from genuine original source schemas.
 
 use super::{AfterIf, Condition, Conditions, Guard, OriginalScript, Reached};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     OriginalPackageIndexAdvertisement, OriginalPackageIndexControl,
     OriginalPackageIndexSourceSurvey, OriginalRegistrySource, OriginalRegistryWords,
 };
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, Traits};
@@ -158,7 +158,7 @@ impl Walker<'_, '_> {
         let words = if let Some(survey) = self.survey {
             survey.words(segment)?
         } else {
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
                 self.source,
                 self.analysis?,
                 segment,
@@ -198,7 +198,7 @@ impl Walker<'_, '_> {
                 && schema.words.arguments().exact_argv_len().is_some_and(|count|
                     count == schema.semantics.argument_offset.saturating_add(3))
                 && words.origins().iter().skip(1).enumerate().all(|(argument, origin)| {
-                    matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written)
+                    matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)
                         if *written == argument + 1)
                 });
             let stops = if self.survey.is_some() {
@@ -527,7 +527,7 @@ impl Walker<'_, '_> {
                         (word.image() == &self.image && word.config() == self.config)
                             .then_some(word)
                     })
-                    .and_then(tcl_compiler::lambda_literal::split_original_lambda_literal)
+                    .and_then(tcl_binding::lambda_literal::split_original_lambda_literal)
                     .and_then(|elements| elements.braced_body());
                 match body {
                     Some(body) => bodies.push(body),

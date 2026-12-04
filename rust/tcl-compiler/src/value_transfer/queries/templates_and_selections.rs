@@ -19,7 +19,7 @@
 //! Template-word plans and case-list selections a caller asks for over words whose values it already holds.
 
 use super::super::argument_words::{OperandSource, plan_clause_count, switch_arguments};
-use crate::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{

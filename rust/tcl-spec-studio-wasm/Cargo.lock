@@ -682,6 +682,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-binding"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "rustc-hash",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror",
+]
+
+[[package]]
 name = "tcl-bytecode"
 version = "0.1.0"
 dependencies = [
@@ -968,6 +996,7 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -996,6 +1025,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
  "tcl-core-types",
@@ -1115,6 +1145,7 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -1135,6 +1166,7 @@ version = "0.1.0"
 dependencies = [
  "getrandom 0.2.17",
  "serde",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -1154,6 +1186,7 @@ name = "tcl-ide-names"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -3017,6 +3050,7 @@ name = "tcl-spec-studio"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-format",
@@ -3050,6 +3084,7 @@ name = "tcl-spectcl"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",

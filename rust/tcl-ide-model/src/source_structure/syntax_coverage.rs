@@ -102,7 +102,7 @@ impl SourceSyntaxCoverage {
         source: &str,
         analysis: &AnalysisResult,
         cursor: u32,
-    ) -> Option<tcl_compiler::registry_invocation::OriginalLogicalScopedEnvironment> {
+    ) -> Option<tcl_binding::registry_invocation::OriginalLogicalScopedEnvironment> {
         self.matches(source, analysis).then_some(())?;
         let context = analysis.resolved_input.as_ref()?.context_registry();
         let mut regions = self

@@ -25,7 +25,7 @@
 // p07-parent-use
 // p07-parent-use
 
-use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 fn native_unit(
     source: &str,
@@ -67,10 +67,10 @@ fn native_profile_unit_from_entry(
     captured: tcl_runtime_api::NativeCompilationEntry,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> crate::unit_support::native_entry::RetainedNativeUnit {
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
@@ -95,7 +95,7 @@ fn native_profile_unit_from_entry(
 fn tokens_at(
     unit: &CompilationUnit,
     offset: usize,
-) -> &tcl_compiler::command_binding::ir::CommandTokens {
+) -> &tcl_binding::command_binding::ir::CommandTokens {
     let offset = u32::try_from(offset).unwrap();
     let function = unit.function_unit_at(offset);
     function
@@ -104,7 +104,7 @@ fn tokens_at(
         .values()
         .flat_map(|block| &block.statements)
         .filter_map(|statement| {
-            tcl_compiler::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                 &function.cfg.command_binding_sites,
                 statement,
             )

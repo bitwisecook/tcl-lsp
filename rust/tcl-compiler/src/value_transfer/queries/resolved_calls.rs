@@ -18,8 +18,9 @@
 
 //! What a call over literal words resolves to: cell updates, keyed dictionary updates, iteration plans and whether a body absorbs its completion.
 
-use super::super::argument_words::{typed_node_commands, view_of, word_of};
-use super::StructureInputs;
+use super::super::argument_words::typed_node_commands;
+use tcl_binding::command_binding::source_word_plans::StructureInputs;
+use tcl_binding::command_binding::source_word_plans::{view_of, word_of};
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{

@@ -29,6 +29,7 @@ authors.workspace = true
 
 [dependencies]
 ls-types = "0.0.6"
+tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }

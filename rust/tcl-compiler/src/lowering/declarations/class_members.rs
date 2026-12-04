@@ -21,9 +21,9 @@
 use super::super::{Lowerer, join_namespace, seg_word_is_static_braced};
 use super::DefinerCall;
 use super::procedures::{parse_formal_param_names, qualify_proc_name};
-use crate::command_binding::ModuleDefinitionScriptRetention;
-use crate::command_binding::ir::{CommandTokens, MethodDef, MethodKind, Statement};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ModuleDefinitionScriptRetention;
+use tcl_binding::command_binding::ir::{CommandTokens, MethodDef, MethodKind, Statement};
 use tcl_lexer::SourceSegmentationPurpose;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect, MemberReceiver,
@@ -43,7 +43,7 @@ impl Lowerer<'_> {
         };
         let possible = tokens.as_ref().and_then(|tokens| {
             let context = self.invocation_metadata_context()?;
-            let advice = crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            let advice = tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 self.registry, Some(context), tokens,
             )?;
             if advice.unknown_residual || advice.may_be_absent || advice.candidates.is_empty() {
@@ -92,7 +92,7 @@ impl Lowerer<'_> {
         };
         self.walk_for_oo_methods(&top_level.statements, &top_namespace);
         self.module.top_level = top_level;
-        let procs: Vec<(crate::command_binding::ir::ProcedureId, String)> = self
+        let procs: Vec<(tcl_binding::command_binding::ir::ProcedureId, String)> = self
             .module
             .procedures
             .iter()
@@ -252,7 +252,7 @@ impl Lowerer<'_> {
         }
         self.module
             .class_relations
-            .push(crate::command_binding::ir::ClassRelation {
+            .push(tcl_binding::command_binding::ir::ClassRelation {
                 declaring_class: class_qname.to_owned(),
                 definer: std::sync::Arc::new(definer.clone()),
                 member: std::sync::Arc::new(self.cmd_tokens(seg)),
@@ -278,7 +278,7 @@ impl Lowerer<'_> {
         let call = DefinerCall {
             definition_scope: Some(self.module.retain_definition_script_source(
                 definer,
-                &crate::command_binding::ir::DefinitionScriptLayout {
+                &tcl_binding::command_binding::ir::DefinitionScriptLayout {
                     body: call.body_idx,
                     name: call.name_idx,
                     per_object: call.per_object,
@@ -297,7 +297,7 @@ impl Lowerer<'_> {
             .first()
             .and_then(|head| head.original_written_span(self.module.source.bytes()))
             .and_then(|span| {
-                crate::registry_invocation::original_native_compiler_words(
+                tcl_binding::registry_invocation::original_native_compiler_words(
                     &self.module.source,
                     definer.words(),
                     span.start(),
@@ -305,28 +305,31 @@ impl Lowerer<'_> {
                 )
             })
             .and_then(|words| {
-                words
-                    .get(call.name_idx)
-                    .and_then(crate::registry_invocation::original_source_receiver_name_operand)
+                words.get(call.name_idx).and_then(
+                    tcl_binding::registry_invocation::original_source_receiver_name_operand,
+                )
             })
             .filter(|target| match target {
-                crate::registry_invocation::SourceReceiverNameOperand::Literal(name)
-                | crate::registry_invocation::SourceReceiverNameOperand::ScalarVariable(name) => {
-                    !name.as_bytes().contains(&0)
-                }
+                tcl_binding::registry_invocation::SourceReceiverNameOperand::Literal(name)
+                | tcl_binding::registry_invocation::SourceReceiverNameOperand::ScalarVariable(
+                    name,
+                ) => !name.as_bytes().contains(&0),
             });
         let class_qname = match (call.per_object, target) {
             // This label reports per-object source units; definition IDs own their scope.
             (
                 true,
                 Some(
-                    crate::registry_invocation::SourceReceiverNameOperand::Literal(name)
-                    | crate::registry_invocation::SourceReceiverNameOperand::ScalarVariable(name),
+                    tcl_binding::registry_invocation::SourceReceiverNameOperand::Literal(name)
+                    | tcl_binding::registry_invocation::SourceReceiverNameOperand::ScalarVariable(
+                        name,
+                    ),
                 ),
             ) => format!("::@objdefine@::{name}"),
-            (false, Some(crate::registry_invocation::SourceReceiverNameOperand::Literal(name))) => {
-                qualify_proc_name(namespace, &name)
-            }
+            (
+                false,
+                Some(tcl_binding::registry_invocation::SourceReceiverNameOperand::Literal(name)),
+            ) => qualify_proc_name(namespace, &name),
             _ => {
                 self.module.oo_evidence.dynamic_target = true;
                 self.module.oo_evidence.unretained_executable_roots = true;
@@ -703,10 +706,10 @@ impl Lowerer<'_> {
         let body_off = body_tok.span.start() + u32::from(body_tok.content_offset);
         let execution_namespace = match call.grammar.member_current_namespace() {
             tcl_registry::definer::MemberCurrentNamespace::DefinedEntity => {
-                crate::command_binding::ir::ExecutionNamespace::exact(class_qname)
+                tcl_binding::command_binding::ir::ExecutionNamespace::exact(class_qname)
             }
             tcl_registry::definer::MemberCurrentNamespace::RuntimeReceiver => {
-                crate::command_binding::ir::ExecutionNamespace::RuntimeSelected
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
             }
         };
         // A runtime receiver namespace cannot be named during lowering. Keep
@@ -742,7 +745,7 @@ impl Lowerer<'_> {
                 // It is not an original receiver frame, so it keeps no
                 // executed source.
                 None if execution_namespace
-                    == crate::command_binding::ir::ExecutionNamespace::RuntimeSelected =>
+                    == tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected =>
                 {
                     let mut script =
                         self.lower_body(seg.texts[b_idx].as_str(), body_off, lowering_namespace);
@@ -795,7 +798,7 @@ impl Lowerer<'_> {
             kind,
             span: Some(seg.span),
             instance_vars: method_ivars,
-            facts: crate::command_binding::ir_facts::MethodFacts {
+            facts: tcl_binding::command_binding::ir_facts::MethodFacts {
                 original_receiver_context,
                 original_parameters,
             },
@@ -896,12 +899,12 @@ impl MemberFrame {
 pub(in super::super) fn statement_words(
     tokens: &CommandTokens,
     config: tcl_lexer::LexerConfig,
-) -> Vec<crate::registry_invocation::EffectiveInvocationWord> {
+) -> Vec<tcl_binding::registry_invocation::EffectiveInvocationWord> {
     tokens
         .words()
         .iter()
         .map(|word| {
-            crate::registry_invocation::effective_invocation_word(
+            tcl_binding::registry_invocation::effective_invocation_word(
                 word,
                 config.escapes,
                 WordValueRules::from_config(&config),
@@ -920,7 +923,7 @@ pub(in super::super) fn statement_words(
 /// The result is the **union of every name ever declared** across the
 /// block: slot removal operations (`variable -remove a`, `-set`, `-clear`)
 /// are deliberately not folded here — the union is the conservative
-/// direction for every consumer of [`crate::command_binding::ir::MethodDef::instance_vars`]
+/// direction for every consumer of [`tcl_binding::command_binding::ir::MethodDef::instance_vars`]
 /// (existence-fold abstention, W-family known-bound, O126 impurity), where
 /// a stale extra name only widens abstention while a missed name produces a
 /// false claim.  A *sibling* definition block may declare more, which is

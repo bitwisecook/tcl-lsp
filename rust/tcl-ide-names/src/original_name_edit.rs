@@ -18,7 +18,7 @@
 
 //! Validated whole-source-container edits from retained original naming inputs.
 
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
 use tcl_lexer::{NativeWord, SourceImage, Span};
 use tcl_syntax::naming::NamePolicyProtocol;
@@ -29,10 +29,10 @@ use tcl_syntax::naming::NamePolicyProtocol;
 pub fn original_input_matches_source(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
-    input: &tcl_compiler::signature_scan::scope::SignatureSourceNameInput,
+    input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     recorded: Span,
 ) -> bool {
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
     let image = tcl_lexer::SourceImage::document(source);
     let Some(config) = analysis.body_lexer_config else {
         return false;
@@ -514,7 +514,7 @@ fn merge_source_name_edits(
 #[must_use]
 pub fn original_variable_root_name_edit(
     source: &SourceImage,
-    root: &tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot,
+    root: &tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot,
     new_name: &str,
 ) -> Option<OriginalNameSourceEdit> {
     if root.source_image() != source {
@@ -727,7 +727,7 @@ mod original_edit_presentation_tests {
 #[cfg(test)]
 mod original_variable_root_edit_tests {
     use super::*;
-    use tcl_compiler::signature_scan::variable_name::SignatureSourceVariableRoot;
+    use tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot;
     fn root(source: &SourceImage) -> SignatureSourceVariableRoot {
         let policy = NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6);
         let config = tcl_lexer::LexerConfig::from_grammar(

@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::edit_host::analyse_after;
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
 use tcl_ide_edit::rename_safety::RenameRefusal;
 use tcl_ide_edit::variable_rename::original_variable_rename_edits;
 use tcl_lexer::{LineIndex, SourceImage, Utf16Col};

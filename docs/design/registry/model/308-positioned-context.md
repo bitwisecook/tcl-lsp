@@ -21,7 +21,7 @@ answer it for the whole file.
 | completion (`completion.rs:888`, `completion/argument_values.rs:113`, `:173`) | `DocumentFloor::for_spec` for subcommand filtering; `placement_floor("f5-irules-cmds")` for iRules values |
 | MCP `command_info` (`tcl-mcp/src/tools/editor_queries.rs:57`) | Takes a dialect parameter, with no position |
 
-`SignaturePackageRequire` (`tcl-compiler/src/signature_scan/types.rs:158`)
+`SignaturePackageRequire` (`tcl-binding/src/signature_scan/types.rs:158`)
 already carries every alternative, `exact`, `conditional` and `control_flow`,
 and its range. None of the consumers use more than the lower bound.
 

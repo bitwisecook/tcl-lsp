@@ -94,14 +94,14 @@ fn file_factory_headers(
     db: &dyn TclDb,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders> {
     let input = document_analysis_input(db, file, config).ok()?;
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
     let mut analyser = document_analyser_without_factory_oracle(db, file, config)
         .with_resolved_input((*input).clone())
         .structure_only();
     let result = analyser.analyse(file.text(db), file.dialect(db));
-    tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders::capture(
+    tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders::capture(
         &result,
     )
 }
@@ -137,7 +137,7 @@ pub fn project_factory_header_census_for_inputs(
     Arc<
         Vec<(
             u64,
-            tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
+            tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
         )>,
     >,
 > {
@@ -166,7 +166,7 @@ pub fn project_original_command_signatures_for_inputs(
     project: Project,
 ) -> Arc<
     HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
         Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
     >,
 > {
@@ -186,7 +186,7 @@ pub(super) fn original_command_signatures_for_inputs<'db>(
 pub(super) fn original_lookup_command_signatures_for_inputs(
     db: &dyn TclDb,
     project: Project,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
 ) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
     original_lookup_command_signatures_using(db, lookup, |key| {
         original_command_signatures_for_inputs(db, project, key)

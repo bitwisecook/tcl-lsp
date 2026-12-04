@@ -22,10 +22,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use tcl_ide_workspace::tcl_install as core_tcl_install;
+use tcl_lsp_workspace::package_database::effective_auto_path;
 
 use crate::Backend;
 use crate::uri_norm::DocumentPath as _;
-use crate::workspace::effective_auto_path;
 
 impl Backend {
     /// `tcl-lsp.listTclInstallations` — report the Tcl installations discovered

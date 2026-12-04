@@ -142,8 +142,8 @@ impl Analyser {
         let total = body_commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
-            if crate::analysis_control::checkpoint(
-                crate::analysis_control::AnalysisCheckpoint::Body,
+            if tcl_model::analysis_control::checkpoint(
+                tcl_model::analysis_control::AnalysisCheckpoint::Body,
             ) {
                 break;
             }
@@ -304,7 +304,7 @@ impl Analyser {
             return false;
         };
         let Some(words) =
-            crate::registry_invocation::source_structure::source_produced_command_prefix_words_in(
+            tcl_binding::registry_invocation::source_structure::source_produced_command_prefix_words_in(
                 &self.source,
                 input,
                 &self.head_identities,

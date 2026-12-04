@@ -38,7 +38,7 @@ fn original_export_snapshot_joins_opaque_slots_and_rejects_ui_and_policy_substit
     analysis.all_procs.clear();
     let index = WorkspaceIndex::from_documents([("file:///exports.tcl", &analysis)]);
     let snapshot = index.export_snapshot();
-    let ask = |at, name: &tcl_compiler::signature_scan::scope::SignatureSourceCommand| {
+    let ask = |at, name: &tcl_binding::signature_scan::scope::SignatureSourceCommand| {
         snapshot.exported_at_original(
             name.slot(),
             name.policy(),
