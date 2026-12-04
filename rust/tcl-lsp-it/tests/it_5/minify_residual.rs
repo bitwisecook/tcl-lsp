@@ -71,10 +71,8 @@
 //!
 //! Facts verified identically on tclsh8.6 AND tclsh9.0 unless noted.
 
-use tcl_lsp_core::minify::{
-    MinifyResult, SymbolMap, minify_tcl, minify_tcl_aggressive, minify_tcl_compact,
-    remap_line_references, unminify_error,
-};
+use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
+use tcl_ide_format::minify::{MinifyResult, SymbolMap, remap_line_references, unminify_error};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -769,7 +767,8 @@ const N15_FIXTURES: &[(&str, &str)] = &[
 
 #[test]
 fn n15_compact_and_aggressive_refuse_unsafe_renaming_and_keep_the_output() {
-    use tcl_lsp_core::minify::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_profile};
+    use tcl_cli_support::minify::minify_with_profile;
+    use tcl_ide_format::minify::{MinifyOptions, MinifyRefusal, MinifyTier};
     let tclsh = tcl_test_support::witness_tclsh(tcl_dialect::TclVersion::V9_0)
         .or_else(|| tcl_test_support::witness_tclsh(tcl_dialect::TclVersion::V8_6));
     for dialect in ["tcl", "tcl8.6", "tcl9.0"] {

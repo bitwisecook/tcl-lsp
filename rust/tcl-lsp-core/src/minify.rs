@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Compatibility entry points for standalone and editor minification.
+//! Retained minification for the editor and compatibility ingress for standalone callers.
 
 use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef};

@@ -1,13 +1,12 @@
 // Completion-boundary integration tests for the public minifier API.
 
 use std::sync::Arc;
+use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
+use tcl_ide_format::minify::{MinifyOptions, MinifyRefusal, MinifyTier, SymbolMap};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
-use tcl_lsp_core::minify::{
-    MinifyOptions, MinifyRefusal, MinifyTier, SymbolMap, minify_tcl, minify_tcl_aggressive,
-    minify_tcl_compact, minify_with_analysis,
-};
+use tcl_lsp_core::minify::minify_with_analysis;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 

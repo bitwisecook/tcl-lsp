@@ -23,6 +23,7 @@ use super::{
 };
 use serde_json::{Value, json};
 use std::collections::HashSet;
+use tcl_cli_support::graphs;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
 use tcl_registry::events::EventRegistry;
@@ -121,7 +122,7 @@ type SourceGraphBuilder = fn(
     &str,
     FactView<'_>,
     Option<&tcl_model::input::ResolvedAnalysisInput>,
-) -> Result<Value, tcl_lsp_core::graphs::GraphSourceInputDecline>;
+) -> Result<Value, graphs::GraphSourceInputDecline>;
 
 fn supplied_source_graph(args: &Value, build: SourceGraphBuilder) -> Value {
     let source = &analysis_source(args);
@@ -135,20 +136,19 @@ fn supplied_source_graph(args: &Value, build: SourceGraphBuilder) -> Value {
 }
 
 pub(super) fn call_graph(args: &Value) -> Value {
-    supplied_source_graph(args, tcl_lsp_core::graphs::call_graph_with_source_input)
+    supplied_source_graph(args, graphs::call_graph_with_source_input)
 }
 
 pub(super) fn symbol_graph(args: &Value) -> Value {
-    supplied_source_graph(args, tcl_lsp_core::graphs::symbol_graph_with_source_input)
+    supplied_source_graph(args, graphs::symbol_graph_with_source_input)
 }
 
 pub(super) fn dataflow_graph(args: &Value) -> Value {
-    supplied_source_graph(args, tcl_lsp_core::graphs::dataflow_graph_with_source_input)
+    supplied_source_graph(args, graphs::dataflow_graph_with_source_input)
 }
 
 pub(super) fn def_use_chains(args: &Value) -> Value {
-    let mut graph =
-        supplied_source_graph(args, tcl_lsp_core::graphs::def_use_graph_with_source_input);
+    let mut graph = supplied_source_graph(args, graphs::def_use_graph_with_source_input);
     // Optional variable filter.
     let variable = arg_str(args, "variable");
     if !variable.is_empty()
@@ -170,10 +170,7 @@ pub(super) fn def_use_chains(args: &Value) -> Value {
 }
 
 pub(super) fn memory_aliases(args: &Value) -> Value {
-    supplied_source_graph(
-        args,
-        tcl_lsp_core::graphs::memory_alias_graph_with_source_input,
-    )
+    supplied_source_graph(args, graphs::memory_alias_graph_with_source_input)
 }
 
 pub(super) fn diagram(args: &Value) -> Value {
