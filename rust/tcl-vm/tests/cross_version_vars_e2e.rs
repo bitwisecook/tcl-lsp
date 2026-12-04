@@ -433,6 +433,20 @@ fn vectors_match_real_tclsh() {
 /// before probing resolution. The analyser applies the same gate at its
 /// recording site (`bare_call_honours_namespace_path_only_from_8_5`).
 #[test]
+fn namespace_eval_forwards_return_to_the_enclosing_proc() {
+    let script = "proc p {} {namespace eval n {return inner}; return outer}; puts [p]\n";
+    let controls = "proc p {} {\n\
+                        set normal [namespace eval n {set x normal}]\n\
+                        set caught [catch {namespace eval n {return inner}} result]\n\
+                        list $normal $caught $result\n\
+                    }\nputs [p]\n";
+    for version in TclVersion::ALL {
+        assert_vm_and_tclsh(script, version, "inner");
+        assert_vm_and_tclsh(controls, version, "normal 2 inner");
+    }
+}
+
+#[test]
 fn namespace_path_resolution_tier_is_8_5_plus_m10() {
     let script = "proc ::helper {} { return GLOBAL }\n\
          namespace eval ::mymod { proc helper {} { return MYMOD } }\n\
