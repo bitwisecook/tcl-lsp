@@ -49,7 +49,7 @@ before adding a consumer that reads them.
 
 `set a($i) 1` reads `$i`, and tclsh errors when `i` is unset, so in principle the
 index variable belongs in the SSA use set and a never-set index should fire W210.
-`rust/tcl-compiler/src/place_bridge.rs` does record the index read as a place, but
+`rust/tcl-binding/src/place_bridge.rs` does record the index read as a place, but
 that recovery is used **only to suppress** dead-store and unused findings; it is
 not promoted into read-before-set or shimmer.
 

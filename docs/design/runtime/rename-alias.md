@@ -402,7 +402,7 @@ The compiler has no per-command table entry for ``rename`` or
 that reach the runtime through generic dispatch.
 
 What the compiler does instead is *reason about them*:
-`tcl_compiler::command_binding::scan_module_command_mutations` builds a
+`tcl_binding::command_binding::scan_module_command_mutations` builds a
 whole-module summary of every command-table transition a script
 performs — ``rename``, ``interp alias``, ``namespace import``, and the
 dynamic forms.  `ModuleCommandMutations::trusts` then gates builtin

@@ -29,14 +29,14 @@ This original-source implementation contract supplies no native process, reached
 ## Consumer bindings
 
 - [rust/tcl-registry/src/native_compilation.rs](../../../../rust/tcl-registry/src/native_compilation.rs), `NativeCompilationSpec::original_operand_from_for_facts`: Project already selected compiler grammar onto the complete unchanged original vector independently of Runtime member offset.
-- [rust/tcl-compiler/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-compiler/src/command_binding/compiled_invocation.rs), `original_registration_descriptor`: Require selected original registration grammar and its genuine compiler vector coordinates; no decoded member reconstruction.
-- [rust/tcl-compiler/src/registry_invocation.rs](../../../../rust/tcl-compiler/src/registry_invocation.rs), `native_compilation_syntax`: Retain compiler operand geometry separately from Runtime selected member metadata and invocation admission.
+- [rust/tcl-binding/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-binding/src/command_binding/compiled_invocation.rs), `original_registration_descriptor`: Require selected original registration grammar and its genuine compiler vector coordinates; no decoded member reconstruction.
+- [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs), `native_compilation_syntax`: Retain compiler operand geometry separately from Runtime selected member metadata and invocation admission.
 - [rust/tcl-registry/src/native_scalar_compilation.rs](../../../../rust/tcl-registry/src/native_scalar_compilation.rs), `native_scalar_compilation::tests::original_scalar_coordinates_retain_the_selected_public_member` (linked): Complete genuine public String vectors retain the original member selector, while private worker grammar uses its own first operand; missing selected member shape refuses. Native scalar-window observations are independent of this source-coordinate projection.
-- [rust/tcl-compiler/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-compiler/src/command_binding/compiled_invocation.rs), `command_binding::compiled_invocation::tests::string_equal_public_replacement_follows_its_original_compiler_shape` (linked): Across all selected C authored recipes, original string equal/abbreviation/quoted/braced/options shapes retain selected compiler versus generic replacement horizons. This source-model target distinction executes no native process and gives no successful runtime grant.
+- [rust/tcl-binding/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-binding/src/command_binding/compiled_invocation.rs), `command_binding::compiled_invocation::tests::string_equal_public_replacement_follows_its_original_compiler_shape` (linked): Across all selected C authored recipes, original string equal/abbreviation/quoted/braced/options shapes retain selected compiler versus generic replacement horizons. This source-model target distinction executes no native process and gives no successful runtime grant.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-compiler/src/command_binding/compiled_invocation.rs)
-- [rust/tcl-compiler/src/registry_invocation.rs](../../../../rust/tcl-compiler/src/registry_invocation.rs)
+- [rust/tcl-binding/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-binding/src/command_binding/compiled_invocation.rs)
+- [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs)
 - [rust/tcl-registry/src/native_compilation.rs](../../../../rust/tcl-registry/src/native_compilation.rs)
 - [rust/tcl-registry/src/native_scalar_compilation.rs](../../../../rust/tcl-registry/src/native_scalar_compilation.rs)

@@ -347,7 +347,7 @@ flowchart TD
 | [Shared utility contracts](https://github.com/bitwisecook/tcl-lsp/blob/work/docs/design/contracts/shared-utility-contracts-rust.md) | API owners and registered checks |
 | [Name byte types](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-core-types/src/name_bytes.rs) | Small foundational Rust types |
 | [Variable spelling constructors](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-syntax/src/naming/variable_spelling.rs) | Source construction with explicit configuration |
-| [Command bindings](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/command_binding.rs) | Point-specific targets and retained context |
+| [Command bindings](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-binding/src/command_binding.rs) | Point-specific targets and retained context |
 | [Retained dialect inputs](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-model/src/input.rs) | Full source configuration and actual availability context |
 | [SSA source reads](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/ssa.rs) | Symbols, versions and exact source-read joins |
 | [SCCP constant domain](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-values/src/lattice.rs) | Unknown, constants, bounded alternatives and widening |

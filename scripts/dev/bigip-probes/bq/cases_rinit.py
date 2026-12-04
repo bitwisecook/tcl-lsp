@@ -128,7 +128,7 @@ ri("numeric-reading-after-other-command", "A source literal read numerically aft
 # bigip-name-checks section 6 item 18: rule-loader acceptance of top-level statements
 L18 = ("bigip-name-checks section 6 item 18: the rule loader's treatment of top-level statements, "
        "procs named like keywords and file-level `priority`. `rule_loader_rejection` in "
-       "`rust/tcl-compiler/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: {c}")
+       "`rust/tcl-binding/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: {c}")
 for key, body in (
     ("a-top-level-proc-call", "proc bnq18p {} { return 1 }\nbnq18p\nwhen RULE_INIT { log local0. BNC18|a }"),
     ("b-call-control", "proc bnq18p {} { return 1 }\nwhen RULE_INIT { log local0. \"BNC18|b|[call bnq18p]\" }"),

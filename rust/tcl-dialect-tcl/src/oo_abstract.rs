@@ -60,7 +60,7 @@ pub fn spec() -> CommandSpec {
         // which is why it carries `NOT_PROC_FACTORY` too. The
         // top-level walker dispatches it correctly via `IS_OO_METACLASS` +
         // the TclOO `definition_body` grammar (`dispatch_definer` in
-        // `tcl-compiler/src/signature_scan/walker.rs`), but the *nested*
+        // `tcl-binding/src/signature_scan/walker.rs`), but the *nested*
         // proc-body rescan (`scan_factory_candidates`, run from
         // `handle_proc`) never consults that dispatch — it calls
         // `maybe_record_factory_candidate` directly for any head not in

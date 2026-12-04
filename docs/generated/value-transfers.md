@@ -1156,23 +1156,24 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 
 | Axis | Site | Waiver | Reason |
 |---|---|---|---|
-| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1297` | site | the W230–W232 index positions await an index-argument role on the registry |
-| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
-| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
-| irreducible | `rust/tcl-compiler/src/optimiser/propagation/command_substitution_folds.rs:294` | site | names the reported |
-| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:316` | site | tokenless legacy expression policy. |
-| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:321` | site | tokenless legacy fold, as above. |
-| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:348` | site | tokenless legacy expression policy. |
-| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs:492` | site | the tokenless legacy caller has |
+| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1298` | site | the W230–W232 index positions await an index-argument role on the registry |
+| irreducible | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
+| irreducible | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
+| irreducible | `rust/tcl-compiler/src/optimiser/propagation/command_substitution_folds.rs:297` | site | names the reported |
+| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:317` | site | tokenless legacy expression policy. |
+| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:322` | site | tokenless legacy fold, as above. |
+| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:349` | site | tokenless legacy expression policy. |
+| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs:495` | site | the tokenless legacy caller has |
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/bounds_checks.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`, `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs`, `rust/tcl-compiler/src/analyser/diagnostics/usage.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/cfg_builder/mod.rs`, `rust/tcl-compiler/src/command_binding.rs`, `rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/dataflow_graph.rs`, `rust/tcl-compiler/src/interprocedural.rs`, `rust/tcl-compiler/src/interprocedural/transfer.rs`, `rust/tcl-compiler/src/intervals.rs`, `rust/tcl-compiler/src/ir_helpers.rs`, `rust/tcl-compiler/src/lib.rs`, `rust/tcl-compiler/src/optimiser/chain_fold.rs`, `rust/tcl-compiler/src/optimiser/propagation.rs`, `rust/tcl-compiler/src/sccp.rs`, `rust/tcl-compiler/src/shimmer/commit.rs`, `rust/tcl-compiler/src/shimmer/mod.rs`, `rust/tcl-compiler/src/specialise_factories.rs`, `rust/tcl-compiler/src/static_loops.rs`, `rust/tcl-compiler/src/uri_split.rs`, `rust/tcl-compiler/src/value_transfer.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-compiler/src/word_subst.rs`, `rust/tcl-ide-nav/src/document_links.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/bounds_checks.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`, `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs`, `rust/tcl-compiler/src/analyser/diagnostics/usage.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/cfg_builder/mod.rs`, `rust/tcl-binding/src/command_binding.rs`, `rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/dataflow_graph.rs`, `rust/tcl-compiler/src/interprocedural.rs`, `rust/tcl-compiler/src/interprocedural/transfer.rs`, `rust/tcl-compiler/src/intervals.rs`, `rust/tcl-binding/src/ir_helpers.rs`, `rust/tcl-compiler/src/lib.rs`, `rust/tcl-compiler/src/optimiser/chain_fold.rs`, `rust/tcl-compiler/src/optimiser/propagation.rs`, `rust/tcl-compiler/src/sccp.rs`, `rust/tcl-compiler/src/shimmer/commit.rs`, `rust/tcl-compiler/src/shimmer/mod.rs`, `rust/tcl-compiler/src/specialise_factories.rs`, `rust/tcl-compiler/src/static_loops.rs`, `rust/tcl-compiler/src/uri_split.rs`, `rust/tcl-compiler/src/value_transfer.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-binding/src/word_subst.rs`, `rust/tcl-ide-nav/src/document_links.rs`.
 
 Every other scanned file with an unwaived recogniser-shaped site, and its count, which is the pin in `rust/xtask/src/value_transfers.rs`. The count may only fall: a pin is lowered beside the review that removes or waives the file's sites, and the ledger in `docs/design/compiler/value-transfers-migration.md` names that review or axis migration.
 
 | File | Unwaived sites |
 |---|---|
+| `rust/tcl-binding/src/var_scoping.rs` | 1 |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 |
 | `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 2 |
@@ -1182,7 +1183,6 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 2 |
 | `rust/tcl-compiler/src/var_escape/handlers.rs` | 1 |
-| `rust/tcl-compiler/src/var_scoping.rs` | 1 |
 | `rust/tcl-irules/src/lib.rs` | 1 |
 | `rust/tcl-mcp/src/irule_gen.rs` | 1 |
 | `rust/tcl-mcp/src/irule_test.rs` | 1 |

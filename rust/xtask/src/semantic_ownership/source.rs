@@ -353,10 +353,10 @@ fn walker<'a>(
     before: Option<&str>,
     after: impl Fn(usize) -> Option<&'a str>,
 ) -> Option<(&'static str, &'a str)> {
-    if path.starts_with("rust/tcl-compiler/src/command_binding/")
-        || path == "rust/tcl-compiler/src/command_binding.rs"
-        || path.starts_with("rust/tcl-compiler/src/var_resolve/")
-        || path == "rust/tcl-compiler/src/var_resolve.rs"
+    if path.starts_with("rust/tcl-binding/src/command_binding/")
+        || path == "rust/tcl-binding/src/command_binding.rs"
+        || path.starts_with("rust/tcl-binding/src/var_resolve/")
+        || path == "rust/tcl-binding/src/var_resolve.rs"
     {
         return None;
     }
@@ -466,7 +466,7 @@ mod tests {
         assert!(
             scan(
                 Gate::Walker,
-                "rust/tcl-compiler/src/command_binding.rs",
+                "rust/tcl-binding/src/command_binding.rs",
                 text
             )
             .is_empty()

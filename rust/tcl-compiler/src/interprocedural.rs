@@ -95,7 +95,7 @@ use summary_fixpoints::{
 /// `MAX_LOWER_NEST_DEPTH` (every `Script` this module walks is built by
 /// lowering, which already caps its own construction at 256), capped here
 /// independently for defence-in-depth and consistency with every other
-/// full-tree walker in this crate (`optimiser::MAX_OPTIMISER_WALK_DEPTH`,
+/// full-tree walker in this crate (`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`,
 /// `codegen::structured::MAX_STRUCTURED_DEPTH`).
 const MAX_INTERPROCEDURAL_WALK_DEPTH: tcl_core_types::RecursionLimit =
     tcl_core_types::RecursionLimit(256);

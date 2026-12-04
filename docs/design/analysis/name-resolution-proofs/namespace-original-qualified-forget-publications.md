@@ -592,10 +592,10 @@ Tcl_ForgetImport(
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `OriginalSourceCommandWorld::forget`: Join retained origin site and implementation allocation to unique current source publication before selected qualified glob matching.
-- [rust/tcl-compiler/src/command_binding/original_namespace_binding.rs](../../../../rust/tcl-compiler/src/command_binding/original_namespace_binding.rs), `OriginalNamespaceBinding::completed`: Independent actual canonical binding, handler, source, argv and namespace transfer checks remain required.
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_qualified_forget_joins_current_origin_after_source_and_alias_moves` (linked): A moved source origin and moved own import keep exact opaque identity; qualified p* forgetting removes only the import whose current source name still matches, and preserves both direct sources.
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_namespace_world_requires_the_explicit_source_compilation_mode` (linked): An unchanged namespace declaration under Unknown compiler mode supplies no complete source world.
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs), `OriginalSourceCommandWorld::forget`: Join retained origin site and implementation allocation to unique current source publication before selected qualified glob matching.
+- [rust/tcl-binding/src/command_binding/original_namespace_binding.rs](../../../../rust/tcl-binding/src/command_binding/original_namespace_binding.rs), `OriginalNamespaceBinding::completed`: Independent actual canonical binding, handler, source, argv and namespace transfer checks remain required.
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_qualified_forget_joins_current_origin_after_source_and_alias_moves` (linked): A moved source origin and moved own import keep exact opaque identity; qualified p* forgetting removes only the import whose current source name still matches, and preserves both direct sources.
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_namespace_world_requires_the_explicit_source_compilation_mode` (linked): An unchanged namespace declaration under Unknown compiler mode supplies no complete source world.
 
 ## Evidence
 

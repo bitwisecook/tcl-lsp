@@ -28,7 +28,7 @@ This question specifies a Rust implementation contract; no native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/registry_invocation/declaration_flow.rs](../../../../rust/tcl-compiler/src/registry_invocation/declaration_flow.rs), `DeclarationInvocationFlow`: Retains exact removal operand positions independently of diagnostic names.
-- [rust/tcl-compiler/src/command_binding/declaration_layout.rs](../../../../rust/tcl-compiler/src/command_binding/declaration_layout.rs), `declaration_variable_argument_keys`: Authenticates original declaration snapshots and unanimously projects byte keys through their alias context.
-- [rust/tcl-compiler/src/place_bridge.rs](../../../../rust/tcl-compiler/src/place_bridge.rs), `ssa_destruction_keys`: Uses typed original keys while preserving the conditional-advice distinction and frame/lookup guards.
-- [rust/tcl-compiler/src/command_binding/declaration_layout.rs](../../../../rust/tcl-compiler/src/command_binding/declaration_layout.rs), `command_binding::declaration_layout::tests::original_destruction_operand_keys_follow_the_retained_alias_point` (linked): Requires the original activation key after upvar and rejects an out-of-bounds operand ordinal.
+- [rust/tcl-binding/src/registry_invocation/declaration_flow.rs](../../../../rust/tcl-binding/src/registry_invocation/declaration_flow.rs), `DeclarationInvocationFlow`: Retains exact removal operand positions independently of diagnostic names.
+- [rust/tcl-binding/src/command_binding/declaration_layout.rs](../../../../rust/tcl-binding/src/command_binding/declaration_layout.rs), `declaration_variable_argument_keys`: Authenticates original declaration snapshots and unanimously projects byte keys through their alias context.
+- [rust/tcl-binding/src/place_bridge.rs](../../../../rust/tcl-binding/src/place_bridge.rs), `ssa_destruction_keys`: Uses typed original keys while preserving the conditional-advice distinction and frame/lookup guards.
+- [rust/tcl-binding/src/command_binding/declaration_layout.rs](../../../../rust/tcl-binding/src/command_binding/declaration_layout.rs), `command_binding::declaration_layout::tests::original_destruction_operand_keys_follow_the_retained_alias_point` (linked): Requires the original activation key after upvar and rejects an out-of-bounds operand ordinal.

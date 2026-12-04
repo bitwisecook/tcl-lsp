@@ -26,21 +26,21 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs` | 1 | site | tokenless legacy fold; the tokened path asks the registry |
 | definition_body | member metadata carries a typed kind | `rust/tcl-ide-edit/src/original_member_rename.rs` | 1 | site | a native classmethod row's recorded kind |
 | definition_body | member metadata carries a typed kind | `rust/tcl-ide-names/src/method_symbol.rs` | 1 | site | an Itcl class-body proc member's recorded kind |
-| definition_body | member metadata carries a typed visibility | `rust/tcl-compiler/src/command_binding/class_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
+| definition_body | member metadata carries a typed visibility | `rust/tcl-binding/src/command_binding/class_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
 | definition_body | member metadata carries a typed visibility | `rust/tcl-ide-nav/src/call_hierarchy/logical_source.rs` | 1 | site | TclOO member visibility as the declaration records it |
 | definition_body | the definition-body grammar exposes lifecycle members | `rust/tcl-ide-assist/src/hover/original_registry.rs` | 2 | site | TclOO lifecycle member keywords |
 | definition_body | the definition-body grammar exposes property accessors | `rust/tcl-compiler/src/analyser/oo/member_effects.rs` | 3 | site | property accessor keywords of the class body |
-| definition_body | the snit definition grammar marks callable members | `rust/tcl-compiler/src/command_binding/snit_definition.rs` | 1 | site | snit member keywords that define a callable |
+| definition_body | the snit definition grammar marks callable members | `rust/tcl-binding/src/command_binding/snit_definition.rs` | 1 | site | snit member keywords that define a callable |
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs` | 1 | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/tcl-bigip/src/tls.rs` | 1 | site | the file scheme belongs to the URI grammar and the borrowed path selects supplied material |
 | irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the literal sentinel admitted by BigipPropertySpec::allow_none |
 | irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the name key in the member FQDN block |
 | irreducible | never | `rust/tcl-bigip/src/value/address.rs` | 2 | site | wildcard spellings belong to this address-value grammar |
+| irreducible | never | `rust/tcl-binding/src/command_binding/original_command_table.rs` | 1 | site | a field label of the command-table trace, not the namespace command |
+| irreducible | never | `rust/tcl-binding/src/command_binding/root_owner_work.rs` | 5 | file | work-stage labels of the root owner's trace, not Tcl words |
+| irreducible | never | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs` | 2 | site | selects which calls a debug trace logs |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers/definition_warnings.rs` | 1 | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs` | 1 | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/original_command_table.rs` | 1 | site | a field label of the command-table trace, not the namespace command |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/root_owner_work.rs` | 5 | file | work-stage labels of the root owner's trace, not Tcl words |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs` | 2 | site | selects which calls a debug trace logs |
 | irreducible | never | `rust/tcl-diagram/src/graph.rs` | 12 | file | the diagram IR's own node kinds and branch labels, not Tcl words |
 | irreducible | never | `rust/tcl-ide-edit/src/refactor/datagroup.rs` | 1 | site | same proposal-template boundary |
 | irreducible | never | `rust/tcl-ide-edit/src/refactor/datagroup.rs` | 1 | site | this renderer accepts the literal proposal template syntax. The actual-document route independently validates each original arm's selected Set/Return operation before calling it; these spellings establish no command identity or effects |
@@ -75,7 +75,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -109,6 +109,10 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/value/port_set.rs` | 1 |
 | `rust/tcl-bigip/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-bigip/src/wireshark_profile.rs` | 5 |
+| `rust/tcl-binding/src/signature_scan/ctx.rs` | 1 |
+| `rust/tcl-binding/src/signature_scan/factory.rs` | 1 |
+| `rust/tcl-binding/src/signature_scan/handlers.rs` | 1 |
+| `rust/tcl-binding/src/signature_scan/params.rs` | 1 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |
 | `rust/tcl-cli/src/commands/help.rs` | 1 |
@@ -137,10 +141,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/optimiser/propagation.rs` | 2 |
 | `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
 | `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/ctx.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/factory.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/handlers.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/params.rs` | 1 |
 | `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 9 |
 | `rust/tcl-compiler/src/unit_scope.rs` | 1 |

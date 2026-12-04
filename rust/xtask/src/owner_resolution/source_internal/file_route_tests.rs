@@ -710,3 +710,59 @@ fn computing_accessors_carry_no_route(
     let (_, problems) = validate(&fixture.0, &format!("{START}\n{accessed}\n{END}"));
     assert_eq!(problems.len(), 1);
 }
+
+/// A crate's extension trait for another crate's public type, imported by a
+/// `use` beside it, declares owner methods with the trait's visibility; the
+/// imported type must be public in its own crate.
+#[test]
+fn extension_traits_route_for_imported_types_of_path_dependencies() {
+    let fixture = root();
+    std::fs::create_dir_all(fixture.0.join("rust/b/src")).unwrap();
+    for (file, contents) in [
+        ("rust/b/Cargo.toml", "[package]\nname = \"b\"\n"),
+        (
+            "rust/b/src/lib.rs",
+            "pub mod frames; mod hidden;",
+        ),
+        ("rust/b/src/frames.rs", "pub struct Frame;"),
+        ("rust/b/src/hidden.rs", "pub struct Secret;"),
+        (
+            "rust/a/Cargo.toml",
+            "[package]\nname = \"a\"\n\n[dependencies]\nb = { path = \"../b\" }\n",
+        ),
+        ("rust/a/src/lib.rs", "mod shared;"),
+        ("rust/a/src/shared.rs", "mod owner; mod caller;"),
+        (
+            "rust/a/src/shared/owner.rs",
+            "use b::frames::Frame;
+             pub(super) trait FrameBody { fn body(&self); }
+             impl FrameBody for Frame { fn body(&self) {} }",
+        ),
+        (
+            "rust/a/src/shared/caller.rs",
+            "use super::owner::FrameBody;
+             fn consume(frame: &b::frames::Frame) { frame.body(); }",
+        ),
+    ] {
+        std::fs::write(fixture.0.join(file), contents).unwrap();
+    }
+    let text = format!(
+        "{START}\n| source | `rust/a/src/shared/owner.rs` | `a` | `crate::shared::owner` | `Frame::body` | pub(super) | `rust/a/src/shared/caller.rs` | `crate::shared::caller` | `consume` | `parameter:frame` |\n{END}"
+    );
+    let (coverage, problems) = validate(&fixture.0, &text);
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(coverage.len(), 1);
+
+    // A type private to its own crate cannot carry the trait's owner methods.
+    let owner = "rust/a/src/shared/owner.rs";
+    std::fs::write(
+        fixture.0.join(owner),
+        "use b::hidden::Secret as Frame;
+         pub(super) trait FrameBody { fn body(&self); }
+         impl FrameBody for Frame { fn body(&self) {} }",
+    )
+    .unwrap();
+    let (coverage, problems) = validate(&fixture.0, &text);
+    assert!(coverage.is_empty());
+    assert_eq!(problems.len(), 1, "{problems:?}");
+}

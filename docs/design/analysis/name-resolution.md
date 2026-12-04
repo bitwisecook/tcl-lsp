@@ -988,9 +988,9 @@ Two known asymmetries worth naming because they look like bugs and are not:
 | Class hierarchy, MRO map, method providers | `rust/tcl-compiler/src/analyser/class_hierarchy.rs` |
 | Object→class lattice, ⊤ taxonomy | `rust/tcl-compiler/src/analyser/class_lattice.rs` |
 | Flow-sensitive constant provenance | `rust/tcl-compiler/src/value_provenance.rs` |
-| Compiler place/alias layer | `rust/tcl-compiler/src/var_resolve.rs` |
+| Compiler place/alias layer | `rust/tcl-binding/src/var_resolve.rs` |
 | Target selection for every provider | `rust/tcl-lsp-core/src/definition.rs` |
-| Original source/schema selection and complete operand correspondence | `rust/tcl-compiler/src/registry_invocation/source_structure.rs`, `conditional_metadata.rs`, `conditional_vendor_metadata.rs` |
+| Original source/schema selection and complete operand correspondence | `rust/tcl-binding/src/registry_invocation/source_structure.rs`, `conditional_metadata.rs`, `conditional_vendor_metadata.rs` |
 | Current readonly declaration/URI identity | `rust/tcl-lsp-core/src/original_declaration.rs`, `original_indexed_location.rs` |
 | Original receiver/member selection | `rust/tcl-lsp-core/src/receiver_identity.rs`, `method_symbol.rs`, `original_member_rename.rs` |
 | Workspace oracle, links, method dispatch chain | `rust/tcl-ide-workspace/src/workspace_index.rs` |

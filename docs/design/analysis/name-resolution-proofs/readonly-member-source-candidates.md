@@ -28,7 +28,7 @@ This is a current Rust implementation contract. No native provider observation o
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/types/original_members.rs](../../../../rust/tcl-compiler/src/analyser/types/original_members.rs), `OriginalSourceMemberDeclaration`: Separate canonical readonly name from authentic worker syntax and optional static naming occurrence.
+- [rust/tcl-binding/src/declarations/original_members.rs](../../../../rust/tcl-binding/src/declarations/original_members.rs), `OriginalSourceMemberDeclaration`: Separate canonical readonly name from authentic worker syntax and optional static naming occurrence.
 - [rust/tcl-ide-names/src/original_oo.rs](../../../../rust/tcl-ide-names/src/original_oo.rs), `method_word`: Render source candidates under the retained channel and full configuration.
 - [rust/tcl-ide-tokens/src/semantic_tokens/original.rs](../../../../rust/tcl-ide-tokens/src/semantic_tokens/original.rs), `OriginalTokenRoles::capture`: Require independent static occurrence for a declaration token role.
 - Implementation reference for readonly method candidates. The removed assertions on opaque values, emitted-word round trips and missing static occurrences have no direct public replacement. [original_oo.rs](../../../../rust/tcl-ide-names/src/original_oo.rs)

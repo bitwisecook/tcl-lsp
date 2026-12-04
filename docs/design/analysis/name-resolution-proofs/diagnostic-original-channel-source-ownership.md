@@ -28,8 +28,8 @@ This original channel-role/value/word and typed diagnostic ownership contract su
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/registry_invocation/source_structure.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_structure.rs), `original_registry_words_for_tokens`: Retain the authenticated complete original token vector under the existing analysis and actual source schema.
-- [rust/tcl-compiler/src/registry_invocation/source_structure.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_structure.rs), `original_declared_words_for_tokens`: Retain independent immutable document/workspace role provenance for the actual complete original vector.
+- [rust/tcl-binding/src/registry_invocation/source_structure.rs](../../../../rust/tcl-binding/src/registry_invocation/source_structure.rs), `original_registry_words_for_tokens`: Retain the authenticated complete original token vector under the existing analysis and actual source schema.
+- [rust/tcl-binding/src/registry_invocation/source_structure.rs](../../../../rust/tcl-binding/src/registry_invocation/source_structure.rs), `original_declared_words_for_tokens`: Retain independent immutable document/workspace role provenance for the actual complete original vector.
 - [rust/tcl-compiler/src/analyser/diagnostics/original_roles.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/original_roles.rs), `OriginalChannelArgument`: Carry genuine original whole word, independently known literal value and typed source subject.
 - [rust/tcl-compiler/src/analyser/diagnostics/original_roles.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/original_roles.rs), `channel_arguments`: Project Channel roles from selected source descriptors or genuine declared optional-slot roles with original effective-to-written correspondence.
 - [rust/tcl-compiler/src/analyser/diagnostics/original_roles.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/original_roles.rs), `scalar_variable_reference`: Return only a complete actual scalar substitution part span and presentation label; interpolation, array indices and literal dollars decline.

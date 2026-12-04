@@ -70,13 +70,23 @@ impl CrateModules {
             let Some((module, name)) = identity.rsplit_once("::") else {
                 return false;
             };
-            let Some(type_module) = self.modules.get(module) else {
+            // An extension trait may name another crate's type; that type
+            // must then be public in a public module of its own crate.
+            let Some((krate, local, prefix)) = self.module_context(module) else {
+                return false;
+            };
+            let Some(type_module) = krate.modules.get(local) else {
                 return false;
             };
             let Some(ty) = declaration(&type_module.file, name) else {
                 return false;
             };
-            if !accessible(ty.visibility, module, &row.consumer_module) {
+            let caller = if prefix.is_some() {
+                EXTERN_CALLER
+            } else {
+                &row.consumer_module
+            };
+            if !accessible(ty.visibility, local, caller) {
                 return false;
             }
         }

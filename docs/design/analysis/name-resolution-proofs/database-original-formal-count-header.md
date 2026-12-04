@@ -28,7 +28,7 @@ This body-free source formal count/origin/parameter-grammar and database metadat
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/signature_scan/formal_count.rs](../../../../rust/tcl-compiler/src/signature_scan/formal_count.rs), `SourceFormalCountProjection`: Carry only body-free count, source/authored/unknown origin and independently selected parameter grammar; no original word or source receipt.
+- [rust/tcl-binding/src/signature_scan/formal_count.rs](../../../../rust/tcl-binding/src/signature_scan/formal_count.rs), `SourceFormalCountProjection`: Carry only body-free count, source/authored/unknown origin and independently selected parameter grammar; no original word or source receipt.
 - [rust/tcl-compiler/src/analyser/item_tree.rs](../../../../rust/tcl-compiler/src/analyser/item_tree.rs), `SourceDeclarationSignature::formal_count_projection`: Retain the immutable original declaration count projection independently of mutable reporting labels.
 - [rust/tcl-compiler/src/analyser/item_tree.rs](../../../../rust/tcl-compiler/src/analyser/item_tree.rs), `ItemSig`: Keep body-free formal count metadata separate from procedure body bytes.
 - [rust/tcl-compiler/src/analyser/item_tree.rs](../../../../rust/tcl-compiler/src/analyser/item_tree.rs), `ItemTree::from_analysis`: Build current headers from genuine original declaration projection while preserving body-edit equality.

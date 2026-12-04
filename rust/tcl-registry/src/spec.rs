@@ -1149,7 +1149,7 @@ pub struct CommandSpec {
     pub source_deprecation_advice: Option<crate::deprecation::SourceDeprecationAdvice>,
     /// The shipped builtin this pack command **is** — the only admissible
     /// source of a builtin identity for a pack command, never inferred
-    /// from a realm alias (`rust/tcl-compiler/src/realm.rs` learns
+    /// from a realm alias (`rust/tcl-binding/src/realm.rs` learns
     /// aliases from script statements, which is a candidate, never
     /// proof, so it may seed a Spec Studio suggestion and never admit a
     /// site). `None` for every shipped command and every pack command

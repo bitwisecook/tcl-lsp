@@ -28,7 +28,7 @@ No observation for this implementation question.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/registry_invocation/source_structure.rs](../../../../rust/tcl-compiler/src/registry_invocation/source_structure.rs), `OriginalRegistryWords::head_source`: Expose independently retained original written head input/word geometry separate from the effective Registry command label.
+- [rust/tcl-binding/src/registry_invocation/source_structure.rs](../../../../rust/tcl-binding/src/registry_invocation/source_structure.rs), `OriginalRegistryWords::head_source`: Expose independently retained original written head input/word geometry separate from the effective Registry command label.
 - [rust/tcl-ide-model/src/original_invocation.rs](../../../../rust/tcl-ide-model/src/original_invocation.rs), `OriginalRegistryWords::head_source`: Delegate head ownership directly to the shared sealed Compiler carrier without reconstructing source or a name input.
 - [rust/tcl-ide-tokens/src/semantic_tokens/original.rs](../../../../rust/tcl-ide-tokens/src/semantic_tokens/original.rs), `registry_head`: Classify the canonical source schema independently and split only actual original qualifier/tail ranges whose decoded source projections meet.
 - [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_static_name_value_span`: Project an independently selected original value extent to its genuine source spelling; geometry alone provides no edit grant.

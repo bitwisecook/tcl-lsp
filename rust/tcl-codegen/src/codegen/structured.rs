@@ -50,7 +50,7 @@ use tcl_binding::command_binding::ir::{IfClause, Script, Statement};
 /// is guarded the same way as every other recursive-descent walker in this
 /// crate. 256 matches the convention used elsewhere in
 /// this crate (`analyser::commands::MAX_BODY_DEPTH`,
-/// `lowering::MAX_LOWER_NEST_DEPTH`, `optimiser::MAX_OPTIMISER_WALK_DEPTH`):
+/// `lowering::MAX_LOWER_NEST_DEPTH`, `tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`):
 /// this runs on the native compiler's side (emitting WASM, not executing
 /// inside it), so the same big-stack entry points apply.
 const MAX_STRUCTURED_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);

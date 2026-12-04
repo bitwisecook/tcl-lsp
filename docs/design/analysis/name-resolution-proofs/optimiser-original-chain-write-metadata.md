@@ -28,7 +28,7 @@ This original-source implementation contract supplies no native process, reached
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/registry_invocation.rs](../../../../rust/tcl-compiler/src/registry_invocation.rs), `original_logical_operation_invocation_with_metadata_context`: Resolve the exact genuine Logical source vector and captured declaration operands under its retained input/config/store, independently of Native handler, Normal completion or erasure authority.
+- [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs), `original_logical_operation_invocation_with_metadata_context`: Resolve the exact genuine Logical source vector and captured declaration operands under its retained input/config/store, independently of Native handler, Normal completion or erasure authority.
 - [rust/tcl-compiler/src/optimiser/chain_fold.rs](../../../../rust/tcl-compiler/src/optimiser/chain_fold.rs), `ChainSourceContext`: Retain actual function metadata, complete original source grammar and independent mutation/setter premises for the bounded source chain.
 - [rust/tcl-compiler/src/optimiser/chain_fold.rs](../../../../rust/tcl-compiler/src/optimiser/chain_fold.rs), `classify_write`: Read typed selected variable operations and complete effective static operands; preserve literal scalar bytes and decline closed arrays without selected-element proof.
 - [rust/tcl-compiler/src/optimiser/chain_fold.rs](../../../../rust/tcl-compiler/src/optimiser/chain_fold.rs), `try_fold_chain_at`: Keep protected observation hazards, setter binding and grouped rewrite purpose independent of source operation selection; Native layouts remain hints without erasure authority.
@@ -43,5 +43,5 @@ This original-source implementation contract supplies no native process, reached
 
 ## Evidence
 
-- [rust/tcl-compiler/src/registry_invocation.rs](../../../../rust/tcl-compiler/src/registry_invocation.rs)
+- [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs)
 - [rust/tcl-compiler/src/optimiser/chain_fold.rs](../../../../rust/tcl-compiler/src/optimiser/chain_fold.rs)

@@ -458,6 +458,271 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "source_structure::original_project_receiver_class_in_unit",
         outside_registry_only: false,
     },
+    // Item 253: binding is its own crate. The modules that moved name
+    // `tcl_binding::<module>` (and `alias`, `environment_ingress` and
+    // `analysis_control` name `tcl_model`); the compiler keeps no path to them.
+    RetiredPattern {
+        needle: "tcl_compiler::command_binding",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::registry_invocation",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::realm",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::raw_binding",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::variable_bindings",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::var_resolve",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::dynamic_names",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::ir_helpers",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::native_numeric",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::place_bridge",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::math_function_binding",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::existence_query",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::allocated_instance",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::array_destruction",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::lambda_literal",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::literal_contents",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::dictionary_bindings",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::script_binds",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::captured_cell",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::var_refs",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::execution_region",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::native_compilation_admission",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::site_claims",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::var_scoping",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::word_subst",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::declared_frame_effects",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::contents_source",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::alias",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::environment_ingress",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analysis_control",
+        outside_registry_only: false,
+    },
+    // Item 583: item 279's old-path re-exports are gone; callers name the
+    // owners' paths.
+    RetiredPattern {
+        needle: "value_transfer::SourceWord",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "value_transfer::queries::SourceWord",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "value_transfer::literal_template_plan",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "value_transfer::queries::literal_template_plan",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::helpers::invocation_facts",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::helpers::invocation_facts_from_tokens",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::helpers::original_substitution_invocations",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::helpers::statement_needs_original_substitution_inventory",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::original_slots::OriginalScalarArgumentSlots",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::original_slots::original_procedure_argument_slots",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "var_escape::original_slots::original_procedure_topology",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "shimmer::commit::CommitState",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "shimmer::commit::MAX_MAY_TYPES",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "shimmer::hints::is_numeric_compatible",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "memory_ssa::is_clobber",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "value_shapes::parse_command_substitution_with_config",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "value_shapes::parse_command_substitution_with_spans_and_config",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "connection_scope::event_resolve_context",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "lowering::declared_surface_package_loader",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "optimiser::MAX_OPTIMISER_WALK_DEPTH",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "expr_simplify::expr_has_command_subst",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "analyser::utils::parse_param_list",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "analyser::utils::param_name_spans",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "analyser::utils::param_name_spans_for_token",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "object_types::OriginalCollectionElementSource",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "object_types::OriginalCollectionReceiverPath",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "object_types::OriginalObjectCollectionSourceCandidates",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ProcDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ClassDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::MethodDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ObjectMethodDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::DefinedSymbol",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::QualifiedVarRef",
+        outside_registry_only: false,
+    },
     RetiredPattern {
         needle: "tcl_compiler::analyser::ResolvedAnalysisInput",
         outside_registry_only: false,
@@ -1150,7 +1415,7 @@ const OWNED: &[OwnedPattern] = &[
         ],
     },
     // **What did this call do to the command table?** — one
-    // vocabulary. The registry resolves the facts; `tcl_compiler::alias` is
+    // vocabulary. The registry resolves the facts; `tcl_model::alias` is
     // the single bridge from reconstructed source words to that resolution.
     // A consumer building its own bridge is a second vocabulary.
     OwnedPattern {
@@ -1159,7 +1424,7 @@ const OWNED: &[OwnedPattern] = &[
         // load the shipped packs.
         owners: &[
             "rust/tcl-registry/",
-            "rust/tcl-compiler/src/alias.rs",
+            "rust/tcl-model/src/alias.rs",
             "rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs",
         ],
     },
@@ -1167,6 +1432,7 @@ const OWNED: &[OwnedPattern] = &[
         needle: "command_table_transitions",
         owners: &[
             "rust/tcl-compiler/src/",
+            "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
             "rust/tcl-ide-views/src/tk_preview.rs",
         ],
@@ -1184,13 +1450,13 @@ const OWNED: &[OwnedPattern] = &[
             // The registry sweep, hosted by `tcl-spectcl` because it loads
             // the shipped packs.
             "rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs",
-            "rust/tcl-compiler/src/command_binding/trace_registrations.rs",
-            "rust/tcl-compiler/src/registry_invocation/source_remote_first_operand.rs",
+            "rust/tcl-binding/src/command_binding/trace_registrations.rs",
+            "rust/tcl-binding/src/registry_invocation/source_remote_first_operand.rs",
         ],
     },
     OwnedPattern {
         needle: "traced_commands.contains",
-        owners: &["rust/tcl-compiler/src/command_binding/trace_registrations.rs"],
+        owners: &["rust/tcl-binding/src/command_binding/trace_registrations.rs"],
     },
     // **Which command surface does this document analyse against?** — gap
     // ruling R1's one door. The per-document declaration set is assembled in
@@ -1223,10 +1489,10 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-registry/src/",
             "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
             "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
-            "rust/tcl-compiler/src/command_binding/source_analysis_entry.rs",
-            "rust/tcl-compiler/src/command_binding/retained_source.rs",
+            "rust/tcl-binding/src/command_binding/source_analysis_entry.rs",
+            "rust/tcl-binding/src/command_binding/retained_source.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
-            "rust/tcl-compiler/src/declared_frame_effects.rs",
+            "rust/tcl-binding/src/declared_frame_effects.rs",
             "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",
@@ -1462,12 +1728,40 @@ mod tests {
             "let frame = tcl_compiler::var_resolve::VariableExecutionFrame::Global;",
             "use tcl_compiler::signature_scan::scope::SignatureNamespaceScope;",
         ] {
-            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+            assert!(!super::scan(line, false).is_empty(), "{line}");
         }
         for line in [
             "use tcl_names::command::CommandAllocationSite;",
-            "use tcl_compiler::place_bridge::PlaceBridge;",
-            "use tcl_compiler::command_binding::SourceObjectInstanceProof;",
+            "use tcl_binding::place_bridge::PlaceBridge;",
+            "use tcl_binding::command_binding::SourceObjectInstanceProof;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn binding_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::command_binding::SourceCommandBindings;",
+            "use tcl_compiler::registry_invocation::source_structure;",
+            "use tcl_compiler::realm::CommandBindingRealm;",
+            "use tcl_compiler::alias::CommandAliasMap;",
+            "use crate::value_transfer::queries::SourceWord;",
+            "use tcl_compiler::shimmer::commit::CommitState;",
+            "let hit = crate::memory_ssa::is_clobber(place, other);",
+            "use tcl_compiler::analyser::ProcDef;",
+        ] {
+            assert!(!super::scan(line, false).is_empty(), "{line}");
+        }
+        for line in [
+            "use tcl_binding::command_binding::SourceCommandBindings;",
+            "use tcl_binding::registry_invocation::source_structure;",
+            "use tcl_model::alias::CommandAliasMap;",
+            "use tcl_binding::command_binding::source_word_plans::SourceWord;",
+            "use tcl_model::commit_state::CommitState;",
+            "let hit = tcl_binding::place_bridge::is_clobber(place, other);",
+            "use tcl_compiler::analyser::AnalysisResult;",
+            "use tcl_compiler::realm_report::Report;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1510,16 +1804,16 @@ mod tests {
             "use tcl_ide_diagnostics::diagnostic_policy::Producer;",
             "use tcl_ide_diagnostics::diagnostic_policy::Fix;",
         ] {
-            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+            assert!(!super::scan(line, false).is_empty(), "{line}");
         }
         for line in [
             "use tcl_model::completion::CompletionCodeLattice;",
             "use tcl_model::input::ResolvedAnalysisInput;",
-            "use tcl_compiler::analyser::ProcDef;",
-            "use tcl_compiler::analyser::ClassDef;",
+            "use tcl_binding::declarations::ProcDef;",
+            "use tcl_binding::declarations::ClassDef;",
             "use tcl_model::class_members::MemberSide;",
             "use tcl_compiler::side_effects::classify_side_effects;",
-            "use tcl_compiler::analyser::DefinedSymbol;",
+            "use tcl_binding::declarations::DefinedSymbol;",
             "use tcl_ide_diagnostics::diagnostic_policy::FixSafety;",
             "use tcl_model::diagnostic::Producer;",
             "use crate::completion::CompletionItem;",
@@ -1733,7 +2027,7 @@ mod tests {
         ] {
             assert!(scan(ok, false).is_empty(), "{ok}");
         }
-        let owner = "rust/tcl-compiler/src/command_binding/trace_registrations.rs";
+        let owner = "rust/tcl-binding/src/command_binding/trace_registrations.rs";
         assert_eq!(
             scan_owned("Traits::ESTABLISHES_VARIABLE_TRACE", owner),
             [] as [(usize, &str); 0]
@@ -1792,16 +2086,16 @@ mod tests {
         assert_eq!(
             scan_owned(
                 field,
-                Path::new("rust/tcl-compiler/src/command_binding/source_analysis_entry.rs")
+                Path::new("rust/tcl-binding/src/command_binding/source_analysis_entry.rs")
             )
             .len(),
             0
         );
         for consumer in [
-            "rust/tcl-compiler/src/command_binding.rs",
-            "rust/tcl-compiler/src/command_binding/conditional_body.rs",
-            "rust/tcl-compiler/src/registry_invocation.rs",
-            "rust/tcl-compiler/src/command_binding/source_analysis_entry_consumer.rs",
+            "rust/tcl-binding/src/command_binding.rs",
+            "rust/tcl-binding/src/command_binding/conditional_body.rs",
+            "rust/tcl-binding/src/registry_invocation.rs",
+            "rust/tcl-binding/src/command_binding/source_analysis_entry_consumer.rs",
         ] {
             assert_eq!(scan_owned(field, consumer), [(1, "DeclaredSurface")]);
             assert_eq!(

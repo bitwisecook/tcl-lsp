@@ -164,7 +164,7 @@ static int Jim_ListCoreCommand(Jim_Interp *interp, int argc, Jim_Obj *const *arg
 ## Consumer bindings
 
 - [rust/tcl-registry/src/native_result.rs](../../../../rust/tcl-registry/src/native_result.rs), `NativeResultContract::list_constructor_completion_code`: Select only the original C/Jim list constructor intrinsic return code after exact argv cardinality; result release, effects, observers and Normal completion remain separate.
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `PreparedSourceNativeInvocation::completion_route`: Use the independently selected Leaf+ListArguments intrinsic code under genuine handler dispatch without issuing native Normal or world-effect certificates.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `PreparedSourceNativeInvocation::completion_route`: Use the independently selected Leaf+ListArguments intrinsic code under genuine handler dispatch without issuing native Normal or world-effect certificates.
 - [rust/tcl-registry/src/native_result.rs](../../../../rust/tcl-registry/src/native_result.rs), `native_result::tests::list_intrinsic_code_retains_unknown_effects_and_requires_native_cardinality` (linked): C5 and Jim empty/dynamic/native-byte operand vectors select only OK; missing dialect, hosted unsupported protocol, unknown argv shape, expansion, offset and different result contract decline. This test binding is not an execution claim.
 
 ## Evidence

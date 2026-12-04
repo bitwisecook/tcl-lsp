@@ -64,7 +64,7 @@ External bigip results are not tested here. The source-defined held-Jim software
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/origin_inventory.rs](../../../../rust/tcl-compiler/src/command_binding/origin_inventory.rs), `OriginalInvocationSourcePurpose`: Shared typed actual original request-purpose query and Module entry sibling; no raw profile classification.
+- [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs), `OriginalInvocationSourcePurpose`: Shared typed actual original request-purpose query and Module entry sibling; no raw profile classification.
 - `rust/tcl-compiler/src/inlining/frame.rs`, `for_module`: Original retained Module Logical purpose before the frame/source eligibility walk.
 - [rust/tcl-compiler/src/optimiser/elimination/source_purity.rs](../../../../rust/tcl-compiler/src/optimiser/elimination/source_purity.rs), `logical_procedure_is_pure`: Same actual original call Logical purpose before conditional procedure-purity fallback.
 - [rust/tcl-compiler/src/optimiser/chain_fold.rs](../../../../rust/tcl-compiler/src/optimiser/chain_fold.rs), `classify_write`: Checked selected layout and constant fallback use actual original call purpose; executable publication is Logical-only.
@@ -78,7 +78,7 @@ External bigip results are not tested here. The source-defined held-Jim software
 ## Evidence
 
 - [rust/tcl-compiler](../../../../rust/tcl-compiler)
-- [rust/tcl-compiler/src/command_binding](../../../../rust/tcl-compiler/src/command_binding)
+- [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
 - [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
 - [rust/tcl-compiler/src/optimiser/elimination](../../../../rust/tcl-compiler/src/optimiser/elimination)
 - [rust/tcl-registry](../../../../rust/tcl-registry)

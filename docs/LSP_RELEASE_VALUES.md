@@ -167,7 +167,7 @@ analysis:
 
 ```rust
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words_at;
+use tcl_binding::registry_invocation::source_structure::source_registry_words_at;
 
 #[test]
 fn original_body_source_schemas() {

@@ -70,7 +70,7 @@ pub fn spec() -> CommandSpec {
         // tcllib-style factory-wrapper candidate, since that rescan never
         // consults the top-level `IS_OO_METACLASS` + `definition_body`
         // dispatch (`dispatch_definer` in
-        // `tcl-compiler/src/signature_scan/walker.rs`) that correctly
+        // `tcl-binding/src/signature_scan/walker.rs`) that correctly
         // classifies it everywhere else.
         traits: Traits::IS_OO_METACLASS
             | Traits::LANGUAGE_KEYWORD

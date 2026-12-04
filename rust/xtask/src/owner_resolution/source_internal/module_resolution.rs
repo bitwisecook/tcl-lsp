@@ -109,7 +109,11 @@ impl CrateModules {
 
     /// Load, as externs, the path dependencies that this crate's type aliases
     /// name (`type Name = dependency::Type<...>;`), so a binding alias of
-    /// another crate's IR type resolves to that crate's declaration.
+    /// another crate's IR type resolves to that crate's declaration. A file
+    /// that declares an extension trait for a type it imports from a path
+    /// dependency (`use dependency::...::Type; trait Ext {..} impl Ext for
+    /// Type {..}`) names that dependency too, so the trait's owner methods
+    /// resolve on the other crate's type.
     pub(super) fn load_alias_dependencies(
         &mut self,
         root: &Path,
@@ -130,6 +134,7 @@ impl CrateModules {
                     named.insert(ty.path.segments[0].ident.to_string());
                 }
             }
+            named.extend(extension_trait_dependencies(&module.file));
         }
         for name in named {
             if self.externs.contains_key(&name)
@@ -670,4 +675,57 @@ impl<'ast> Visit<'ast> for FieldTypeReferences<'_> {
         }
         visit::visit_type_path(self, ty);
     }
+}
+
+/// The first path segment of each `use` that imports the self type of a
+/// same-file extension-trait implementation (`impl Ext for Type`, `Ext`
+/// declared in the file), when that import names another crate.
+fn extension_trait_dependencies(file: &syn::File) -> BTreeSet<String> {
+    let traits: BTreeSet<_> = file
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            syn::Item::Trait(item) => Some(item.ident.to_string()),
+            _ => None,
+        })
+        .collect();
+    let owners: BTreeSet<_> = file
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            syn::Item::Impl(item) => {
+                let (path, _) = item.trait_.as_ref()?;
+                let [segment] = path.segments.iter().collect::<Vec<_>>()[..] else {
+                    return None;
+                };
+                let syn::Type::Path(owner) = item.self_ty.as_ref() else {
+                    return None;
+                };
+                (traits.contains(&segment.ident.to_string()) && owner.path.segments.len() == 1)
+                    .then(|| owner.path.segments[0].ident.to_string())
+            }
+            _ => None,
+        })
+        .collect();
+    let mut named = BTreeSet::new();
+    for item in &file.items {
+        let syn::Item::Use(item) = item else {
+            continue;
+        };
+        let mut imports = Vec::new();
+        if flatten_use_with_local_precedence(&item.tree, &mut Vec::new(), &mut imports, false)
+            .is_none()
+        {
+            continue;
+        }
+        for (local, path) in imports {
+            if owners.contains(&local)
+                && let Some(first) = path.first()
+                && !matches!(first.as_str(), "crate" | "self" | "super")
+            {
+                named.insert(first.clone());
+            }
+        }
+    }
+    named
 }

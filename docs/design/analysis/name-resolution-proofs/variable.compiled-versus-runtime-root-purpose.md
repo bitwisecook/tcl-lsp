@@ -48,7 +48,7 @@ No appliance observation for this question.
 
 - [rust/tcl-syntax/src/naming/compiled_variables.rs](../../../../rust/tcl-syntax/src/naming/compiled_variables.rs), `NativeCompiledVariableProtocol`: Separate source and runtime compiled-local comparisons; no layout token donor.
 - [rust/tcl-syntax/src/naming/compiled_variables.rs](../../../../rust/tcl-syntax/src/naming/compiled_variables.rs), `naming::compiled_variables::tests::compiler_and_dynamic_frame_comparisons_keep_separate_extents` (linked): Static comparison retains equal-count guard while dynamic comparison uses its independently selected extent.
-- [rust/tcl-compiler/src/command_binding/argument_slots.rs](../../../../rust/tcl-compiler/src/command_binding/argument_slots.rs), `command_binding::argument_slots::tests::original_argument_primary_collision_matches_retained_native_compiled_results` (linked): Only retained C8.6/C9.0/C9.1 nul-equal-length, two-original-formals and compiled/dynamic invocation rows compare source argument ordinal 1 with the first compiled primary k\x00a; no physical header, layout or current activation claim is supplied.
+- [rust/tcl-binding/src/command_binding/argument_slots.rs](../../../../rust/tcl-binding/src/command_binding/argument_slots.rs), `command_binding::argument_slots::tests::original_argument_primary_collision_matches_retained_native_compiled_results` (linked): Only retained C8.6/C9.0/C9.1 nul-equal-length, two-original-formals and compiled/dynamic invocation rows compare source argument ordinal 1 with the first compiled primary k\x00a; no physical header, layout or current activation claim is supplied.
 
 ## Evidence
 

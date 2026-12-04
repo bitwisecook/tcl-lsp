@@ -39,7 +39,7 @@ revokes nothing.
 
 ### 2.1 `source`
 
-`tcl_compiler::signature_scan::types::SignatureSource` — one row per `source`
+`tcl_binding::signature_scan::types::SignatureSource` — one row per `source`
 statement, surfaced in the index as `WorkspaceSource`:
 
 | Field | Meaning | Enough for load order? |
