@@ -143,6 +143,24 @@ fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
     }
 }
 
+#[test]
+fn computed_each_varlists_bind_the_substituted_names() {
+    let foreach = "set vars {x y}\nforeach $vars {1 2} {puts [list $x $y]}\n";
+    let lmap = "set vars {x y}\nputs [lmap $vars {1 2} {list $x $y}]\n";
+    let controls = "proc loop {vars} {\n\
+                        foreach [set vars] {1 2} {puts [list $x $y]}\n\
+                        foreach \"$vars\" {3 4} {puts [list $x $y]}\n\
+                        foreach {{a b}} {5} {puts [set {a b}]}\n\
+                    }\nloop {x y}\n";
+    for version in TclVersion::ALL {
+        assert_vm_and_tclsh(foreach, version, "1 2");
+        assert_vm_and_tclsh(controls, version, "1 2\n3 4\n5");
+        if version >= TclVersion::V8_6 {
+            assert_vm_and_tclsh(lmap, version, "{1 2}");
+        }
+    }
+}
+
 /// One behaviour vector: the script prints its observations; `want_8x` and
 /// `want_90` are the full expected stdout under each semantic.
 struct Vector {
