@@ -108,3 +108,14 @@ under the same command. The locked root Rust and LSP end-to-end path
 checks passed, and the binary shard manifest matches Cargo metadata.
 The compiler release issue in item 570 still affects browser and
 release benchmark verification.
+
+## Native verification on 4 December 2026
+
+Workspace Clippy with all targets and warnings denied and all 50
+`make xtask-gates` checks passed at `bcb0736c`. The generated crate-layer
+bans cover 357 crates, 318 bans and 62 existing exceptions. The core,
+database and server integration comparison is running at that revision.
+
+The subsequent `work` merge includes the concurrent item 279 compiler
+changes. The checks above ran before that merge. The final server split
+and host verification remain open.
