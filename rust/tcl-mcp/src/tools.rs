@@ -70,10 +70,9 @@ use transforms::{format_source, optimize_with};
 
 const IRULES_DIALECT: &str = "f5-irules";
 
-/// The release an MCP session starts on: the newest stable Tcl, so a call that
-/// names no dialect sees every current command. It is separate from the
-/// editors' and the language server's `DEFAULT_ENVIRONMENT_ID`.
-const DEFAULT_DIALECT: &str = "tcl9.0";
+/// The release an MCP session starts on, shared with the editors, the CLI and
+/// the language server (owner decision, 4 December 2026).
+const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
 /// Process-wide session dialect — the detection default set by `set_dialect`,
 /// held in a `_session_dialect` module global.
