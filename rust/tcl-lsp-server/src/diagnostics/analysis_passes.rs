@@ -35,7 +35,6 @@ use super::{RecoveryWidenCtx, SalsaAnalysisCtx};
 use crate::client_sink::ClientSink;
 use crate::diagnostic_read_cancellation;
 use crate::tracked_locks::cancellable_catch;
-use crate::uri_norm::DocumentPath as _;
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep
