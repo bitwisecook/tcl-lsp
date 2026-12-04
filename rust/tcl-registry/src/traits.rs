@@ -498,6 +498,25 @@ declare_traits! {
     /// command name in the walker.
     WrapsCommandPrefix => WRAPS_COMMAND_PREFIX, Callbacks, "wraps a script into a command prefix";
 
+    /// Invokes the command its [`crate::arg_role::ArgRole::CommandPrefix`]
+    /// argument names with **every later word** of the call as that command's
+    /// own arguments: `tailcall cmd ?arg …?`, `yieldto cmd ?arg …?`,
+    /// `coroutine name cmd ?arg …?`, `coroprobe coro cmd ?arg …?`. So
+    /// `tailcall my m a` dispatches method `m`, exactly as `my m a` would.
+    ///
+    /// Distinct from a prefix slot followed by unrelated words (tcllib
+    /// `generator map function generator`), where the trailing word is the
+    /// command's own operand, never the callback's argument.
+    InvokesTrailingWords => INVOKES_TRAILING_WORDS, Callbacks, "invokes its command-prefix word with the remaining words as arguments";
+
+    /// Builds a command prefix that dispatches its first argument as a
+    /// method of the current object through the method frame — `callback m
+    /// ?arg …?` / `mymethod m ?arg …?` (`oo::Helpers`, Tcl 9.0; tcllib
+    /// `ooutil` on 8.6), equivalent to `namespace code [list my m ?arg …?]`.
+    /// Unexported methods are reachable (tclsh 9.0.4: `[callback Start]`
+    /// runs an unexported `Start`), so the target is an internal dispatch.
+    BuildsSelfMethodPrefix => BUILDS_SELF_METHOD_PREFIX, Callbacks, "builds a command prefix that calls a method of the current object";
+
     // Safety
     /// Inherently dangerous command.
     Unsafe => UNSAFE, Security, "unsafe in sandboxed dialects";
@@ -1331,6 +1350,8 @@ declare_trait_examples! {
     ProducesCanonicalList => flow!("set user [gets stdin]\nset command [list puts $user]\neval $command"; (1, "list"); (0, "[gets stdin]", "supplies one dynamic value"), (1, "list puts $user", "quotes it into canonical list form"), (2, "eval $command", "preserves it as one argument during evaluation"));
     BuildsCommandPrefix => flow!("set user [gets stdin]\nset callback [list save $user]\nafter idle $callback"; (1, "list"); (0, "[gets stdin]", "supplies a dynamic argument"), (1, "list save $user", "builds a safely quoted command prefix"), (2, "after idle $callback", "invokes that prefix later"));
     WrapsCommandPrefix => flow!("namespace eval app { proc save {v} { puts $v } }\nset callback [namespace eval app { namespace code [list save value] }]\nafter idle $callback"; (1, "namespace"); (0, "app", "defines the target namespace"), (1, "namespace code", "wraps the script with namespace context"), (2, "after idle $callback", "runs it later in that context"));
+    InvokesTrailingWords => flow!("oo::class create Job {\n    method run {} { tailcall my Finish done }\n    method Finish {status} { return $status }\n}"; (1, "tailcall"); (1, "tailcall my Finish", "invokes its prefix word with the words after it"), (1, "Finish", "is the dispatched method"), (2, "method Finish", "receives the call"));
+    BuildsSelfMethodPrefix => flow!("oo::class create Echo {\n    constructor {c} { fileevent $c readable [callback Readable $c] }\n    method Readable {c} { gets $c }\n}"; (1, "callback"); (1, "callback Readable", "builds a prefix calling a method of this object"), (1, "fileevent", "runs the prefix later"), (2, "method Readable", "receives the call"));
     Unsafe => flow!("set child [interp create -safe]\ninterp eval $child {open secret.txt r}\nputs denied"; (1, "open"); (0, "-safe", "creates a restricted interpreter"), (1, "open secret.txt r", "uses an unsafe command and is rejected"), (2, "puts denied", "represents the denied operation"));
     IsSideSwitch => flow!("when HTTP_REQUEST {\n    serverside { TCP::collect }\n}"; (1, "serverside"); (0, "HTTP_REQUEST", "starts on the client side"), (1, "serverside", "switches analysis to the server side"), (1, "TCP::collect", "mutates server-side TCP state"));
     IrulesTopLevelOnly => flow!("when HTTP_REQUEST { puts request }\nproc invalid {} { when CLIENT_ACCEPTED { puts nested } }"; (0, "when"); (0, "when HTTP_REQUEST", "is valid at iRules top level"), (1, "when CLIENT_ACCEPTED", "is nested and therefore diagnosed"));

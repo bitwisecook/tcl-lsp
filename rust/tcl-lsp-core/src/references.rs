@@ -2353,45 +2353,12 @@ fn scan_my_method_region(
         tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
     );
     for cmd in &commands {
-        if !ctx.callbacks_only
-            && let (Some(head), Some(name_tok)) = (cmd.argv.first(), cmd.argv.get(1))
-        {
-            let h_start = head.span.start() as usize;
-            let h_end = head.span.end() as usize;
-            // Registry query, not a `== "my"` literal: the self-dispatch
-            // keyword is spec data, so a dialect that gains or loses it
-            // propagates through `tcl-registry` rather than through this
-            // walker. `[self]`/`[self object]` reaches the same target through
-            // a different registry query — a bracketed command substitution,
-            // not a dispatch keyword.
-            // Checked against `cmd.texts[0]`, not a `source[h_start..h_end]`
-            // slice: a `Cmd`-kind token's span excludes its closing `]`
-            // (`tcl_lexer`'s own convention — `texts` is where the
-            // reconstruction re-adds it), so the raw slice would hand
-            // `is_self_receiver_call` a `]`-less, unparseable `"[self"`.
-            let head_is_self_dispatch = h_start < source.len()
-                && h_end <= source.len()
-                && (crate::definition::method_dispatch_keyword_in(
-                    ctx.dialect,
-                    &source[h_start..h_end],
-                ) == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
-                    || cmd.texts.first().is_some_and(|t| {
-                        crate::definition::is_self_receiver_call(
-                            t,
-                            tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect)),
-                        )
-                    }));
-            if head_is_self_dispatch {
-                let n_start = name_tok.span.start() as usize;
-                let n_end = name_tok.span.end() as usize;
-                if n_start < source.len()
-                    && n_end <= source.len()
-                    && &source[n_start..n_end] == ctx.method
-                    && Some(name_tok.span) != ctx.skip
-                {
-                    let key = (name_tok.span.start(), name_tok.span.end());
+        if !ctx.callbacks_only {
+            for head_idx in self_dispatch_head_indices(ctx, cmd) {
+                if let Some(span) = self_dispatch_method_span(ctx, cmd, head_idx) {
+                    let key = (span.start(), span.end());
                     if sink.seen.insert(key) {
-                        sink.out.push(name_tok.span);
+                        sink.out.push(span);
                     }
                 }
             }
@@ -2412,6 +2379,77 @@ fn scan_my_method_region(
             scan_my_method_region(ctx, inner_start, inner_end, depth + 1, sink);
         }
     }
+}
+
+/// Argv indices that may hold a self-dispatch head in `cmd`: the command
+/// head itself, plus the command-prefix word of a command that invokes it
+/// with the remaining words as arguments (`tailcall my m …`,
+/// [`tcl_registry::Traits::INVOKES_TRAILING_WORDS`]).
+fn self_dispatch_head_indices(
+    ctx: MyMethodScan<'_>,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+) -> Vec<usize> {
+    let mut out = vec![0];
+    let (Some(head), Some(written)) = (cmd.argv.first(), cmd.texts.first()) else {
+        return out;
+    };
+    let resolved = ctx.identities.head_words(written, head.span.start()).resolved;
+    if !ctx
+        .registry
+        .get(resolved)
+        .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::INVOKES_TRAILING_WORDS))
+    {
+        return out;
+    }
+    let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
+    out.extend(
+        ctx.registry
+            .command_prefixes(resolved, &args)
+            .into_iter()
+            .map(|(idx, _)| idx + 1)
+            .filter(|&h| positions_are_literal_through(cmd, h + 1)),
+    );
+    out
+}
+
+/// The method-name span of a self dispatch whose head is argv word
+/// `head_idx` (`my m`, `[self] m`), when that method is `ctx.method`.
+fn self_dispatch_method_span(
+    ctx: MyMethodScan<'_>,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+    head_idx: usize,
+) -> Option<tcl_lexer::Span> {
+    let source = ctx.source;
+    let head = cmd.argv.get(head_idx)?;
+    let name_tok = cmd.argv.get(head_idx + 1)?;
+    let h_start = head.span.start() as usize;
+    let h_end = head.span.end() as usize;
+    // Registry query, not a `== "my"` literal: the self-dispatch keyword is
+    // spec data. `[self]`/`[self object]` reaches the same target through a
+    // different registry query — a bracketed command substitution, checked
+    // against `cmd.texts`, not a source slice: a `Cmd`-kind token's span
+    // excludes its closing `]` (`tcl_lexer`'s convention), so the raw slice
+    // would hand `is_self_receiver_call` an unparseable `"[self"`.
+    let head_is_self_dispatch = h_start < source.len()
+        && h_end <= source.len()
+        && (crate::definition::method_dispatch_keyword_in(ctx.dialect, &source[h_start..h_end])
+            == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
+            || cmd.texts.get(head_idx).is_some_and(|t| {
+                crate::definition::is_self_receiver_call(
+                    t,
+                    tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect)),
+                )
+            }));
+    if !head_is_self_dispatch {
+        return None;
+    }
+    let n_start = name_tok.span.start() as usize;
+    let n_end = name_tok.span.end() as usize;
+    (n_start < source.len()
+        && n_end <= source.len()
+        && &source[n_start..n_end] == ctx.method
+        && Some(name_tok.span) != ctx.skip)
+        .then_some(name_tok.span)
 }
 
 /// Matching method words captured into this command's executable callback.
@@ -2610,6 +2648,22 @@ fn command_prefix_targets_from_word(
     // inside it is as disqualifying as one at the consumer's callback slot.
     if !positions_are_literal_through(builder, 2) {
         return Vec::new();
+    }
+    if traits.contains(Traits::BUILDS_SELF_METHOD_PREFIX) {
+        return builder
+            .argv
+            .get(1)
+            .filter(|tok| {
+                tok.kind == TokenType::Esc
+                    && !tok.in_quote
+                    && builder.single_token_word.get(1) == Some(&true)
+            })
+            .map(|tok| PrefixTargetAtSpan {
+                kind: tcl_registry::CommandPrefixTarget::CurrentObjectInternalMethod,
+                span: tok.span,
+            })
+            .into_iter()
+            .collect();
     }
     if traits.contains(Traits::BUILDS_COMMAND_PREFIX) {
         if let (Some(receiver), Some(&method_tok)) = (builder.texts.get(1), builder.argv.get(2))
@@ -4133,40 +4187,71 @@ pub(crate) fn member_reference_spans(
             regions.push((start, end));
         }
     }
-    regions.extend(definition_body_regions_naming(source, dialect, class_def));
-    let mut out: Vec<tcl_lexer::Span> = Vec::new();
-    let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
+    let (body_regions, spread_statements) =
+        definition_body_regions_naming(source, dialect, class_def);
+    regions.extend(body_regions);
+    // Each statement paired with the argv index of its member keyword: 0 for
+    // a statement inside a definition body, 2 for the spread
+    // `oo::define Cls filter m` form written as one command.
+    let mut statements: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> =
+        spread_statements;
     for (start, end) in regions {
         if start >= end || end > source.len() {
             continue;
         }
-        let commands = segment_commands_with_offset_and_config(
-            &source[start..end],
-            u32::try_from(start).unwrap_or(0),
-            tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+        statements.extend(
+            segment_commands_with_offset_and_config(
+                &source[start..end],
+                u32::try_from(start).unwrap_or(0),
+                tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+            )
+            .into_iter()
+            .map(|cmd| (cmd, 0)),
         );
-        for cmd in &commands {
-            let Some(keyword) = cmd.texts.first() else {
-                continue;
-            };
-            let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
-            let Some((kind, indices)) = crate::oo_body::member_ref_indices(grammar, keyword, &args)
-            else {
-                continue;
-            };
-            if kind != tcl_registry::definer::MemberRefKind::Method {
-                continue;
-            }
+    }
+    let mut out: Vec<tcl_lexer::Span> = Vec::new();
+    let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
+    let mut push = |tok: &tcl_lexer::Token| {
+        if seen.insert((tok.span.start(), tok.span.end())) {
+            out.push(tok.span);
+        }
+    };
+    for (cmd, kw) in &statements {
+        let Some(keyword) = cmd.texts.get(*kw) else {
+            continue;
+        };
+        if !positions_are_literal_through(cmd, cmd.texts.len().saturating_sub(1)) {
+            continue;
+        }
+        let args: Vec<&str> = cmd.texts.iter().skip(kw + 1).map(String::as_str).collect();
+        let arg_token = |idx: usize| cmd.argv.get(kw + 1 + idx);
+        if let Some((kind, indices)) = crate::oo_body::member_ref_indices(grammar, keyword, &args)
+            && kind == tcl_registry::definer::MemberRefKind::Method
+        {
             for idx in indices {
-                if args.get(idx) != Some(&method) {
-                    continue;
+                if args.get(idx) == Some(&method)
+                    && let Some(tok) = arg_token(idx)
+                {
+                    push(tok);
                 }
-                let Some(tok) = cmd.argv.get(idx + 1) else {
-                    continue;
-                };
-                if seen.insert((tok.span.start(), tok.span.end())) {
-                    out.push(tok.span);
-                }
+            }
+        }
+        // `forward NAME my METHOD …` delegates to the self-dispatch keyword,
+        // so its next word is a method of this object (tclsh 8.6.16 / 9.0.4:
+        // `forward f2 my Start` then `$o f2` runs the unexported `Start`).
+        if let Some(member) = grammar.member(keyword)
+            && let tcl_registry::definer::MemberEffect::Forward { prefix_slot, .. } = member.effect
+        {
+            let prefix = usize::from(prefix_slot);
+            if args.get(prefix).is_some_and(|w| {
+                crate::definition::method_dispatch_keyword_in(dialect, w)
+                    == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
+            }) && args.get(prefix + 1) == Some(&method)
+                && let Some(tok) = arg_token(prefix + 1)
+                && tok.kind == tcl_lexer::TokenType::Esc
+                && !tok.in_quote
+            {
+                push(tok);
             }
         }
     }
@@ -4180,11 +4265,18 @@ pub(crate) fn member_reference_spans(
 /// Definer recognition is [`crate::oo_body::outer_definition_grammar`]
 /// (registry `definition_body` data); the *target* is matched on the class
 /// name text, which is a class name, not a command-name special case.
+///
+/// Also returns the definer calls written in the spread member form
+/// (`oo::define Cls filter m`), whose member keyword is argv word 2 rather
+/// than the first word of a body script.
 fn definition_body_regions_naming(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     class_def: &tcl_compiler::analyser::types::ClassDef,
-) -> Vec<(usize, usize)> {
+) -> (
+    Vec<(usize, usize)>,
+    Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)>,
+) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
     let registry = crate::registry_for_dialect_profile(dialect);
     let commands = segment_commands_with_offset_and_config(
@@ -4193,22 +4285,28 @@ fn definition_body_regions_naming(
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
     );
     let qualified = tcl_syntax::naming::normalise_qualified_name(&class_def.qualified_name);
+    let names_class =
+        |w: &str| w == class_def.name || tcl_syntax::naming::normalise_qualified_name(w) == qualified;
     let mut regions: Vec<(usize, usize)> = Vec::new();
-    for cmd in &commands {
+    let mut spread: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> = Vec::new();
+    for cmd in commands {
         let Some(keyword) = cmd.texts.first() else {
             continue;
         };
         let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
         if crate::oo_body::outer_definition_grammar(keyword, &args, registry).is_none() {
+            if let Some(grammar) = registry.get(keyword).and_then(|spec| spec.definition_body)
+                && args.first().is_some_and(|w| names_class(w))
+                && args.get(1).is_some_and(|m| crate::oo_body::is_member(grammar, m))
+            {
+                spread.push((cmd, 2));
+            }
             continue;
         }
         let body_indices =
             registry.arg_indices_for_role(keyword, &args, tcl_registry::ArgRole::Body);
         for idx in body_indices {
-            let names_class = args.iter().take(idx).any(|w| {
-                *w == class_def.name || tcl_syntax::naming::normalise_qualified_name(w) == qualified
-            });
-            if !names_class {
+            if !args.iter().take(idx).any(|w| names_class(w)) {
                 continue;
             }
             if let Some(tok) = cmd.argv.get(idx + 1) {
@@ -4219,7 +4317,7 @@ fn definition_body_regions_naming(
             }
         }
     }
-    regions
+    (regions, spread)
 }
 
 /// For a `case_list` command whose call is in the single-braced-list shape

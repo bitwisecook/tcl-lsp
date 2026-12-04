@@ -1396,8 +1396,17 @@ fn container_word_shape<S: std::hash::BuildHasher>(
 ) -> Option<TypeShape> {
     let word = word.trim();
     if is_pure_var_ref(word) {
-        return lookup_var_type(normalise_var_name(word), ctx.uses, ctx.types, ctx.ssa)
+        let name = normalise_var_name(word);
+        let shape = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)
             .and_then(|t| t.single_shape().cloned());
+        return match shape {
+            None | Some(TypeShape::List(Elements::Unknown)) => {
+                assigned_substitution(ctx, name)
+                    .and_then(|value| substitution_element_list_shape(ctx, value))
+                    .or(shape)
+            }
+            known => known,
+        };
     }
     if word.starts_with('[') && word.ends_with(']') {
         return match value_word_type(ctx, word).single_shape() {
@@ -1409,6 +1418,29 @@ fn container_word_shape<S: std::hash::BuildHasher>(
         };
     }
     None
+}
+
+/// The `[cmd …]` value word the reaching definition of `name` assigned —
+/// `set idx [lsearch -all …]` before `foreach i $idx` — so the container's
+/// per-call element type survives the variable hop (#2583).
+fn assigned_substitution<'a, S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'a, S>,
+    name: &str,
+) -> Option<&'a str> {
+    let sym = ctx.ssa.var_symbol(name)?;
+    let version = *ctx.uses.get(&sym)?;
+    ctx.ssa.blocks.values().find_map(|block| {
+        block.statements.iter().find_map(|st| match &st.statement {
+            Statement::AssignValue { value, .. }
+                if st.defs.get(&sym) == Some(&version)
+                    && value.starts_with('[')
+                    && value.ends_with(']') =>
+            {
+                Some(value.as_str())
+            }
+            _ => None,
+        })
+    })
 }
 
 /// A list of the command's per-call element type, for a `[cmd …]` container

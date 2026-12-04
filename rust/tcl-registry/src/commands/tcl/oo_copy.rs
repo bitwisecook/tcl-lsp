@@ -185,6 +185,9 @@ pub fn spec() -> CommandSpec {
         // time — is skipped by the consumer, the same optional-name shape
         // as `interp create`'s subcommand spec.
         defines_command_at: Some(1),
+        // `sourceObject` must name an existing object or class command — a
+        // reference to it, like `info body PROC`.
+        arg_roles: &[(0, ArgRole::CommandName)],
         hover: Some(HoverSnippet {
             summary: "create copies of objects and classes",
             synopsis: &["oo::copy sourceObject ?targetObject? ?targetNamespace?"],

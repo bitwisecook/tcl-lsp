@@ -77,7 +77,7 @@ pub(crate) fn resolve(
         ReturnTypeHookId::Regsub => regsub(spec, args),
         ReturnTypeHookId::Scan => scan(spec, args),
         ReturnTypeHookId::Pid => pid(spec, args),
-        ReturnTypeHookId::Lsort => spec.return_type,
+        ReturnTypeHookId::Lsort | ReturnTypeHookId::Lseq => spec.return_type,
     }
 }
 
@@ -98,6 +98,7 @@ pub(crate) fn resolve_elements(
     match hook {
         ReturnTypeHookId::Lsearch => lsearch_elements(spec, args),
         ReturnTypeHookId::Lsort => lsort_elements(spec, args),
+        ReturnTypeHookId::Lseq => Some(lseq_elements(args)),
         ReturnTypeHookId::Regexp
         | ReturnTypeHookId::Regsub
         | ReturnTypeHookId::Scan
@@ -128,6 +129,27 @@ fn lsort_elements(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
         return None;
     }
     switches_are_certain(spec, args).then_some(TclType::Int)
+}
+
+/// `lseq`: every element is a number the command computes — a wide integer
+/// when start, end/count and step are all integers, else a double
+/// (`lseq 1.5` → `0.0 1.0`, tclsh 9.0.4). Every other word is one of the
+/// fixed keywords. A substituted operand may hold either, so it answers the
+/// undecided numeric type — never a string.
+fn lseq_elements(args: &[&str]) -> TclType {
+    let integer = |w: &str| {
+        let digits = w.strip_prefix(['+', '-']).unwrap_or(w);
+        !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+    };
+    let all_int = args
+        .iter()
+        .filter(|w| !matches!(**w, ".." | "to" | "count" | "by"))
+        .all(|w| integer(w));
+    if all_int {
+        TclType::Int
+    } else {
+        TclType::Numeric
+    }
 }
 
 /// `regexp ?switches? exp string ?matchVar ...?`.
@@ -406,6 +428,19 @@ mod tests {
 
     /// `lsort -indices` hands back int positions; a plain sort hands back the
     /// caller's elements and stays the `List` the spec always declared.
+    #[test]
+    fn lseq_elements_are_numbers() {
+        let registry = CommandRegistry::build_default();
+        let lseq = registry.get("lseq").expect("command is registered");
+        let elements = |args: &[&str]| lseq.return_element_type_for_call(args);
+        assert_eq!(elements(&["5"]), Some(TclType::Int));
+        assert_eq!(elements(&["1", "to", "10", "by", "2"]), Some(TclType::Int));
+        assert_eq!(elements(&["-3", "..", "3"]), Some(TclType::Int));
+        assert_eq!(elements(&["1.5"]), Some(TclType::Numeric));
+        assert_eq!(elements(&["$n"]), Some(TclType::Numeric));
+        assert_eq!(lseq.return_type_for_call(&["$n"]), Some(TclType::List));
+    }
+
     #[test]
     fn lsort_indices_elements_are_ints() {
         let lsort = CommandRegistry::build_default();

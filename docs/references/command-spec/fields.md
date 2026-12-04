@@ -1409,6 +1409,7 @@ Compiler internals: the algorithm that types a call whose result *kind* moves wi
 | `Scan` | scan inline or variable-writing |
 | `Pid` | pid with or without fileId |
 | `Lsort` | lsort with or without -indices |
+| `Lseq` | lseq with integer or other numeric operands |
 
 ### Script timing
 
@@ -1614,6 +1615,8 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `PRODUCES_CANONICAL_LIST` | produces a canonical list |
 | `BUILDS_COMMAND_PREFIX` | builds a command prefix |
 | `WRAPS_COMMAND_PREFIX` | wraps a script into a command prefix |
+| `INVOKES_TRAILING_WORDS` | invokes its command-prefix word with the remaining words as arguments |
+| `BUILDS_SELF_METHOD_PREFIX` | builds a command prefix that calls a method of the current object |
 | `UNSAFE` | unsafe in sandboxed dialects |
 | `IS_SIDE_SWITCH` | switches the iRules connection side |
 | `IRULES_TOP_LEVEL_ONLY` | iRules: valid only at the top level |

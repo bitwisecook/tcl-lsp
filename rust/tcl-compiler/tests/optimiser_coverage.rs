@@ -142,7 +142,11 @@ fn legacy_gvn_codes(src: &str) -> Vec<String> {
 
 /// Shimmer-warning codes (S100/S101 + S102 thunking).
 fn shimmer_codes(src: &str) -> Vec<String> {
-    let registry = static_context_for(TCL).commands();
+    shimmer_codes_in(src, TCL)
+}
+
+fn shimmer_codes_in(src: &str, dialect: &str) -> Vec<String> {
+    let registry = static_context_for(dialect).commands();
     let cu = CompilationUnit::build_for(src, registry, false);
     let mut v: Vec<String> = Vec::new();
     for w in find_shimmer_warnings_for_cu(&cu, registry) {
@@ -2004,6 +2008,18 @@ fn lsearch_all_indices_do_not_shimmer_in_lindex() {
     assert_eq!(shimmer_codes(source), Vec::<String>::new());
     let sorted = "proc f {l} {\n    foreach i [lsort -indices $l] { lappend out [lindex $l $i] }\n    return $out\n}\n";
     assert_eq!(shimmer_codes(sorted), Vec::<String>::new());
+}
+
+/// The element type survives a variable hop and `lseq`'s numbers are never
+/// strings (#2583); `-inline` really does hand back the caller's strings.
+#[test]
+fn held_index_lists_and_lseq_do_not_shimmer_in_lindex() {
+    let held = "proc a1 {map} {\n    set idx [lsearch -all $map *S*]\n    foreach i $idx { lappend out [lindex $map $i] }\n    return $out\n}\n";
+    assert_eq!(shimmer_codes(held), Vec::<String>::new());
+    let inline = "proc a9 {l} {\n    set idx [lsearch -all -inline $l *S*]\n    foreach i $idx { puts [lindex $l $i] }\n}\n";
+    assert!(!shimmer_codes(inline).is_empty());
+    let lseq = "proc a8 {n l} {\n    foreach i [lseq $n] { puts [lindex $l $i] }\n}\n";
+    assert_eq!(shimmer_codes_in(lseq, "tcl9.0"), Vec::<String>::new());
 }
 
 /// A sibling loop reusing the name never carries its type around another

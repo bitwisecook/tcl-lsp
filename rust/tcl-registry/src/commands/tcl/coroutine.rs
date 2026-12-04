@@ -59,7 +59,8 @@ pub fn spec() -> CommandSpec {
         traits: Traits::NOT_PROC_FACTORY
             | Traits::BYTE_COMPILED
             | Traits::LANGUAGE_KEYWORD
-            | Traits::COROUTINE_PRIMITIVE,
+            | Traits::COROUTINE_PRIMITIVE
+            | Traits::INVOKES_TRAILING_WORDS,
         surface: Some(SpecSurface::TCL86_PLUS),
         arity: Arity::at_least(2),
         arg_roles: &[(0, ArgRole::Name)],

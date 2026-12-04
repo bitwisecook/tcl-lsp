@@ -2235,6 +2235,12 @@ pub struct AnalysisResult {
     /// `NEW` name) — the `rename` analogue of [`Self::alias_offsets`], for
     /// the same "declared inside a proc/class body" nested-link check.
     pub rename_offsets: HashMap<String, u32>,
+    /// Object copies made by `oo::copy SRC DST` (registry
+    /// `ObjectDispatchTransition::Copy`), keyed by the qualified `DST`
+    /// command: the written `SRC` and the offset of the copying command. A
+    /// copied class carries `SRC`'s methods as they stood at the copy, so an
+    /// instance made through `DST` dispatches to `SRC`'s declarations.
+    pub object_copies: HashMap<String, (String, u32)>,
     /// Static `namespace ensemble create -map {sub target …}` /
     /// `-subcommands {a b …}` records: outer key is the ensemble's own
     /// resolved, qualified invocable name (`::widget`) — the same identity

@@ -4583,6 +4583,7 @@ impl Analyser {
         // reference for an in-proc instance-method callback and diverging the
         // incremental path from the whole-file walk.
         let bound_registry_factory = self.record_registry_factory_instance(cmd_name, args);
+        self.record_object_copy(cmd_name, args, creation_ns, site_offset);
 
         // Per-item isolated proc body: a *user*-class instance can't be resolved
         // here (`all_classes` is empty), so capture the raw `(command, args)` for
@@ -4623,8 +4624,19 @@ impl Analyser {
         // handle-binding layout (the registry-factory subset is handled by
         // `record_registry_factory_instance` above).
         if let Some((var, value, _)) = self.construction_value_binding(cmd_name, args)
-            && let Some(class_q) = self.class_from_constructor_subst(value)
+            && let Some(class_q) = self.class_from_constructor_subst_at(value, Some(site_offset))
         {
+            // `set o [Cls create NAME]` binds the object command `NAME` as
+            // well as the variable, so `NAME method` dispatches too.
+            let inner: Vec<String> = value
+                .trim()
+                .strip_prefix('[')
+                .and_then(|v| v.strip_suffix(']'))
+                .map(|v| v.split_whitespace().map(str::to_owned).collect())
+                .unwrap_or_default();
+            if let Some((class_word, inner_args)) = inner.split_first() {
+                self.bind_named_instance(class_word, inner_args, creation_ns, site_offset);
+            }
             self.result.instance_classes.insert(var.to_owned(), class_q);
             return;
         }
@@ -4632,30 +4644,8 @@ impl Analyser {
         // not the method spelling, selects the word that becomes the new
         // instance command.
         if let Some(method_word) = args.first() {
-            if let Some(class_q) = self.resolve_user_class(cmd_name)
-                && let Some(method) = self.class_manufacturer_method(&class_q, method_word)
-                && let Some(name_at) = method.names_instance_at.map(usize::from)
-                && let Some(name) = args.get(name_at)
-                && is_plain_created_name(name)
-            {
-                // Known user class: record the object → class mapping (for
-                // `$obj method` / method validation) and the created command
-                // name.
-                self.result
-                    .instance_classes
-                    .insert(name.clone(), class_q.clone());
-                self.result.created_instance_commands.insert(name.clone());
-                // …plus the namespace-qualified binding the dispatch scanner
-                // needs to tell `::a::rex` from `::b::rex`.
-                let qualified_name = crate::naming::qualify(creation_ns, name);
-                let binding = super::types::InstanceCommandBinding {
-                    qualified_name,
-                    class_q,
-                };
-                if !self.result.instance_command_bindings.contains(&binding) {
-                    self.result.instance_command_bindings.push(binding);
-                }
-            } else if let Some(name) = self.registry.as_deref().and_then(|registry| {
+            if !self.bind_named_instance(cmd_name, args, creation_ns, site_offset)
+                && let Some(name) = self.registry.as_deref().and_then(|registry| {
                 registry
                     .is_manufacturer_method(method_word)
                     .then(|| registry.uniform_manufacturer_names_instance_at(method_word))
@@ -4895,6 +4885,29 @@ impl Analyser {
     /// Resolve a class reference (`Dog`, `::Dog`, or a
     /// namespace-relative form) to its qualified name when it
     /// names a user-defined class.
+    /// [`Self::resolve_user_class`], falling back — when `site_offset` is
+    /// given — to the class a `rename` / `interp alias` chain in effect there
+    /// leads to: after `rename Cls Alias`, `Alias create obj` makes a `Cls`
+    /// (tclsh 8.6.16 / 9.0.4), the same hop walk the W307/W308 checks follow.
+    pub(super) fn resolve_user_class_at(&self, name: &str, site_offset: Option<u32>) -> Option<String> {
+        if let Some(q) = self.resolve_user_class(name) {
+            return Some(q);
+        }
+        let site_offset = site_offset?;
+        if let Some(hop) = super::indirection::walk(&self.result, name, site_offset, &|n| {
+            self.resolve_user_class(n).unwrap_or_else(|| n.to_owned())
+        }) && let Some(q) = self.resolve_user_class(&hop.target)
+        {
+            return Some(q);
+        }
+        // `oo::copy Cls Copy` — `Copy`'s methods are `Cls`'s, copied.
+        let qualified = crate::naming::qualify("::", name);
+        let (source, at) = self.result.object_copies.get(&qualified)?;
+        (super::indirection::in_effect(&self.result, *at, site_offset) && source != name)
+            .then(|| self.resolve_user_class(source))
+            .flatten()
+    }
+
     pub(super) fn resolve_user_class(&self, name: &str) -> Option<String> {
         // Exact / canonical-global / unique-tail via the shared call-site
         // resolver.  A first-`HashMap`-hit `c.name == name` scan instead
@@ -4947,12 +4960,18 @@ impl Analyser {
     /// question, and it is answered from registry + proved-factory data —
     /// never from the `new` / `create` spelling alone.
     fn class_from_constructor_subst(&self, value: &str) -> Option<String> {
+        self.class_from_constructor_subst_at(value, None)
+    }
+
+    /// [`Self::class_from_constructor_subst`], also following `rename` /
+    /// `interp alias` indirection in effect at `site_offset`.
+    fn class_from_constructor_subst_at(&self, value: &str, site_offset: Option<u32>) -> Option<String> {
         let inner = value.trim();
         let inner = inner.strip_prefix('[')?.strip_suffix(']')?;
         let mut words = inner.split_whitespace();
         let class = words.next()?;
         if let Some(subcmd) = words.next()
-            && let Some(uc) = self.resolve_user_class(class)
+            && let Some(uc) = self.resolve_user_class_at(class, site_offset)
             && self.class_command_constructs_with(&uc, subcmd)
         {
             return Some(uc);
@@ -5049,6 +5068,98 @@ impl Analyser {
             && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
                 || class.class_exports.contains(word)))
         .then_some(method)
+    }
+
+    /// Record `oo::copy SRC DST` from the registry's object-dispatch
+    /// `Copy` transition (no command spelling), for literal operands only.
+    fn record_object_copy(&mut self, cmd_name: &str, args: &[String], creation_ns: &str, site_offset: u32) {
+        use tcl_registry::state_transition::{
+            ObjectDispatchTarget, ObjectDispatchTransition, StateTransition, TransitionSubject,
+        };
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        if args.iter().any(|a| !is_plain_created_name(a)) {
+            return;
+        }
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let Some(invocation) = registry.resolve_invocation(cmd_name, &words, None) else {
+            return;
+        };
+        for fact in invocation.state_transitions().facts() {
+            if let StateTransition::ObjectDispatch(ObjectDispatchTransition::Copy {
+                source: TransitionSubject::Literal(source),
+                target: ObjectDispatchTarget::Named(TransitionSubject::Literal(target)),
+                ..
+            }) = &fact.transition
+            {
+                self.result.object_copies.insert(
+                    crate::naming::qualify(creation_ns, target),
+                    (source.clone(), site_offset),
+                );
+            }
+        }
+    }
+
+    /// Pattern B's known-class arm: `Cls create NAME …` binds the object
+    /// command `NAME` to `Cls`. Returns whether a binding was recorded.
+    fn bind_named_instance(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) -> bool {
+        let Some(method_word) = args.first() else {
+            return false;
+        };
+        let Some(class_q) = self.resolve_user_class_at(cmd_name, Some(site_offset)) else {
+            return false;
+        };
+        let Some(name) = self
+            .manufacturer_name_slot(&class_q, method_word)
+            .and_then(|at| args.get(at))
+            .filter(|name| is_plain_created_name(name))
+        else {
+            return false;
+        };
+        // Record the object → class mapping (for `$obj method` / method
+        // validation) and the created command name…
+        self.result
+            .instance_classes
+            .insert(name.clone(), class_q.clone());
+        self.result.created_instance_commands.insert(name.clone());
+        // …plus the namespace-qualified binding the dispatch scanner needs to
+        // tell `::a::rex` from `::b::rex`.
+        let binding = super::types::InstanceCommandBinding {
+            qualified_name: crate::naming::qualify(creation_ns, name),
+            class_q,
+        };
+        if !self.result.instance_command_bindings.contains(&binding) {
+            self.result.instance_command_bindings.push(binding);
+        }
+        true
+    }
+
+    /// The argument slot naming the new instance when `word` manufactures one
+    /// on `class_q`'s command (`Cls create NAME`).
+    ///
+    /// A class only the workspace oracle knows has no local grammar, so —
+    /// exactly as [`Self::class_command_constructs_with`] does for its pure
+    /// consumer case — the layout comes from the registry's uniform
+    /// manufacturer descriptor for `word` across every definer family.
+    fn manufacturer_name_slot(&self, class_q: &str, word: &str) -> Option<usize> {
+        if self.class_definer_grammar(class_q).is_some() {
+            return self
+                .class_manufacturer_method(class_q, word)?
+                .names_instance_at
+                .map(usize::from);
+        }
+        let registry = self.registry.as_deref()?;
+        registry
+            .is_manufacturer_method(word)
+            .then(|| registry.uniform_manufacturer_names_instance_at(word))
+            .flatten()
     }
 
     /// Whether `word` is a manufacturer method of **any** definer family the

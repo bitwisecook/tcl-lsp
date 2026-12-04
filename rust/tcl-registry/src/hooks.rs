@@ -539,6 +539,9 @@ pub enum ReturnTypeHookId {
     /// `lsort ?options? list` — always the sorted list; under `-indices` each
     /// element is an int position rather than one of the caller's elements.
     Lsort,
+    /// `lseq …` — always a list of numbers: ints when every numeric operand
+    /// is an integer, doubles otherwise.
+    Lseq,
 }
 
 /// Argument type hint for a specific argument position.

@@ -109,6 +109,11 @@ pub struct CodeLens {
     /// Qualified name of the symbol the lens annotates (`::greet`),
     /// surfaced in the LSP lens `data` for the references-jump command.
     pub qname: String,
+    /// The title is final and must not be recounted from the anchor
+    /// position: the anchor is a substituted word (`proc ::$n …`), where the
+    /// cursor names the variable rather than the definition, or it stands for
+    /// several definitions at once (see [`coalesce_by_anchor`]).
+    pub fixed_title: bool,
 }
 
 /// Compute code lenses for the document.
@@ -147,7 +152,7 @@ pub fn code_lenses(
         None => crate::definition::CallResolution::document_only(),
     };
     let line_index = LineIndex::new(source);
-    let mut lenses: Vec<CodeLens> = Vec::new();
+    let mut lenses: Vec<(CodeLens, usize)> = Vec::new();
 
     for (qname, proc_def) in &analysis.all_procs {
         // Derive the local count from the *same* matching the peek (Find All
@@ -167,7 +172,7 @@ pub fn code_lenses(
         let title = reference_count_title(count);
         let start = line_index.position_at_utf16(proc_def.name_span.start(), source);
         let end = line_index.position_at_utf16(proc_def.name_span.end(), source);
-        lenses.push(CodeLens {
+        lenses.push((CodeLens {
             range: LspRange {
                 start_line: start.line,
                 start_character: start.character.get(),
@@ -181,7 +186,8 @@ pub fn code_lenses(
             // up.
             command: String::new(),
             qname: proc_def.qualified_name.clone(),
-        });
+            fixed_title: dynamic_anchor(source, proc_def.name_span),
+        }, count));
     }
 
     // Class lenses.  Surface a reference-
@@ -200,7 +206,7 @@ pub fn code_lenses(
         let title = reference_count_title(count);
         let start = line_index.position_at_utf16(class_def.name_span.start(), source);
         let end = line_index.position_at_utf16(class_def.name_span.end(), source);
-        lenses.push(CodeLens {
+        lenses.push((CodeLens {
             range: LspRange {
                 start_line: start.line,
                 start_character: start.character.get(),
@@ -210,7 +216,8 @@ pub fn code_lenses(
             command_title: title,
             command: String::new(),
             qname: class_def.qualified_name.clone(),
-        });
+            fixed_title: dynamic_anchor(source, class_def.name_span),
+        }, count));
         // Per-method / classmethod lenses inside the class body.  The count
         // is derived from the *same* resolver the peek (Find All References)
         // uses — `references::method_references_for_class` — so the lens
@@ -230,7 +237,45 @@ pub fn code_lenses(
         );
     }
 
-    lenses
+    coalesce_by_anchor(lenses)
+}
+
+/// Whether the anchor word is substituted at run time (`$n`, `[name]`).
+fn dynamic_anchor(source: &str, span: tcl_lexer::Span) -> bool {
+    source
+        .get(span.start() as usize..span.end() as usize)
+        .is_some_and(tcl_syntax::naming::is_dynamic_word)
+}
+
+/// One lens per anchor range. A single statement can define several symbols
+/// at one name span — `foreach n {a b c} { proc ::$n … }` defines `a`, `b`
+/// and `c` there, and a class created in such a loop repeats each of its
+/// methods — and editors draw every lens at that range side by side
+/// (`1 reference | 1 reference | 1 reference`, #2573). One lens stands for
+/// the anchor, titled with the summed count.
+fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
+    let mut out: Vec<(CodeLens, usize)> = Vec::with_capacity(lenses.len());
+    let mut at: rustc_hash::FxHashMap<(u32, u32, u32, u32), usize> =
+        rustc_hash::FxHashMap::default();
+    for (lens, count) in lenses {
+        let r = lens.range;
+        let key = (r.start_line, r.start_character, r.end_line, r.end_character);
+        if let Some(&i) = at.get(&key) {
+            let merged = &mut out[i];
+            merged.1 += count;
+            merged.0.fixed_title = true;
+            merged.0.command_title = reference_count_title(merged.1);
+            // Symbol tables are hash maps; pick the representative by name
+            // so the lens data does not depend on iteration order.
+            if lens.qname < merged.0.qname {
+                merged.0.qname = lens.qname;
+            }
+        } else {
+            at.insert(key, out.len());
+            out.push((lens, count));
+        }
+    }
+    out.into_iter().map(|(lens, _)| lens).collect()
 }
 
 /// Emit per-member reference-count lenses for every method, classmethod, and
@@ -263,7 +308,7 @@ fn emit_class_member_lenses(
     class_def: &tcl_compiler::analyser::ClassDef,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-    lenses: &mut Vec<CodeLens>,
+    lenses: &mut Vec<(CodeLens, usize)>,
 ) {
     // Reference count for one member, matching the peek exactly: the number
     // of call sites (declaration excluded) the shared resolver returns.
@@ -282,20 +327,21 @@ fn emit_class_member_lenses(
         .map_or(0, |(_decl, calls)| calls.len())
     };
     let push_lens =
-        |name_span: tcl_lexer::Span, qname: String, title: String, lenses: &mut Vec<CodeLens>| {
+        |name_span: tcl_lexer::Span, qname: String, count: usize, lenses: &mut Vec<(CodeLens, usize)>| {
             let start = line_index.position_at_utf16(name_span.start(), source);
             let end = line_index.position_at_utf16(name_span.end(), source);
-            lenses.push(CodeLens {
+            lenses.push((CodeLens {
                 range: LspRange {
                     start_line: start.line,
                     start_character: start.character.get(),
                     end_line: end.line,
                     end_character: end.character.get(),
                 },
-                command_title: title,
+                command_title: reference_count_title(count),
                 command: String::new(),
                 qname,
-            });
+                fixed_title: dynamic_anchor(source, name_span),
+            }, count));
         };
     for (name, m) in &class_def.methods {
         if m.name_span.is_empty() {
@@ -304,7 +350,7 @@ fn emit_class_member_lenses(
         push_lens(
             m.name_span,
             tcl_compiler::analyser::class_member_key(class_q, name, false),
-            reference_count_title(member_ref_count(name, false)),
+            member_ref_count(name, false),
             lenses,
         );
     }
@@ -315,7 +361,7 @@ fn emit_class_member_lenses(
         push_lens(
             m.name_span,
             tcl_compiler::analyser::class_member_key(class_q, name, true),
-            reference_count_title(member_ref_count(name, true)),
+            member_ref_count(name, true),
             lenses,
         );
     }
@@ -330,7 +376,7 @@ fn emit_class_member_lenses(
         push_lens(
             p.name_span,
             tcl_compiler::analyser::class_property_key(class_q, name),
-            reference_count_title(count),
+            count,
             lenses,
         );
     }
@@ -352,7 +398,7 @@ fn emit_class_member_lenses(
         push_lens(
             ctor.name_span,
             tcl_compiler::analyser::class_constructor_key(class_q),
-            reference_count_title(count),
+            count,
             lenses,
         );
     }
@@ -365,7 +411,7 @@ fn emit_class_member_lenses(
         push_lens(
             dtor.name_span,
             tcl_compiler::analyser::class_destructor_key(class_q),
-            reference_count_title(count),
+            count,
             lenses,
         );
     }
@@ -1727,5 +1773,118 @@ mod tests {
                 lens.qname,
             );
         }
+    }
+
+    fn lenses_for(src: &str, dialect: &str) -> Vec<CodeLens> {
+        let analysis = Analyser::new().analyse(src, dialect).clone();
+        code_lenses(
+            src,
+            tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
+            Some(&analysis),
+            None,
+            "",
+        )
+    }
+
+    fn method_title(lenses: &[CodeLens], method: &str) -> String {
+        lenses
+            .iter()
+            .find(|l| l.qname.ends_with(&format!("::method::{method}")))
+            .map(|l| l.command_title.clone())
+            .unwrap_or_else(|| panic!("no lens for {method}: {lenses:?}"))
+    }
+
+    #[test]
+    fn method_lens_counts_tailcall_forward_and_filter_sites() {
+        // #2590: each names `Start`, unexported, reached through `my`
+        // (tclsh 8.6.16 / 9.0.4 run all three).
+        for (extra, outside) in [
+            ("method go {} { tailcall my Start a }", ""),
+            ("forward fw my Start", ""),
+            ("", "oo::define C forward fw my Start\n"),
+            ("", "oo::define C filter Start\n"),
+        ] {
+            let src = format!(
+                "oo::class create C {{\n    method Start {{a}} {{ return $a }}\n    {extra}\n}}\n{outside}"
+            );
+            assert_eq!(
+                method_title(&lenses_for(&src, "tcl8.6"), "Start"),
+                "1 reference",
+                "{src}"
+            );
+        }
+    }
+
+    #[test]
+    fn method_lens_counts_callback_and_mymethod_on_tcl9() {
+        // #2589: `callback m` / `mymethod m` build `my m` prefixes (9.0
+        // `oo::Helpers`); `callback` does not exist on 8.6.
+        for helper in ["callback", "mymethod"] {
+            let src = format!(
+                "oo::class create C {{\n    method Tick {{}} {{}}\n    method go {{}} {{ after 10 [{helper} Tick] }}\n}}\n"
+            );
+            assert_eq!(method_title(&lenses_for(&src, "tcl9.0"), "Tick"), "1 reference");
+        }
+        let src = "oo::class create C {\n    method Tick {} {}\n    method go {} { after 10 [callback Tick] }\n}\n";
+        assert_eq!(method_title(&lenses_for(src, "tcl8.6"), "Tick"), "0 references");
+    }
+
+    #[test]
+    fn method_lens_follows_renamed_and_copied_classes() {
+        // #2585: instances made through `rename C D` / `oo::copy C D`
+        // dispatch to `C`'s declaration.
+        for setup in ["rename C D", "oo::copy C D"] {
+            let src = format!(
+                "oo::class create C {{\n    method start {{}} {{}}\n}}\n{setup}\nD create x\nx start\n"
+            );
+            assert_eq!(method_title(&lenses_for(&src, "tcl8.6"), "start"), "1 reference", "{src}");
+        }
+    }
+
+    #[test]
+    fn oo_copy_source_is_a_class_reference() {
+        let lenses = lenses_for("oo::class create C {}\noo::copy C D\n", "tcl8.6");
+        let class = lenses.iter().find(|l| l.qname == "::C").expect("class lens");
+        assert_eq!(class.command_title, "1 reference");
+    }
+
+    #[test]
+    fn definitions_sharing_one_anchor_get_one_lens() {
+        // #2573: `foreach n {a b c} { proc ::$n … }` defines three procs at
+        // one name span; editors drew `1 reference | 1 reference | 1
+        // reference`.
+        let src = "foreach n {a b c} {\n    proc ::$n {x} { return $x }\n}\na 1\nb 2\nc 3\n";
+        let lenses = lenses_for(src, "tcl8.6");
+        assert_eq!(lenses.len(), 1, "{lenses:?}");
+        assert_eq!(lenses[0].command_title, "3 references");
+        assert!(lenses[0].fixed_title, "a `$n` anchor cannot be recounted by position");
+        assert_eq!(lenses[0].qname, "::a", "representative chosen by name");
+    }
+
+    #[test]
+    fn literal_anchor_lens_is_recountable() {
+        let lenses = lenses_for("proc a {} {}\na\n", "tcl8.6");
+        assert!(!lenses[0].fixed_title);
+    }
+
+    #[test]
+    fn class_created_per_literal_foreach_element_is_one_lens_per_anchor() {
+        // #2584: every element names a class; none is called `$n`, and the
+        // loop variable is not a reference to any of them.
+        let src = "foreach n {A B C} {\n    oo::class create $n {\n        method start {} {}\n    }\n}\n";
+        let analysis = Analyser::new().analyse(src, "tcl8.6").clone();
+        let mut classes: Vec<&String> = analysis.all_classes.keys().collect();
+        classes.sort();
+        assert_eq!(classes, ["::A", "::B", "::C"]);
+        let lenses = lenses_for(src, "tcl8.6");
+        assert_eq!(lenses.len(), 2, "one class lens and one method lens: {lenses:?}");
+        assert!(lenses.iter().all(|l| l.command_title == "0 references"), "{lenses:?}");
+    }
+
+    #[test]
+    fn class_with_an_unresolvable_name_is_not_recorded() {
+        let src = "proc mk {n} {\n    oo::class create $n {\n        method start {} {}\n    }\n}\n";
+        let analysis = Analyser::new().analyse(src, "tcl8.6").clone();
+        assert!(analysis.all_classes.is_empty(), "{:?}", analysis.all_classes.keys());
     }
 }
