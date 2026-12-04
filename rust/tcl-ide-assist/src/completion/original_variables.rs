@@ -27,6 +27,7 @@ use tcl_compiler::signature_scan::variable_symbol::{
     OriginalVariableSymbolReceiver, SignatureSourceVariableOccurrence, SignatureSourceVariableSlot,
 };
 use tcl_core_types::NameBytes;
+use tcl_ide_model::positions::byte_offset_at;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_names::variable::VariableExecutionFrame;
@@ -50,7 +51,7 @@ pub(super) fn items(
         return Some(Vec::new());
     }
     let index = tcl_lexer::LineIndex::new(source);
-    let cursor = crate::definition::byte_offset_at(&index, source, line, character);
+    let cursor = byte_offset_at(&index, source, line, character);
     if !prefix.matches_source(&image, config) || prefix.reference_span().end() != cursor {
         return Some(Vec::new());
     }
@@ -451,7 +452,7 @@ fn extend_symbol_reference_candidates(
         }) {
             continue;
         }
-        if !crate::original_name_edit::original_input_matches_source(
+        if !tcl_ide_names::original_name_edit::original_input_matches_source(
             source,
             analysis,
             occurrence.original_name_input(),
@@ -512,7 +513,7 @@ fn extend_alias_reference_candidates(
             || excluded.is_some_and(|span| {
                 advice.span().start() <= span.start() && span.end() <= advice.span().end()
             })
-            || !crate::original_name_edit::original_input_matches_source(
+            || !tcl_ide_names::original_name_edit::original_input_matches_source(
                 source,
                 analysis,
                 input,
@@ -570,7 +571,7 @@ fn extend_write_reference_candidates(
             || excluded.is_some_and(|span| {
                 advice.span().start() <= span.start() && span.end() <= advice.span().end()
             })
-            || !crate::original_name_edit::original_input_matches_source(
+            || !tcl_ide_names::original_name_edit::original_input_matches_source(
                 source,
                 analysis,
                 input,
@@ -813,99 +814,4 @@ fn reference_matches(
     // purpose and cannot decide whether this source reference roundtrips.
     root.static_index_input()
         .is_some_and(|input| input.bytes() == element)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn colliding_display_labels_keep_distinct_edits() {
-        let mut values = vec![
-            CompletionItem {
-                label: "${x}".into(),
-                insert_text: "${x}".into(),
-                ..CompletionItem::default()
-            },
-            CompletionItem {
-                label: "$x".into(),
-                insert_text: "$x".into(),
-                ..CompletionItem::default()
-            },
-        ];
-        super::normalise_reference_labels(&mut values);
-        assert_eq!(values[0].label, "${x}");
-        assert_eq!(values[1].label, "$x");
-        let mut fuzzy = vec![CompletionItem {
-            label: "${long-name}".into(),
-            insert_text: "${long-name}".into(),
-            filter_text: Some("$ln".into()),
-            ..CompletionItem::default()
-        }];
-        super::normalise_reference_labels(&mut fuzzy);
-        assert_eq!(fuzzy[0].label, "$long-name");
-        assert_eq!(fuzzy[0].filter_text.as_deref(), Some("$ln"));
-    }
-
-    #[test]
-    fn original_array_reference_spelling_uses_executable_index_lineage() {
-        for version in tcl_dialect::TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::of_point(
-                tcl_dialect::model::DialectPoint::for_tcl_version(version),
-            );
-            let policy = dialect.authored_name_policy().unwrap();
-            let config = LexerConfig::from_grammar(dialect.lexer_grammar);
-            assert_eq!(
-                reference_spelling(b"arr", Some(b"first"), false, config, policy).as_deref(),
-                Some("$arr(first)")
-            );
-            assert_eq!(
-                reference_spelling(b"arr", Some(b"first"), true, config, policy).as_deref(),
-                Some("${arr(first)}")
-            );
-            assert!(reference_matches(
-                r"$arr(\$index)",
-                b"arr",
-                Some(b"$index"),
-                config,
-                policy
-            ));
-            assert!(!reference_matches(
-                "$arr($index)",
-                b"arr",
-                Some(b"$index"),
-                config,
-                policy
-            ));
-            assert!(!reference_matches(
-                "$arr([unknown])",
-                b"arr",
-                Some(b"[unknown]"),
-                config,
-                policy
-            ));
-        }
-    }
-
-    #[test]
-    fn literal_variable_completion_refuses_numeric_escape_donation_and_roundtrips_unicode() {
-        for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-            let dialect = tcl_native_model::InvocationDialect::of_point(
-                tcl_dialect::model::DialectPoint::of_dialect_name(Some(profile)).unwrap(),
-            );
-            let policy = dialect.authored_name_policy().unwrap();
-            let config = LexerConfig::from_grammar(dialect.lexer_grammar);
-            let units = tcl_syntax::backslash::native_source_literal_bytes(
-                "café🙂".as_bytes(),
-                tcl_lexer::SourceChannel::Document,
-                policy.string_protocol(),
-            )
-            .unwrap();
-            let spelling = reference_spelling(&units, None, true, config, policy).unwrap();
-            assert!(reference_matches(&spelling, &units, None, config, policy));
-            if profile != "jim" {
-                assert!(reference_spelling(b"v\xed\xa0\x80", None, true, config, policy).is_none());
-            }
-        }
-    }
 }

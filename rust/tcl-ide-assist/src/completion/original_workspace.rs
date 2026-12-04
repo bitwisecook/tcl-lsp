@@ -21,9 +21,9 @@
 //! command existence, visibility, successful dispatch or edit capability.
 
 use super::{CompletionItem, CompletionKind};
-use crate::workspace_index::WorkspaceIndex;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::SourceImage;
 
 pub(super) fn items(
@@ -62,7 +62,7 @@ pub(super) fn items(
         else {
             return Vec::new();
         };
-        if !crate::original_name_edit::original_input_matches_source(
+        if !tcl_ide_names::original_name_edit::original_input_matches_source(
             source,
             analysis,
             input,
@@ -235,11 +235,13 @@ fn vendor_items(
         {
             continue;
         }
-        let Some(spelling) = crate::vendor_declaration::source_word(input, card.purpose(), config)
+        let Some(spelling) =
+            tcl_ide_names::vendor_declaration::source_word(input, card.purpose(), config)
         else {
             continue;
         };
-        let Some(label) = crate::vendor_declaration::source_label(input, card.purpose()) else {
+        let Some(label) = tcl_ide_names::vendor_declaration::source_label(input, card.purpose())
+        else {
             continue;
         };
         if !label.starts_with(partial) && !spelling.starts_with(partial) {

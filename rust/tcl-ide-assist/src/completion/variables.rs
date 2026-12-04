@@ -22,9 +22,11 @@ use super::{
     CompletionEdit, CompletionItem, CompletionKind, FilteredCandidates, char_col_to_utf16,
     decorate_fuzzy_items, filter_candidates,
 };
-use crate::definition::utf16_col_to_char_col;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_ide_model::positions::utf16_col_to_char_col;
 
 /// `::`-qualify a global variable name reached from a local (proc / nested
 /// namespace) context; leave already-qualified names and locals untouched.
@@ -50,7 +52,7 @@ pub(super) fn variable_completions_in_source(
 ) -> Vec<CompletionItem> {
     let line_text = source.split('\n').nth(line as usize).unwrap_or("");
     let line_index = tcl_lexer::LineIndex::new(source);
-    let byte_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let byte_offset = byte_offset_at(&line_index, source, line, character);
     let Some(config) = analysis.body_lexer_config else {
         return Vec::new();
     };
@@ -99,7 +101,8 @@ pub(super) fn variable_completions_in_source(
     // Source visibility and rooted insertion share the checked scope selector.
     let names = visible_variable_names(&advice, partial);
 
-    let qualify_globals = crate::definition::global_vars_needing_qualification(&advice);
+    let qualify_globals =
+        tcl_ide_names::variable_queries::global_vars_needing_qualification(&advice);
 
     let edit = VarEdit {
         start: edit_start,
@@ -161,8 +164,7 @@ pub(super) fn extend_special_variable_completions(
         array_source_reference, array_variable_completion_prefix, scalar_source_reference,
     };
 
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
-    else {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return;
     };
     let config = current.config();
@@ -271,7 +273,7 @@ pub(super) fn visible_variable_names(
     advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
     partial: &str,
 ) -> Vec<String> {
-    let mut names: Vec<String> = crate::definition::visible_variable_names(advice)
+    let mut names: Vec<String> = tcl_ide_names::variable_queries::visible_variable_names(advice)
         .into_iter()
         .filter(|n| n.starts_with(partial))
         .collect();

@@ -25,6 +25,9 @@ use super::{
 };
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::original_context::CurrentSourcePosition;
+use tcl_ide_model::source_structure::SourceStructure;
 use tcl_registry::facts::FactView;
 
 /// The scoped command environment active at the cursor, if the position falls
@@ -36,8 +39,7 @@ pub(super) fn scoped_env_at(
     character: u32,
     _line_index: &tcl_lexer::LineIndex,
 ) -> Option<&'static tcl_registry::scoped::ScopedCommandEnv> {
-    let position =
-        crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)?;
+    let position = CurrentSourcePosition::capture(source, analysis, line, character)?;
     let offset = position.offset();
     if !analysis.allows_lexical_declaration_advice() {
         let body = analysis.original_scoped_body_in_source(
@@ -47,7 +49,8 @@ pub(super) fn scoped_env_at(
         )?;
         return Some(body.environment());
     }
-    let inventory = crate::source_structure::SourceSyntaxCoverage::capture(source, analysis)?;
+    let inventory =
+        tcl_ide_model::source_structure::SourceSyntaxCoverage::capture(source, analysis)?;
     let scoped = inventory.logical_scoped_environment_at(source, analysis, offset)?;
     scoped.environment(&analysis.resolved_input.as_ref()?.context_registry())
 }
@@ -63,32 +66,26 @@ pub(super) fn definition_grammar_at_position(
     _line_index: &tcl_lexer::LineIndex,
     analysis: &AnalysisResult,
     registry: FactView<'_>,
-) -> crate::source_structure::SourceDefinitionGrammar {
-    use crate::source_structure::{DefinitionGrammarUnavailable, SourceDefinitionGrammar};
+) -> tcl_ide_model::source_structure::SourceDefinitionGrammar {
+    use tcl_ide_model::source_structure::{DefinitionGrammarUnavailable, SourceDefinitionGrammar};
     // Ordinary Tcl definition scripts remain open completion positions. This
     // consumer closes only explicit standalone authoring vocabularies.
     if registry.document_grammar().is_none() {
         return SourceDefinitionGrammar::OrdinaryScript;
     }
-    let Some(position) =
-        crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)
-    else {
+    let Some(position) = CurrentSourcePosition::capture(source, analysis, line, character) else {
         return SourceDefinitionGrammar::Unavailable(DefinitionGrammarUnavailable::CurrentSource);
     };
     if !registry.same_facts(position.context().registry()) {
         return SourceDefinitionGrammar::Unavailable(DefinitionGrammarUnavailable::CurrentSource);
     }
-    crate::source_structure::SourceStructure::definition_grammar_at(
-        source,
-        analysis,
-        position.offset(),
-    )
+    SourceStructure::definition_grammar_at(source, analysis, position.offset())
 }
 
 /// Completion items for the member words of a definition-body grammar — the
 /// declarations legal at this position and nothing else.
 ///
-/// A member's detail and documentation come from its own [`CommandSpec`] when
+/// A member's detail and documentation come from its own [`tcl_registry::CommandSpec`] when
 /// it has one (every `SslicTcl` and `SpecTcl` word does), so a grammar-driven
 /// item is as informative as an ordinary command item; a member that is only a
 /// grammar row still completes, with no detail.
@@ -198,7 +195,7 @@ pub(super) fn extend_scoped_completion_items(
     analysis: &AnalysisResult,
     position: (&str, u32, u32, &tcl_lexer::LineIndex),
     partial: &str,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
     items: &mut Vec<CompletionItem>,
 ) {
     let (source, line, character, line_index) = position;
@@ -217,7 +214,7 @@ pub(super) fn definition_grammar_completion_items(
     position: (u32, u32, &tcl_lexer::LineIndex),
     analysis: &AnalysisResult,
     registry: Option<FactView<'_>>,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
     partial: &str,
     prefix: &tcl_lexer::word_parts::WordCursorPrefix,
 ) -> Option<Vec<CompletionItem>> {
@@ -225,16 +222,20 @@ pub(super) fn definition_grammar_completion_items(
     if let Some(registry) = registry {
         let vocabulary =
             definition_grammar_at_position(source, line, character, line_index, analysis, registry);
-        if crate::source_structure::SourceDefinitionGrammar::unavailable(&vocabulary).is_some() {
+        if tcl_ide_model::source_structure::SourceDefinitionGrammar::unavailable(&vocabulary)
+            .is_some()
+        {
             return Some(Vec::new());
         }
         // A standalone root authoring projection may retain unavailable child
         // traversal. It is not a selected nested body or an edit vocabulary.
-        if let Some(grammar) = crate::source_structure::SourceDefinitionGrammar::for_authoring(
-            &vocabulary,
-            source,
-            analysis,
-        ) {
+        if let Some(grammar) =
+            tcl_ide_model::source_structure::SourceDefinitionGrammar::for_authoring(
+                &vocabulary,
+                source,
+                analysis,
+            )
+        {
             return Some(original_word_completion_edits(
                 source,
                 line,
