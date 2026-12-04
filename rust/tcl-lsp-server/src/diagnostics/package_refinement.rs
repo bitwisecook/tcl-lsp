@@ -25,18 +25,19 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::RwLock;
 use tower_lsp_server::ls_types::Uri;
 
 use super::{OriginalSourceInheritance, SourceInheritance};
+use crate::Backend;
 use crate::configuration::FolderConfig;
-use crate::uri_norm::DocumentPath as _;
 #[cfg(test)]
 use crate::vfs;
 use crate::workspace::uri_under_folder;
-use crate::{Backend, provider_source};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// The project entry points and folder root that govern the W120

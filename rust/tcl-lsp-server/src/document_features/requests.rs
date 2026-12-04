@@ -18,7 +18,6 @@
 
 //! Single-document providers: folding, symbols, completion, links, inlay hints and formatting.
 
-use crate::uri_norm::DocumentPath as _;
 use crate::{
     Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange,
     DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
@@ -30,6 +29,7 @@ use crate::{
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     pub(crate) async fn serve_folding_range(
@@ -284,7 +284,7 @@ impl Backend {
             let lifted = bigip_links
                 .into_iter()
                 .map(|l| DocumentLink {
-                    range: crate::protocol::lift_lsp_range(l.range),
+                    range: tcl_lsp_session::positions::lift_lsp_range(l.range),
                     // Resolved → a `uri#L<1-based-line>` fragment the editor
                     // navigates to; unresolved → no target (hover-only).
                     target: l

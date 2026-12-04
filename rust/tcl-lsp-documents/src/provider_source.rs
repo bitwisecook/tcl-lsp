@@ -18,47 +18,71 @@
 
 //! Each package implementation keeps its own configured source owner.
 
-use super::{
-    AnalysisResult, Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, PackageResolver, Path,
-    PathBuf, PublishedSourcePath, PublishedSourcePaths, RwLock, TrackedMutex, Uri,
-    longest_folder_match, vfs,
-};
-use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
+use std::collections::{HashMap, HashSet};
+use std::hash::BuildHasher;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use ls_types::Uri;
 use tcl_lsp_session::{
     analyser_inputs::StandaloneAnalyserInputs,
-    dialect_state::{merged_folder_dialect_overrides, session_dialect_from},
-    source_inputs::matches_source_input,
+    dialect_state::{DialectState, merged_folder_dialect_overrides, session_dialect_from},
+    source_inputs::{
+        ProviderInventoryResult, ProviderSourceInventory, ProviderSourceUnavailable,
+        PublishedSourcePath, PublishedSourcePaths, matches_source_input, published_class_factories,
+    },
+    tracked_locks::TrackedMutex,
+    workspace_state::PackageResolver,
 };
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
+use tcl_session::dialects::longest_folder_match;
+use tcl_source_store::SourceStore;
+use tokio::sync::{Mutex, RwLock};
+
+use crate::path_admission::{DocumentPathAdmission, canonical_file_uri};
+
+/// The host's closed-file dialect selection for a URI under captured settings.
+pub type ClosedProviderDialect = fn(&Uri, &str, Option<&str>, &[(Uri, String)], &str) -> String;
 
 #[derive(Clone)]
 struct ProviderDialectInputs {
     document_overrides: Arc<HashMap<String, String>>,
     folders: Vec<(Uri, String)>,
     default: String,
+    resolve_closed_dialect: ClosedProviderDialect,
 }
 
 /// The session's dialect settings, read when a provider capture runs rather
 /// than when its diagnostics run is scheduled.
 #[derive(Clone)]
-pub(super) struct ProviderDialectSources {
+pub struct ProviderDialectSources<Config> {
     document_overrides: Arc<Mutex<HashMap<String, String>>>,
     folder_dialects: Arc<Mutex<Vec<(Uri, String)>>>,
-    folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
+    folder_configs: Arc<Mutex<Vec<(Uri, Config)>>>,
     session_override: Arc<Mutex<Option<String>>>,
     default_dialect: Arc<Mutex<String>>,
+    configured_dialect: fn(&Config) -> Option<&str>,
+    resolve_closed_dialect: ClosedProviderDialect,
 }
 
-impl ProviderDialectSources {
-    pub(super) fn of(backend: &Backend) -> Self {
-        let dialects = &backend.session.dialects;
+impl<Config> ProviderDialectSources<Config> {
+    /// Retain live settings handles and the host's dialect projections.
+    #[must_use]
+    pub fn new(
+        dialects: &DialectState,
+        folder_configs: &Arc<Mutex<Vec<(Uri, Config)>>>,
+        configured_dialect: fn(&Config) -> Option<&str>,
+        resolve_closed_dialect: ClosedProviderDialect,
+    ) -> Self {
         Self {
             document_overrides: Arc::clone(&dialects.document_dialect_overrides),
             folder_dialects: Arc::clone(&dialects.folder_dialects),
-            folder_configs: Arc::clone(&backend.folder_configs),
+            folder_configs: Arc::clone(folder_configs),
             session_override: Arc::clone(&dialects.session_dialect_override),
             default_dialect: Arc::clone(&dialects.default_dialect),
+            configured_dialect,
+            resolve_closed_dialect,
         }
     }
 
@@ -69,10 +93,11 @@ impl ProviderDialectSources {
             folders: merged_folder_dialect_overrides(
                 &self.folder_dialects,
                 &self.folder_configs,
-                |config| config.dialect.as_deref(),
+                self.configured_dialect,
             )
             .await,
             default: session_dialect_from(&self.session_override, &self.default_dialect).await,
+            resolve_closed_dialect: self.resolve_closed_dialect,
         }
     }
 }
@@ -81,7 +106,7 @@ impl ProviderDialectInputs {
     fn dialect(&self, uri: &Uri, source: &str, target: Option<tcl_dialect::TclVersion>) -> String {
         // The resolver's release pin is independent of the provider's own
         // document, source and folder dialect choices.
-        Backend::dialect_for_closed_sync(
+        (self.resolve_closed_dialect)(
             uri,
             source,
             self.document_overrides
@@ -95,14 +120,15 @@ impl ProviderDialectInputs {
     }
 }
 
-pub(super) struct ProviderCaptureInputs<'a> {
+/// Live document publication and configuration handles for a provider capture.
+pub struct ProviderCaptureInputs<'a, Config> {
     pub db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
     pub files: &'a Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
     pub global: &'a Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
     pub folders: &'a Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
-    pub store: &'a Arc<dyn vfs::SourceStore>,
-    pub source_path_admissions: &'a PublishedSourcePaths,
-    pub dialects: &'a ProviderDialectSources,
+    pub store: &'a Arc<dyn SourceStore>,
+    pub source_path_admissions: &'a PublishedSourcePaths<DocumentPathAdmission>,
+    pub dialects: &'a ProviderDialectSources<Config>,
     pub proposal: Option<&'a ProposalProviderSources>,
 }
 
@@ -127,43 +153,13 @@ struct ProviderRow {
     admission: Option<Arc<DocumentPathAdmission>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum ProviderSourceUnavailable {
-    MissingMapping,
-    MissingSource,
-    Overlay(OverlayMiss),
-    SourceCurrency,
-    ResolverChanged,
-    /// The original selected resource cannot supply its old provider schema
-    /// to a hypothetical-source report. No proposal provider overlay is issued.
-    ProposalSelectedSource,
-    /// `SourceStore` supplies no retained byte-version lease for this disk input.
-    ProposalDiskSource,
-}
+type InventoryCache = HashMap<(PathBuf, Option<tcl_dialect::TclVersion>), ProviderInventoryResult>;
 
-pub(super) struct ProviderSourceInventory {
-    pub text: Arc<str>,
-    pub input: Arc<ResolvedAnalysisInput>,
-    pub analysis: AnalysisResult,
-}
-
-impl ProviderSourceInventory {
-    fn is_current(&self) -> bool {
-        self.analysis.resolved_input.as_ref() == Some(self.input.as_ref())
-            && self.analysis.matches_original_source_image(
-                &tcl_lexer::SourceImage::document(&self.text),
-                self.input.lexer_config(),
-            )
-    }
-}
-
-type InventoryResult = Result<Arc<ProviderSourceInventory>, ProviderSourceUnavailable>;
-type InventoryCache = HashMap<(PathBuf, Option<tcl_dialect::TclVersion>), InventoryResult>;
-
-pub(super) struct ConfiguredProviderSources {
+/// One capture of the actual configured sources for the package resolver.
+pub struct ConfiguredProviderSources {
     resolver_revision: u64,
     rows: HashMap<PathBuf, ProviderRow>,
-    store: Arc<dyn vfs::SourceStore>,
+    store: Arc<dyn SourceStore>,
     dialects: ProviderDialectInputs,
     inventories: std::sync::Mutex<InventoryCache>,
     proposal_selected: Option<ProposalProviderSelection>,
@@ -182,13 +178,15 @@ type ProviderCaptureLedger = std::sync::Mutex<Vec<Arc<ConfiguredProviderSources>
 /// Request-local original source dependency ledger. A capture is retained
 /// before any inventory can be consumed, including recovery and cache hits.
 /// Selected-resource providers remain unavailable without a proposal overlay.
-pub(super) struct ProposalProviderSources {
+pub struct ProposalProviderSources {
     selected: ProposalProviderSelection,
     captures: Arc<ProviderCaptureLedger>,
 }
 
 impl ProposalProviderSources {
-    pub(super) fn new(
+    /// Track the captures consumed by a proposal for an admitted resource.
+    #[must_use]
+    pub fn new(
         uri: Uri,
         file: tcl_lsp_db::SourceFile,
         admission: Arc<DocumentPathAdmission>,
@@ -213,13 +211,15 @@ impl ProposalProviderSources {
 
 /// All actual source captures consumed by one deep report and its base passes.
 /// Original external receipts remain separate from hypothetical source input.
-pub(super) struct ConfiguredProviderSourceReport {
+pub struct ConfiguredProviderSourceReport {
     captures: Vec<Arc<ConfiguredProviderSources>>,
     capture_failure: Option<ProviderSourceUnavailable>,
 }
 
 impl ConfiguredProviderSourceReport {
-    pub(super) fn from_capture(deep: Arc<ConfiguredProviderSources>) -> Self {
+    /// Collect the captures used by a deep report and its proposal, if any.
+    #[must_use]
+    pub fn from_capture(deep: Arc<ConfiguredProviderSources>) -> Self {
         let snapshot = deep
             .proposal_captures
             .as_ref()
@@ -250,7 +250,8 @@ impl ConfiguredProviderSourceReport {
 
     /// Original provider failure, independently of currentness. Missing source
     /// or unsupported proposal inputs cannot be reported as completed empty.
-    pub(super) fn source_failure(&self) -> Option<ProviderSourceUnavailable> {
+    #[must_use]
+    pub fn source_failure(&self) -> Option<ProviderSourceUnavailable> {
         self.capture_failure.clone().or_else(|| {
             self.captures
                 .iter()
@@ -263,7 +264,8 @@ impl ConfiguredProviderSourceReport {
         })
     }
 
-    pub(super) fn is_current(&self, resolver: &PackageResolver) -> bool {
+    #[must_use]
+    pub fn is_current(&self, resolver: &PackageResolver) -> bool {
         self.capture_failure.is_none()
             && self
                 .captures
@@ -271,12 +273,13 @@ impl ConfiguredProviderSourceReport {
                 .all(|capture| capture.is_current(resolver))
     }
 
-    pub(super) fn proposal_is_current(
+    #[must_use]
+    pub fn proposal_is_current(
         &self,
         resolver: &PackageResolver,
         db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-        published: &HashMap<Uri, PublishedSourcePath>,
+        files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+        published: &HashMap<Uri, PublishedSourcePath<DocumentPathAdmission>, impl BuildHasher>,
     ) -> bool {
         self.capture_failure.is_none()
             && self
@@ -285,7 +288,8 @@ impl ConfiguredProviderSourceReport {
                 .all(|capture| capture.proposal_is_current(resolver, db, files, published))
     }
 
-    pub(super) fn proposal_admissions(
+    #[must_use]
+    pub fn proposal_admissions(
         &self,
     ) -> Option<Vec<(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)>> {
         if self.capture_failure.is_some() {
@@ -299,8 +303,9 @@ impl ConfiguredProviderSourceReport {
     }
 }
 
-impl ProviderCaptureInputs<'_> {
-    pub(super) async fn capture(
+impl<Config> ProviderCaptureInputs<'_, Config> {
+    /// Capture the inputs for all configured provider paths when needed.
+    pub async fn capture(
         &self,
         resolver: &Arc<RwLock<PackageResolver>>,
         needed: bool,
@@ -339,18 +344,20 @@ impl ProviderCaptureInputs<'_> {
         let rows = {
             let db = self.db.lock().await;
             let files = self.files.lock().await;
-            let factories = tcl_lsp_session::source_inputs::published_class_factories(
-                &db,
-                files.values().copied(),
-            );
+            let factories = published_class_factories(&db, files.values().copied());
             let mut settings = HashMap::new();
             paths
                 .into_iter()
                 .filter_map(|path| {
                     let uri = canonical_file_uri(&path)?;
-                    let config = longest_folder_match(&folders, &uri)
-                        .copied()
-                        .unwrap_or(global);
+                    let config = longest_folder_match(
+                        uri.as_str(),
+                        folders
+                            .iter()
+                            .map(|(folder, config)| (folder.as_str(), config)),
+                    )
+                    .copied()
+                    .unwrap_or(global);
                     let settings = Arc::clone(settings.entry(config).or_insert_with(|| {
                         Arc::new(ProviderSettings::from_db_config(config, &*db))
                     }));
@@ -425,7 +432,7 @@ impl ProviderCaptureInputs<'_> {
 impl ConfiguredProviderSources {
     /// Whether every source inventory consulted by the report still matches
     /// its captured source/input, and the package resolver is unchanged.
-    pub(super) fn is_current(&self, resolver: &PackageResolver) -> bool {
+    fn is_current(&self, resolver: &PackageResolver) -> bool {
         if resolver.revision() != self.resolver_revision {
             return false;
         }
@@ -447,12 +454,12 @@ impl ConfiguredProviderSources {
     /// providers are checked against the retained live Salsa handles and
     /// admissions. A disk provider has no byte-version lease in `SourceStore`,
     /// so a report which consumed one cannot claim currentness.
-    pub(super) fn proposal_is_current(
+    fn proposal_is_current(
         &self,
         resolver: &PackageResolver,
         db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-        published: &HashMap<Uri, PublishedSourcePath>,
+        files: &HashMap<Uri, tcl_lsp_db::SourceFile, impl BuildHasher>,
+        published: &HashMap<Uri, PublishedSourcePath<DocumentPathAdmission>, impl BuildHasher>,
     ) -> bool {
         if resolver.revision() != self.resolver_revision {
             return false;
@@ -490,7 +497,7 @@ impl ConfiguredProviderSources {
         })
     }
 
-    pub(super) fn proposal_admissions(
+    fn proposal_admissions(
         &self,
     ) -> Option<Vec<(Uri, tcl_lsp_db::SourceFile, Arc<DocumentPathAdmission>)>> {
         let inventories = self.inventories.lock().ok()?;
@@ -507,12 +514,12 @@ impl ConfiguredProviderSources {
             .collect()
     }
 
-    pub(super) fn inventory(
+    pub fn inventory(
         &self,
         path: &Path,
         target: Option<tcl_dialect::TclVersion>,
         resolver: &PackageResolver,
-    ) -> InventoryResult {
+    ) -> ProviderInventoryResult {
         if resolver.revision() != self.resolver_revision {
             return Err(ProviderSourceUnavailable::ResolverChanged);
         }
@@ -562,7 +569,11 @@ impl ConfiguredProviderSources {
         result
     }
 
-    fn analyse(&self, path: &Path, target: Option<tcl_dialect::TclVersion>) -> InventoryResult {
+    fn analyse(
+        &self,
+        path: &Path,
+        target: Option<tcl_dialect::TclVersion>,
+    ) -> ProviderInventoryResult {
         let row = self
             .rows
             .get(path)
@@ -621,17 +632,18 @@ impl ConfiguredProviderSources {
     }
 }
 
-pub(super) enum ProviderSourceAccess<'a> {
+/// Inventory access through the provider capture supplied by the caller.
+pub enum ProviderSourceAccess<'a> {
     Supplied(&'a ConfiguredProviderSources),
 }
 
 impl ProviderSourceAccess<'_> {
-    pub(super) fn inventory(
+    pub fn inventory(
         &self,
         path: &Path,
         target: Option<tcl_dialect::TclVersion>,
         resolver: &PackageResolver,
-    ) -> InventoryResult {
+    ) -> ProviderInventoryResult {
         match self {
             Self::Supplied(sources) => sources.inventory(path, target, resolver),
         }

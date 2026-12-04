@@ -23,7 +23,7 @@ use ls_types::{
 use serde_json::Value;
 use tower_lsp_server::{Client, jsonrpc};
 
-use crate::client_sink::{ClientError, ClientFuture, ClientResult, ClientSink, Refresh};
+use tcl_lsp_session::client_sink::{ClientError, ClientFuture, ClientResult, ClientSink, Refresh};
 
 /// LSP 3.18's folding refresh is missing from ls-types 0.0.6.
 enum FoldingRangeRefreshRequest {}
@@ -178,7 +178,7 @@ mod tests {
     use tower_lsp_server::jsonrpc::{self, Error, ErrorCode, Request, Response};
     use tower_lsp_server::{LanguageServer, LspService};
 
-    use crate::client_sink::{ClientSink, bounded_client_request};
+    use tcl_lsp_session::client_sink::{ClientSink, bounded_client_request};
 
     struct Server;
 

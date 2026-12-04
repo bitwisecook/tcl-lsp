@@ -19,12 +19,16 @@
 //! Mutations and retained class information for tracked source inputs.
 
 use std::collections::HashMap;
+use std::hash::BuildHasher;
 use std::sync::{Arc, Mutex};
 
 use ls_types::Uri;
 use salsa::Setter as _;
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_db::{SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::OverlayMiss;
 
 /// A live database source paired with the receipt used to publish its path.
 #[derive(Clone)]
@@ -46,8 +50,8 @@ pub type PublishedSourcePaths<A> = Mutex<HashMap<Uri, PublishedSourcePath<A>>>;
 #[must_use]
 pub fn set_admitted_db_sources_locked<'a, A: Clone + 'a>(
     db: &mut TclDatabase,
-    files: &mut HashMap<Uri, SourceFile>,
-    tombstones: &mut HashMap<Uri, SourceFile>,
+    files: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
+    tombstones: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
     entries: impl IntoIterator<Item = (&'a A, &'a str, &'a str)>,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
@@ -86,7 +90,7 @@ pub fn set_admitted_db_sources_locked<'a, A: Clone + 'a>(
 // because writers keep both maps and the Salsa path in step under `db_files`.
 fn debug_assert_published_paths_in_step<A>(
     db: &TclDatabase,
-    files: &HashMap<Uri, SourceFile>,
+    files: &HashMap<Uri, SourceFile, impl BuildHasher>,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
 ) {
@@ -111,8 +115,8 @@ fn debug_assert_published_paths_in_step<A>(
 #[must_use]
 pub fn remove_db_sources_locked<'a, A>(
     db: &mut TclDatabase,
-    files: &mut HashMap<Uri, SourceFile>,
-    tombstones: &mut HashMap<Uri, SourceFile>,
+    files: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
+    tombstones: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
     uris: impl IntoIterator<Item = &'a Uri>,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
@@ -139,8 +143,8 @@ pub fn remove_db_sources_locked<'a, A>(
 /// retained handle and set its path and dialect from the new admission.
 fn retire_db_source<A>(
     db: &mut TclDatabase,
-    files: &mut HashMap<Uri, SourceFile>,
-    tombstones: &mut HashMap<Uri, SourceFile>,
+    files: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
+    tombstones: &mut HashMap<Uri, SourceFile, impl BuildHasher>,
     uri: &Uri,
     published_paths: &PublishedSourcePaths<A>,
     project_admission: fn(&A) -> (&Uri, Option<&str>),
@@ -213,4 +217,96 @@ pub fn published_class_factories(
 #[must_use]
 pub fn matches_source_input(db: &TclDatabase, file: SourceFile, text: &str, dialect: &str) -> bool {
     file.text(db).as_str() == text && file.dialect(db) == dialect
+}
+
+/// Why an actual package provider could not supply its source inventory.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProviderSourceUnavailable {
+    /// The capture contains no source mapping for this path.
+    MissingMapping,
+    /// The source store could not read the captured file.
+    MissingSource,
+    /// The configured registry overlay is unavailable.
+    Overlay(OverlayMiss),
+    /// The inventory no longer matches its retained analysis input.
+    SourceCurrency,
+    /// The package resolver has advanced beyond the capture.
+    ResolverChanged,
+    /// The original selected resource cannot supply its old provider schema
+    /// to a hypothetical-source report. No proposal provider overlay is issued.
+    ProposalSelectedSource,
+    /// `SourceStore` supplies no retained byte-version lease for this disk input.
+    ProposalDiskSource,
+}
+
+/// Actual provider text and the analysis performed under its checked input.
+pub struct ProviderSourceInventory {
+    /// The provider bytes as presented to analysis.
+    pub text: Arc<str>,
+    /// The provider analysis input, including its resolved registry.
+    pub input: Arc<ResolvedAnalysisInput>,
+    /// The checked structural analysis of the provider text.
+    pub analysis: AnalysisResult,
+}
+
+impl ProviderSourceInventory {
+    /// Check that analysis still carries this source image and input.
+    #[must_use]
+    pub fn is_current(&self) -> bool {
+        self.analysis.resolved_input.as_ref() == Some(self.input.as_ref())
+            && self.analysis.matches_original_source_image(
+                &tcl_lexer::SourceImage::document(&self.text),
+                self.input.lexer_config(),
+            )
+    }
+}
+
+/// A configured provider inventory or its captured refusal.
+pub type ProviderInventoryResult = Result<Arc<ProviderSourceInventory>, ProviderSourceUnavailable>;
+
+/// Project the original command declarations in a checked source analysis.
+#[must_use]
+pub fn defined_original_commands_from_analysis(
+    text: &str,
+    result: &AnalysisResult,
+) -> Vec<tcl_binding::signature_scan::scope::SignatureSourceCommand> {
+    let Some(input) = result.resolved_input.as_ref() else {
+        return Vec::new();
+    };
+    if !result.matches_original_source_image(
+        &tcl_lexer::SourceImage::document(text),
+        input.lexer_config(),
+    ) {
+        return Vec::new();
+    }
+    let inventory =
+        tcl_binding::registry_invocation::source_structure::source_procedure_publications(
+            text, result,
+        );
+    let mut procedures = inventory.as_ref().map_or_else(
+        || {
+            result
+                .original_procedure_declarations()
+                .map(|record| record.name().clone())
+                .collect::<Vec<_>>()
+        },
+        |inventory| {
+            inventory
+                .candidates(result.original_procedure_declarations())
+                .into_iter()
+                .map(|candidate| candidate.source_name())
+                .collect()
+        },
+    );
+    if let Some(inventory) =
+        tcl_binding::registry_invocation::source_structure::source_class_publications(text, result)
+    {
+        procedures.extend(
+            inventory
+                .candidates(result)
+                .into_iter()
+                .filter_map(|candidate| candidate.source_name()),
+        );
+    }
+    procedures
 }

@@ -417,7 +417,7 @@ impl Backend {
                     .then_some(())
             },
             |_, ()| {
-                let _rehoming = self.rehoming_gate.try_lock().ok()?;
+                let _rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
                 let mut index = self.session.workspace.workspace_index.try_write().ok()?;
                 let mut seeds = self
                     .session

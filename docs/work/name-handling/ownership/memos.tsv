@@ -140,8 +140,8 @@ rust/tcl-lsp-session/src/document_store.rs	analysis-memo	DocumentStore:Mutex	-	1
 rust/tcl-lsp-session/src/environment_notice.rs	analysis-memo	EnvironmentNotice:Mutex	-	1
 rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	9
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:OnceLock	-	1
-rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ConfiguredProviderSources:Mutex	-	1
-rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ProviderDialectSources:Mutex	-	2
+rust/tcl-lsp-documents/src/provider_source.rs	analysis-memo	ConfiguredProviderSources:Mutex	-	1
+rust/tcl-lsp-documents/src/provider_source.rs	analysis-memo	ProviderDialectSources:Mutex	-	2
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	EnrichedRefreshAsked:Mutex	-	1
 rust/tcl-lsp-server/src/semantic_tokens.rs	analysis-memo	FORCE_SEMANTIC_TOKENS_COARSE_ENABLED:OnceLock	-	1
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	SemanticTokensCache:Mutex	-	1

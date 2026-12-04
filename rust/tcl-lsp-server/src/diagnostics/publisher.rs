@@ -24,14 +24,14 @@ use std::sync::Arc;
 
 use ls_types::{Diagnostic, Uri};
 use tcl_lsp_diagnostics::publisher::DiagnosticMailbox;
+use tcl_lsp_diagnostics::workspace_diagnostic_sources::WorkspaceDiagnosticSourceInputs;
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
 
-use crate::client_sink::ClientSink;
 use crate::current_diagnostics::DiagnosticCompletionEntry;
 use crate::documents::DocumentPathAdmission;
-use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{vfs, workspace_diagnostic_sources};
+use crate::{WorkspaceDiagnosticSources, vfs};
+use tcl_lsp_session::client_sink::ClientSink;
 
 pub(crate) use tcl_lsp_diagnostics::publisher::DiagnosticPublishOutcome;
 
@@ -158,7 +158,7 @@ impl DiagnosticPublisher {
         } = context;
         let required = match required {
             Some(required) => required.inputs(store).ok()?,
-            None => workspace_diagnostic_sources::WorkspaceDiagnosticSourceInputs::default(),
+            None => WorkspaceDiagnosticSourceInputs::default(),
         };
         let mut publish = Some(publish);
         let mut diagnostics = Some(diagnostics);

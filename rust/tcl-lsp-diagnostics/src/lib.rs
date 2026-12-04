@@ -25,10 +25,43 @@ pub mod policy_layers;
 pub mod publisher;
 mod rewrite_payload;
 pub mod scheduling;
+pub mod workspace_diagnostic_sources;
 
+use serde::Serialize;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_lsp_session::diagnostic_read_cancellation::{DiagnosticReadCancellations, terminal};
 use tcl_lsp_session::positions::lift_span;
+
+/// The reason a diagnostic pass could not publish a current report.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DiagnosticUnavailable {
+    /// The current source or its analysis is still pending.
+    Pending,
+    /// The retained input or result no longer matches the current source.
+    Stale,
+    /// Required source or analysis context is unavailable.
+    Context,
+    /// A diagnostic provider or its worker failed.
+    ProviderError,
+    /// The diagnostic read was cancelled.
+    Cancelled,
+    /// This source does not support the requested diagnostic operation.
+    Unsupported,
+    /// The request requires an open document.
+    NotOpen,
+}
+
+/// Record unavailable provider context as a terminal diagnostic read outcome.
+pub fn terminal_if_context(
+    scope: Option<&DiagnosticReadCancellations>,
+    completion: Result<(), DiagnosticUnavailable>,
+) {
+    if matches!(completion, Err(DiagnosticUnavailable::Context)) {
+        terminal(scope);
+    }
+}
 
 /// Run the report producers and record the analyser's skip when it ran.
 #[must_use]

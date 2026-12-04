@@ -18,11 +18,13 @@
 
 //! The direct report: produced by the checked provider computation for a pull, under its own provider receipt.
 
+use tcl_lsp_documents::provider_source;
+
 use super::super::{
     AnalyserPathInputs, Arc, Backend, ControlFlow, DiagInputs, DiagJob, F5ReportInputs, LiftInputs,
     PackNoticeContext, PullDiagEntry, RecoveryWidenCtx, SalsaAnalysisCtx, Uri,
     WorkspaceDiagnosticSources, f5_model_document_report, jsonrpc, next_pull_diag_result_id,
-    provider_source, rewrite_wire,
+    rewrite_wire,
 };
 use super::{
     DiagnosticCacheOrigin, DiagnosticCacheQuery, DiagnosticCacheReceipt, DiagnosticPass,
@@ -328,7 +330,7 @@ impl Backend {
             prefer: path.package_prefer,
         };
         let cancellations =
-            super::super::diagnostic_read_cancellation::DiagnosticReadCancellations::default();
+            tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations::default();
         let base = Box::pin(super::super::compute_base_analysis_with_read_cancellations(
             inputs.client.as_ref(),
             &salsa_ctx,

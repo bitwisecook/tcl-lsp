@@ -82,7 +82,7 @@ impl Backend {
             return Ok((Vec::new(), DiskPublicationOutcome::NoCandidates));
         }
         let disk_publication = self.disk_publication_gate.lock().await;
-        let rehoming = self.rehoming_gate.lock().await;
+        let rehoming = self.session.workspace.rehoming_gate.lock().await;
         let (changed, _, currentness) = self
             .publish_admitted_disk_results_while_rehoming_locked(
                 &disk_publication,

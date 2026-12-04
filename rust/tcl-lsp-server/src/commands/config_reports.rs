@@ -158,31 +158,7 @@ impl Backend {
         let spec_pack_publication = self.spec_pack_configuration_report().await;
         let line_length = *self.line_length.lock().await;
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
-        // Report the *per-folder* analyser settings (the same resolvers the
-        // feature/diagnostics paths use), not the process-global ones: in a
-        // multi-root workspace a folder may override the disabled-codes set /
-        // non-ASCII mode, and this "trace where a setting comes from" tool must
-        // reflect what actually applies to `uri_str`.  A URI naming no
-        // overriding folder (or a single-root workspace) falls back to the
-        // global `db_config`, matching the previous behaviour exactly.  The
-        // disabled set is the analyser's skip plus the fact codes the layers
-        // turn off ([`PolicyLayers::reported_disabled`]).
-        let (disabled_sorted, mode) = if let Some(uri) = &parsed_uri {
-            let layers = self.resolved_policy_layers(uri).await;
-            let config = self.session.database.resolved_db_config(uri).await;
-            let db = self.session.database.db.lock().await;
-            (
-                layers.reported_disabled(config.disabled_diagnostics(&*db)),
-                config.non_ascii_mode(&*db),
-            )
-        } else {
-            let layers = self.policy_layers.lock().await.clone();
-            let skip = self.disabled_diagnostics.lock().await.clone();
-            (
-                layers.reported_disabled(&skip),
-                *self.non_ascii_mode.lock().await,
-            )
-        };
+        let (disabled_sorted, mode) = self.reported_diagnostic_settings(parsed_uri.as_ref()).await;
         Ok(Some(serde_json::json!({
             "uri": uri_str,
             "folder_uri": folder_uri,
@@ -229,6 +205,28 @@ impl Backend {
             // configured without naming a document inside the folder.
             "iruleslx_plugins": iruleslx_plugins,
         })))
+    }
+
+    /// Report the diagnostic policy and non-ASCII mode selected for this URI.
+    /// A folder override and the global fallback use the same layer fold as
+    /// the diagnostic provider.
+    async fn reported_diagnostic_settings(&self, uri: Option<&Uri>) -> (Vec<String>, NonAsciiMode) {
+        if let Some(uri) = uri {
+            let layers = self.resolved_policy_layers(uri).await;
+            let config = self.session.database.resolved_db_config(uri).await;
+            let db = self.session.database.db.lock().await;
+            (
+                layers.reported_disabled(config.disabled_diagnostics(&*db)),
+                config.non_ascii_mode(&*db),
+            )
+        } else {
+            let layers = self.policy_layers.lock().await.clone();
+            let skip = self.disabled_diagnostics.lock().await.clone();
+            (
+                layers.reported_disabled(&skip),
+                *self.non_ascii_mode.lock().await,
+            )
+        }
     }
 
     /// Handle `tcl-lsp.exportConfig`: write the resolved settings to the

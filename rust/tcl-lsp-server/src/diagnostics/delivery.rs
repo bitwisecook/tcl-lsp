@@ -26,13 +26,12 @@ use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
 
-use crate::client_sink::ClientSink;
-use crate::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass, DiagnosticUnavailable};
+use crate::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
 use crate::documents::DocumentStore;
 use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
-use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{DocumentState, vfs};
+use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources, vfs};
+use tcl_lsp_session::client_sink::ClientSink;
 
 use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
 use super::pull::next_pull_diag_result_id;

@@ -26,20 +26,22 @@ use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
+use tcl_lsp_documents::provider_source;
+use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 
+use super::WorkspaceDiagnosticSources;
 use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
-use super::recovery_source::RecoveryNameCache;
 use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
-use super::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::client_sink::ClientSink;
+use crate::configuration::FolderConfig;
 use crate::documents::DocumentStore;
-use crate::{provider_source, rewrite_wire, vfs};
+use crate::{rewrite_wire, vfs};
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::client_sink::ClientSink;
 
 mod analysis_passes;
 mod closed_files;
@@ -61,14 +63,12 @@ mod scheduling;
 #[cfg(test)]
 pub(super) use analysis_passes::overlay_miss_message;
 pub(super) use analysis_passes::{
-    PreparedCompletenessInput, compute_base_analysis,
-    compute_base_analysis_with_read_cancellations, report_analysis_worker_panic,
+    compute_base_analysis, compute_base_analysis_with_read_cancellations,
 };
 #[cfg(test)]
 pub(super) use closed_files::CLOSED_DIAG_BADGE_CAP;
 pub(super) use command_refinement::{
-    ProcArityUnion, defined_original_commands_from_analysis, settle_call_against_workspace,
-    workspace_reporting_context,
+    ProcArityUnion, settle_call_against_workspace, workspace_reporting_context,
 };
 pub(super) use consumers::{OrphanCommandDependencies, WorkspaceCommandQueries};
 #[cfg(test)]
@@ -250,7 +250,7 @@ pub(super) struct DiagInputs {
     pub(super) rehomed_source_seeds: Arc<Mutex<HashMap<String, Vec<String>>>>,
     /// Serialises standalone index publication with source-site reconciliation
     /// and the workspace-wide query snapshot that consumes it. See
-    /// [`crate::BackendState::rehoming_gate`].
+    /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
     pub(super) rehoming_gate: Arc<tokio::sync::Mutex<()>>,
     /// Serialises the coverage/project snapshot with live source membership
     /// publication. See [`crate::BackendState::live_publication_gate`].
@@ -258,7 +258,7 @@ pub(super) struct DiagInputs {
     /// Package database for the W120 workspace-refinement post-filter.
     pub(super) package_resolver: Arc<RwLock<PackageResolver>>,
     pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
-    pub(super) provider_dialects: provider_source::ProviderDialectSources,
+    pub(super) provider_dialects: provider_source::ProviderDialectSources<FolderConfig>,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
     pub(super) recovery_names: Arc<Mutex<RecoveryNameCache>>,
@@ -322,16 +322,14 @@ pub(super) struct IssuedDiagnosticPublication {
     pub(super) receipt: tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome>,
 }
 
-/// The salsa handles + per-edit identity shared by the two cancellable analysis
-/// passes ([`compute_base_analysis`], [`compute_deep_diagnostic_report`]).  Borrows for
-/// the duration of one `run_diagnostics_core` call.
-pub(super) struct SalsaAnalysisCtx<'a> {
-    pub(super) db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    pub(super) uri: &'a Uri,
-    pub(super) file: Option<tcl_lsp_db::SourceFile>,
-    pub(super) config: tcl_lsp_db::AnalyserConfig,
-    pub(super) text: &'a str,
-    pub(super) dialect: &'static tcl_dialect::DialectProfile,
+/// Host handles used to capture configured providers for incomplete documents.
+pub(super) struct RecoveryWidenCtx<'a> {
+    pub(super) cache: &'a Arc<Mutex<RecoveryNameCache>>,
+    pub(super) registry: &'a CommandRegistry,
+    pub(super) workspace_index: &'a Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
+    pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
+    pub(super) provider_capture: &'a provider_source::ProviderCaptureInputs<'a, FolderConfig>,
+    pub(super) prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
 }
 
 /// The non-document-buffer handles the analyser/compiler/publish path needs.
@@ -347,11 +345,11 @@ pub(super) struct AnalyserPathInputs<'a> {
     /// The applied source-site seed record; the publish path invalidates
     /// entries.
     pub(super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
-    /// Publication/query transaction gate; see [`crate::BackendState::rehoming_gate`].
+    /// Publication/query transaction gate; see [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
     pub(super) rehoming_gate: &'a Arc<tokio::sync::Mutex<()>>,
     pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
     pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
-    pub(super) provider_capture: provider_source::ProviderCaptureInputs<'a>,
+    pub(super) provider_capture: provider_source::ProviderCaptureInputs<'a, FolderConfig>,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
     pub(super) recovery_names: &'a Arc<Mutex<RecoveryNameCache>>,
@@ -394,7 +392,7 @@ struct RefinementInputs<'a> {
     /// The document's exact source-owned call candidates and their
     /// conditional source arity projections.
     settled_calls: CrossFileCalls,
-    workspace_sources: &'a Arc<crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources>,
+    workspace_sources: &'a Arc<WorkspaceDiagnosticSources>,
 }
 
 /// The buffers and facts of a non-Tcl F5 model document, for

@@ -15,35 +15,45 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Actual source declarations consulted by the workspace diagnostic refinement.
-//! These inputs are not runtime command lookup or a complete declaration census.
 
-use crate::documents::DocumentPathUnavailable;
+//! Actual source declarations consulted by workspace diagnostic refinement.
 
-use super::{
-    Arc, DiagnosticUnavailable, DocumentPathAdmission, DocumentPublication, DocumentSourceResult,
-    DocumentState, HashMap, PublishedSourcePath, Uri, core_workspace_index, vfs,
-};
+use std::collections::HashMap;
+use std::hash::BuildHasher;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-pub(super) struct WorkspaceDiagnosticSource {
+use ls_types::{Diagnostic, Uri};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::document_state::{DocumentPublication, DocumentState};
+use tcl_lsp_documents::path_admission::{DocumentPathAdmission, DocumentPathUnavailable};
+use tcl_lsp_session::rt;
+use tcl_lsp_session::source_inputs::PublishedSourcePath;
+use tcl_source_store as vfs;
+
+use crate::DiagnosticUnavailable;
+
+struct WorkspaceDiagnosticSource<Dependencies> {
     candidate: core_workspace_index::LogicalWorkspaceCommandCandidate,
     uri: Uri,
-    document: Option<DocumentState>,
+    document: Option<DocumentState<Dependencies>>,
     admission: Arc<DocumentPathAdmission>,
     saved_bytes: Option<Vec<u8>>,
 }
 
-struct WorkspaceConfigurations {
-    root: std::path::PathBuf,
-    documents: HashMap<Uri, DocumentState>,
+struct WorkspaceConfigurations<Dependencies> {
+    root: PathBuf,
+    is_bigip_dialect: fn(&str) -> bool,
+    documents: HashMap<Uri, DocumentState<Dependencies>>,
 }
 
-fn workspace_configuration_documents<'a>(
-    documents: &'a HashMap<Uri, DocumentState>,
-    root: &'a std::path::Path,
-) -> impl Iterator<Item = (&'a Uri, &'a DocumentState)> {
+fn workspace_configuration_documents<'a, Dependencies>(
+    documents: &'a HashMap<Uri, DocumentState<Dependencies>, impl BuildHasher>,
+    root: &'a Path,
+    is_bigip_dialect: fn(&str) -> bool,
+) -> impl Iterator<Item = (&'a Uri, &'a DocumentState<Dependencies>)> {
     documents.iter().filter(move |(_, document)| {
-        super::Backend::is_bigip_dialect(&document.dialect)
+        is_bigip_dialect(&document.dialect)
             && !document.backing_file_deleted
             && !tcl_source_store::source_decode::should_abstain(document.decode_report.as_ref())
             && document
@@ -54,26 +64,43 @@ fn workspace_configuration_documents<'a>(
     })
 }
 
-#[derive(Default)]
-pub(super) struct WorkspaceDiagnosticSources {
-    selected: Vec<WorkspaceDiagnosticSource>,
-    configurations: Option<WorkspaceConfigurations>,
+/// Actual workspace source revisions consulted by a diagnostic report.
+pub struct WorkspaceDiagnosticSources<Dependencies> {
+    selected: Vec<WorkspaceDiagnosticSource<Dependencies>>,
+    configurations: Option<WorkspaceConfigurations<Dependencies>>,
 }
 
-impl WorkspaceDiagnosticSources {
-    pub(super) fn is_empty(&self) -> bool {
+impl<Dependencies> Default for WorkspaceDiagnosticSources<Dependencies> {
+    fn default() -> Self {
+        Self {
+            selected: Vec::new(),
+            configurations: None,
+        }
+    }
+}
+
+impl<Dependencies> WorkspaceDiagnosticSources<Dependencies> {
+    /// Whether this report captured neither command sources nor configurations.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
         self.selected.is_empty() && self.configurations.is_none()
     }
 
     /// Called while the actual document and index query guards are both held.
     /// Capturing a later same-text document would renew an older source issuer.
-    pub(super) fn capture(
+    ///
+    /// # Errors
+    /// Refuses stale candidates, pending buffers and unavailable source context.
+    pub fn capture(
         candidates: &[core_workspace_index::LogicalWorkspaceCommandCandidate],
         index: &core_workspace_index::WorkspaceIndex,
-        documents: &HashMap<Uri, DocumentState>,
-        published: &HashMap<Uri, PublishedSourcePath>,
+        documents: &HashMap<Uri, DocumentState<Dependencies>, impl BuildHasher>,
+        published: &HashMap<Uri, PublishedSourcePath<DocumentPathAdmission>, impl BuildHasher>,
         store: &dyn vfs::SourceStore,
-    ) -> Result<Self, DiagnosticUnavailable> {
+    ) -> Result<Self, DiagnosticUnavailable>
+    where
+        Dependencies: Clone,
+    {
         let mut selected = Vec::new();
         for candidate in candidates {
             if !index.logical_command_candidate_is_current(candidate) {
@@ -128,14 +155,21 @@ impl WorkspaceDiagnosticSources {
 
     /// Retain the current BIG-IP source buffers in the caller's workspace folder.
     /// A same-path document replacement cannot renew the captured source.
-    pub(super) fn capture_configurations(
+    ///
+    /// # Errors
+    /// Returns a context failure if the provider refuses a selected admission.
+    pub fn capture_configurations(
         &mut self,
-        documents: &HashMap<Uri, DocumentState>,
-        root: &std::path::Path,
+        documents: &HashMap<Uri, DocumentState<Dependencies>, impl BuildHasher>,
+        root: &Path,
         store: &dyn vfs::SourceStore,
-    ) -> Result<(), DiagnosticUnavailable> {
+        is_bigip_dialect: fn(&str) -> bool,
+    ) -> Result<(), DiagnosticUnavailable>
+    where
+        Dependencies: Clone,
+    {
         let mut providers = HashMap::new();
-        for (uri, state) in workspace_configuration_documents(documents, root) {
+        for (uri, state) in workspace_configuration_documents(documents, root, is_bigip_dialect) {
             let admission = state
                 .path_admission
                 .as_ref()
@@ -147,12 +181,14 @@ impl WorkspaceDiagnosticSources {
         }
         self.configurations = Some(WorkspaceConfigurations {
             root: root.to_owned(),
+            is_bigip_dialect,
             documents: providers,
         });
         Ok(())
     }
 
-    pub(super) fn configuration_texts(&self) -> impl Iterator<Item = &str> {
+    /// Borrow the retained BIG-IP configuration text.
+    pub fn configuration_texts(&self) -> impl Iterator<Item = &str> {
         self.configurations
             .iter()
             .flat_map(|sources| sources.documents.values())
@@ -160,7 +196,10 @@ impl WorkspaceDiagnosticSources {
     }
 
     /// Read only the exact selected saved inputs, after releasing query guards.
-    pub(super) async fn read_saved(
+    ///
+    /// # Errors
+    /// Refuses changed images, unavailable source context and worker failures.
+    pub async fn read_saved(
         &mut self,
         store: &Arc<dyn vfs::SourceStore>,
         encoding: tcl_cmd_core::encoding::ScriptEncoding,
@@ -175,7 +214,7 @@ impl WorkspaceDiagnosticSources {
                 .ok_or(DiagnosticUnavailable::Context)?
                 .to_owned();
             let store = Arc::clone(store);
-            let bytes = crate::rt::spawn_blocking(move || store.read(&path))
+            let bytes = rt::spawn_blocking(move || store.read(&path))
                 .await
                 .map_err(|_| DiagnosticUnavailable::ProviderError)?
                 .map_err(|_| DiagnosticUnavailable::Context)?;
@@ -196,21 +235,26 @@ impl WorkspaceDiagnosticSources {
 
     /// Reborrow actual source revisions and declaration allocation membership.
     /// The caller retains both guards through the subsequent source callback.
-    pub(super) fn matches(
+    #[must_use]
+    pub fn matches(
         &self,
-        documents: &HashMap<Uri, DocumentState>,
+        documents: &HashMap<Uri, DocumentState<Dependencies>, impl BuildHasher>,
         index: &core_workspace_index::WorkspaceIndex,
     ) -> bool {
         self.configurations.as_ref().is_none_or(|capture| {
             let mut seen = 0;
-            let current =
-                workspace_configuration_documents(documents, &capture.root).all(|(uri, state)| {
-                    seen += 1;
-                    capture
-                        .documents
-                        .get(uri)
-                        .is_some_and(|retained| same_document_revision(retained, state))
-                });
+            let current = workspace_configuration_documents(
+                documents,
+                &capture.root,
+                capture.is_bigip_dialect,
+            )
+            .all(|(uri, state)| {
+                seen += 1;
+                capture
+                    .documents
+                    .get(uri)
+                    .is_some_and(|retained| same_document_revision(retained, state))
+            });
             current && seen == capture.documents.len()
         }) && self.selected.iter().all(|selected| {
             if !index.logical_command_candidate_is_current(&selected.candidate) {
@@ -232,10 +276,14 @@ impl WorkspaceDiagnosticSources {
         })
     }
 
-    pub(super) fn inputs<'a>(
+    /// Borrow the admitted path mappings and exact saved images for publication.
+    ///
+    /// # Errors
+    /// Returns the path refusal reported by the selected provider.
+    pub fn inputs<'a>(
         &'a self,
         store: &dyn vfs::SourceStore,
-    ) -> DocumentSourceResult<WorkspaceDiagnosticSourceInputs<'a>> {
+    ) -> Result<WorkspaceDiagnosticSourceInputs<'a>, DocumentPathUnavailable> {
         let mut mappings = Vec::new();
         let mut saved = Vec::new();
         for selected in &self.selected {
@@ -254,10 +302,12 @@ impl WorkspaceDiagnosticSources {
             .iter()
             .flat_map(|sources| &sources.documents)
         {
-            let admission = state
-                .path_admission
-                .as_ref()
-                .expect("captured configuration admission");
+            let admission = state.path_admission.as_ref();
+            debug_assert!(admission.is_some(), "captured configuration admission");
+            let admission = admission.ok_or_else(|| DocumentPathUnavailable::Store {
+                uri: uri.clone(),
+                cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
+            })?;
             admission.check_for(uri, store)?;
             mappings.push(admission.current_saved_source_path(store)?);
         }
@@ -265,7 +315,10 @@ impl WorkspaceDiagnosticSources {
     }
 }
 
-fn same_document_revision(retained: &DocumentState, current: &DocumentState) -> bool {
+fn same_document_revision<Dependencies>(
+    retained: &DocumentState<Dependencies>,
+    current: &DocumentState<Dependencies>,
+) -> bool {
     current.revision == retained.revision
         && current.version == retained.version
         && current.text == retained.text
@@ -282,24 +335,32 @@ fn same_document_revision(retained: &DocumentState, current: &DocumentState) -> 
         }
 }
 
+/// Path mappings and exact saved images borrowed from a workspace capture.
 #[derive(Default)]
-pub(super) struct WorkspaceDiagnosticSourceInputs<'a> {
-    pub(super) mappings: Vec<&'a vfs::SourceUriPath>,
-    pub(super) saved: Vec<(&'a vfs::SourceUriPath, &'a [u8])>,
+pub struct WorkspaceDiagnosticSourceInputs<'a> {
+    /// Path mappings to validate before publishing.
+    pub mappings: Vec<&'a vfs::SourceUriPath>,
+    /// Saved inputs to compare byte for byte before publishing.
+    pub saved: Vec<(&'a vfs::SourceUriPath, &'a [u8])>,
 }
 
 impl WorkspaceDiagnosticSourceInputs<'_> {
-    pub(super) fn publish_base<R, F: FnOnce(Vec<tower_lsp_server::ls_types::Diagnostic>) -> R>(
+    /// Publish the base report while its consulted source inputs are current.
+    pub fn publish_base<R, F: FnOnce(Vec<Diagnostic>) -> R>(
         &self,
         store: &dyn vfs::SourceStore,
         publish: &mut Option<F>,
-        diagnostics: &mut Option<Vec<tower_lsp_server::ls_types::Diagnostic>>,
+        diagnostics: &mut Option<Vec<Diagnostic>>,
     ) -> Option<R> {
         let mut result = None;
         let mut commit = || {
-            result = Some(publish.take().expect("publication callback is available")(
-                diagnostics.take().expect("base report is available"),
-            ));
+            debug_assert!(
+                publish.is_some() && diagnostics.is_some(),
+                "the publication callback and base report are available"
+            );
+            if let Some((publish, diagnostics)) = publish.take().zip(diagnostics.take()) {
+                result = Some(publish(diagnostics));
+            }
         };
         if self.mappings.is_empty() && self.saved.is_empty() {
             commit();
@@ -313,19 +374,37 @@ impl WorkspaceDiagnosticSourceInputs<'_> {
     }
 }
 
-impl WorkspaceDiagnosticSources {
+impl<Dependencies> WorkspaceDiagnosticSources<Dependencies> {
     /// Join caller admissions and all consulted saved-provider images once.
     /// Callers retain their actual documents/index/input guards through publish.
-    pub(super) fn with_current_batch<T>(
+    ///
+    /// # Errors
+    /// Returns the path or saved-image refusal reported by the provider.
+    pub fn with_current_batch<T>(
         sources: &[&Self],
         admissions: &[&DocumentPathAdmission],
         store: &dyn vfs::SourceStore,
         mut publish: impl FnMut() -> T,
-    ) -> DocumentSourceResult<T> {
+    ) -> Result<T, DocumentPathUnavailable> {
         if sources.iter().all(|sources| sources.is_empty()) {
-            return DocumentPathAdmission::with_current(admissions, store, publish)
-                .map_err(Into::into);
+            return DocumentPathAdmission::with_current(admissions, store, publish);
         }
+        let Some(uri) = admissions
+            .first()
+            .map(|admission| admission.uri())
+            .or_else(|| {
+                sources.iter().find_map(|sources| {
+                    sources
+                        .selected
+                        .first()
+                        .map(|source| &source.uri)
+                        .or_else(|| sources.configurations.as_ref()?.documents.keys().next())
+                })
+            })
+        else {
+            // An empty configuration capture carries no source inputs.
+            return Ok(publish());
+        };
         let mut mappings = Vec::new();
         let mut saved = Vec::new();
         for admission in admissions {
@@ -342,19 +421,6 @@ impl WorkspaceDiagnosticSources {
         if mappings.is_empty() && saved.is_empty() {
             return Ok(publish());
         }
-        let uri = admissions
-            .first()
-            .map(|admission| admission.uri())
-            .or_else(|| {
-                sources.iter().find_map(|sources| {
-                    sources
-                        .selected
-                        .first()
-                        .map(|source| &source.uri)
-                        .or_else(|| sources.configurations.as_ref()?.documents.keys().next())
-                })
-            })
-            .expect("nonempty selected sources have an original URI");
         let mut result = None;
         store
             .with_current_source_inputs(&mappings, &saved, &[], &mut || result = Some(publish()))
@@ -362,11 +428,9 @@ impl WorkspaceDiagnosticSources {
                 uri: uri.clone(),
                 cause,
             })?;
-        result
-            .ok_or_else(|| DocumentPathUnavailable::Store {
-                uri: uri.clone(),
-                cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
-            })
-            .map_err(Into::into)
+        result.ok_or_else(|| DocumentPathUnavailable::Store {
+            uri: uri.clone(),
+            cause: vfs::SourceUriPathUnavailable::ProviderUnavailable,
+        })
     }
 }

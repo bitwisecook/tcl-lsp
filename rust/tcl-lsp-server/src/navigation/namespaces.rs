@@ -31,7 +31,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::Backend;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::line_col_to_byte_offset;
+use tcl_lsp_session::positions::line_col_to_byte_offset;
 
 use super::dedup_span_targets;
 

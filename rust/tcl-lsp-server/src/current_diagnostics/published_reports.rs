@@ -526,7 +526,8 @@ impl Backend {
                 }
                 Ok(reports)
             },
-        )?;
+        )
+        .map_err(crate::documents::DocumentSourceUnavailable::from)?;
         drop(guards);
         Ok(result)
     }

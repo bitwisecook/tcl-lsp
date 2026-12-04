@@ -29,10 +29,10 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::configuration::{FolderConfig, resolve_ilx_specs};
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::protocol::lift_lsp_range;
-use crate::uri_norm::DocumentPath as _;
 use crate::workspace::uri_under_folder;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 /// A snapshot of what the editor holds for every open document, by path.
 ///

@@ -19,9 +19,9 @@
 //! Semantic tokens: the budgeted full and range requests, their convergence continuations and the refresh they ask for.
 
 use super::{Backend, readonly_reference_reports};
-use crate::client_sink::ClientSink;
 use ls_types::Uri;
 use std::sync::Arc;
+use tcl_lsp_session::client_sink::ClientSink;
 
 /// iRules classifications selected for this server's direct and memoised requests.
 pub(crate) const IRULES_TOKENS: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static> =

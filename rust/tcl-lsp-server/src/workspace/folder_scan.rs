@@ -48,8 +48,8 @@ use super::{
 use crate::documents::{
     DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, constructed_file_uri,
 };
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, vfs};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 /// Ceiling on how many workspace files [`Backend::scan_workspace_folders`] and
 /// the [`Backend::did_change_watched_files`] batch reindex analyse concurrently
@@ -596,7 +596,7 @@ impl Backend {
             })
             .collect::<DocumentSourceResult<Vec<_>>>()?;
         if !stale_library_uris.is_empty() {
-            let _rehoming_guard = self.rehoming_gate.lock().await;
+            let _rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             let mut index = self.session.workspace.workspace_index.write().await;
             let mut seeds = self.session.workspace.rehomed_source_seeds.lock().await;
             let mut autoloaded = self.session.workspace.autoloaded_library_uris.lock().await;
@@ -625,7 +625,7 @@ impl Backend {
             db_project: Arc::clone(&self.session.database.db_project),
             workspace_index: Arc::clone(&self.session.workspace.workspace_index),
             documents: Arc::clone(&self.session.documents),
-            rehoming_gate: Arc::clone(&self.rehoming_gate),
+            rehoming_gate: Arc::clone(&self.session.workspace.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.session.workspace.class_factory_generation),
         }

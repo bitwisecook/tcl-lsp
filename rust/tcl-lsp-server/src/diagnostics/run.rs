@@ -25,11 +25,11 @@ use futures_util::future::FutureExt;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_lsp_documents::provider_source;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
-use crate::current_diagnostics::{DiagnosticSuppression, DiagnosticUnavailable};
-use crate::recovery_source::RecoveryWidenCtx;
-use crate::{provider_source, rewrite_wire};
+use crate::current_diagnostics::DiagnosticSuppression;
+use crate::{DiagnosticUnavailable, rewrite_wire};
 
 use super::analysis_passes::compute_base_analysis;
 use super::deep_pass::run_deep_diagnostics;
@@ -37,7 +37,10 @@ use super::delivery::DeliveryCtx;
 use super::f5_models::run_diagnostics_f5_dialect;
 use super::publisher::DiagnosticPublishOutcome;
 use super::report::{analyser_findings, lifted_report};
-use super::{AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, SalsaAnalysisCtx};
+use super::{
+    AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, RecoveryWidenCtx,
+    SalsaAnalysisCtx,
+};
 
 /// Upper bound the diagnostics pipeline waits for the full deep pass — the
 /// compiler / optimiser checks, the cross-file resolution, the W120 / W123

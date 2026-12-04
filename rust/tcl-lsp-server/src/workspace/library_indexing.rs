@@ -28,8 +28,8 @@ use tcl_lsp_workspace::package_database::{document_auto_path_dirs, document_modu
 use tower_lsp_server::ls_types::{Position, Uri};
 
 use crate::documents::{DocumentPublication, DocumentSourceResult, canonical_file_uri};
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 pub(in super::super) struct LibraryPublicationSource {
     pub(in super::super) uri: Uri,
@@ -319,7 +319,7 @@ impl Backend {
         analysed: &[(LibraryPublicationSource, Arc<AnalysisResult>)],
     ) -> bool {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         loop {
             if self.diag_inputs_epoch() != epoch {
                 return false;

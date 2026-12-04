@@ -415,10 +415,12 @@ crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The diagnostics crate folds diagnostic policy layers,
-assembles and renders reports, formats optimiser rewrite groups, schedules worker
-admission and debounce, and coalesces outbound messages. The navigation crate
-answers snapshot and conditional factory hover and formats full, range and
-delta semantic tokens. The commands crate owns typed execute-command routing,
+captures and revalidates its workspace source inputs, assembles and renders
+reports, formats optimiser rewrite groups, schedules workers and coalesces
+outbound messages. The navigation crate
+answers snapshot and conditional factory hover, projects captured source-view
+definitions and references, and formats full, range and delta semantic tokens.
+The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries
 and BIG-IP, XC, Explorer and diagram computation.
 Source and version checks still surround those calls. The F5 adapter owns
@@ -430,13 +432,23 @@ omits the SpecTcl loader. The transport owns live document publication
 transactions, configuration application and other handlers. The transport still names
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
+The session prepares checked analysis input for completeness and runs the
+incomplete-source recovery workers. The documents crate captures configured
+package-provider inputs, retains their inventories, and checks proposal
+source currency. Normal, direct and proposal reports keep their existing
+choice of provider and cache lifetime. The host supplies the folder
+configuration projection and its existing closed-file dialect policy.
 The native, browser and WASI hosts use the shared transport service.
 Only the transport package directly depends on `tower-lsp-server`.
 Handler lookups call the registry directly. The native executable is the
 only source in the package that calls the catalogue to install its surfaces.
+Each Wasm host installs the catalogue at its own entry point. The transport's
+catalogue dependency is native-only. The transport has 238 browser-target
+dependencies and 231 WASI-target dependencies, excluding the package itself.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
-and contained 454 immediately before item 290. The design's 202-dependency
+and contained 454 immediately before item 290. It reaches 463 after the
+concurrent extraction of `tcl-lowering` in item 254. The design's 202-dependency
 target remains open. At `479ca44d1`, 238 of the same 462 dependencies come
 exclusively through the native catalogue installation. This includes all
 235 `tcl-lib-*` packages. Omitting the catalogue edge from the measured

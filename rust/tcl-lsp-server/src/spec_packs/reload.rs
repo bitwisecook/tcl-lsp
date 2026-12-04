@@ -32,11 +32,11 @@ use super::{
     LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
     PublishedPackSet, ReloadTrigger,
 };
-use crate::client_sink::{Refresh, bounded_client_request};
 use crate::documents::DocumentSourceResult;
 use crate::semantic_tokens::SemanticTokensRefreshReason;
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, studio_source, vfs};
+use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     fn load_pack_configuration(

@@ -281,6 +281,7 @@ rust/tcl-lib-websocket
 rust/tcl-lib-yaml
 rust/tcl-lib-yencode
 rust/tcl-lib-zipfile-decode
+rust/tcl-lowering
 rust/tcl-lsp-commands
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it

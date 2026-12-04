@@ -20,119 +20,21 @@
 
 use std::collections::HashSet;
 use std::ops::ControlFlow;
+use std::path::Path;
 use std::sync::Arc;
-use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 
-use ls_types::{MessageType, Uri};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_lsp_session::diagnostic_read_cancellation;
+use tcl_lsp_session::recovery_source::{
+    RecoveryOptions, RecoveryWorkspace, compute_recovery_analysis, prepare_base_completeness_input,
+    report_analysis_worker_panic,
+};
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 
-use super::SalsaAnalysisCtx;
-use crate::client_sink::ClientSink;
-use crate::configuration::ResourceAnalyserInputs;
-use crate::diagnostic_read_cancellation;
-use crate::recovery_source::{RecoveryWidenCtx, compute_recovery_analysis};
+use super::{RecoveryWidenCtx, SalsaAnalysisCtx};
 use crate::tracked_locks::cancellable_catch;
-use crate::uri_norm::DocumentPath as _;
-
-pub(in super::super) type CheckedCompletenessInput =
-    Result<Arc<tcl_model::input::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>;
-
-pub(in super::super) struct PreparedCompletenessInput {
-    pub(in super::super) checked_input: CheckedCompletenessInput,
-    pub(in super::super) untracked_analyser: Option<Analyser>,
-}
-
-/// Resolve the same producer used by the subsequent base or recovery walk.
-/// An indexed input comes from its actual salsa key; an untracked analyser is
-/// retained, including its checked input, rather than rebuilt after the gate.
-pub(in super::super) async fn prepare_base_completeness_input(
-    ctx: &SalsaAnalysisCtx<'_>,
-    disabled: &HashSet<String>,
-    extra: &HashSet<String>,
-    mode: NonAsciiMode,
-) -> PreparedCompletenessInput {
-    let (supplied, packs, resource) = {
-        let db = ctx.db.lock().await;
-        (
-            ctx.file
-                .map(|file| tcl_lsp_db::document_analysis_input(&*db, file, ctx.config)),
-            ctx.config.spec_pack_key(&*db),
-            ResourceAnalyserInputs::from_db_config(ctx.config, &*db),
-        )
-    };
-    if let Some(input) = supplied {
-        return PreparedCompletenessInput {
-            checked_input: input,
-            untracked_analyser: None,
-        };
-    }
-    let mut analyser = StandaloneAnalyserInputs {
-        disabled: disabled.clone(),
-        mode,
-        extra_commands: extra.clone(),
-        pack_key: packs,
-        resource,
-    }
-    .into_analyser()
-    .with_file_path(
-        ctx.uri
-            .document_path()
-            .map(|path| path.display().to_string()),
-    );
-    let input = {
-        analyser
-            .prepare_analysis_input(ctx.dialect.name)
-            .map(Arc::new)
-    };
-    PreparedCompletenessInput {
-        checked_input: input,
-        untracked_analyser: Some(analyser),
-    }
-}
-
-pub(in super::super) fn original_document_is_complete(
-    text: &str,
-    input: &CheckedCompletenessInput,
-) -> bool {
-    input.as_ref().is_ok_and(|input| {
-        tcl_lexer::script_image_is_complete(
-            &tcl_lexer::SourceImage::document(text),
-            input.lexer_config(),
-        ) == Ok(true)
-    })
-}
-
-/// Report an analysis-worker panic to **both** the server log and the editor.
-///
-/// A panic in the analysis pipeline costs the document every diagnostic it
-/// would have had, and the document is then presented as clean.  Silence there
-/// is the worst possible failure mode: a reviewer reads "no findings" as "no
-/// problems" — a zero-width-space iRule can lose its `WARNING IRULE3102`
-/// URL-evasion finding exactly this way, with nothing shown anywhere the user
-/// could see.  `eprintln!` alone reaches only the server's stderr, which no
-/// editor surfaces.
-///
-/// `window/logMessage` at `ERROR` puts it in the language-server output channel
-/// every LSP client exposes, which is what [`publish_diagnostics_result`] does
-/// for a *lift*-worker panic; the analysis worker says the same thing rather
-/// than failing quietly.
-pub(in super::super) async fn report_analysis_worker_panic(
-    client: &dyn ClientSink,
-    uri: &Uri,
-    stage: &str,
-    err: &crate::rt::JoinError,
-) {
-    let message = format!(
-        "tcl-lsp: the {stage} diagnostics worker panicked analysing {} (is_panic={}). \
-         No diagnostics are published for this document — it is NOT known to be clean. \
-         Please report this with the file that triggered it.",
-        uri.as_str(),
-        err.is_panic(),
-    );
-    eprintln!("{message}");
-    client.log_message(MessageType::ERROR, message).await;
-}
+use tcl_lsp_session::client_sink::ClientSink;
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep
@@ -184,8 +86,12 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
         dialect,
     } = ctx;
 
-    let prepared =
-        prepare_base_completeness_input(ctx, disabled, extra_commands, non_ascii_mode).await;
+    let options = RecoveryOptions {
+        disabled,
+        extra_commands,
+        non_ascii_mode,
+    };
+    let prepared = prepare_base_completeness_input(ctx, options).await;
 
     // A document with an unclosed delimiter needs a wider "known command"
     // universe than the folder/global-scoped `extra_commands` salsa input
@@ -199,14 +105,28 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
     // salsa `AnalyserConfig` cannot express — so this bypasses the cached path
     // entirely and runs only when the original configured gate does not prove
     // completeness. Unknown parser/input is retained on the recovery path.
-    if !original_document_is_complete(text, &prepared.checked_input) {
+    if !prepared.original_document_is_complete(text) {
+        let capture_sources = async {
+            let sources = recovery
+                .provider_capture
+                .capture(recovery.package_resolver, true)
+                .await;
+            move |path: &Path, version, resolver: &PackageResolver| {
+                sources.inventory(path, version, resolver)
+            }
+        };
         return Box::pin(compute_recovery_analysis(
             client,
             ctx,
-            disabled,
-            extra_commands,
-            non_ascii_mode,
-            recovery,
+            options,
+            RecoveryWorkspace {
+                cache: recovery.cache,
+                registry: recovery.registry,
+                workspace_index: recovery.workspace_index,
+                package_resolver: recovery.package_resolver,
+                prefer: recovery.prefer,
+                capture_sources,
+            },
             prepared,
         ))
         .await;
@@ -250,28 +170,10 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
             }
         }
     } else {
-        let a_text = text.to_owned();
-        let a_dialect = dialect;
-        // The gate and this actual untracked walk share one prepared owner.
-        let PreparedCompletenessInput {
-            checked_input,
-            untracked_analyser,
-        } = prepared;
-        let (Some(analyser), Ok(input)) = (untracked_analyser, checked_input) else {
+        let Some(analysis) = prepared.start_untracked_analysis(text, dialect) else {
             return ControlFlow::Break(true);
         };
-        let analysis = crate::rt::spawn_blocking(move || {
-            {
-                Arc::new(
-                    analyser
-                        .with_resolved_input(input.as_ref().clone())
-                        .analyse(&a_text, a_dialect.name),
-                )
-            }
-        })
-        .await
-        .unwrap_or_default();
-        ControlFlow::Continue(analysis)
+        ControlFlow::Continue(analysis.await.unwrap_or_default())
     }
 }
 

@@ -43,6 +43,7 @@ expect_invalid() {
 }
 
 expect_relevant rust/tcl-compiler/src/lib.rs
+expect_relevant rust/tcl-lowering/src/lib.rs
 expect_relevant rust/xtask/src/main.rs
 expect_relevant Cargo.lock
 expect_relevant Makefile

@@ -126,9 +126,33 @@ pub struct DbState {
 }
 
 impl DbState {
-    /// Install the initial database and its default configuration.
+    /// Start the session database with the host's semantic-token contributors
+    /// and default diagnostic skip.
     #[must_use]
-    pub fn new(db: tcl_lsp_db::TclDatabase, config: tcl_lsp_db::AnalyserConfig) -> Self {
+    pub fn with_token_highlighter(
+        highlighter: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static>,
+        disabled_diagnostics: Vec<String>,
+    ) -> Self {
+        Self::new(
+            tcl_lsp_db::TclDatabase::with_token_highlighter(highlighter),
+            disabled_diagnostics,
+        )
+    }
+
+    /// Install the supplied database and initialise its analyser inputs.
+    #[must_use]
+    pub fn new(db: tcl_lsp_db::TclDatabase, disabled_diagnostics: Vec<String>) -> Self {
+        let config = tcl_lsp_db::AnalyserConfig::new(
+            &db,
+            disabled_diagnostics,
+            tcl_compiler::analyser::NonAsciiMode::Default,
+            Vec::new(),
+            None,
+            None,
+            0,
+            Vec::new(),
+            Vec::new(),
+        );
         Self {
             folder_db_configs: Arc::new(Mutex::new(Vec::new())),
             folder_db_config_tombstones: Arc::new(Mutex::new(HashMap::new())),

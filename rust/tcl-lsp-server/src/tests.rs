@@ -89,27 +89,25 @@ fn test_backend_over(db: tcl_lsp_db::TclDatabase) -> Backend {
     let (service, _socket) = tower_lsp_server::LspService::new(|client| {
         let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));
-        let db_config = default_analyser_config(&db);
+        let database = DbState::new(db, PolicyLayers::default().sorted_production_skip());
         Backend::from_state(test_backend_state_over(
-            db,
+            database,
             client,
             diagnostic_publisher,
-            db_config,
         ))
     });
     service.inner().clone()
 }
 
 fn test_backend_state_over(
-    db: tcl_lsp_db::TclDatabase,
+    database: DbState,
     client: Arc<dyn ClientSink>,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
-    db_config: tcl_lsp_db::AnalyserConfig,
 ) -> BackendState {
     let session = Session::new(
         client,
         Arc::new(vfs::NativeStore),
-        DbState::new(db, db_config),
+        database,
         new_workspace_index(),
         Arc::new(environment_notice::EnvironmentNotice::load(
             &vfs::NativeStore,
@@ -136,8 +134,6 @@ fn test_backend_state_over(
         original_declaration_registry: Mutex::new(
             tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
-        recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-        rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_views: Arc::new(std::sync::Mutex::new(
             readonly_reference_reports::source_views::OriginalSourceViewTable::default(),

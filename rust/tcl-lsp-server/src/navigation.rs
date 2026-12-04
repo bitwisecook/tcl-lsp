@@ -28,7 +28,7 @@ use tower_lsp_server::ls_types::{Location, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentPathAdmission;
-use crate::protocol::lift_lsp_range;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 mod declaration_identity;
 mod declaration_sources;

@@ -35,7 +35,7 @@ use super::class_factories::{reindex_unopened_factory_consumers, sync_workspace_
 use super::{ClassFactorySync, EvidenceHandles, RoundReschedule};
 use crate::diagnostics::{DiagInputs, DiagSlot, reschedule_peers};
 use crate::tracked_locks::DbSnapshot;
-use crate::uri_norm::DocumentPath as _;
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 /// Refresh the project's cross-file call-site evidence after a worker pass
 /// published, then reschedule whatever the refresh invalidated.

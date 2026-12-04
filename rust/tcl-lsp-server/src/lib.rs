@@ -33,20 +33,21 @@
 // Long linear fail-closed guard chains and scenario tests; splitting them is
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
-use tcl_lsp_session::client_sink;
+use tcl_lsp_diagnostics::DiagnosticUnavailable;
+use tcl_lsp_diagnostics::workspace_diagnostic_sources as diagnostic_sources;
 use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 use tcl_lsp_session::token_state::TokenState;
 use tcl_session::config_ini;
 mod current_diagnostics;
+#[cfg(test)]
 mod diagnostic_read_cancellation;
-mod workspace_diagnostic_sources;
-use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
 mod package_source;
 mod rewrite_wire;
 mod studio_source;
-use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
+use current_diagnostics::DiagnosticPass;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
@@ -56,10 +57,9 @@ pub mod exit_watchdog;
 mod original_document_metadata_tests;
 #[cfg(test)]
 mod original_document_path_admission_tests;
-mod provider_source;
 mod readonly_reference_reports;
-mod recovery_source;
-use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};
+use diagnostics::RecoveryWidenCtx;
+use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 pub use tcl_lsp_session::{analysis_cooperation, path_glob, rt};
 pub mod service;
 /// The stdout decoupling pump the native binary serves through. Native only:
@@ -84,7 +84,6 @@ use std::task::Poll;
 #[cfg(test)]
 use tcl_compiler::compiler_checks::DiagCode;
 
-use crate::client_sink::ClientSink;
 use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
@@ -119,9 +118,9 @@ use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_session::client_sink::ClientSink;
 use tcl_registry::CommandRegistry;
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::Mutex;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::request::{
     GotoDeclarationParams, GotoDeclarationResponse, GotoImplementationParams,
@@ -166,6 +165,8 @@ use tower_lsp_server::ls_types::{
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
+type WorkspaceDiagnosticSources =
+    diagnostic_sources::WorkspaceDiagnosticSources<OrphanCommandDependencies>;
 
 mod analysis;
 mod code_actions;
@@ -185,7 +186,7 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
+use analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,
     FreshAnalysisSeed,
@@ -211,11 +212,10 @@ pub use diagnostics::SourceInheritance;
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
-    PreparedCompletenessInput, ProducedDiagnosticReport, PullDiagEntry, SalsaAnalysisCtx,
-    WorkspaceCommandQueries, compute_base_analysis, compute_base_analysis_with_read_cancellations,
-    compute_deep_diagnostic_report, compute_deep_diagnostic_report_with_read_cancellations,
-    defined_original_commands_from_analysis, f5_model_document_report, is_apl_source,
-    next_pull_diag_result_id, report_analysis_worker_panic,
+    ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
+    compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
+    compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
+    is_apl_source, next_pull_diag_result_id,
 };
 #[cfg(test)]
 use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
@@ -257,8 +257,8 @@ use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
     client_supports_show_document, lift_completion_item, lift_document_symbol, lift_folding_range,
-    lift_hover, lift_lsp_range, lift_signature_help, line_col_to_byte_offset,
-    materialise_selection_range, negotiate_position_encoding, position_within_line,
+    lift_hover, lift_signature_help, materialise_selection_range, negotiate_position_encoding,
+    position_within_line,
 };
 #[cfg(test)]
 use protocol::{lift_symbol_kind, semantic_tokens_capability};
@@ -388,29 +388,6 @@ pub struct BackendState {
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
         Mutex<tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry>,
-    /// The malformed-document recognition memo shares workspace/index labels
-    /// across edits. Its package layer additionally retains the complete caller
-    /// input, typed requirements/preferences and each captured provider's source,
-    /// configuration or unavailable status. Recognition grants no binding.
-    recovery_names: Arc<Mutex<RecoveryNameCache>>,
-    /// Serialises [`Backend::refresh_source_rehoming`] passes.
-    ///
-    /// A dozen request handlers (references, definition, hover, rename, …)
-    /// each call `refresh_source_rehoming` at their own entry, and
-    /// `scan_workspace_folders` calls it again after every merge. Without
-    /// this gate, concurrent callers each run the full (up to 4-round)
-    /// convergence loop independently — on a `source`-heavy workspace, every
-    /// one of them re-reads and re-analyses the same re-homed documents and
-    /// takes its own turn on `workspace_index`'s write lock, so N concurrent
-    /// requests pay N times the real reconciliation cost, serialise against
-    /// each other on that lock, and head-of-line-block unrelated requests for
-    /// as long as it takes. With the gate, a caller that lands while a pass is
-    /// already
-    /// running simply waits for it — `refresh_source_rehoming`'s own
-    /// early-return ("nothing left to reconcile") then answers instantly for
-    /// every waiter but the one that did the real work. Same "wait out the
-    /// in-flight pass" idiom as [`Self::workspace_scan_gate`].
-    rehoming_gate: Arc<tokio::sync::Mutex<()>>,
     /// Serialises source-view construction, never held by final publication.
     original_source_view_build_gate: Arc<tokio::sync::Mutex<()>>,
     /// Source-only view ownership; URI invalidation retires descendants synchronously.
@@ -621,17 +598,17 @@ impl std::fmt::Debug for Backend {
 }
 
 struct BackendInitialState {
-    db: tcl_lsp_db::TclDatabase,
-    db_config: tcl_lsp_db::AnalyserConfig,
+    database: DbState,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     environment_notice: Arc<environment_notice::EnvironmentNotice>,
 }
 
 impl BackendInitialState {
     fn new(client: &Arc<dyn ClientSink>, store: &dyn vfs::SourceStore) -> Self {
-        let db =
-            tcl_lsp_db::TclDatabase::with_token_highlighter(crate::semantic_tokens::IRULES_TOKENS);
-        let db_config = default_analyser_config(&db);
+        let database = DbState::with_token_highlighter(
+            crate::semantic_tokens::IRULES_TOKENS,
+            PolicyLayers::default().sorted_production_skip(),
+        );
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(client)));
         // What the user asked not to be told again is read once, here.
         let environment_notice = Arc::new(environment_notice::EnvironmentNotice::load(
@@ -639,8 +616,7 @@ impl BackendInitialState {
             core_tcl_install::user_notices_dir(),
         ));
         Self {
-            db,
-            db_config,
+            database,
             diagnostic_publisher,
             environment_notice,
         }
@@ -701,7 +677,7 @@ impl Backend {
             session: Session::new(
                 client,
                 store,
-                DbState::new(initial.db, initial.db_config),
+                initial.database,
                 new_workspace_index(),
                 initial.environment_notice,
             ),
@@ -719,8 +695,6 @@ impl Backend {
             original_declaration_registry: Mutex::new(
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
-            recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_views: Arc::new(std::sync::Mutex::new(
                 readonly_reference_reports::source_views::OriginalSourceViewTable::default(),

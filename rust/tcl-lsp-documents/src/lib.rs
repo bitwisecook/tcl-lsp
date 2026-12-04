@@ -19,9 +19,12 @@
 //! Incremental document synchronization for Tcl LSP hosts.
 
 #![forbid(unsafe_code)]
+// Shared provider analyses retain the same compiler source leases as the server.
+#![recursion_limit = "256"]
 
 pub mod document_state;
 pub mod path_admission;
+pub mod provider_source;
 pub mod transform_receipts;
 
 use ls_types::{Range, TextDocumentContentChangeEvent};

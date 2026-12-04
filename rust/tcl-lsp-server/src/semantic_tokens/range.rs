@@ -27,7 +27,6 @@ use super::{
     rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
     take_force_semantic_tokens_coarse,
 };
-use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
 use ls_types::{MessageType, Range, Uri};
 use std::sync::Arc;
@@ -35,6 +34,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
+use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::db_state::retained_source_unit;
 use tcl_registry::CommandRegistry;
 

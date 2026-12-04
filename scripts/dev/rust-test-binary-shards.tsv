@@ -269,9 +269,11 @@
 2	tcl-bigip-io	lib	tcl-bigip-io	tcl_bigip_io
 2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
 2	tcl-bigip::integration	test	tcl-bigip	integration
+2	tcl-binding	lib	tcl-binding	tcl_binding
 2	tcl-engine-tclvm-it	lib	tcl-engine-tclvm-it	tcl_engine_tclvm_it
 2	tcl-engine-tclvm-it::it_2	test	tcl-engine-tclvm-it	it_2
 2	tcl-lexer::it_2	test	tcl-lexer	it_2
+2	tcl-lowering	lib	tcl-lowering	tcl_lowering
 2	tcl-ide-assist	lib	tcl-ide-assist	tcl_ide_assist
 2	tcl-ide-assist::snippets	test	tcl-ide-assist	snippets
 2	tcl-ide-diagnostics	lib	tcl-ide-diagnostics	tcl_ide_diagnostics

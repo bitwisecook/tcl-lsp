@@ -118,6 +118,7 @@ for manifest in "$REPO_ROOT"/rust/*/Cargo.toml; do
 done
 
 expect_relevant rust/bigip-report-gen/frontend/dist/report.js
+expect_relevant rust/tcl-lowering/src/lib.rs
 expect_relevant editors/sublime/plugin.py
 expect_relevant typings/sublime.pyi
 expect_relevant Cargo.toml

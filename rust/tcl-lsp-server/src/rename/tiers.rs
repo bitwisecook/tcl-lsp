@@ -21,12 +21,12 @@
 use tcl_session::rename::{CursorRenameGate, GuardedRenameTier, RenameTier, RenameTierDecision};
 
 use super::{RenameContext, WorkspaceRenameCaller, WorkspaceSourcePlanToken, rename_refusal_error};
-use crate::uri_norm::DocumentPath as _;
 use crate::{
     AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, DocumentSourceResult,
     DocumentState, Position, RenameParams, TextEdit, Uri, WorkspaceEdit, core_rename,
     core_rename_safety, jsonrpc, lift_lsp_range, vfs,
 };
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// The in-document rename tiers, run on the blocking pool with the

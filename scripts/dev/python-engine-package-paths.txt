@@ -10,10 +10,12 @@ rust/tcl-bigip-io
 rust/tcl-bigip-query
 rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
+rust/tcl-binding
 rust/tcl-bytecode-tables
 rust/tcl-catalogue
 rust/tcl-cmd-core
 rust/tcl-compiler
+rust/tcl-lowering
 rust/tcl-core-types
 rust/tcl-diagram
 rust/tcl-diagram-it

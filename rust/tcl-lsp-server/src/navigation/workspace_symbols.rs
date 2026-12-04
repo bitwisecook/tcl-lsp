@@ -32,9 +32,9 @@ use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
 use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
 use tcl_lsp_workspace::source_graph::new_workspace_index;
 
-use crate::client_sink::ClientSink;
 use crate::documents::{DocumentPublication, DocumentSourceResult};
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::client_sink::ClientSink;
 
 use crate::readonly_reference_reports;
 

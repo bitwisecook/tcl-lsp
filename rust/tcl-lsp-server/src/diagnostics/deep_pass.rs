@@ -24,12 +24,13 @@ use std::sync::Arc;
 use futures_util::future::FutureExt;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lsp_diagnostics::terminal_if_context;
+use tcl_lsp_documents::provider_source;
+use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::current_diagnostics::DiagnosticUnavailable;
 use crate::documents::DocumentStore;
-use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{diagnostic_read_cancellation, provider_source};
+use crate::{Backend, DiagnosticUnavailable, WorkspaceDiagnosticSources};
 
 use super::analysis_passes::{
     compute_compiler_diags_after_base_with_read_cancellations,
@@ -133,6 +134,7 @@ async fn deep_workspace_diagnostics(
                     &docs,
                     root,
                     inputs.provider_capture.store.as_ref(),
+                    Backend::is_bigip_dialect,
                 )
             {
                 return ControlFlow::Break((true, reason));
@@ -288,7 +290,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
     project: Option<tcl_lsp_db::Project>,
     production: (
         impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
-        Option<&diagnostic_read_cancellation::DiagnosticReadCancellations>,
+        Option<&DiagnosticReadCancellations>,
     ),
 ) -> ControlFlow<(bool, DiagnosticUnavailable), ProducedDiagnosticReport> {
     if !inputs.sidecar_revision.is_published_current() {
@@ -317,7 +319,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
         &compiler_result,
         &project_result,
     );
-    diagnostic_read_cancellation::terminal_if_context(cancellations, provider_completion);
+    terminal_if_context(cancellations, provider_completion);
     let analysis: Arc<AnalysisResult> = match base_result {
         ControlFlow::Continue(a) => a,
         ControlFlow::Break(settled) => {

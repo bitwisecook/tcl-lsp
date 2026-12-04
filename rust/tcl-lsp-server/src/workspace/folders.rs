@@ -104,7 +104,7 @@ impl Backend {
         let disk_publication = self.disk_publication_gate.lock().await;
         let mut removed_urls = Vec::new();
         loop {
-            let rehoming_guard = self.rehoming_gate.lock().await;
+            let rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             let candidates: Vec<Uri> = self
                 .session
                 .workspace

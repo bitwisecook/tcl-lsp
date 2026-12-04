@@ -31,8 +31,8 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::protocol::lift_lsp_range;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::positions::lift_lsp_range;
 
 use super::{
     LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, ReadonlyDeclarationLocation,

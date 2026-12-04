@@ -49,7 +49,6 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-version = { path = "../tcl-version" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
-tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 # SpecTcl runtime spec packs: discovery, load, and workspace-scope insertion
@@ -106,6 +105,7 @@ tower = { version = "0.5", features = ["util"] }
 # `runtime-agnostic`. No workspace member can turn on the wrong one, because
 # no cargo feature selects it.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+tcl-catalogue = { path = "../tcl-catalogue" }
 tokio = { version = "1", features = ["io-std", "io-util", "rt-multi-thread", "sync", "macros", "time"] }
 tower-lsp-server = "0.23"
 

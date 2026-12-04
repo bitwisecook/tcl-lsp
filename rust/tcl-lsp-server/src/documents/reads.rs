@@ -21,9 +21,9 @@
 use super::{
     DocumentPathAdmission, DocumentReadiness, DocumentSourceResult, DocumentSourceUnavailable,
 };
-use crate::uri_norm::DocumentPath as _;
 use crate::{Arc, Backend, DocumentState, Path, Uri, vfs};
 use tcl_lsp_documents::path_admission::source_read_is_absent;
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// A snapshot of `url`'s text, **normalised for analysis**: every lone

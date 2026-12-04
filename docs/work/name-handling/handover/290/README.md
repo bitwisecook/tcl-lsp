@@ -372,7 +372,9 @@ At `99d5c1c0`, workspace Clippy passed with `--all-targets -- -D warnings`.
 48 exceptions and left `deny.toml` byte-identical. All 50 `make xtask-gates`
 checks passed with zero added failures against `2e1941cd` and `1a63110b`.
 The workspace handler's normal dependency count is now 117. The other
-counts in the table are unchanged.
+counts in the table are unchanged. The hosted gate job at the same revision
+also passed workspace Clippy and all 50 gates and produced the same
+`deny.toml`. [Hosted gate job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842410)
 
 The focused protocol run at `3a6a9811a` passed 29 handler cases and failed
 the workspace-symbol case in item 597. The repeated selection at
@@ -393,6 +395,7 @@ against `1a63110b`. Items 561, 568, 593 and 595 already cover the
 document outline, workspace symbol and pack reload cases. Item 601
 records both new autoload definition failures and the Tclsh and Jim
 results for the shared fixture. [Hosted server run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998/job/144968680346)
+Both autoload cases passed in the local native integration run at `99d5c1c0`.
 
 The LSP session also owns the six dialect locks and the asynchronous
 fallback and folder snapshots. The provider retains the same shared
@@ -406,6 +409,42 @@ validates Tk preview and compiler explorer inputs and renders exported INI
 settings. The transport still checks the editor's open snapshot and
 returns protocol errors. A native protocol test covers an uppercase
 fingerprint against the editor's raw bytes and each validation refusal.
+
+The native database integration targets at `99d5c1c0` completed with 164
+passes and 47 failing names. The failing set matches `2e1941cd`, `1a63110b`
+and `ebb828fc8` exactly. The three inherited corpus opt-ins are tracked in
+items 585, 590 and 596. The hosted database run used the same pinned
+interpreters and Tcllib corpus and produced the same counts and exact
+failing names.
+[Hosted database job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842495)
+
+The full local server integration comparison at `99d5c1c0` covered all 44
+targets and recorded 240 passes and 38 failing names. Against `2e1941cd`,
+`documents_public::unrelated_file_rename_preserves_other_workspace_source_symbols`
+was added (568) and three failures cleared. Against `1a63110b`,
+`documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols`
+and `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+were added (593 and 561) and one failure cleared. Against `ebb828fc8`,
+the diagnostic exclusion and workspace pack optimisation cases passed, with
+zero further failures. The local workspace-symbol case in item 597 passed.
+
+The hosted native server run at the same revision recorded 236 passes and
+42 failing names. Compared with the local result, both item 601 cases
+failed again. The namespace-collision refusal and Tk workspace pack
+diagnostic failures are items 604 and 605. The range/full semantic-token
+failure also occurred at the pre-290 baseline. The paired file rename
+case from item 593 passed on this hosted run.
+[Hosted server job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842412)
+
+The complete hosted Core comparison at `99d5c1c0` recorded 4,222 passes and
+1,017 failing names. The ordinary run hit item 598's stack overflow. A full
+`core_units` retry with a 16 MiB stack supplied the completed results for
+that target. The same overflow and retry outcome occurred locally. The
+hosted comparison covers every Core target. Its failing names match
+`1a63110b` and `ebb828fc8`, including the 20 additions and one clearance
+already recorded against `2e1941cd`. After the hosted comparison completed,
+the duplicate local conformance run was stopped to verify the staged changes.
+[Hosted Core job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842285)
 
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
@@ -445,3 +484,50 @@ after an edit.
 XC translation and unindexed semantic tokens use the session's existing
 retained-source unit builder. It reads the registry attached to the
 analysis and checks that the source and input still agree.
+
+The diagnostics crate captures workspace command and BIG-IP configuration
+sources, reads the selected saved bytes, and checks source revisions and
+path admissions through the publication callback. The transport acquires
+the query and publication guards and maps any path failure to the existing
+protocol error. The earlier internal-test removal and the W156 replacement
+are recorded in the [test review](../../ownership/tcl-lsp-server-registry-test-changes.md).
+The staged move gives diagnostics 172 normal dependencies. Transport retains
+462 because the documents crate was already in its tree.
+
+Session startup constructs the tracked database and its initial analyser
+configuration from the host's semantic-token highlighter and diagnostic
+skip. The server's startup code passes the inputs through the session API.
+
+Workspace state also owns the source rehoming gate shared by reconciliation,
+index publication, and readers that resolve rehomed declarations.
+
+The hosted protocol check at `99d5c1c0` passed all 30 protocol cases, both
+command advertisement and refusal cases, two diagnostic scheduling cases,
+and the focused workspace source-graph cases.
+[Hosted protocol job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990841949)
+
+The catalogue dependency in the transport manifest is scoped to the native
+entry point. Both Wasm hosts still install the catalogue explicitly. Locked
+normal-mode Cargo dependency trees over the combined tree with item 254
+show 463 native dependencies, 238 for `wasm32-unknown-unknown`, and 231 for
+`wasm32-wasip1`, excluding the transport package. The target-specific edge
+removes 238 dependencies on each Wasm target and produces the same native
+dependency set.
+
+The session now checks source completeness and owns incomplete-source
+recovery, including the cache and the two worker passes. Push, direct
+and proposal diagnostics supply the same configured provider snapshot.
+The recovery path requests that snapshot only when package requirements
+need it.
+
+The documents crate now owns the configured package-provider capture,
+inventory cache and proposal receipts. The host passes its folder dialect
+projection and closed-file resolver as function pointers. This preserves
+the BIG-IP basename rule and the capture's lock order. Shared inventory
+and refusal types live in the session with their recovery consumer.
+
+Navigation resolves definition and reference locations from captured
+original source views. The transport retains source admission, fallback
+and the final source and index checks before it returns locations. It
+supplies the partial definition groups lazily, preserving the original
+order of checks.

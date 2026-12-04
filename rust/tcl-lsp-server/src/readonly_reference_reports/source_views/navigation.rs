@@ -218,83 +218,21 @@ impl Backend {
         }
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
-        let mut result = Vec::new();
-
-        let first = selected_views.first()?;
-        let source = &first.draft.physical.source;
-        let offset = tcl_lexer::LineIndex::new(source).offset_at_utf16(
-            position.line,
-            tcl_lexer::Utf16Col::new(position.character),
-            source,
-        );
-
-        let selected_publications = tcl_ide_names::original_source_views::cursor_publications(
-            uri.as_str(),
-            offset,
-            &inventory,
-        )?;
-        for group in partial_definition_groups {
-            let selected = views
+        let source = &selected_views.first()?.draft.physical.source;
+        let partial_definition_groups = partial_definition_groups.iter().map(|group| {
+            views
                 .iter()
                 .zip(&inventory)
-                .filter(|(view, row)| {
-                    group.contains(&view.id) && selected_publications.contains(row.publication)
-                })
-                .collect::<Vec<_>>();
-            if selected.is_empty()
-                || selected.iter().any(|(_, row)| {
-                    row.region.is_none()
-                        || tcl_ide_names::original_source_views::region_owns_cursor(row, offset)
-                            != Some(true)
-                })
-            {
-                return None;
-            }
-        }
-        for publication in selected_publications {
-            let selected =
-                tcl_ide_names::original_source_views::prepare(&publication, offset, &inventory);
-            let selected = selected?;
-            if references != Some(false) {
-                let target = inventory
-                    .iter()
-                    .find(|row| row.publication == &selected.publication)?;
-                let range = tcl_ide_model::positions::span_to_range(
-                    target.document.source,
-                    &tcl_lexer::LineIndex::new_lsp(target.document.source),
-                    selected.identity.span(),
-                );
-                result.push(tower_lsp_server::ls_types::Location {
-                    uri: selected.identity.uri().parse().ok()?,
-                    range: super::super::super::lift_lsp_range(range),
-                });
-            }
-            if references.is_some() {
-                for reference in
-                    tcl_ide_names::original_source_views::references(&selected, &inventory)
-                {
-                    let caller = inventory
-                        .iter()
-                        .find(|row| row.publication == &reference.publication)?;
-                    let range = tcl_ide_model::positions::span_to_range(
-                        caller.document.source,
-                        &tcl_lexer::LineIndex::new_lsp(caller.document.source),
-                        reference.span,
-                    );
-                    result.push(tower_lsp_server::ls_types::Location {
-                        uri: caller.document.uri.parse().ok()?,
-                        range: super::super::super::lift_lsp_range(range),
-                    });
-                }
-            }
-        }
-        let mut unique = Vec::new();
-        for location in result {
-            if !unique.contains(&location) {
-                unique.push(location);
-            }
-        }
-
-        Some(std::ops::ControlFlow::Break(Some(unique)))
+                .filter_map(move |(view, row)| group.contains(&view.id).then_some(row))
+        });
+        let locations = tcl_lsp_navigation::source_views::original_source_view_locations(
+            uri,
+            source,
+            position,
+            references,
+            &inventory,
+            partial_definition_groups,
+        )?;
+        Some(std::ops::ControlFlow::Break(Some(locations)))
     }
 }
