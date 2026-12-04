@@ -33,13 +33,13 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 
 use serde_json::{Value, json};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_model::source_structure::SourceSyntaxStructure;
-use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
-use tcl_lsp_core::refactor::{
+use tcl_ide_edit::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
+use tcl_ide_edit::refactor::{
     OriginalExactSwitchSource, extract_to_datagroup_with_analysis,
     original_exact_switch_source_at_analysis,
 };
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
+use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::ArgRole;
 use tcl_source::segment::segment_script_image_with_offset_and_config;
 

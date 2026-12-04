@@ -62,7 +62,7 @@ impl Backend {
 
     fn original_command_workspace_edit(
         documents: &[OriginalDocumentSnapshot],
-        intents: Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
+        intents: Vec<tcl_ide_edit::rename::WorkspaceTextEdit>,
     ) -> Result<
         Option<WorkspaceEdit>,
         tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal,

@@ -121,7 +121,10 @@ pub(super) fn hover(args: &Value) -> Value {
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
-        &analysis,
+        tcl_ide_edit::rename::RenameAnalysis {
+            current: &analysis,
+            analyse: &tcl_cli_support::environment::analyse_with_input,
+        },
         commands.map(tcl_registry::CommandRegistry::facts),
     ) {
         Some(h) => json!({ "contents": h.value }),
@@ -142,7 +145,10 @@ pub(super) fn complete(args: &Value) -> Value {
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
-        &analysis,
+        tcl_ide_edit::rename::RenameAnalysis {
+            current: &analysis,
+            analyse: &tcl_cli_support::environment::analyse_with_input,
+        },
         commands.map(tcl_registry::CommandRegistry::facts),
         None,
         tcl_catalogue::profile_for_dialect(&dialect),
@@ -222,13 +228,16 @@ pub(super) fn rename(args: &Value) -> Value {
         .as_ref()
         .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
-    let outcome = tcl_lsp_core::rename::rename_outcome(
+    let outcome = tcl_ide_edit::rename::rename_outcome(
         source,
         tcl_catalogue::profile_for_dialect(&dialect),
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         arg_str(args, "new_name"),
-        &analysis,
+        tcl_ide_edit::rename::RenameAnalysis {
+            current: &analysis,
+            analyse: &tcl_cli_support::environment::analyse_with_input,
+        },
         commands.map(tcl_registry::CommandRegistry::facts),
     );
     let edits = match outcome {

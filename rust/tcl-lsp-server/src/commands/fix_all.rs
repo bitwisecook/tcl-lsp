@@ -22,7 +22,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
-use tcl_lsp_core::code_actions as core_code_actions;
+use tcl_ide_edit::code_actions as core_code_actions;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;

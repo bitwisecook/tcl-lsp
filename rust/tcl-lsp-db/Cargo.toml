@@ -48,7 +48,6 @@ tcl-compiler = { path = "../tcl-compiler" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
 
 [dev-dependencies]
 serde_json = "1"

@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tcl_lsp_core::code_actions as core_code_actions;
+use tcl_ide_edit::code_actions as core_code_actions;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use crate::diagnostics::{

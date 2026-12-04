@@ -301,11 +301,16 @@ pub(super) fn code_actions_from_analysis(args: &Value, analysed: &Analysed) -> V
         .map(Finding::from)
         .collect();
     let report = analysed.actions_report(rewrites);
-    let actions: Vec<Value> = tcl_lsp_core::code_actions::code_actions(
+    let actions: Vec<Value> = tcl_ide_edit::code_actions::code_actions(
         &analysed.analysis_text,
         range,
         Some(&analysed.findings.analysis),
         &report,
+        |source, input| {
+            tcl_compiler::analyser::Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, "tcl")
+        },
     )
     .iter()
         .map(|a| {

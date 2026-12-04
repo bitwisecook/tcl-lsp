@@ -76,7 +76,7 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &new_name_worker,
-                &analysis_for_worker,
+                super::rename_analysis(&analysis_for_worker),
                 core_definition::CallResolution {
                     registry: Some(registry_worker.facts()),
                     program: Some(core_definition::ProgramExports {

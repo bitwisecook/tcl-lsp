@@ -46,6 +46,22 @@ pub(super) use conditional_variables::{
 pub(super) use namespace_cells::describe_variable_collision;
 pub(super) use original_commands::OriginalDocumentSnapshot;
 
+fn analyse_rename_source(
+    source: &str,
+    input: &tcl_model::input::ResolvedAnalysisInput,
+) -> AnalysisResult {
+    tcl_compiler::analyser::Analyser::new()
+        .with_resolved_input(input.clone())
+        .analyse(source, input.analyser_profile().name)
+}
+
+fn rename_analysis(current: &AnalysisResult) -> tcl_ide_edit::rename::RenameAnalysis<'_> {
+    tcl_ide_edit::rename::RenameAnalysis {
+        current,
+        analyse: &analyse_rename_source,
+    }
+}
+
 /// The rename call-site facts
 /// [`Backend::extend_rename_with_cross_document_edits`] needs, bundled to
 /// stay within clippy's argument-count budget.

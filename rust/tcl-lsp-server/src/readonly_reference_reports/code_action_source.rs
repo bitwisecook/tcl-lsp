@@ -57,7 +57,7 @@ impl Backend {
     pub(in super::super) async fn code_action_response_transaction(
         &self,
         source: &OriginalCodeActionSource,
-        actions: Vec<tcl_lsp_core::code_actions::CodeAction>,
+        actions: Vec<tcl_ide_edit::code_actions::CodeAction>,
         only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
     ) -> DocumentSourceResult<
         ReadonlyTransaction<Vec<tower_lsp_server::ls_types::CodeActionOrCommand>>,

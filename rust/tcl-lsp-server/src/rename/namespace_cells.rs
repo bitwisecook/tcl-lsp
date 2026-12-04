@@ -341,6 +341,7 @@ impl Backend {
                 target_analysis,
                 symbol,
                 new_name,
+                &super::analyse_rename_source,
             ) {
                 Ok(edits) => edits,
                 Err(refusal) => {

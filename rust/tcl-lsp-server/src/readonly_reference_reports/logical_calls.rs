@@ -224,7 +224,7 @@ impl Backend {
         ) else {
             return Ok(ControlFlow::Break(None));
         };
-        let Some(lenses) = tcl_lsp_core::code_lens::logical_source_lenses(
+        let Some(lenses) = tcl_ide_nav::code_lens::logical_source_lenses(
             selected.as_str(),
             &logical_call_inventory(&documents),
         ) else {
@@ -296,12 +296,10 @@ impl Backend {
         let uri = selected.clone();
         let (documents, selection, report) = crate::rt::spawn_blocking(move || {
             let inventory = logical_call_inventory(&documents);
-            let selection =
-                tcl_lsp_core::code_lens::logical_source_lenses(uri.as_str(), &inventory).and_then(
-                    |lenses| lenses.into_iter().find(|lens| lens.identity() == &identity),
-                );
+            let selection = tcl_ide_nav::code_lens::logical_source_lenses(uri.as_str(), &inventory)
+                .and_then(|lenses| lenses.into_iter().find(|lens| lens.identity() == &identity));
             let report =
-                tcl_lsp_core::code_lens::logical_lens_reference_advice(&identity, &inventory);
+                tcl_ide_nav::code_lens::logical_lens_reference_advice(&identity, &inventory);
             (documents, selection, report)
         })
         .await

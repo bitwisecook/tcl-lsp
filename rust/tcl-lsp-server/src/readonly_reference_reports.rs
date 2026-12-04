@@ -338,7 +338,7 @@ impl OriginalReadonlyReferenceReport {
         uri: &Uri,
         position: Position,
     ) -> tower_lsp_server::ls_types::Command {
-        let title = tcl_lsp_core::code_lens::readonly_reference_count_title(
+        let title = tcl_ide_nav::code_lens::readonly_reference_count_title(
             self.locations.len(),
             self.coverage,
         );

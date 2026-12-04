@@ -116,7 +116,7 @@ impl Backend {
     ) -> DocumentSourceResult<
         Option<
             Result<
-                Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
+                Vec<tcl_ide_edit::rename::WorkspaceTextEdit>,
                 tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal,
             >,
         >,

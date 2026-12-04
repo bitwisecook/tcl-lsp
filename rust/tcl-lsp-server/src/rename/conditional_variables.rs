@@ -54,7 +54,7 @@ impl Backend {
                 &text,
                 pos.line,
                 pos.character,
-                &worker_analysis,
+                super::rename_analysis(&worker_analysis),
             )
         })
         .await
@@ -128,7 +128,7 @@ impl Backend {
                     pos.line,
                     pos.character,
                     &worker_name,
-                    &worker_analysis,
+                    super::rename_analysis(&worker_analysis),
                 )
             })
             .await
