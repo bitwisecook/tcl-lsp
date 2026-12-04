@@ -140,7 +140,10 @@ fn original_math_navigation_and_reference_edges_share_expression_allocations() {
             source: "expr {abs(2)}",
             ..documents[0]
         }];
-        assert!(prepare(documents[0].uri, 0, 6, &stale, None).is_empty());
+        assert_eq!(
+            prepare(documents[0].uri, 0, 6, &stale, None),
+            [] as [tcl_ide_nav::call_hierarchy::CallHierarchyItem; 0]
+        );
     }
 }
 

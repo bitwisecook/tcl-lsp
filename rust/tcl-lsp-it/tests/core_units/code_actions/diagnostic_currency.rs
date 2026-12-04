@@ -106,6 +106,40 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
     assert!(!changed_guard.matches_optimiser_rewrite_group(&[&finding]));
 }
 
+fn assert_diagnostic_actions_require_matching_source(source: &str, current: &AnalysisResult) {
+    let report = report_of(&current.diagnostics);
+    assert_eq!(
+        code_actions(
+            "set y [foo\n# tail",
+            all(),
+            Some(current),
+            &report,
+            crate::edit_host::analyse_after
+        ),
+        [] as [tcl_ide_edit::CodeAction; 0]
+    );
+    assert_eq!(
+        code_actions(
+            &format!("{source} "),
+            all(),
+            Some(current),
+            &report,
+            crate::edit_host::analyse_after
+        ),
+        [] as [tcl_ide_edit::CodeAction; 0]
+    );
+    assert_eq!(
+        code_actions(
+            source,
+            all(),
+            Some(&AnalysisResult::default()),
+            &report,
+            crate::edit_host::analyse_after
+        ),
+        [] as [tcl_ide_edit::CodeAction; 0]
+    );
+}
+
 #[test]
 fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
     crate::install_surfaces();
@@ -145,36 +179,7 @@ fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
             .iter()
             .all(|edit| edit.range.start_line == 0 && edit.range.end_line == 0)
     }));
-    assert_eq!(
-        code_actions(
-            "set y [foo\n# tail",
-            all(),
-            Some(&current),
-            &report_of(&current.diagnostics),
-            crate::edit_host::analyse_after
-        ),
-        [] as [tcl_ide_edit::CodeAction; 0]
-    );
-    assert_eq!(
-        code_actions(
-            &format!("{source} "),
-            all(),
-            Some(&current),
-            &report_of(&current.diagnostics),
-            crate::edit_host::analyse_after
-        ),
-        [] as [tcl_ide_edit::CodeAction; 0]
-    );
-    assert_eq!(
-        code_actions(
-            source,
-            all(),
-            Some(&AnalysisResult::default()),
-            &report_of(&current.diagnostics),
-            crate::edit_host::analyse_after
-        ),
-        [] as [tcl_ide_edit::CodeAction; 0]
-    );
+    assert_diagnostic_actions_require_matching_source(source, &current);
     let mut published = current.diagnostics.clone();
     for row in &mut published {
         row.message = "counterfactual presentation".to_owned();

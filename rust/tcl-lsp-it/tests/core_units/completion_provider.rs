@@ -214,7 +214,7 @@ fn filter_candidates_empty_partial_keeps_everything() {
 
 #[test]
 fn filter_candidates_no_fallback_for_one_char_fragment() {
-    assert!(scoped_ops("q").is_empty());
+    assert_eq!(scoped_ops("q"), [] as [CompletionItem; 0]);
 }
 
 #[test]
@@ -248,7 +248,10 @@ fn filter_candidates_fuzzy_cap_respected() {
 
 #[test]
 fn filter_candidates_fuzzy_respects_distance_budget() {
-    assert!(complete("set set 1\nset puts 1\nputs $xyzzy", "tcl").is_empty());
+    assert_eq!(
+        complete("set set 1\nset puts 1\nputs $xyzzy", "tcl"),
+        [] as [CompletionItem; 0]
+    );
 }
 
 #[test]

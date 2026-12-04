@@ -202,10 +202,10 @@ mod native_fixture {
 
 #[test]
 fn command_offset_index_retains_the_first_complete_matching_segment() {
-    crate::install_surfaces();
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use tcl_dialect::TclVersion;
 
+    crate::install_surfaces();
     let directory = Path::new("/library");
     let index = concat!(
         "set auto_index(a) [list source [file join $dir a.tcl]]\n",
@@ -224,7 +224,11 @@ fn command_offset_index_retains_the_first_complete_matching_segment() {
                 "{version:?}: {command}",
             );
         }
-        assert!(native_fixture::autoload(index, directory, &exists, "missing", version).is_empty());
+        assert_eq!(
+            native_fixture::autoload(index, directory, &exists, "missing", version),
+            [] as [PathBuf; 0],
+            "{version:?}: missing"
+        );
     }
 }
 

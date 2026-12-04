@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_nav::references::{
@@ -296,13 +296,7 @@ fn readonly_member_census_stays_partial_for_other_class_families() {
     }
 }
 
-#[test]
-fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
-    super::super::install_surfaces();
-    // tclsh 9.0.4/9.1.0: property needs oo::configurable, and its read is
-    // `my configure -size` (a bare `my size` is an unknown method).
-    let source = "oo::configurable create C {property size; method body {} {my configure -size}}";
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+fn size_property_identity(source: &str, analysis: &AnalysisResult) -> OriginalDeclarationIdentity {
     let class = analysis.original_class_declarations().next().unwrap();
     let property = class
         .metadata()
@@ -310,8 +304,17 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
         .declarations()
         .find(|property| property.original_name_input().bytes() == b"size")
         .unwrap();
-    let identity =
-        OriginalDeclarationIdentity::for_property("", source, &analysis, class, property).unwrap();
+    OriginalDeclarationIdentity::for_property("", source, analysis, class, property).unwrap()
+}
+
+#[test]
+fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
+    super::super::install_surfaces();
+    // tclsh 9.0.4/9.1.0: property needs oo::configurable, and its read is
+    // `my configure -size` (a bare `my size` is an unknown method).
+    let source = "oo::configurable create C {property size; method body {} {my configure -size}}";
+    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let identity = size_property_identity(source, &analysis);
     let report = readonly_reference_report(
         &identity,
         source,
@@ -328,24 +331,7 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
     assert_eq!(&source[report.spans()[0].as_range()], "size");
     let unused_source = "oo::configurable create C {property size; method body {} {return ok}}";
     let unused_analysis = Analyser::new().analyse(unused_source, "tcl9.0");
-    let unused_class = unused_analysis
-        .original_class_declarations()
-        .next()
-        .unwrap();
-    let unused_property = unused_class
-        .metadata()
-        .original_properties
-        .declarations()
-        .find(|property| property.original_name_input().bytes() == b"size")
-        .unwrap();
-    let unused_identity = OriginalDeclarationIdentity::for_property(
-        "",
-        unused_source,
-        &unused_analysis,
-        unused_class,
-        unused_property,
-    )
-    .unwrap();
+    let unused_identity = size_property_identity(unused_source, &unused_analysis);
     let unused_report = readonly_reference_report(
         &unused_identity,
         unused_source,
@@ -361,24 +347,7 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
     assert_eq!(unused_report.spans(), []);
     let dynamic_source = "oo::class create C {property size; method body {} {my $selector}}";
     let dynamic_analysis = Analyser::new().analyse(dynamic_source, "tcl9.0");
-    let dynamic_class = dynamic_analysis
-        .original_class_declarations()
-        .next()
-        .unwrap();
-    let dynamic_property = dynamic_class
-        .metadata()
-        .original_properties
-        .declarations()
-        .find(|property| property.original_name_input().bytes() == b"size")
-        .unwrap();
-    let dynamic_identity = OriginalDeclarationIdentity::for_property(
-        "",
-        dynamic_source,
-        &dynamic_analysis,
-        dynamic_class,
-        dynamic_property,
-    )
-    .unwrap();
+    let dynamic_identity = size_property_identity(dynamic_source, &dynamic_analysis);
     let dynamic_report = readonly_reference_report(
         &dynamic_identity,
         dynamic_source,

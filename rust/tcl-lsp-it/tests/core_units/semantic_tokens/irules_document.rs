@@ -147,7 +147,9 @@ fn is_event_name_matches_event_shape() {
                     ))
                 )
                 .data
-                .chunks_exact(5)
+                .as_chunks::<5>()
+                .0
+                .iter()
                 .any(|row| row[3] == event),
             expected,
             "{name} in first-paint range"
