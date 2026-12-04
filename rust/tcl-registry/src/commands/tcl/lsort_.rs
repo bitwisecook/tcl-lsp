@@ -211,6 +211,10 @@ pub fn spec() -> CommandSpec {
         traits: Traits::FRAMELESS_RUNTIME | Traits::BYTE_COMPILED,
         arity: Arity::at_least(1),
         return_type: Some(TclType::List),
+        return_type_hook: Some(ReturnTypeHookId::Lsort),
+        // `Tcl_LsortObjCmd` scans options only up to `objc - 1` in every
+        // release 8.4–9.1: the list operand is never read as a switch.
+        reserved_trailing_words: 1,
         inferred_storage_type: Some(StorageType::List),
         options: OPTIONS,
         forms: FORMS,

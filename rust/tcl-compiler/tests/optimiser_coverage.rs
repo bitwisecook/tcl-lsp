@@ -142,7 +142,11 @@ fn legacy_gvn_codes(src: &str) -> Vec<String> {
 
 /// Shimmer-warning codes (S100/S101 + S102 thunking).
 fn shimmer_codes(src: &str) -> Vec<String> {
-    let registry = static_context_for(TCL).commands();
+    shimmer_codes_in(src, TCL)
+}
+
+fn shimmer_codes_in(src: &str, dialect: &str) -> Vec<String> {
+    let registry = static_context_for(dialect).commands();
     let cu = CompilationUnit::build_for(src, registry, false);
     let mut v: Vec<String> = Vec::new();
     for w in find_shimmer_warnings_for_cu(&cu, registry) {
@@ -1994,6 +1998,60 @@ fn a_catch_result_variable_holds_no_integer_to_shimmer() {
     ] {
         assert_eq!(shimmer_codes(source), Vec::<String>::new(), "{source}");
     }
+}
+
+/// `lsearch -all` (without `-inline`) yields int indices, so `lindex` over a
+/// `foreach` variable drawn from it converts nothing (#2575).
+#[test]
+fn lsearch_all_indices_do_not_shimmer_in_lindex() {
+    let source = "proc f {map} {\n    set cmd {}\n    foreach index [lsearch -all $map *S*] {\n        lappend cmd [lindex $map $index]\n    }\n    return $cmd\n}\n";
+    assert_eq!(shimmer_codes(source), Vec::<String>::new());
+    let sorted = "proc f {l} {\n    foreach i [lsort -indices $l] { lappend out [lindex $l $i] }\n    return $out\n}\n";
+    assert_eq!(shimmer_codes(sorted), Vec::<String>::new());
+}
+
+/// The element type survives a variable hop and `lseq`'s numbers are never
+/// strings (#2583); `-inline` really does hand back the caller's strings.
+#[test]
+fn held_index_lists_and_lseq_do_not_shimmer_in_lindex() {
+    let held = "proc a1 {map} {\n    set idx [lsearch -all $map *S*]\n    foreach i $idx { lappend out [lindex $map $i] }\n    return $out\n}\n";
+    assert_eq!(shimmer_codes(held), Vec::<String>::new());
+    let inline = "proc a9 {l} {\n    set idx [lsearch -all -inline $l *S*]\n    foreach i $idx { puts [lindex $l $i] }\n}\n";
+    assert!(!shimmer_codes(inline).is_empty());
+    let lseq = "proc a8 {n l} {\n    foreach i [lseq $n] { puts [lindex $l $i] }\n}\n";
+    assert_eq!(shimmer_codes_in(lseq, "tcl9.0"), Vec::<String>::new());
+}
+
+/// A sibling loop reusing the name never carries its type around another
+/// loop's back edge: a counted loop followed by a `foreach` over strings
+/// merges nothing per iteration (#2580).
+#[test]
+fn sibling_loops_reusing_a_variable_do_not_shimmer() {
+    for source in [
+        "for {set i 10} {$i > 0} {incr i -1} {}\nforeach i {a b} {}\n",
+        "proc p {} {\n    for {set i 0} {$i < 3} {incr i} {}\n    foreach i {a b} { puts $i }\n}\n",
+        "set i 10\nwhile {$i > 0} {incr i -1}\nforeach i {a b} {}\n",
+        // Nested inside an outer loop: the merge at the outer head is never
+        // read, because the inner `for` re-initialises `i`.
+        "proc p {l m} {\n    foreach x $l {\n        for {set i 0} {$i < 3} {incr i} {}\n        foreach i $m { puts $i }\n    }\n}\n",
+    ] {
+        assert_eq!(shimmer_codes(source), Vec::<String>::new(), "{source}");
+    }
+    // An inner `foreach` overwriting the outer counter really does make
+    // `incr` convert a string each pass.
+    assert!(
+        !shimmer_codes(
+            "proc p {l} {\n    for {set i 0} {$i < 3} {incr i} {\n        foreach i $l { puts $i }\n    }\n}\n"
+        )
+        .is_empty()
+    );
+    // One loop that really alternates still reports.
+    assert!(
+        !shimmer_codes(
+            "proc p {} {\n    set v 5\n    foreach x {a b c} {\n        puts $v\n        if {$x eq \"b\"} { set v \"s\" } else { set v 1 }\n    }\n}\n"
+        )
+        .is_empty()
+    );
 }
 
 #[test]

@@ -228,6 +228,11 @@ pub(crate) fn find_shimmer_warnings(
         types,
         sccp,
         &facts.loop_blocks,
+        &phi::observed_phis(
+            cfg,
+            ssa,
+            tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        ),
     ));
     out.extend(expr::find_expr_shimmers(
         cfg,

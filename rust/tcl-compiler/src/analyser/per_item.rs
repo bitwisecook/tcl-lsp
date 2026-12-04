@@ -950,6 +950,7 @@ impl Analyser {
         self.result.alias_offsets.extend(r.alias_offsets);
         self.result.renamed_commands.extend(r.renamed_commands);
         self.result.rename_offsets.extend(r.rename_offsets);
+        self.result.object_copies.extend(r.object_copies);
         // Per-ensemble union, not a flat `.extend()` — the outer key is the
         // ensemble's own name, and a flat extend would replace one grafted
         // body's whole inner subcommand map instead of merging into it.
@@ -1732,10 +1733,11 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for (_, span) in &mut r.class_body_spans {
         *span = shift(*span, d);
     }
-    for off in r.alias_offsets.values_mut() {
-        *off += d;
-    }
-    for off in r.rename_offsets.values_mut() {
+    let indirection_offsets = r
+        .alias_offsets
+        .values_mut()
+        .chain(r.rename_offsets.values_mut());
+    for off in indirection_offsets.chain(r.object_copies.values_mut().map(|(_, at)| at)) {
         *off += d;
     }
     for records in r.object_methods.values_mut() {
@@ -1950,6 +1952,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(target);
     }
     fix_string_keys(&mut r.rename_offsets, fix);
+    fix_string_keys(&mut r.object_copies, fix);
     fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
     // Same key space as the map's outer keys, so it rebases with it.
     fix_string_set(&mut r.prefixless_ensembles, fix);

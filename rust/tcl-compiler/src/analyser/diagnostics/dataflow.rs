@@ -1167,6 +1167,24 @@ file; this call falls through to the 'unknown' handler."
         param_name_spans(raw, u32::try_from(start).unwrap_or(u32::MAX))
     }
 
+    /// Whether `ir_proc` is a definition the analyser could not read: lowering
+    /// recovers a procedure from an unterminated command the analyser walks
+    /// past as partial, so it has no `ProcDef` and its span holds the
+    /// partial-command error. Its parameter list cannot be located, and an
+    /// unfinished body is no evidence that a parameter goes unused.
+    fn is_unread_partial_definition(&self, ir_proc: &crate::ir::Procedure) -> bool {
+        if self.result.all_procs.contains_key(&ir_proc.qualified_name) {
+            return false;
+        }
+        let range = ir_proc.span.as_range();
+        self.result.diagnostics.iter().any(|d| {
+            matches!(
+                d.code,
+                DiagCode::E103 | DiagCode::E200 | DiagCode::E201 | DiagCode::E202 | DiagCode::E203
+            ) && range.contains(&(d.span.start() as usize))
+        })
+    }
+
     /// W214 — unused-parameter hint.
     ///
     /// For every parameter
@@ -1186,6 +1204,9 @@ file; this call falls through to the 'unknown' handler."
         // lives elsewhere.  Every parameter is necessarily "unused"
         // since there is no body to use it, so flagging is pure noise.
         if ir_proc.body.statements.is_empty() {
+            return;
+        }
+        if self.is_unread_partial_definition(ir_proc) {
             return;
         }
         // Per-parameter name spans (index-aligned with `ir_proc.params`); an

@@ -26110,7 +26110,10 @@ impl LanguageServer for Backend {
         let lifted = lenses
             .into_iter()
             .map(|l| {
-                let has_qname = !l.qname.is_empty();
+                // A fixed title is already authoritative: resolving recounts
+                // from the anchor position, which on `proc ::$n` names the
+                // variable `n`, not the definitions the lens counts.
+                let has_qname = !l.qname.is_empty() && !l.fixed_title;
                 CodeLens {
                     range: lift_lsp_range(l.range),
                     // Carry the qualified name *and* the document URI so
@@ -52477,6 +52480,41 @@ proc p {} {
                 .any(|l| l.uri == main && l.range.start.line == 1),
             "`$a speak` in the consumer document missing: {refs:?}",
         );
+    }
+
+    #[tokio::test]
+    async fn references_reach_command_named_instances_in_a_consumer_document() {
+        // #2588: `Animal create pet` in a document that does not declare
+        // `Animal` binds the object command `pet`, so `pet speak` there is a
+        // call site — bare and `::`-qualified alike.
+        let backend = test_backend();
+        let animal = Uri::from_str("file:///animal.tcl").unwrap();
+        let main = Uri::from_str("file:///main.tcl").unwrap();
+        let animal_src = "oo::class create Animal {\n    method speak {} {}\n}\n";
+        register(&backend, &animal, animal_src).await;
+        register(
+            &backend,
+            &main,
+            "Animal create pet\npet speak\nset o [Animal create ::pet2]\n::pet2 speak\n",
+        )
+        .await;
+        let refs = backend
+            .cross_file_consumer_method_references(
+                &animal,
+                animal_src,
+                tcl_lsp_core::profile_for_dialect("tcl8.6"),
+                "::Animal",
+                "speak",
+                false,
+            )
+            .await;
+        let lines: Vec<u32> = refs
+            .iter()
+            .filter(|l| l.uri == main)
+            .map(|l| l.range.start.line)
+            .collect();
+        assert!(lines.contains(&1), "`pet speak` missing: {refs:?}");
+        assert!(lines.contains(&3), "`::pet2 speak` missing: {refs:?}");
     }
 
     #[tokio::test]

@@ -3075,6 +3075,20 @@ impl CommandSpec {
         }
     }
 
+    /// The type each element of `[<this command> args…]` holds when the
+    /// result is a non-empty list — `lsearch -all`'s indices are ints even
+    /// though [`Self::return_type_for_call`] cannot promise a list.
+    ///
+    /// Read only where the elements alone are consumed (a `foreach` over the
+    /// result); `None` means nothing is known about them for this call.
+    #[must_use]
+    pub fn return_element_type_for_call(&self, args: &[&str]) -> Option<TclType> {
+        if !self.subcommands.is_empty() {
+            return None;
+        }
+        crate::return_type::resolve_elements(self.return_type_hook?, self, args)
+    }
+
     /// The canonical names of the switches in front of this call's first
     /// positional argument.
     ///

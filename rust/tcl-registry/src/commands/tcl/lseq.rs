@@ -137,6 +137,8 @@ pub fn spec() -> CommandSpec {
         // (`tcl-cmd-core/src/lseq.rs::decode`) exactly.
         arity: Arity::new(1, 5),
         return_type: Some(TclType::List),
+        // Elements are ints for integer operands, numbers otherwise.
+        return_type_hook: Some(ReturnTypeHookId::Lseq),
         inferred_storage_type: Some(StorageType::List),
         hover: Some(HoverSnippet {
             summary: "Build a numeric sequence returned as a list.",

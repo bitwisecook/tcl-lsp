@@ -4551,6 +4551,38 @@ impl Analyser {
         Some((var.to_string(), elements))
     }
 
+    /// Class creations carry no analyser hook (definition-grammar driven),
+    /// so they are found by the same pure resolution the class handler
+    /// starts from. Only one whose name is substituted names a different
+    /// class per iteration (`oo::class create $n {…}`).
+    fn dynamic_class_creators(
+        &self,
+        segs: &[SegmentedCommand],
+        scope_path: &[usize],
+    ) -> Vec<SegmentedCommand> {
+        segs.iter()
+            .filter(|seg| {
+                self.resolve_analyser_hook_call(seg.name(), seg.args())
+                    .is_none()
+                    && seg.argv.first().is_some_and(|&head| {
+                        self.resolve_class_creation(
+                            seg.name(),
+                            seg.args(),
+                            seg.arg_tokens(),
+                            scope_path,
+                            head,
+                        )
+                        .is_some_and(|c| {
+                            seg.args()
+                                .get(c.layout.name_arg)
+                                .is_some_and(|name| crate::naming::is_dynamic_word(name))
+                        })
+                    })
+            })
+            .cloned()
+            .collect()
+    }
+
     /// For each literal element *after* the first (the first iteration is
     /// already covered by [`Self::handle_foreach_command`]'s own
     /// pre-binding + the loop's one normal body walk), narrowly re-dispatch
@@ -4622,11 +4654,23 @@ impl Analyser {
                     .then(|| (seg.clone(), resolved.hook))
             })
             .collect();
-        if installers.is_empty() {
+        let class_creators = self.dynamic_class_creators(&segs, scope_path);
+        if installers.is_empty() && class_creators.is_empty() {
             return;
         }
         for element in &elements[1..] {
             self.set_const_string(var, element.clone(), body_tok.span, scope_path);
+            for seg in &class_creators {
+                if let Some(&head) = seg.argv.first() {
+                    self.handle_oo_class_command(
+                        seg.name(),
+                        seg.args(),
+                        seg.arg_tokens(),
+                        scope_path,
+                        head,
+                    );
+                }
+            }
             for (seg, hook) in &installers {
                 let args = seg.args();
                 let arg_tokens = seg.arg_tokens();
@@ -9336,7 +9380,21 @@ impl Analyser {
         if layout.name_arg >= args.len() || layout.name_arg >= arg_tokens.len() {
             return false;
         }
-        let raw_name = &args[layout.name_arg];
+        // A substituted name (`oo::class create $n {…}` inside `foreach n
+        // {A B C}`) names a runtime value. Fold it through the dominating
+        // constants like `proc`'s name (#2584). One that does not fold keeps
+        // its written text: the computed-creation pass materialises it from
+        // literal call sites later, and the editor surfaces skip it.
+        let name_tok = arg_tokens[layout.name_arg];
+        let resolved_name = self
+            .resolve_dynamic_word(
+                &args[layout.name_arg],
+                Some(name_tok),
+                name_tok.kind == TokenType::Str,
+                scope_path,
+            )
+            .unwrap_or_else(|| args[layout.name_arg].clone());
+        let raw_name = &resolved_name;
         // Home the class to the command-resolution namespace (see the same
         // reasoning in `handle_proc_command`): a class created inside a
         // qualified-name proc's body homes to that proc's defining namespace,

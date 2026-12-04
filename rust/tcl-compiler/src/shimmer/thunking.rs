@@ -262,6 +262,43 @@ fn loop_self_referential(ssa: &SsaFunction, loop_block_set: &HashSet<String>, sy
     })
 }
 
+/// [`loop_self_referential`] narrowed to a self-reference that changes the
+/// representation: the statement reads one known intrep of `sym` and writes
+/// another (`set acc "$acc,"` reading a list). `incr i` reads and writes an
+/// int, so an unrelated string `i` elsewhere in the loop (`foreach i $l`
+/// after `for {set i 0} …`) is no evidence of a per-pass conversion. An
+/// unknown type on either side still counts.
+fn loop_self_reference_converts(
+    ssa: &SsaFunction,
+    types: &HashMap<ValueKey, TypeLattice>,
+    loop_block_set: &HashSet<String>,
+    sym: Symbol,
+) -> bool {
+    let known = |ver: Version| {
+        types
+            .get(&(sym, ver))
+            .filter(|t| t.kind() == TypeKind::Known)
+            .and_then(TypeLattice::tcl_type)
+    };
+    let name_to_id = ssa_name_to_id(ssa);
+    loop_block_set.iter().any(|lbn| {
+        name_to_id
+            .get(lbn.as_str())
+            .and_then(|id| ssa.blocks.get(id))
+            .is_some_and(|block| {
+                block.statements.iter().any(|s| {
+                    let (Some(&def), Some(&used)) = (s.defs.get(&sym), s.uses.get(&sym)) else {
+                        return false;
+                    };
+                    match (known(used), known(def)) {
+                        (Some(read), Some(written)) => read != written,
+                        _ => true,
+                    }
+                })
+            })
+    })
+}
+
 /// The SSA/type/def-map inputs [`per_loop_type_span`] reads, bundled so the
 /// lookup can be shared between the S102 thunking pass (via [`ThunkCtx`])
 /// and the S101 phi pass (via its own `PhiCtx`) without either threading
@@ -374,6 +411,68 @@ fn loop_header_names(
         .collect()
 }
 
+/// Every phi value something reads — a statement, a branch condition, a
+/// name-passing call — directly or through a later phi that is itself read.
+///
+/// A merge nobody reads converts nothing: `for {set i 0} …` re-initialises
+/// `i` before its loop reads it, so a merge of an earlier sibling loop's
+/// string `i` at an enclosing loop's head is never observed (#2580).
+pub(super) fn observed_phis(
+    cfg: &CfgFunction,
+    ssa: &SsaFunction,
+    config: tcl_lexer::LexerConfig,
+) -> HashSet<ValueKey> {
+    let chains = crate::def_use::build_def_use_chains(ssa, Some(cfg), config).chains;
+    let phi_keys: Vec<ValueKey> = ssa
+        .blocks
+        .values()
+        .flat_map(|block| block.phis.iter().map(|phi| (phi.name, phi.version)))
+        .collect();
+    let mut observed: HashSet<ValueKey> = HashSet::new();
+    loop {
+        let before = observed.len();
+        for &(sym, ver) in &phi_keys {
+            if observed.contains(&(sym, ver)) {
+                continue;
+            }
+            let Some(chain) = chains.get(&(ssa.var_name(sym).to_owned(), ver)) else {
+                continue;
+            };
+            let read = chain.uses.iter().any(|site| {
+                site.kind != crate::def_use::UseKind::PhiIncoming
+                    || observed.contains(&(sym, site.phi_version))
+            });
+            if read {
+                observed.insert((sym, ver));
+            }
+        }
+        if observed.len() == before {
+            return observed;
+        }
+    }
+}
+
+/// For every loop block, the union of the natural loops that contain it —
+/// the blocks whose definitions can reach that block's phis around a back
+/// edge. A sibling loop that only shares a variable name is not in it.
+pub(super) fn enclosing_loop_blocks(
+    cfg: &CfgFunction,
+    loop_blocks: &HashSet<String>,
+) -> HashMap<String, HashSet<String>> {
+    let succs = build_successors(cfg);
+    let preds = build_predecessors(&succs);
+    let mut out: HashMap<String, HashSet<String>> = HashMap::new();
+    for header in loop_header_names(cfg, loop_blocks, &succs) {
+        let body = natural_loop_blocks(&header, &preds, loop_blocks);
+        for block in &body {
+            out.entry(block.clone())
+                .or_default()
+                .extend(body.iter().cloned());
+        }
+    }
+    out
+}
+
 /// Shared, read-only context for [`classify_thunking_phi`].
 struct ThunkCtx<'a> {
     cfg: &'a CfgFunction,
@@ -391,6 +490,8 @@ struct ThunkCtx<'a> {
     /// `variable` / `upvar` / `namespace upvar`) — the intra-iteration
     /// path abstains on them (alias-unsoundness, FP-SH-02/15).
     scope_aliases: &'a HashSet<String>,
+    /// Phi values something reads ([`observed_phis`]).
+    observed: &'a HashSet<ValueKey>,
 }
 
 /// Decide whether a loop-header phi genuinely thunks (oscillates between
@@ -410,7 +511,10 @@ fn classify_thunking_phi(
         return None;
     }
     let lattice = ctx.types.get(&(phi.name, phi.version))?;
-    if lattice.kind() != TypeKind::Shimmered {
+    if lattice.kind() != TypeKind::Shimmered || !ctx.observed.contains(&(phi.name, phi.version)) {
+        // An unread header merge converts nothing by itself (#2580); only
+        // the body's own reads can still thunk.
+        //
         // The header lattice only records oscillation that survives to the
         // loop-header phi (entry type ≠ body-exit type).  A body that
         // converts list→string→list *within one iteration* returns to the
@@ -573,7 +677,7 @@ fn classify_intra_iteration_thunk(
     if ctx.scope_aliases.contains(ctx.ssa.var_name(phi.name)) {
         return None;
     }
-    if !loop_self_referential(ctx.ssa, this_loop, phi.name) {
+    if !loop_self_reference_converts(ctx.ssa, ctx.types, this_loop, phi.name) {
         return None;
     }
     // Deterministic pair selection: order by display name so the message
@@ -659,6 +763,11 @@ pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
         destructure: &destructure,
         array_syms: &array_syms,
         scope_aliases: &scope_aliases,
+        observed: &observed_phis(
+            cfg,
+            ssa,
+            tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        ),
     };
 
     for block_id in cfg_order(cfg) {

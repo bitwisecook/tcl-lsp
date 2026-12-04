@@ -1693,6 +1693,21 @@ mod unused_proc_parameters {
     }
 
     #[test]
+    fn unterminated_proc_body_is_not_flagged_at_the_file_start() {
+        // Lowering recovers this procedure, but the analyser reads it as a
+        // partial command and records no `ProcDef`; W214 used to fall back to
+        // the whole command's span, a squiggle at 1:1.
+        let src = "proc p {a b} {\n    foreach v $a {\n        set x 1\n";
+        assert!(w214(src).is_empty(), "{:?}", analyser_diags(src, D));
+        assert!(fires(src, D, "E203"));
+    }
+
+    #[test]
+    fn apply_lambda_unused_param_still_flagged() {
+        assert_eq!(w214("apply {{a b} {return $a}} 1 2").len(), 1);
+    }
+
+    #[test]
     fn all_params_used_no_warning() {
         assert!(w214("proc foo {a b} { puts $a; puts $b }").is_empty());
     }
@@ -9428,5 +9443,31 @@ mod pack_declared_transitions {
         );
         assert!(plain.special_var("sim_home").is_none());
         assert!(!plain.is_readable_at_startup("sim_home", query));
+    }
+}
+
+// W002 beside a same-named compatibility shim the call does not reach (#2574).
+mod disabled_command_beside_unreached_shim {
+    use super::*;
+
+    const SHIM: &str = "if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        list [uplevel 1 {namespace which my}] $method {*}$args\n    }\n}\n";
+
+    #[test]
+    fn method_body_reaches_the_shim() {
+        let src = format!(
+            "{SHIM}oo::class create C {{\n    method go {{}} {{ after 300 [callback Run 1] }}\n    method Run {{x}} {{}}\n}}\n"
+        );
+        assert!(!fires(&src, D, "W002"));
+    }
+
+    #[test]
+    fn plain_proc_names_the_unreached_shim() {
+        let src = format!("{SHIM}proc helper {{}} {{ after 300 [callback Run 1] }}\n");
+        let w002: Vec<_> = analyser_diags(&src, D)
+            .into_iter()
+            .filter(|(c, _, _)| c == "W002")
+            .collect();
+        assert_eq!(w002.len(), 1, "{w002:?}");
+        assert!(w002[0].1.contains("'::oo::Helpers::callback'"), "{w002:?}");
     }
 }

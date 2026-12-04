@@ -1408,6 +1408,8 @@ Compiler internals: the algorithm that types a call whose result *kind* moves wi
 | `Regsub` | regsub with or without varName |
 | `Scan` | scan inline or variable-writing |
 | `Pid` | pid with or without fileId |
+| `Lsort` | lsort with or without -indices |
+| `Lseq` | lseq with integer or other numeric operands |
 
 ### Script timing
 
@@ -1676,6 +1678,8 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `DEFERS_BODY` | stores its script argument instead of running it; unset means the body is treated as executed |
 | `BODY_RUNS_IN_OWN_FRAME` | the script it stores is a definition body that runs in a frame of its own, not a callback |
 | `DEFINITION_BODY_MEMBER_ONLY` | legal only inside a definition body that declares it as a member |
+| `INVOKES_TRAILING_WORDS` | invokes its command-prefix word with the remaining words as arguments |
+| `BUILDS_SELF_METHOD_PREFIX` | builds a command prefix that calls a method of the current object |
 
 ### Transform conditions
 

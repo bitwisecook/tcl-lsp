@@ -326,6 +326,14 @@ three things stop a type being guaranteed:
   exactly what W304 tells authors to write.  A switch the scan *did* resolve
   stays authoritative, since substitution adds words but never removes them.
 
+The same hook answers a second, narrower question through
+`CommandSpec::return_element_type_for_call`: what each element holds *when*
+the result is a non-empty list.  `lsearch -all` (without `-inline` or
+`-subindices`) is not a guaranteed list, but every index it builds is an
+integer, so a `foreach` over `[lsearch -all …]` types its loop variable `Int`
+and `lindex $l $index` draws no S101 (#2575).  Only a consumer that sees the
+elements alone may read it; the container's own type stays unknown.
+
 "Unknown" is enough: the false positive comes from *claiming int*, and
 declining to answer removes it just as a correct `List` would, without asserting an intrep only a successful match produces.
 

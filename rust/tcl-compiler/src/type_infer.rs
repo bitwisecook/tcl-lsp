@@ -1396,13 +1396,70 @@ fn container_word_shape<S: std::hash::BuildHasher>(
 ) -> Option<TypeShape> {
     let word = word.trim();
     if is_pure_var_ref(word) {
-        return lookup_var_type(normalise_var_name(word), ctx.uses, ctx.types, ctx.ssa)
+        let name = normalise_var_name(word);
+        let shape = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)
             .and_then(|t| t.single_shape().cloned());
+        return match shape {
+            None | Some(TypeShape::List(Elements::Unknown)) => assigned_substitution(ctx, name)
+                .and_then(|value| substitution_element_list_shape(ctx, value))
+                .or(shape),
+            known => known,
+        };
     }
     if word.starts_with('[') && word.ends_with(']') {
-        return value_word_type(ctx, word).single_shape().cloned();
+        return match value_word_type(ctx, word).single_shape() {
+            None | Some(TypeShape::List(Elements::Unknown)) => {
+                substitution_element_list_shape(ctx, word)
+                    .or_else(|| value_word_type(ctx, word).single_shape().cloned())
+            }
+            Some(shape) => Some(shape.clone()),
+        };
     }
     None
+}
+
+/// The `[cmd …]` value word the reaching definition of `name` assigned —
+/// `set idx [lsearch -all …]` before `foreach i $idx` — so the container's
+/// per-call element type survives the variable hop (#2583).
+fn assigned_substitution<'a, S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'a, S>,
+    name: &str,
+) -> Option<&'a str> {
+    let sym = ctx.ssa.var_symbol(name)?;
+    let version = *ctx.uses.get(&sym)?;
+    ctx.ssa.blocks.values().find_map(|block| {
+        block.statements.iter().find_map(|st| match &st.statement {
+            Statement::AssignValue { value, .. }
+                if st.defs.get(&sym) == Some(&version)
+                    && value.starts_with('[')
+                    && value.ends_with(']') =>
+            {
+                Some(value.as_str())
+            }
+            _ => None,
+        })
+    })
+}
+
+/// A list of the command's per-call element type, for a `[cmd …]` container
+/// whose result is not a guaranteed list (`lsearch -all`): an empty result
+/// iterates nothing, so only the elements' own type reaches the loop.
+fn substitution_element_list_shape<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    word: &str,
+) -> Option<TypeShape> {
+    let (cmd, args) = parse_command_substitution_with_config(
+        word,
+        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+    )?;
+    let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let element = ctx
+        .registry
+        .get(&cmd)?
+        .return_element_type_for_call(&arg_refs)?;
+    Some(TypeShape::List(Elements::Uniform(Box::new(
+        TypeShape::from_coarse(element),
+    ))))
 }
 
 /// The lattice for one `foreach` element variable — var `j` of an
@@ -3252,6 +3309,28 @@ mod tests {
             "some version of 'o' must carry the element class: {:?}",
             fu.types
         );
+    }
+
+    /// `lsearch -all` is not a guaranteed list, but a `foreach` over it only
+    /// sees the int indices it builds (#2575); `-inline` hands back the
+    /// caller's elements.
+    #[test]
+    fn foreach_over_lsearch_all_types_the_element_int() {
+        use crate::compilation_unit::CompilationUnit;
+        let element_types = |src: &str| -> Vec<Option<TclType>> {
+            let cu = CompilationUnit::build_for(src, &registry(), false);
+            let fu = cu.function("::f").unwrap();
+            fu.types
+                .iter()
+                .filter(|((sym, ver), _)| *ver > 0 && fu.ssa.var_name(*sym) == "i")
+                .map(|(_, t)| t.tcl_type())
+                .collect()
+        };
+        let all = element_types("proc f {l} { foreach i [lsearch -all $l x*] { puts $i } }");
+        assert!(all.contains(&Some(TclType::Int)), "{all:?}");
+        let inline =
+            element_types("proc f {l} { foreach i [lsearch -all -inline $l x*] { puts $i } }");
+        assert!(!inline.contains(&Some(TclType::Int)), "{inline:?}");
     }
 
     /// constant-keyed array elements are independent variables — each
