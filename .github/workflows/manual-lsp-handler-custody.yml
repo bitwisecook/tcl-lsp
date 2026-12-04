@@ -7,6 +7,7 @@ on:
       - .github/workflows/manual-lsp-handler-custody.yml
       - deny.toml
       - rust/tcl-lsp-commands/src/document_views.rs
+      - rust/tcl-lsp-diagnostics/src/workspace_diagnostic_sources.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
       - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
@@ -89,7 +90,7 @@ jobs:
             --test diagnostics_public --test semantic_tokens_public \
             --test workspace_paths_public --test diagnostics_package_public \
             --test workspace_watched_public --test workspace_project_public \
-            --test commands_public \
+            --test commands_public --test workspace_diagnostics_source_public \
             2>&1 | tee "$RUNNER_TEMP/handler-test/protocol.log"
       - name: Check execute-command advertisement and unsupported names
         if: always()
