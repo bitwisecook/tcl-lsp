@@ -78,7 +78,7 @@ pub struct ConfigInput {
     pub generic_variable_patterns: Option<Vec<String>>,
     /// Configured BIG-IP release.
     pub bigip_version: Option<String>,
-    /// Active SpecTcl registry overlay.
+    /// Active `SpecTcl` registry overlay.
     pub spec_pack_key: u64,
     /// Declared command-provider version ranges.
     pub targets: Vec<(String, String)>,

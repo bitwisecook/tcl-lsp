@@ -19,6 +19,7 @@
 //! Resource-scoped inputs shared by tracked and standalone analysis.
 
 use std::collections::HashSet;
+use std::hash::RandomState;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::{Analyser, NonAsciiMode};
@@ -107,7 +108,7 @@ pub struct StandaloneAnalyserInputs<Commands> {
     pub mode: NonAsciiMode,
     /// Commands supplied by the project or recovery analysis.
     pub extra_commands: Commands,
-    /// The published SpecTcl overlay key.
+    /// The published `SpecTcl` overlay key.
     pub pack_key: u64,
     /// Resolved package, version and decoding policy.
     pub resource: ResourceAnalyserInputs,
@@ -123,7 +124,7 @@ impl<Commands> StandaloneAnalyserInputs<Commands> {
     }
 }
 
-impl StandaloneAnalyserInputs<HashSet<String>> {
+impl StandaloneAnalyserInputs<HashSet<String, RandomState>> {
     /// Capture the resolved standalone settings for a tracked source.
     #[must_use]
     pub fn from_db_config(config: tcl_lsp_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
@@ -143,7 +144,7 @@ impl StandaloneAnalyserInputs<HashSet<String>> {
     }
 }
 
-impl StandaloneAnalyserInputs<Arc<HashSet<String>>> {
+impl StandaloneAnalyserInputs<Arc<HashSet<String, RandomState>>> {
     /// Build the recovery analyser while retaining its shared widened command set.
     #[must_use]
     pub fn into_recovery_analyser(self) -> Analyser {

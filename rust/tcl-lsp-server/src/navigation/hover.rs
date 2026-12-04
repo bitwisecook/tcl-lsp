@@ -83,12 +83,18 @@ impl Backend {
             .database
             .analyse_current_factory_sources(captured)
             .await?;
-        let hover = tcl_lsp_navigation::conditional_factory_hover(&analysis, position)?;
+        let revision = analysis.revision;
+        let hover = crate::rt::spawn_blocking(move || {
+            tcl_lsp_navigation::conditional_factory_hover(&analysis, position)
+        })
+        .await
+        .ok()
+        .flatten()?;
         self.publish_factory_source_if_current(
             &leases,
             inputs_epoch,
             factory_generation,
-            analysis.revision,
+            revision,
             (uri, caller, caller_generation),
             hover,
         )
