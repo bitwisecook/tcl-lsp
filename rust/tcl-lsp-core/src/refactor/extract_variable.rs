@@ -20,9 +20,10 @@
 //! variable.
 
 use tcl_compiler::segmenter::has_exactly_one_command_with_config;
-use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_lexer::LexerConfig;
+use tcl_registry::CommandRegistry;
 
-use super::{RefactorEdit, Refactoring};
+use super::{RefactorEdit, Refactoring, find_command_at};
 use crate::code_actions::ActionKind;
 
 /// Whitespace-delimited binary operators that mark an arithmetic /
@@ -100,16 +101,15 @@ fn spans_multiple_commands(selected: &str, config: LexerConfig) -> bool {
 /// Extract the selection `[start_off, end_off)` into a `set` assignment.
 ///
 /// Returns `None` when the selection is empty, only whitespace, or spans
-/// more than one command.  `start_line` / `start_off` / `end_off` are byte
-/// offsets into `source`; `line_index` resolves them to lines for the
-/// indentation lookup.
+/// more than one command. `start_off` and `end_off` are byte offsets into
+/// `source`. The registry identifies nested script bodies.
 #[must_use]
 pub fn extract_variable(
     source: &str,
     start_off: u32,
     end_off: u32,
     var_name: &str,
-    line_index: &LineIndex,
+    registry: &CommandRegistry,
     config: LexerConfig,
 ) -> Option<Refactoring> {
     if end_off <= start_off {
@@ -120,10 +120,10 @@ pub fn extract_variable(
         return None;
     }
 
-    let start_line = line_index.line_at(start_off);
-    let lines: Vec<&str> = source.split('\n').collect();
-    let line_text = lines.get(start_line as usize)?;
-    let indent = super::line_indent(line_text);
+    let selection_start =
+        start_off + u32::try_from(selected.len() - selected.trim_start().len()).ok()?;
+    let command = find_command_at(source, selection_start, None, registry, config)?;
+    let command_start = command.span.start();
 
     // A bare operator expression (`$a * $b`) is not a valid value word
     // for `set` — wrap it in `[expr { … }]`.  A selection that is already
@@ -135,23 +135,22 @@ pub fn extract_variable(
     } else {
         selected.to_owned()
     };
-    let assignment = format!("{indent}set {var_name} {value}\n");
-
-    // The `set` insertion goes at column 0 of the start line; the
-    // replacement reference uses the original selection coordinates.
-    // `apply` runs bottom-to-top (descending start offset) so the
-    // replacement edit (later offset) runs before the line-start
-    // insertion.
-    let line_start = u32::try_from(
-        source[..start_off as usize]
-            .rfind('\n')
-            .map_or(0, |nl| nl + 1),
-    )
-    .unwrap_or(0);
+    let before = source.get(..command_start as usize)?;
+    let line_start = before.rfind('\n').map_or(0, |nl| nl + 1);
+    let prefix = &before[line_start..];
+    // Put the assignment in the same script and execution path as the use.
+    let (insertion, assignment) = if prefix.trim().is_empty() {
+        (
+            u32::try_from(line_start).ok()?,
+            format!("{prefix}set {var_name} {value}\n"),
+        )
+    } else {
+        (command_start, format!("set {var_name} {value}; "))
+    };
     let edits = vec![
         RefactorEdit {
-            start: line_start,
-            end: line_start,
+            start: insertion,
+            end: insertion,
             new_text: assignment,
         },
         RefactorEdit {
@@ -172,11 +171,12 @@ pub fn extract_variable(
 
 #[cfg(test)]
 mod tests {
+    use super::super::test_registry;
     use super::*;
 
     fn run(source: &str, start: u32, end: u32, name: &str) -> Option<String> {
-        let li = LineIndex::new(source);
-        extract_variable(source, start, end, name, &li, LexerConfig::default())
+        let registry = test_registry();
+        extract_variable(source, start, end, name, &registry, LexerConfig::default())
             .map(|r| r.apply(source))
     }
 
@@ -195,9 +195,9 @@ mod tests {
     #[test]
     fn title_carries_custom_name() {
         let source = "puts [expr {$a + $b}]";
-        let li = LineIndex::new(source);
-        let r =
-            extract_variable(source, 5, 20, "total", &li, LexerConfig::default()).expect("result");
+        let registry = test_registry();
+        let r = extract_variable(source, 5, 20, "total", &registry, LexerConfig::default())
+            .expect("result");
         assert!(r.title.contains("total"));
     }
 
@@ -227,9 +227,9 @@ mod tests {
     #[test]
     fn bare_expression_is_wrapped_in_expr() {
         let source = "puts $a + $b";
-        let li = LineIndex::new(source);
-        let r =
-            extract_variable(source, 5, 12, "sum", &li, LexerConfig::default()).expect("result");
+        let registry = test_registry();
+        let r = extract_variable(source, 5, 12, "sum", &registry, LexerConfig::default())
+            .expect("result");
         let applied = r.apply(source);
         assert!(applied.contains("set sum [expr {$a + $b}]"), "{applied:?}");
     }
@@ -241,13 +241,13 @@ mod tests {
     /// runtime error, `set` takes 1 or 2 args).
     #[test]
     fn bitwise_and_tip461_expressions_are_wrapped_in_expr() {
-        let li = LineIndex::new("puts $a << $b");
+        let registry = test_registry();
         let r = extract_variable(
             "puts $a << $b",
             5,
             13,
             "shifted",
-            &li,
+            &registry,
             LexerConfig::default(),
         )
         .expect("result");
@@ -258,13 +258,12 @@ mod tests {
             r.apply("puts $a << $b")
         );
 
-        let li2 = LineIndex::new("puts $a lt $b");
         let r2 = extract_variable(
             "puts $a lt $b",
             5,
             13,
             "ordered",
-            &li2,
+            &registry,
             LexerConfig::default(),
         )
         .expect("result");
@@ -284,9 +283,16 @@ mod tests {
     #[test]
     fn quoted_string_containing_operator_words_is_not_wrapped_in_expr() {
         let source = r#"puts "salt and pepper""#;
-        let li = LineIndex::new(source);
-        let r = extract_variable(source, 5, 22, "seasoning", &li, LexerConfig::default())
-            .expect("result");
+        let registry = test_registry();
+        let r = extract_variable(
+            source,
+            5,
+            22,
+            "seasoning",
+            &registry,
+            LexerConfig::default(),
+        )
+        .expect("result");
         let applied = r.apply(source);
         assert!(
             applied.contains(r#"set seasoning "salt and pepper""#),
@@ -302,10 +308,10 @@ mod tests {
     #[test]
     fn braced_word_operator_at_nonzero_depth_does_not_trigger_expr_wrap() {
         let source = "puts helper {a and b} $x";
-        let li = LineIndex::new(source);
+        let registry = test_registry();
         // selection of `helper {a and b} $x` (cols 5..24).
-        let r =
-            extract_variable(source, 5, 24, "result", &li, LexerConfig::default()).expect("result");
+        let r = extract_variable(source, 5, 24, "result", &registry, LexerConfig::default())
+            .expect("result");
         let applied = r.apply(source);
         assert!(
             applied.contains("set result helper {a and b} $x"),

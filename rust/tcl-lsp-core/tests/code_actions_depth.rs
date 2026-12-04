@@ -1588,3 +1588,20 @@ fn an_unrelated_string_map_does_not_clear_t101() {
         "a mapping that proves nothing must keep the finding, got {diags:?}",
     );
 }
+
+#[test]
+fn extract_variable_evaluates_inside_the_loop_2630() {
+    let source = "set i 0\nforeach n {a b} { puts [incr i] }\nputs $i\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        selection(1, 23, 31),
+        Some(&analysis),
+        &report_of(&analysis, source),
+    );
+    let action = find(&actions, "Extract into variable").expect("extract loop argument");
+    assert_eq!(
+        apply(action, source),
+        "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n"
+    );
+}
