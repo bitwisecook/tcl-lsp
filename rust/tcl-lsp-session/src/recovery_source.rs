@@ -78,26 +78,23 @@ impl PreparedCompletenessInput {
         })
     }
 
-    /// Run the complete untracked document through its prepared analyser.
-    pub async fn analyse_untracked(
+    /// Start the complete untracked document's prepared analyser.
+    #[must_use]
+    pub fn start_untracked_analysis(
         self,
         text: &str,
         dialect: &'static tcl_dialect::DialectProfile,
-    ) -> ControlFlow<bool, Arc<AnalysisResult>> {
-        let (Some(analyser), Ok(input)) = (self.untracked_analyser, self.checked_input) else {
-            return ControlFlow::Break(true);
-        };
+    ) -> Option<rt::JoinHandle<Arc<AnalysisResult>>> {
+        let analyser = self.untracked_analyser?;
+        let input = self.checked_input.ok()?;
         let text = text.to_owned();
-        let analysis = rt::spawn_blocking(move || {
+        Some(rt::spawn_blocking(move || {
             Arc::new(
                 analyser
                     .with_resolved_input(input.as_ref().clone())
                     .analyse(&text, dialect.name),
             )
-        })
-        .await
-        .unwrap_or_default();
-        ControlFlow::Continue(analysis)
+        }))
     }
 }
 

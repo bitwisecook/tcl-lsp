@@ -170,7 +170,10 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
             }
         }
     } else {
-        prepared.analyse_untracked(text, dialect).await
+        let Some(analysis) = prepared.start_untracked_analysis(text, dialect) else {
+            return ControlFlow::Break(true);
+        };
+        ControlFlow::Continue(analysis.await.unwrap_or_default())
     }
 }
 
