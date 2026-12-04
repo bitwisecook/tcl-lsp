@@ -4153,10 +4153,16 @@ name = "tcl-lsp-documents"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "tcl-dialect",
  "tcl-ide-model",
  "tcl-lexer",
+ "tcl-lsp-db",
+ "tcl-lsp-session",
+ "tcl-model",
  "tcl-registry",
+ "tcl-session",
  "tcl-source-store",
+ "tokio",
 ]
 
 [[package]]

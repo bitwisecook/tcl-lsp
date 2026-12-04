@@ -24,12 +24,11 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::source_inputs::defined_original_commands_from_analysis;
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::RwLock;
-
-use crate::provider_source;
 
 use super::consumers::WorkspaceCommandQueries;
 use super::{CrossFileCalls, SourceInheritance};

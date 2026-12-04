@@ -511,3 +511,9 @@ recovery, including the cache and the two worker passes. Push, direct
 and proposal diagnostics supply the same configured provider snapshot.
 The recovery path requests that snapshot only when package requirements
 need it.
+
+The documents crate now owns the configured package-provider capture,
+inventory cache and proposal receipts. The host passes its folder dialect
+projection and closed-file resolver as function pointers. This preserves
+the BIG-IP basename rule and the capture's lock order. Shared inventory
+and refusal types live in the session with their recovery consumer.

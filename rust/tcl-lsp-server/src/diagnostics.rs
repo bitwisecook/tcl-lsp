@@ -26,6 +26,7 @@ use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;
+use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
@@ -37,8 +38,9 @@ use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
 use crate::client_sink::ClientSink;
+use crate::configuration::FolderConfig;
 use crate::documents::DocumentStore;
-use crate::{provider_source, rewrite_wire, vfs};
+use crate::{rewrite_wire, vfs};
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 mod analysis_passes;
@@ -256,7 +258,7 @@ pub(super) struct DiagInputs {
     /// Package database for the W120 workspace-refinement post-filter.
     pub(super) package_resolver: Arc<RwLock<PackageResolver>>,
     pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
-    pub(super) provider_dialects: provider_source::ProviderDialectSources,
+    pub(super) provider_dialects: provider_source::ProviderDialectSources<FolderConfig>,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
     pub(super) recovery_names: Arc<Mutex<RecoveryNameCache>>,
@@ -326,7 +328,7 @@ pub(super) struct RecoveryWidenCtx<'a> {
     pub(super) registry: &'a CommandRegistry,
     pub(super) workspace_index: &'a Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
-    pub(super) provider_capture: &'a provider_source::ProviderCaptureInputs<'a>,
+    pub(super) provider_capture: &'a provider_source::ProviderCaptureInputs<'a, FolderConfig>,
     pub(super) prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
 }
 
@@ -347,7 +349,7 @@ pub(super) struct AnalyserPathInputs<'a> {
     pub(super) rehoming_gate: &'a Arc<tokio::sync::Mutex<()>>,
     pub(super) package_resolver: &'a Arc<RwLock<PackageResolver>>,
     pub(super) package_prefer: tcl_ide_workspace::package_resolver::PackagePrefer,
-    pub(super) provider_capture: provider_source::ProviderCaptureInputs<'a>,
+    pub(super) provider_capture: provider_source::ProviderCaptureInputs<'a, FolderConfig>,
     /// Memo for the unclosed-delimiter recovery path's widened known-command
     /// set (see [`RecoveryNameCache`]).
     pub(super) recovery_names: &'a Arc<Mutex<RecoveryNameCache>>,

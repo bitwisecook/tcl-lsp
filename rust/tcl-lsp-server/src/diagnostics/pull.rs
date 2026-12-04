@@ -23,9 +23,10 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lsp_documents::provider_source;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::{Backend, provider_source};
+use crate::Backend;
 
 use super::command_refinement::{
     cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
@@ -128,7 +129,7 @@ impl Backend {
             let registry = self.registry_for_dialect(inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
-        let dialects = provider_source::ProviderDialectSources::of(self);
+        let dialects = self.provider_dialect_sources();
         let provider_sources = provider_source::ProviderCaptureInputs {
             db: &self.session.database.db,
             files: &self.session.database.db_files,
