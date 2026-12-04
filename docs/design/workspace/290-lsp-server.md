@@ -516,6 +516,13 @@ rebuilds navigation, transport and the server integration host. Item
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in
 the [handover](../../work/name-handling/handover/290/README.md).
 
+A local comparison with the existing item 570 import fixes on the
+pre-split checkout produced synthetic release measurements. The small
+workspace yielded valid requests in both orders, with a repeated
+increase in edit-to-definition time. The corpus runs lost both servers
+during the scan and supplied no usable navigation timings.
+[Local release measurements](../../work/name-handling/handover/290/README.md#local-release-measurements-on-4-december-2026)
+
 The transport still names `tcl-lsp-db` for file handles, analysis inputs
 and publication guards. Session owns the tracked database state, the
 document source and project updates, and package provider database
