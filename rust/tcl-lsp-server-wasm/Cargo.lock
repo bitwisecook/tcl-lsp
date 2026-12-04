@@ -4189,7 +4189,6 @@ dependencies = [
  "tcl-registry",
  "tcl-session",
  "tcl-source-store",
- "tcl-spectcl",
  "tokio",
  "wasm-bindgen-futures",
 ]

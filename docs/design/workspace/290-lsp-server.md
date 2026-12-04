@@ -406,10 +406,10 @@ snapshot and conditional factory hover, and commands for registry queries,
 BIG-IP, XC, Explorer and diagram computation. Source and version checks
 still surround those calls. The F5 adapter owns model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
-pack changes. The session owns the published pack data through a
-`tcl-spectcl` dependency with default features disabled. The transport owns
-live document publication transactions, configuration application and
-other handlers. The transport still names
+pack changes. The session owns pack publication and watcher state with the
+payload type supplied by the host. Navigation's normal dependency tree now
+omits the SpecTcl loader. The transport owns live document publication
+transactions, configuration application and other handlers. The transport still names
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
 

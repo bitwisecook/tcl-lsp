@@ -61,7 +61,7 @@ use vfs::SourceStore;
 use workspace_state::WorkspaceState;
 
 /// Live document, client and database services for one editor connection.
-pub struct Session<D> {
+pub struct Session<D, P> {
     /// Outbound editor messages and requests.
     pub client: Arc<dyn ClientSink>,
     /// Source provider chosen by the native, browser or WASI host.
@@ -77,14 +77,14 @@ pub struct Session<D> {
     /// Project indexing and scan readiness.
     pub workspace: WorkspaceState,
     /// The published workspace pack set and its watcher registrations.
-    pub packs: PackState,
+    pub packs: PackState<P>,
     /// Configuration and dismissal state for tool environment notices.
     pub environment_notice: Arc<EnvironmentNotice>,
     /// Coalesces bursts of settings changes for this editor connection.
     pub configuration_reload: Arc<ConfigurationReload>,
 }
 
-impl<D> Session<D> {
+impl<D, P: Default> Session<D, P> {
     /// Start with an empty open-document map and the host's database inputs.
     #[must_use]
     pub fn new(

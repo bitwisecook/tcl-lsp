@@ -203,3 +203,14 @@ exercises editor-text policy for MCP while the source-byte contracts remain
 in the native integration suites. All 16 tool calls succeeded when the
 corrected harness reran those four fixtures against the same MCP binary.
 The complete corrected MCP capture and the base comparison are pending.
+
+The complete `1a63110b` MCP capture wrote 9,956 records across all 55
+shards. The baseline binaries built at `fe504447` and their complete
+captures are running. The early comparison found a `T100` change shared
+by the CLI and MCP on three W214 fixtures, recorded in item 589.
+
+The golden comparison now gives a CLI invocation's aggregate summary and
+its exit status distinct record identities. Both are present in the raw
+captures, so the same outputs can be compared without recapture. The
+harness's twelve tests pass, and the candidate self-comparison reads all
+5,155 CLI and 9,956 MCP records.

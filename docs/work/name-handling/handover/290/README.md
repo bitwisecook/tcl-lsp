@@ -106,11 +106,11 @@ dependency package identities are deduplicated.
 | Owner | Dependencies |
 |---|---:|
 | `tcl-session` | 46 |
-| `tcl-lsp-session` | 114 |
+| `tcl-lsp-session` | 110 |
 | `tcl-lsp-documents` | 53 |
 | `tcl-lsp-workspace` | 115 |
-| `tcl-lsp-diagnostics` | 171 |
-| `tcl-lsp-navigation` | 116 |
+| `tcl-lsp-diagnostics` | 167 |
+| `tcl-lsp-navigation` | 112 |
 | `tcl-lsp-commands` | 152 |
 | `tcl-lsp-server` | 461 |
 
@@ -132,6 +132,12 @@ left `deny.toml` unchanged. The host lockfile, Rust/LSP path, LSP test
 partition and WASM C compiler checks also passed. The full integration
 comparison below ran before these follow-on changes. The latest
 integration and runtime host checks are in progress.
+
+The session retains one pack publication sequence and watcher state. The
+host supplies the pack payload type. Navigation's normal dependency tree
+omits `tcl-spectcl`, and the session, diagnostics and navigation cones each
+lose four package dependencies. Cargo updated the root and both host
+lockfiles for this edge removal.
 
 ## Native verification on 4 December 2026
 
@@ -179,3 +185,15 @@ shipped pack mounting checks passed. The browser run reports two
 navigation failures, tracked in items 586 and 587. The package lookup
 reaches a skipped directory in the recursive discovery path on both
 source bases. The naming check still needs an exact base host run.
+
+The separate `npm run test:web` run passed eleven assertions against
+that browser release. Its definition and references requests for an
+unopened sibling on `vscode-test-web:` timed out. Item 588 tracks both
+public editor assertions. The Tcl and Jim autoload probe for item 586
+is recorded in the plan.
+
+Workspace Clippy with `--all-targets -- -D warnings` passed at
+`ebb828fc8` after removing the session's direct loader edge. All 50
+`make xtask-gates` checks passed. The comparison against `1a63110b`
+reports zero new gate failures. The latest native integration comparison
+and the WASI host check remain open.
