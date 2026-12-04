@@ -865,7 +865,7 @@ one store. A malformed dictionary, a missing intermediate key of `dict
 unset`, and a non-integer increment are the program's errors and decline;
 an absent variable is the empty dictionary only once its absence is
 proven. `KeyedUpdateSemantics` in
-`tcl_registry::value_transfer::keyed_update`.
+`tcl_dialect_tcl::value_transfer::keyed_update`.
 
 See also: [Value transfers § Storage-writing commands](design/compiler/value-transfers.md#storage-writing-commands),
 [Cell write](#cell-write).
