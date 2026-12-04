@@ -22,6 +22,7 @@
 
 pub mod analysis_cooperation;
 pub mod document_path;
+pub mod path_glob;
 pub mod positions;
 pub mod rt;
 pub mod vfs;

@@ -57,12 +57,11 @@ pub mod exit_watchdog;
 mod original_document_metadata_tests;
 #[cfg(test)]
 mod original_document_path_admission_tests;
-pub mod path_glob;
 mod provider_source;
 mod readonly_reference_reports;
 mod recovery_source;
 use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};
-pub use tcl_lsp_session::{analysis_cooperation, rt};
+pub use tcl_lsp_session::{analysis_cooperation, path_glob, rt};
 pub mod service;
 /// The stdout decoupling pump the native binary serves through. Native only:
 /// it is `tokio::io::Stdout` end to end, and a browser worker has no stdio.
