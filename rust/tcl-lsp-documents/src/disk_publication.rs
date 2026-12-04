@@ -89,6 +89,16 @@ pub fn apply_disk_publication(
         replacements,
         removal_admissions,
     } = changes;
+    for (row, admission) in replacements {
+        admission.check_uri(&row.0)?;
+    }
+    debug_assert!({
+        let candidates: HashSet<_> = removal_admissions.iter().map(|entry| entry.uri()).collect();
+        removals
+            .iter()
+            .chain(index_only_removals)
+            .all(|uri| candidates.contains(uri))
+    });
     let admissions = replacements
         .iter()
         .map(|(_, admission)| admission.as_ref())

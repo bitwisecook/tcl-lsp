@@ -13,6 +13,7 @@ on:
       - scripts/dev/manual-native-lsp-responses.py
       - rust/tcl-explorer/src/serialise.rs
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
+      - rust/tcl-lsp-documents/src/disk_publication.rs
       - rust/tcl-lsp-server/src/spec_packs/reload.rs
       - rust/tcl-lsp-commands/src/source_transforms.rs
       - rust/tcl-lsp-*/src/code_actions.rs

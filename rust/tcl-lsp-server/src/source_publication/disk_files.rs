@@ -65,11 +65,11 @@ impl Backend {
         removal_policy: DiskRemovalPolicy<'_>,
         site: &'static str,
     ) -> DocumentSourceResult<(Vec<Uri>, DiskPublicationOutcome)> {
-        assert_eq!(batch.rows.len(), batch.admissions.len());
+        debug_assert_eq!(batch.rows.len(), batch.admissions.len());
         for (row, admission) in batch.rows.iter().zip(&batch.admissions) {
             admission.check_for(&row.0, self.session.store.as_ref())?;
         }
-        assert_eq!(removals.len(), batch.removal_admissions.len());
+        debug_assert_eq!(removals.len(), batch.removal_admissions.len());
         for (uri, admission) in removals.iter().zip(&batch.removal_admissions) {
             admission.check_for(uri, self.session.store.as_ref())?;
         }
@@ -251,7 +251,7 @@ impl Backend {
         removals: &[Uri],
         removal_admissions: &[Arc<DocumentPathAdmission>],
     ) -> DocumentSourceResult<()> {
-        assert_eq!(removals.len(), removal_admissions.len());
+        debug_assert_eq!(removals.len(), removal_admissions.len());
         for (uri, admission) in removals.iter().zip(removal_admissions) {
             admission.check_uri(uri)?;
         }

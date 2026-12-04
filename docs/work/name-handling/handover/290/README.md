@@ -699,3 +699,11 @@ Crate-layer regeneration was byte-identical with 359 crates, 320 bans
 and 48 exceptions. The 669 owner-resolution rows resolve, including the
 fresh-analysis seed's new owner and its original reference consumer.
 [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361041560)
+
+Documents commits admitted disk batches to the tracked source maps,
+project membership and workspace index while the source store still
+authenticates their paths. The transport keeps the lock order,
+classifies open documents and retries contended publications. An invalid
+path receipt is returned as an error before the batch can change the
+index. The watched-file, file-rename and closed-provider protocol cases
+exercise the resulting publication.
