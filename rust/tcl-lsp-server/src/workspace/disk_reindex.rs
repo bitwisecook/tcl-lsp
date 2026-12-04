@@ -22,6 +22,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_lsp_documents::path_admission::source_read_is_absent;
+use tcl_lsp_workspace::ScannedDocument;
 use tokio::sync::Semaphore;
 use tower_lsp_server::ls_types::Uri;
 
@@ -31,8 +32,8 @@ use crate::documents::{
 use crate::source_publication::{AdmittedDiskBatch, DiskPublicationOutcome, DiskRemovalPolicy};
 use crate::{Backend, FreshAnalysisDriver, vfs};
 
+use super::ScanAnalysisInputs;
 use super::folder_scan::WORKSPACE_ANALYSIS_MAX_CONCURRENCY;
-use super::{ScanAnalysisInputs, ScannedDocument};
 
 pub(in super::super) enum DiskScanOutcome {
     Available(Box<ScannedDocument>),

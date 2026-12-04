@@ -516,13 +516,37 @@ rebuilds navigation, transport and the server integration host. Item
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in
 the [handover](../../work/name-handling/handover/290/README.md).
 
+A local comparison with the existing item 570 import fixes on the
+pre-split checkout produced synthetic release measurements. The small
+workspace yielded valid requests in both orders, with a repeated
+increase in edit-to-definition time. The corpus runs lost both servers
+during the scan and supplied no usable navigation timings.
+[Local release measurements](../../work/name-handling/handover/290/README.md#local-release-measurements-on-4-december-2026)
+
 The transport still names `tcl-lsp-db` for file handles, analysis inputs
 and publication guards. Session owns the tracked database state, the
 document source and project updates, and package provider database
 capture and currency. Documents keep path admission and index
 publication through that API. Session is the sole Salsa consumer among
 the seven.
-The transport retains folder configuration storage, document admission,
-joint cache validation and request scheduling. Moving those shared
-services would let selection ranges and linked editing take their whole
-request sequence from navigation.
+
+On 4 December 2026 the shared session took feature toggle policy. The
+LSP session took live global and folder settings, their diagnostic
+layers and request work permits. Documents now waits for and reads the
+admitted source snapshot. Navigation runs selection range and linked
+editing requests over the host's settings, snapshot and analysis
+services.
+
+Diagnostics owns the standing SpecTcl notice layer and validates the
+loader, live buffer and registry before merging notices with a report.
+The transport still stages pack reloads and retains the locks needed
+for the publication transaction. It also retains document admission,
+joint cache validation and much of the request and worker scheduling.
+The source census at `17c0ff9a0` counts 51,087 lines across server Rust
+paths without `test` in their names and 115 paths with inherent
+`Backend` methods. [Handler handover](../../work/name-handling/handover/290/README.md)
+
+Workspace owns candidate dispatch, decoding, analysis and coverage
+classification for its bounded scan. The host still checks final
+publication currency and announces readiness.
+[Scan handover](../../work/name-handling/handover/290/README.md#workspace-scan-candidate-custody-on-4-december-2026)

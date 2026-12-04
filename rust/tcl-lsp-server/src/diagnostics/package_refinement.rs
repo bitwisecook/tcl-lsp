@@ -39,7 +39,7 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> (Vec<String>, Option<PathBuf>) {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut best: Option<&(Uri, FolderConfig)> = None;
         for entry in configs.iter() {
             if uri_under_folder(uri.as_str(), entry.0.as_str())

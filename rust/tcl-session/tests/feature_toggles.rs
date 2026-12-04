@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Folder feature-toggle invariants.
+//! Feature toggle overlay policy.
 
-use super::*;
+use tcl_session::feature_toggles::FeatureToggles;
 
 /// The folder-over-global overlay `getEffectiveConfig` and
 /// every provider gate share.  A folder that mentions one feature must
@@ -65,29 +65,4 @@ fn folder_toggles_overlay_only_the_keys_the_folder_sets() {
     // behaviour.
     let unchanged = global.overlaid_with(&FeatureToggles::default());
     assert_eq!(unchanged.resolved_map(), global.resolved_map());
-}
-
-/// The shipped `tclLsp.xcDiagnostics.enabled` setting is a dedicated
-/// config *section*, not a `features.*` key — `parse_folder_config` must
-/// still map it onto the `xcDiagnostics` feature toggle so the advertised
-/// `VS Code` opt-in actually reaches `xc_diagnostics_enabled`.
-#[test]
-fn folder_config_maps_xc_diagnostics_section_to_toggle() {
-    let cfg = serde_json::json!({ "xcDiagnostics": { "enabled": true } });
-    let fc = parse_folder_config(&cfg).expect("folder config");
-    assert_eq!(
-        fc.feature_toggles.set.get("xcDiagnostics").copied(),
-        Some(true),
-        "tclLsp.xcDiagnostics.enabled must set the xcDiagnostics toggle",
-    );
-    assert!(fc.feature_toggles.is_enabled_default_off("xcDiagnostics"));
-
-    // Absent section leaves the (default-off) toggle unset.
-    let empty = parse_folder_config(&serde_json::json!({})).expect("folder config");
-    assert_eq!(empty.feature_toggles.set.get("xcDiagnostics"), None);
-    assert!(
-        !empty
-            .feature_toggles
-            .is_enabled_default_off("xcDiagnostics")
-    );
 }

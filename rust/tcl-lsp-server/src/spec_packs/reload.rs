@@ -266,6 +266,7 @@ impl Backend {
         // Folder-scoped `tclLsp.specPacks`, each kept with the folder it was
         // pulled for so a relative entry resolves there and nowhere else.
         let folder_configured: Vec<(PathBuf, Vec<PathBuf>)> = self
+            .session
             .folder_configs
             .lock()
             .await

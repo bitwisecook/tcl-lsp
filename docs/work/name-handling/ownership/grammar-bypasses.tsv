@@ -333,10 +333,10 @@ rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	list_subcommands:trim	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	suggest_packages_for_symbol:trim	-	1
 rust/tcl-lsp-commands/src/document_views.rs	scripts	parse:trim	-	1
 rust/tcl-lsp-server/src/commands/xc_translate.rs	scripts	xc_translate_command:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	normalise_disabled_signature_commands:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_folder_config:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_folder_diagnostics:trim	-	1
-rust/tcl-lsp-server/src/configuration/folder_settings.rs	scripts	parse_ilx_plugins:trim	-	2
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	normalise_disabled_signature_commands:trim	-	1
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	parse_folder_config:trim	-	1
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	parse_folder_diagnostics:trim	-	1
+rust/tcl-lsp-session/src/folder_settings.rs	scripts	parse_ilx_plugins:trim	-	2
 rust/tcl-lsp-server/src/configuration/global_settings.rs	scripts	apply_configured_session_dialect:trim	-	1
 rust/tcl-lsp-server/src/configuration/global_settings.rs	scripts	apply_global_analyser_knobs:trim	-	2
 rust/tcl-lsp-session/src/setting_parsers.rs	scripts	parse_bigip_version:trim	-	1
@@ -392,8 +392,8 @@ rust/tcl-registry/src/profiles.rs	scripts	profile_directive_payload:trim_start	-
 rust/tcl-registry/src/registry/effective_semantics.rs	lists	NAMES:split_whitespace	-	1
 rust/tcl-registry/src/registry/irules.rs	scripts	event_info:trim	-	1
 rust/tcl-registry/src/spec/arguments.rs	lists	optional_trailing_placeholders:split_whitespace	-	1
-rust/tcl-registry/src/value_transfer/builtins.rs	encodings	evaluate:chars	-	4
-rust/tcl-registry/src/value_transfer/builtins.rs	encodings	evaluate_range:chars	-	1
+rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate:chars	-	4
+rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate_range:chars	-	1
 rust/tcl-registry/src/value_transfer/reference_body.rs	scripts	expression_text:trim_start	-	1
 rust/tcl-registry/src/version.rs	scripts	requirement_lower_bound:trim	-	1
 rust/tcl-registry/src/version.rs	scripts	requirement_upper_bound:trim	-	1

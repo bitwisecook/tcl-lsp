@@ -360,7 +360,7 @@ impl Backend {
     pub(super) async fn folder_dialect_overrides(&self) -> Vec<(Uri, String)> {
         merged_folder_dialect_overrides(
             &self.session.dialects.folder_dialects,
-            &self.folder_configs,
+            &self.session.folder_configs,
             |config| config.dialect.as_deref(),
         )
         .await
@@ -394,13 +394,7 @@ impl Backend {
     /// signal every BIG-IP-specific branch (analysis suppression,
     /// config outline) keys on.
     pub(super) fn is_bigip_dialect(dialect: &str) -> bool {
-        // The resolved environment's authoring point, not a second name
-        // validator: sweep-pinned to the profile's own point for every
-        // catalogue environment, and the lenient sink (every unknown name)
-        // carries no vendor package, exactly as `find` answering `None` did.
-        tcl_registry::model::static_document_context_for(dialect)
-            .authoring_query()
-            .carries("bigip")
+        tcl_lsp_session::dialect_state::is_bigip_dialect(dialect)
     }
 
     /// Offer the tool-environment explanation for a document that resolves to

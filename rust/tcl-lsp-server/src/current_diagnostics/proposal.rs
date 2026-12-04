@@ -1084,23 +1084,11 @@ impl Backend {
                 {
                     return Err(DiagnosticUnavailable::Stale);
                 }
-                outcome = Some(ProposalDiagnostics::Complete {
-                    uri: currentness.expected.uri.clone(),
-                    version: currentness.expected.version,
-                    source: currentness.expected.source.clone(),
-                    proposal: currentness.expected.proposal.clone(),
-                    // This outcome is built inside the same final store-currentness
-                    // closure as the diagnostics and their input epoch.
-                    dialect_id: currentness.dialect.to_owned(),
-                    revision: format!(
-                        "{:?}:{}",
-                        currentness.database_revision, currentness.document_revision
-                    ),
-                    inputs_epoch: currentness.inputs_epoch.to_string(),
-                    workspace_index_generation: currentness.index_generation.to_string(),
-                    result_id: result_id.clone(),
-                    diagnostics: diagnostics.take().ok_or(DiagnosticUnavailable::Context)?,
-                });
+                // The response retains the diagnostics and epoch under this lease.
+                outcome = Some(currentness.complete(
+                    result_id.clone(),
+                    diagnostics.take().ok_or(DiagnosticUnavailable::Context)?,
+                ));
                 Ok(())
             },
         )
@@ -1153,5 +1141,26 @@ impl Backend {
             },
         )
         .map_err(|_| DiagnosticUnavailable::Context)?
+    }
+}
+
+impl ProposalCurrentness<'_> {
+    fn complete(
+        &self,
+        result_id: String,
+        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+    ) -> ProposalDiagnostics {
+        ProposalDiagnostics::Complete {
+            uri: self.expected.uri.clone(),
+            version: self.expected.version,
+            source: self.expected.source.clone(),
+            proposal: self.expected.proposal.clone(),
+            dialect_id: self.dialect.to_owned(),
+            revision: format!("{:?}:{}", self.database_revision, self.document_revision),
+            inputs_epoch: self.inputs_epoch.to_string(),
+            workspace_index_generation: self.index_generation.to_string(),
+            result_id,
+            diagnostics,
+        }
     }
 }

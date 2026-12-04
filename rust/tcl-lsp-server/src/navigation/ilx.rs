@@ -540,7 +540,7 @@ impl Backend {
     }
 
     async fn all_ilx_plugin_roots(&self) -> Vec<core_ilx::IlxPluginRoot> {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut out: Vec<core_ilx::IlxPluginRoot> = Vec::new();
         for (folder, fc) in configs.iter() {
             let Some(root) = folder.document_path().map(std::borrow::Cow::into_owned) else {
@@ -557,7 +557,7 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Vec<core_ilx::IlxPluginRoot> {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut best: Option<&(Uri, FolderConfig)> = None;
         for entry in configs.iter() {
             if uri_under_folder(uri.as_str(), entry.0.as_str())

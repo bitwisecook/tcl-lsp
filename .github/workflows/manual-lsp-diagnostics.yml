@@ -14,6 +14,8 @@ on:
       - rust/tcl-explorer/src/serialise.rs
       - rust/tcl-lsp-session/src/provider_sources.rs
       - rust/tcl-lsp-session/src/source_publication.rs
+      - rust/tcl-lsp-server-wasm/Cargo.lock
+      - rust/tcl-lsp-server-wasi/Cargo.lock
   workflow_dispatch:
 
 permissions:

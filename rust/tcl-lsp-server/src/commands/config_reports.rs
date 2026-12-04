@@ -133,6 +133,7 @@ impl Backend {
         // folder-scoped toggle would be invisible here and a client's toggle
         // barrier would wait on the wrong fact.
         let features = self
+            .session
             .resolved_feature_toggles(parsed_uri.as_ref())
             .await
             .resolved_map();
@@ -261,7 +262,11 @@ impl Backend {
     /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
     /// the disabled `[diagnostics]` codes.
     pub(in super::super) async fn render_config_ini(&self) -> String {
-        let features = self.feature_toggles.lock().await.resolved_map();
+        let features = self
+            .session
+            .resolved_feature_toggles(None)
+            .await
+            .resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
         let line_length = *self.line_length.lock().await;
         let disabled = self.policy_layers.lock().await.disabled_codes();

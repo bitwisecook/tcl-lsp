@@ -5,8 +5,17 @@ on:
     branches: [work]
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
+      - rust/tcl-lsp-diagnostics/src/pack_notices.rs
+      - rust/tcl-lsp-documents/src/reads.rs
+      - rust/tcl-lsp-navigation/src/document_features.rs
+      - rust/tcl-lsp-navigation/src/document_ranges.rs
+      - rust/tcl-lsp-session/src/folder_settings.rs
+      - rust/tcl-lsp-session/src/request_admission.rs
       - rust/tcl-lsp-session/src/source_publication.rs
+      - rust/tcl-lsp-workspace/src/lib.rs
+      - rust/tcl-lsp-workspace/src/scan_analysis.rs
       - docs/work/name-handling/ownership/walkers.tsv
+      - deny.toml
 
 permissions:
   contents: read
@@ -110,6 +119,8 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-workspace --lib source_graph \
             2>&1 | tee "$RUNNER_TEMP/handler-test/workspace-source-graph.log"
+          cargo test --locked -p tcl-lsp-workspace --test scan_tasks \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/workspace-scan-candidates.log"
       - name: Check navigation response contracts
         if: always()
         run: |
@@ -119,6 +130,19 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-responses.log"
           cargo test --locked -p tcl-lsp-navigation --test code_actions \
             2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-code-actions.log"
+      - name: Check document-local ranges through the protocol
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server-it --test preview_tickets_e2e selection_range \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/selection-range.log"
+          cargo test --locked -p tcl-lsp-server --test e2e navigation_extras \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/linked-editing.log"
+          cargo test --locked -p tcl-lsp-server --test e2e structure \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/document-structure.log"
+          cargo test --locked -p tcl-lsp-server --lib transport_liveness \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/request-admission.log"
       - name: Check pack extension advertisements through the client
         if: always()
         run: |
@@ -126,6 +150,19 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --test e2e claimed_extensions \
             2>&1 | tee "$RUNNER_TEMP/handler-test/pack-claimed-extensions.log"
+      - name: Check the moved pack notices and folder configuration
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-diagnostics --test pack_notices \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/pack-notice-publication.log"
+          cargo test --locked -p tcl-session --test feature_toggles \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/shared-feature-settings.log"
+          cargo test --locked -p tcl-lsp-session --test folder_settings \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/folder-settings-contract.log"
+          cargo test --locked -p tcl-lsp-server --test e2e config:: \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/folder-configuration.log"
       - name: Check admitted source analysis through the client
         if: always()
         run: |

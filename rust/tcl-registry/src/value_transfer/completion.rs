@@ -32,8 +32,6 @@ use crate::invocation_words::{InvocationArguments, InvocationWord};
 
 use super::answers::HandlerMatch;
 
-/// The revision of the registry-owned completion evaluators.
-
 /// One value read by the return-options decoder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReturnWord<'w> {

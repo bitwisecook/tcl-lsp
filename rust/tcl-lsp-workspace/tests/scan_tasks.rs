@@ -18,15 +18,24 @@
 
 #![cfg(not(target_family = "wasm"))]
 
+use std::collections::HashMap;
 use std::num::NonZeroUsize;
+use std::path::PathBuf;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
 };
 use std::time::Duration;
 
-use tcl_lsp_workspace::WorkspaceScanTaskWindow;
-use tokio::sync::{Notify, oneshot};
+use ls_types::Uri;
+use tcl_compiler::analyser::Analyser;
+use tcl_lsp_documents::{
+    fresh_analysis::FreshAnalysisDriver, path_admission::DocumentPathAdmission,
+};
+use tcl_lsp_session::fresh_analysis_cache::FreshAnalyserInputs;
+use tcl_lsp_workspace::{WorkspaceScanCandidate, WorkspaceScanTaskWindow, WorkspaceScanWorker};
+use tcl_source_store::{MemoryStore, SourceStore};
+use tokio::sync::{Notify, Semaphore, oneshot};
 
 struct RetainedOutput {
     value: usize,
@@ -143,4 +152,72 @@ async fn scan_window_preserves_worker_failure_and_other_outputs() {
     }
     assert_eq!(values, vec![7]);
     assert_eq!(failures, 1);
+}
+
+#[tokio::test]
+async fn workspace_candidate_passes_decoded_source_and_captured_override_to_analysis() {
+    tcl_registry::install(&[]).expect("the scan fixture installs an empty surface set");
+    let uri: Uri = "file:///workspace/source.tcl".parse().unwrap();
+    let path = PathBuf::from("workspace/discovered.tcl");
+    let store = MemoryStore::new();
+    store.upsert_uri(
+        uri.as_str(),
+        path.clone(),
+        b"# \xff\rproc scanned {} {}\r".to_vec(),
+    );
+    let admission = Arc::new(DocumentPathAdmission::capture(&uri, &store).unwrap());
+    let store: Arc<dyn SourceStore> = Arc::new(store);
+    let driver = Box::new(FreshAnalysisDriver::new(
+        admission,
+        Arc::clone(&store),
+        Analyser::new(),
+        3,
+        5,
+        FreshAnalyserInputs {
+            disabled: Default::default(),
+            non_ascii_mode: Default::default(),
+            extra_commands: Default::default(),
+            pack_key: 0,
+            resource: Default::default(),
+            workspace_declared_commands: None,
+            workspace_source_modules: None,
+        },
+    ));
+
+    let mut window = WorkspaceScanTaskWindow::new(NonZeroUsize::MIN);
+    let permit = Arc::new(Semaphore::new(1)).acquire_owned().await.unwrap();
+    window.enqueue_workspace_scan_candidate(
+        permit,
+        WorkspaceScanWorker {
+            open: Arc::default(),
+            uri: uri.clone(),
+            driver,
+            store,
+            path,
+            scan_analyser_inputs_epoch: 3,
+            scan_class_factory_generation: 5,
+            document_dialect_overrides: Arc::new(HashMap::from([(
+                uri.as_str().to_owned(),
+                "tcl8.6".to_owned(),
+            )])),
+            folder_dialects: Arc::default(),
+            default_dialect: "tcl9.0".to_owned(),
+        },
+        |_, source, document_override, _, default| {
+            assert_eq!(source, "# \u{fffd}\nproc scanned {} {}\n");
+            document_override.unwrap_or(default).to_owned()
+        },
+    );
+
+    let mut rows = Vec::new();
+    let mut complete = true;
+    assert!(WorkspaceScanCandidate::append_workspace_scan_candidate(
+        window.join_next().await.unwrap(),
+        &mut rows,
+        &mut complete,
+    ));
+    assert!(complete);
+    assert_eq!(rows[0].uri, uri);
+    assert_eq!(rows[0].dialect, "tcl8.6");
+    assert_eq!(rows[0].text, "# \u{fffd}\nproc scanned {} {}\n");
 }

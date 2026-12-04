@@ -30,6 +30,7 @@ mod features;
 mod ranks;
 mod roles;
 mod salsa_paths;
+mod value_driver;
 
 const LEGACY_PROTECTED: &[&str] = &[
     "tcl-compiler",
@@ -386,6 +387,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     errors.extend(ranks::exception_problems(&exceptions, &violations)?);
 
     errors.extend(foundation_violations(&graph));
+    errors.extend(value_driver::problems(root)?);
     let roles_text = fs::read_to_string(root.join(roles::ROLES))?;
     let known_text = fs::read_to_string(root.join(roles::KNOWN))?;
     let report = roles::check(

@@ -33,10 +33,6 @@ mod registrations;
 mod reload;
 mod reports;
 
-pub(super) use notices::pack_notice_diagnostic;
-#[cfg(test)]
-pub(super) use notices::whole_line_range;
-
 /// Which event asked for a `SpecTcl` pack reload.
 ///
 /// The trigger distinguishes the **startup** reload from the others, which is what

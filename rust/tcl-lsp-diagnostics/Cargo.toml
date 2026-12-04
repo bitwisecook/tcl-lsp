@@ -47,10 +47,12 @@ tcl-lsp-workspace = { path = "../tcl-lsp-workspace" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-source-store = { path = "../tcl-source-store" }
+tcl-spectcl = { path = "../tcl-spectcl", default-features = false }
 tcl-syntax = { path = "../tcl-syntax" }
 tokio = { version = "1", default-features = false, features = ["sync"] }
 
 [dev-dependencies]
+tcl-source = { path = "../tcl-source" }
 tokio = { version = "1", default-features = false, features = ["macros", "test-util"] }
 
 [lints]

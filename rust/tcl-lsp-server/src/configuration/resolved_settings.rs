@@ -48,7 +48,7 @@ impl Backend {
         uri: &Uri,
     ) -> (HashSet<String>, NonAsciiMode) {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).cloned()
         };
         let disabled = match folder.as_ref().and_then(|f| f.disabled_diagnostics.clone()) {
@@ -72,7 +72,7 @@ impl Backend {
     /// [`core_policy::PolicyBuilder`].
     pub(in super::super) async fn resolved_policy_layers(&self, uri: &Uri) -> PolicyLayers {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).and_then(|f| f.policy_layers.clone())
         };
         match folder {
@@ -85,7 +85,7 @@ impl Backend {
     /// the global `tclLsp.formatting.lineLength`).
     pub(in super::super) async fn resolved_line_length(&self, uri: &Uri) -> u32 {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).and_then(|f| f.line_length)
         };
         match folder {
@@ -98,7 +98,7 @@ impl Backend {
     /// else the process-global set.
     pub(in super::super) async fn resolved_extra_commands(&self, uri: &Uri) -> Vec<String> {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).and_then(|f| f.extra_commands.clone())
         };
         match folder {
@@ -129,7 +129,7 @@ impl Backend {
     ) -> ResourceAnalyserInputs {
         let folder = match uri {
             Some(uri) => {
-                let configs = self.folder_configs.lock().await;
+                let configs = self.session.folder_configs.lock().await;
                 longest_folder_match(&configs, uri).cloned()
             }
             None => None,
@@ -158,7 +158,7 @@ impl Backend {
         uri: &Uri,
     ) -> Vec<String> {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri)
                 .and_then(|f| f.signature_help_disabled_commands.clone())
         };
@@ -182,7 +182,7 @@ impl Backend {
         uri: &Uri,
     ) -> Option<Vec<String>> {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).map(|f| f.generic_variable_patterns.clone())
         };
         match folder {
@@ -200,7 +200,7 @@ impl Backend {
     /// override wins, else the process-global section (or `Null`).
     pub(in super::super) async fn resolved_formatting(&self, uri: &Uri) -> serde_json::Value {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).and_then(|f| f.formatting.clone())
         };
         match folder {
@@ -259,7 +259,7 @@ impl Backend {
     /// Distinct from [`Self::resolved_line_length`] (the formatter width).
     pub(in super::super) async fn resolved_style_line_length(&self, uri: &Uri) -> u32 {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             longest_folder_match(&configs, uri).and_then(|f| f.style_line_length)
         };
         match folder {
