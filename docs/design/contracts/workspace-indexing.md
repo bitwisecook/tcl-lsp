@@ -544,6 +544,8 @@ change another file's answer retains the necessary whole-workspace cost.
 - [Design doc index](../README.md)
 - [LSP feature providers](lsp-feature-providers.md)
 - [package loading](package-loading.md)
+- [workspace index persistence](../rust/workspace-index-persistence.md) —
+  carrying this index across server restarts
 
 ## Workspace symbol source projection
 

@@ -588,6 +588,10 @@ against, and how it stays fast under an editor's keystroke load.
   [crate-split-design.md](compiler/crate-split-design.md),
   [14-caching.md](compiler/crate-split/14-caching.md) and
   [workspace/overview.md](workspace/overview.md).
+- [workspace-index-persistence.md](rust/workspace-index-persistence.md) — the
+  planned per-workspace redb database that carries the workspace index across
+  server restarts (#2559): the schema, the validity key, restore and replay,
+  and the tooling.
 
 ## tclpkg/
 
