@@ -5,6 +5,7 @@ on:
     branches: [work]
     paths:
       - .github/workflows/manual-lsp-handler-custody.yml
+      - rust/tcl-lsp-session/src/source_publication.rs
 
 permissions:
   contents: read
