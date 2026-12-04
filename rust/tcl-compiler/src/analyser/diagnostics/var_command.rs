@@ -36,6 +36,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 mod class_object;
+mod self_arity;
 mod visibility;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -43,6 +44,36 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::analyser::state::Analyser;
 use crate::analyser::state::ReceiverKind;
 use crate::analyser::types::Severity;
+
+/// The command inside a recorded `[…]` head, brackets and padding removed.
+fn substitution_inner(cmd_text: &str) -> &str {
+    let text = cmd_text.trim();
+    text.strip_prefix('[')
+        .and_then(|w| w.strip_suffix(']'))
+        .map_or(text, str::trim)
+}
+
+/// The shape of a method call [`Analyser::method_arity_diagnostic`] checks:
+/// how the receiver is written in the message (`o`, `my`, `[self]`), the
+/// word count after it (the method word included) and the span to anchor on.
+#[derive(Clone, Copy)]
+struct MethodCall<'a> {
+    receiver: &'a str,
+    argc: usize,
+    cmd_span: tcl_lexer::Span,
+}
+
+impl<'a> MethodCall<'a> {
+    /// A `$o m …` / `NAME m …` / `my m …` site, its receiver written as the
+    /// recorded head.
+    fn of_site(site: &'a crate::analyser::state::VarCommandSite) -> Self {
+        Self {
+            receiver: &site.var_name,
+            argc: site.argc,
+            cmd_span: site.cmd_span,
+        }
+    }
+}
 
 /// Dispatch reach and source anchors consumed together when W308 is built.
 #[derive(Clone, Copy)]
@@ -426,8 +457,13 @@ impl Analyser {
                 // unchecked rather than risk a false positive.
                 if class_names.len() == 1
                     && !site.has_expand
-                    && let Some(diag) =
-                        self.method_arity_diagnostic(site, method_name, provider, cls, hierarchy)
+                    && let Some(diag) = self.method_arity_diagnostic(
+                        MethodCall::of_site(site),
+                        method_name,
+                        provider,
+                        cls,
+                        hierarchy,
+                    )
                 {
                     return Some(diag);
                 }
@@ -699,11 +735,7 @@ impl Analyser {
         if !is_tcloo {
             return None;
         }
-        let inner = site.cmd_text.trim();
-        let inner = inner
-            .strip_prefix('[')
-            .and_then(|w| w.strip_suffix(']'))
-            .map_or(inner, str::trim);
+        let inner = substitution_inner(&site.cmd_text);
         Some(crate::analyser::types::Diagnostic::new(
             DiagCode::E001,
             site.cmd_span,
@@ -741,7 +773,7 @@ impl Analyser {
     /// shift transitively across a chain of forwards.
     fn method_arity_diagnostic(
         &self,
-        site: &crate::analyser::state::VarCommandSite,
+        call: MethodCall<'_>,
         method_name: &str,
         providing_class: &str,
         receiver_class: &str,
@@ -810,16 +842,16 @@ impl Analyser {
             return None;
         }
         let arity = super::validity::shift_arity(arity?, prepended_total);
-        // `site.argc` counts the method-name word too; the method's own
+        // `call.argc` counts the method-name word too; the method's own
         // argument count is one fewer.
-        let nargs = site.argc.saturating_sub(1);
-        let display_name = format!("{} {method_name}", site.var_name);
+        let nargs = call.argc.saturating_sub(1);
+        let display_name = format!("{} {method_name}", call.receiver);
         super::validity::arity_verdict(
             &display_name,
             arity,
             nargs,
             false,
-            site.cmd_span,
+            call.cmd_span,
             None,
             None,
         )
@@ -1820,13 +1852,21 @@ impl Analyser {
         site: &crate::analyser::state::CmdCommandSite,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
     ) -> Option<super::types::Diagnostic> {
-        self.w308_for_enclosing_receiver(
-            site.method_name.as_deref()?,
-            site.method_span,
-            site.cmd_span,
-            tcl_registry::definer::MethodReach::ObjectCommand,
-            hierarchy,
-        )
+        let method = site.method_name.as_deref()?;
+        let reach = tcl_registry::definer::MethodReach::ObjectCommand;
+        self.w308_for_enclosing_receiver(method, site.method_span, site.cmd_span, reach, hierarchy)
+            .or_else(|| {
+                if site.has_expand {
+                    return None;
+                }
+                let receiver = format!("[{}]", substitution_inner(&site.cmd_text));
+                let call = MethodCall {
+                    receiver: &receiver,
+                    argc: site.argc,
+                    cmd_span: site.cmd_span,
+                };
+                self.self_dispatch_arity_diagnostic(call, method, reach, hierarchy)
+            })
     }
 
     /// W308 for a bareword **self-dispatch keyword** head — `my <method>`,
@@ -1838,6 +1878,9 @@ impl Analyser {
     /// `oo::object`'s unexported members — which is why `my variable v` and
     /// `my varname v`, both idiomatic, must stay silent while `$obj
     /// variable v` does not.
+    ///
+    /// When the method resolves, its argument count is checked as well
+    /// (#2605, [`Self::self_dispatch_arity_diagnostic`]); so is `[self] m`'s.
     fn w308_for_self_dispatch(
         &self,
         site: &crate::analyser::state::VarCommandSite,
@@ -1846,13 +1889,16 @@ impl Analyser {
         if self.self_dispatch_keyword_disturbed(&site.var_name) {
             return None;
         }
-        self.w308_for_enclosing_receiver(
-            site.method_name.as_deref()?,
-            site.method_span,
-            site.cmd_span,
-            tcl_registry::definer::MethodReach::SelfDispatch,
-            hierarchy,
-        )
+        let method = site.method_name.as_deref()?;
+        let reach = tcl_registry::definer::MethodReach::SelfDispatch;
+        self.w308_for_enclosing_receiver(method, site.method_span, site.cmd_span, reach, hierarchy)
+            .or_else(|| {
+                if site.has_expand {
+                    return None;
+                }
+                let call = MethodCall::of_site(site);
+                self.self_dispatch_arity_diagnostic(call, method, reach, hierarchy)
+            })
     }
 
     /// Whether this document renames, aliases, deletes or shadows the

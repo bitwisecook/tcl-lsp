@@ -4402,6 +4402,8 @@ impl Analyser {
                     method_span,
                     cmd_span: tcl_lexer::word_span(&sm, cmd_tok),
                     in_method,
+                    argc: args.len(),
+                    has_expand: arg_expand.iter().any(|&e| e),
                 });
             }
             TokenType::Esc => self.record_bareword_dispatch_site(BarewordDispatch {

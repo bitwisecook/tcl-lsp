@@ -728,3 +728,155 @@ fn w308_2604_dynamic_method_name_abstains() {
          $o $m\n",
     );
 }
+
+// ---- #2605: arity of `my m …` / `[self] m …` --------------------------------
+
+/// `(code, line, col)` for every E002 / E003 on every dialect, which must
+/// all agree.
+fn arity(src: &str) -> Vec<(String, usize, usize)> {
+    let mut seen: Option<Vec<(String, usize, usize)>> = None;
+    for dialect in DIALECTS {
+        let got: Vec<(String, usize, usize)> = diags(src, dialect, &["E002", "E003"])
+            .into_iter()
+            .map(|(code, line, col, _)| (code, line, col))
+            .collect();
+        if let Some(prev) = &seen {
+            assert_eq!(
+                prev, &got,
+                "{dialect} disagrees with the other dialect\n{src}"
+            );
+        }
+        seen = Some(got);
+    }
+    seen.unwrap_or_default()
+}
+
+fn expect(rows: &[(&str, usize, usize)]) -> Vec<(String, usize, usize)> {
+    rows.iter()
+        .map(|&(code, line, col)| (code.to_owned(), line, col))
+        .collect()
+}
+
+#[test]
+fn arity_2605_my_and_self_calls_are_checked() {
+    // tclsh 8.6.18 / 9.0.4: `wrong # args: should be "my m a"` for line 3,
+    // `wrong # args: should be "my m a"` for line 4 and
+    // `wrong # args: should be "::oo::Obj12 m a"` for line 5.
+    let src = "oo::class create C {\n\
+               \x20   method m {a} { return $a }\n\
+               \x20   method go1 {} { my m }\n\
+               \x20   method go2 {} { my m 1 2 }\n\
+               \x20   method go3 {} { [self] m 1 2 }\n\
+               }\n\
+               set o [C new]\n\
+               $o m 1 2\n";
+    assert_eq!(
+        arity(src),
+        expect(&[
+            ("E002", 3, 21),
+            ("E003", 4, 21),
+            ("E003", 5, 21),
+            ("E003", 8, 1)
+        ])
+    );
+}
+
+#[test]
+fn arity_2605_message_names_the_self_call() {
+    let src = "oo::class create C {\n\
+               \x20   method m {a} {}\n\
+               \x20   method go {} { my m 1 2 }\n\
+               }\n";
+    let got = diags(src, "tcl9.0", &["E003"]);
+    assert!(
+        got.len() == 1 && got[0].3.contains("'my m'"),
+        "expected one E003 naming 'my m', got {got:?}"
+    );
+}
+
+#[test]
+fn arity_2605_inherited_method_is_checked() {
+    // tclsh: wrong # args: should be "my m a"
+    let src = "oo::class create A { method m {a} {} }\n\
+               oo::class create B { superclass A; method go {} { my m } }\n";
+    assert_eq!(arity(src), expect(&[("E002", 2, 51)]));
+}
+
+#[test]
+fn arity_2605_args_and_defaults_are_respected() {
+    let src = "oo::class create C {\n\
+               \x20   method v {a args} {}\n\
+               \x20   method d {a {b 2}} {}\n\
+               \x20   method go {} { my v 1 2 3; my d 1; my d 1 2; [self] v 1 2 3 }\n\
+               }\n";
+    assert_eq!(arity(src), expect(&[]));
+}
+
+#[test]
+fn arity_2605_expanded_call_abstains() {
+    let src = "oo::class create C {\n\
+               \x20   method m {a} {}\n\
+               \x20   method go {l} { my m {*}$l; [self] m {*}$l }\n\
+               }\n";
+    assert_eq!(arity(src), expect(&[]));
+}
+
+#[test]
+fn arity_2605_objdefine_override_abstains() {
+    // tclsh: ok — the per-object `m` takes two arguments.
+    let src = "oo::class create C {\n\
+               \x20   method m {a} {}\n\
+               \x20   method go {} { my m 1 2 }\n\
+               }\n\
+               set o [C new]\n\
+               oo::objdefine $o method m {a b} {}\n\
+               $o go\n";
+    assert_eq!(arity(src), expect(&[]));
+}
+
+#[test]
+fn arity_2605_subclass_override_abstains() {
+    // tclsh: ok — `my m` on a D instance runs D's two-argument `m`.
+    let src = "oo::class create C {\n\
+               \x20   method m {a} {}\n\
+               \x20   method go {} { my m 1 2 }\n\
+               }\n\
+               oo::class create D { superclass C; method m {a b} {} }\n\
+               [D new] go\n";
+    assert_eq!(arity(src), expect(&[]));
+}
+
+#[test]
+fn arity_2605_external_ancestor_abstains() {
+    // `::ext::Base` is outside the document; it may add a filter or mixin.
+    let src = "oo::class create C {\n\
+               \x20   superclass ::ext::Base\n\
+               \x20   method m {a} {}\n\
+               \x20   method go {} { my m 1 2 }\n\
+               }\n";
+    assert_eq!(arity(src), expect(&[]));
+}
+
+#[test]
+fn arity_2605_filter_abstains() {
+    // tclsh: ok — the filter answers without calling `next`.
+    let src = "oo::class create C {\n\
+               \x20   method f {args} { return f }\n\
+               \x20   filter f\n\
+               \x20   method m {a} {}\n\
+               \x20   method go {} { my m 1 2 }\n\
+               }\n\
+               [C new] go\n";
+    assert_eq!(arity(src), expect(&[]));
+}
+
+#[test]
+fn arity_2605_class_side_body_is_not_an_instance_call() {
+    // Inside a `self method` body `my` is the class object, whose methods
+    // are not the instance methods.
+    let src = "oo::class create C {\n\
+               \x20   method m {a} {}\n\
+               \x20   self method mk {} { my m 1 2 }\n\
+               }\n";
+    assert_eq!(arity(src), expect(&[]));
+}

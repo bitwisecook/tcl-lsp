@@ -361,6 +361,12 @@ pub struct CmdCommandSite {
     pub cmd_span: Span,
     /// True when inside a class method body.
     pub in_method: bool,
+    /// Number of words after the head, the method word included — the same
+    /// count as [`VarCommandSite::argc`], for the `[self] m …` arity check.
+    pub argc: usize,
+    /// True when any word after the head is `{*}`-expanded, so the count is
+    /// not the run-time count.
+    pub has_expand: bool,
 }
 
 impl CmdCommandSite {

@@ -219,3 +219,54 @@ oo::class create U { method Hidden {} {}; method unknown {m args} { return u } }
 
 [[case.diag]]
 absent = ["W308"]
+
+[[case]]
+name = "arity-my-and-self"
+description = "#2605: `my m` and `[self] m` are arity-checked against the method they reach."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'wrong # args: should be "my m a"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {a} { return $a }
+    method go1 {} { my m }
+    method go2 {} { my m 1 2 }
+    method go3 {} { [self] m 1 2 }
+}
+set o [C new]
+$o go1
+'''
+
+[[case.diag]]
+codes = ["E002@3:21", "E003@4:21", "E003@5:21"]
+only = true
+
+[[case]]
+name = "arity-my-guards"
+description = "#2605 guards: args, defaults, {*}, a subclass override, an objdefine override and a filter."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method v {a args} {}
+    method d {a {b 2}} {}
+    method m {a} {}
+    method go {} { my v 1 2 3; my d 1; my d 1 2; [self] v 1 2 3; my m {*}{1} }
+    method go2 {} { my m 1 2 }
+}
+[C new] go
+oo::class create D { superclass C; method m {a b} {} }
+[D new] go2
+oo::class create E { method m {a} {}; method go {} { my m 1 2 } }
+set e [E new]
+oo::objdefine $e method m {a b} {}
+$e go
+oo::class create F { method f {args} { return f }; filter f; method m {a} {}; method go {} { my m 1 2 } }
+[F new] go
+'''
+
+[[case.diag]]
+absent = ["E002", "E003"]
