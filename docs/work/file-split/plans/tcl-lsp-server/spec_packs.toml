@@ -14,8 +14,8 @@ items = [
 
 [[module]]
 name = "registrations"
-doc = "File-extension registrations and external watchers kept in line with the loaded packs."
-items = ["impl:Backend::refresh_pack_extension_registrations..impl:Backend::refresh_external_pack_watchers"]
+doc = "Canonical document URI projection for external pack watchers."
+items = ["fn:external_pack_file_watcher"]
 
 [[module]]
 name = "notices"

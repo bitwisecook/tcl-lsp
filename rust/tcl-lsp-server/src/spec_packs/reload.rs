@@ -25,9 +25,13 @@ use tcl_lsp_session::db_state::sync_evaluator_epoch;
 use tcl_lsp_workspace::pack_configuration::{
     self, LoadedPackConfigurationInputs, install_pack_overlays,
 };
+use tcl_lsp_workspace::pack_registrations::{
+    refresh_external_pack_watchers, refresh_pack_extension_registrations,
+};
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::ls_types::MessageType;
 
+use super::registrations::external_pack_file_watcher;
 use super::{
     LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
     PublishedPackSet, ReloadTrigger,
@@ -324,7 +328,17 @@ impl Backend {
         let options = self.spec_pack_discovery().await;
         // Before loading: the watch set follows the *configuration*, so it has
         // to be refreshed even when the discovered files turn out unchanged.
-        self.refresh_external_pack_watchers(&options).await;
+        refresh_external_pack_watchers(
+            pack_state,
+            self.session.client.as_ref(),
+            &options,
+            || {
+                self.client_supports_relative_watch_patterns
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            },
+            external_pack_file_watcher,
+        )
+        .await;
 
         // Discovery and loading are blocking filesystem + parse work; keeping
         // them off the LSP event loop is the same courtesy every other scan
@@ -566,7 +580,9 @@ impl Backend {
         // registered (a restarted client, a folder added). The refresh is a
         // no-op when the set has genuinely not moved, so this costs a vec
         // comparison.
-        let extensions_changed = self.refresh_pack_extension_registrations().await;
+        let extensions_changed =
+            refresh_pack_extension_registrations(&self.session.packs, self.session.client.as_ref())
+                .await;
         // Files already on disk under a newly-claimed extension are invisible
         // to the index until something walks them again — except at startup,
         // where `initialized` scans immediately after the reload returns and a

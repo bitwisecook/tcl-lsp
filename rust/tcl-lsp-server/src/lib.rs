@@ -536,8 +536,8 @@ pub struct BackendState {
     /// collections and renders every diagnostic twice.  Editors that
     /// only understand push (no pull capability) keep receiving the push.
     client_supports_pull_diagnostics: std::sync::atomic::AtomicBool,
-    /// Snapshot of [`client_supports_relative_watch_patterns`], read by
-    /// [`Backend::refresh_external_pack_watchers`] long after `initialize`.
+    /// Snapshot of [`client_supports_relative_watch_patterns`] used when
+    /// refreshing external pack watchers after `initialize`.
     client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool,
     conditional_variable_rename_supported: std::sync::atomic::AtomicBool,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
