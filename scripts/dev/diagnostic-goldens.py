@@ -498,11 +498,17 @@ def _keyed(path: Path) -> dict[str, str]:
     keyed: dict[str, str] = {}
     if not path.exists():
         return keyed
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         entry = json.loads(line)
-        key = canonical(
-            [entry["surface"], entry["verb"], entry["dialect"], entry["file"]]
-        )
+        identity = [entry["surface"], entry["verb"], entry["dialect"], entry["file"]]
+        if entry["surface"] == "cli" and entry["file"] == "":
+            # A whole CLI run can emit a summary as well as its exit status.
+            result = entry["result"]
+            kind = "exit" if isinstance(result, dict) and result.keys() == {"exit"} else "summary"
+            identity.append(kind)
+        key = canonical(identity)
+        if key in keyed:
+            raise ValueError(f"{path}:{number}: duplicate golden record {key}")
         keyed[key] = line
     return keyed
 
@@ -535,11 +541,15 @@ def cmd_diff(args: argparse.Namespace) -> int:
             for line in Path(args.allow).read_text(encoding="utf-8").splitlines()
             if line
         }
-    found = differences(Path(args.base), Path(args.head))
+    try:
+        found = differences(Path(args.base), Path(args.head))
+        counts = {name: len(_keyed(Path(args.head) / name)) for name in CAPTURE_FILES}
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
     bad = unlisted(found, allowed)
     for line in bad:
         print(line)
-    counts = {name: len(_keyed(Path(args.head) / name)) for name in CAPTURE_FILES}
     print(
         f"{len(found)} differing lines, {len(bad)} unlisted; head lines {counts}",
         file=sys.stderr,
