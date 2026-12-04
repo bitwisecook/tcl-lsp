@@ -214,3 +214,10 @@ its exit status distinct record identities. Both are present in the raw
 captures, so the same outputs can be compared without recapture. The
 harness's twelve tests pass, and the candidate self-comparison reads all
 5,155 CLI and 9,956 MCP records.
+
+The full CLI comparison against `fe504447` reports 368 changed records
+and 736 diff lines. All changes share the cause tracked in item 589.
+Sixteen level-argument `T100` findings disappear from twelve records.
+The remaining changes are source-advice token ordinals, and every
+retained token shifts by exactly the number of preceding removed advice
+entries. Validation summaries and exit records agree.
