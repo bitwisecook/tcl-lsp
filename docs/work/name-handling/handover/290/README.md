@@ -1396,3 +1396,10 @@ crate-role ledgers and regenerated `deny.toml` with
 confirmed that the moved Documents capture route and the two native
 descriptor crate identities now resolve. Item 648 tracks the remaining
 extension-trait route alongside the existing compiler naming issue 639.
+
+The full merged replay at `07f414778` passed 46 of 50 gates. The
+`owner-resolution` and `file-sizes --check` failures are recorded in
+items 639, 643 and 648. The `walker-ownership` and `module-layers`
+messages also reproduce byte for byte on the compiler parent
+`96f658fd4` and are recorded in item 649. `crate-layer` passed after
+the regenerated policy reproduced byte for byte.
