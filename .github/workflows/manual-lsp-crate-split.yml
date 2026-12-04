@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   edit-cost:
+    if: ${{ !contains(github.event.head_commit.message, '[lsp-final-proof]') }}
     name: Edit cost / ${{ matrix.probe }}
     runs-on: ubuntu-26.04
     timeout-minutes: 55
@@ -89,6 +90,7 @@ jobs:
           retention-days: 30
 
   diagnostics-fixtures:
+    if: ${{ !contains(github.event.head_commit.message, '[lsp-final-proof]') }}
     name: CLI, MCP and LSP diagnostics fixtures
     runs-on: ubuntu-26.04
     timeout-minutes: 65
@@ -166,5 +168,52 @@ jobs:
         with:
           name: diagnostics-fixture-evidence
           path: ${{ runner.temp }}/fixture-check
+          if-no-files-found: error
+          retention-days: 30
+
+  transport-verification:
+    if: contains(github.event.head_commit.message, '[lsp-final-proof]')
+    name: Workspace Clippy and xtask gates after the transport move
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    env:
+      TCL_LSP_AGENT_INCREMENTAL: "0"
+      OUT: ${{ runner.temp }}/transport-proof
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          components: clippy
+          cache: false
+      - name: Regenerate and check the crate layer block
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p "$OUT"
+          source scripts/dev/agent-build-env.sh
+          cargo xtask crate-layer --write 2>&1 | tee "$OUT/crate-layer.log"
+          cp deny.toml "$OUT/deny.toml"
+          git diff --exit-code -- deny.toml
+      - name: Run all xtask gates
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          make xtask-gates 2>&1 | tee "$OUT/xtask-gates.log"
+      - name: Check workspace Clippy
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo clippy --locked --workspace --all-targets -- -D warnings 2>&1 | tee "$OUT/clippy.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: ${{ runner.temp }}/transport-proof
+          name: transport-proof
           if-no-files-found: error
           retention-days: 30
