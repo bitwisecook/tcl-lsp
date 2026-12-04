@@ -21,11 +21,60 @@
 use std::sync::Arc;
 
 use ls_types::Uri;
+use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 
 use crate::db_state::{DbState, SidecarRevision};
 use crate::tracked_locks::cancellable_catch;
 
 impl DbState {
+    /// Read callback signature advice for the supplied current source and analysis.
+    pub async fn project_callback_diagnostics(
+        &self,
+        source: &str,
+        analysis: &Arc<AnalysisResult>,
+        disabled: impl Iterator<Item = String>,
+        sidecar_revision: &SidecarRevision,
+    ) -> Option<Vec<Diagnostic>> {
+        // Resolve everything else *before* cloning the database, and clone it
+        // only on the branch that immediately hands it to a worker.
+        //
+        // A salsa snapshot is not an ordinary handle. `set_text` (and creating a
+        // `SourceFile`) goes through `Storage::cancel_others`, which parks on a
+        // condvar until every **other** clone has been dropped — a blocking
+        // wait, taken on a Tokio worker. Deferred publication waits for the
+        // tracked census to become empty first, so a clone retained past its
+        // query holds publication back and can stall every request handler in
+        // the server.
+        //
+        // Holding one across an unrelated `.await` — the `db_project` lock, or
+        // the whole function on the `None` branch — widens that window for no
+        // benefit. Cloning last keeps the snapshot's life exactly the worker's.
+        let project = *self.db_project.lock().await;
+        let project = project?;
+        let source = source.to_owned();
+        let analysis = Arc::clone(analysis);
+        let disabled: std::collections::HashSet<_> = disabled.collect();
+        let db = self.db.snapshot("project_callback_diagnostics_if").await;
+        crate::rt::spawn_blocking(move || {
+            // The snapshot and retained analysis are read-only. Cancellation
+            // discards this projection before any diagnostics are published.
+            salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+                tcl_lsp_db::project_callback_diagnostics_for_analysis_with_inputs(
+                    &*db,
+                    project,
+                    &source,
+                    &analysis,
+                    |code| disabled.contains(code),
+                )
+            }))
+            .ok()
+        })
+        .await
+        .ok()
+        .flatten()
+        .filter(|_| sidecar_revision.is_published_current())
+    }
+
     /// Run the salsa `document_symbols` query for `uri` on a worker thread,
     /// reading the current `SourceFile` input.  Returns `None` when the input
     /// is absent or a concurrent edit cancels the read, so the caller can fall

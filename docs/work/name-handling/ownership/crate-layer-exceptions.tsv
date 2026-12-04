@@ -49,7 +49,6 @@ salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/early_cutoff.rs	source	13	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/memory_growth.rs	source	4	286
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	source	2	290
-salsa	tcl-lsp-server	rust/tcl-lsp-server/src/diagnostics/pull.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/navigation/hover.rs	source	2	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/proposal_diagnostics.rs	source	1	290
 salsa	tcl-lsp-server	rust/tcl-lsp-server/src/provider_source.rs	source	3	290
