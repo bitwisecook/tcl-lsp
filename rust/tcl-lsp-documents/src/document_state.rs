@@ -413,7 +413,7 @@ mod tests {
     use std::sync::Arc;
 
     use ls_types::{Position, Range, TextDocumentContentChangeEvent};
-    use tcl_source_store::vfs::MemoryStore;
+    use tcl_source_store::MemoryStore;
 
     use super::{DocumentPathAdmission, DocumentReadiness, DocumentState};
 
