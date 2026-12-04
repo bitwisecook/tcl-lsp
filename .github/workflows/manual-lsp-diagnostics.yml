@@ -17,6 +17,7 @@ on:
       - rust/tcl-lsp-commands/src/source_transforms.rs
       - rust/tcl-lsp-*/src/code_actions.rs
       - rust/tcl-lsp-session/src/analyser_inputs.rs
+      - rust/tcl-lsp-server-wasm/test/e2e.mjs
   workflow_dispatch:
 
 permissions:
