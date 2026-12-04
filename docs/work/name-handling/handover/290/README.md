@@ -801,6 +801,12 @@ pull after reopening a document returned W211 and W112 after the client
 disabled diagnostics. The test passed in both base inventories. Item 617
 tracks the public settings and reopen sequence.
 
+The documents target saw an empty workspace symbol response before any
+rename in three cases. Items 568 and 593 cover the unrelated-source and
+paired-source cases. Item 618 tracks the single-file case against
+`1a63110b`. All five Tclsh releases and Jim list `helper` after
+evaluating its procedure definition.
+
 The browser fixture at `31ff956e` also ran against the checksum-verified
 `144cd7f46` release binary. Explicit `libraryPaths` kept the workspace scan
 at two files and returned `file:///ws/tmp/mypkg/impl.tcl` for the autoload
@@ -813,9 +819,10 @@ The generated rank policy matches the committed file byte for byte.
 
 The full native suites at `4617a1e1` returned 4,223 pass and 1,017 fail for
 Core, 164 pass, 47 fail and 3 existing ignores for DB, and 240 pass and
-40 fail for Server. The Core and DB failing names match the original
-base `2e1941cd` and the immediate base `1a63110b`. The Server suite adds
-three failing names against the original base and four against the
+40 fail for Server. The Core and DB failing names match the immediate
+base `1a63110b`. DB also matches the original base `2e1941cd`, while
+Core has the same 20 additions and one removal as item 289. The Server
+suite adds three failing names against the original base and four against the
 immediate base. Items 556/561, 601 and 605 already track the four names
 new to the immediate base. Core's full inventory includes the unit
 target rerun with a 16 MiB stack after the default run hit item 598.
