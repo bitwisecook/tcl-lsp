@@ -19,10 +19,8 @@
 //! Variable declaration and cross-document coordinate adapters.
 
 pub(crate) use tcl_ide_names::variable_queries::{
-    ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
-    lookup_var_in_scope_chain, lookup_var_read_at, parameter_list_position_at, scope_body_spans_at,
-    source_frame_extent, substituting_var_at_position, var_def_at_declaration_offset,
-    visible_variable_names,
+    lookup_var_in_scope_chain, lookup_var_read_at, substituting_var_at_position,
+    var_def_at_declaration_offset,
 };
 pub use tcl_ide_names::variable_queries::{
     original_variable_cursor_retained, original_variable_occurrence_at,

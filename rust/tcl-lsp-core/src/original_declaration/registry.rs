@@ -209,7 +209,7 @@ impl OriginalDeclarationRegistry {
         else {
             return None;
         };
-        publication.0.as_any().downcast_ref::<T>()
+        publication.host_stamp()
     }
 
     /// Reselect this exact current source-view publication and original owner.

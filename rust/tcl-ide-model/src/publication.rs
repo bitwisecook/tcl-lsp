@@ -72,6 +72,12 @@ impl OriginalSourceViewPublication {
     pub fn retain<T: std::fmt::Debug + Eq + Send + Sync + 'static>(stamp: T) -> Self {
         Self(std::sync::Arc::new(stamp))
     }
+
+    /// Borrow the typed stamp so its host can revalidate the retained view.
+    #[must_use]
+    pub fn host_stamp<T: 'static>(&self) -> Option<&T> {
+        self.0.as_ref().as_any().downcast_ref::<T>()
+    }
 }
 
 impl PartialEq for OriginalSourceViewPublication {

@@ -27,9 +27,8 @@ pub use tcl_ide_nav::references::{
 };
 pub(crate) use tcl_ide_nav::references::{
     collect_member_bodies, collect_member_bodies_scoped, inherited_method_call_sites,
-    invocation_calls_named, invocation_calls_proc, invocation_references_class,
-    invocation_references_proc, list_built_self_method_target_at_cursor,
-    logical_class_command_method_sites, member_reference_inventory, member_reference_spans,
-    method_references_for_class, proc_reference_spans, scan_method_sites, scan_my_method_sites,
-    strip_var_decoration, unproved_callback_method_selector,
+    invocation_references_class, invocation_references_proc,
+    list_built_self_method_target_at_cursor, member_reference_inventory, member_reference_spans,
+    method_references_for_class, proc_reference_spans, strip_var_decoration,
+    unproved_callback_method_selector,
 };

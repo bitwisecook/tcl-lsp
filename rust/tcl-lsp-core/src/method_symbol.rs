@@ -28,7 +28,6 @@ use tcl_model::class_members::MemberSide;
 use crate::original_member_rename::original_member_occurrence_census;
 use crate::workspace_index::WorkspaceIndex;
 
-pub(crate) use tcl_ide_names::method_symbol::candidate_for_analysis;
 pub use tcl_ide_names::method_symbol::{
     OriginalMethodCandidate, OriginalMethodQuery, local_candidate, select, source_queries,
 };

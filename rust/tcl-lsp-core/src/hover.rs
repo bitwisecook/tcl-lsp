@@ -26,6 +26,3 @@ pub use tcl_ide_assist::hover::{
     qualified_variable_hover, registry_pattern_format_hover,
     registry_pattern_format_hover_in_workspace, source_documentation_hover,
 };
-pub(crate) use tcl_ide_assist::hover::{
-    original_source_procedure_hover, source_documentation_region_owns_cursor,
-};

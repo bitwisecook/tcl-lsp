@@ -23,31 +23,8 @@ use std::path::{Path, PathBuf};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::auto_path_eval::OriginalSourcePathExpression;
 use tcl_ide_workspace::source_graph::{ProjectSourceAssociation, project_source_association};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::Span;
-
-/// A FILE-reference operand from a particular indexed document generation.
-pub struct IndexedFileReference<'a> {
-    /// The host's document key.
-    pub uri: &'a str,
-    /// Index revision used to obtain the original operand.
-    pub revision: u64,
-    /// The retained, source-owned literal expression.
-    pub original: &'a OriginalSourcePathExpression,
-}
-
-/// The workspace authority that supplies source operands and confirms their
-/// currency before the host publishes an edit.
-pub trait FileReferenceIndex {
-    /// Retained FILE operands in index order.
-    fn file_references(&self) -> impl Iterator<Item = IndexedFileReference<'_>>;
-
-    /// Confirm that the retained operand is still current for the analysis.
-    fn file_reference_is_current(
-        &self,
-        reference: IndexedFileReference<'_>,
-        analysis: &AnalysisResult,
-    ) -> bool;
-}
 
 /// Actual host paths and the declared project association policy for a user
 /// file rename. This authorizes an intentional source rewrite; it establishes
@@ -106,7 +83,7 @@ impl RenameEdit {
     #[must_use]
     pub fn matches_current(
         &self,
-        index: &impl FileReferenceIndex,
+        index: &WorkspaceIndex,
         analysis: &AnalysisResult,
         document_path: &Path,
     ) -> bool {
@@ -124,12 +101,10 @@ impl RenameEdit {
                             == Some(self.literal.as_str())
                 })
             })
-            && index.file_reference_is_current(
-                IndexedFileReference {
-                    uri: &self.uri,
-                    revision: self.revision,
-                    original: &self.original,
-                },
+            && index.source_file_reference_is_current(
+                &self.uri,
+                self.revision,
+                &self.original,
                 analysis,
             )
             && self
@@ -148,16 +123,15 @@ impl RenameEdit {
 #[must_use]
 pub fn compute_rename_edits(
     action: &FileRenameSourceAction<'_>,
-    index: &impl FileReferenceIndex,
+    index: &WorkspaceIndex,
     document_path: &dyn Fn(&str) -> Option<PathBuf>,
 ) -> Vec<RenameEdit> {
     let mut edits = Vec::new();
-    for IndexedFileReference {
-        uri,
-        revision,
-        original,
-    } in index.file_references()
-    {
+    for source in index.sources() {
+        let Some((revision, original)) = index.source_file_reference(source) else {
+            continue;
+        };
+        let uri = source.uri.as_str();
         let Some(path) = document_path(uri) else {
             continue;
         };

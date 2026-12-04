@@ -28,26 +28,20 @@ pub use tcl_ide_names::call_resolution::{
     indirection_pending_at, program_forced_import_abstains,
 };
 pub(crate) use tcl_ide_names::call_resolution::{
-    ensemble_called_procedure, offset_is_command_head, resolve_called_proc,
-    resolve_class_target_at, resolve_proc_target_at,
+    resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
 };
-pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
 pub use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 pub(crate) use tcl_ide_names::method_receivers::{
-    MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
-    logical_receiver_candidate_at, original_instance_method_at_cursor,
+    enclosing_class_at, lattice_singleton_class, original_instance_method_at_cursor,
 };
-pub(crate) use tcl_ide_names::object_dispatch::object_member_state_at;
 pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
 pub use tcl_ide_nav::definition::{definition, definition_with};
 pub use tcl_ide_workspace::package_resolver::{
     OriginalAutoloadRequest, original_autoload_request_at,
 };
 pub(crate) use variables::{
-    ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
-    lookup_var_in_scope_chain, lookup_var_read_at, parameter_list_position_at, scope_body_spans_at,
-    source_frame_extent, substituting_var_at_position, var_def_at_declaration_offset,
-    visible_variable_names,
+    lookup_var_in_scope_chain, lookup_var_read_at, substituting_var_at_position,
+    var_def_at_declaration_offset,
 };
 pub use variables::{
     original_variable_cursor_retained, original_variable_occurrence_at, qualified_variable_cell_at,

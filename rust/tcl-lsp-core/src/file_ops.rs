@@ -18,49 +18,7 @@
 
 //! File-reference input and compatibility ingress for the workspace index.
 
-use std::path::PathBuf;
-
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_ide_edit::file_ops::{self, FileReferenceIndex, IndexedFileReference};
-pub use tcl_ide_edit::file_ops::{FileRenameSourceAction, RenameEdit};
-
-use crate::workspace_index::WorkspaceIndex;
-
-impl FileReferenceIndex for WorkspaceIndex {
-    fn file_references(&self) -> impl Iterator<Item = IndexedFileReference<'_>> {
-        self.sources().filter_map(|source| {
-            let (revision, original) = self.source_file_reference(source)?;
-            Some(IndexedFileReference {
-                uri: &source.uri,
-                revision,
-                original,
-            })
-        })
-    }
-
-    fn file_reference_is_current(
-        &self,
-        reference: IndexedFileReference<'_>,
-        analysis: &AnalysisResult,
-    ) -> bool {
-        self.source_file_reference_is_current(
-            reference.uri,
-            reference.revision,
-            reference.original,
-            analysis,
-        )
-    }
-}
-
-/// Apply the explicit file rename to current FILE operands from the index.
-#[must_use]
-pub fn compute_rename_edits(
-    action: &FileRenameSourceAction<'_>,
-    index: &WorkspaceIndex,
-    document_path: &dyn Fn(&str) -> Option<PathBuf>,
-) -> Vec<RenameEdit> {
-    file_ops::compute_rename_edits(action, index, document_path)
-}
+pub use tcl_ide_edit::file_ops::{FileRenameSourceAction, RenameEdit, compute_rename_edits};
 
 #[cfg(test)]
 mod tests {

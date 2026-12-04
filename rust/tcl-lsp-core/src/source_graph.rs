@@ -25,7 +25,6 @@ use std::path::{Path, PathBuf};
 
 pub use tcl_ide_workspace::source_graph::*;
 
-pub(crate) use tcl_ide_names::source_graph::SourceOrderContext;
 pub use tcl_ide_names::source_graph::{
     Placed, RunEdge, RunEdgeKind, RunOrder, RunPoint, SourceNavigationOrder,
     SourceNavigationOrderPurpose,

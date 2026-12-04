@@ -39,9 +39,8 @@ const _: fn() = || {
     assert_send_sync::<tcl_compiler::analyser::AnalysisResult>();
 };
 
-pub use tcl_ide_nav::call_hierarchy;
 pub use tcl_ide_names::call_resolution;
-pub(crate) use tcl_ide_names::caller_frame;
+pub use tcl_ide_nav::call_hierarchy;
 pub mod code_actions;
 pub mod code_lens;
 pub use tcl_ide_assist::completion;
@@ -71,11 +70,10 @@ pub use tcl_ide_names::namespace_import;
 pub mod namespace_rename;
 pub use tcl_ide_names::namespace_symbol;
 pub mod oo_body;
-pub use tcl_ide_nav::original_call_hierarchy;
 pub use tcl_ide_edit::original_command_rename;
 pub(crate) use tcl_ide_model::original_context;
+pub use tcl_ide_nav::original_call_hierarchy;
 pub mod original_declaration;
-pub(crate) use tcl_ide_model::original_invocation;
 pub use tcl_ide_names::original_indexed_location;
 /// Compatibility entry points for original member rename.
 pub mod original_member_rename {
@@ -88,13 +86,11 @@ pub mod original_member_rename {
     };
 }
 pub use tcl_ide_names::original_name_edit;
-pub(crate) use tcl_ide_names::original_oo;
 pub mod package_resolver;
 pub use tcl_ide_names::procedure_symbol;
 pub(crate) use tcl_ide_names::receiver_identity;
 pub mod refactor;
 pub mod references;
-pub(crate) use tcl_ide_names::registered_instance;
 pub mod rename;
 pub mod rename_safety;
 pub mod selection_range;
