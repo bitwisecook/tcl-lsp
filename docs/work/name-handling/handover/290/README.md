@@ -707,3 +707,10 @@ classifies open documents and retries contended publications. An invalid
 path receipt is returned as an error before the batch can change the
 index. The watched-file, file-rename and closed-provider protocol cases
 exercise the resulting publication.
+
+The latest server path count excludes files and directories named for
+tests. It drops from 67,886 lines at `1a63110b` to 53,344 lines at
+`242d670f`. The number of source paths with inherent `Backend` methods
+drops from 120 to 115. Additional handler transactions remain in the
+server. The disk publication dependency edge at `5c750859` preserves
+the previously measured transport dependency counts.

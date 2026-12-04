@@ -986,7 +986,7 @@ tcl-lsp-server	rust/tcl-lsp-server/src/tests/navigation/references.rs	12	20	0	27
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/navigation/workspace_symbols.rs	9	75	0	92
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/protocol.rs	5	15	0	0
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/rename.rs	14	94	0	102
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/semantic_tokens.rs	14	54	0	84
+tcl-lsp-server	rust/tcl-lsp-server/src/tests/semantic_tokens.rs	10	23	0	20
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication.rs	1	2	0	1
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/db_sources.rs	1	6	0	14
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/source_publication/dependency_waits.rs	4	20	0	45
