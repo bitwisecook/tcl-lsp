@@ -711,8 +711,8 @@ exercise the resulting publication.
 The documents crate also commits live source inputs and project
 membership. The host still acquires the live write set in the same
 order, and its derived-state callback runs after the database write
-under the original path lease. That callback publishes the live
-document's readiness and keeps edited orphan buffers out of the project.
+under the original path lease. The mutation keeps edited orphan buffers
+out of the project while the callback publishes the document's readiness.
 
 The latest server path count excludes files and directories named for
 tests. It drops from 67,886 lines at `1a63110b` to 53,344 lines at
