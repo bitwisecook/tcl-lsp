@@ -170,10 +170,12 @@ impl Backend {
     ) -> Result<ReopenPublicationLocks<'_>, LivePublicationWait> {
         let source = self.try_live_source_locks()?;
         let last_semantic_tokens = self
+            .tokens
             .last_semantic_tokens
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticTokens)?;
         let semantic_tokens_refresh_asked = self
+            .tokens
             .semantic_tokens_refresh_asked
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticRefreshRequests)?;
@@ -221,10 +223,12 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::DiagnosticsSlots)?;
         let last_semantic_tokens = self
+            .tokens
             .last_semantic_tokens
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticTokens)?;
         let semantic_tokens_refresh_asked = self
+            .tokens
             .semantic_tokens_refresh_asked
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticRefreshRequests)?;

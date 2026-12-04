@@ -185,12 +185,9 @@ fn test_backend_state_over(
         client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
         conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
         environment_notice: Arc::new(environment_notice::EnvironmentNotice::in_memory()),
-        last_semantic_tokens: Arc::new(Mutex::new(HashMap::new())),
-        semantic_tokens_refresh_asked: Arc::new(Mutex::new(HashMap::new())),
+        tokens: TokenState::default(),
         workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
         class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
-        semantic_tokens_refresh_pending: Arc::new(std::sync::atomic::AtomicU8::new(0)),
-        semantic_tokens_convergence: Arc::new(std::sync::Mutex::new(HashMap::new())),
         warm_task: std::sync::Mutex::new(None),
         edit_order: EditOrder::default(),
         watched_file_change_gate: Arc::new(Mutex::new(())),
@@ -270,11 +267,13 @@ async fn seed_per_uri_caches(backend: &Backend, uri: &Uri) {
         .await
         .insert(uri.as_str().to_owned(), vec!["::seeded".to_owned()]);
     backend
+        .tokens
         .last_semantic_tokens
         .lock()
         .await
         .insert(uri.clone(), ("st-1".to_owned(), Vec::new()));
     backend
+        .tokens
         .semantic_tokens_refresh_asked
         .lock()
         .await
@@ -304,8 +303,14 @@ async fn per_uri_cache_hits(backend: &Backend, uri: &Uri) -> [bool; 5] {
             .lock()
             .await
             .contains_key(uri.as_str()),
-        backend.last_semantic_tokens.lock().await.contains_key(uri),
         backend
+            .tokens
+            .last_semantic_tokens
+            .lock()
+            .await
+            .contains_key(uri),
+        backend
+            .tokens
             .semantic_tokens_refresh_asked
             .lock()
             .await

@@ -21,9 +21,7 @@
 use super::{Backend, readonly_reference_reports};
 use crate::client_sink::ClientSink;
 use ls_types::{SemanticToken, Uri};
-use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::Mutex;
 
 /// iRules classifications selected for this server's direct and memoised requests.
 pub(crate) const IRULES_TOKENS: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static> =
@@ -44,7 +42,7 @@ pub(super) use range::{
     RangeConvergenceInputs, RangeSettleOutcome, core_semantic_range, log_range_convergence_settled,
     range_token_data,
 };
-pub(super) use refresh::{ConvergenceGuard, ConvergenceInFlight, SemanticTokensRefreshReason};
+pub(super) use refresh::{ConvergenceGuard, SemanticTokensRefreshReason};
 #[cfg(test)]
 pub(super) use refresh::{
     SEMANTIC_TOKENS_REFRESH_DEBOUNCE, describe_refresh_reasons, refresh_if_coalesced,
@@ -119,35 +117,7 @@ pub(super) struct SemanticTokensRefreshCtx {
     pub(super) refresh_asked: EnrichedRefreshAsked,
 }
 
-/// Per-URI hash of the enriched token stream a convergence continuation has
-/// already asked the client to re-pull.
-///
-/// The termination bound on the converge → refresh → re-request cycle.  A
-/// request that overruns [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] serves the coarse
-/// tier and caches *that* as the URI's last stream, so the continuation's
-/// enriched result differs from the cache and asks for a refresh.  The client
-/// re-requests — and if that request also overruns the budget (a loaded
-/// machine misses it even on a warm memo, since the budget races
-/// `spawn_blocking` dispatch and the `db` lock), the coarse tier is served and
-/// cached again, and the identical enriched stream asks for the identical
-/// refresh.  Unbounded, that cycle never breaks: the server fires a
-/// workspace-wide `workspace/semanticTokens/refresh` every debounce window,
-/// which cancels and re-issues the editor's in-flight token request forever.
-/// Recording the stream already asked about means a *repeat* ask for the same
-/// bytes is dropped: the client has been told, and telling it again cannot
-/// change the answer.  Any real change — an edit, a cross-file class landing
-/// — produces different enriched bytes and re-arms the ask.
-///
-/// Entries are dropped with the token cache on close / rename, so this is
-/// bounded by the open-document set.
-pub(super) type EnrichedRefreshAsked = Arc<Mutex<HashMap<Uri, u64>>>;
-
-/// Per-URI cache of the last semantic-token stream served: `(resultId, packed
-/// integer data)`. Shared type alias for [`crate::BackendState::last_semantic_tokens`] and
-/// [`SemanticTokensRefreshCtx::last_semantic_tokens`] — the same cache, read
-/// and written from both the request-handling and the detached-continuation
-/// side.
-pub(super) type SemanticTokensCache = Arc<Mutex<HashMap<Uri, (String, Vec<u32>)>>>;
+pub(super) use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 
 /// What a timed-out `semantic_tokens_range` request hands to its
 /// convergence continuation: the partial CU / analysis results plus their reads.

@@ -249,9 +249,9 @@ impl Backend {
         let claim_uri = guard.uri.clone();
         let refresh_ctx = SemanticTokensRefreshCtx {
             client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
+            last_semantic_tokens: Arc::clone(&self.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.tokens.semantic_tokens_refresh_asked),
         };
         crate::rt::spawn(async move {
             // Reuse a result that already landed within the budget; otherwise await
@@ -336,9 +336,9 @@ impl Backend {
     ) {
         SemanticTokensRefreshCtx {
             client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
+            last_semantic_tokens: Arc::clone(&self.tokens.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.tokens.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.tokens.semantic_tokens_refresh_asked),
         }
         .request_refresh_coalesced(reason);
     }

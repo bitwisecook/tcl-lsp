@@ -247,12 +247,15 @@ impl Backend {
                     .await;
             }
             LivePublicationWait::SemanticTokens => {
-                self.join_live_publication_queue(self.last_semantic_tokens.lock(), generation)
-                    .await;
+                self.join_live_publication_queue(
+                    self.tokens.last_semantic_tokens.lock(),
+                    generation,
+                )
+                .await;
             }
             LivePublicationWait::SemanticRefreshRequests => {
                 self.join_live_publication_queue(
-                    self.semantic_tokens_refresh_asked.lock(),
+                    self.tokens.semantic_tokens_refresh_asked.lock(),
                     generation,
                 )
                 .await;
@@ -295,10 +298,10 @@ impl Backend {
             LivePublicationWait::WorkspaceIndex => drop(self.workspace_index.write().await),
             LivePublicationWait::DiagnosticsSlots => drop(self.diag_slots.lock().await),
             LivePublicationWait::SemanticTokens => {
-                drop(self.last_semantic_tokens.lock().await);
+                drop(self.tokens.last_semantic_tokens.lock().await);
             }
             LivePublicationWait::SemanticRefreshRequests => {
-                drop(self.semantic_tokens_refresh_asked.lock().await);
+                drop(self.tokens.semantic_tokens_refresh_asked.lock().await);
             }
             LivePublicationWait::WorkspaceClassAnalyses => {
                 drop(self.workspace_class_analyses.lock().await);

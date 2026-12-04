@@ -35,6 +35,7 @@
 
 use tcl_lsp_session::client_sink;
 use tcl_lsp_session::db_state::DbState;
+use tcl_lsp_session::token_state::TokenState;
 use tcl_session::config_ini;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
@@ -418,8 +419,8 @@ use rename::{
     describe_variable_collision,
 };
 use semantic_tokens::{
-    ConvergenceGuard, ConvergenceInFlight, EnrichedRefreshAsked, RangeConvergenceInputs,
-    RangeSettleOutcome, SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
+    ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
+    SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
     lift_semantic_token_data, log_range_convergence_settled, range_token_data,
 };
 #[cfg(test)]
@@ -904,25 +905,7 @@ pub struct BackendState {
     /// with the task that presents it, so no lock of the backend's is held
     /// while the client is awaited. See [`environment_notice`].
     environment_notice: Arc<environment_notice::EnvironmentNotice>,
-    /// Per-URI cache of the last semantic-token stream we served — its
-    /// `resultId` and the packed integer data.  Lets
-    /// `textDocument/semanticTokens/full/delta` answer with a minimal
-    /// token-aligned [`core_semantic_tokens::diff`] edit instead of resending
-    /// the whole stream, the incremental behaviour rust-analyzer / clangd use.
-    /// Every editor that speaks `full/delta` (`VS Code`, Zed, Neovim, eglot, …)
-    /// benefits: a keystroke transmits a few changed tokens rather than the
-    /// entire document, which keeps the client's token round-trip — and, for
-    /// eglot, its stale-repaint window — small on large files.
-    /// Keyed by URI; the entry is refreshed on every `full` / `full/delta`
-    /// response and evicted on `did_close`.  `Arc` so the detached
-    /// semantic-tokens background continuation (see
-    /// [`Backend::semantic_tokens_core_data`]) can compare the enriched result
-    /// it lands against what was last served, without borrowing `Backend`.
-    last_semantic_tokens: SemanticTokensCache,
-    /// Per-URI hash of the enriched token stream a convergence continuation has
-    /// already asked the client to re-pull — the termination bound on the
-    /// converge → refresh → re-request cycle.  See [`EnrichedRefreshAsked`].
-    semantic_tokens_refresh_asked: EnrichedRefreshAsked,
+    tokens: TokenState,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
     /// analysis that resolves a cross-file constructor (`set d [::other::Cls
     /// new]`) by feeding the workspace class set to instance inference.
@@ -942,25 +925,6 @@ pub struct BackendState {
     /// through its index commit, so an older oracle can never overwrite facts
     /// published after the analysis started.
     class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
-    /// Set while a debounced `workspace/semanticTokens/refresh` fire is
-    /// scheduled (see [`SemanticTokensRefreshCtx::request_refresh_coalesced`]).
-    /// The refresh carries no data — a client that receives it simply
-    /// re-pulls current tokens for every document it has open — so any
-    /// number of enriched results landing while a fire is already scheduled
-    /// ride along with it; there is nothing to lose by not scheduling a
-    /// second one. Without this, many cold large tabs finishing their
-    /// enriched computation around the same time (e.g. on startup) would
-    /// each fire their own workspace-wide refresh, and a client that does
-    /// not coalesce them itself (`VS Code` does; eglot may not) would re-pull
-    /// every open document once per refresh.
-    semantic_tokens_refresh_pending: Arc<std::sync::atomic::AtomicU8>,
-    /// URIs with a detached semantic-token convergence continuation in flight.
-    /// `semantic_tokens_refresh_pending` above coalesces the resulting
-    /// *notification*; this bounds the **work**, which is what holds a document
-    /// copy and a queued blocking job.  Shared by the `range` and `full` timeout
-    /// paths, since both settle into the same workspace-scoped refresh — see
-    /// [`ConvergenceGuard`].
-    semantic_tokens_convergence: ConvergenceInFlight,
     /// Abort handle for the most recent [`Backend::spawn_workspace_warm`] task, so
     /// a fresh warm (from `initialize` / folder-add / config-change) supersedes any
     /// still-running one. Without it, overlapping warms each hold their own
@@ -1166,12 +1130,9 @@ impl Backend {
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
             environment_notice: initial.environment_notice,
-            last_semantic_tokens: Arc::new(Mutex::new(HashMap::new())),
-            semantic_tokens_refresh_asked: Arc::new(Mutex::new(HashMap::new())),
+            tokens: TokenState::default(),
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
             class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
-            semantic_tokens_refresh_pending: Arc::new(std::sync::atomic::AtomicU8::new(0)),
-            semantic_tokens_convergence: Arc::new(std::sync::Mutex::new(HashMap::new())),
             warm_task: std::sync::Mutex::new(None),
             edit_order: EditOrder::default(),
             watched_file_change_gate: Arc::new(Mutex::new(())),

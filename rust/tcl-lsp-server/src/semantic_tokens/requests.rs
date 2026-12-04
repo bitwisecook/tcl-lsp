@@ -169,7 +169,9 @@ impl Backend {
             // continuation holds the document and queues a blocking recompute
             // only to ask for the same workspace-wide refresh the pending one
             // will already ask for.
-            if let Some(guard) = ConvergenceGuard::claim(&self.semantic_tokens_convergence, uri) {
+            if let Some(guard) =
+                ConvergenceGuard::claim(&self.tokens.semantic_tokens_convergence, uri)
+            {
                 self.spawn_range_convergence(
                     RangeConvergenceInputs {
                         uri: uri.as_str().to_owned(),

@@ -155,8 +155,13 @@ impl Backend {
             // The group.
             autoloaded_library_uris,
             rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
+            tokens:
+                crate::TokenState {
+                    last_semantic_tokens,
+                    semantic_tokens_refresh_asked,
+                    semantic_tokens_convergence: _,
+                    semantic_tokens_refresh_pending: _,
+                },
             workspace_class_analyses,
             // Per-URI, owned by a dedicated path (see the doc comment).
             documents: _,
@@ -182,7 +187,6 @@ impl Backend {
             pull_diag_cache: _,
             closed_diag_gen: _,
             closed_diag_order: _,
-            semantic_tokens_convergence: _,
             // Owned by the host session that installed it, not by any one
             // document lifetime — cleared only by the command that set it.
             document_dialect_overrides: _,
@@ -252,7 +256,6 @@ impl Backend {
             conditional_variable_rename_supported: _,
             environment_notice: _,
             class_factory_generation: _,
-            semantic_tokens_refresh_pending: _,
             warm_task: _,
             edit_order: _,
             watched_file_change_gate: _,

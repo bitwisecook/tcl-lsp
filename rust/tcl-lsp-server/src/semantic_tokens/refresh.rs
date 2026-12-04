@@ -23,7 +23,6 @@ use super::SemanticTokensRefreshCtx;
 use super::full::{EnrichedDelivery, FullSettleOutcome, log_full_convergence_settled};
 use crate::client_sink::{ClientSink, Refresh, bounded_client_request};
 use ls_types::{MessageType, Uri};
-use std::collections::HashMap;
 use std::sync::Arc;
 
 /// Debounce window for coalescing `workspace/semanticTokens/refresh` pushes
@@ -119,17 +118,7 @@ async fn log_semantic_tokens_refresh_fired(client: &dyn ClientSink, reasons: u8)
         .await;
 }
 
-/// URIs whose detached semantic-token convergence continuation is still in
-/// flight — the dedup map behind [`ConvergenceGuard`].
-///
-/// The value records whether any later request was **coalesced** onto that
-/// claim, so the claim holder knows it is answering for more than itself (see
-/// [`ConvergenceGuard::release`]).
-///
-/// A `std::sync::Mutex`: every critical section is a single map insert, lookup,
-/// or remove, never held across an await, and the remove has to happen from
-/// [`ConvergenceGuard`]'s `Drop`, which cannot await.
-pub(in super::super) type ConvergenceInFlight = Arc<std::sync::Mutex<HashMap<Uri, bool>>>;
+use tcl_lsp_session::token_state::ConvergenceInFlight;
 
 /// A claim on one URI's convergence continuation: at most one may be detached
 /// per document at a time.
@@ -366,6 +355,10 @@ impl Backend {
     /// enriched serve re-arms it, so a client stuck on the coarse tier still
     /// gets at most one ask per distinct stream.
     pub(super) async fn rearm_enriched_refresh(&self, uri: &Uri) {
-        self.semantic_tokens_refresh_asked.lock().await.remove(uri);
+        self.tokens
+            .semantic_tokens_refresh_asked
+            .lock()
+            .await
+            .remove(uri);
     }
 }

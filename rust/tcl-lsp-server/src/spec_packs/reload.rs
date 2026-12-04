@@ -635,7 +635,11 @@ impl Backend {
         if changed {
             // A new pack generation re-classifies every document, so no
             // earlier per-stream refresh ask still describes what is on screen.
-            self.semantic_tokens_refresh_asked.lock().await.clear();
+            self.tokens
+                .semantic_tokens_refresh_asked
+                .lock()
+                .await
+                .clear();
             self.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
             let _ = bounded_client_request(self.client.refresh(Refresh::FoldingRanges)).await;
             let _ = bounded_client_request(self.client.refresh(Refresh::CodeLens)).await;
