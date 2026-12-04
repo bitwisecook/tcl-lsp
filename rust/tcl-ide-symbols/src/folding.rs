@@ -33,7 +33,8 @@
 //!
 //! [`AnalysisResult`]: tcl_compiler::analyser::AnalysisResult
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
+use std::hash::BuildHasher;
 
 use rustc_hash::FxHashSet;
 
@@ -188,10 +189,10 @@ fn emit_body_span_fold(
 pub fn collect_comment_folds(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    seen: &mut FxHashSet<(u32, u32)>,
+    seen: &mut HashSet<(u32, u32), impl BuildHasher>,
     ranges: &mut Vec<FoldingRange>,
 ) {
-    let comment_lines = tcl_lexer::comment_line_starts(source, config)
+    let comment_lines: FxHashSet<_> = tcl_lexer::comment_line_starts(source, config)
         .into_iter()
         .collect();
     collect_comment_folds_from_facts(source, 0, &comment_lines, seen, ranges);
@@ -203,8 +204,8 @@ pub fn collect_comment_folds(
 pub fn collect_comment_folds_from_facts(
     source: &str,
     base_line: u32,
-    comment_lines: &FxHashSet<u32>,
-    seen: &mut FxHashSet<(u32, u32)>,
+    comment_lines: &HashSet<u32, impl BuildHasher>,
+    seen: &mut HashSet<(u32, u32), impl BuildHasher>,
     ranges: &mut Vec<FoldingRange>,
 ) {
     let lines: Vec<&str> = source.split('\n').collect();
