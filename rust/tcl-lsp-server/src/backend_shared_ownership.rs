@@ -33,8 +33,17 @@ async fn clones_share_actual_inputs_and_state_releases_after_the_final_owner() {
         &backend.session.documents,
         &clone.session.documents
     ));
-    *clone.default_dialect.lock().await = "tcl9.0".to_owned();
-    assert_eq!(backend.default_dialect.lock().await.as_str(), "tcl9.0");
+    *clone.session.dialects.default_dialect.lock().await = "tcl9.0".to_owned();
+    assert_eq!(
+        backend
+            .session
+            .dialects
+            .default_dialect
+            .lock()
+            .await
+            .as_str(),
+        "tcl9.0"
+    );
     drop(clone);
     assert_eq!(Arc::strong_count(&backend.state), 1);
     drop(backend);

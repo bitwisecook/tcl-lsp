@@ -19,13 +19,18 @@
 //! Workspace indexing and readiness shared by the language server handlers.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use ls_types::Uri;
+use tcl_ide_workspace::tcl_install;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tokio::sync::Mutex;
 
 use crate::tracked_locks::TrackedRwLock;
+
+// The default whole-session budget for on-disk scans (issue #2021).
+// Open documents are always indexed.
+const WORKSPACE_SCAN_FILE_CAP: usize = 2000;
 
 /// Tcl package and autoload queries over the session's selected sources.
 pub type PackageResolver =
@@ -73,6 +78,15 @@ pub struct WorkspaceState {
     /// `package require myTkPackage` (transitively) pulls in Tk.
     /// Rebuilt by `scan_workspace_folders`.
     pub package_resolver: Arc<tokio::sync::RwLock<PackageResolver>>,
+    /// Tcl installations discovered on disk and cached for this session. The
+    /// package database uses them to find system-installed packages.
+    pub discovered_tcl: Arc<OnceLock<Vec<tcl_install::TclInstallation>>>,
+    /// Editor-provided `tclLsp.libraryPaths`. The package database combines these
+    /// with the INI layers and discovered installations.
+    pub editor_library_paths: Mutex<Vec<String>>,
+    /// `tclLsp.workspaceScan.maxFiles`, the on-disk file budget shared across
+    /// all roots. Changing it can trigger a new workspace scan.
+    pub workspace_scan_max_files: Mutex<usize>,
     /// Held for the duration of every `scan_workspace_folders` call (the
     /// blocking tree walk + analysis that rebuilds `package_resolver`).
     /// `ensure_autoload_indexed` acquires (and immediately releases) this
@@ -119,6 +133,9 @@ impl WorkspaceState {
             workspace_folders: Mutex::new(Vec::new()),
             workspace_index: Arc::new(TrackedRwLock::new("workspace_index", index)),
             package_resolver: Arc::new(tokio::sync::RwLock::new(PackageResolver::new())),
+            discovered_tcl: Arc::new(OnceLock::new()),
+            editor_library_paths: Mutex::new(Vec::new()),
+            workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
             workspace_scan_gate: Mutex::new(()),
             workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
             class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
@@ -126,6 +143,13 @@ impl WorkspaceState {
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
         }
     }
+}
+
+/// Discover installations in the standard search locations. Blocking workers
+/// use this to initialise the session's installation cache.
+#[must_use]
+pub fn discover_tcl_installations() -> Vec<tcl_install::TclInstallation> {
+    tcl_install::discover(&tcl_install::default_search_bases())
 }
 
 /// One-shot readiness signal for the first workspace scan

@@ -20,11 +20,13 @@
 
 use crate::{
     Backend, DidChangeWatchedFilesParams, DidChangeWorkspaceFoldersParams, HashMap, HashSet,
-    MessageType, ReloadTrigger, RenameFilesParams, Uri, WatchedFileChanges, WorkspaceEdit,
-    WorkspaceSymbolDiagnostic, WorkspaceSymbolParams, WorkspaceSymbolResponse, core_file_ops,
-    jsonrpc, partition_watched_file_changes, readonly_reference_reports, uri_norm,
+    MessageType, ReloadTrigger, RenameFilesParams, Uri, WorkspaceEdit, WorkspaceSymbolDiagnostic,
+    WorkspaceSymbolParams, WorkspaceSymbolResponse, core_file_ops, jsonrpc,
+    readonly_reference_reports, uri_norm,
 };
 use std::str::FromStr;
+
+use tcl_lsp_workspace::watched_files::{WatchedFileChanges, partition_watched_file_changes};
 
 impl Backend {
     pub(crate) async fn serve_did_change_workspace_folders(

@@ -36,6 +36,27 @@ and #2577. #2574 and #2575 need backporting to `rust`.
   `t100_fires_for_tainted_while_and_for_conditions` already fails before this
   change.
 
+Reports #2579–#2590 (4 December 2026) were checked against the v2.2.6
+release binaries and `work`. #2579–#2584 reproduce on v2.2.6 and need
+backporting to `rust`. The method-reference reports are plan item 599.
+
+- **#2579** v2.2.6 anchors W214 at 1:1 for an unterminated procedure body. On
+  `work`, only E203 is reported.
+  `w214_is_silent_for_an_unterminated_procedure_body_2579`
+- **#2580–#2582** Silent on `work`.
+  `loop_variables_rebound_or_iterating_indices_do_not_shimmer_2580_2583`
+- **#2583** The `lseq` form is silent on `work`. The `lsearch -all` index list
+  held in a variable still draws S101 on `run_all_checks`, because a no-match
+  result is the pure empty string, not a list. Plan item 600 adds an element
+  type that holds without a list intrep.
+- **#2584** On `work`, `oo::class create $n` registers no class and draws no
+  lens. `a_substituted_class_name_has_no_class_lens_2584`
+- **#2585, #2588–#2590** On `work`, `readonly_reference_report` counts only
+  `my M`, so these method lenses read "References unavailable". In a
+  callback-and-dispatch fixture, v2.2.6 finds four references where `work`
+  finds two: `work` misses `[self object] M` and `namespace code {my M}`. The
+  class lens on `work` also misses `Browser create ::br2`. Plan item 599.
+
 - **#2290** The current Tclmeasure source and the historical source matching
   the report's line numbers produce neither reported W210 on `work` across
   the five Tcl profiles. The reduced fixture still produces both false

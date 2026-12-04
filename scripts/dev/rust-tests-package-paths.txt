@@ -18,6 +18,7 @@ rust/tcl-bigip-io
 rust/tcl-bigip-query
 rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
+rust/tcl-binding
 rust/tcl-bytecode
 rust/tcl-bytecode-tables
 rust/tcl-catalogue
@@ -64,6 +65,7 @@ rust/tcl-ide-views
 rust/tcl-ide-workspace
 rust/tcl-irule-test
 rust/tcl-irule-test-it
+rust/tcl-ir
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
@@ -315,6 +317,7 @@ rust/tcl-lsp-server-it
 rust/tcl-lsp-session
 rust/tcl-lsp-workspace
 rust/tcl-mcp
+rust/tcl-model
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric
@@ -340,12 +343,10 @@ rust/tcl-syntax
 rust/tcl-test-support
 rust/tcl-userdirs
 rust/tcl-value-syntax
+rust/tcl-values
 rust/tcl-version
 rust/tcl-vm
 rust/tcl-vm-cli
 rust/tcl-vm-it
 rust/xtask
 rust/xtask-backing
-rust/tcl-ir
-rust/tcl-model
-rust/tcl-values

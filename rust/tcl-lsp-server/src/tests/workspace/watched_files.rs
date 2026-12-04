@@ -18,22 +18,23 @@
 
 //! Watched-file batches and their effect on closed files and the index.
 
+use tcl_lsp_workspace::watched_files::partition_watched_file_changes;
+
 use super::*;
 
 #[test]
 fn is_config_file_recognises_project_and_user_config() {
-    assert!(is_config_file(
-        &Uri::from_str("file:///ws/.tcl-lsp.ini").unwrap()
-    ));
-    assert!(is_config_file(
-        &Uri::from_str("file:///home/me/.config/tcl-lsp/config.ini").unwrap()
-    ));
-    assert!(!is_config_file(
-        &Uri::from_str("file:///ws/foo.tcl").unwrap()
-    ));
-    assert!(!is_config_file(
-        &Uri::from_str("file:///ws/settings.ini").unwrap()
-    ));
+    let config_changed = |uri: &str| {
+        partition_watched_file_changes(vec![FileEvent {
+            uri: Uri::from_str(uri).unwrap(),
+            typ: FileChangeType::CHANGED,
+        }])
+        .config_changed
+    };
+    assert!(config_changed("file:///ws/.tcl-lsp.ini"));
+    assert!(config_changed("file:///home/me/.config/tcl-lsp/config.ini"));
+    assert!(!config_changed("file:///ws/foo.tcl"));
+    assert!(!config_changed("file:///ws/settings.ini"));
 }
 
 /// Deleting a closed, badged file on disk clears its badge.
@@ -102,7 +103,11 @@ fn watcher_registration_covers_sources_and_project_config() {
     );
     assert_eq!(watchers[1]["globPattern"], PROJECT_CONFIG_GLOB);
     // `.tcl-lsp.ini` is what the config live-reload branch recognises.
-    assert!(is_config_file(
-        &"file:///w/.tcl-lsp.ini".parse::<Uri>().unwrap()
-    ));
+    assert!(
+        partition_watched_file_changes(vec![FileEvent {
+            uri: "file:///w/.tcl-lsp.ini".parse().unwrap(),
+            typ: FileChangeType::CHANGED,
+        }])
+        .config_changed
+    );
 }

@@ -25,19 +25,6 @@ use tcl_registry::dialects::TCL_SOURCE_EXTENSIONS;
 pub(in super::super) use tcl_registry::dialects::is_skipped_scan_dir;
 pub(in super::super) use tcl_registry::dialects::is_tcl_source;
 
-/// Default upper bound on the number of files the on-disk workspace scan
-/// will analyse, so a pathologically large tree can't stall
-/// start-up.  Open documents are always indexed regardless of
-/// this cap.
-///
-/// Only the **default**: the effective bound is
-/// `tclLsp.workspaceScan.maxFiles` (INI `[workspaceScan] max_files`), held in
-/// `crate::BackendState::workspace_scan_max_files` and read per scan.  A workspace larger
-/// than the bound is silently only partly indexed, which is why the bound is
-/// configurable (issue #2021: a 3217-file Quartus `ip/altera` tree lost a
-/// third of itself to the fixed 2000).
-pub(in super::super) const WORKSPACE_SCAN_FILE_CAP: usize = 2000;
-
 /// Upper bound on the number of directories the package-database tree scan
 /// visits per workspace root, so a huge tree can't stall the package scan.
 pub(in super::super) const WORKSPACE_SCAN_DIR_CAP: usize = 4000;

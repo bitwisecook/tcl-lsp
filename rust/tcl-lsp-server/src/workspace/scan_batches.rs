@@ -21,7 +21,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use tcl_lsp_workspace::WorkspaceScanTaskWindow;
+use tcl_lsp_documents::path_admission::source_read_is_absent;
+use tcl_lsp_workspace::{WorkspaceScanTaskWindow, workspace_scan_trace};
 
 use crate::Backend;
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
@@ -71,9 +72,7 @@ impl Backend {
                 // file from the workspace index.
                 let (raw, _) = match store.read_source_as(&path, driver.analyser.script_encoding) {
                     Ok(source) => source,
-                    Err(cause)
-                        if Self::source_read_is_absent(store.as_ref(), &path, &cause) =>
-                    {
+                    Err(cause) if source_read_is_absent(store.as_ref(), &path, &cause) => {
                         return match driver.path_admission.check_for(&uri, store.as_ref()) {
                             Ok(()) => WorkspaceScanCandidate::Scanned(DiskScanOutcome::Absent(
                                 Arc::clone(&driver.path_admission),

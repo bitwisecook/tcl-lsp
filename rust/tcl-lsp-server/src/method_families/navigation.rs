@@ -89,7 +89,7 @@ impl Backend {
                         // Resolved once: the profile is a pure function of
                         // `dialect`, so re-resolving it per class only repeats
                         // the lookup.
-                        profile: tcl_catalogue::profile_for_dialect(&dialect),
+                        profile: tcl_registry::model::ingress::profile_for_dialect(&dialect),
                         analysis: &analysis,
                         method: &method_owned,
                         is_classmethod,
@@ -146,7 +146,7 @@ impl Backend {
             .resolve_method_target(
                 uri,
                 &doc.text,
-                tcl_catalogue::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 analysis,
                 pos,
             )
@@ -159,7 +159,7 @@ impl Backend {
                     &method,
                     include_decl,
                     is_classmethod,
-                    tcl_catalogue::profile_for_dialect(&doc.dialect),
+                    tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 )
                 .await?,
             );
@@ -170,7 +170,7 @@ impl Backend {
                 self.cross_file_consumer_method_references(
                     uri,
                     &doc.text,
-                    tcl_catalogue::profile_for_dialect(&doc.dialect),
+                    tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                     &seed_class,
                     &method,
                     is_classmethod,
@@ -297,7 +297,7 @@ impl Backend {
             .resolve_method_target(
                 uri,
                 &doc.text,
-                tcl_catalogue::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 analysis,
                 pos,
             )

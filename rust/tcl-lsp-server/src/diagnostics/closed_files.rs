@@ -107,7 +107,10 @@ impl Backend {
         // / watched-change refresh supersedes this run at publish time.
         let generation = self.next_closed_diag_generation(uri).await;
         let inputs = self
-            .diag_inputs(uri, tcl_catalogue::profile_for_dialect(&dialect))
+            .diag_inputs(
+                uri,
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
+            )
             .await;
         let config = inputs.closed_file_config(uri).await;
         let job = DiagJob {

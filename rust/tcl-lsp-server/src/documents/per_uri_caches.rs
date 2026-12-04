@@ -143,59 +143,31 @@ impl Backend {
     ///   claim released by [`ConvergenceGuard`] on drop), and `workspace_index`
     ///   (URI-keyed, but the cross-document index — removed under its own write
     ///   lock, batched where the caller has several URIs).
+    /// - **Per-document settings owned by the host session.** Entries in
+    ///   `document_dialect_overrides` survive retirement and are cleared by
+    ///   the command that set them.
     /// - **Keyed by *folder* URI, not document URI** — untouched by a document
     ///   retirement: `workspace_folders`, `folder_dialects`, `folder_configs`,
     ///   `folder_db_configs`, `folder_db_config_tombstones`.
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
-    #[allow(clippy::too_many_lines)] // one binding per BackendState field, by design
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
+        Self::classify_per_uri_caches(self.state.as_ref());
+        PerUriCaches {
+            autoloaded_library_uris: &self.state.session.workspace.autoloaded_library_uris,
+            rehomed_source_seeds: &self.state.session.workspace.rehomed_source_seeds,
+            last_semantic_tokens: &self.state.session.tokens.last_semantic_tokens,
+            semantic_tokens_refresh_asked: &self.state.session.tokens.semantic_tokens_refresh_asked,
+            workspace_class_analyses: &self.state.workspace_class_analyses,
+        }
+    }
+
+    fn classify_per_uri_caches(state: &BackendState) {
+        Self::classify_session(&state.session);
         let BackendState {
             // The group.
-            session:
-                crate::Session {
-                    workspace:
-                        tcl_lsp_session::workspace_state::WorkspaceState {
-                            autoloaded_library_uris,
-                            rehomed_source_seeds,
-                            workspace_index: _,
-                            package_resolver: _,
-                            workspace_folders: _,
-                            workspace_scan_gate: _,
-                            workspace_scan_ready: _,
-                            class_factory_generation: _,
-                        },
-                    tokens:
-                        crate::TokenState {
-                            last_semantic_tokens,
-                            semantic_tokens_refresh_asked,
-                            semantic_tokens_convergence: _,
-                            semantic_tokens_refresh_pending: _,
-                        },
-                    database:
-                        crate::DbState {
-                            // Retired by the database's publication path.
-                            db_files: _,
-                            db_tombstones: _,
-                            db_project_members: _,
-                            // Keyed by folder URI.
-                            folder_db_configs: _,
-                            folder_db_config_tombstones: _,
-                            // Session-wide inputs and guards.
-                            analyser_inputs_gate: _,
-                            db: _,
-                            db_project: _,
-                            db_config: _,
-                        },
-                    documents: _,
-                    client: _,
-                    edit_order: _,
-                    environment_notice: _,
-                    store: _,
-                    packs: _,
-                    configuration_reload: _,
-                },
-            workspace_class_analyses,
+            session: _,
+            workspace_class_analyses: _,
             // Per-URI, owned by a dedicated path (see the doc comment).
             diag_slots: _,
             original_declaration_registry: _,
@@ -203,24 +175,16 @@ impl Backend {
             pull_diag_cache: _,
             closed_diag_gen: _,
             closed_diag_order: _,
-            // Owned by the host session that installed it, not by any one
-            // document lifetime — cleared only by the command that set it.
-            document_dialect_overrides: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
             // Keyed by folder URI.
-            folder_dialects: _,
             folder_configs: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
             diagnostic_publisher: _,
             document_transforms: _,
-            default_dialect: _,
-            default_dialect_explicit: _,
-            warned_session_dialect: _,
-            session_dialect_override: _,
             non_ascii_mode: _,
             disabled_diagnostics: _,
             diagnostics_exclude: _,
@@ -229,9 +193,6 @@ impl Backend {
             rehoming_gate: _,
             original_source_view_build_gate: _,
             original_source_views: _,
-            discovered_tcl: _,
-            editor_library_paths: _,
-            workspace_scan_max_files: _,
             package_prefer_latest_default: _,
             package_provides: _,
             script_encoding: _,
@@ -249,10 +210,6 @@ impl Backend {
             feature_toggles: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
-            // Not keyed by URI for retirement purposes: every hit is checked
-            // against its document's full input revision, and the LRU bound
-            // retires the rest.
-            fresh_analysis_cache: _,
             edit_barrier_stall_reported: _,
             optimiser_profile: _,
             line_length: _,
@@ -268,14 +225,72 @@ impl Backend {
             live_publication_generation: _,
             live_publication_uri_generations: _,
             live_publication_gate: _,
-        } = self.state.as_ref();
-        PerUriCaches {
-            autoloaded_library_uris,
-            rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
-            workspace_class_analyses,
-        }
+        } = state;
+    }
+
+    fn classify_session<P>(
+        session: &crate::Session<crate::DocumentState, P, crate::SessionAnalysisCache>,
+    ) {
+        let crate::Session {
+            workspace:
+                tcl_lsp_session::workspace_state::WorkspaceState {
+                    autoloaded_library_uris: _,
+                    rehomed_source_seeds: _,
+                    workspace_index: _,
+                    package_resolver: _,
+                    discovered_tcl: _,
+                    editor_library_paths: _,
+                    workspace_scan_max_files: _,
+                    workspace_folders: _,
+                    workspace_scan_gate: _,
+                    workspace_scan_ready: _,
+                    class_factory_generation: _,
+                },
+            tokens:
+                crate::TokenState {
+                    last_semantic_tokens: _,
+                    semantic_tokens_refresh_asked: _,
+                    semantic_tokens_convergence: _,
+                    semantic_tokens_refresh_pending: _,
+                },
+            database:
+                crate::DbState {
+                    // Retired by the database's publication path.
+                    db_files: _,
+                    db_tombstones: _,
+                    db_project_members: _,
+                    // Keyed by folder URI.
+                    folder_db_configs: _,
+                    folder_db_config_tombstones: _,
+                    // Session-wide inputs and guards.
+                    analyser_inputs_gate: _,
+                    db: _,
+                    db_project: _,
+                    db_config: _,
+                },
+            dialects:
+                tcl_lsp_session::dialect_state::DialectState {
+                    // Owned by the host session that installed it.
+                    document_dialect_overrides: _,
+                    // Keyed by folder URI.
+                    folder_dialects: _,
+                    // Session-wide settings and warning state.
+                    default_dialect: _,
+                    default_dialect_explicit: _,
+                    warned_session_dialect: _,
+                    session_dialect_override: _,
+                },
+            documents: _,
+            client: _,
+            edit_order: _,
+            environment_notice: _,
+            store: _,
+            packs: _,
+            configuration_reload: _,
+            // Every hit checks the document's full input revision. The LRU
+            // bounds entries that are no longer read.
+            fresh_analysis_cache: _,
+        } = session;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry

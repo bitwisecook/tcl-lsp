@@ -18,7 +18,8 @@ import sys
 
 
 def main(path, out, fde_out=None):
-    data = open(path, "rb").read()
+    with open(path, "rb") as _file_stream:
+        data = _file_stream.read()
     shoff = struct.unpack_from("<Q", data, 0x28)[0]
     shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x3A)
     secs = []
@@ -44,14 +45,15 @@ def main(path, out, fde_out=None):
         s = data[o:e] if e > 0 else b""
         return s.decode() if s and all(32 <= b < 127 for b in s) else None
 
-    _, a, o, sz = next(s for s in secs if s[0] == "set_tclcmd")
+    _, a, _o, sz = next(s for s in secs if s[0] == "set_tclcmd")
     rows = []
     for va in range(a + 16, a + sz - 31, 32):
         p, fn, cd, z = struct.unpack_from("<QQQQ", data, va2off(va))
         name = cstr(p)
         if name:
             rows.append(f"{name}\t{fn:#x}\t{cd:#x}\t{z:#x}")
-    open(out, "w").write("\n".join(rows) + "\n")
+    with open(out, "w") as _file_stream:
+        _file_stream.write("\n".join(rows) + "\n")
     print(len(rows), "commands")
 
     if fde_out:
@@ -63,7 +65,8 @@ def main(path, out, fde_out=None):
             va + struct.unpack_from("<i", data, off + 12 + 8 * i)[0]
             for i in range(count)
         )
-        open(fde_out, "w").write("\n".join(hex(x) for x in starts) + "\n")
+        with open(fde_out, "w") as _file_stream:
+            _file_stream.write("\n".join(hex(x) for x in starts) + "\n")
         print(count, "function starts")
 
 

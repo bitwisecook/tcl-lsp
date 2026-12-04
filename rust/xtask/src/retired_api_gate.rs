@@ -532,6 +532,7 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "has_command_in_this_dialect",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_registry_lookup.rs",
             "rust/tcl-registry/src/",
             "rust/tcl-codegen/src/codegen/",
             "rust/tcl-spectcl-it/tests/jim/jim_own_surface.rs",
@@ -561,6 +562,8 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "is_placement_gated_package",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
+            "rust/tcl-catalogue/tests/tcllib_packages.rs",
             "rust/tcl-registry/src/",
             "rust/xtask/src/gen_bundled_manifests.rs",
             "rust/tcl-catalogue/tests/tcllib_packages.rs",
@@ -598,6 +601,7 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "ESTABLISHES_VARIABLE_TRACE",
         owners: &[
+            "rust/tcl-dialect-tcl/src/trace.rs",
             "rust/tcl-registry/",
             "rust/tcl-dialect-tcl/src/trace.rs",
             // The registry sweep, hosted by `tcl-spectcl` because it loads
@@ -633,12 +637,14 @@ const OWNED: &[OwnedPattern] = &[
     // it never spells `DeclaredSurface` itself, so it is not listed as an
     // owner: an inert entry would silence a future hand-built
     // `DeclaredSurface::new()` there instead of catching it. The retained
-    // source entry, the optimiser's source-owner options and the LSP server's
+    // source entry, the optimiser's source-owner options and the LSP session's
     // fresh-analysis and proposal inputs carry the workspace set the same way;
     // `declared_frame_effects.rs` reads it only through `DocumentCommandSurface`.
     OwnedPattern {
         needle: "DeclaredSurface",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
             "rust/tcl-registry/src/",
             "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
             "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
@@ -646,7 +652,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-binding/src/command_binding/retained_source.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
             "rust/tcl-binding/src/declared_frame_effects.rs",
-            "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
+            "rust/tcl-lsp-session/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",
             "rust/tcl-model/src/input/source_settings.rs",

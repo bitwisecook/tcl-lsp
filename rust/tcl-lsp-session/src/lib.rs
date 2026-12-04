@@ -28,11 +28,13 @@ pub mod configuration;
 mod database_queries;
 pub mod db_state;
 pub mod diagnostic_read_cancellation;
+pub mod dialect_state;
 pub mod document_path;
 pub mod document_store;
 pub mod edit_order;
 pub mod environment_notice;
 pub mod factory_sources;
+pub mod fresh_analysis_cache;
 pub mod pack_state;
 pub mod path_glob;
 pub mod positions;
@@ -40,6 +42,7 @@ pub mod project_configuration;
 pub mod proposal_diagnostics;
 pub mod rt;
 pub mod serve_error;
+pub mod setting_parsers;
 pub mod source_inputs;
 pub mod token_state;
 pub mod tracked_locks;
@@ -52,6 +55,7 @@ use std::sync::Arc;
 use client_sink::ClientSink;
 use configuration::ConfigurationReload;
 use db_state::DbState;
+use dialect_state::DialectState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
 use environment_notice::EnvironmentNotice;
@@ -61,7 +65,7 @@ use vfs::SourceStore;
 use workspace_state::WorkspaceState;
 
 /// Live document, client and database services for one editor connection.
-pub struct Session<D, P> {
+pub struct Session<D, P, C> {
     /// Outbound editor messages and requests.
     pub client: Arc<dyn ClientSink>,
     /// Source provider chosen by the native, browser or WASI host.
@@ -76,15 +80,19 @@ pub struct Session<D, P> {
     pub tokens: TokenState,
     /// Project indexing and scan readiness.
     pub workspace: WorkspaceState,
+    /// Dialect configuration and overrides for this editor connection.
+    pub dialects: DialectState,
     /// The published workspace pack set and its watcher registrations.
     pub packs: PackState<P>,
     /// Configuration and dismissal state for tool environment notices.
     pub environment_notice: Arc<EnvironmentNotice>,
     /// Coalesces bursts of settings changes for this editor connection.
     pub configuration_reload: Arc<ConfigurationReload>,
+    /// Retained fresh and structure-only analyses for current source inputs.
+    pub fresh_analysis_cache: std::sync::Mutex<C>,
 }
 
-impl<D, P: Default> Session<D, P> {
+impl<D, P: Default, C: Default> Session<D, P, C> {
     /// Start with an empty open-document map and the host's database inputs.
     #[must_use]
     pub fn new(
@@ -102,9 +110,11 @@ impl<D, P: Default> Session<D, P> {
             database,
             tokens: TokenState::default(),
             workspace: WorkspaceState::new(workspace_index),
+            dialects: DialectState::new(),
             packs: PackState::default(),
             environment_notice,
             configuration_reload: Arc::default(),
+            fresh_analysis_cache: std::sync::Mutex::default(),
         }
     }
 }

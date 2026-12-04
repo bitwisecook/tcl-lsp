@@ -39,6 +39,8 @@ mod ensemble_tables;
 
 use std::cell::RefCell;
 
+mod release_tables;
+
 /// A `Write` sink backed by a shared buffer the test can read afterwards.
 #[derive(Clone)]
 struct Capture(Rc<RefCell<Vec<u8>>>);

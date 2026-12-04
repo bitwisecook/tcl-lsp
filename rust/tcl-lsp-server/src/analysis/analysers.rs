@@ -19,9 +19,9 @@
 //! The configured analyser, the dialect registry and the analyser configuration input.
 
 use super::super::Backend;
-use super::super::configuration::PolicyLayers;
 use std::sync::Arc;
 use tcl_compiler::analyser::NonAsciiMode;
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_session::analyser_inputs::{
     AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
 };
@@ -111,7 +111,7 @@ impl Backend {
         // directly also spares the db mutex a lock on a path that only ever
         // forwarded.
         Arc::clone(
-            tcl_catalogue::environment_for_dialect(dialect)
+            tcl_registry::model::resolve_environment(dialect)
                 .default_context_registry()
                 .commands(),
         )

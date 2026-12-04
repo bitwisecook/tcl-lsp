@@ -409,7 +409,7 @@ rust/tcl-lsp-server/src/navigation/logical_declarations.rs	name-resolution	resol
 rust/tcl-lsp-server/src/navigation/symbol_resolution.rs	name-resolution	resolve_workspace_symbols_for_binding:resolve_workspace_symbols_for_binding	-	1
 rust/tcl-lsp-server/src/readonly_reference_reports/source_views/call_hierarchy.rs	source-walk	walk_original_source_view_calls:walk_original_source_view_calls	-	1
 rust/tcl-lsp-server/src/readonly_reference_reports/source_views/frontier_walk.rs	source-walk	visit_original_source_view:visit_original_source_view	-	1
-rust/tcl-lsp-server/src/workspace/package_database.rs	source-reader	document_module_paths:segment_commands_with_offset_and_config	-	1
+rust/tcl-lsp-workspace/src/package_database.rs	source-reader	document_module_paths:segment_commands_with_offset_and_config	-	1
 rust/tcl-mcp/src/irule_gen.rs	source-reader	sole_source_word:native_script_words_in	-	1
 rust/tcl-mcp/src/irule_gen.rs	source-reader	source_header_hint:native_script_words_in	-	1
 rust/tcl-mcp/src/irule_test.rs	source-walk	walk_flow:walk_flow	-	1

@@ -18,17 +18,18 @@
 
 //! Publication of an editor buffer: its source, a dialect change and its close.
 
-use super::super::analysis::FreshAnalysisSeed;
 use super::super::documents::{DocumentPathAdmission, DocumentPublication, DocumentSourceResult};
 use super::super::{Backend, DocumentState, vfs};
 use super::dependency_waits::{LivePublicationRetry, LivePublicationWait};
 use super::{
     ClosePublicationLocks, LiveSourceContents, LiveSourceLocks, OpenPublicationLocks,
-    PublishedSourcePaths, ReopenPublicationLocks,
+    PublishedSourcePaths, ReopenPublicationLocks, project_source_admission,
 };
+use crate::FreshAnalysisSeed;
 use std::future::Future;
 use std::sync::Arc;
 use tcl_lsp_session::project_configuration::sync_db_project_membership_with_configurations;
+use tcl_lsp_session::source_inputs::set_admitted_db_sources_locked;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -602,12 +603,13 @@ impl Backend {
             folder_configs,
         } = locks;
         DocumentPathAdmission::with_current(&[admission], store, || {
-            let source_membership_changed = Self::set_admitted_db_sources_locked(
+            let source_membership_changed = set_admitted_db_sources_locked(
                 &mut db,
                 &mut files,
                 &mut tombstones,
                 std::iter::once((admission, text, dialect)),
                 published_paths,
+                project_source_admission,
             );
             let (removals, additions) = if project_member {
                 (None, Some(uri))

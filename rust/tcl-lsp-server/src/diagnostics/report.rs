@@ -23,8 +23,8 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 
-use crate::configuration::PolicyLayers;
 use crate::rewrite_wire;
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 use super::command_refinement::{
     cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
@@ -79,10 +79,13 @@ fn lifted_report_with_rewrite_source(
     source: Option<&rewrite_wire::RewriteWireSource>,
 ) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
     let report = published_report(doc, produced, layers, directives, analysis);
-    let payloads = rewrite_wire::original_rewrite_payloads(doc, &report, analysis, source);
-    tcl_lsp_diagnostics::lift_report(doc.text, &report, |finding| {
-        payloads.get(&std::ptr::from_ref(finding)).cloned()
-    })
+    if let Some(source) = source {
+        tcl_lsp_diagnostics::lift_report_with_rewrites(doc, &report, analysis, |analysis| {
+            source.association(doc, analysis)
+        })
+    } else {
+        tcl_lsp_diagnostics::lift_report(doc.text, &report, |_| None)
+    }
 }
 
 /// `produced` plus the report's own producers under `layers` and

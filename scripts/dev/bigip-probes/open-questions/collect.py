@@ -17,6 +17,7 @@ Every object is tcllsp_oq_col_*; the pool and virtuals are deleted at the end.
 """
 
 import json
+import logging
 import os
 import socket
 import ssl
@@ -84,7 +85,7 @@ def sink(port, out):
                 if not b:
                     break
                 chunks.append([round(time.time() - t0, 3), len(b)])
-        except Exception as e:
+        except OSError as e:
             chunks.append(["error", type(e).__name__])
         c.close()
         with lock, open(out, "a") as f:
@@ -175,7 +176,7 @@ def profiles(cmd):
 
 def ssh(cmd, stdin=None):
     return subprocess.run(
-        SSH + [cmd], input=stdin, capture_output=True, text=True
+        SSH + [cmd], check=False, input=stdin, capture_output=True, text=True
     ).stdout
 
 
@@ -222,16 +223,16 @@ def client(cmd, port, pattern):
                 if not b:
                     break
                 got += b
-        except Exception as e:
+        except OSError as e:
             err = type(e).__name__
         reply = got[:60].decode(errors="replace")
-    except Exception as e:
+    except OSError as e:
         err, reply = type(e).__name__, ""
     t_close = int((time.time() - t_conn) * 1000)
     try:
         s.close()
-    except Exception:
-        pass
+    except OSError:
+        logging.getLogger(__name__).debug("Network probe failed", exc_info=True)
     return local, err, f"[close@{t_close}ms] " + reply
 
 
@@ -325,27 +326,31 @@ def run(cmd, sink_ip, sink_port, out):
 
 
 def report(path, sink_log=None):
-    sinks = [json.loads(l) for l in open(sink_log)] if sink_log else []
-    for line in open(path):
-        r = json.loads(line)
-        print(
-            f"\n== {r['cmd']}::collect{size_word(r['size'])} ({'re-arm' if r['rearm'] else 'once'})"
-            + (f"  LOAD: {r['load'][:120]}" if r["load"] else "")
-        )
-        for t in r["trials"]:
-            evs = [e for e in t["events"] if e.startswith("ev=")]
-            lens = ",".join(
-                e.split("len=")[1]
-                + ("@" + e.split("ms=")[1].split("|")[0] if "ms=" in e else "")
-                for e in evs
-            )
-            closed = next((e for e in t["events"] if e.startswith("closed")), "")
-            # sink connection whose start falls in this trial's window
-            sk = [s for s in sinks if t["t"] - 0.2 <= s["t"] <= t["t"] + 3.0]
-            skt = "/".join(str(s["total"]) for s in sk) if sk else "-"
+    sinks = []
+    if sink_log:
+        with open(sink_log) as source:
+            sinks = [json.loads(line) for line in source]
+    with open(path) as _file_stream:
+        for line in _file_stream:
+            r = json.loads(line)
             print(
-                f"  {t['pattern']:14s} events=[{lens}] {closed:12s} sink={skt:8s} err={t['err'] or '-'} reply={t['reply'][:40]!r}"
+                f"\n== {r['cmd']}::collect{size_word(r['size'])} ({'re-arm' if r['rearm'] else 'once'})"
+                + (f"  LOAD: {r['load'][:120]}" if r["load"] else "")
             )
+            for t in r["trials"]:
+                evs = [e for e in t["events"] if e.startswith("ev=")]
+                lens = ",".join(
+                    e.split("len=")[1]
+                    + ("@" + e.split("ms=")[1].split("|")[0] if "ms=" in e else "")
+                    for e in evs
+                )
+                closed = next((e for e in t["events"] if e.startswith("closed")), "")
+                # sink connection whose start falls in this trial's window
+                sk = [s for s in sinks if t["t"] - 0.2 <= s["t"] <= t["t"] + 3.0]
+                skt = "/".join(str(s["total"]) for s in sk) if sk else "-"
+                print(
+                    f"  {t['pattern']:14s} events=[{lens}] {closed:12s} sink={skt:8s} err={t['err'] or '-'} reply={t['reply'][:40]!r}"
+                )
 
 
 if __name__ == "__main__":

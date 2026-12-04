@@ -116,7 +116,7 @@ impl Backend {
             .resolve_method_target(
                 uri,
                 &doc.text,
-                tcl_catalogue::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 analysis,
                 pos,
             )

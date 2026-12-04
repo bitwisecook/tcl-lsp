@@ -25,13 +25,13 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | --- | --- | --- |
 | none | absent | 12 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 16 |
-| shipped-builtin | builtin | 303 |
+| shipped-builtin | absent (known gap) | 17 |
+| shipped-builtin | builtin | 305 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
 | tcl-body parray.tcl | stdlib parray.tcl | 1 |
-| **total** | | 353 |
+| **total** | | 356 |
 
 | command | release | backing | wasm | vm | note |
 | --- | --- | --- | --- | --- | --- |
@@ -224,7 +224,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lset` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lsort` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `modf` | 9.1 | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) integer/fractional split; unsupported in runtime/rust |
-| `my` | 9.0 | shipped-builtin | object | builtin |  |
+| `my` | 9.0 | shipped-builtin | object | absent |  |
 | `mymethod` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
 | `namespace` | 9.0 | shipped-builtin | builtin | absent |  |
 | `next` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::next`; source spelling requires its lookup context |
@@ -272,6 +272,9 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tailcall` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::InitAutoPath` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `tcl::build-info` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `tcl::clock::ConvertLocalToUTC` | 9.0 | shipped-builtin | absent (known gap) | absent | The Tcl 9 clock worker is not registered by the WASM runtime. |
+| `tcl::clock::GetJulianDayFromEraYearMonthDay` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `tcl::clock::GetJulianDayFromEraYearWeekDay` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc::abs` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc::acos` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc::acosh` | 9.1 | shipped-builtin | builtin | builtin |  |

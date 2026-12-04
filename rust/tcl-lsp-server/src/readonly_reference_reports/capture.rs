@@ -355,18 +355,14 @@ impl Backend {
                 };
 
                 admission.check_for(uri, self.session.store.as_ref())?;
-                let sidecar_revision = self
-                    .fresh_analysis_cache
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .revision();
+                let sidecar_revision = self.session.sidecar_revision();
                 let mut driver = self
                     .fresh_analysis_driver(admission)
                     .await
                     .into_source_shell();
                 // Every capture attempt of every coarse token request used to
                 // re-analyse the same text; key it exactly as the seed cache.
-                let key = super::super::fresh_analysis_cache::FreshAnalysisKey {
+                let key = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisKey {
                     text: Arc::clone(&snapshot.text),
                     dialect: snapshot.dialect.clone(),
                     path_admission: Arc::clone(&driver.path_admission),
@@ -379,7 +375,8 @@ impl Backend {
                         .ok(),
                 };
                 let cached = key.resolved_input.as_ref().and_then(|_| {
-                    self.fresh_analysis_cache
+                    self.session
+                        .fresh_analysis_cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
                         .get_structure(uri, &key)
@@ -397,6 +394,7 @@ impl Backend {
                                 uri: original_uri,
                             })??;
                     let mut cache = self
+                        .session
                         .fresh_analysis_cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);

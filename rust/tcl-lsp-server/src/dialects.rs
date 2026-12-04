@@ -19,18 +19,18 @@
 //! Dialect resolution for open and closed documents: overrides, folder defaults, language ids and in-source hints.
 
 use super::Backend;
-use super::configuration::{
-    FolderConfig, normalize_config_payload, settings_environment_kind_enabled,
-    settings_non_ascii_mode, view_only_schemes_in, workspace_trust_in,
-};
 use super::documents::{DocumentPathAdmission, DocumentSourceResult};
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
 use tcl_ide_f5::bigip as core_bigip;
+use tcl_lsp_session::dialect_state::{merged_folder_dialect_overrides, session_dialect_from};
+use tcl_lsp_session::setting_parsers::{
+    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
+    view_only_schemes_in, workspace_trust_in,
+};
 use tcl_session::config_ini;
 use tcl_session::dialects::{self, DialectInputs};
-use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{InitializeParams, Uri};
 
 /// The iRules dialect key.  A BIG-IP config's `ltm rule { … }` bodies are iRules
@@ -40,40 +40,6 @@ pub(super) const IRULES_DIALECT: &str = "f5-irules";
 
 /// The iApps dialect key — an APL presentation's embedded `[ … ]` Tcl.
 pub(super) const IAPPS_DIALECT: &str = "f5-iapps";
-
-/// The debounced, detached diagnostics worker for one document.
-///
-/// A free function rather than an inline `tokio::spawn` body so it can
-/// **respawn itself for a peer document**: refreshing cross-file call-site
-/// evidence here can invalidate another file's diagnostics, and that file's
-/// own worker has to be (re)started to republish them.
-/// See [`Backend::session_dialect`].
-pub(super) async fn session_dialect_from(
-    session_override: &Mutex<Option<String>>,
-    default_dialect: &Mutex<String>,
-) -> String {
-    let session_override = session_override.lock().await.clone();
-    dialects::session_dialect_from(session_override, async {
-        default_dialect.lock().await.clone()
-    })
-    .await
-}
-
-/// See [`Backend::folder_dialect_overrides`].
-pub(super) async fn merged_folder_dialect_overrides(
-    folder_dialects: &Mutex<Vec<(Uri, String)>>,
-    folder_configs: &Mutex<Vec<(Uri, FolderConfig)>>,
-) -> Vec<(Uri, String)> {
-    let overrides = folder_dialects.lock().await.clone();
-    let from_config: Vec<(Uri, String)> = {
-        let configs = folder_configs.lock().await;
-        configs
-            .iter()
-            .filter_map(|(folder, fc)| fc.dialect.clone().map(|d| (folder.clone(), d)))
-            .collect()
-    };
-    dialects::merge_folder_dialect_overrides(overrides, from_config, |uri| uri.as_str())
-}
 
 #[cfg(test)]
 #[derive(Clone, Copy)]
@@ -288,7 +254,7 @@ impl Backend {
                 }
                 parsed.push((url, dialect.to_owned()));
             }
-            *self.folder_dialects.lock().await = parsed;
+            *self.session.dialects.folder_dialects.lock().await = parsed;
         }
         // Diagnostic settings (`tclLsp.style.nonAscii` /
         // `tclLsp.diagnostics.<CODE>`), accepted in either the nested or
@@ -334,7 +300,9 @@ impl Backend {
     /// The deliberate per-document dialect in force for `uri`, if a host
     /// installed one with `tcl-lsp.setDocumentDialectOverride`.
     async fn document_dialect_override(&self, uri: &Uri) -> Option<String> {
-        self.document_dialect_overrides
+        self.session
+            .dialects
+            .document_dialect_overrides
             .lock()
             .await
             .get(uri.as_str())
@@ -344,17 +312,29 @@ impl Backend {
     /// One snapshot of every per-document override, for a caller resolving
     /// many URIs off-lock (the watched-files batch reindex).
     pub(super) async fn document_dialect_override_snapshot(&self) -> Arc<HashMap<String, String>> {
-        Arc::new(self.document_dialect_overrides.lock().await.clone())
+        Arc::new(
+            self.session
+                .dialects
+                .document_dialect_overrides
+                .lock()
+                .await
+                .clone(),
+        )
     }
 
     /// The session-wide fallback dialect: the deliberate
-    /// [`crate::BackendState::session_dialect_override`] when one is in force, otherwise
-    /// the configured [`crate::BackendState::default_dialect`].
+    /// [`session_dialect_override`][tcl_lsp_session::dialect_state::DialectState::session_dialect_override]
+    /// when one is in force, otherwise the configured
+    /// [`default_dialect`][tcl_lsp_session::dialect_state::DialectState::default_dialect].
     ///
     /// The one read point for that tier, so a configuration pull rewriting
     /// `default_dialect` cannot silently revert an override.
     pub(super) async fn session_dialect(&self) -> String {
-        session_dialect_from(&self.session_dialect_override, &self.default_dialect).await
+        session_dialect_from(
+            &self.session.dialects.session_dialect_override,
+            &self.session.dialects.default_dialect,
+        )
+        .await
     }
 
     /// Every per-folder dialect override in effect, as the
@@ -378,7 +358,12 @@ impl Backend {
     /// still picks the longest matching folder prefix, so a nested folder
     /// shadows its parent whichever source each of them came from.
     pub(super) async fn folder_dialect_overrides(&self) -> Vec<(Uri, String)> {
-        merged_folder_dialect_overrides(&self.folder_dialects, &self.folder_configs).await
+        merged_folder_dialect_overrides(
+            &self.session.dialects.folder_dialects,
+            &self.folder_configs,
+            |config| config.dialect.as_deref(),
+        )
+        .await
     }
 
     /// Adapt an open document and settings snapshot to the shared policy.
@@ -413,7 +398,7 @@ impl Backend {
         // validator: sweep-pinned to the profile's own point for every
         // catalogue environment, and the lenient sink (every unknown name)
         // carries no vendor package, exactly as `find` answering `None` did.
-        tcl_catalogue::document_context_for_dialect(dialect)
+        tcl_registry::model::static_document_context_for(dialect)
             .authoring_query()
             .carries("bigip")
     }

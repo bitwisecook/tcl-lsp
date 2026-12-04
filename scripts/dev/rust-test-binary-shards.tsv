@@ -493,7 +493,9 @@
 5	tcl-spectcl-it::it_5	test	tcl-spectcl-it	it_5
 5	tcl-syntax::jim_name_resolution_conformance	test	tcl-syntax	jim_name_resolution_conformance
 5	tcl-syntax::variable_resolution_conformance	test	tcl-syntax	variable_resolution_conformance
+5	tcl-model	lib	tcl-model	tcl_model
 5	tcl-value-syntax	lib	tcl-value-syntax	tcl_value_syntax
+5	tcl-values	lib	tcl-values	tcl_values
 5	tcl-version	lib	tcl-version	tcl_version
 5	tcl-vm	lib	tcl-vm	tcl_vm
 5	tcl-vm-cli::bin/tclvm	bin	tcl-vm-cli	tclvm
@@ -510,6 +512,8 @@
 5	tcl-vm-it::oo_unknown_dispatch_e2e	test	tcl-vm-it	oo_unknown_dispatch_e2e
 4	tcl-source	lib	tcl-source	tcl_source
 4	tcl-source::it_4	test	tcl-source	it_4
+4	tcl-ir	lib	tcl-ir	tcl_ir
+4	tcl-ir::cfg_and_procedure_identity	test	tcl-ir	cfg_and_procedure_identity
 4	tcl-source-store	lib	tcl-source-store	tcl_source_store
 2	tcl-bigip-it	lib	tcl-bigip-it	tcl_bigip_it
 2	tcl-bigip-it::integration	test	tcl-bigip-it	integration
@@ -609,7 +613,3 @@
 4	tcl-lsp-workspace::scan_tasks	test	tcl-lsp-workspace	scan_tasks
 4	tcl-session	lib	tcl-session	tcl_session
 4	tcl-session::dialects	test	tcl-session	dialects
-4	tcl-ir	lib	tcl-ir	tcl_ir
-4	tcl-ir::cfg_and_procedure_identity	test	tcl-ir	cfg_and_procedure_identity
-4	tcl-model	lib	tcl-model	tcl_model
-4	tcl-values	lib	tcl-values	tcl_values

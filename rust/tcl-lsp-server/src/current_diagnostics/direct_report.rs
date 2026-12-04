@@ -215,7 +215,10 @@ impl Backend {
                 .clone()
         };
         let inputs = self
-            .diag_inputs(uri, tcl_catalogue::profile_for_dialect(&dialect))
+            .diag_inputs(
+                uri,
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
+            )
             .await;
         let job = inputs
             .capture_job(uri)
@@ -244,7 +247,7 @@ impl Backend {
                         text: &job.text,
                         analysis_text: &analysis_text,
                         decode_report: job.decode_report.as_ref(),
-                        dialect: tcl_catalogue::profile_for_dialect(&job.dialect),
+                        dialect: tcl_registry::model::ingress::profile_for_dialect(&job.dialect),
                         language_id: &job.language_id,
                         policy_layers: &inputs.policy_layers,
                     },
@@ -294,7 +297,7 @@ impl Backend {
     ) -> Result<Vec<tower_lsp_server::ls_types::Diagnostic>, DirectDiagnosticProductionFailure>
     {
         let analysis_text = tcl_lexer::normalise_lone_cr(&job.text);
-        let profile = tcl_catalogue::profile_for_dialect(&job.dialect);
+        let profile = tcl_registry::model::ingress::profile_for_dialect(&job.dialect);
         let salsa_ctx = SalsaAnalysisCtx {
             db: &inputs.db,
             uri,

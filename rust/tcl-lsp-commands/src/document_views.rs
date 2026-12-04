@@ -18,12 +18,71 @@
 
 //! Read-only projections of supplied Tcl source and retained analysis.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_views::tk_preview::{TkUiModel, analyse_tk_ui_with_analysis};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
+
+/// The requested version and raw source fingerprint for Tk preview.
+pub struct TkPreviewOptions {
+    /// The requested editor version, when the editor can supply one.
+    pub version: Option<i32>,
+    /// The case-normalised hexadecimal digest, when supplied by the editor.
+    pub sha256: Option<String>,
+}
+
+impl TkPreviewOptions {
+    /// Validate the snapshot options after the request's document URI is parsed.
+    pub fn parse(request: &Map<String, Value>) -> Result<Self, &'static str> {
+        let version = request
+            .get("version")
+            .map(|value| {
+                value
+                    .as_i64()
+                    .and_then(|value| i32::try_from(value).ok())
+                    .ok_or("Tk preview version must be a 32-bit integer")
+            })
+            .transpose()?;
+        let sha256 = request
+            .get("document_sha256")
+            .map(|value| {
+                let hash = value
+                    .as_str()
+                    .ok_or("Tk preview document_sha256 must be a string")?;
+                if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    return Err("Tk preview document_sha256 must be a SHA-256 hex digest");
+                }
+                Ok(hash.to_ascii_lowercase())
+            })
+            .transpose()?;
+        Ok(Self { version, sha256 })
+    }
+}
+
+/// Source and optional dialect accepted by both compiler explorer commands.
+pub struct ExplorerSource<'a> {
+    /// The source bytes supplied by the caller.
+    pub source: &'a str,
+    /// An explicit dialect, or `None` to use the session fallback.
+    pub dialect: Option<&'a str>,
+}
+
+impl<'a> ExplorerSource<'a> {
+    /// Read the shared positional arguments. Blank source cannot be compiled.
+    #[must_use]
+    pub fn parse(arguments: &'a [Value]) -> Option<Self> {
+        let source = arguments.first().and_then(Value::as_str)?;
+        if source.trim().is_empty() {
+            return None;
+        }
+        Some(Self {
+            source,
+            dialect: arguments.get(1).and_then(Value::as_str),
+        })
+    }
+}
 
 /// Project Tk widget facts and stamp them with the snapshot the editor requested.
 #[must_use]

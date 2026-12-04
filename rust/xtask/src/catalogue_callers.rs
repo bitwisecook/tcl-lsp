@@ -141,6 +141,10 @@ const ALLOWED: &[(&str, &str)] = &[
         "tests: a runtime context agrees with every catalogue profile",
     ),
     (
+        "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
+        "tests: the semantic handle agrees with every catalogue profile",
+    ),
+    (
         "rust/tcl-registry/src/native_argument_role_hook.rs",
         "shipped hooks: each catalogue surface layer is searched for a hook's owner",
     ),

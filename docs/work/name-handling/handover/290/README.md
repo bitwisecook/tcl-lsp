@@ -271,3 +271,170 @@ the Tcl and Jim oracle result. The separate compiler-check database
 opt-in reached 525 of 895 corpus files with no mismatches before a
 bounded slice timeout. Item 596 records that timeout and the range left
 for comparison.
+
+## Completed native comparison on 4 December 2026
+
+The three native suites completed at `ebb828fc8` using Tclsh 8.4.20,
+8.5.19, 8.6.18, 9.0.4 and 9.1.0, Jim, and this revision's Tcl VM and
+Rust runtime. Each `added/cleared` count compares failing test names.
+
+| Suite | Passed | Failed | Inherited opt-ins | vs. `2e1941cd` | vs. `1a63110b` | vs. `bcb0736c` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tcl-lsp-core-it` (now `tcl-lsp-it`) | 4222 | 1017 | 0 | 20/1 | 0/0 | 0/0 |
+| `tcl-lsp-db-it` | 164 | 47 | 3 | 0/0 | 0/0 | 0/0 |
+| `tcl-lsp-server-it` | 238 | 40 | 0 | 3/3 | 4/1 | 3/2 |
+
+The server names added against `1a63110b` are
+`diagnostic_pipeline_public::global_exclude_glob_filters_only_matching_documents_and_can_be_cleared`
+(591), `documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols`
+(593), `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+(561) and
+`spec_packs_public::syncing_a_workspace_pack_makes_an_open_document_analyzable`
+(595). The three original-base additions are tracked in 568, 591 and
+595. The rest of the original-base additions in the core suite are
+recorded in 566 and 574–581, with the same names as the previous stage.
+
+The isolated reruns at the same revision passed the diagnostic exclusion
+and pack-backed constant-fold tests. The source-pair test again received
+an empty initial workspace symbol result before sending the rename.
+The comparison table retains the full-run outcomes. The inherited
+compiler-check corpus opt-in also timed out in a five-file retry starting
+at offset 525, as recorded in item 596.
+
+## Handler custody follow-on on 4 December 2026
+
+The documents crate issues and looks up the bounded document-transform
+and source-context receipts. The transport still checks the retained
+inputs and publishes the receipt under the current source transaction.
+The diagnostics crate shapes complete, verified optimiser rewrite
+groups for the wire. The transport supplies the document or proposal
+source association. The navigation crate formats full, range and delta
+semantic-token responses. The transport keeps the cache and source
+publication transactions. The classifier manifests and WASM selection
+include the concurrent compiler split's `tcl-binding` package.
+
+The workspace crate builds and extends the package resolver, folds
+document-local `auto_path` and module paths, and resolves configured
+library paths in their existing order. The transport requests scans
+and publishes the resulting resolver under its existing transaction.
+The shared scan trace uses the same opt-in environment setting.
+
+The commands crate maps the 39 execute-command names to typed routes and
+supplies their advertised order. The transport forwards the typed routes
+through the existing request and publication paths. The wire tests check
+advertisement order and the null response for an unsupported name.
+
+The diagnostics crate owns worker admission, per-document claims and
+the trailing-edge debounce. The session checks whether captured cross-file
+evidence can affect the next diagnostic result under the existing database
+and file-map lock order. The transport still assembles the jobs and
+coordinates publication and refreshes.
+
+At `2a7f57ca4`, `cargo tree --locked -e normal --prefix none --format '{p}'`
+counts the following unique dependencies after excluding each root package.
+
+| Owner | Dependencies |
+| --- | ---: |
+| `tcl-session` | 46 |
+| `tcl-lsp-session` | 111 |
+| `tcl-lsp-documents` | 81 |
+| `tcl-lsp-workspace` | 116 |
+| `tcl-lsp-diagnostics` | 171 |
+| `tcl-lsp-navigation` | 113 |
+| `tcl-lsp-commands` | 153 |
+| `tcl-lsp-server` | 462 |
+
+The server depends on 235 `tcl-lib-*` crates through `tcl-catalogue`.
+The 202-dependency target therefore depends on the shipped catalogue
+representation. Item 307 owns the library-image move.
+
+The hosted `cargo xtask crate-layer --write` at `2a7f57ca4` classified
+358 crates with 319 generated bans and 48 exceptions. Its complete output
+replaced `deny.toml`. All Cargo manifests, locks and rank ledger files
+match that revision. The same run found two stale package-discovery
+references in the owner-resolution contract, which `0ee4c23a8` repointed
+to the workspace crate. The other 49 gates passed.
+[Generated rank artifact and gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47310233202)
+
+The fresh and structure-only analysis cache now lives in the session. Its
+keys retain the complete source, analyser and sidecar inputs, with the host
+supplying the checked path admission and the concrete analysis result.
+The source-byte budget, eviction order and publication lock order stay with
+the same operations.
+
+The workspace crate installs the index's source resolver, resolves source
+and entry-point paths through the documents crate's URI projection, and
+partitions watched-file batches. The transport registers watchers, admits
+changed paths and publishes the resulting source transactions.
+
+At `99d5c1c0`, workspace Clippy passed with `--all-targets -- -D warnings`.
+`cargo xtask crate-layer --write` checked 358 crates, 319 generated bans and
+48 exceptions and left `deny.toml` byte-identical. All 50 `make xtask-gates`
+checks passed with zero added failures against `2e1941cd` and `1a63110b`.
+The workspace handler's normal dependency count is now 117. The other
+counts in the table are unchanged.
+
+The focused protocol run at `3a6a9811a` passed 29 handler cases and failed
+the workspace-symbol case in item 597. The repeated selection at
+`b36f0736e` passed all 30 handler cases. Command advertisement, unsupported
+command responses and both diagnostics scheduling tests passed at both
+revisions. [Earlier run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998) · [Repeat](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311943621)
+
+The completed Core targets at `2a7f57ca4` and `3a6a9811a` each report
+1,554 passes and the same 628 failing names as `ebb828fc8` in those targets.
+Item 598 records the `core_units` abort that left both comparisons
+incomplete. Two database cases needed the pinned Tcllib corpus in the
+hosted setup. Provisioning now includes that corpus in all three native
+suite jobs. The exact `99d5c1c0` suite comparison is running.
+
+The complete hosted server suite at `3a6a9811a` passed 237 tests and
+reported 41 failing names. Four were new against `2e1941cd` and five
+against `1a63110b`. Items 561, 568, 593 and 595 already cover the
+document outline, workspace symbol and pack reload cases. Item 601
+records both new autoload definition failures and the Tclsh and Jim
+results for the shared fixture. [Hosted server run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998/job/144968680346)
+
+The LSP session also owns the six dialect locks and the asynchronous
+fallback and folder snapshots. The provider retains the same shared
+handles and reads each lock in the same order. The shared `tcl-session`
+policy still determines precedence. No manifest or rank row changed.
+
+The session owns the lock-held updates of the published path, live source
+and tombstone maps. The transport acquires the publication locks and
+rechecks the documents crate's path admissions. The commands crate
+validates Tk preview and compiler explorer inputs and renders exported INI
+settings. The transport still checks the editor's open snapshot and
+returns protocol errors. A native protocol test covers an uppercase
+fingerprint against the editor's raw bytes and each validation refusal.
+
+Server handlers call the original registry lookups directly. The only
+remaining catalogue call in the server source is the native executable's
+installation of the shipped surfaces. The package's dependency count still
+includes those surfaces.
+
+The LSP session parses editor payloads and reads the shared INI grammar
+through the host's source store. The server applies the resulting settings
+under the existing publication and reload guards. The non-ASCII coverage
+uses the session's public settings reader.
+
+The diagnostics owner folds the three policy layers and derives the
+production skip, disabled codes and effective configuration report from
+the same policy builder. The host chooses the appropriate folder or session
+layers before building each report.
+
+Workspace discovery state in the session retains the cached Tcl
+installations, configured library paths and whole-session scan budget.
+The `getEffectiveConfig` command checks the default 2,000-file budget,
+layered overrides and invalid settings through the LSP contract.
+
+Ordinary document reads and closed workspace-symbol reads share the same
+admitted-byte reader. The documents owner classifies absent paths and
+constructs the closed snapshot with the actual saved bytes, decoding report
+and normalised analysis text. Both callers recheck the selected path before
+publishing a snapshot.
+
+Both Explorer commands obtain their tracked source and resolved input from
+the database session. They check the document revision and configuration
+epoch before publishing the result. The native protocol test exercises
+both commands against the original source and then sends the same requests
+after an edit.

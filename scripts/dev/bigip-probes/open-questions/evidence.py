@@ -242,7 +242,7 @@ case(
     slug="bigip-node-and-pool-member-negative-port-refused",
     title="`node` and `pool ... member` with a negative port at rule load",
     question="""Does the rule loader accept a literal negative port for `node` and `pool <pool> member`? A negative port is what a signed 16-bit scan of a port above 32767 yields.""",
-    extra=f"ltm pool tcllsp_oq_sgport_pool {{ members {{ 10.0.0.1:80 {{ }} }} }}\n",
+    extra="ltm pool tcllsp_oq_sgport_pool { members { 10.0.0.1:80 { } } }\n",
     extra_del=["ltm pool tcllsp_oq_sgport_pool"],
     body="when HTTP_REQUEST {\nnode 10.0.0.1 -1\npool tcllsp_oq_sgport_pool member 10.0.0.1 -1\n}\n",
 )
@@ -585,7 +585,8 @@ def gen(outdir):
 
 
 def render(drive_out, evdir):
-    text = open(drive_out, errors="replace").read().splitlines()
+    with open(drive_out, errors="replace") as _file_stream:
+        text = _file_stream.read().splitlines()
     by = {}
     for line in text:
         m = re.match(r"^(RESULT|TRAFFIC|OTHER|LEFTOVER)~~([a-z0-9]+)~~(.*)$", line)
@@ -663,8 +664,10 @@ def render(drive_out, evdir):
         lines += [
             "```",
             "",
-            "`LOAD` is the loader verdict (`ACCEPT`, `WARN` = loaded with warnings, `REJECT` = refused) and its message. "
-            "`LOG <n>x <label>|<catch code>|<result>` is one tagged log line with its `TCLLSP_OQ|<case>|` prefix removed; `TRAFFIC` is the client's own output.",
+            (
+                "`LOAD` is the loader verdict (`ACCEPT`, `WARN` = loaded with warnings, `REJECT` = refused) and its message. "
+                "`LOG <n>x <label>|<catch code>|<result>` is one tagged log line with its `TCLLSP_OQ|<case>|` prefix removed; `TRAFFIC` is the client's own output."
+            ),
             "",
         ]
         (pathlib.Path(evdir) / f"{c['slug']}.md").write_text("\n".join(lines))

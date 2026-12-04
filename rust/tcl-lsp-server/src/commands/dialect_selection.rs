@@ -50,12 +50,12 @@ impl Backend {
         }
         {
             let _analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
-            let mut default_dialect = self.default_dialect.lock().await;
+            let mut default_dialect = self.session.dialects.default_dialect.lock().await;
             if *default_dialect != dialect {
                 dialect.clone_into(&mut default_dialect);
                 self.invalidate_diag_inputs();
             }
-            *self.default_dialect_explicit.lock().await = true;
+            *self.session.dialects.default_dialect_explicit.lock().await = true;
         }
         self.reresolve_open_document_dialects().await?;
         Ok(Some(
@@ -69,9 +69,9 @@ impl Backend {
     ///
     /// Distinct from `tcl-lsp.setDialect`, which rewrites the *configured*
     /// session default: an override lives in its own slot
-    /// ([`crate::BackendState::session_dialect_override`]) that no `workspace/configuration`
-    /// pull touches, so it lasts until the caller clears it rather than until
-    /// the next time anything happens to settings.  That is the
+    /// ([`session_dialect_override`][tcl_lsp_session::dialect_state::DialectState::session_dialect_override])
+    /// across `workspace/configuration` pulls and lasts until the caller
+    /// clears it. That is the
     /// contract the chat commands need — run this buffer under `f5-irules`,
     /// then put it back — and the reason they must not push a
     /// `didChangeConfiguration` to get it.
@@ -93,7 +93,7 @@ impl Backend {
         }
         {
             let _analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
-            let mut override_dialect = self.session_dialect_override.lock().await;
+            let mut override_dialect = self.session.dialects.session_dialect_override.lock().await;
             let requested = requested.map(str::to_owned);
             if *override_dialect != requested {
                 *override_dialect = requested;
@@ -150,7 +150,12 @@ impl Backend {
         }
         {
             let _analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
-            let mut overrides = self.document_dialect_overrides.lock().await;
+            let mut overrides = self
+                .session
+                .dialects
+                .document_dialect_overrides
+                .lock()
+                .await;
             let current = overrides.get(uri.as_str()).map(String::as_str);
             let changed = match requested {
                 Some(dialect) if current != Some(dialect) => {

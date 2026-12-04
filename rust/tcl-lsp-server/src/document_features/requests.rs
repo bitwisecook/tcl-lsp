@@ -232,7 +232,7 @@ impl Backend {
                 &analysis,
                 Some(registry.facts()),
                 Some(&*workspace),
-                tcl_catalogue::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
             )
         })
         .await
@@ -409,7 +409,7 @@ impl Backend {
         let hints = crate::rt::spawn_blocking(move || {
             core_inlay_hints::inlay_hints_in_program(
                 &doc.text,
-                tcl_catalogue::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 range,
                 Some(&analysis),
                 CallResolution {
@@ -475,7 +475,7 @@ impl Backend {
         let config = formatter_config_from(
             &formatting,
             &params.options,
-            tcl_catalogue::profile_for_dialect(&doc.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
         );
         // Pure-CPU formatting on a worker so a parser panic is contained as
         // a JSON-RPC error.  The formatter is one of the two consumers that
@@ -530,7 +530,7 @@ impl Backend {
         let config = formatter_config_from(
             &formatting,
             &params.options,
-            tcl_catalogue::profile_for_dialect(&doc.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
         );
         // Pure-CPU formatting on a worker so a parser panic is contained as
         // a JSON-RPC error.

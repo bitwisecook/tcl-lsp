@@ -18,6 +18,8 @@
 
 //! Spec-pack reloads, overlay epochs and what a document reads from the packs.
 
+use tcl_lsp_workspace::watched_files::partition_watched_file_changes;
+
 use super::*;
 
 /// A pack's dependency tier is read from the manifest and lockfile beside
@@ -35,8 +37,6 @@ fn a_manifest_or_lockfile_change_reloads_the_packs() {
     };
     let lockfile: Uri = "file:///w/tclpkg.lock".parse().unwrap();
     let manifest: Uri = "file:///w/lib/json-1.0.0/tclpkg.tcl".parse().unwrap();
-    assert!(is_package_metadata_file(&lockfile));
-    assert!(is_package_metadata_file(&manifest));
 
     let partition = changed(&lockfile);
     assert!(partition.spec_pack_changed);
@@ -51,7 +51,6 @@ fn a_manifest_or_lockfile_change_reloads_the_packs() {
     // Negative: other lockfiles and other Tcl files move no pack.
     for other in ["file:///w/other.lock", "file:///w/lib/x.tcl"] {
         let other: Uri = other.parse().unwrap();
-        assert!(!is_package_metadata_file(&other), "{other:?}");
         assert!(!changed(&other).spec_pack_changed, "{other:?}");
     }
     assert_eq!(PACKAGE_LOCKFILE_GLOB, "**/tclpkg.lock");

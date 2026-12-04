@@ -261,9 +261,11 @@ impl OriginalLookupCommand {
                 .command_storage_key_at_slot(&self.slot)
                 .is_some_and(|key| {
                     vm.visible_command_generation(&key) == Some(self.generation)
-                && vm.command_token_at_generation(self.generation).is_some_and(|token| {
-                    matches!(token.key, CommandSidecarKey::Visible(ref actual) if actual == &key)
-                })
+                        && vm
+                            .command_token_at_generation(self.generation)
+                            .is_some_and(|token| {
+                                token.key == vm.renamed_command_key(CommandSidecarKey::visible(key))
+                            })
                 })
             && vm
                 .name_world

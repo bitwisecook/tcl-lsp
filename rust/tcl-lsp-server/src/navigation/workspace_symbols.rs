@@ -20,7 +20,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
-use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 
@@ -31,10 +30,10 @@ use ls_types::{
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_ide_workspace::workspace_symbols as core_workspace_symbols;
 use tcl_ide_workspace::workspace_symbols::WorkspaceSymbolKind as CoreWorkspaceSymbolKind;
+use tcl_lsp_workspace::source_graph::new_workspace_index;
 
 use crate::client_sink::ClientSink;
-use crate::documents::{DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable};
-use crate::workspace::new_workspace_index;
+use crate::documents::{DocumentPublication, DocumentSourceResult};
 use crate::{Backend, DocumentState};
 
 use crate::readonly_reference_reports;
@@ -153,40 +152,21 @@ impl Backend {
         uri: &Uri,
     ) -> DocumentSourceResult<Option<DocumentState>> {
         let admission = self.document_path_admission(uri).await?;
-        let Some(path) = admission.path().map(Path::to_path_buf) else {
+        let Some(bytes) = self.read_admitted_saved_bytes(uri, &admission).await? else {
             return Ok(None);
-        };
-        let store = Arc::clone(&self.session.store);
-        let selected_path = path.clone();
-        let bytes = match crate::rt::spawn_blocking(move || store.read(&path)).await {
-            Ok(Ok(source)) => source,
-            Ok(Err(cause))
-                if Self::source_read_is_absent(
-                    self.session.store.as_ref(),
-                    &selected_path,
-                    &cause,
-                ) =>
-            {
-                admission.check_for(uri, self.session.store.as_ref())?;
-                return Ok(None);
-            }
-            Ok(Err(cause)) => {
-                return Err(DocumentSourceUnavailable::Read {
-                    uri: uri.clone(),
-                    cause: Arc::new(cause),
-                });
-            }
-            Err(_) => return Err(DocumentSourceUnavailable::Worker { uri: uri.clone() }),
         };
         let (text, decode_report) = tcl_source_store::source_decode::decode_source_as(
             &bytes,
             self.declared_script_encoding(),
         );
         admission.check_for(uri, self.session.store.as_ref())?;
-        let mut document = DocumentState::new(text, String::new()).with_path_admission(admission);
-        document.decode_report = Some(decode_report);
-        document.saved_source_bytes = Some(bytes.into());
-        Ok(Some(document.normalised_for_analysis()))
+        Ok(Some(DocumentState::from_saved_source(
+            text,
+            String::new(),
+            bytes,
+            decode_report,
+            admission,
+        )))
     }
 
     async fn open_but_unindexed_symbols_diagnostic(

@@ -23,6 +23,7 @@ use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 use tcl_lsp_commands::document_views;
+use tcl_lsp_session::db_state::TrackedSourceReceipt;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -55,7 +56,7 @@ struct ExplorerDocumentInput {
     pub(in super::super) version: i32,
     pub(in super::super) revision: u64,
     pub(in super::super) inputs_epoch: u64,
-    pub(in super::super) file: tcl_lsp_db::SourceFile,
+    tracked_source: TrackedSourceReceipt,
     pub(in super::super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
 }
 
@@ -84,49 +85,21 @@ impl Backend {
         let Ok(uri) = Uri::from_str(uri_str) else {
             return Ok(None);
         };
-        let requested_version = match request.get("version") {
-            None => None,
-            Some(value) => {
-                let Some(version) = value.as_i64().and_then(|value| i32::try_from(value).ok())
-                else {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidParams,
-                        message: "Tk preview version must be a 32-bit integer".into(),
-                        data: None,
-                    });
-                };
-                Some(version)
-            }
-        };
-        let requested_sha256 = match request.get("document_sha256") {
-            None => None,
-            Some(value) => {
-                let Some(hash) = value.as_str() else {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidParams,
-                        message: "Tk preview document_sha256 must be a string".into(),
-                        data: None,
-                    });
-                };
-                if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidParams,
-                        message: "Tk preview document_sha256 must be a SHA-256 hex digest".into(),
-                        data: None,
-                    });
-                }
-                Some(hash.to_ascii_lowercase())
-            }
-        };
+        let options =
+            document_views::TkPreviewOptions::parse(request).map_err(|message| jsonrpc::Error {
+                code: jsonrpc::ErrorCode::InvalidParams,
+                message: message.into(),
+                data: None,
+            })?;
         let Some(doc) = self.read_local_document(&uri).await? else {
             return Ok(None);
         };
-        if requested_version.is_some() && requested_version != doc.version {
+        if options.version.is_some() && options.version != doc.version {
             return Err(jsonrpc::Error {
                 code: jsonrpc::ErrorCode::ContentModified,
                 message: format!(
                     "Tk preview requested document version {:?}, but the open snapshot is {:?}",
-                    requested_version, doc.version
+                    options.version, doc.version
                 )
                 .into(),
                 data: None,
@@ -136,7 +109,7 @@ impl Backend {
         // byte-length-preserving lone-CR normalisation in `doc.text`, but the
         // snapshot identity must use the client's original spelling.
         let document_sha256 = sha256_hex(doc.raw().as_bytes());
-        if requested_sha256.is_some() && requested_sha256.as_deref() != Some(&document_sha256) {
+        if options.sha256.is_some() && options.sha256.as_deref() != Some(&document_sha256) {
             return Err(jsonrpc::Error {
                 code: jsonrpc::ErrorCode::ContentModified,
                 message: "Tk preview requested document text differs from the open snapshot".into(),
@@ -187,7 +160,7 @@ impl Backend {
         Some(document_views::irule_diagram(
             source,
             &registry,
-            tcl_catalogue::profile_for_dialect(dialect),
+            tcl_registry::model::ingress::profile_for_dialect(dialect),
         ))
     }
 
@@ -218,26 +191,17 @@ impl Backend {
         {
             return None;
         }
-        let file = self
+        let (tracked_source, input) = self
             .session
             .database
-            .db_files
-            .lock()
-            .await
-            .get(&uri)
-            .copied()?;
-        let config = self.session.database.resolved_db_config(&uri).await;
-        let db = self
-            .session
-            .database
-            .db
-            .snapshot("capture_explorer_document_input")
-            .await;
-        if file.text(&*db) != source || file.dialect(&*db) != dialect {
-            return None;
-        }
-        let input = tcl_lsp_db::document_analysis_input(&*db, file, config).ok()?;
-        drop(db);
+            .tracked_source_analysis_input(
+                &uri,
+                source,
+                dialect,
+                None,
+                "capture_explorer_document_input",
+            )
+            .await?;
         if self.diag_inputs_epoch() != inputs_epoch {
             return None;
         }
@@ -261,7 +225,7 @@ impl Backend {
             version,
             revision: document.revision,
             inputs_epoch,
-            file,
+            tracked_source,
             input,
         })
     }
@@ -273,38 +237,20 @@ impl Backend {
         if self.diag_inputs_epoch() != expected.inputs_epoch {
             return false;
         }
-        let Some(file) = self
+        let Some((_, input)) = self
             .session
             .database
-            .db_files
-            .lock()
+            .tracked_source_analysis_input(
+                &expected.uri,
+                &expected.source,
+                &expected.dialect,
+                Some(expected.tracked_source),
+                "explorer_document_input_is_current",
+            )
             .await
-            .get(&expected.uri)
-            .copied()
         else {
             return false;
         };
-        if file != expected.file {
-            return false;
-        }
-        let config = self
-            .session
-            .database
-            .resolved_db_config(&expected.uri)
-            .await;
-        let db = self
-            .session
-            .database
-            .db
-            .snapshot("explorer_document_input_is_current")
-            .await;
-        if file.text(&*db) != &expected.source || file.dialect(&*db) != &expected.dialect {
-            return false;
-        }
-        let Ok(input) = tcl_lsp_db::document_analysis_input(&*db, file, config) else {
-            return false;
-        };
-        drop(db);
         if input.as_ref() != expected.input.as_ref()
             || self.diag_inputs_epoch() != expected.inputs_epoch
         {
@@ -336,15 +282,11 @@ impl Backend {
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        let source = args
-            .first()
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        if source.trim().is_empty() {
+        let Some(request) = document_views::ExplorerSource::parse(args) else {
             return Ok(Some(serde_json::json!({ "error": "no source to compile" })));
-        }
-        let dialect = match args.get(1).and_then(serde_json::Value::as_str) {
+        };
+        let source = request.source.to_owned();
+        let dialect = match request.dialect {
             Some(d) => d.to_owned(),
             None => self.session_dialect().await,
         };
@@ -405,15 +347,11 @@ impl Backend {
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        let source = args
-            .first()
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        if source.trim().is_empty() {
+        let Some(request) = document_views::ExplorerSource::parse(args) else {
             return Ok(Some(serde_json::json!({ "error": "no source to compile" })));
-        }
-        let dialect = match args.get(1).and_then(serde_json::Value::as_str) {
+        };
+        let source = request.source.to_owned();
+        let dialect = match request.dialect {
             Some(d) => d.to_owned(),
             None => self.session_dialect().await,
         };

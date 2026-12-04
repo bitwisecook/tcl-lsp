@@ -34,7 +34,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 /// for a permit after its debounce. It then analyses its document's latest
 /// state, so a document that waited is never dropped, and an edit made while
 /// it waited replaces the version it would have analysed.
-pub(crate) struct AnalysisAdmission {
+pub struct AnalysisAdmission {
     permits: Arc<Semaphore>,
     in_flight: AtomicUsize,
     peak: AtomicUsize,
@@ -45,7 +45,7 @@ pub(crate) struct AnalysisAdmission {
 
 impl AnalysisAdmission {
     /// Admit at most `bound` documents at once (at least one).
-    pub(crate) fn with_bound(bound: usize) -> Self {
+    fn with_bound(bound: usize) -> Self {
         Self {
             permits: Arc::new(Semaphore::new(bound.max(1))),
             in_flight: AtomicUsize::new(0),
@@ -57,7 +57,8 @@ impl AnalysisAdmission {
     }
 
     /// The process's admission, one document per available core.
-    pub(crate) fn shared() -> Arc<Self> {
+    #[must_use]
+    pub fn shared() -> Arc<Self> {
         static SHARED: LazyLock<Arc<AnalysisAdmission>> = LazyLock::new(|| {
             let cores = std::thread::available_parallelism().map_or(2, std::num::NonZero::get);
             Arc::new(AnalysisAdmission::with_bound(cores))
@@ -66,7 +67,7 @@ impl AnalysisAdmission {
     }
 
     /// Wait for a permit; the analysis is admitted while the guard lives.
-    pub(crate) async fn admit(self: &Arc<Self>) -> Admitted {
+    pub async fn admit(self: &Arc<Self>) -> Admitted {
         let permit = Arc::clone(&self.permits)
             .acquire_owned()
             .await
@@ -88,7 +89,7 @@ impl AnalysisAdmission {
 }
 
 /// One admitted document; dropping it lets the next one in.
-pub(crate) struct Admitted {
+pub struct Admitted {
     _permit: OwnedSemaphorePermit,
     admission: Arc<AnalysisAdmission>,
 }

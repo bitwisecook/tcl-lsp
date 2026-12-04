@@ -23,15 +23,14 @@ use std::path::PathBuf;
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_session::config_ini;
 
-use crate::vfs;
+use tcl_source_store::SourceStore;
 
 /// The startup optimisation profile: the `TCL_LSP_OPTIMISER_PROFILE` env
 /// override (used by the fp/ground-truth battery harness to request the
 /// `full` profile), else the editor default
 /// ([`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]).
 /// A `tclLsp.optimiser.profile` config pull overrides it at runtime.
-pub(in super::super) fn default_optimiser_profile()
--> tcl_compiler::optimiser::profiles::OptimisationProfile {
+pub fn default_optimiser_profile() -> tcl_compiler::optimiser::profiles::OptimisationProfile {
     std::env::var("TCL_LSP_OPTIMISER_PROFILE").map_or(
         tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE,
         |s| tcl_compiler::optimiser::profiles::OptimisationProfile::parse(&s),
@@ -41,7 +40,7 @@ pub(in super::super) fn default_optimiser_profile()
 /// Map a `tclLsp.style.nonAscii` setting string to a [`NonAsciiMode`].
 /// An unknown / absent value resolves to [`NonAsciiMode::Default`] (the
 /// per-dialect auto behaviour).
-pub(in super::super) fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
+fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
     match s {
         "off" => NonAsciiMode::Off,
         "strict" => NonAsciiMode::Strict,
@@ -54,8 +53,8 @@ pub(in super::super) fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
 /// Read an INI config file at `path` (if present/readable) into the
 /// editor-shape `tclLsp` settings JSON for its `layer`. Missing or unreadable
 /// files yield an empty object, so a layer simply contributes nothing.
-pub(in super::super) fn read_ini_layer(
-    store: &dyn vfs::SourceStore,
+pub fn read_ini_layer(
+    store: &dyn SourceStore,
     path: Option<PathBuf>,
     layer: config_ini::Layer,
 ) -> serde_json::Value {
@@ -66,24 +65,10 @@ pub(in super::super) fn read_ini_layer(
         )
 }
 
-/// Normalise a pulled configuration payload into the unwrapped `tclLsp`-content
-/// object [`Backend::apply_global_config`] expects, accepting three shapes:
-///
-/// 1. **Nested** — `{ "tclLsp": { "optimiser": { "O109": false } } }`.
-/// 2. **Flat dotted** — `{ "tclLsp.optimiser.O109": false }` (or without the
-///    `tclLsp.` prefix), folded into nested objects.
-/// 3. **Unwrapped** — `{ "optimiser": { "O109": false }, "dialect": "tcl8.6" }`
-///    (e.g. a `JetBrains` pull-model response with no `tclLsp` prefix).
-///
-/// The shapes compose: a nested `tclLsp` object is merged with any flat dotted
-/// keys and any unwrapped top-level sections.
 /// Collapse the retired `features.inlayHints` boolean into `inlayTypeHints`
-/// in-place, for one settings layer. `inlayHints` is the backward-compatible
-/// alias for `inlayTypeHints`; an explicit `inlayTypeHints` in the *same* layer
-/// still wins (`or_insert` keeps it). Done per-layer before [`merge_settings`]
-/// so cross-layer precedence stays correct — see the call site in
-/// [`Backend::pull_and_apply_config`].
-pub(in super::super) fn collapse_inlay_alias(settings: &mut serde_json::Value) {
+/// in one settings layer. An explicit `inlayTypeHints` in the same layer
+/// takes precedence. Apply this before merging the layers.
+pub fn collapse_inlay_alias(settings: &mut serde_json::Value) {
     if let Some(features) = settings
         .get_mut("features")
         .and_then(serde_json::Value::as_object_mut)
@@ -93,7 +78,10 @@ pub(in super::super) fn collapse_inlay_alias(settings: &mut serde_json::Value) {
     }
 }
 
-pub(in super::super) fn normalize_config_payload(payload: &serde_json::Value) -> serde_json::Value {
+/// Normalise a settings payload to the contents of the `tclLsp` object.
+/// Nested objects, flat dotted keys, and unwrapped top-level settings may
+/// appear together. Dotted children replace scalar prefixes when required.
+pub fn normalize_config_payload(payload: &serde_json::Value) -> serde_json::Value {
     use serde_json::{Map, Value};
     let mut out = Map::new();
     let Some(obj) = payload.as_object() else {
@@ -127,9 +115,11 @@ pub(in super::super) fn normalize_config_payload(payload: &serde_json::Value) ->
                 if !slot.is_object() {
                     *slot = Value::Object(Map::new());
                 }
-                cursor = slot
-                    .as_object_mut()
-                    .expect("slot was just ensured to be an object");
+                let Value::Object(next) = slot else {
+                    debug_assert!(slot.is_object());
+                    return Value::Object(out);
+                };
+                cursor = next;
             }
             cursor.insert(segments[segments.len() - 1].to_owned(), value.clone());
         } else if key.starts_with("tclLsp.") {
@@ -146,9 +136,7 @@ pub(in super::super) fn normalize_config_payload(payload: &serde_json::Value) ->
 /// Extract `tclLsp.style.nonAscii` from an LSP settings payload, accepting
 /// both the nested (`{"tclLsp":{"style":{"nonAscii":"…"}}}`) and the
 /// flat-dotted (`{"tclLsp.style.nonAscii":"…"}`) shapes editors send.
-pub(in super::super) fn settings_non_ascii_mode(
-    settings: &serde_json::Value,
-) -> Option<NonAsciiMode> {
+pub fn settings_non_ascii_mode(settings: &serde_json::Value) -> Option<NonAsciiMode> {
     let nested = settings
         .get("tclLsp")
         .and_then(|v| v.get("style"))
@@ -164,9 +152,7 @@ pub(in super::super) fn settings_non_ascii_mode(
 /// the unwrapped (`{"notifications":{"environmentKind":false}}`) and the
 /// flat-dotted (`{"tclLsp.notifications.environmentKind":false}`) shapes.
 /// `None` when the payload does not carry it, so the current value stands.
-pub(in super::super) fn settings_environment_kind_enabled(
-    settings: &serde_json::Value,
-) -> Option<bool> {
+pub fn settings_environment_kind_enabled(settings: &serde_json::Value) -> Option<bool> {
     let nested = settings
         .get("tclLsp")
         .unwrap_or(settings)
@@ -177,22 +163,10 @@ pub(in super::super) fn settings_environment_kind_enabled(
         .and_then(serde_json::Value::as_bool)
 }
 
-/// The editor's Workspace Trust state a client message states, when it
-/// states one: a top-level `workspaceTrust` of `"trusted"` or `"untrusted"`,
-/// in `initializationOptions` or in a `didChangeConfiguration` push.
-///
-/// Top-level only, and never read from a `tclLsp` section: VS Code's
-/// configuration sync pushes the whole resolved `tclLsp` section, and a pull
-/// answers it, both from every settings layer — the workspace's own
-/// `.vscode/settings.json` among them — so a nested key would let an
-/// untrusted workspace declare itself trusted. A client extension writes the
-/// top-level key itself, from the editor's own state. Anything else is no
-/// statement: the state stays what it was, trusted when nothing was ever
-/// said.
 /// The `viewOnlySchemes` list a client states in `initializationOptions`,
 /// lower-cased. `file` and `untitled` are the workspace itself and are
 /// dropped, so a stray entry cannot take real files out of the index.
-pub(in super::super) fn view_only_schemes_in(payload: &serde_json::Value) -> Vec<String> {
+pub fn view_only_schemes_in(payload: &serde_json::Value) -> Vec<String> {
     payload
         .get("viewOnlySchemes")
         .and_then(serde_json::Value::as_array)
@@ -204,7 +178,10 @@ pub(in super::super) fn view_only_schemes_in(payload: &serde_json::Value) -> Vec
         .collect()
 }
 
-pub(in super::super) fn workspace_trust_in(
+/// Read the top-level `workspaceTrust` value set by the editor itself.
+/// The `tclLsp` section also accepts project settings, so it cannot supply
+/// trust. Missing or unrecognised values leave the current trust unchanged.
+pub fn workspace_trust_in(
     payload: &serde_json::Value,
 ) -> Option<tcl_dialect::model::WorkspaceTrust> {
     match payload.get("workspaceTrust")?.as_str()? {
@@ -214,10 +191,6 @@ pub(in super::super) fn workspace_trust_in(
     }
 }
 
-/// The package names one `tclLsp.packages.provides` entry declares, accepting
-/// either a JSON array (`"myExtension": ["Tk", "Img"]`) or a single string
-/// (`"myExtension": "Tk"`) — the same one-or-many latitude the `.tcl-lsp.ini`
-/// `[packages.provides]` comma list has. Blank names are dropped.
 /// How one configuration layer answers `tclLsp.bigipVersion`.
 ///
 /// Three states, not two: an *absent* key inherits the layer below, while an
@@ -225,7 +198,7 @@ pub(in super::super) fn workspace_trust_in(
 /// Collapsing them would leave a folder unable to say "no pin here" distinctly
 /// from "whatever the workspace says".
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(in super::super) enum BigipVersionSetting {
+pub enum BigipVersionSetting {
     /// Not stated at this layer.
     #[default]
     Absent,
@@ -234,7 +207,7 @@ pub(in super::super) enum BigipVersionSetting {
 }
 
 /// Read `tclLsp.bigipVersion` from one configuration layer.
-pub(in super::super) fn parse_bigip_version(cfg: &serde_json::Value) -> BigipVersionSetting {
+pub fn parse_bigip_version(cfg: &serde_json::Value) -> BigipVersionSetting {
     let Some(version) = cfg.get("bigipVersion").and_then(serde_json::Value::as_str) else {
         return BigipVersionSetting::Absent;
     };
@@ -247,7 +220,7 @@ pub(in super::super) fn parse_bigip_version(cfg: &serde_json::Value) -> BigipVer
 /// Shared by the global and per-folder parses. Sorted for the same reason as
 /// [`parse_package_provides`]: it feeds a salsa input where a map-iteration
 /// order change must not look like an edit.
-pub(super) fn parse_declared_targets(
+pub fn parse_declared_targets(
     map: &serde_json::Map<String, serde_json::Value>,
 ) -> Vec<(String, String)> {
     let mut targets: Vec<(String, String)> = map
@@ -266,7 +239,7 @@ pub(super) fn parse_declared_targets(
 /// Shared by the global and per-folder parses so the two cannot disagree
 /// about normalisation or ordering. Sorted because it feeds a salsa input,
 /// where a map-iteration-order change must not look like an edit.
-pub(super) fn parse_package_provides(
+pub fn parse_package_provides(
     map: &serde_json::Map<String, serde_json::Value>,
 ) -> Vec<(String, Vec<String>)> {
     let mut provides: Vec<(String, Vec<String>)> = map
@@ -278,6 +251,7 @@ pub(super) fn parse_package_provides(
     provides
 }
 
+// Match the INI syntax for comma-separated names and also accept JSON arrays.
 fn provided_package_names(value: &serde_json::Value) -> Vec<String> {
     match value {
         serde_json::Value::String(one) => one

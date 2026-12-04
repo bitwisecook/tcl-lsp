@@ -20,7 +20,7 @@
 
 use super::{Backend, readonly_reference_reports};
 use crate::client_sink::ClientSink;
-use ls_types::{SemanticToken, Uri};
+use ls_types::Uri;
 use std::sync::Arc;
 
 /// iRules classifications selected for this server's direct and memoised requests.
@@ -68,7 +68,7 @@ impl From<Vec<u32>> for SemanticTokenCoreData {
 /// (segmenter + registry only — no `CompilationUnit`/analysis) and letting the
 /// enriched computation finish in the background: semantic tokens must not
 /// block indefinitely on a large/cold file's whole-file analysis.
-/// Comparable to [`DIAGNOSTICS_DEBOUNCE`]: in the common case the diagnostics
+/// Comparable to the diagnostics debounce window. In the common case the diagnostics
 /// worker has already primed the shared per-item analysis for this revision,
 /// so the enriched query is a cache hit well inside this budget and callers
 /// never see the fallback.
@@ -176,21 +176,4 @@ fn next_semantic_tokens_id() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(1);
     let id = COUNTER.fetch_add(1, Ordering::Relaxed);
     format!("st-{id}")
-}
-
-/// Convert the core's `Vec<u32>` packed semantic-tokens
-/// stream (`[deltaLine, deltaCol, length, type, modifiers]`
-/// per token) into a `Vec<SemanticToken>` for the wire layer.
-pub(super) fn lift_semantic_token_data(data: &[u32]) -> Vec<SemanticToken> {
-    let mut tokens: Vec<SemanticToken> = Vec::with_capacity(data.len() / 5);
-    for chunk in data.as_chunks::<5>().0 {
-        tokens.push(SemanticToken {
-            delta_line: chunk[0],
-            delta_start: chunk[1],
-            length: chunk[2],
-            token_type: chunk[3],
-            token_modifiers_bitset: chunk[4],
-        });
-    }
-    tokens
 }

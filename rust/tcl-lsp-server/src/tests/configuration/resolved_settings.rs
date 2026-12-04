@@ -42,7 +42,7 @@ async fn resolved_formatting_applies_through_global_config() {
     let cfg = formatter_config_from(
         &formatting,
         &opts,
-        tcl_catalogue::profile_for_dialect("tcl"),
+        tcl_registry::model::ingress::profile_for_dialect("tcl"),
     );
     assert_eq!(cfg.max_line_length, 70);
     // tab_size 0 → unwrap_or(cfg.indent_size=8).max(1) = 8.

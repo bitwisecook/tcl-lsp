@@ -18,6 +18,8 @@
 
 //! The debounce and the per-document slot.
 
+use tcl_lsp_diagnostics::scheduling::stable_diagnostics_generation;
+
 use super::*;
 
 /// A typing burst must reset the diagnostics debounce window on every edit.
@@ -56,7 +58,7 @@ async fn diagnostics_debounce_waits_for_a_quiet_window() {
         !waiter.is_finished(),
         "the waiter resolved before a full quiet debounce window elapsed"
     );
-    tokio::time::advance(DIAGNOSTICS_DEBOUNCE * 2).await;
+    tokio::time::advance(std::time::Duration::from_millis(100)).await;
     let generation = waiter.await.expect("debounce waiter task panicked");
     assert_eq!(generation, Some(3));
 }

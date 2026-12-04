@@ -32,8 +32,9 @@ import pathlib
 
 
 def tsv(path):
-    for line in open(path):
-        yield line.rstrip("\n").split("\t")
+    with open(path) as _file_stream:
+        for line in _file_stream:
+            yield line.rstrip("\n").split("\t")
 
 
 def main():
@@ -45,8 +46,10 @@ def main():
     a = ap.parse_args()
     od = pathlib.Path(a.oracle)
 
-    grammar = json.load(open(a.grammar))
-    schema = json.load(open(a.schema))
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)
+    with open(a.schema) as _json_stream:
+        schema = json.load(_json_stream)
     doc_cmds = {o["commandName"]: o for o in schema if "commandName" in o}
     doc_events = {o["eventName"]: o for o in schema if "eventName" in o}
     tmm = {}
@@ -63,7 +66,8 @@ def main():
     hierarchy = {c: v.split() for c, v in tsv(od / "hierarchy.tsv")}
     cat_events = {c: v.split() for c, v in tsv(od / "cat_events.tsv")}
     nsmap = {n: v.split() for n, v in tsv(od / "nsmap.tsv")}
-    disabled = open(od / "disabled.tsv").read().split()
+    with open(od / "disabled.tsv") as _file_stream:
+        disabled = _file_stream.read().split()
 
     per_cmd = collections.defaultdict(
         lambda: {
@@ -137,7 +141,8 @@ def main():
 
     agreement = None
     if a.measured:
-        m = json.load(open(a.measured))
+        with open(a.measured) as _json_stream:
+            m = json.load(_json_stream)
         mm = m.get("matrix")
         if mm is None:  # compact form: indices of invalid / warn per event
             cmds = m["commands"]
@@ -169,7 +174,8 @@ def main():
         "tmm_only_commands": sorted(set(tmm) - names),
         "oracle_agreement_with_measured_loader": agreement,
     }
-    json.dump(model, open(a.out, "w"), indent=1, sort_keys=False)
+    with open(a.out, "w") as _json_stream:
+        json.dump(model, _json_stream, indent=1, sort_keys=False)
     print(
         f"{len(events)} events, {len(commands)} commands, {len(model['tmm_only_commands'])} TMM-only names"
         + (

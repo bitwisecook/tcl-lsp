@@ -30,12 +30,12 @@ use tower_lsp_server::ls_types::Uri;
 use super::delivery::DeliveryCtx;
 use super::report::lifted_report;
 use super::{F5ModelDocument, LiftInputs};
-use crate::configuration::PolicyLayers;
 use crate::current_diagnostics::DiagnosticUnavailable;
 use crate::dialects::IAPPS_DIALECT;
 use crate::documents::DocumentStore;
 use crate::uri_norm::DocumentPath;
 use crate::{Backend, vfs};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 /// F5 dialect dispatch: BIG-IP config and iApp APL presentation documents are
 /// not Tcl source — they have model-level validators (`BIGIP6001`-`6011`,
@@ -174,7 +174,9 @@ impl Backend {
             .lock("refresh_data_group_diagnostics")
             .await
             .iter()
-            .filter(|(_, state)| tcl_catalogue::profile_for_dialect(&state.dialect).is_irules())
+            .filter(|(_, state)| {
+                tcl_registry::model::ingress::profile_for_dialect(&state.dialect).is_irules()
+            })
             .filter(|(candidate, _)| {
                 data_group_workspace_root(&folders, candidate)
                     .is_some_and(|root| path.starts_with(root))
@@ -326,7 +328,7 @@ pub(in super::super) async fn f5_dialect_diagnostics(
             apl_presentation_findings(
                 &t,
                 impl_refs.as_ref(),
-                tcl_catalogue::profile_for_dialect(IAPPS_DIALECT),
+                tcl_registry::model::ingress::profile_for_dialect(IAPPS_DIALECT),
             )
         })
         .await

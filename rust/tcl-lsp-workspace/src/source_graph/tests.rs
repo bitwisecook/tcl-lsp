@@ -18,15 +18,34 @@
 
 //! `source` path resolution, entry points and constant folding.
 
-use super::*;
+use std::path::PathBuf;
+use std::str::FromStr;
+
+use ls_types::Uri;
+use tcl_lsp_documents::path_admission::canonical_file_uri;
+use tcl_lsp_session::document_path::DocumentPath as _;
+
+use super::entry_point_uri;
+
+/// Resolve a literal `source` path written in `parent_uri` to the child
+/// document's URI string, keyed the same way the workspace index keys
+/// documents ([`canonical_file_uri`]).  `None` for a non-`file:` URI or an
+/// unmappable path.
+fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> Option<String> {
+    let parent = Uri::from_str(parent_uri).ok()?;
+    let parent_path = parent.document_path()?;
+    let child =
+        tcl_ide_workspace::source_graph::resolve_source_target(parent_path.as_ref(), raw_path);
+    canonical_file_uri(&child).map(|u| u.as_str().to_owned())
+}
 
 #[test]
 fn source_uri_resolution_matches_from_file_path() {
     // The resolver must produce the exact URI string the index keys the
     // child document by, or the graph edge won't connect.
-    let app = crate::canonical_file_uri("/proj/app.tcl").unwrap();
+    let app = canonical_file_uri("/proj/app.tcl").unwrap();
     let child = resolve_source_uri(app.as_str(), "lib/util.tcl").unwrap();
-    let expected = crate::canonical_file_uri("/proj/lib/util.tcl").unwrap();
+    let expected = canonical_file_uri("/proj/lib/util.tcl").unwrap();
     assert_eq!(child, expected.as_str());
 }
 
@@ -36,15 +55,10 @@ fn entry_point_paths_resolve_relative_and_absolute() {
     let rel = entry_point_uri("src/main.tcl", Some(&root)).unwrap();
     assert_eq!(
         rel,
-        crate::canonical_file_uri("/proj/src/main.tcl")
-            .unwrap()
-            .as_str()
+        canonical_file_uri("/proj/src/main.tcl").unwrap().as_str()
     );
     let abs = entry_point_uri("/opt/app.tcl", Some(&root)).unwrap();
-    assert_eq!(
-        abs,
-        crate::canonical_file_uri("/opt/app.tcl").unwrap().as_str()
-    );
+    assert_eq!(abs, canonical_file_uri("/opt/app.tcl").unwrap().as_str());
     // A relative entry with no folder root can't be resolved.
     assert!(entry_point_uri("main.tcl", None).is_none());
 }

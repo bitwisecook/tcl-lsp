@@ -18,9 +18,12 @@
 
 //! Snapshot reads of a document at the readiness a provider needs.
 
-use super::{DocumentReadiness, DocumentSourceResult, DocumentSourceUnavailable};
+use super::{
+    DocumentPathAdmission, DocumentReadiness, DocumentSourceResult, DocumentSourceUnavailable,
+};
 use crate::uri_norm::DocumentPath as _;
 use crate::{Arc, Backend, DocumentState, Path, Uri, vfs};
+use tcl_lsp_documents::path_admission::source_read_is_absent;
 
 impl Backend {
     /// A snapshot of `url`'s text, **normalised for analysis**: every lone
@@ -36,17 +39,6 @@ impl Backend {
     /// `-translation auto` channel makes a lone `\r` a command terminator.
     /// Only the formatter and the W118 line-ending lint read
     /// [`DocumentState::raw`] instead.
-    pub(in super::super) fn source_read_is_absent(
-        store: &dyn vfs::SourceStore,
-        path: &Path,
-        cause: &std::io::Error,
-    ) -> bool {
-        cause.kind() == std::io::ErrorKind::NotFound
-            || cause.kind() == std::io::ErrorKind::NotADirectory
-            || cause.kind() == std::io::ErrorKind::IsADirectory
-            || store.metadata(path).is_ok_and(|metadata| metadata.is_dir)
-    }
-
     pub(in super::super) async fn read_document_at(
         &self,
         url: &Uri,
@@ -90,7 +82,34 @@ impl Backend {
         // reach their sources.  Non-`file://` URLs and unreadable
         // paths have no fallback read. The actual selected provider path moves
         // into the worker; URI/provider refusal remains distinct from absence.
-        let Some(path) = path_admission.path().map(Path::to_path_buf) else {
+        let Some(bytes) = self.read_admitted_saved_bytes(url, &path_admission).await? else {
+            return Ok(None);
+        };
+        let (text, decode_report) = tcl_source_store::source_decode::decode_source_as(
+            &bytes,
+            self.declared_script_encoding(),
+        );
+        // Dialect uses the selected source and original URI, independently
+        // of the provider path's spelling.
+        let dialect = self.dialect_for_closed(url, &text).await;
+        path_admission.check_for(url, self.session.store.as_ref())?;
+        Ok(Some(DocumentState::from_saved_source(
+            text,
+            dialect,
+            bytes,
+            decode_report,
+            path_admission,
+        )))
+    }
+
+    /// Read the currently admitted path on the blocking worker. A missing
+    /// source counts as absent only while the receipt still owns the URI.
+    pub(in super::super) async fn read_admitted_saved_bytes(
+        &self,
+        uri: &Uri,
+        admission: &DocumentPathAdmission,
+    ) -> DocumentSourceResult<Option<Vec<u8>>> {
+        let Some(path) = admission.path().map(Path::to_path_buf) else {
             return Ok(None);
         };
         // Through the shared decoder, not `read_to_string`: a closed file with
@@ -98,43 +117,20 @@ impl Backend {
         // from cross-document navigation.
         let store = Arc::clone(&self.session.store);
         let selected_path = path.clone();
-        let bytes = match crate::rt::spawn_blocking(move || store.read(&path)).await {
-            Ok(Ok(source)) => source,
+        match crate::rt::spawn_blocking(move || store.read(&path)).await {
+            Ok(Ok(source)) => Ok(Some(source)),
             Ok(Err(cause))
-                if Self::source_read_is_absent(
-                    self.session.store.as_ref(),
-                    &selected_path,
-                    &cause,
-                ) =>
+                if source_read_is_absent(self.session.store.as_ref(), &selected_path, &cause) =>
             {
-                path_admission.check_for(url, self.session.store.as_ref())?;
-                return Ok(None);
+                admission.check_for(uri, self.session.store.as_ref())?;
+                Ok(None)
             }
-            Ok(Err(cause)) => {
-                return Err(DocumentSourceUnavailable::Read {
-                    uri: url.clone(),
-                    cause: Arc::new(cause),
-                });
-            }
-            Err(_) => return Err(DocumentSourceUnavailable::Worker { uri: url.clone() }),
-        };
-        let (text, decode_report) = tcl_source_store::source_decode::decode_source_as(
-            &bytes,
-            self.declared_script_encoding(),
-        );
-        // The same selected decoded source and original URI drive the
-        // closed-file dialect owner used by indexing and diagnostics. Its
-        // document override, source detection and configured fallbacks remain
-        // independent of the provider path's spelling.
-        let dialect = self.dialect_for_closed(url, &text).await;
-        path_admission.check_for(url, self.session.store.as_ref())?;
-        let mut document = DocumentState::new(text, dialect).with_path_admission(path_admission);
-        // Preserve the decoder's evidence before lone-CR normalisation. Neither
-        // a lossy decode nor the normalised analysis view is original bytes;
-        // downstream source/input/Native admission remains independent.
-        document.decode_report = Some(decode_report);
-        document.saved_source_bytes = Some(bytes.into());
-        Ok(Some(document.normalised_for_analysis()))
+            Ok(Err(cause)) => Err(DocumentSourceUnavailable::Read {
+                uri: uri.clone(),
+                cause: Arc::new(cause),
+            }),
+            Err(_) => Err(DocumentSourceUnavailable::Worker { uri: uri.clone() }),
+        }
     }
 
     /// Read a document only after its Salsa source **and** workspace-index view

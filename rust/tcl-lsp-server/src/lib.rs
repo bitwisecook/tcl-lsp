@@ -43,7 +43,6 @@ mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
 use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
-mod fresh_analysis_cache;
 mod package_source;
 mod rewrite_wire;
 mod studio_source;
@@ -91,6 +90,7 @@ use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;
 use tcl_ide_assist::signature_help as core_sig;
+#[cfg(test)]
 use tcl_ide_diagnostics::diagnostic_policy as core_policy;
 use tcl_ide_diagnostics::diagnostic_report as core_report;
 use tcl_ide_edit::code_actions as core_code_actions;
@@ -167,14 +167,6 @@ use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
 
-macro_rules! workspace_scan_trace {
-    ($($arg:tt)*) => {
-        if std::env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").is_some() {
-            eprintln!("[workspace_scan] {}", format_args!($($arg)*));
-        }
-    };
-}
-
 mod analysis;
 mod code_actions;
 mod commands;
@@ -194,6 +186,10 @@ mod spec_packs;
 mod workspace;
 
 use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
+type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
+    DocumentPathAdmission,
+    FreshAnalysisSeed,
+>;
 #[cfg(test)]
 use code_actions::action_command_to_lsp;
 use code_actions::lift_versioned_code_actions;
@@ -205,17 +201,12 @@ use commands::{
 };
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
+use configuration::{
+    FeatureToggles, FolderConfig, ResourceAnalyserInputs, apply_formatting_object,
+    formatter_config_from, longest_folder_match,
+};
 #[cfg(test)]
-use configuration::{
-    BigipVersionSetting, FolderGenericPatterns, IlxPluginSpec, collapse_inlay_alias,
-    parse_bigip_version, parse_folder_config, parse_non_ascii_mode, read_ini_layer,
-};
-use configuration::{
-    FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs, apply_formatting_object,
-    default_optimiser_profile, formatter_config_from, longest_folder_match,
-    normalize_config_payload, settings_environment_kind_enabled, settings_non_ascii_mode,
-    workspace_trust_in,
-};
+use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
 pub use diagnostics::SourceInheritance;
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
@@ -227,17 +218,15 @@ use diagnostics::{
     next_pull_diag_result_id, report_analysis_worker_panic,
 };
 #[cfg(test)]
-use diagnostics::{
-    CLOSED_DIAG_BADGE_CAP, DIAGNOSTICS_DEBOUNCE, DiagnosticPublishOutcome, deep_provider_completion,
-};
+use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
 use diagnostics::{
     FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
-    stable_diagnostics_generation,
 };
-use dialects::{DEFAULT_SESSION_DIALECT, merged_folder_dialect_overrides, session_dialect_from};
 #[cfg(test)]
-use dialects::{LanguageDialect, folder_dialect_for, unknown_dialect_error};
+use dialects::{
+    DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
+};
 #[cfg(test)]
 use documents::DocumentStore;
 pub use documents::canonical_file_uri;
@@ -282,7 +271,7 @@ use rename::{
 use semantic_tokens::{
     ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
     SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
-    lift_semantic_token_data, log_range_convergence_settled, range_token_data,
+    log_range_convergence_settled, range_token_data,
 };
 #[cfg(test)]
 use semantic_tokens::{
@@ -299,24 +288,30 @@ use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceCo
 #[cfg(test)]
 use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, ReloadTrigger};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::setting_parsers::default_optimiser_profile;
+#[cfg(test)]
+use tcl_lsp_session::setting_parsers::{
+    BigipVersionSetting, collapse_inlay_alias, normalize_config_payload, parse_bigip_version,
+    read_ini_layer, settings_environment_kind_enabled, settings_non_ascii_mode,
+};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
+use tcl_lsp_workspace::source_graph::new_workspace_index;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
 use workspace::{
     CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
-    WORKSPACE_SCAN_FILE_CAP, WatchedFileChanges, capture_cross_file_evidence_snapshot,
-    new_workspace_index, partition_watched_file_changes,
+    capture_cross_file_evidence_snapshot,
 };
 #[cfg(test)]
 use workspace::{
     PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, ScanAnalysisInputs, collect_tcl_files,
-    is_config_file, is_package_metadata_file, is_skipped_scan_dir, is_spec_pack_file,
-    resolve_source_uri, tcl_source_watch_glob,
+    is_skipped_scan_dir, tcl_source_watch_glob,
 };
 #[cfg(test)]
-use workspace::{effective_auto_path, entry_point_uri, is_tcl_source, uri_under_folder};
+use workspace::{is_tcl_source, uri_under_folder};
 
 /// LSP server backend.
 ///
@@ -347,7 +342,7 @@ impl std::ops::Deref for Backend {
 /// Backend clones retain this allocation, without cloning any input or cache.
 #[doc(hidden)]
 pub struct BackendState {
-    session: Session<DocumentState, tcl_spectcl::PackSet>,
+    session: Session<DocumentState, tcl_spectcl::PackSet, SessionAnalysisCache>,
     /// Actual source-bound transform results awaiting a final editor admission.
     document_transforms: std::sync::Mutex<document_transform::TransformLedger>,
     /// Persistent latest-wins diagnostics delivery, isolated from every
@@ -363,69 +358,7 @@ pub struct BackendState {
     /// Bounds how many documents' diagnostics analyses run at once, so a
     /// reload that reschedules every open document queues them instead of
     /// running them all side by side on the blocking pool.
-    diagnostics_admission: Arc<diagnostics::AnalysisAdmission>,
-    /// Fallback dialect string used when ``did_open`` cannot derive
-    /// one from the ``languageId`` and no per-session
-    /// ``workspace/didChangeConfiguration`` has been received yet.
-    /// Updated by ``did_change_configuration`` so editor reconfigures
-    /// take effect for subsequently-opened documents.
-    default_dialect: Arc<Mutex<String>>,
-    /// Whether [`crate::BackendState::default_dialect`] was set by an explicit
-    /// `tclLsp.dialect` — a pulled/pushed configuration value or the
-    /// `tcl-lsp.setDialect` command — rather than still being the built-in
-    /// fallback.  Reported as `dialect_explicitly_set` by
-    /// `tcl-lsp.getEffectiveConfig` so a caller tracing a surprising dialect can
-    /// tell "nobody configured one" from "someone configured exactly this".
-    default_dialect_explicit: Mutex<bool>,
-    /// The configured `tclLsp.dialect` last warned about as naming no
-    /// environment, so a value that persists across configuration pulls is
-    /// reported once rather than on every pull.
-    warned_session_dialect: Mutex<Option<String>>,
-    /// A deliberate, temporary session dialect that outranks
-    /// [`crate::BackendState::default_dialect`] and is **immune to configuration**.
-    ///
-    /// The chat commands run a buffer under a fixed dialect (`f5-irules`) and
-    /// restore the previous one afterwards.  Doing that by pushing a
-    /// `didChangeConfiguration` that rewrote `default_dialect` would let the
-    /// very next `workspace/configuration` pull re-apply the user's configured
-    /// `tclLsp.dialect` and silently revert the override, giving it a lifetime
-    /// of "until anything touches settings".  Held in its own slot, the
-    /// override survives every pull and is cleared only by the command that set
-    /// it (`tcl-lsp.setSessionDialect` with a `null` argument).
-    ///
-    /// Same *tier* as `default_dialect` — the last-resort fallback, below an
-    /// explicit language id, a BIG-IP basename, and a folder override — so
-    /// setting one changes nothing about which documents it can reach; it only
-    /// changes how long it lasts.
-    session_dialect_override: Arc<Mutex<Option<String>>>,
-    /// Deliberate per-document dialect overrides, keyed by document URI
-    /// string, installed by `tcl-lsp.setDocumentDialectOverride`.
-    ///
-    /// The strongest tier in the ladder: a host that names a URI and a dialect
-    /// outright has made a choice no inference should second-guess, so this is
-    /// consulted ahead of the language id, the BIG-IP basename, and the
-    /// in-source `# tcl-dialect:` directive.  Every other override is either
-    /// session-wide ([`crate::BackendState::session_dialect_override`]) or folder-wide
-    /// ([`crate::BackendState::folder_dialects`]); re-tagging one buffer through either of
-    /// those re-tags every other buffer with it, which is precisely what a
-    /// per-document override must not do.
-    ///
-    /// Keyed by URI *string* rather than [`Uri`], matching how
-    /// `folder_dialect_for` compares folder URIs.  Survives a document
-    /// retirement: the entry belongs to the host session that installed it
-    /// (the Spec Studio panel), not to any one `didOpen`/`didClose` cycle, and
-    /// is removed only by a `null` argument to the command that set it.
-    /// A per-document override is an analyser input even for a closed URI;
-    /// mutations join the same epoch/gate as all other analyser inputs.
-    document_dialect_overrides: Arc<Mutex<HashMap<String, String>>>,
-    /// Optional per-folder dialect override map keyed on the
-    /// folder URL prefix (typically `file://...`).  Populated
-    /// from the `initializationOptions.folderDialects` JSON
-    /// object when present.  Enables multi-folder workspaces
-    /// with mixed dialects to parse correctly by selecting the
-    /// longest-prefix folder's dialect when a document is
-    /// opened.
-    folder_dialects: Arc<Mutex<Vec<(Uri, String)>>>,
+    diagnostics_admission: Arc<tcl_lsp_diagnostics::admission::AnalysisAdmission>,
     /// Per-folder editor configuration overrides (diagnostics, optimiser,
     /// formatting, feature toggles), keyed by folder URI and resolved by
     /// longest prefix at read time.  Populated by the per-folder
@@ -483,23 +416,6 @@ pub struct BackendState {
     /// Source-only view ownership; URI invalidation retires descendants synchronously.
     original_source_views:
         Arc<std::sync::Mutex<readonly_reference_reports::source_views::OriginalSourceViewTable>>,
-    /// Tcl installations discovered by scanning common install locations on
-    /// disk (never by executing `tclsh`). Cached once per session. The package
-    /// database scans these (plus configured `libraryPaths`) so it can see
-    /// system-installed packages (Tk, tcllib, …), not just workspace ones.
-    discovered_tcl: Arc<std::sync::OnceLock<Vec<core_tcl_install::TclInstallation>>>,
-    /// Editor-provided `tclLsp.libraryPaths` (the `auto_path` the user picked /
-    /// typed). Merged with the config-file layers (`config.ini [global]`,
-    /// `.tcl-lsp.ini [project]`) and discovery when building the package
-    /// database.
-    editor_library_paths: Mutex<Vec<String>>,
-    /// `tclLsp.workspaceScan.maxFiles` — how many on-disk files the workspace
-    /// scan reads and indexes, across every folder (issue #2021).  Session
-    /// scoped, not per document: one scan serves the whole session, so there
-    /// is no folder to resolve it through.  Defaults to
-    /// [`WORKSPACE_SCAN_FILE_CAP`]; a change re-runs the scan, exactly as a
-    /// `libraryPaths` change does.
-    workspace_scan_max_files: Mutex<usize>,
     /// `tclLsp.packages.preferLatest` — the interpreter's **starting**
     /// `package prefer` mode.
     ///
@@ -540,9 +456,9 @@ pub struct BackendState {
     ///
     /// Only the client says it: `initializationOptions.workspaceTrust` at
     /// start, and a top-level `workspaceTrust` in a `didChangeConfiguration`
-    /// push when the editor grants trust ([`workspace_trust_in`]). Never a
-    /// pulled or synchronised `tclLsp` setting, which a workspace's own
-    /// settings file can write. A client that says nothing is trusted.
+    /// push when the editor grants [trust](tcl_lsp_session::setting_parsers::workspace_trust_in).
+    /// The workspace can write pulled or synchronised `tclLsp` settings, so
+    /// those do not supply trust. A client that says nothing is trusted.
     workspace_trust: Mutex<tcl_dialect::model::WorkspaceTrust>,
     /// `initializationOptions.viewOnlySchemes`: URI schemes whose documents
     /// are read-only views of code outside the workspace (see
@@ -599,10 +515,6 @@ pub struct BackendState {
     /// Monotonic stamp for "the configuration the diagnostics scheduler caches
     /// has moved".  See [`Backend::invalidate_diag_inputs`].
     diag_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
-    /// Fresh per-document analyses keyed on their complete input revision
-    /// (Server108). A bounded LRU, validated against the full key on every
-    /// hit; see [`fresh_analysis_cache`].
-    fresh_analysis_cache: std::sync::Mutex<fresh_analysis_cache::FreshAnalysisCache>,
     /// The `now_serving` position the last document-sync barrier stall was
     /// reported at, so a wedge logs once rather than once per blocked request.
     /// See [`Backend::report_edit_barrier_stall`].
@@ -798,13 +710,7 @@ impl Backend {
                 document_transform::TransformLedger::default(),
             ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
-            diagnostics_admission: diagnostics::AnalysisAdmission::shared(),
-            default_dialect: Arc::new(Mutex::new(DEFAULT_SESSION_DIALECT.to_owned())),
-            default_dialect_explicit: Mutex::new(false),
-            warned_session_dialect: Mutex::new(None),
-            session_dialect_override: Arc::new(Mutex::new(None)),
-            document_dialect_overrides: Arc::new(Mutex::new(HashMap::new())),
-            folder_dialects: Arc::new(Mutex::new(Vec::new())),
+            diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
             folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
@@ -819,9 +725,6 @@ impl Backend {
             original_source_views: Arc::new(std::sync::Mutex::new(
                 readonly_reference_reports::source_views::OriginalSourceViewTable::default(),
             )),
-            discovered_tcl: Arc::new(std::sync::OnceLock::new()),
-            editor_library_paths: Mutex::new(Vec::new()),
-            workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
             package_prefer_latest_default: Mutex::new(false),
             package_provides: Mutex::new(Vec::new()),
             script_encoding: std::sync::RwLock::default(),
@@ -839,7 +742,6 @@ impl Backend {
             feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            fresh_analysis_cache: std::sync::Mutex::default(),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
             line_length: Mutex::new(80),

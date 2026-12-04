@@ -21,14 +21,14 @@
 use super::{
     AnalysisResult, Arc, Backend, ControlFlow, DocumentChanges, DocumentState, DocumentsGuard,
     HashMap, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf, RenameFilesParams,
-    TextDocumentEdit, TextEdit, Uri, WorkspaceEdit, core_file_ops, core_workspace_index,
-    fresh_analysis_cache, jsonrpc, lift_span, uri_norm,
+    TextDocumentEdit, TextEdit, Uri, WorkspaceEdit, core_file_ops, core_workspace_index, jsonrpc,
+    lift_span, uri_norm,
 };
 
 pub(in super::super) struct FileRenameInputSnapshot {
     pub(in super::super) analyser_inputs_epoch: u64,
     pub(in super::super) class_factory_generation: u64,
-    pub(in super::super) sidecar_revision: Arc<fresh_analysis_cache::SidecarRevision>,
+    pub(in super::super) sidecar_revision: Arc<tcl_lsp_session::db_state::SidecarRevision>,
 }
 
 pub(super) struct FileRenamePublicationGuards<'a> {
@@ -84,6 +84,7 @@ impl Backend {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let factory_generation = self.session.workspace.class_factory_generation.read().await;
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -113,6 +114,7 @@ impl Backend {
             .try_read()
             .map_err(|_| FileRenamePublicationWait::Factory)?;
         let sidecar_current = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

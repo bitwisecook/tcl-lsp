@@ -192,6 +192,31 @@ impl Vm {
         required.interpreter == self.native_interpreter_identity()
             && required.compiler.ensemble.is_some()
             && self.native_command_compiler_registration_matches(required)
+            && self.native_selected_workers_match(required)
+    }
+
+    fn native_selected_workers_match(
+        &self,
+        required: &tcl_runtime_api::native_compilation::NativeCommandCompilerPrerequisite,
+    ) -> bool {
+        let (commands, complete) = self.native_compilation_commands(required.interpreter);
+        if !complete {
+            return false;
+        }
+        let mut pending = vec![required];
+        while let Some(required) = pending.pop() {
+            if let Some(worker) = &required.selected_worker
+                && worker.compiler.is_some()
+                && !commands
+                    .iter()
+                    .filter(|binding| binding.token == worker.token)
+                    .eq(std::iter::once(worker))
+            {
+                return false;
+            }
+            pending.extend(&required.nested_compilers);
+        }
+        true
     }
 
     fn native_command_compiler_registration_matches(

@@ -158,7 +158,7 @@ impl Backend {
                 .await?;
             let edits = core_namespace_rename::namespace_rename_edits(
                 &target_doc.text,
-                tcl_catalogue::profile_for_dialect(&target_doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
                 &target_analysis,
                 &cell,
                 new_name,
@@ -249,7 +249,7 @@ impl Backend {
             let target_analysis = target_analysis.as_deref().unwrap_or(analysis);
             let edits = core_namespace_rename::original_namespace_rename_edits(
                 &source,
-                tcl_catalogue::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 target_analysis,
                 symbol,
                 new_name,

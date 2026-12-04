@@ -24,10 +24,10 @@ use crate::Backend;
 use crate::dialects::{DEFAULT_SESSION_DIALECT, is_known_dialect_name, selectable_dialect_names};
 use crate::documents::DocumentSourceResult;
 
-#[cfg(test)]
-use super::PolicyLayers;
 use super::folder_settings::signature_help_disabled_commands;
-use super::setting_parsers::{
+#[cfg(test)]
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_environment_kind_enabled, settings_non_ascii_mode,
 };
@@ -111,7 +111,7 @@ impl Backend {
                 .map(str::to_owned)
                 .collect();
             let changed = {
-                let mut guard = self.editor_library_paths.lock().await;
+                let mut guard = self.session.workspace.editor_library_paths.lock().await;
                 if *guard == libs {
                     false
                 } else {
@@ -201,7 +201,7 @@ impl Backend {
         };
         let max = usize::try_from(max).unwrap_or(usize::MAX);
         let changed = {
-            let mut guard = self.workspace_scan_max_files.lock().await;
+            let mut guard = self.session.workspace.workspace_scan_max_files.lock().await;
             let changed = *guard != max;
             *guard = max;
             changed
@@ -324,15 +324,16 @@ impl Backend {
         &self,
         dialect: &str,
     ) -> Option<String> {
-        let mut warned = self.warned_session_dialect.lock().await;
+        let mut warned = self.session.dialects.warned_session_dialect.lock().await;
         if is_known_dialect_name(dialect) {
-            *self.default_dialect.lock().await = dialect.to_owned();
-            *self.default_dialect_explicit.lock().await = true;
+            *self.session.dialects.default_dialect.lock().await = dialect.to_owned();
+            *self.session.dialects.default_dialect_explicit.lock().await = true;
             *warned = None;
             return None;
         }
-        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
-        *self.default_dialect_explicit.lock().await = false;
+        DEFAULT_SESSION_DIALECT
+            .clone_into(&mut *self.session.dialects.default_dialect.lock().await);
+        *self.session.dialects.default_dialect_explicit.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;

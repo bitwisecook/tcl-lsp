@@ -32,7 +32,7 @@ use crate::documents::DocumentStore;
 use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
 use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{DocumentState, fresh_analysis_cache, vfs};
+use crate::{DocumentState, vfs};
 
 use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
 use super::pull::next_pull_diag_result_id;
@@ -43,7 +43,7 @@ use super::{DiagCurrency, DiagInputs, DiagSlot, IssuedDiagnosticPublication, Pul
 /// one call so the early-return paths and the final publish all deliver through
 /// the same currency-guarded channel.
 pub(in super::super) struct DeliveryCtx<'a> {
-    pub(in super::super) sidecar_revision: Arc<fresh_analysis_cache::SidecarRevision>,
+    pub(in super::super) sidecar_revision: Arc<tcl_lsp_session::db_state::SidecarRevision>,
     pub(in super::super) inputs_epoch: Option<u64>,
     pub(in super::super) configuration_epoch: u64,
     pub(in super::super) source_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,

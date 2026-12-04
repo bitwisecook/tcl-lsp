@@ -113,6 +113,7 @@ flowchart TB
   navigation --> session
   diagnostics --> session
   workspace --> session
+  workspace --> documents
   documents --> session
   session --> db
   session --> shared
@@ -394,17 +395,34 @@ workspace index and package resolver, database state and memoised document
 reads, global and per-folder analyser inputs and project membership, sidecar and
 registry epochs, published packs and watcher records, environment notices,
 settings requests and coalescing, source input updates and retirement,
-tracked factory hover inputs, and semantic-token convergence state.
+tracked factory hover inputs, semantic-token convergence state, and the
+bounded fresh and structure-only analysis cache with sidecar currency.
+Workspace state retains discovered Tcl installations, configured library
+paths and the scan budget.
+It also owns the dialect defaults, explicit settings and overrides, and
+captures their fallback and folder inputs for open and closed documents.
+It mutates the live source, published path and tombstone maps together
+under the transport's publication locks.
+It reads and normalises editor payloads before the host applies them. The
+shared session handles INI configuration layers and precedence. The LSP
+session supplies the tracked analysis input for document-bound Explorer
+requests.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
-checked path admission, canonical file URIs and store-backed publication guards.
-The transport calls
-the workspace crate for candidate discovery, bounded scans and SpecTcl pack
-discovery, loading and overlay installation, diagnostics
-for report assembly, rendering and outbound coalescing, navigation for
-snapshot and conditional factory hover, and commands for registry queries,
-BIG-IP, XC, Explorer and diagram computation. Source and version checks
-still surround those calls. The F5 adapter owns model validation, object references and document links.
+checked path admission, canonical file URIs, store-backed publication guards,
+saved snapshot construction and bounded transform receipts. The workspace
+crate owns candidate discovery,
+bounded scans, package indexing and search paths, source-graph path resolution,
+watched-file event classification, and SpecTcl pack discovery, loading and
+overlay installation. The diagnostics crate folds diagnostic policy layers,
+assembles and renders reports, formats optimiser rewrite groups, schedules worker
+admission and debounce, and coalesces outbound messages. The navigation crate
+answers snapshot and conditional factory hover and formats full, range and
+delta semantic tokens. The commands crate owns typed execute-command routing,
+Tk and Explorer request validation, INI export rendering, registry queries
+and BIG-IP, XC, Explorer and diagram computation.
+Source and version checks still surround those calls. The F5 adapter owns
+model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
 pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
@@ -414,10 +432,14 @@ transactions, configuration application and other handlers. The transport still 
 Salsa source references have moved into the session.
 The native, browser and WASI hosts use the shared transport service.
 Only the transport package directly depends on `tower-lsp-server`.
+Handler lookups call the registry directly. The native executable is the
+only source in the package that calls the catalogue to install its surfaces.
 
-The native normal dependency cone contains 461 dependencies at this stage
-and contained 454 immediately before item 290. The design's earlier
-202-dependency target remains open. The measured hover edit
+The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
+and contained 454 immediately before item 290. The design's 202-dependency
+target remains open. Of the 462 dependencies, 235 are `tcl-lib-*` packages
+from the shipped catalogue that the native entry point installs. Item 307
+designs the move of those library surfaces to images. The measured hover edit
 rebuilds navigation, transport and the server integration host. Item
 594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in

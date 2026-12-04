@@ -109,7 +109,7 @@ impl Backend {
                 &text,
                 pos.line,
                 pos.character,
-                tcl_catalogue::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 &analysis,
                 registry.facts(),
             )
@@ -430,7 +430,7 @@ impl Backend {
             // stay `Text`.
             core_references::document_highlights_in_program(
                 &doc.text,
-                tcl_catalogue::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 pos.line,
                 pos.character,
                 &analysis,
@@ -834,7 +834,7 @@ impl Backend {
                         pos.line,
                         pos.character,
                         Some(&analysis),
-                        tcl_catalogue::profile_for_dialect(&doc.dialect),
+                        tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                     );
                     // The LSP spec requires `result[i]` to answer
                     // `positions[i]`, so every position must yield a range.
@@ -970,7 +970,7 @@ impl Backend {
         // so a future gate that does consult the profile cannot silently
         // disagree with the command surface. See
         // `hover_on_a_tk_document_resolves_a_tk_command`.
-        let hover_profile = tcl_catalogue::profile_for_dialect(&doc.dialect);
+        let hover_profile = tcl_registry::model::ingress::profile_for_dialect(&doc.dialect);
         // The cross-document fallback must only fire on a command head, the
         // same gate `compute_definition` applies — otherwise an argument word
         // that happens to share a sibling proc's name would pop up that proc's

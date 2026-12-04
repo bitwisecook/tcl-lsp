@@ -26,8 +26,10 @@ use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 
-use super::setting_parsers::BigipVersionSetting;
-use super::{FolderGenericPatterns, PolicyLayers, ResourceAnalyserInputs, longest_folder_match};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+
+use super::{FolderGenericPatterns, ResourceAnalyserInputs, longest_folder_match};
+use tcl_lsp_session::setting_parsers::BigipVersionSetting;
 
 impl Backend {
     /// Resolve the analyser-affecting settings for `uri`: a per-folder editor

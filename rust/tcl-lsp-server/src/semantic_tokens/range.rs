@@ -502,7 +502,7 @@ pub(in super::super) fn range_token_data(
     }
 
     // Serve the source shell until the enriched reads finish.
-    let profile = tcl_catalogue::profile_for_dialect(dialect);
+    let profile = tcl_registry::model::ingress::profile_for_dialect(dialect);
     let context = tcl_registry::model::context_for_profile(profile);
     let context =
         Arc::new(context.with_command_store(registry.facts().snapshot().shared_registry()));

@@ -220,7 +220,7 @@ impl HookDispatch<'_> {
     #[must_use]
     pub fn native_ids<T>(&self, family: HookFamilyRows<T>) -> Vec<&'static str> {
         self.surfaces
-            .map_or_else(Vec::new, |surfaces| surfaces.native_hook_ids(family))
+            .map_or_default(|surfaces| surfaces.native_hook_ids(family))
     }
 
     /// The evaluators this dispatch answers with: a memo of hook answers

@@ -147,11 +147,7 @@ impl Backend {
         let (entry_points, folder_root) = self.w120_inheritance_config(uri).await;
         let data_group_root =
             super::f5_models::data_group_workspace_root(&self.workspace_folder_urls().await, uri);
-        let sidecar_revision = self
-            .fresh_analysis_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .revision();
+        let sidecar_revision = self.session.sidecar_revision();
         let mut inputs = DiagInputs {
             inputs_epoch: None,
             configuration_epoch: epoch,

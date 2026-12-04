@@ -29,11 +29,13 @@ use tower_lsp_server::ls_types::Uri;
 use crate::Backend;
 use crate::dialects::is_known_dialect_name;
 
-use super::setting_parsers::{
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+
+use super::{FolderConfig, FolderGenericPatterns, IlxPluginSpec};
+use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_non_ascii_mode,
 };
-use super::{FolderConfig, FolderGenericPatterns, IlxPluginSpec, PolicyLayers};
 
 impl Backend {
     /// Store the per-folder editor configs and refresh the per-folder salsa

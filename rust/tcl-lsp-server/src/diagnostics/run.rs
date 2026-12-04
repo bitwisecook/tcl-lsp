@@ -50,7 +50,7 @@ use super::{AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, 
 /// budget, gets the early tier while the deep pass keeps running and later
 /// replaces it for the same version.  Sized like
 /// [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] (the two paths share the memoised
-/// per-item analysis) and comfortably under [`DIAGNOSTICS_DEBOUNCE`].
+/// per-item analysis) and comfortably under the diagnostics debounce window.
 ///
 /// The budget is a wall-clock race and so is only the *warm-file* half of the
 /// debounce-skip; [`DIAGNOSTICS_FAST_TIER_MIN_LINES`] is the timing-independent
@@ -210,7 +210,7 @@ pub(in super::super) async fn run_diagnostics_core(
             .map(|pass| rewrite_wire::RewriteWireSource::Document(Arc::clone(pass))),
         text: &text,
         decode_report,
-        dialect: tcl_catalogue::profile_for_dialect(&dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&dialect),
         disabled: &inputs.disabled,
         policy_layers: &inputs.policy_layers,
         style_line_length: inputs.style_line_length,
@@ -228,7 +228,7 @@ pub(in super::super) async fn run_diagnostics_core(
         file,
         config,
         text: &analysis_text,
-        dialect: tcl_catalogue::profile_for_dialect(&dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&dialect),
     };
     let settled = run_diagnostics_analyser_path(
         &delivery,

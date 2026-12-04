@@ -264,7 +264,6 @@ metadata["packages"].append({
     "targets": [
         {"name": "tcl_lsp_it", "kind": ["lib"], "test": True},
         {"name": "conformance", "kind": ["test"], "test": True},
-        {"name": "spectcl_boundaries", "kind": ["test"], "test": True},
     ],
 })
 metadata["workspace_members"].append("path+file:///tcl-lsp-core#0.1.0")
@@ -399,6 +398,17 @@ grep -Fxq -- '(package(=core) & binary(=core)) | (package(=cli) & binary(=runner
     "$tmp_dir/shard-one.args"
 grep -Fxq -- '(package(=integration) & binary(=integration)) | (package(=integration) & binary(=smoke))' \
     "$tmp_dir/shard-two.args"
+
+# A filtered-out CLI integration harness must still be built where its owner is
+# another shard, so Cargo sees the package's test-only dependency being used.
+CARGO_ARGS_FILE="$tmp_dir/real-shard-one.args" \
+    PATH="$tmp_dir/bin:$PATH" \
+    "$BINARY_SHARD" list 1/5 --message-format json
+grep -Fxq -- nested_loop_exits "$tmp_dir/real-shard-one.args"
+if grep -Fq -- 'binary(=nested_loop_exits)' "$tmp_dir/real-shard-one.args"; then
+    echo "CLI witness harness must execute only on its assigned shard" >&2
+    exit 1
+fi
 if grep -Fq -- '--partition' "$tmp_dir/shard-one.args" "$tmp_dir/shard-two.args"; then
     echo "binary-aware runner must not add a hash partition" >&2
     exit 1

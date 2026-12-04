@@ -34,10 +34,12 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
+use ls_types::Uri;
 use tcl_compiler::analyser::NonAsciiMode;
-use tower_lsp_server::ls_types::Uri;
 
-use super::{DocumentPathAdmission, FreshAnalysisSeed, ResourceAnalyserInputs};
+use crate::Session;
+use crate::analyser_inputs::ResourceAnalyserInputs;
+use crate::db_state::SidecarRevision;
 
 /// Entry cap. Open documents are a handful; the rest are closed documents a
 /// workspace query touched.
@@ -51,33 +53,31 @@ const MAX_SOURCE_BYTES: usize = 64 * 1024 * 1024;
 /// documents, so a handful of slots is enough.
 const MAX_STRUCTURE_ENTRIES: usize = 32;
 
-/// The configured analyser inputs a [`super::FreshAnalysisDriver`] was built
-/// from, other than the epoch/generation stamps it also carries.
+/// The configured analyser inputs retained apart from their revision stamps.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct FreshAnalyserInputs {
-    pub(super) disabled: HashSet<String>,
-    pub(super) non_ascii_mode: NonAsciiMode,
-    pub(super) extra_commands: HashSet<String>,
-    pub(super) pack_key: u64,
-    pub(super) resource: ResourceAnalyserInputs,
-    pub(super) workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
-    pub(super) workspace_source_modules:
-        Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
+pub struct FreshAnalyserInputs {
+    pub disabled: HashSet<String>,
+    pub non_ascii_mode: NonAsciiMode,
+    pub extra_commands: HashSet<String>,
+    pub pack_key: u64,
+    pub resource: ResourceAnalyserInputs,
+    pub workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
+    pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
 }
 
 /// Everything a fresh analysis of one document depends on.
 #[derive(Debug, Clone)]
-pub(super) struct FreshAnalysisKey {
-    pub(super) text: Arc<str>,
-    pub(super) dialect: String,
-    pub(super) path_admission: Arc<DocumentPathAdmission>,
-    pub(super) analyser_inputs_epoch: u64,
-    pub(super) class_factory_generation: u64,
-    pub(super) inputs: FreshAnalyserInputs,
-    pub(super) resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
+pub struct FreshAnalysisKey<A> {
+    pub text: Arc<str>,
+    pub dialect: String,
+    pub path_admission: Arc<A>,
+    pub analyser_inputs_epoch: u64,
+    pub class_factory_generation: u64,
+    pub inputs: FreshAnalyserInputs,
+    pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
 }
 
-impl PartialEq for FreshAnalysisKey {
+impl<A: PartialEq> PartialEq for FreshAnalysisKey<A> {
     fn eq(&self, other: &Self) -> bool {
         self.analyser_inputs_epoch == other.analyser_inputs_epoch
             && self.class_factory_generation == other.class_factory_generation
@@ -89,30 +89,39 @@ impl PartialEq for FreshAnalysisKey {
     }
 }
 
-struct Entry {
-    key: FreshAnalysisKey,
-    seed: FreshAnalysisSeed,
+struct Entry<A, S> {
+    key: FreshAnalysisKey<A>,
+    seed: S,
 }
-
-pub(super) use tcl_lsp_session::db_state::SidecarRevision;
 
 /// Bounded least-recently-used map from a document URI to its latest fresh
 /// analysis and the input revision it was computed from.
-#[derive(Default)]
-pub(super) struct FreshAnalysisCache {
-    entries: HashMap<Uri, Entry>,
+pub struct FreshAnalysisCache<A, S> {
+    entries: HashMap<Uri, Entry<A, S>>,
     /// Least recently used first.
     order: VecDeque<Uri>,
     source_bytes: usize,
     revision: Arc<SidecarRevision>,
     /// Structure-only analyses for the coarse token tier, which otherwise
     /// re-analysed the same text for every capture attempt of every request.
-    structure: HashMap<Uri, Entry>,
+    structure: HashMap<Uri, Entry<A, S>>,
 }
 
-impl FreshAnalysisCache {
+impl<A, S> Default for FreshAnalysisCache<A, S> {
+    fn default() -> Self {
+        Self {
+            entries: HashMap::new(),
+            order: VecDeque::new(),
+            source_bytes: 0,
+            revision: Arc::default(),
+            structure: HashMap::new(),
+        }
+    }
+}
+
+impl<A: PartialEq, S: Clone> FreshAnalysisCache<A, S> {
     /// The cached analysis of `uri` when it was computed from exactly `key`.
-    pub(super) fn get(&mut self, uri: &Uri, key: &FreshAnalysisKey) -> Option<FreshAnalysisSeed> {
+    pub fn get(&mut self, uri: &Uri, key: &FreshAnalysisKey<A>) -> Option<S> {
         let entry = self.entries.get(uri)?;
         if entry.key != *key {
             return None;
@@ -124,7 +133,7 @@ impl FreshAnalysisCache {
 
     /// Record `seed` as `uri`'s analysis for `key`, replacing any older
     /// revision of the same document.
-    pub(super) fn insert(&mut self, uri: &Uri, key: FreshAnalysisKey, seed: FreshAnalysisSeed) {
+    pub fn insert(&mut self, uri: &Uri, key: FreshAnalysisKey<A>, seed: S) {
         let bytes = key.text.len();
         if bytes > MAX_SOURCE_BYTES {
             self.remove(uri);
@@ -145,22 +154,14 @@ impl FreshAnalysisCache {
     }
 
     /// The cached structure-only analysis of `uri` for exactly `key`.
-    pub(super) fn get_structure(
-        &self,
-        uri: &Uri,
-        key: &FreshAnalysisKey,
-    ) -> Option<FreshAnalysisSeed> {
+    #[must_use]
+    pub fn get_structure(&self, uri: &Uri, key: &FreshAnalysisKey<A>) -> Option<S> {
         let entry = self.structure.get(uri)?;
         (entry.key == *key).then(|| entry.seed.clone())
     }
 
     /// Record `seed` as `uri`'s structure-only analysis for `key`.
-    pub(super) fn insert_structure(
-        &mut self,
-        uri: &Uri,
-        key: FreshAnalysisKey,
-        seed: FreshAnalysisSeed,
-    ) {
+    pub fn insert_structure(&mut self, uri: &Uri, key: FreshAnalysisKey<A>, seed: S) {
         if key.text.len() > MAX_SOURCE_BYTES {
             self.structure.remove(uri);
             return;
@@ -172,7 +173,7 @@ impl FreshAnalysisCache {
     }
 
     /// Drop `uri`'s entry, if any.
-    pub(super) fn remove(&mut self, uri: &Uri) {
+    pub fn remove(&mut self, uri: &Uri) {
         if let Some(entry) = self.entries.remove(uri) {
             self.source_bytes -= entry.key.text.len();
             self.order.retain(|queued| queued != uri);
@@ -180,25 +181,29 @@ impl FreshAnalysisCache {
     }
 
     /// Retain custody of the sidecar state before starting a worker.
-    pub(super) fn revision(&self) -> Arc<SidecarRevision> {
+    #[must_use]
+    pub fn revision(&self) -> Arc<SidecarRevision> {
         Arc::clone(&self.revision)
     }
 
-    pub(super) fn is_current(&self, revision: &Arc<SidecarRevision>) -> bool {
+    #[must_use]
+    pub fn is_current(&self, revision: &Arc<SidecarRevision>) -> bool {
         Arc::ptr_eq(&self.revision, revision)
     }
 
-    pub(super) fn published_revision(&self) -> Option<Arc<SidecarRevision>> {
+    #[must_use]
+    pub fn published_revision(&self) -> Option<Arc<SidecarRevision>> {
         self.revision
             .is_published_current()
             .then(|| self.revision())
     }
 
-    pub(super) fn published_revision_is_current(&self, revision: &Arc<SidecarRevision>) -> bool {
+    #[must_use]
+    pub fn published_revision_is_current(&self, revision: &Arc<SidecarRevision>) -> bool {
         self.revision.is_published_current() && self.is_current(revision)
     }
 
-    pub(super) fn complete_sidecar_invalidation(&mut self, revision: &Arc<SidecarRevision>) {
+    pub fn complete_sidecar_invalidation(&mut self, revision: &Arc<SidecarRevision>) {
         if self.is_current(revision) {
             self.revision.complete_invalidation();
         }
@@ -206,7 +211,7 @@ impl FreshAnalysisCache {
 
     /// Drop every entry and retire workers started before the invalidation.
     /// Published database reads resume only after their sidecar epochs advance.
-    pub(super) fn clear(&mut self) {
+    pub fn clear(&mut self) {
         self.revision.retire();
         self.revision = Arc::new(SidecarRevision::unpublished());
         self.entries.clear();
@@ -221,5 +226,16 @@ impl FreshAnalysisCache {
         {
             self.order.push_back(queued);
         }
+    }
+}
+
+impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
+    /// Capture the sidecar revision before preparing a source read.
+    #[must_use]
+    pub fn sidecar_revision(&self) -> Arc<SidecarRevision> {
+        self.fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .revision()
     }
 }

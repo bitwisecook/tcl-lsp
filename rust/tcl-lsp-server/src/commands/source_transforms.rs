@@ -199,7 +199,7 @@ impl Backend {
                 .reporting(true)
                 .requested_profile(requested)
                 .dialect(
-                    tcl_catalogue::profile_for_dialect(&dialect),
+                    tcl_registry::model::ingress::profile_for_dialect(&dialect),
                     tcl_ide_sslictcl::FINDING_SOURCES,
                 )
                 .build();
@@ -324,7 +324,7 @@ impl minify::MinifyHost for DocumentMinifyHost {
         &self,
         profile: &tcl_dialect::DialectProfile,
     ) -> &tcl_registry::model::ContextRegistry {
-        tcl_catalogue::context_for_dialect_profile(profile)
+        tcl_registry::model::static_context_for_profile(profile)
     }
 
     fn analyse(
