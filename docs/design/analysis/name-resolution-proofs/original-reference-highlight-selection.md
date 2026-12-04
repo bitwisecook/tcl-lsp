@@ -28,9 +28,9 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/references.rs](../../../../rust/tcl-lsp-core/src/references.rs), `references_in_program`: Use current original source selectors and canonical declaration/call identity before explicitly selected lexical reference compatibility.
-- [rust/tcl-lsp-core/src/references.rs](../../../../rust/tcl-lsp-core/src/references.rs), `document_highlights_in_program`: Share actual original selection and whole-source currency before projecting readonly highlight locations.
-- [rust/tcl-lsp-core/src/references.rs](../../../../rust/tcl-lsp-core/src/references.rs), `original_text_highlights`: Project the selected canonical source references as text highlights without reparsing report names.
+- [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs), `references_in_program`: Use current original source selectors and canonical declaration/call identity before explicitly selected lexical reference compatibility.
+- [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs), `document_highlights_in_program`: Share actual original selection and whole-source currency before projecting readonly highlight locations.
+- [rust/tcl-ide-nav/src/references.rs](../../../../rust/tcl-ide-nav/src/references.rs), `original_text_highlights`: Project the selected canonical source references as text highlights without reparsing report names.
 - [rust/tcl-ide-names/src/namespace_symbol.rs](../../../../rust/tcl-ide-names/src/namespace_symbol.rs), `select_at_offset`: Select genuine current namespace facts independently of optional reporting labels.
 - [rust/tcl-lsp-core/src/variable_symbol.rs](../../../../rust/tcl-lsp-core/src/variable_symbol.rs), `select`: Select genuine current original variable roots and source symbols independently of runtime cell authority.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `local_candidate`: Retain genuine queried selector/receiver purpose and independently selected canonical source member.
