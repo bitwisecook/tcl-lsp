@@ -31,14 +31,14 @@ use tcl_binding::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
     resolve_command_tokens_with_metadata_context,
 };
-use tcl_compiler::backend_registry::SelectionFacts;
-use tcl_compiler::common_aot_plan::{
-    original_direct_expression_body_operations, semantic_operation_binding_is_trusted,
-};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::native_lowering::cells::name_data_place;
 use tcl_lexer::Span;
 use tcl_names::command::BindingKind;
+use tcl_native_plan::backend_registry::SelectionFacts;
+use tcl_native_plan::common_aot_plan::{
+    original_direct_expression_body_operations, semantic_operation_binding_is_trusted,
+};
+use tcl_native_plan::native_lowering::cells::name_data_place;
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, TclType};

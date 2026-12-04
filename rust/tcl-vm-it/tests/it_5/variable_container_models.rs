@@ -18,7 +18,7 @@
 
 //! Independent native vectors for variable roots, elements, aliases and scope writes.
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 
 /// Jimsh declares its bundled Tcl library before it evaluates a script, and
 /// the recorded Jim vectors ran there (`dict update` is one of its procs).

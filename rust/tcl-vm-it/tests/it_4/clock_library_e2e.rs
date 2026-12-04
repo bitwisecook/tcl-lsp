@@ -23,7 +23,7 @@
 
 use std::path::Path;
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_test_support::{locate_source_tree, run_script_from_source_tree};
 use tcl_vm::Value;

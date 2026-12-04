@@ -18,10 +18,12 @@
 
 //! One diagnostic pass: its capture from the inputs, its entry in the publisher ledger, the delivery of its completion and the currency checks made against it.
 
+use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
+
 use super::super::{
     AnalysisResult, Arc, Backend, CommandRegistry, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob,
     DiagSlot, DiagnosticPublisher, DocumentState, HashMap, OrphanCommandDependencies,
-    PublishedSourcePath, Uri, WorkspaceCommandQueries, is_apl_source,
+    PublishedSourcePath, Uri, is_apl_source,
 };
 use super::{
     DiagnosticCompletionEntry, DiagnosticPass, DiagnosticPassState, DiagnosticSuppression,

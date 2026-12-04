@@ -22,14 +22,14 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_lsp_diagnostics::command_refinement::{
+    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
+};
 use tcl_lsp_diagnostics::package_refinement::refine_workspace_w120;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 
 use crate::rewrite_wire;
 
-use super::command_refinement::{
-    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
-};
 use super::{LiftInputs, RefinementInputs};
 
 /// The policy one document's report is decided under: `layers` plus the

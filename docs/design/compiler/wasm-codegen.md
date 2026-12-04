@@ -203,7 +203,7 @@ package-driven extension selection or linking.
 `WasmCompileOptions::native_tier()` enables four semantic passes together —
 `NativeLowering`, `RepresentationInference`, `TraceBarrierElision`,
 `CellDemotion` — and routes general mode through
-`tcl_compiler::native_lowering` and `codegen::wasm::native_emit` instead of the
+`tcl_native_plan::native_lowering` and `codegen::wasm::native_emit` instead of the
 structured walk. It supersedes the leaf-command path below for every function
 the lowering accepts; the structured walk remains the path for a function the
 lowering declines, with the typed `FunctionDecline` recorded.

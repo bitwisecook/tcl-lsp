@@ -854,7 +854,7 @@ flowchart TB
 `bpf-tcl-ir` stops at `tcl-lowering`: only `semantic_bridge.rs` names the
 analysis modules and `target_contract`, and only its tests call it
 ([380 § Problem](../registry/model/380-spectcl-ebpf.md#problem)).
-`target_contract` has no dependencies (`rust/tcl-compiler/src/target_contract.rs`
+`target_contract` has no dependencies (`rust/tcl-model/src/target_contract.rs`
 imports only `std`), so step 11 moves it to `tcl-model`. BPF diagnostics
 cannot live in `bpf-tcl-ir`, because the `UnitRule`/`SiteRule` traits are in
 `tcl-diagnostics`, above `tcl-unit`; they go to `bpf-tcl-rules`, which the

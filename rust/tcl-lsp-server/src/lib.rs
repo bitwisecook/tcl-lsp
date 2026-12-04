@@ -197,7 +197,7 @@ use configuration::{
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
     DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies,
-    ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
+    ProducedDiagnosticReport, PullDiagEntry, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
     compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
     is_apl_source,
@@ -205,7 +205,7 @@ use diagnostics::{
 #[cfg(test)]
 use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
-use diagnostics::{FastTierGate, is_fast_tier, lift_report, overlay_miss_message};
+use diagnostics::{FastTierGate, is_fast_tier, lift_report};
 #[cfg(test)]
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
@@ -389,10 +389,6 @@ pub struct BackendState {
     /// known by the unknown-command (W123) check; mirrored onto the salsa
     /// `AnalyserConfig`.
     extra_commands: Mutex<Vec<String>>,
-    /// Built-in command names whose automatic signature help is suppressed
-    /// (`tclLsp.signatureHelp.disabledCommands`). User-defined proc signatures
-    /// are deliberately unaffected.
-    signature_help_disabled_commands: Mutex<Vec<String>>,
     /// `tclLsp.specPacks` — extra `.tclspec` files or directories to load as
     /// `SpecTcl` packs, on top of the ones discovery finds by convention.
     spec_pack_paths: Mutex<Vec<String>>,
@@ -440,10 +436,6 @@ pub struct BackendState {
     /// default set; `Some(list)` replaces it (an empty list disables the check).
     /// Mirrored onto the salsa `AnalyserConfig`.
     generic_variable_patterns: Mutex<Option<Vec<String>>>,
-    /// Resolved `tclLsp.formatting` settings object (the whole section), used
-    /// to build the formatter `FormatterConfig` for the document-formatting
-    /// handlers. `Null`/absent keys keep the formatter defaults.
-    formatting_settings: Mutex<serde_json::Value>,
     /// Optimiser master switch (`tclLsp.optimiser.enabled`).  When
     /// `false`, the `tcl-lsp.optimiseDocument` command yields no
     /// rewrites.  Default on.
@@ -465,14 +457,6 @@ pub struct BackendState {
     /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
     optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
-    /// Resolved formatter line length (`tclLsp.formatting.lineLength`).
-    /// Surfaced by `getEffectiveConfig`; default 80.
-    line_length: Mutex<u32>,
-    /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
-    /// "line too long" threshold, distinct from the formatter width above.
-    /// Default 120, matching
-    /// [`tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH`].
-    style_line_length: Mutex<u32>,
     /// Original provider receipt paired with the actual published `SourceFile`.
     source_path_admissions: Arc<PublishedSourcePaths>,
     /// Last-published diagnostics per open document, keyed by URI, for the
@@ -640,7 +624,6 @@ impl Backend {
             package_provides: Mutex::new(Vec::new()),
             script_encoding: std::sync::RwLock::default(),
             extra_commands: Mutex::new(Vec::new()),
-            signature_help_disabled_commands: Mutex::new(Vec::new()),
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
@@ -649,13 +632,10 @@ impl Backend {
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),
-            formatting_settings: Mutex::new(serde_json::Value::Null),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
             source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
             pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
             closed_diagnostic_badges: Arc::new(ClosedDiagnosticBadges::default()),

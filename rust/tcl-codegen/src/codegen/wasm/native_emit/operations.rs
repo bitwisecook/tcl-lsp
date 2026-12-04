@@ -26,10 +26,10 @@ use super::{
     Emitter, FRAME_COMPLETION, FRAME_SCRATCH_I32, FRAME_SCRATCH_I64, LOCAL_FRAME,
     LOCAL_SCRATCH_I32, LOCAL_SCRATCH_OBJ_A, Label, PARAM_OUT, PLAIN_RETURN_LEVEL, TCL_ERROR,
 };
-use tcl_compiler::native_lowering::ir::{
+use tcl_core_types::Code as CompletionCode;
+use tcl_native_plan::native_lowering::ir::{
     DoubleOp, IfElseResult, NativeOp, NativeStatement, NativeType, NativeValueId,
 };
-use tcl_core_types::Code as CompletionCode;
 use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_CODE_OFFSET, WASM32_COMPLETION_OPTIONS_OFFSET,
     WASM32_COMPLETION_RESULT_OFFSET,
@@ -593,10 +593,10 @@ impl Emitter<'_, '_> {
                 self.i32(i64::try_from(argv.len()).unwrap_or(0));
                 self.push_entry_index(entry_key);
                 let import = match dispatch {
-                    tcl_compiler::native_lowering::ir::DefinitionDispatch::Proved => {
+                    tcl_native_plan::native_lowering::ir::DefinitionDispatch::Proved => {
                         self.imports.proc_define_original_argv
                     }
-                    tcl_compiler::native_lowering::ir::DefinitionDispatch::RuntimeGuarded(
+                    tcl_native_plan::native_lowering::ir::DefinitionDispatch::RuntimeGuarded(
                         identity,
                     ) => {
                         self.i64(i64::from_le_bytes(identity.value().to_le_bytes()));

@@ -96,7 +96,7 @@ fn errors_on_our_engine(src: &str) -> bool {
     )
     .expect("the Tcl 9.0 native core");
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     let handle = vm
         .try_compile_function(src)

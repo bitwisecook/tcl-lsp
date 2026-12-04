@@ -23,13 +23,13 @@ use super::{
     AotMetadataSelection, CallCandidate, DirectCallSiteId, ProcedureIdentity, SsaValueIdentity,
     call_sites, function_units, nested_call_tokens,
 };
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::var_escape::ProcEscapeSummary;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::var_escape::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeKind, TypeLattice, type_join};
 use tcl_names::command::BindingKind;

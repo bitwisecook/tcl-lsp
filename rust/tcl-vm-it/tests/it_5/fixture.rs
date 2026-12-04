@@ -57,7 +57,7 @@ fn core_with_output_and_host(
 
 fn with_compiler(mut vm: Vm, profile: &'static tcl_dialect::DialectProfile) -> Vm {
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     vm
 }
@@ -190,7 +190,7 @@ pub fn root_compilation_entry(vm: &mut Vm) -> tcl_runtime_api::NativeCompilation
     assert!(vm.try_compile_function("list").is_err());
     let profile = vm.dialect_profile();
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     captured
         .take()
@@ -280,7 +280,7 @@ type Compiled = Rc<std::cell::RefCell<Vec<(bool, tcl_bytecode::FunctionAsm)>>>;
 /// The release's own compiler, keeping each script and procedure body it
 /// compiles, marked `true` for a procedure.
 struct Recording {
-    inner: tcl_codegen::compile_service::BytecodeCompileService,
+    inner: tcl_compile::compile_service::BytecodeCompileService,
     compiled: Compiled,
 }
 
@@ -437,7 +437,7 @@ fn recording(profile: &'static tcl_dialect::DialectProfile) -> (Vm, Compiled) {
     let mut vm = core(profile);
     let compiled = Rc::new(std::cell::RefCell::new(Vec::new()));
     vm.set_compiler(Box::new(Recording {
-        inner: tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        inner: tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
         compiled: Rc::clone(&compiled),
     }));
     (vm, compiled)

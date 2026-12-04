@@ -68,7 +68,7 @@ fn no_production_source_calls_the_procedure_inliner() {
             production_sources(&src, &mut sources);
         }
     }
-    let inliner = workspace.join("tcl-codegen/src/inlining");
+    let inliner = workspace.join("tcl-compile/src/inlining");
     let callers: Vec<_> = sources
         .iter()
         .filter(|path| !path.starts_with(&inliner))
@@ -86,6 +86,6 @@ fn no_production_source_calls_the_procedure_inliner() {
 #[test]
 fn the_live_compile_splices_no_reference_body() {
     crate::install_surfaces();
-    let live = tcl_codegen::compile_service::LIVE_REFERENCE_INLINING;
+    let live = tcl_compile::compile_service::LIVE_REFERENCE_INLINING;
     assert!(!live, "{REMOVAL}");
 }

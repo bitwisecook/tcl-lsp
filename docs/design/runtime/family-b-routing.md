@@ -365,7 +365,7 @@ member's domain.
   A storing member runs write traces as part of the store and is not marked.
 
 The compiler adds these domains to a guarded plan
-(`guard_domains_for_intrinsic` in `rust/tcl-compiler/src/backend_registry.rs`).
+(`guard_domains_for_intrinsic` in `rust/tcl-native-plan/src/backend_registry.rs`).
 Both runtimes' `prepare_command_guard` reject an insufficient request with
 `GuardError::DomainsInsufficient`. A `VariableTrace` guard requires no
 registered variable trace, and adding one makes it stale. The engine's own

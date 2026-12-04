@@ -34,6 +34,7 @@ tcl-source = { path = "../tcl-source" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-analysis = { path = "../tcl-analysis" }
+tcl-model = { path = "../tcl-model" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-ir = { path = "../tcl-ir" }
 # The toolchain's one number facility: DSL integer literals are read through it

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! SpecTcl notice ranges through the pack diagnostics publication API.
+//! `SpecTcl` notice ranges through the pack diagnostics publication API.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -24,7 +24,7 @@ use std::sync::Arc;
 use ls_types::{Position, Range};
 use tcl_dialect::model::WorkspaceTrust;
 use tcl_lsp_diagnostics::pack_notices::{
-    PackNoticeBatch, PackNoticeContext, PackNotices, PreparedPackNotice,
+    PackNoticeBatch, PackNoticeContext, PackNotices, PreparedPackNotice, overlay_miss_message,
 };
 use tcl_lsp_documents::path_admission::canonical_file_uri;
 use tcl_lsp_workspace::studio_source::StudioSources;
@@ -63,15 +63,17 @@ fn published_ranges(path: &Path, source: &str, notices: &[PackNotice]) -> Vec<Ra
     let publication = PackNotices::default();
     let seq = 1;
     assert_eq!(
-        publication.set_pack_notices(
-            seq,
-            Arc::clone(&packs),
-            vec![Arc::clone(&registry)],
-            batch,
-            files,
-            trust
-        ),
-        [uri.clone()]
+        publication
+            .set_pack_notices(
+                seq,
+                Arc::clone(&packs),
+                vec![Arc::clone(&registry)],
+                batch,
+                files,
+                trust
+            )
+            .as_slice(),
+        std::slice::from_ref(&uri)
     );
     publication
         .with_pack_notices(
@@ -150,5 +152,25 @@ fn pack_notice_range_projects_original_byte_anchor_across_lone_cr() {
             start: Position::new(2, 0),
             end: Position::new(2, 9)
         }]
+    );
+}
+
+/// A workspace whose packs are not installed is one line on the log: the
+/// overlay and the dialect it was asked for, and what waits for it.
+#[test]
+fn an_overlay_miss_is_reported_with_its_key_and_what_waits() {
+    let message = overlay_miss_message(&tcl_registry::model::OverlayMiss {
+        environment: "tcl9.0".to_owned(),
+        overlay: 0xC0FF_EE01,
+    });
+    assert!(message.contains("0xc0ffee01"), "{message}");
+    assert!(message.contains("`tcl9.0`"), "{message}");
+    assert!(
+        message.contains("compiler checks and optimisations wait"),
+        "{message}"
+    );
+    assert!(
+        message.contains("highlighting read the plain registry"),
+        "{message}"
     );
 }

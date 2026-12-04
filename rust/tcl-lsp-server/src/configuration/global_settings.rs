@@ -26,7 +26,6 @@ use crate::documents::DocumentSourceResult;
 
 #[cfg(test)]
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
-use tcl_lsp_session::folder_settings::signature_help_disabled_commands;
 use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_environment_kind_enabled, settings_non_ascii_mode,
@@ -230,13 +229,9 @@ impl Backend {
         cfg: &serde_json::Value,
         signature_fallback_cfg: &serde_json::Value,
     ) {
-        // This fallback contains only the user-config and editor layers. Each
-        // project INI is represented by its FolderConfig, so the primary
-        // project's exclusions cannot bleed into a sibling root. An absent
-        // section means the list was removed from every fallback layer; reset
-        // unconditionally rather than latching stale exclusions after an edit.
-        *self.signature_help_disabled_commands.lock().await =
-            signature_help_disabled_commands(signature_fallback_cfg).unwrap_or_default();
+        self.session
+            .apply_signature_help_fallback(signature_fallback_cfg)
+            .await;
         // `tclLsp.xcDiagnostics.enabled` is a dedicated config section (the
         // shipped VS Code setting "XC Migration: Enabled"), not a `features.*`
         // key, so it must be mapped onto the `xcDiagnostics` feature toggle
@@ -281,30 +276,7 @@ impl Backend {
         &self,
         cfg: &serde_json::Value,
     ) -> Option<String> {
-        if let Some(len) = cfg
-            .get("formatting")
-            .and_then(|f| f.get("lineLength"))
-            .or_else(|| cfg.get("formatting").and_then(|f| f.get("maxLineLength")))
-            .or_else(|| cfg.get("lineLength"))
-            .and_then(serde_json::Value::as_u64)
-        {
-            *self.line_length.lock().await = u32::try_from(len).unwrap_or(80);
-        }
-        // The whole `tclLsp.formatting` section drives the formatter config
-        // (indent size/style, brace/line-length, blank-line policy, …).
-        if let Some(formatting) = cfg.get("formatting") {
-            *self.formatting_settings.lock().await = formatting.clone();
-        }
-        // `tclLsp.style.lineLength` — the W111 threshold (distinct from the
-        // formatter width above). A positive value replaces the default 120.
-        if let Some(len) = cfg
-            .get("style")
-            .and_then(|s| s.get("lineLength"))
-            .and_then(serde_json::Value::as_u64)
-            .filter(|&len| len > 0)
-        {
-            *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
-        }
+        self.session.apply_formatting_and_style(cfg).await;
         match cfg.get("dialect").and_then(serde_json::Value::as_str) {
             Some(dialect) => self.apply_configured_session_dialect(dialect).await,
             None => None,

@@ -1,0 +1,56 @@
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The drivers that take Tcl source to a module: the bytecode compile service
+# and reference-body inlining, over `tcl-codegen`'s emitters.
+[package]
+name = "tcl-compile"
+publish.workspace = true
+description = "The bytecode compile service and reference-body inlining for the Tcl compiler pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-codegen = { path = "../tcl-codegen" }
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-binding = { path = "../tcl-binding" }
+tcl-model = { path = "../tcl-model" }
+tcl-source = { path = "../tcl-source" }
+tcl-names = { path = "../tcl-names" }
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-native-plan = { path = "../tcl-native-plan" }
+tcl-ir = { path = "../tcl-ir" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-syntax = { path = "../tcl-syntax", features = ["num-bigint"] }
+tcl-bytecode = { path = "../tcl-bytecode" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-native-model = { path = "../tcl-native-model" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-runtime-api = { path = "../tcl-runtime-api" }
+rustc-hash = { workspace = true }
+
+[dev-dependencies]
+tcl-vm = { path = "../tcl-vm" }
+
+[lints]
+workspace = true

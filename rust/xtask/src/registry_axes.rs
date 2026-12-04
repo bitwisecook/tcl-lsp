@@ -169,7 +169,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 19),
     ("rust/tcl-codegen/src/codegen/emitter/bytecoded.rs", 13),
     ("rust/tcl-compiler/src/inline_uplevel.rs", 1),
-    ("rust/tcl-codegen/src/inlining/mod.rs", 1),
+    ("rust/tcl-compile/src/inlining/mod.rs", 1),
     ("rust/tcl-compiler/src/interprocedural.rs", 1),
     ("rust/tcl-ir/src/statement.rs", 2),
     ("rust/tcl-compiler/src/irules_checks.rs", 3),

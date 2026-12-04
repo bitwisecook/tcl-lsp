@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
@@ -32,10 +33,9 @@ use crate::tracked_locks::TrackedRwLock;
 use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources};
 
 use super::consumers::{
-    IndexedDiagnosticFacts, OrphanCommandDependencies, WorkspaceCommandQueries,
-    add_entry_point_diagnostic_consumers, command_diagnostic_consumers,
-    original_diagnostic_consumers, orphaned_fact_consumers, source_diagnostic_consumers,
-    unindexed_open_documents,
+    IndexedDiagnosticFacts, OrphanCommandDependencies, add_entry_point_diagnostic_consumers,
+    command_diagnostic_consumers, original_diagnostic_consumers, orphaned_fact_consumers,
+    source_diagnostic_consumers, unindexed_open_documents,
 };
 use super::delivery::DeliveryCtx;
 use super::publisher::DiagnosticPublishOutcome;

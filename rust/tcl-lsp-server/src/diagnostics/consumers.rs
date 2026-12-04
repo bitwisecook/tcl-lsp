@@ -23,6 +23,7 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
 use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
@@ -281,26 +282,6 @@ pub(in super::super) fn unindexed_open_documents(
         .filter(|uri| !index.contains_document(uri))
         .map(ToOwned::to_owned)
         .collect()
-}
-
-/// Workspace command-header read horizon returned by the actual diagnostic
-/// producers. `NoRead` says only that those producers made no command-header
-/// query; it says nothing about executable bodies or runtime command absence.
-#[derive(Clone, Copy, Debug, Default)]
-pub(in super::super) enum WorkspaceCommandQueries {
-    #[default]
-    NoRead,
-    /// The producer consulted a roster or has no retained finite query receipt.
-    Broad,
-}
-
-impl WorkspaceCommandQueries {
-    pub(in super::super) fn join(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::NoRead, Self::NoRead) => Self::NoRead,
-            _ => Self::Broad,
-        }
-    }
 }
 
 /// Read-only dependency currency of one complete configured diagnostic pass.

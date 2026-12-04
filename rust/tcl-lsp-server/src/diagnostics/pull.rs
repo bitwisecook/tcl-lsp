@@ -23,18 +23,17 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lsp_diagnostics::command_refinement::{
+    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
+};
 use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, refine_workspace_w120};
 use tcl_lsp_documents::provider_source;
+use tcl_lsp_workspace::command_resolution::{CrossFileCalls, settle_cross_file_calls};
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 
-use super::command_refinement::{
-    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
-    settle_cross_file_calls,
-};
-
-use super::{CrossFileCalls, PullRefinementInputs};
+use super::PullRefinementInputs;
 
 impl Backend {
     /// Project callback signature advice for this exact supplied source and

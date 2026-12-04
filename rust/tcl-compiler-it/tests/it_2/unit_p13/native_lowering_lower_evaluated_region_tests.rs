@@ -23,8 +23,8 @@ use std::collections::BTreeMap;
 use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_binding::command_binding::ModuleCommandMutations;
 use tcl_binding::command_binding::ir::Module;
-use tcl_compiler::native_lowering::{FunctionDecline, LoweringInput, lower_function};
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_native_plan::native_lowering::{FunctionDecline, LoweringInput, lower_function};
 use tcl_registry::CommandRegistry;
 
 #[test]

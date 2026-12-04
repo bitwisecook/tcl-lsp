@@ -23,11 +23,11 @@ use super::semantic_calls::{
     SemanticCallArgument, SemanticCallDecision, semantic_operation_binding_is_trusted,
 };
 use super::{CommonAotEnvironment, DirectCallSiteId, ProcedureIdentity, SsaValueIdentity};
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use std::collections::{BTreeMap, HashSet};
 use tcl_binding::command_binding::cfg::{Block, BlockId};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, Traits};

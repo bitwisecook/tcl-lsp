@@ -38,6 +38,8 @@
 //!   and package preference declarations.
 //! - [`diagnostic`]: the code fixes diagnostics offer and their safety.
 //! - [`side_effects`]: what a command invocation reads and writes.
+//! - [`target_contract`]: the target-family capabilities and operation
+//!   legalisation contracts backends register.
 //! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
 //!   workspace indices built from them.
 
@@ -59,4 +61,5 @@ pub mod receipts;
 pub mod scope;
 pub mod semantic_optimisation;
 pub mod side_effects;
+pub mod target_contract;
 pub mod types;

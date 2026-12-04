@@ -19,7 +19,7 @@
 //! Mutations and retained class information for tracked source inputs.
 
 use std::collections::HashMap;
-use std::hash::BuildHasher;
+use std::hash::{BuildHasher, RandomState};
 use std::sync::{Arc, Mutex};
 
 use ls_types::Uri;
@@ -28,7 +28,10 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_db::{SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::CommandRegistry;
 use tcl_registry::model::OverlayMiss;
+
+use crate::db_state::DbState;
 
 /// A live database source paired with the receipt used to publish its path.
 #[derive(Clone)]
@@ -40,7 +43,38 @@ pub struct PublishedSourcePath<A> {
 }
 
 /// The admission map paired with the database's live-file map.
-pub type PublishedSourcePaths<A> = Mutex<HashMap<Uri, PublishedSourcePath<A>>>;
+pub type PublishedSourcePaths<A, S = RandomState> = Mutex<HashMap<Uri, PublishedSourcePath<A>, S>>;
+
+/// A live file has no matching retained path receipt.
+#[derive(Debug)]
+pub struct PublishedSourcePathUnavailable;
+
+impl DbState {
+    /// Read the receipt paired with the live file, if the URI has a live file.
+    ///
+    /// # Errors
+    /// Returns an error if the live file and the retained receipt disagree.
+    pub async fn published_source_path<A: Send + Sync>(
+        &self,
+        uri: &Uri,
+        published_paths: &PublishedSourcePaths<A, impl BuildHasher>,
+    ) -> Result<Option<Arc<A>>, PublishedSourcePathUnavailable> {
+        // Writers keep both maps in step under db_files. Pair them without
+        // waiting for the database or retaining either guard for path validation.
+        let files = self.db_files.lock().await;
+        let Some(file) = files.get(uri) else {
+            return Ok(None);
+        };
+        let paths = published_paths
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let retained = paths
+            .get(uri)
+            .filter(|retained| retained.file == *file)
+            .ok_or(PublishedSourcePathUnavailable)?;
+        Ok(Some(Arc::clone(&retained.admission)))
+    }
+}
 
 /// Replace admitted sources while the database, live-file map and tombstones
 /// are locked. Returns whether the live-file set grew.
@@ -309,4 +343,27 @@ pub fn defined_original_commands_from_analysis(
         );
     }
     procedures
+}
+
+/// Borrow the complete checked Logical reporting owner. Immutable structural
+/// store currency is separate from its retained availability and lexer; a
+/// nominal profile supplies neither original input nor Native source advice.
+#[must_use]
+pub fn workspace_reporting_context<'a>(
+    analysis: &'a AnalysisResult,
+    registry: &CommandRegistry,
+) -> Option<&'a tcl_registry::model::ContextRegistry> {
+    if !analysis.allows_lexical_declaration_advice() {
+        return None;
+    }
+    let input = analysis.resolved_input.as_ref()?;
+    let context = input.borrowed_context_registry();
+    let image = analysis.retained_command_realm()?.original_source_image()?;
+    let config = analysis.body_lexer_config?;
+    if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key()
+        || !analysis.matches_original_source_image(image, config)
+    {
+        return None;
+    }
+    Some(context)
 }

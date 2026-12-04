@@ -23,10 +23,8 @@
 //! assert the emitted structure; `wasmtime compile` (run below where the CLI is
 //! present) validates the bytes for full structural validity.
 
-use tcl_codegen::codegen::wasm::{
-    RESERVED_DATA_BASE, SemanticOptimisationConfig, SemanticOptimisationPassId, WasmCompileOptions,
-    WasmModule, WasmOp, compile_wasm as compile_wasm_unit,
-};
+use tcl_codegen::codegen::wasm::{RESERVED_DATA_BASE, WasmCompileOptions, WasmModule, WasmOp, compile_wasm as compile_wasm_unit};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
@@ -1743,7 +1741,7 @@ set r [grow hi]
     );
     assert_eq!(
         output.native.function("::branch").unwrap().binding.reason(),
-        Some(tcl_compiler::native_lowering::ProcEntryDecline::UndeterminedResult)
+        Some(tcl_native_plan::native_lowering::ProcEntryDecline::UndeterminedResult)
     );
 }
 

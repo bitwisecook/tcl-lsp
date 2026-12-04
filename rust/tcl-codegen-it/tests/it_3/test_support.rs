@@ -197,7 +197,7 @@ pub(crate) fn captured_native_entry_with_request(
     // Setup scripts (`namespace eval`, definitions) compile like any other;
     // only the request's compilation is captured instead of compiled.
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     setup(&mut vm);
     vm.set_compiler(Box::new(Capture(Rc::clone(&captured))));

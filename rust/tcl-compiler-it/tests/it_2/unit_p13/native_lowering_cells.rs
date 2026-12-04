@@ -19,8 +19,8 @@
 //! Native lowering's cells and `tcl_values::references`' word places. These tests read
 //! the command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::native_lowering::cells::*;
-use tcl_compiler::native_lowering::ir::NativeValueId;
+use tcl_native_plan::native_lowering::cells::*;
+use tcl_native_plan::native_lowering::ir::NativeValueId;
 use tcl_source::words::SourceSite;
 use tcl_values::references::{
     CellPlace, VariableWordDecline, variable_word_place, whole_reference,

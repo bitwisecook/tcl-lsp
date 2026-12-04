@@ -16,26 +16,24 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Evaluator epochs and overlay misses in the analysis passes.
+//! The drivers of the Tcl compiler pipeline: Tcl source to a bytecode module,
+//! over the unit build, semantic optimisation and `tcl-codegen`'s emitters.
+//!
+//! - [`compile_service`] — [`compile_service::BytecodeCompileService`], the
+//!   bytecode compile entry points the VM and the CLI use.
+//! - [`inlining`] — reference-body inlining ahead of emission.
 
-use super::*;
+#![deny(missing_docs)]
 
-/// A workspace whose packs are not installed is one line on the log: the
-/// overlay and the dialect it was asked for, and what waits for it.
-#[test]
-fn an_overlay_miss_is_reported_with_its_key_and_what_waits() {
-    let message = overlay_miss_message(&tcl_registry::model::OverlayMiss {
-        environment: "tcl9.0".to_owned(),
-        overlay: 0xC0FF_EE01,
-    });
-    assert!(message.contains("0xc0ffee01"), "{message}");
-    assert!(message.contains("`tcl9.0`"), "{message}");
-    assert!(
-        message.contains("compiler checks and optimisations wait"),
-        "{message}"
-    );
-    assert!(
-        message.contains("highlighting read the plain registry"),
-        "{message}"
-    );
+// Host diagnostics cannot observe the private transcript worker (as in
+// `tcl-compiler`).
+macro_rules! eprintln {
+    ($($arg:tt)*) => {
+        if ::tcl_runtime_api::diagnostic_output::host_diagnostics_enabled() {
+            ::std::eprintln!($($arg)*);
+        }
+    };
 }
+
+pub mod compile_service;
+pub mod inlining;
