@@ -770,7 +770,7 @@ pub(super) fn rename_method(
         // (see `references::find_class_member_references`), so a
         // class-local `my <prop>` scan is the whole story.
         for span in
-            crate::references::scan_my_method_sites(source, analysis, &body_spans, word, None)
+            tcl_ide_nav::references::scan_my_method_sites(source, analysis, &body_spans, word, None)
         {
             edits.push(PendingRenameEdit {
                 span,
