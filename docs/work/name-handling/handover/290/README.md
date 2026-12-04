@@ -559,3 +559,12 @@ alone and yields before retrying. Conditional variable rename uses the same
 guards. The diagnostics crate now issues result IDs and formats document and
 workspace pull responses. The host supplies the current reports with the
 version taken from the retained source.
+
+Navigation computes folding and outlines from sources admitted by the host,
+and renders completion, hover, signature help, and selection ranges. The
+documents still pass through the existing database and direct-analysis
+fallbacks. The four moved renderer tests exercise the navigation crate's
+public responses. Cargo regenerated the three lockfiles. The locked target
+trees at `4308c67fd` retain 463 native, 238 browser and 231 WASI transport
+dependencies. The native navigation crate has 177 dependencies and omits
+the SpecTcl loader.
