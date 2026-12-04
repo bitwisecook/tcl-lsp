@@ -908,3 +908,33 @@ diagnostics and pack-extension checks fail as recorded in items 619–621.
 The exact pre-split results for those three focused checks are open.
 [Corrected gate run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/job/145244889286)
 · [Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15872253099)
+
+## Exact native and host results on 4 December 2026
+
+All 58 local test batches finished at `31ff956e`, including doctests.
+The Core target needed the full 16 MiB stack rerun under item 598.
+The comparisons use complete failing test names.
+
+| Suite | Passed | Failed | Existing opt-ins | Changes vs. `1a63110b` | Changes vs. `2e1941cd` |
+|---|---:|---:|---:|---:|---:|
+| `tcl-lsp-it` | 4,223 | 1,017 | 0 | 0 added, 0 cleared | 20 added, 1 cleared |
+| `tcl-lsp-db-it` | 163 | 48 | 3 | 1 added, 0 cleared | 1 added, 0 cleared |
+| `tcl-lsp-server-it` | 240 | 40 | 0 | 4 added, 1 cleared | 2 added, 2 cleared |
+
+The Database addition was the pack restoration case in item 567.
+The exact hosted Database run at `3208ef7f` also matches the 47 failing
+names in both bases. Server items 556/561, 593, 617 and 618 cover the
+immediate-base additions. Items 568 and 617 cover the original-base
+additions. Items 566 and 574–581 cover the Core additions already present
+at `1a63110b`.
+[Latest Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/artifacts/15872673990)
+
+The exact `31ff956e` WASI release passed 27 unit cases and all 12
+exit-with-EOF repetitions. The framed session loaded the supplied
+SpecTcl hook, answered the edited buffer and reached item 587.
+The post-merge `269b88e5` browser release builds with warnings denied and
+passes the hook, eight shipped packs and the autoload assertion. Its
+editor run passed both diagnostics checks and reproduced the two
+cross-file timeouts in item 588.
+[WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582989/artifacts/15872746310)
+· [Post-merge browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47390797227/artifacts/15873055855)
