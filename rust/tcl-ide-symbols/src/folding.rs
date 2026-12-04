@@ -192,7 +192,7 @@ pub fn collect_comment_folds(
     seen: &mut HashSet<(u32, u32), impl BuildHasher>,
     ranges: &mut Vec<FoldingRange>,
 ) {
-    let comment_lines = tcl_lexer::comment_line_starts(source, config)
+    let comment_lines: FxHashSet<_> = tcl_lexer::comment_line_starts(source, config)
         .into_iter()
         .collect();
     collect_comment_folds_from_facts(source, 0, &comment_lines, seen, ranges);
@@ -201,10 +201,10 @@ pub fn collect_comment_folds(
 /// Collect comment folds from one script region. Nested regions are reached
 /// only through registry-declared body arguments, so a braced data literal is
 /// never mistaken for executable Tcl source.
-fn collect_comment_folds_from_facts(
+pub fn collect_comment_folds_from_facts(
     source: &str,
     base_line: u32,
-    comment_lines: &FxHashSet<u32>,
+    comment_lines: &HashSet<u32, impl BuildHasher>,
     seen: &mut HashSet<(u32, u32), impl BuildHasher>,
     ranges: &mut Vec<FoldingRange>,
 ) {
