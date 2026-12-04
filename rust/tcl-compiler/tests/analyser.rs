@@ -9541,3 +9541,78 @@ mod namespace_code_script_slot {
         assert!(sites(&dynamic, D, "work").is_empty());
     }
 }
+
+// An ensemble created without `-map` / `-subcommands` dispatches to its
+// namespace's exported commands, resolved when it is called (#2611).
+// tclsh 8.6.18 / 9.0.4 agree on every table below.
+mod export_derived_ensemble {
+    use super::*;
+    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+
+    /// `(subcommand, target)` pairs of `ensemble`, sorted, with provenance.
+    fn table(src: &str, dialect: &str, ensemble: &str) -> Vec<(String, String)> {
+        let r = Analyser::new().analyse(src, dialect).clone();
+        let mut v: Vec<(String, String)> = r
+            .ensemble_subcommand_targets
+            .get(ensemble)
+            .map_or_default(|subs| {
+                subs.iter()
+                    .map(|(s, t)| {
+                        assert_eq!(t.provenance, EnsembleSubcommandProvenance::Exports);
+                        (s.clone(), t.target.clone())
+                    })
+                    .collect()
+            });
+        v.sort();
+        v
+    }
+
+    fn pair(sub: &str, target: &str) -> (String, String) {
+        (sub.to_owned(), target.to_owned())
+    }
+
+    #[test]
+    fn exported_procs_are_the_subcommands() {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let src = "namespace eval tool {\n    proc work {args} {}\n    proc hidden {} {}\n    namespace export work\n    namespace ensemble create\n}\n";
+            assert_eq!(
+                table(src, dialect, "::tool"),
+                vec![pair("work", "::tool::work")],
+                "{dialect}"
+            );
+            let glob = "namespace eval tool {\n    proc work {} {}\n    proc _x {} {}\n    namespace export w*\n    namespace ensemble create -command ::t2\n}\n";
+            assert_eq!(
+                table(glob, dialect, "::t2"),
+                vec![pair("work", "::tool::work")],
+                "{dialect}"
+            );
+        }
+    }
+
+    /// The table is read at call time: a proc defined after `ensemble
+    /// create` is a subcommand, and a later `-clear` revokes earlier
+    /// patterns.
+    #[test]
+    fn the_table_follows_later_procs_and_export_clears() {
+        let src = "namespace eval tool {\n    namespace export *\n    namespace ensemble create\n}\nproc ::tool::work {} {}\n";
+        assert_eq!(table(src, D, "::tool"), vec![pair("work", "::tool::work")]);
+        let cleared = "namespace eval tool {\n    proc work {} {}\n    proc other {} {}\n    namespace export work\n    namespace ensemble create\n    namespace export -clear other\n}\n";
+        assert_eq!(
+            table(cleared, D, "::tool"),
+            vec![pair("other", "::tool::other")]
+        );
+    }
+
+    /// Guards: nothing exported means no subcommands, and an explicit
+    /// `-map` / `-subcommands` replaces the export-derived table.
+    #[test]
+    fn export_derived_table_false_positive_guards() {
+        let none = "namespace eval tool {\n    proc work {} {}\n    namespace ensemble create\n}\n";
+        assert!(table(none, D, "::tool").is_empty());
+        let mapped = "namespace eval tool {\n    proc work {} {}\n    proc go {} {}\n    namespace export *\n    namespace ensemble create -map {run ::tool::go}\n}\n";
+        let r = Analyser::new().analyse(mapped, D).clone();
+        let subs = &r.ensemble_subcommand_targets["::tool"];
+        assert_eq!(subs.len(), 1);
+        assert!(subs.contains_key("run"));
+    }
+}

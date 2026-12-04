@@ -48,6 +48,7 @@ pub mod commands;
 pub mod confusables_table;
 pub mod diagnostics;
 pub mod dispatch;
+mod ensemble_exports;
 pub mod handlers;
 pub mod indirection;
 pub mod irules_event_checks;

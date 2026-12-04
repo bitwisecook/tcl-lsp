@@ -797,6 +797,17 @@ pub struct Analyser {
     /// visibility the whole-file DFS gives a body walked at its definition
     /// point.  Never merged into the result.
     pub(super) ensemble_record_offsets: HashMap<String, u32>,
+    /// `(namespace, ensemble key)` for every ensemble created **without**
+    /// `-map` / `-subcommands`, whose subcommands are therefore the
+    /// namespace's exported commands (#2611).  Re-derived into
+    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whenever
+    /// the namespace gains a proc or an export pattern — see
+    /// `ensemble_exports.rs`.  Never merged into the result.
+    pub(super) export_ensembles: Vec<(String, String)>,
+    /// Start offsets of the literal `namespace export` words already recorded
+    /// as references by `ensemble_exports.rs`, so a later refresh of the same
+    /// namespace does not record one twice.
+    pub(super) export_word_references: HashSet<u32>,
     /// `<ensemble> <subcommand> …` call sites the **shell pass** met before
     /// the ensemble that maps them was known, replayed against the finished
     /// map by [`Self::flush_pending_ensemble_subcommand_invocations`].
@@ -1637,6 +1648,8 @@ impl Analyser {
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
+            export_ensembles: Vec::new(),
+            export_word_references: HashSet::new(),
             pending_ensemble_subcommands: Vec::new(),
             objdefined_vars: HashSet::new(),
             objdefine_bindings: HashMap::new(),

@@ -2280,6 +2280,10 @@ impl Analyser {
         self.result
             .proc_declaration_sites
             .push((qualified.to_string(), name_span));
+        if let Some((ns, _)) = qualified.rsplit_once("::") {
+            let ns = if ns.is_empty() { "::" } else { ns };
+            self.refresh_export_ensembles(ns);
+        }
     }
 
     /// Walks a `proc`'s body in a freshly created child scope: binds formal
@@ -3996,22 +4000,9 @@ impl Analyser {
             )
         };
 
-        // The ensemble's own resolved command name:
-        // `-command NAME`, when present, *replaces* the default naming
-        // entirely (tclsh 8.6.14-verified: `namespace ensemble create
-        // -command ::alt` creates only `::alt`, never the enclosing
-        // namespace's own name too) — so scan for it before recording any
-        // `-map`, rather than defaulting eagerly the way `ensemble_namespaces`
-        // (a broader, over-inclusive "valid command name" recovery set) does.
         let explicit_command = is_create
-            .then(|| {
-                opts.iter()
-                    .enumerate()
-                    .find_map(|(i, o)| (o == "-command").then(|| opts.get(i + 1)).flatten())
-            })
-            .flatten()
-            .filter(|v| !v.is_empty() && !crate::naming::is_dynamic_word(v))
-            .map(|v| qualify(&ns_prefix, v));
+            .then(|| Self::ensemble_create_command_option(opts, &ns_prefix))
+            .flatten();
         let ensemble_key = configure_target
             .or(explicit_command)
             .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
@@ -4028,6 +4019,7 @@ impl Analyser {
             });
 
         let mut i = 0usize;
+        let mut explicit_table = false;
         while i < opts.len() {
             let Some(spec) = option_specs.iter().find(|o| o.matches(opts[i].as_str())) else {
                 i += 1;
@@ -4035,6 +4027,7 @@ impl Analyser {
             };
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
+            explicit_table |= matches!(spec.name, "-map" | "-subcommands");
             match spec.name {
                 // `-command NAME` names the ensemble command — its namespace
                 // is recorded so `<ns> sub` calls resolve.  A dynamic value
@@ -4085,6 +4078,27 @@ impl Analyser {
             }
             i += 1 + spec.value_word_count(opts, i);
         }
+        if let Some(key) = ensemble_key {
+            let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
+            self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
+        }
+    }
+
+    /// The ensemble's own resolved command name from a `create`'s
+    /// `-command NAME`, when present and static.
+    ///
+    /// `-command` *replaces* the default naming entirely (tclsh
+    /// 8.6.14-verified: `namespace ensemble create -command ::alt` creates
+    /// only `::alt`, never the enclosing namespace's own name too) — so it is
+    /// scanned for before any `-map` is recorded, rather than defaulted
+    /// eagerly the way `ensemble_namespaces` (a broader, over-inclusive
+    /// "valid command name" recovery set) does.
+    fn ensemble_create_command_option(opts: &[String], ns_prefix: &str) -> Option<String> {
+        opts.iter()
+            .enumerate()
+            .find_map(|(i, o)| (o == "-command").then(|| opts.get(i + 1)).flatten())
+            .filter(|v| !v.is_empty() && !crate::naming::is_dynamic_word(v))
+            .map(|v| qualify(ns_prefix, v))
     }
 
     /// Record a `namespace ensemble … -prefixes 0` configuration.
@@ -10114,6 +10128,7 @@ impl Analyser {
             );
             idx += 1;
         }
+        self.refresh_export_ensembles(&exporting_ns);
     }
 
     /// How many of `args`' leading words `namespace SUB` consumes as option

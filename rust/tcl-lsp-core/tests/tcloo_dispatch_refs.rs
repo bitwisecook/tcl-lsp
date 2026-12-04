@@ -258,3 +258,110 @@ fn class_object_receiver_false_positive_guards_2599() {
     assert_eq!(refs_in(src, "tcl8.6", 1, 17), vec![(1, 16)]);
     assert_eq!(refs_in(src, "tcl9.0", 1, 17), vec![(1, 16)]);
 }
+
+// #2611 — an ensemble without `-map` dispatches to its namespace's exports.
+
+/// `(source, dispatch word position)` for each form of the issue; every one
+/// runs `::tool::work` under tclsh 8.6.18 / 9.0.4.
+const ENSEMBLE_ROWS: &[(&str, (u32, u32))] = &[
+    (
+        "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace export work\n    namespace ensemble create\n}\ntool work\n",
+        (5, 5),
+    ),
+    (
+        "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace export *\n    namespace ensemble create\n}\ntool work\n",
+        (5, 5),
+    ),
+    (
+        "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace export work\n    namespace ensemble create -command ::t2\n}\nt2 work\n",
+        (5, 3),
+    ),
+    (
+        "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace ensemble create -subcommands {work}\n}\ntool work\n",
+        (4, 5),
+    ),
+    (
+        "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace export *\n    namespace ensemble create\n}\ntool wo\n",
+        (5, 5),
+    ),
+];
+
+/// The written entry that names `work` inside the declaration — a literal
+/// `namespace export work` or the `-subcommands {work}` element — when
+/// there is one.
+fn ensemble_entry(src: &str) -> Option<(u32, u32)> {
+    src.lines().enumerate().find_map(|(line, text)| {
+        let col = text
+            .find("export work")
+            .map(|c| c + 7)
+            .or_else(|| text.find("{work}").map(|c| c + 1))?;
+        Some((u32::try_from(line).ok()?, u32::try_from(col).ok()?))
+    })
+}
+
+#[test]
+fn exported_ensemble_subcommands_are_proc_references_2611() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (src, site) in ENSEMBLE_ROWS {
+            let mut want = vec![(1, 9), *site];
+            want.extend(ensemble_entry(src));
+            want.sort_unstable();
+            assert_eq!(refs_in(src, dialect, 1, 10), want, "{dialect}: {src}");
+            assert_eq!(
+                refs_in(src, dialect, site.0, site.1 + 1),
+                want,
+                "{dialect} (from the dispatch word): {src}"
+            );
+            let analysis = analyse(src, dialect);
+            assert_eq!(
+                starts(&definition(src, site.0, site.1 + 1, &analysis)),
+                vec![(1, 9)],
+                "{dialect} definition: {src}"
+            );
+        }
+    }
+}
+
+/// Renaming the proc rewrites the dispatch word and a literal export, so the
+/// renamed program still runs (`tool job` → 1 under tclsh 8.6.18 / 9.0.4).
+#[test]
+fn exported_ensemble_subcommand_renames_with_the_proc_2611() {
+    let src = ENSEMBLE_ROWS[0].0;
+    let analysis = analyse(src, "tcl8.6");
+    let registry = CommandRegistry::build_default();
+    let edits = rename(
+        src,
+        profile("tcl8.6"),
+        1,
+        10,
+        "job",
+        &analysis,
+        Some(&registry),
+    );
+    let mut at: Vec<(u32, u32)> = edits
+        .iter()
+        .map(|e| (e.range.start_line, e.range.start_character))
+        .collect();
+    at.sort_unstable();
+    assert_eq!(at, vec![(1, 9), (2, 21), (5, 5)]);
+    assert!(edits.iter().all(|e| e.new_text == "job"));
+}
+
+/// Guards: a proc that is not exported is not a subcommand (`unknown or
+/// ambiguous subcommand "hidden": must be work`), nor is anything when the
+/// namespace exports nothing, and an ambiguous prefix reaches no proc.
+#[test]
+fn exported_ensemble_false_positive_guards_2611() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let hidden = "namespace eval tool {\n    proc work {args} { return 1 }\n    proc hidden {args} { return 1 }\n    namespace export work\n    namespace ensemble create\n}\ncatch {tool hidden}\n";
+        assert_eq!(refs_in(hidden, dialect, 2, 10), vec![(2, 9)], "{dialect}");
+        let none = "namespace eval tool {\n    proc work {args} { return 1 }\n    namespace ensemble create\n}\ncatch {tool work}\n";
+        assert_eq!(refs_in(none, dialect, 1, 10), vec![(1, 9)], "{dialect}");
+        let ambiguous = "namespace eval tool {\n    proc work {} {}\n    proc worry {} {}\n    namespace export *\n    namespace ensemble create\n}\ncatch {tool wo}\n";
+        assert_eq!(
+            refs_in(ambiguous, dialect, 1, 10),
+            vec![(1, 9)],
+            "{dialect}"
+        );
+    }
+}

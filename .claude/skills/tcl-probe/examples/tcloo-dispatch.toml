@@ -173,3 +173,41 @@ op = "code-lens"
 at = "proc Tracer#1+5"
 expect_title = "3 references"
 expect_agree = true
+
+[[case]]
+name = "export-derived-ensemble"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+namespace eval tool {
+    proc work {args} { return 1 }
+    proc hidden {args} { return 1 }
+    namespace export work
+    namespace ensemble create
+}
+puts [tool work][tool wo]
+puts [catch {tool hidden}]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "proc work#1+5"
+expect = ["proc work#1+5", "export work#1+7", "tool work#1+5", "tool wo]#1+5"]
+
+[[case.lsp]]
+op = "references"
+at = "proc hidden#1+5"
+expect = ["proc hidden#1+5"]
+
+[[case.lsp]]
+op = "definition"
+at = "tool wo]#1+5"
+expect = ["proc work#1+5"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "proc work#1+5"
+expect_title = "3 references"
+expect_agree = true
