@@ -143,7 +143,6 @@ rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ProviderDialectSources:
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	EnrichedRefreshAsked:Mutex	-	1
 rust/tcl-lsp-server/src/semantic_tokens.rs	analysis-memo	FORCE_SEMANTIC_TOKENS_COARSE_ENABLED:OnceLock	-	1
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	SemanticTokensCache:Mutex	-	1
-rust/tcl-lsp-server/src/semantic_tokens/refresh.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1
 rust/tcl-lsp-server/src/source_publication.rs	analysis-memo	PublishedSourcePaths:Mutex	-	1
 rust/tcl-lsp-server/src/spec_packs/reload.rs	analysis-memo	HOLD:OnceLock	-	1
 rust/tcl-lsp-session/src/tracked_locks.rs	analysis-memo	SnapshotCensus:Mutex	-	1
