@@ -2393,12 +2393,14 @@ fn self_dispatch_head_indices(
     let (Some(head), Some(written)) = (cmd.argv.first(), cmd.texts.first()) else {
         return out;
     };
-    let resolved = ctx.identities.head_words(written, head.span.start()).resolved;
-    if !ctx
-        .registry
-        .get(resolved)
-        .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::INVOKES_TRAILING_WORDS))
-    {
+    let resolved = ctx
+        .identities
+        .head_words(written, head.span.start())
+        .resolved;
+    if !ctx.registry.get(resolved).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::INVOKES_TRAILING_WORDS)
+    }) {
         return out;
     }
     let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
@@ -4193,8 +4195,7 @@ pub(crate) fn member_reference_spans(
     // Each statement paired with the argv index of its member keyword: 0 for
     // a statement inside a definition body, 2 for the spread
     // `oo::define Cls filter m` form written as one command.
-    let mut statements: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> =
-        spread_statements;
+    let mut statements: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> = spread_statements;
     for (start, end) in regions {
         if start >= end || end > source.len() {
             continue;
@@ -4285,8 +4286,9 @@ fn definition_body_regions_naming(
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
     );
     let qualified = tcl_syntax::naming::normalise_qualified_name(&class_def.qualified_name);
-    let names_class =
-        |w: &str| w == class_def.name || tcl_syntax::naming::normalise_qualified_name(w) == qualified;
+    let names_class = |w: &str| {
+        w == class_def.name || tcl_syntax::naming::normalise_qualified_name(w) == qualified
+    };
     let mut regions: Vec<(usize, usize)> = Vec::new();
     let mut spread: Vec<(tcl_compiler::segmenter::SegmentedCommand, usize)> = Vec::new();
     for cmd in commands {
@@ -4297,7 +4299,9 @@ fn definition_body_regions_naming(
         if crate::oo_body::outer_definition_grammar(keyword, &args, registry).is_none() {
             if let Some(grammar) = registry.get(keyword).and_then(|spec| spec.definition_body)
                 && args.first().is_some_and(|w| names_class(w))
-                && args.get(1).is_some_and(|m| crate::oo_body::is_member(grammar, m))
+                && args
+                    .get(1)
+                    .is_some_and(|m| crate::oo_body::is_member(grammar, m))
             {
                 spread.push((cmd, 2));
             }

@@ -1400,11 +1400,9 @@ fn container_word_shape<S: std::hash::BuildHasher>(
         let shape = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)
             .and_then(|t| t.single_shape().cloned());
         return match shape {
-            None | Some(TypeShape::List(Elements::Unknown)) => {
-                assigned_substitution(ctx, name)
-                    .and_then(|value| substitution_element_list_shape(ctx, value))
-                    .or(shape)
-            }
+            None | Some(TypeShape::List(Elements::Unknown)) => assigned_substitution(ctx, name)
+                .and_then(|value| substitution_element_list_shape(ctx, value))
+                .or(shape),
             known => known,
         };
     }

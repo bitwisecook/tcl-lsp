@@ -498,25 +498,6 @@ declare_traits! {
     /// command name in the walker.
     WrapsCommandPrefix => WRAPS_COMMAND_PREFIX, Callbacks, "wraps a script into a command prefix";
 
-    /// Invokes the command its [`crate::arg_role::ArgRole::CommandPrefix`]
-    /// argument names with **every later word** of the call as that command's
-    /// own arguments: `tailcall cmd ?arg …?`, `yieldto cmd ?arg …?`,
-    /// `coroutine name cmd ?arg …?`, `coroprobe coro cmd ?arg …?`. So
-    /// `tailcall my m a` dispatches method `m`, exactly as `my m a` would.
-    ///
-    /// Distinct from a prefix slot followed by unrelated words (tcllib
-    /// `generator map function generator`), where the trailing word is the
-    /// command's own operand, never the callback's argument.
-    InvokesTrailingWords => INVOKES_TRAILING_WORDS, Callbacks, "invokes its command-prefix word with the remaining words as arguments";
-
-    /// Builds a command prefix that dispatches its first argument as a
-    /// method of the current object through the method frame — `callback m
-    /// ?arg …?` / `mymethod m ?arg …?` (`oo::Helpers`, Tcl 9.0; tcllib
-    /// `ooutil` on 8.6), equivalent to `namespace code [list my m ?arg …?]`.
-    /// Unexported methods are reachable (tclsh 9.0.4: `[callback Start]`
-    /// runs an unexported `Start`), so the target is an internal dispatch.
-    BuildsSelfMethodPrefix => BUILDS_SELF_METHOD_PREFIX, Callbacks, "builds a command prefix that calls a method of the current object";
-
     // Safety
     /// Inherently dangerous command.
     Unsafe => UNSAFE, Security, "unsafe in sandboxed dialects";
@@ -1282,6 +1263,25 @@ declare_traits! {
     /// offering them. Which words are member-only is a fact about the word,
     /// so the word states it.
     DefinitionBodyMemberOnly => DEFINITION_BODY_MEMBER_ONLY, Objects, "legal only inside a definition body that declares it as a member";
+
+    /// Invokes the command its [`crate::arg_role::ArgRole::CommandPrefix`]
+    /// argument names with **every later word** of the call as that command's
+    /// own arguments: `tailcall cmd ?arg …?`, `yieldto cmd ?arg …?`,
+    /// `coroutine name cmd ?arg …?`, `coroprobe coro cmd ?arg …?`. So
+    /// `tailcall my m a` dispatches method `m`, exactly as `my m a` would.
+    ///
+    /// Distinct from a prefix slot followed by unrelated words (tcllib
+    /// `generator map function generator`), where the trailing word is the
+    /// command's own operand, never the callback's argument.
+    InvokesTrailingWords => INVOKES_TRAILING_WORDS, Callbacks, "invokes its command-prefix word with the remaining words as arguments";
+
+    /// Builds a command prefix that dispatches its first argument as a
+    /// method of the current object through the method frame — `callback m
+    /// ?arg …?` / `mymethod m ?arg …?` (`oo::Helpers`, Tcl 9.0; tcllib
+    /// `ooutil` on 8.6), equivalent to `namespace code [list my m ?arg …?]`.
+    /// Unexported methods are reachable (tclsh 9.0.4: `[callback Start]`
+    /// runs an unexported `Start`), so the target is an internal dispatch.
+    BuildsSelfMethodPrefix => BUILDS_SELF_METHOD_PREFIX, Callbacks, "builds a command prefix that calls a method of the current object";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.

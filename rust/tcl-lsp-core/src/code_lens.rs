@@ -155,6 +155,9 @@ pub fn code_lenses(
     let mut lenses: Vec<(CodeLens, usize)> = Vec::new();
 
     for (qname, proc_def) in &analysis.all_procs {
+        if unresolved_name(qname) {
+            continue;
+        }
         // Derive the local count from the *same* matching the peek (Find All
         // References) uses, so the lens title and the peek can never drift.
         // The earlier name-only tally could disagree
@@ -172,22 +175,25 @@ pub fn code_lenses(
         let title = reference_count_title(count);
         let start = line_index.position_at_utf16(proc_def.name_span.start(), source);
         let end = line_index.position_at_utf16(proc_def.name_span.end(), source);
-        lenses.push((CodeLens {
-            range: LspRange {
-                start_line: start.line,
-                start_character: start.character.get(),
-                end_line: end.line,
-                end_character: end.character.get(),
+        lenses.push((
+            CodeLens {
+                range: LspRange {
+                    start_line: start.line,
+                    start_character: start.character.get(),
+                    end_line: end.line,
+                    end_character: end.character.get(),
+                },
+                command_title: title,
+                // Empty command — the lens is informational only.
+                // Editors render the title as text; clicking is a
+                // no-op until the references-jump command is wired
+                // up.
+                command: String::new(),
+                qname: proc_def.qualified_name.clone(),
+                fixed_title: dynamic_anchor(source, proc_def.name_span),
             },
-            command_title: title,
-            // Empty command — the lens is informational only.
-            // Editors render the title as text; clicking is a
-            // no-op until the references-jump command is wired
-            // up.
-            command: String::new(),
-            qname: proc_def.qualified_name.clone(),
-            fixed_title: dynamic_anchor(source, proc_def.name_span),
-        }, count));
+            count,
+        ));
     }
 
     // Class lenses.  Surface a reference-
@@ -197,6 +203,9 @@ pub fn code_lenses(
     // inheritance chains (`oo::class create Sub { superclass
     // ClassName ... }`).
     for (qname, class_def) in &analysis.all_classes {
+        if unresolved_name(qname) {
+            continue;
+        }
         let mut count = count_class_references(qname, class_def, analysis, resolution);
         if let Some(index) = workspace {
             count += index
@@ -206,18 +215,21 @@ pub fn code_lenses(
         let title = reference_count_title(count);
         let start = line_index.position_at_utf16(class_def.name_span.start(), source);
         let end = line_index.position_at_utf16(class_def.name_span.end(), source);
-        lenses.push((CodeLens {
-            range: LspRange {
-                start_line: start.line,
-                start_character: start.character.get(),
-                end_line: end.line,
-                end_character: end.character.get(),
+        lenses.push((
+            CodeLens {
+                range: LspRange {
+                    start_line: start.line,
+                    start_character: start.character.get(),
+                    end_line: end.line,
+                    end_character: end.character.get(),
+                },
+                command_title: title,
+                command: String::new(),
+                qname: class_def.qualified_name.clone(),
+                fixed_title: dynamic_anchor(source, class_def.name_span),
             },
-            command_title: title,
-            command: String::new(),
-            qname: class_def.qualified_name.clone(),
-            fixed_title: dynamic_anchor(source, class_def.name_span),
-        }, count));
+            count,
+        ));
         // Per-method / classmethod lenses inside the class body.  The count
         // is derived from the *same* resolver the peek (Find All References)
         // uses — `references::method_references_for_class` — so the lens
@@ -238,6 +250,13 @@ pub fn code_lenses(
     }
 
     coalesce_by_anchor(lenses)
+}
+
+/// A definition recorded under a name that never folded to a value
+/// (`oo::class create $n` with `n` a parameter): it names no command a call
+/// site could reach, so a count would only match the variable `n` (#2584).
+fn unresolved_name(qname: &str) -> bool {
+    tcl_syntax::naming::is_dynamic_word(qname)
 }
 
 /// Whether the anchor word is substituted at run time (`$n`, `[name]`).
@@ -326,11 +345,14 @@ fn emit_class_member_lenses(
         )
         .map_or(0, |(_decl, calls)| calls.len())
     };
-    let push_lens =
-        |name_span: tcl_lexer::Span, qname: String, count: usize, lenses: &mut Vec<(CodeLens, usize)>| {
-            let start = line_index.position_at_utf16(name_span.start(), source);
-            let end = line_index.position_at_utf16(name_span.end(), source);
-            lenses.push((CodeLens {
+    let push_lens = |name_span: tcl_lexer::Span,
+                     qname: String,
+                     count: usize,
+                     lenses: &mut Vec<(CodeLens, usize)>| {
+        let start = line_index.position_at_utf16(name_span.start(), source);
+        let end = line_index.position_at_utf16(name_span.end(), source);
+        lenses.push((
+            CodeLens {
                 range: LspRange {
                     start_line: start.line,
                     start_character: start.character.get(),
@@ -341,8 +363,10 @@ fn emit_class_member_lenses(
                 command: String::new(),
                 qname,
                 fixed_title: dynamic_anchor(source, name_span),
-            }, count));
-        };
+            },
+            count,
+        ));
+    };
     for (name, m) in &class_def.methods {
         if m.name_span.is_empty() {
             continue;
@@ -1823,10 +1847,16 @@ mod tests {
             let src = format!(
                 "oo::class create C {{\n    method Tick {{}} {{}}\n    method go {{}} {{ after 10 [{helper} Tick] }}\n}}\n"
             );
-            assert_eq!(method_title(&lenses_for(&src, "tcl9.0"), "Tick"), "1 reference");
+            assert_eq!(
+                method_title(&lenses_for(&src, "tcl9.0"), "Tick"),
+                "1 reference"
+            );
         }
         let src = "oo::class create C {\n    method Tick {} {}\n    method go {} { after 10 [callback Tick] }\n}\n";
-        assert_eq!(method_title(&lenses_for(src, "tcl8.6"), "Tick"), "0 references");
+        assert_eq!(
+            method_title(&lenses_for(src, "tcl8.6"), "Tick"),
+            "0 references"
+        );
     }
 
     #[test]
@@ -1837,14 +1867,21 @@ mod tests {
             let src = format!(
                 "oo::class create C {{\n    method start {{}} {{}}\n}}\n{setup}\nD create x\nx start\n"
             );
-            assert_eq!(method_title(&lenses_for(&src, "tcl8.6"), "start"), "1 reference", "{src}");
+            assert_eq!(
+                method_title(&lenses_for(&src, "tcl8.6"), "start"),
+                "1 reference",
+                "{src}"
+            );
         }
     }
 
     #[test]
     fn oo_copy_source_is_a_class_reference() {
         let lenses = lenses_for("oo::class create C {}\noo::copy C D\n", "tcl8.6");
-        let class = lenses.iter().find(|l| l.qname == "::C").expect("class lens");
+        let class = lenses
+            .iter()
+            .find(|l| l.qname == "::C")
+            .expect("class lens");
         assert_eq!(class.command_title, "1 reference");
     }
 
@@ -1857,7 +1894,10 @@ mod tests {
         let lenses = lenses_for(src, "tcl8.6");
         assert_eq!(lenses.len(), 1, "{lenses:?}");
         assert_eq!(lenses[0].command_title, "3 references");
-        assert!(lenses[0].fixed_title, "a `$n` anchor cannot be recounted by position");
+        assert!(
+            lenses[0].fixed_title,
+            "a `$n` anchor cannot be recounted by position"
+        );
         assert_eq!(lenses[0].qname, "::a", "representative chosen by name");
     }
 
@@ -1877,14 +1917,21 @@ mod tests {
         classes.sort();
         assert_eq!(classes, ["::A", "::B", "::C"]);
         let lenses = lenses_for(src, "tcl8.6");
-        assert_eq!(lenses.len(), 2, "one class lens and one method lens: {lenses:?}");
-        assert!(lenses.iter().all(|l| l.command_title == "0 references"), "{lenses:?}");
+        assert_eq!(
+            lenses.len(),
+            2,
+            "one class lens and one method lens: {lenses:?}"
+        );
+        assert!(
+            lenses.iter().all(|l| l.command_title == "0 references"),
+            "{lenses:?}"
+        );
     }
 
     #[test]
-    fn class_with_an_unresolvable_name_is_not_recorded() {
-        let src = "proc mk {n} {\n    oo::class create $n {\n        method start {} {}\n    }\n}\n";
-        let analysis = Analyser::new().analyse(src, "tcl8.6").clone();
-        assert!(analysis.all_classes.is_empty(), "{:?}", analysis.all_classes.keys());
+    fn class_with_an_unresolvable_name_has_no_lens() {
+        let src = "proc mk {n} {\n    oo::class create $n {\n        method start {} {}\n    }\n}\nmk A\n";
+        let lenses = lenses_for(src, "tcl8.6");
+        assert!(lenses.iter().all(|l| l.qname == "::mk"), "{lenses:?}");
     }
 }

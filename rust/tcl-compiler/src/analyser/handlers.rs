@@ -4629,7 +4629,8 @@ impl Analyser {
         let class_creators: Vec<SegmentedCommand> = segs
             .iter()
             .filter(|seg| {
-                self.resolve_analyser_hook_call(seg.name(), seg.args()).is_none()
+                self.resolve_analyser_hook_call(seg.name(), seg.args())
+                    .is_none()
                     && seg.argv.first().is_some_and(|&head| {
                         self.resolve_class_creation(
                             seg.name(),
@@ -9373,18 +9374,19 @@ impl Analyser {
             return false;
         }
         // A substituted name (`oo::class create $n {…}` inside `foreach n
-        // {A B C}`) names a runtime value, not a class called `$n`. Fold it
-        // through the dominating constants like `proc`'s name; when it does
-        // not fold there is no static class to record (#2584).
+        // {A B C}`) names a runtime value. Fold it through the dominating
+        // constants like `proc`'s name (#2584). One that does not fold keeps
+        // its written text: the computed-creation pass materialises it from
+        // literal call sites later, and the editor surfaces skip it.
         let name_tok = arg_tokens[layout.name_arg];
-        let Some(resolved_name) = self.resolve_dynamic_word(
-            &args[layout.name_arg],
-            Some(name_tok),
-            name_tok.kind == TokenType::Str,
-            scope_path,
-        ) else {
-            return false;
-        };
+        let resolved_name = self
+            .resolve_dynamic_word(
+                &args[layout.name_arg],
+                Some(name_tok),
+                name_tok.kind == TokenType::Str,
+                scope_path,
+            )
+            .unwrap_or_else(|| args[layout.name_arg].clone());
         let raw_name = &resolved_name;
         // Home the class to the command-resolution namespace (see the same
         // reasoning in `handle_proc_command`): a class created inside a

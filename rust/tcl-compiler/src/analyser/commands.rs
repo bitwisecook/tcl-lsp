@@ -4646,12 +4646,13 @@ impl Analyser {
         if let Some(method_word) = args.first() {
             if !self.bind_named_instance(cmd_name, args, creation_ns, site_offset)
                 && let Some(name) = self.registry.as_deref().and_then(|registry| {
-                registry
-                    .is_manufacturer_method(method_word)
-                    .then(|| registry.uniform_manufacturer_names_instance_at(method_word))
-                    .flatten()
-                    .and_then(|name_at| args.get(name_at))
-            }) && is_plain_created_name(name)
+                    registry
+                        .is_manufacturer_method(method_word)
+                        .then(|| registry.uniform_manufacturer_names_instance_at(method_word))
+                        .flatten()
+                        .and_then(|name_at| args.get(name_at))
+                })
+                && is_plain_created_name(name)
                 && self.command_head_could_be_external_class(cmd_name)
             {
                 // Unknown (external-package) class: a registry manufacturer
@@ -4889,7 +4890,11 @@ impl Analyser {
     /// given — to the class a `rename` / `interp alias` chain in effect there
     /// leads to: after `rename Cls Alias`, `Alias create obj` makes a `Cls`
     /// (tclsh 8.6.16 / 9.0.4), the same hop walk the W307/W308 checks follow.
-    pub(super) fn resolve_user_class_at(&self, name: &str, site_offset: Option<u32>) -> Option<String> {
+    pub(super) fn resolve_user_class_at(
+        &self,
+        name: &str,
+        site_offset: Option<u32>,
+    ) -> Option<String> {
         if let Some(q) = self.resolve_user_class(name) {
             return Some(q);
         }
@@ -4965,7 +4970,11 @@ impl Analyser {
 
     /// [`Self::class_from_constructor_subst`], also following `rename` /
     /// `interp alias` indirection in effect at `site_offset`.
-    fn class_from_constructor_subst_at(&self, value: &str, site_offset: Option<u32>) -> Option<String> {
+    fn class_from_constructor_subst_at(
+        &self,
+        value: &str,
+        site_offset: Option<u32>,
+    ) -> Option<String> {
         let inner = value.trim();
         let inner = inner.strip_prefix('[')?.strip_suffix(']')?;
         let mut words = inner.split_whitespace();
@@ -5072,7 +5081,13 @@ impl Analyser {
 
     /// Record `oo::copy SRC DST` from the registry's object-dispatch
     /// `Copy` transition (no command spelling), for literal operands only.
-    fn record_object_copy(&mut self, cmd_name: &str, args: &[String], creation_ns: &str, site_offset: u32) {
+    fn record_object_copy(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) {
         use tcl_registry::state_transition::{
             ObjectDispatchTarget, ObjectDispatchTransition, StateTransition, TransitionSubject,
         };
