@@ -288,7 +288,7 @@ impl Backend {
         dialect: String,
         force_refresh: bool,
     ) {
-        let profile = tcl_catalogue::profile_for_dialect(&dialect);
+        let profile = tcl_registry::model::ingress::profile_for_dialect(&dialect);
         // Resolve under an epoch that did not move while we were reading it.
         //
         // `diag_inputs` is a long chain of awaits over a dozen separate config

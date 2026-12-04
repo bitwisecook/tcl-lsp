@@ -210,7 +210,7 @@ pub(in super::super) async fn run_diagnostics_core(
             .map(|pass| rewrite_wire::RewriteWireSource::Document(Arc::clone(pass))),
         text: &text,
         decode_report,
-        dialect: tcl_catalogue::profile_for_dialect(&dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&dialect),
         disabled: &inputs.disabled,
         policy_layers: &inputs.policy_layers,
         style_line_length: inputs.style_line_length,
@@ -228,7 +228,7 @@ pub(in super::super) async fn run_diagnostics_core(
         file,
         config,
         text: &analysis_text,
-        dialect: tcl_catalogue::profile_for_dialect(&dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&dialect),
     };
     let settled = run_diagnostics_analyser_path(
         &delivery,

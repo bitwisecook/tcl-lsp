@@ -89,7 +89,7 @@ pub(super) fn code_action_report(
         text: doc.raw(),
         analysis_text: &doc.text,
         decode: doc.decode_report.as_ref(),
-        dialect: tcl_catalogue::profile_for_dialect(&doc.dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
         pass: core_report::SourcePass::Tcl {
             line_length: inputs.style_line_length as usize,
         },
@@ -253,7 +253,7 @@ impl Backend {
             uri,
             &doc.text,
             analysis,
-            tcl_catalogue::profile_for_dialect(&doc.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
             disabled_codes,
         )
         .await
@@ -307,7 +307,7 @@ impl Backend {
         let dialect_inputs = DialectActionInputs {
             uri: uri_str,
             version: doc.version.and_then(|version| u32::try_from(version).ok()),
-            dialect: tcl_catalogue::profile_for_dialect(dialect),
+            dialect: tcl_registry::model::ingress::profile_for_dialect(dialect),
             analysis,
             registry,
             context_diags,
@@ -378,7 +378,7 @@ impl Backend {
         // (`published_findings`, `published_report`): the style line length
         // and the XC switch feed the same producers, so a fix is decided
         // against the exact set the document publishes.
-        let xc_for_irules = tcl_catalogue::profile_for_dialect(&dialect).is_irules()
+        let xc_for_irules = tcl_registry::model::ingress::profile_for_dialect(&dialect).is_irules()
             && self.xc_diagnostics_enabled(uri).await;
         let policy_layers = self.resolved_policy_layers(uri).await;
         let report_inputs = CodeActionReportInputs {

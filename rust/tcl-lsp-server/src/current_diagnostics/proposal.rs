@@ -291,7 +291,7 @@ impl Backend {
         let inputs = self
             .diag_inputs(
                 &expected.uri,
-                tcl_catalogue::profile_for_dialect(&document.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&document.dialect),
             )
             .await;
         let inputs_epoch = inputs.inputs_epoch.ok_or(DiagnosticUnavailable::Stale)?;
@@ -765,7 +765,8 @@ impl Backend {
         let selected_file = projection.selected;
         let projected_rehomed_source_seeds =
             Arc::new(Mutex::new(currentness.rehomed_source_seeds.clone()));
-        let dialect_profile = tcl_catalogue::profile_for_dialect(&currentness.dialect);
+        let dialect_profile =
+            tcl_registry::model::ingress::profile_for_dialect(&currentness.dialect);
         let analysis_text = tcl_lexer::normalise_lone_cr(&expected.proposal);
         let salsa_ctx = SalsaAnalysisCtx {
             db: &detached_db,

@@ -159,7 +159,7 @@ impl Backend {
         Some(document_views::irule_diagram(
             source,
             &registry,
-            tcl_catalogue::profile_for_dialect(dialect),
+            tcl_registry::model::ingress::profile_for_dialect(dialect),
         ))
     }
 

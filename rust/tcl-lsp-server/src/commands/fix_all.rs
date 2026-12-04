@@ -153,7 +153,9 @@ impl Backend {
                 let policy = document_policy(
                     &worker_configuration.policy,
                     worker_configuration.decode_report.as_ref(),
-                    tcl_catalogue::profile_for_dialect(&worker_configuration.dialect),
+                    tcl_registry::model::ingress::profile_for_dialect(
+                        &worker_configuration.dialect,
+                    ),
                     core_policy::Directives::from_analysis(&analysis, &source),
                 );
                 let report = core_policy::apply(analyser_findings(&analysis.diagnostics), &policy);

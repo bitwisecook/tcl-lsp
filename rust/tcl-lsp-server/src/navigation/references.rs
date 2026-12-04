@@ -468,7 +468,7 @@ impl Backend {
         let ranges = crate::rt::spawn_blocking(move || {
             core_references::references_in_program(
                 &text,
-                tcl_catalogue::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 position.line,
                 position.character,
                 &analysis_for_worker,
@@ -584,7 +584,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_catalogue::profile_for_dialect(&analysis.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {

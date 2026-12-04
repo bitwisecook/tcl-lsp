@@ -68,7 +68,7 @@ impl Backend {
         crate::rt::spawn_blocking(move || {
             core_rename::rename_in_program(
                 &text,
-                tcl_catalogue::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 pos.line,
                 pos.character,
                 &new_name_worker,

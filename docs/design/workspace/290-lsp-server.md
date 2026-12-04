@@ -425,6 +425,8 @@ transactions, configuration application and other handlers. The transport still 
 Salsa source references have moved into the session.
 The native, browser and WASI hosts use the shared transport service.
 Only the transport package directly depends on `tower-lsp-server`.
+Handler lookups call the registry directly. The native executable is the
+only source in the package that calls the catalogue to install its surfaces.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
 and contained 454 immediately before item 290. The design's 202-dependency

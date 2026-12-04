@@ -328,7 +328,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_catalogue::profile_for_dialect(&analysis.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {

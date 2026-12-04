@@ -398,7 +398,7 @@ impl Backend {
         // validator: sweep-pinned to the profile's own point for every
         // catalogue environment, and the lenient sink (every unknown name)
         // carries no vendor package, exactly as `find` answering `None` did.
-        tcl_catalogue::document_context_for_dialect(dialect)
+        tcl_registry::model::static_document_context_for(dialect)
             .authoring_query()
             .carries("bigip")
     }

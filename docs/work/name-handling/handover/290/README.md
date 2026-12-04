@@ -406,3 +406,8 @@ validates Tk preview and compiler explorer inputs and renders exported INI
 settings. The transport still checks the editor's open snapshot and
 returns protocol errors. A native protocol test covers an uppercase
 fingerprint against the editor's raw bytes and each validation refusal.
+
+Server handlers call the original registry lookups directly. The only
+remaining catalogue call in the server source is the native executable's
+installation of the shipped surfaces. The package's dependency count still
+includes those surfaces.
