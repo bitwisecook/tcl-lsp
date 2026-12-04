@@ -268,18 +268,12 @@ use rename::{
     annotated_conditional_variable_edit, coalesce_conditional_variable_edits,
     describe_variable_collision,
 };
-use semantic_tokens::{
-    ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
-    SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
-    log_range_convergence_settled, range_token_data,
-};
 #[cfg(test)]
+use semantic_tokens::FullSettleOutcome;
 use semantic_tokens::{
-    EnrichedDelivery, FullSettleOutcome, SEMANTIC_TOKENS_REFRESH_DEBOUNCE,
-    describe_refresh_reasons, refresh_if_coalesced,
+    RangeConvergenceInputs, RangeSettleOutcome, coarse_semantic_source_changed,
+    core_semantic_range, log_range_convergence_settled, range_token_data,
 };
-#[cfg(test)]
-use semantic_tokens::{SemanticTokensRefreshCtx, SemanticTokensRefreshReason};
 use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
@@ -295,6 +289,7 @@ use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, collapse_inlay_alias, normalize_config_payload, parse_bigip_version,
     read_ini_layer, settings_environment_kind_enabled, settings_non_ascii_mode,
 };
+use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
 use tcl_lsp_workspace::source_graph::new_workspace_index;

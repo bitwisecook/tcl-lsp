@@ -18,12 +18,15 @@
 
 //! Coalesced `workspace/semanticTokens/refresh` requests and the convergence claims behind them.
 
-use super::super::Backend;
-use super::SemanticTokensRefreshCtx;
-use super::full::{EnrichedDelivery, FullSettleOutcome, log_full_convergence_settled};
-use ls_types::{MessageType, Uri};
 use std::sync::Arc;
-use tcl_lsp_session::client_sink::{ClientSink, Refresh, bounded_client_request};
+use std::sync::atomic::AtomicU8;
+
+use ls_types::{MessageType, Uri};
+
+use crate::client_sink::{ClientSink, Refresh, bounded_client_request};
+use crate::token_state::{
+    ConvergenceInFlight, EnrichedRefreshAsked, SemanticTokensCache, TokenState,
+};
 
 /// Debounce window for coalescing `workspace/semanticTokens/refresh` pushes
 /// (see [`SemanticTokensRefreshCtx::request_refresh_coalesced`]). Comparable
@@ -31,16 +34,16 @@ use tcl_lsp_session::client_sink::{ClientSink, Refresh, bounded_client_request};
 /// enriched computation around the same time (e.g. right after `initialized`
 /// restores several tabs) would otherwise each fire their own workspace-wide
 /// refresh; this collapses a burst into one fire per window.
-pub(in super::super) const SEMANTIC_TOKENS_REFRESH_DEBOUNCE: std::time::Duration =
-    std::time::Duration::from_millis(50);
+const SEMANTIC_TOKENS_REFRESH_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(50);
 
-/// Owned handles for the detached semantic-tokens background continuation —
-/// the enriched (SSA/SCCP-informed) computation [`Backend::semantic_tokens_core_data`]
-/// keeps running after [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] elapses, so it can
-/// still tell the client once it lands.  A small owned-handles struct (the
-/// [`DiagInputs`] pattern) rather than borrowing `Backend`, since the
-/// continuation runs on a detached `tokio::spawn` task with no lifetime tied to
-/// the originating request.
+/// Owned handles for refreshes requested by detached token continuations.
+pub struct SemanticTokensRefreshCtx {
+    client: Arc<dyn ClientSink>,
+    last_semantic_tokens: SemanticTokensCache,
+    refresh_pending: Arc<AtomicU8>,
+    refresh_asked: EnrichedRefreshAsked,
+}
+
 /// Which subsystem asked for a `workspace/semanticTokens/refresh`.
 ///
 /// The refresh carries no payload, so a client — and a test watching one —
@@ -50,7 +53,7 @@ pub(in super::super) const SEMANTIC_TOKENS_REFRESH_DEBOUNCE: std::time::Duration
 /// reasons that rode along and names every one of them on the fired marker, so
 /// an observer that owns one reason can tell its own refresh from another's.
 #[derive(Clone, Copy)]
-pub(in super::super) enum SemanticTokensRefreshReason {
+pub enum SemanticTokensRefreshReason {
     /// A viewport's enriched stream disagreed with the coarse tier served, or a
     /// cancelled comparison asked for its retry.
     Convergence,
@@ -61,7 +64,7 @@ pub(in super::super) enum SemanticTokensRefreshReason {
 
 impl SemanticTokensRefreshReason {
     /// This reason's bit in the accumulated pending set.
-    pub(in super::super) const fn bit(self) -> u8 {
+    const fn bit(self) -> u8 {
         match self {
             Self::Convergence => 0b01,
             Self::PackReload => 0b10,
@@ -69,7 +72,7 @@ impl SemanticTokensRefreshReason {
     }
 
     /// The word the fired marker prints.
-    pub(in super::super) const fn label(self) -> &'static str {
+    const fn label(self) -> &'static str {
         match self {
             Self::Convergence => "convergence",
             Self::PackReload => "pack-reload",
@@ -84,7 +87,7 @@ impl SemanticTokensRefreshReason {
 /// win the race to schedule it. An empty set cannot reach the marker (a fire is
 /// only scheduled by an ask), but is rendered rather than asserted on: a
 /// diagnostic line must never be the thing that panics the server.
-pub(in super::super) fn describe_refresh_reasons(bits: u8) -> String {
+fn describe_refresh_reasons(bits: u8) -> String {
     let named: Vec<&str> = [
         SemanticTokensRefreshReason::Convergence,
         SemanticTokensRefreshReason::PackReload,
@@ -118,13 +121,11 @@ async fn log_semantic_tokens_refresh_fired(client: &dyn ClientSink, reasons: u8)
         .await;
 }
 
-use tcl_lsp_session::token_state::ConvergenceInFlight;
-
 /// A claim on one URI's convergence continuation: at most one may be detached
 /// per document at a time.
 ///
 /// A `semanticTokens/range` or `semanticTokens/full` request that overruns
-/// [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] detaches a continuation that holds the
+/// the semantic-token fast-path budget detaches a continuation that holds the
 /// document's text and its coarse token stream and queues a blocking recompute.
 /// Without this bound, an editor scrolling a cold file issues a viewport request
 /// per frame, so N in-flight range requests on one document mean N live document
@@ -141,19 +142,25 @@ use tcl_lsp_session::token_state::ConvergenceInFlight;
 /// A guard rather than a bare flag so an aborted or panicking continuation
 /// releases the claim as its frame unwinds — a stuck marker would silence the
 /// URI's convergence for the rest of the session.
-pub(in super::super) struct ConvergenceGuard {
-    pub(in super::super) uri: Uri,
+pub struct ConvergenceGuard {
+    uri: Uri,
     in_flight: ConvergenceInFlight,
     /// Set by [`Self::release`], so `Drop` does not remove an entry a *later*
     /// claim has since installed for the same URI.
-    pub(in super::super) released: bool,
+    released: bool,
 }
 
 impl ConvergenceGuard {
+    /// The document whose convergence work this guard owns.
+    #[must_use]
+    pub fn uri(&self) -> &Uri {
+        &self.uri
+    }
+
     /// Claim `uri`, or `None` when a continuation for it is already pending — in
     /// which case the caller skips detaching and settles as `coalesced`, and
     /// the pending claim is marked as now answering for that request too.
-    pub(in super::super) fn claim(in_flight: &ConvergenceInFlight, uri: &Uri) -> Option<Self> {
+    fn claim(in_flight: &ConvergenceInFlight, uri: &Uri) -> Option<Self> {
         let mut in_flight_map = in_flight
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -183,7 +190,7 @@ impl ConvergenceGuard {
     /// sound: a request arriving after this returns finds no claim and takes
     /// out a fresh one rather than being silently dropped into a claim that is
     /// already gone.
-    pub(in super::super) fn release(&mut self) -> bool {
+    fn release(&mut self) -> bool {
         if self.released {
             return false;
         }
@@ -213,9 +220,9 @@ impl Drop for ConvergenceGuard {
 
 /// Digest of an enriched token stream, for the repeat-ask bound (see
 /// [`EnrichedRefreshAsked`]).  A hash rather than the stream itself: the value
-/// is only ever compared for equality, and a token stream is one `u32` per
-/// five per token — far too much to retain per open document just to notice a
-/// repeat.
+/// is only ever compared for equality, and a token stream holds five
+/// `u32`s per token — far too much to retain per open document just to notice
+/// a repeat.
 fn enriched_token_digest(data: &[u32]) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -231,7 +238,7 @@ fn enriched_token_digest(data: &[u32]) -> u64 {
 /// same on both: they claim from one set precisely because either one's
 /// workspace-scoped `workspace/semanticTokens/refresh` covers the other's
 /// skipped requests, which only holds if the claim holder actually fires one.
-pub(in super::super) fn refresh_if_coalesced(
+pub fn refresh_if_coalesced(
     refresh_ctx: &SemanticTokensRefreshCtx,
     guard: &mut ConvergenceGuard,
     refreshed: bool,
@@ -244,7 +251,25 @@ pub(in super::super) fn refresh_if_coalesced(
     true
 }
 
+/// What comparing a detached enriched stream against the last served stream
+/// decided.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EnrichedDelivery {
+    /// The enriched bytes equal the response already served for this URI.
+    ComparedEqual,
+    /// The enriched bytes differ and scheduled a client re-request.
+    RefreshRequested,
+    /// The enriched bytes differ, but that exact stream was already asked for.
+    RefreshSuppressed,
+}
+
 impl SemanticTokensRefreshCtx {
+    /// The client used by this continuation for its settled marker.
+    #[must_use]
+    pub fn client(&self) -> &dyn ClientSink {
+        self.client.as_ref()
+    }
+
     /// Compare the just-landed enriched token stream against whatever `uri`'s
     /// cache currently holds (the coarse tier served while the enriched
     /// computation was still running, or an earlier enriched stream); if it
@@ -252,7 +277,7 @@ impl SemanticTokensRefreshCtx {
     /// enrichment (regex-source retagging, user-class object-method
     /// resolution) reaches the editor without waiting for the next edit.
     /// Deliberately does **not** write the cache itself — only a served
-    /// `full`/`full/delta` response does that (see [`crate::TokenState::last_semantic_tokens`]);
+    /// `full`/`full/delta` response does that (see [`TokenState::last_semantic_tokens`]);
     /// this only decides whether a refresh is worth asking for. Best-effort:
     /// a client without `workspace/semanticTokens/refresh` support rejects the
     /// request, which is harmless.
@@ -260,11 +285,7 @@ impl SemanticTokensRefreshCtx {
     /// Returns the comparison's distinct outcomes so a caller can tell an
     /// enriched response that was already served from a coarse response whose
     /// detached comparison either matched or had its repeat refresh suppressed.
-    pub(in super::super) async fn deliver_if_changed(
-        &self,
-        uri: &Uri,
-        data: &[u32],
-    ) -> EnrichedDelivery {
+    pub async fn deliver_if_changed(&self, uri: &Uri, data: &[u32]) -> EnrichedDelivery {
         let changed = {
             let cache = self.last_semantic_tokens.lock().await;
             cache.get(uri).is_none_or(|(_, cached)| cached != data)
@@ -283,7 +304,7 @@ impl SemanticTokensRefreshCtx {
     /// (see [`EnrichedRefreshAsked`]).  Returns whether an ask was actually
     /// made, so the settled marker records what happened rather than what was
     /// wanted.
-    pub(super) async fn request_refresh_for_enriched(&self, uri: &Uri, data: &[u32]) -> bool {
+    pub async fn request_refresh_for_enriched(&self, uri: &Uri, data: &[u32]) -> bool {
         let digest = enriched_token_digest(data);
         {
             let mut asked = self.refresh_asked.lock().await;
@@ -296,16 +317,6 @@ impl SemanticTokensRefreshCtx {
         true
     }
 
-    /// Emit the `full` convergence continuation's settled marker.
-    pub(super) async fn log_full_convergence_settled(
-        &self,
-        uri: &Uri,
-        refreshed: bool,
-        enriched: FullSettleOutcome,
-    ) {
-        log_full_convergence_settled(self.client.as_ref(), uri, refreshed, enriched).await;
-    }
-
     /// Coalesce concurrent refresh asks into one debounced
     /// `workspace/semanticTokens/refresh` per [`SEMANTIC_TOKENS_REFRESH_DEBOUNCE`]
     /// window. The request carries no URI — it asks the client to re-pull
@@ -316,15 +327,14 @@ impl SemanticTokensRefreshCtx {
     /// `initialized` restores several tabs) each firing their own
     /// workspace-wide refresh.
     ///
-    /// The first caller to flip `refresh_pending` false→true owns the fire:
-    /// it spawns a task that sleeps out the debounce window, clears the flag,
-    /// then sends the refresh. Every other caller during that window sees the
-    /// flag already `true` and returns immediately — absorbed into the
-    /// upcoming fire. Clearing the flag *before* the RPC (not after) means a
+    /// The first caller to add a reason to an empty pending set owns the fire.
+    /// It spawns a task that sleeps out the debounce window, takes the reasons,
+    /// then sends the refresh. Every other caller during that window adds its
+    /// reason to the same set. Clearing the set before the RPC means a
     /// result landing while the RPC itself is in flight schedules a fresh
     /// debounced fire rather than being silently dropped: at worst one extra
     /// fire, never a missed one.
-    pub(in super::super) fn request_refresh_coalesced(&self, reason: SemanticTokensRefreshReason) {
+    pub fn request_refresh_coalesced(&self, reason: SemanticTokensRefreshReason) {
         if self
             .refresh_pending
             .fetch_or(reason.bit(), std::sync::atomic::Ordering::AcqRel)
@@ -348,18 +358,41 @@ impl SemanticTokensRefreshCtx {
     }
 }
 
-impl Backend {
+impl TokenState {
+    /// Capture the current cache and refresh handles for a detached continuation.
+    #[must_use]
+    pub fn refresh_context(&self, client: &Arc<dyn ClientSink>) -> SemanticTokensRefreshCtx {
+        SemanticTokensRefreshCtx {
+            client: Arc::clone(client),
+            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
+            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
+            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
+        }
+    }
+
+    /// Claim one convergence continuation for a document. While it is in flight,
+    /// later requests for the same URI coalesce onto it and get no new claim.
+    #[must_use]
+    pub fn claim_convergence(&self, uri: &Uri) -> Option<ConvergenceGuard> {
+        ConvergenceGuard::claim(&self.semantic_tokens_convergence, uri)
+    }
+
     /// The client now holds `uri`'s enriched stream, so a later coarse
     /// response (a file switch or window reload that misses the budget again)
     /// must be able to ask for the same enriched stream once more. Only an
     /// enriched serve re-arms it, so a client stuck on the coarse tier still
     /// gets at most one ask per distinct stream.
-    pub(super) async fn rearm_enriched_refresh(&self, uri: &Uri) {
-        self.session
-            .tokens
-            .semantic_tokens_refresh_asked
-            .lock()
-            .await
-            .remove(uri);
+    pub async fn rearm_enriched_refresh(&self, uri: &Uri) {
+        self.semantic_tokens_refresh_asked.lock().await.remove(uri);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::describe_refresh_reasons;
+
+    #[test]
+    fn empty_refresh_reason_set_renders_as_none() {
+        assert_eq!(describe_refresh_reasons(0), "none");
     }
 }
