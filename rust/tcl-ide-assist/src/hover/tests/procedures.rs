@@ -16,13 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Procedure cards: signatures, namespace-aware resolution, ensemble subcommands, docstrings and command heads.
+//! Shared procedure docstring formatting.
 
-use super::*;
-
-// namespace-aware proc resolution (C Tcl `Tcl_FindCommand` order)
-
-// docstring formatting
+use tcl_ide_names::source_documentation::format_docstring;
 
 #[test]
 fn format_docstring_renders_brief_param_return_tags() {
@@ -80,12 +76,3 @@ fn format_docstring_handles_param_without_description() {
     // No trailing em-dash since there's no description.
     assert!(!rendered.contains("**naked** \u{2014}"), "{rendered}");
 }
-
-// tcl::OptProc — the `opt` package's automatic-option-parsing proc
-// definer: hover on either the declaration or a
-// call site must show the real `args`-only signature, never
-// `optlist`'s own literal text.
-
-// Hover shares `definition()`'s command-resolution seam, so it shares
-// both of its gates — the command-position gate and the
-// resolved-indirect-head preference.

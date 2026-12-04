@@ -20,7 +20,15 @@
 
 use super::Hover;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_structure;
+use tcl_ide_names::declarations::method_label;
+use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
+use tcl_ide_names::method_receivers::enclosing_class_at;
+use tcl_ide_names::object_dispatch::{
+    declared_class_at, declared_self_dispatch_at, object_dispatch_mask,
+};
 use tcl_ide_names::source_documentation::class_hover_text;
+use tcl_ide_names::{method_symbol, receiver_identity};
 
 /// The card for a class member whose declaring class this document's analysis
 /// holds: the class's qualified name, the declared parameters and the MRO
@@ -29,12 +37,12 @@ use tcl_ide_names::source_documentation::class_hover_text;
 pub fn declared_member_hover(
     source: &str,
     analysis: &AnalysisResult,
-    candidate: &crate::method_symbol::OriginalMethodCandidate,
+    candidate: &method_symbol::OriginalMethodCandidate,
 ) -> Option<Hover> {
     candidate.own_object().is_none().then_some(())?;
     let class = candidate.declaring_class_in(source, analysis)?.metadata();
     let method = candidate.method();
-    let name = crate::original_oo::method_label(method);
+    let name = method_label(method);
     let kind = match method.side() {
         tcl_model::class_members::MemberSide::Instance => "method",
         tcl_model::class_members::MemberSide::ClassObject => "classmethod",
@@ -69,7 +77,7 @@ pub(super) fn declared_class_hover(
         return None;
     }
     if let Some((receiver, provider, method)) =
-        crate::definition::declared_self_dispatch_at(source, analysis, cursor_offset)
+        declared_self_dispatch_at(source, analysis, cursor_offset)
     {
         let note = oo_resolution_note_for_provider(
             analysis,
@@ -84,10 +92,9 @@ pub(super) fn declared_class_hover(
             method.params.len(),
         )));
     }
-    let class = crate::definition::declared_class_at(analysis, cursor_offset)?;
-    let word =
-        crate::source_structure::original_complete_cursor_word(source, analysis, cursor_offset)?
-            .static_unicode_value()?;
+    let class = declared_class_at(analysis, cursor_offset)?;
+    let word = source_structure::original_complete_cursor_word(source, analysis, cursor_offset)?
+        .static_unicode_value()?;
     member_declaration_hover_text(analysis, class, &word, cursor_offset).map(Hover::markdown)
 }
 
@@ -98,8 +105,7 @@ pub(super) fn source_constructor_hover(
     cursor_offset: u32,
 ) -> Option<Hover> {
     let prefix =
-        crate::source_structure::original_word_cursor_prefix(source, analysis, cursor_offset)
-            .ok()??;
+        source_structure::original_word_cursor_prefix(source, analysis, cursor_offset).ok()??;
     (prefix.word_index() == 0).then_some(())?;
     let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
         source,
@@ -189,10 +195,7 @@ pub(super) fn class_member_hover_text(
     }
     let class_def = analysis
         .all_classes
-        .get(crate::definition::enclosing_class_at(
-            analysis,
-            cursor_offset,
-        )?)?;
+        .get(enclosing_class_at(analysis, cursor_offset)?)?;
     let qname = &class_def.qualified_name;
     // The member's **own declaration** token — `method reopened {v} {…}`'s
     // `reopened` — hovers as that member, wherever in the class the
@@ -241,7 +244,7 @@ pub(super) fn class_member_hover_text(
 /// `None` when the cursor is not sitting on one.
 ///
 /// Which member a name belongs to is
-/// [`crate::references::resolve_member_span`] — the very same
+/// [`resolve_member_span`] — the very same
 /// method/classmethod/property disambiguation find-references uses, so
 /// hover and references can never disagree about *which* declaration a
 /// cursor is on when a name appears in more than one of a class's three
@@ -260,8 +263,7 @@ fn member_declaration_hover_text(
     word: &str,
     cursor_offset: u32,
 ) -> Option<String> {
-    use crate::references::MemberSel;
-    let (kind, span) = crate::references::resolve_member_span(class_def, word, cursor_offset)?;
+    let (kind, span) = resolve_member_span(class_def, word, cursor_offset)?;
     if !(span.start() <= cursor_offset && cursor_offset <= span.end()) {
         return None;
     }
@@ -309,9 +311,7 @@ pub(super) fn method_dispatch_hover(
     analysis: &AnalysisResult,
 ) -> std::ops::ControlFlow<Option<Hover>> {
     use std::ops::ControlFlow;
-    if let Some(selected) =
-        crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)
-    {
+    if let Some(selected) = receiver_identity::method_at_cursor(analysis, source, cursor_offset) {
         let label = match selected.receiver() {
             tcl_compiler::command_binding::SourceMethodReceiver::Instance => "method",
             tcl_compiler::command_binding::SourceMethodReceiver::Class => "classmethod",
@@ -323,10 +323,8 @@ pub(super) fn method_dispatch_hover(
             selected.method().params.len(),
         ))));
     }
-    if crate::receiver_identity::definition_reference_at_cursor(analysis, source, cursor_offset)
-        .is_some()
-        || crate::definition::object_dispatch_mask(analysis, source, line, character)
-            .withholds_workspace_fallback()
+    if receiver_identity::definition_reference_at_cursor(analysis, source, cursor_offset).is_some()
+        || object_dispatch_mask(analysis, source, line, character).withholds_workspace_fallback()
     {
         return ControlFlow::Break(None);
     }

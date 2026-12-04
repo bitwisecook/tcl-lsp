@@ -96,9 +96,9 @@ pub use highlights::{HighlightKind, document_highlights, document_highlights_in_
 use member_references::find_class_member_references;
 pub use member_references::{InheritedReceiverFacts, method_reference_spans_in_document};
 pub(crate) use member_references::{
-    MemberSel, collect_member_bodies, collect_member_bodies_scoped, inherited_method_call_sites,
+    collect_member_bodies, collect_member_bodies_scoped, inherited_method_call_sites,
     member_reference_inventory, member_reference_spans, method_references_for_class,
-    method_references_for_declaration, resolve_member_span,
+    method_references_for_declaration,
 };
 pub use next_dispatch::method_next_dispatch_spans;
 pub(crate) use next_dispatch::{
@@ -109,6 +109,7 @@ pub(crate) use next_dispatch::{
 pub(crate) use object_method_sites::logical_class_command_method_sites;
 pub use object_method_sites::obj_method_call_sites;
 pub(crate) use self_dispatch_scan::{scan_method_sites, scan_my_method_sites};
+pub(crate) use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
 pub(crate) use unentered_callbacks::unentered_callback_reference_spans;
 
 /// Compute the locations of every reference to the symbol at

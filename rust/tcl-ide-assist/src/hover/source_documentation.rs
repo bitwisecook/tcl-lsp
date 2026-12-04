@@ -23,7 +23,13 @@ use super::variables::{
 };
 use super::{Hover, original_registry};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
+use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
+use tcl_ide_model::source_structure;
+use tcl_ide_names::call_resolution::CallResolution;
+use tcl_ide_names::declarations::original_declarations;
 use tcl_ide_names::source_documentation::{class_hover_text, format_docstring, proc_hover_text};
+use tcl_ide_names::variable_symbol::{NavigationVariable, select_navigation};
 
 /// Bounded source documentation from the original schema or selected root
 /// special-variable reference. This performs no procedure or alias lookup.
@@ -38,19 +44,16 @@ pub fn source_documentation_hover(
         .analysis_context_unavailable
         .is_none()
         .then_some(())?;
-    let position = crate::original_context::CurrentSourcePosition::capture_variable(
-        source, analysis, line, character,
-    )?;
+    let position = CurrentSourcePosition::capture_variable(source, analysis, line, character)?;
     let (line, character) = position.line_character();
     let cursor = position.offset();
-    let resolution = crate::definition::CallResolution::document_only()
-        .with_registry(position.context().registry());
+    let resolution = CallResolution::document_only().with_registry(position.context().registry());
     if let std::ops::ControlFlow::Break(selected) =
-        crate::variable_symbol::select_navigation(source, analysis, line, character, resolution)
+        select_navigation(source, analysis, line, character, resolution)
     {
         let selected = selected?;
         let mut hover = match selected {
-            crate::variable_symbol::NavigationVariable::NativeRootSourceReference(reference) => {
+            NavigationVariable::NativeRootSourceReference(reference) => {
                 selected_root_special_variable_source_hover(
                     source,
                     analysis,
@@ -58,7 +61,7 @@ pub fn source_documentation_hover(
                     cursor,
                 )
             }
-            crate::variable_symbol::NavigationVariable::LogicalRootSourceReference(reference) => {
+            NavigationVariable::LogicalRootSourceReference(reference) => {
                 current_special_variable_source_hover(
                     source,
                     analysis,
@@ -66,7 +69,7 @@ pub fn source_documentation_hover(
                     cursor,
                 )
             }
-            crate::variable_symbol::NavigationVariable::Original(occurrence) => {
+            NavigationVariable::Original(occurrence) => {
                 current_special_variable_source_hover(source, analysis, occurrence, cursor)
             }
             _ => None,
@@ -76,7 +79,7 @@ pub fn source_documentation_hover(
             .push_str("\n\n_Source documentation; the binding, availability and the current value are unresolved._");
         return Some(hover);
     }
-    if crate::source_structure::original_variable_reference_at(source, analysis, cursor).is_some() {
+    if source_structure::original_variable_reference_at(source, analysis, cursor).is_some() {
         return None;
     }
     source_class_declaration_hover(source, analysis, cursor)
@@ -88,8 +91,7 @@ fn source_class_declaration_hover(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<Hover> {
-    use crate::original_declaration::OriginalDeclarationRole;
-    let rows = crate::original_declaration::declarations("hover://document", source, analysis)?;
+    let rows = original_declarations("hover://document", source, analysis)?;
     let mut selected = rows.iter().filter(|row| {
         matches!(
             row.role(),
@@ -124,7 +126,9 @@ fn source_class_declaration_hover(
     Some(Hover::markdown(text))
 }
 
-pub(crate) fn source_documentation_region_owns_cursor(
+/// Check exact documentation operand ownership in a host-selected source region.
+#[must_use]
+pub fn source_documentation_region_owns_cursor(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
@@ -135,10 +139,11 @@ pub(crate) fn source_documentation_region_owns_cursor(
 
 /// Render one original procedure selected under its exact source owner.
 /// The source-view consumer independently joins its publication and region.
-pub(crate) fn original_source_procedure_hover(
+#[must_use]
+pub fn original_source_procedure_hover(
     source: &str,
     analysis: &AnalysisResult,
-    identity: &crate::original_declaration::OriginalDeclarationIdentity,
+    identity: &OriginalDeclarationIdentity,
 ) -> Option<Hover> {
     identity
         .is_current(identity.uri(), source, analysis)
@@ -157,7 +162,7 @@ pub(super) fn conditional_native_formal_hover(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<Hover> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let mut matches = Vec::new();
     for declaration in analysis.original_procedure_declarations() {
         let Some(formals) = analysis

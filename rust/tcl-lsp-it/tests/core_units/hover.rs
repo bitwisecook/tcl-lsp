@@ -1889,3 +1889,18 @@ mod foreign_factory;
 
 #[path = "hover/qualified_variable.rs"]
 mod qualified_variable;
+
+#[path = "hover/format_specifiers.rs"]
+mod format_specifiers;
+
+#[path = "hover/ip_addresses.rs"]
+mod ip_addresses;
+
+#[path = "hover/irules_events.rs"]
+mod irules_events;
+
+#[path = "hover/pattern_syntax.rs"]
+mod pattern_syntax;
+
+#[path = "hover/variable_cards.rs"]
+mod variable_cards;

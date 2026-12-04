@@ -57,7 +57,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 pub use tcl_ide_model::positions::{LspRange, span_to_range};
-pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col, utf16_len};
+pub(crate) use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col};
 use tcl_lexer::LineIndex;
 
 use crate::original_context::CurrentSourcePosition;
@@ -81,9 +81,8 @@ pub use tcl_ide_names::call_resolution::{
 };
 pub(crate) use tcl_ide_names::call_resolution::{
     command_indirection, ensemble_called_procedure, ensemble_subcommand_target,
-    forced_import_shadows, import_chain_target, innermost_namespace_at, invocation_head_at,
-    namespace_context_at, offset_is_command_head, proc_declaration_at, resolve_called_proc,
-    resolve_class_target_at, resolve_proc_target_at, resolved_indirect_head_proc,
+    forced_import_shadows, import_chain_target, innermost_namespace_at, namespace_context_at,
+    offset_is_command_head, resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
 };
 pub(crate) use tcl_ide_names::command_invocation::invocation_reference_at;
 pub(crate) use tcl_ide_names::method_receivers::{
@@ -91,18 +90,15 @@ pub(crate) use tcl_ide_names::method_receivers::{
     logical_receiver_candidate_at, original_instance_method_at_cursor,
 };
 use tcl_ide_names::object_dispatch::lookup_class_member;
+pub(crate) use tcl_ide_names::object_dispatch::object_member_state_at;
 pub use tcl_ide_names::object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
-pub(crate) use tcl_ide_names::object_dispatch::{
-    declared_class_at, declared_self_dispatch_at, object_member_state_at,
-};
 pub(crate) use tcl_ide_names::workspace_classes::class_definition_grammar;
 use tcl_ide_nav::method_definition::instance_method_definition;
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
     linked_var_reference_spans, lookup_var_in_scope_chain, lookup_var_read_at,
-    offset_is_in_parameter_list, parameter_list_position_at, scope_body_spans_at,
-    source_frame_extent, substituting_var_at_position, var_def_at_declaration_offset,
-    visible_variable_names,
+    parameter_list_position_at, scope_body_spans_at, source_frame_extent,
+    substituting_var_at_position, var_def_at_declaration_offset, visible_variable_names,
 };
 pub use variables::{
     original_variable_cursor_retained, original_variable_occurrence_at, qualified_variable_cell_at,
