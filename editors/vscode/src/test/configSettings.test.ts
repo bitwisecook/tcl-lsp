@@ -19,6 +19,8 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
+import { resolveFeatureToggle } from "../clientCore";
+import { SERVER_FEATURE_DEFAULTS } from "../generated/featureDefaults";
 import {
   getDocUri,
   activate,
@@ -93,6 +95,43 @@ suite("Configuration Settings", () => {
     });
   }
 
+  // An unset toggle must resolve to what the server does when nothing
+  // configures it, whether through an inherited editor setting at its VS Code
+  // default or the generated server table. Otherwise a file behaves
+  // differently in VS Code than under the CLI or an editor that sends nothing.
+  test("every unset feature toggle resolves to the server default", () => {
+    for (const [key, serverDefault] of Object.entries(SERVER_FEATURE_DEFAULTS)) {
+      assert.strictEqual(
+        resolveFeatureToggle(key, null),
+        serverDefault,
+        `features.${key}: VS Code resolves null differently from the server`,
+      );
+    }
+  });
+
+  test("every null-default features.* setting is a server feature", () => {
+    const ext = vscode.extensions.getExtension("bitwisecook.tcl-lsp")!;
+    const groups = ext.packageJSON.contributes.configuration as Array<{
+      properties: Record<string, { default?: unknown }>;
+    }>;
+    for (const group of groups) {
+      for (const [name, schema] of Object.entries(group.properties)) {
+        if (name.startsWith("tclLsp.features.") && schema.default === null) {
+          const key = name.slice("tclLsp.features.".length);
+          assert.ok(key in SERVER_FEATURE_DEFAULTS, `${name} has no server default`);
+        }
+      }
+    }
+  });
+
+  test("features.linkedEditingRange resolves on while editor.linkedEditing is off", () => {
+    assert.strictEqual(
+      vscode.workspace.getConfiguration("editor").get<boolean>("linkedEditing"),
+      false,
+    );
+    assert.strictEqual(resolveFeatureToggle("linkedEditingRange", null), true);
+  });
+
   // Tri-state inheritance: null feature toggles inherit from editor globals.
   // These tests change a VS Code editor global, verify the feature toggle
   // reflects it, then restore the original value.
@@ -102,7 +141,8 @@ suite("Configuration Settings", () => {
     ["hover", "editor.hover.enabled", true],
     ["codeLens", "editor.codeLens", true],
     ["signatureHelp", "editor.parameterHints.enabled", true],
-    ["linkedEditingRange", "editor.linkedEditing", false],
+    // linkedEditingRange is deliberately absent: VS Code gates the request on
+    // editor.linkedEditing itself, so the toggle takes the server default.
     // semanticTokens and documentHighlight are verified in the round-trip
     // tests below; their editor globals are non-boolean so they are not
     // included in this boolean-assertion loop.
@@ -709,8 +749,10 @@ suite("Configuration Settings", () => {
     assert.strictEqual(cfg().get<number>("style.lineLength"), 120);
   });
 
-  test("style.nonAscii defaults to confusables", () => {
-    assert.strictEqual(cfg().get<string>("style.nonAscii"), "confusables");
+  // `default` leaves the per-dialect choice to the server (strict for
+  // iRules/iApps); a concrete mode here would pin every dialect to it.
+  test("style.nonAscii defaults to default", () => {
+    assert.strictEqual(cfg().get<string>("style.nonAscii"), "default");
   });
 
   // Workspace scan budget (#2021): a declared, session-scoped integer whose
@@ -1517,7 +1559,7 @@ suite("Configuration Settings", () => {
   test("style.nonAscii change round-trips and differs from default", async () => {
     const section = "tclLsp.style";
     const original = vscode.workspace.getConfiguration(section).get<string>("nonAscii");
-    assert.strictEqual(original, "confusables");
+    assert.strictEqual(original, "default");
     try {
       await vscode.workspace.getConfiguration(section).update("nonAscii", "strict", undefined);
       const changed = vscode.workspace.getConfiguration(section).get<string>("nonAscii");
@@ -1528,7 +1570,7 @@ suite("Configuration Settings", () => {
     }
     assert.strictEqual(
       vscode.workspace.getConfiguration(section).get<string>("nonAscii"),
-      "confusables",
+      "default",
       "Should restore to default",
     );
   });

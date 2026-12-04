@@ -189,9 +189,10 @@ Style settings that affect linting but not formatting.
 
 - `line_length` — integer, ≥ 40. The
   [W111](codes/kcs-diagnostic-w111-line-too-long.md) threshold.
-- `nonAscii` — `strict`, `confusables`, `common`, or `off`. How much
-  non-ASCII text
-  [W108](codes/kcs-diagnostic-w108-non-ascii-characters.md) flags.
+- `nonAscii` — `default`, `strict`, `confusables`, `common`, or `off`. How
+  much non-ASCII text
+  [W108](codes/kcs-diagnostic-w108-non-ascii-characters.md) flags. `default`
+  is `strict` for iRules and iApps and `confusables` otherwise.
 
 ### `[workspaceScan]`
 

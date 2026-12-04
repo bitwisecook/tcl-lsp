@@ -4170,7 +4170,7 @@
               "null"
             ],
             "default": null,
-            "description": "Override linked editing range. When null, inherits from editor.linkedEditing.",
+            "description": "Override linked editing range. When null, enabled. VS Code itself asks for linked editing only while editor.linkedEditing is on, or when Start Linked Editing (Ctrl+Shift+F2) is run.",
             "order": 27
           },
           "tclLsp.features.crossFileResolution": {
@@ -4677,20 +4677,22 @@
           "tclLsp.style.nonAscii": {
             "scope": "language-overridable",
             "type": "string",
-            "default": "confusables",
+            "default": "default",
             "enum": [
+              "default",
               "strict",
               "confusables",
               "common",
               "off"
             ],
             "enumDescriptions": [
-              "Flag every non-ASCII character (most restrictive). Default for iRules/iApps.",
-              "Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artifacts. Default for Tcl.",
+              "Strict for F5 iRules and iApps, confusables for every other dialect. The server's own choice when nothing sets this.",
+              "Flag every non-ASCII character, comments included (most restrictive).",
+              "Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artefacts.",
               "Allow intentional Unicode (letters, digits, symbols in any script); only flag confusables and control characters.",
               "Disable W108 entirely."
             ],
-            "markdownDescription": "Controls how **W108** (non-ASCII character) is detected.\n\n- **strict**: flag all non-ASCII characters (default for iRules/iApps).\n- **confusables** *(default for Tcl)*: flag Unicode confusables (homoglyphs from the Unicode security spec) and copy-paste artifacts.\n- **common**: allow Unicode letters, symbols, and punctuation; flag only confusables and control characters.\n- **off**: disable W108.",
+            "markdownDescription": "Controls how **W108** (non-ASCII character) is detected.\n\n- **default**: Strict for F5 iRules and iApps, confusables for every other dialect. The server's own choice when nothing sets this.\n- **strict**: Flag every non-ASCII character, comments included (most restrictive).\n- **confusables**: Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artefacts.\n- **common**: Allow intentional Unicode (letters, digits, symbols in any script); only flag confusables and control characters.\n- **off**: Disable W108 entirely.",
             "order": -1
           },
           "tclLsp.diagnostics.W001": {

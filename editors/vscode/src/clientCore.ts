@@ -38,6 +38,7 @@ import { Range, Uri, workspace, WorkspaceEdit } from "vscode";
 import type { Disposable, Location, LocationLink, TextEdit } from "vscode";
 import type { BaseLanguageClient, LanguageClientOptions } from "vscode-languageclient";
 import type { DiffDiagnosticsSuppressor } from "./diffAnalysis";
+import { SERVER_FEATURE_DEFAULTS } from "./generated/featureDefaults";
 import { TCL_LANGUAGE_IDS } from "./languageIds";
 
 // The dialect a document is analysed under when nothing selects another: the
@@ -137,7 +138,9 @@ export function workspaceEditFromLsp(edit: LspWorkspaceEdit): WorkspaceEdit {
 
 /**
  * Map from feature toggle key to the VS Code editor setting it inherits from.
- * Features not listed here default to true when null.
+ * A feature not listed here resolves a null toggle to the server's own default
+ * ({@link SERVER_FEATURE_DEFAULTS}, generated from the server), so VS Code and
+ * an editor that sends nothing agree.
  */
 export const FEATURE_EDITOR_DEFAULTS: Record<string, () => boolean> = {
   hover: () => {
@@ -165,10 +168,6 @@ export const FEATURE_EDITOR_DEFAULTS: Record<string, () => boolean> = {
   folding: () => true,
   signatureHelp: () =>
     workspace.getConfiguration("editor").get<boolean>("parameterHints.enabled", true),
-  // Inlay hints split into two opt-in families, both off unless the user
-  // explicitly enables them (they do not inherit editor.inlayHints.enabled).
-  inlayTypeHints: () => false,
-  inlayParameterHints: () => false,
   documentHighlight: () => {
     const v = workspace
       .getConfiguration("editor")
@@ -176,15 +175,11 @@ export const FEATURE_EDITOR_DEFAULTS: Record<string, () => boolean> = {
     return v !== "off" && v !== false;
   },
   codeLens: () => workspace.getConfiguration("editor").get<boolean>("codeLens", true),
-  linkedEditingRange: () =>
-    workspace.getConfiguration("editor").get<boolean>("linkedEditing", false),
-  // Opt-in, off unless the user explicitly enables them — same rationale as
-  // the inlay-hint families above. Without an entry here, an unset (null)
-  // value falls through resolveFeatureToggle's "no resolver -> true" default,
-  // which silently turns on workspace-wide cross-file scanning / XC100-301
-  // translatability lints for every user who has never touched the setting.
-  xcDiagnostics: () => false,
-  crossFileResolution: () => false,
+  // linkedEditingRange deliberately does NOT inherit `editor.linkedEditing`.
+  // VS Code already gates the request on that option itself, per editor and
+  // with `[tcl]` overrides applied, and asks regardless of it for Start Linked
+  // Editing (Ctrl+Shift+F2). Inheriting the unscoped value here would answer
+  // that command with nothing and ignore a Tcl-only override.
 };
 
 /**
@@ -201,19 +196,18 @@ export const EDITOR_SETTINGS_AFFECTING_FEATURES = [
   "editor.inlayHints.enabled",
   "editor.occurrencesHighlight",
   "editor.codeLens",
-  "editor.linkedEditing",
 ];
 
 /**
  * Resolve a tri-state feature toggle (boolean | null) to a concrete boolean.
  * When the user has not set an explicit value (null), the toggle inherits
- * from the corresponding VS Code editor setting where applicable, or
- * defaults to true.
+ * from the corresponding VS Code editor setting where applicable, or takes
+ * the server's default.
  */
 export function resolveFeatureToggle(key: string, value: boolean | null): boolean {
   if (typeof value === "boolean") return value;
   const resolver = FEATURE_EDITOR_DEFAULTS[key];
-  return resolver ? resolver() : true;
+  return resolver ? resolver() : (SERVER_FEATURE_DEFAULTS[key] ?? true);
 }
 
 /**

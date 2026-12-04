@@ -24,12 +24,12 @@ reviewed text lie about the code beside it.
 
 ## What `tclLsp.style.nonAscii` controls
 
-`confusables` is the default for Tcl: it flags Unicode look-alikes and
-copy-paste artefacts. `common` allows intentional Unicode letters, digits, and
-symbols, flagging only look-alikes and control characters. `strict` — the
-default for F5 iRules and iApps, whose platforms expect ASCII-only files —
-flags every non-ASCII character, including in comments. `off` disables the
-check.
+`default`, the setting's default, picks by dialect: `strict` for F5 iRules
+and iApps, whose platforms expect ASCII-only files, and `confusables` for
+everything else. `confusables` flags Unicode look-alikes and copy-paste
+artefacts. `common` allows intentional Unicode letters, digits, and symbols,
+flagging only look-alikes and control characters. `strict` flags every
+non-ASCII character, including in comments. `off` disables the check.
 
 Ordinary non-ASCII prose in a comment (an em-dash, a smart quote, an accented
 word) is not flagged outside `strict`. Bidirectional override and isolate

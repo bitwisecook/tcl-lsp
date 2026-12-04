@@ -30,7 +30,7 @@ This is automatic and requires no keybinding. Toggle with `tclLsp.features.docum
 
 When you place the cursor on a proc name that calls itself recursively, the declaration and all recursive self-calls inside that proc's body link together so edits sync across every site. This lets you rename a recursive proc without opening the full rename dialog.
 
-Toggle with `tclLsp.features.linkedEditingRange`.
+Toggle with `tclLsp.features.linkedEditingRange`, which is on by default. In VS Code, linked editing starts as you move the cursor only while the **Editor: Linked Editing** setting is on. With it off, run **Start Linked Editing** (`Ctrl+Shift+F2`) on the proc name.
 
 ## Example
 
