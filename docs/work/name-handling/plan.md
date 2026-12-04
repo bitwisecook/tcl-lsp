@@ -1308,6 +1308,15 @@ BIG-IP names and addresses (Q8; [BIG-IP names and addresses](bigip-addresses-des
 
 627. **[designed]** (review of #2594–#2643, 4 December 2026) (deferred engine) `tclvm`: `namespace eval` inside a procedure absorbs the procedure's `return` (#2617). The bytecode matches tclsh; the VM pushes a full call frame for the namespace body (`identity.rs`, `body_evaluation.rs`). Done when #2617's witness returns from the procedure on the VM as on tclsh 8.4–9.1.
 
+628. **[designed]** (item 255 follow-up, 4 December 2026) A `tcl_analysis::api` facade. Item 255 kept the module tree and widened 110 declarations to `pub` (75 items, 33 fields, 2 modules; listed in [its handover](handover/255/README.md)) because `tcl-compiler` and its consumers name them. Name the boundary the compiler, codegen and the LSP actually use in one `api` module, and narrow the rest back to `pub(crate)`, as items 612 and 254 propose for `tcl-lowering`.
+   - Done when: consumers outside `tcl-analysis` name only `tcl_analysis::api` (or the modules it re-exports), and the widened items no consumer names are `pub(crate)` again.
+
+629. **[designed]** (item 255 follow-up, 4 December 2026; with item 258) Move the unit-tier value queries out of the compiler. `tcl_compiler::value_queries` (`proven_values`, `original_diagnostic_values`) and `ModuleProcedures`' implementation of `tcl_analysis::procedure_summaries::ProcedureSummaries` read a built unit; they go to `tcl-unit` with item 258, and the trait then speaks INT-e's `ProcSummary` rather than `ModuleProcedures`' records.
+   - Done when: `value_queries` and the trait implementation live in `tcl-unit`, and `module-layers.tsv` no longer ranks a `tcl-compiler` module `tcl-unit` for them.
+
+630. **[designed]** (item 255 follow-up, 4 December 2026; with item 256) Move `mixed_region_plan` into `tcl-native-plan`. Item 255 left it in the compiler (ranked `tcl-native-plan`) because it names native-plan modules; `semantic_analysis` hands out its provenance token through `guarded_intrinsic_provenance` and the plan methods are the compiler's `MixedPlans` extension trait. Move both with item 256.
+   - Done when: `tcl_native_plan` owns `mixed_region_plan` and `MixedPlans`, and `tcl-compiler` has no `mixed_region_plan` module.
+
 288. **[completed]** (beside item 90, after item 251; [design](../../design/workspace/288-spectcl-edge.md); retires [project-layout](../../design/contracts/project-layout.md) rule 4's exception) Remove the upward edge `tcl-spectcl` → `tcl-lsp-core`, which the [tidy plan](architecture-tidy-plan.md#crates)'s dependency rules forbid. 13 `src` files name `tcl-lsp-core` in production (`vfs` and the two spec-pack notice types), plus test modules, three `tests/` files and `SourceUriPathUnavailable` (`rg tcl_lsp_core rust/tcl-spectcl`, 26 November 2026).
    - A new crate below both, `tcl-source-store`, takes `vfs`, `file_uri` and the decoder half of `source_decode`.
    - `ScriptEncoding` moves to `tcl-cmd-core`.
