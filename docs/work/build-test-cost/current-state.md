@@ -514,6 +514,22 @@ The assist edit rebuilds `tcl-ide-assist`, `tcl-lsp-it`,
 edit rebuilds `tcl-ide-f5` as its only IDE crate.
 [Hosted proof and artifacts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47297414862)
 
+### Server and navigation hover edits
+
+On 4 December 2026, the same fully warmed workspace Clippy edit probe
+ran once per source layout on separate hosted Ubuntu runners. Both ran
+with two Cargo jobs and Rust 1.100.1.
+
+| Revision and edit | Workspace packages rebuilt | Cargo units rebuilt | Elapsed |
+| --- | ---: | ---: | ---: |
+| `1a63110b` server navigation hover | 2 | 53 | 35.3 s |
+| `59670f486` navigation crate hover | 3 | 55 | 363.7 s |
+
+The pre-split edit rebuilt `tcl-lsp-server` and `tcl-lsp-server-it`.
+The post-split edit rebuilt both of those packages and
+`tcl-lsp-navigation`. Item 594 tracks a repeat comparison on one runner.
+[Pre-split run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47297414862/job/144920273069) · [Post-split run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47300417667/job/144930270031)
+
 ### Diagnostics fixtures (item 316)
 
 On 4 December 2026 at `1a63110b`, the native `tcl-lsp-it`,
@@ -524,6 +540,14 @@ for both. The two selections created distinct compilation units as
 their resolved dependency units differed, including `serde`,
 `serde_json` and `tcl-compiler`. The shared fixture crate appears in
 the integration build through dev dependencies.
+
+The combined CLI, MCP and server selection at `1a63110b` produced one
+featureless diagnostics compiler artifact under `cargo test --no-run`.
+The subsequent `cargo build --profile test` with the same package and
+target selection reported that exact artifact as fresh. The CLI, MCP
+and server fixture results match the pre-split revision by all seven
+test names.
+[Build and test receipts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47301248726)
 
 The [item 316 handover](../name-handling/handover/316/README.md) records
 the fixture consumers and wire checks.
