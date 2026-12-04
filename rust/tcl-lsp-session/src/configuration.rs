@@ -128,7 +128,7 @@ impl Drop for ReloadLeader {
     }
 }
 
-impl<D> Session<D> {
+impl<D, P> Session<D, P> {
     /// Pull the selected editor scopes with a bounded wait. The server can
     /// retain its previous settings when the client declines or times out.
     pub async fn request_configuration(

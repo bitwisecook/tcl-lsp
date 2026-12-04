@@ -106,11 +106,11 @@ dependency package identities are deduplicated.
 | Owner | Dependencies |
 |---|---:|
 | `tcl-session` | 46 |
-| `tcl-lsp-session` | 114 |
+| `tcl-lsp-session` | 110 |
 | `tcl-lsp-documents` | 53 |
 | `tcl-lsp-workspace` | 115 |
-| `tcl-lsp-diagnostics` | 171 |
-| `tcl-lsp-navigation` | 116 |
+| `tcl-lsp-diagnostics` | 167 |
+| `tcl-lsp-navigation` | 112 |
 | `tcl-lsp-commands` | 152 |
 | `tcl-lsp-server` | 461 |
 
@@ -132,6 +132,12 @@ left `deny.toml` unchanged. The host lockfile, Rust/LSP path, LSP test
 partition and WASM C compiler checks also passed. The full integration
 comparison below ran before these follow-on changes. The latest
 integration and runtime host checks are in progress.
+
+The session retains one pack publication sequence and watcher state. The
+host supplies the pack payload type. Navigation's normal dependency tree
+omits `tcl-spectcl`, and the session, diagnostics and navigation cones each
+lose four package dependencies. Cargo updated the root and both host
+lockfiles for this edge removal.
 
 ## Native verification on 4 December 2026
 

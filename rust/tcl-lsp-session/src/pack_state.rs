@@ -17,27 +17,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Installed workspace packs and the editor's pack watch state.
+//!
+//! The host supplies the pack representation. The session owns its publication
+//! and watcher state.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use tcl_spectcl::PackSet;
 use tokio::sync::Mutex;
 
 /// The workspace pack set and the sequence of the publication that owns it.
 #[derive(Default)]
-pub struct PublishedPackSet {
+pub struct PublishedPackSet<P> {
     /// The publishing reload's sequence. Zero precedes the first publication.
     pub seq: u64,
     /// Packs shared by requests and diagnostic workers in this generation.
-    pub packs: Arc<PackSet>,
+    pub packs: Arc<P>,
 }
 
 /// State shared by pack readers, reload publications and watcher registration.
 #[derive(Default)]
-pub struct PackState {
+pub struct PackState<P> {
     /// Current packs kept under the lock that protects their publication.
-    pub published: Arc<Mutex<PublishedPackSet>>,
+    pub published: Arc<Mutex<PublishedPackSet<P>>>,
     reload_sequence: AtomicU64,
     /// Installed watch globs for pack directories outside the workspace.
     pub external_watch_globs: Mutex<Vec<String>>,
@@ -45,9 +47,9 @@ pub struct PackState {
     pub source_extensions: Mutex<Vec<String>>,
 }
 
-impl PackState {
+impl<P> PackState<P> {
     /// Keep the published generation alive for the duration of a request.
-    pub async fn snapshot(&self) -> Arc<PackSet> {
+    pub async fn snapshot(&self) -> Arc<P> {
         Arc::clone(&self.published.lock().await.packs)
     }
 
