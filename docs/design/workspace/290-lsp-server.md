@@ -516,9 +516,12 @@ rebuilds navigation, transport and the server integration host. Item
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in
 the [handover](../../work/name-handling/handover/290/README.md).
 
-The transport and documents crates still name `tcl-lsp-db` in production
-for file handles, analysis inputs and publication guards. Session owns the
-tracked database state and is the sole Salsa consumer among the seven.
+The transport still names `tcl-lsp-db` for file handles, analysis inputs
+and publication guards. Session owns the tracked database state, the
+document source and project updates, and package provider database
+capture and currency. Documents keep path admission and index
+publication through that API. Session is the sole Salsa consumer among
+the seven.
 The transport retains folder configuration storage, document admission,
 joint cache validation and request scheduling. Moving those shared
 services would let selection ranges and linked editing take their whole
