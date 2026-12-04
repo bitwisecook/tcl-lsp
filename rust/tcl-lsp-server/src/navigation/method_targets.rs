@@ -59,7 +59,7 @@ impl Backend {
         let _rehoming = self.rehomed_index_guard().await?;
         let index = self.workspace_index.read().await;
         Ok(tcl_ide_names::method_symbol::candidate(
-            &index,
+            &*index,
             uri.as_str(),
             &query,
         ))
@@ -91,7 +91,7 @@ impl Backend {
             if index.source_analysis_input(caller.0.as_str()) != Some(input) {
                 return Ok(ControlFlow::Break(None));
             }
-            match tcl_ide_names::method_symbol::candidate(&index, caller.0.as_str(), &query) {
+            match tcl_ide_names::method_symbol::candidate(&*index, caller.0.as_str(), &query) {
                 ControlFlow::Continue(()) => return Ok(ControlFlow::Continue(())),
                 ControlFlow::Break(None) => return Ok(ControlFlow::Break(None)),
                 ControlFlow::Break(Some(candidate)) => candidate,

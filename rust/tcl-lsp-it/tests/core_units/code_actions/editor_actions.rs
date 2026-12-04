@@ -185,7 +185,7 @@ fn style_report(
     source: &str,
     analysis: &AnalysisResult,
 ) -> tcl_ide_diagnostics::diagnostic_policy::Report {
-    tcl_lsp_core::diagnostic_report::document_report_with_analysis(
+    tcl_ide_diagnostics::diagnostic_report::document_report_with_analysis(
         &w115_test_doc(source),
         Vec::new(),
         &Policy::unrestricted(),
@@ -197,13 +197,13 @@ fn analyse(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6").clone()
 }
 
-fn w115_test_doc(text: &str) -> tcl_lsp_core::diagnostic_report::DocumentSource<'_> {
-    tcl_lsp_core::diagnostic_report::DocumentSource {
+fn w115_test_doc(text: &str) -> tcl_ide_diagnostics::diagnostic_report::DocumentSource<'_> {
+    tcl_ide_diagnostics::diagnostic_report::DocumentSource {
         text,
         analysis_text: text,
         decode: None,
         dialect: tcl_catalogue::profile_for_dialect("tcl8.6"),
-        pass: tcl_lsp_core::diagnostic_report::SourcePass::Tcl { line_length: 120 },
+        pass: tcl_ide_diagnostics::diagnostic_report::SourcePass::Tcl { line_length: 120 },
     }
 }
 
@@ -222,7 +222,7 @@ fn a_conversion_follows_a_shown_w115() {
 
     let src = "# trailing \\\nset x 1\n";
     let analysis = analyse(src);
-    let shown = tcl_lsp_core::diagnostic_report::document_report(
+    let shown = tcl_ide_diagnostics::diagnostic_report::document_report(
         &w115_test_doc(src),
         Vec::new(),
         &Policy::unrestricted(),
@@ -238,7 +238,7 @@ fn a_conversion_follows_a_shown_w115() {
             &serde_json::json!({ "diagnostics": { "W115": false } }),
         )
         .build();
-    let disabled = tcl_lsp_core::diagnostic_report::document_report(
+    let disabled = tcl_ide_diagnostics::diagnostic_report::document_report(
         &w115_test_doc(src),
         Vec::new(),
         &w115_off,
@@ -258,7 +258,7 @@ fn a_conversion_follows_a_shown_w115() {
     let scanned = PolicyBuilder::new()
         .directives(Directives::scan(marked, dialect))
         .build();
-    let silenced = tcl_lsp_core::diagnostic_report::document_report(
+    let silenced = tcl_ide_diagnostics::diagnostic_report::document_report(
         &w115_test_doc(marked),
         Vec::new(),
         &scanned,

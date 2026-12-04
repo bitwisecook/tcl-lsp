@@ -142,12 +142,3 @@ fn cli_packs(dialect: &str) -> std::sync::Arc<tcl_spectcl::PackSet> {
 
 /// Result alias for fallible CLI-support operations.
 pub type Result<T> = std::result::Result<T, CliError>;
-
-fn analyse_source(
-    source: &str,
-    input: &tcl_model::input::ResolvedAnalysisInput,
-) -> tcl_compiler::analyser::AnalysisResult {
-    tcl_compiler::analyser::Analyser::new()
-        .with_resolved_input(input.clone())
-        .analyse(source, input.analyser_profile().name)
-}

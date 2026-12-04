@@ -81,7 +81,7 @@ fn report_of(
     source: &str,
 ) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy};
-    use tcl_lsp_core::diagnostic_report::{
+    use tcl_ide_diagnostics::diagnostic_report::{
         DocumentSource, SourcePass, document_report_with_analysis,
     };
     let produced: Vec<Finding> = analysis

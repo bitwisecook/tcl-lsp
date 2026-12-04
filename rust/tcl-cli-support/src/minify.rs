@@ -124,8 +124,18 @@ pub fn minify_with_profile(
         context,
         LexerConfig::for_profile(Some(dialect)),
     );
-    let analysis = crate::analyse_source(source, &input);
-    minify::minify_with_analysis(source, &analysis, options, &CliMinifyHost)
+    let analysis = crate::environment::analyse_with_input(source, &input);
+    minify_with_analysis(source, &analysis, options)
+}
+
+/// Minify source with its existing analysis and resolved command store.
+#[must_use]
+pub fn minify_with_analysis(
+    source: &str,
+    analysis: &AnalysisResult,
+    options: MinifyOptions,
+) -> MinifyResult {
+    minify::minify_with_analysis(source, analysis, options, &CliMinifyHost)
 }
 
 struct CliMinifyHost;
@@ -136,7 +146,7 @@ impl MinifyHost for CliMinifyHost {
     }
 
     fn analyse(&self, source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
-        crate::analyse_source(source, input)
+        crate::environment::analyse_with_input(source, input)
     }
 
     fn optimisation_edits(
@@ -178,7 +188,13 @@ impl MinifyHost for CliMinifyHost {
         symbol: &SignatureSourceVariableSymbol,
         new_tail: &str,
     ) -> Option<Vec<TextEdit>> {
-        original_variable_rename_edits(source, analysis, symbol, new_tail, &crate::analyse_source)
-            .ok()
+        original_variable_rename_edits(
+            source,
+            analysis,
+            symbol,
+            new_tail,
+            &crate::environment::analyse_with_input,
+        )
+        .ok()
     }
 }

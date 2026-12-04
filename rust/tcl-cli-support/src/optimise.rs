@@ -94,7 +94,7 @@ pub fn optimise_under_policy_at(
         (registry, Some(input)),
         max_iterations,
         |current, candidates| {
-            let analysis = crate::analyse_source(current, input);
+            let analysis = crate::environment::analyse_with_input(current, input);
             admit_optimisations(
                 candidates,
                 policy,
@@ -102,6 +102,58 @@ pub fn optimise_under_policy_at(
             )
         },
     );
+    OptimisedSource {
+        text,
+        applied,
+        iterations,
+    }
+}
+
+/// Apply policy to rewrites over a current document's complete input. The
+/// input remains fixed while each changed text is analysed and lowered anew.
+/// Unavailable, missing, stale or foreign source ownership returns unchanged.
+#[must_use]
+pub fn optimise_under_policy_from_analysis(
+    source: &str,
+    registry: FactView<'_>,
+    analysis: &tcl_compiler::analyser::AnalysisResult,
+    max_iterations: usize,
+    policy: &Policy,
+) -> OptimisedSource {
+    let Some(input) =
+        tcl_compiler::source_graph::current_analysis(source, analysis).and_then(|(_, config)| {
+            analysis.resolved_input.as_ref().filter(|input| {
+                tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+                    registry,
+                    input,
+                    config,
+                    analysis.resolved_profile(),
+                )
+                .is_some()
+            })
+        })
+    else {
+        return OptimisedSource {
+            text: source.to_owned(),
+            applied: Vec::new(),
+            iterations: 0,
+        };
+    };
+    let (text, applied, iterations) =
+        tcl_compiler::optimiser::optimise_source_multipass_admitting_with_analysis_input(
+            source,
+            registry,
+            Some(input),
+            max_iterations,
+            |current, candidates| {
+                let current_analysis = crate::environment::analyse_with_input(current, input);
+                admit_optimisations(
+                    candidates,
+                    policy,
+                    Directives::from_analysis(&current_analysis, current),
+                )
+            },
+        );
     OptimisedSource {
         text,
         applied,

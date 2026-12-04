@@ -20,6 +20,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_cli_support::optimise::optimise_under_policy;
+use tcl_cli_support::optimise::optimise_under_policy_from_analysis;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
@@ -32,7 +33,6 @@ use tcl_ide_diagnostics::diagnostic_report::{
     document_report_with_sources,
 };
 use tcl_lexer::{LexerConfig, Span};
-use tcl_lsp_core::diagnostic_report::optimise_under_policy_from_analysis;
 use tcl_model::diagnostic::Producer;
 use tcl_registry::CommandRegistry;
 fn test_optimiser_input(

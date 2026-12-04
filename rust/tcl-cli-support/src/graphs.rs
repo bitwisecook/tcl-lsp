@@ -131,7 +131,7 @@ pub fn symbol_graph_with_source_input(
 }
 
 fn symbol_graph_for_input(source: &str, input: &ResolvedAnalysisInput) -> Value {
-    let analysis = crate::analyse_source(source, input);
+    let analysis = crate::environment::analyse_with_input(source, input);
     views::symbol_graph(source, &analysis, |proc| {
         proc_reference_spans(
             &analysis,
@@ -173,7 +173,7 @@ fn call_graph_for_input(
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let unit = document_unit(source, registry, input);
-    let analysis = crate::analyse_source(source, input);
+    let analysis = crate::environment::analyse_with_input(source, input);
     views::call_graph(source, &analysis, &unit)
 }
 
@@ -207,7 +207,7 @@ fn dataflow_graph_for_input(
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let unit = document_unit(source, registry, input);
-    let analysis = crate::analyse_source(source, input);
+    let analysis = crate::environment::analyse_with_input(source, input);
     views::dataflow_graph(source, &analysis, &unit, registry, input.unit_profile())
 }
 
@@ -243,7 +243,7 @@ fn def_use_graph_for_input(
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let unit = document_unit(source, registry, input);
-    let analysis = crate::analyse_source(source, input);
+    let analysis = crate::environment::analyse_with_input(source, input);
     views::def_use_graph(source, &analysis, &unit)
 }
 
@@ -280,6 +280,6 @@ fn memory_alias_graph_for_input(
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let unit = document_unit(source, registry, input).with_retained_memory_ssa(registry);
-    let analysis = crate::analyse_source(source, input);
+    let analysis = crate::environment::analyse_with_input(source, input);
     views::memory_alias_graph(source, &analysis, &unit)
 }

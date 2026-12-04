@@ -33,6 +33,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_tokens as core_semantic_tokens;
+use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
 use tower_lsp_server::ls_types::{
     MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
     SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
@@ -44,22 +45,13 @@ pub(in super::super) fn configured_coarse_semantic_tokens(
     text: &str,
     analysis: &AnalysisResult,
 ) -> jsonrpc::Result<Vec<u32>> {
-    let input = analysis
-        .resolved_input
-        .as_ref()
-        .ok_or_else(coarse_semantic_source_changed)?;
-
-    if tcl_compiler::source_graph::current_analysis(text, analysis).is_none() {
+    if analysis.resolved_input.is_none()
+        || tcl_compiler::source_graph::current_analysis(text, analysis).is_none()
+    {
         return Err(coarse_semantic_source_changed());
     }
     Ok(IRULES_TOKENS
-        .full_with_cu_and_analysis(
-            text,
-            input.analyser_profile(),
-            input.context_registry().commands().facts(),
-            None,
-            Some(analysis),
-        )
+        .full(text, None, TokenAnalysis::Analysed(analysis))
         .data)
 }
 

@@ -18,11 +18,11 @@
 
 use tcl_cli_support::tk_preview::analyse_tk_ui;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lexer::LexerConfig;
-use tcl_lsp_core::tk_preview::{
+use tcl_ide_views::tk_preview::{
     MAX_TK_UI_UNCERTAINTIES, MAX_TK_UI_WIDGETS, TK_UI_SCHEMA_VERSION, TkFactCertainty, TkUiModel,
     TkUncertaintyKind, TkWidget, analyse_tk_ui_with_analysis,
 };
+use tcl_lexer::LexerConfig;
 use tcl_lsp_core::{profile_for_dialect, registry_for_dialect_profile};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::traits::Traits;
@@ -368,7 +368,7 @@ fn potential_bodies_do_not_activate_tk_or_create_definite_conflicts() {
         model("frame .holder\nif {$mode} {pack .a -in .holder} else {grid .b -in .holder}");
     assert_eq!(
         alternatives.geometry_conflicts,
-        [] as [tcl_lsp_core::tk_preview::TkGeometryConflict; 0]
+        [] as [tcl_ide_views::tk_preview::TkGeometryConflict; 0]
     );
 }
 
@@ -446,7 +446,7 @@ fn preview_filters_constructors_by_the_resolved_tk_floor() {
     );
     assert_eq!(
         old.geometry_conflicts,
-        [] as [tcl_lsp_core::tk_preview::TkGeometryConflict; 0]
+        [] as [tcl_ide_views::tk_preview::TkGeometryConflict; 0]
     );
 
     let current = model_in_dialect("package require Tk\nttk::toggleswitch .switch", "tcl9.1");
@@ -586,7 +586,7 @@ fn one_widget_can_switch_managers_without_a_conflict() {
     );
     assert_eq!(
         ui.geometry_conflicts,
-        [] as [tcl_lsp_core::tk_preview::TkGeometryConflict; 0]
+        [] as [tcl_ide_views::tk_preview::TkGeometryConflict; 0]
     );
 }
 
@@ -621,7 +621,7 @@ fn geometry_conflicts_use_registry_policy_and_effective_in_container() {
     let place = model("frame .a\nframe .b\nplace .a\ngrid .b\n");
     assert_eq!(
         place.geometry_conflicts,
-        [] as [tcl_lsp_core::tk_preview::TkGeometryConflict; 0]
+        [] as [tcl_ide_views::tk_preview::TkGeometryConflict; 0]
     );
 
     let separate = model(
@@ -629,7 +629,7 @@ fn geometry_conflicts_use_registry_policy_and_effective_in_container() {
     );
     assert_eq!(
         separate.geometry_conflicts,
-        [] as [tcl_lsp_core::tk_preview::TkGeometryConflict; 0]
+        [] as [tcl_ide_views::tk_preview::TkGeometryConflict; 0]
     );
     let a = separate
         .root
@@ -859,7 +859,7 @@ fn recreated_widget_cannot_inherit_an_earlier_instances_geometry() {
     );
     assert_eq!(
         ui.geometry_conflicts,
-        [] as [tcl_lsp_core::tk_preview::TkGeometryConflict; 0]
+        [] as [tcl_ide_views::tk_preview::TkGeometryConflict; 0]
     );
     assert!(
         ui.uncertainties

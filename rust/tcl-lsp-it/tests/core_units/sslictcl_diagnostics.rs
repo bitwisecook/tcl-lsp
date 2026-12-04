@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_catalogue::profile_for_dialect;
+use tcl_ide_diagnostics::diagnostic_report::{DocumentSource, FindingSource, SourcePass};
 use tcl_ide_sslictcl::SslicTcl;
-use tcl_lsp_core::diagnostic_report::{DocumentSource, FindingSource, SourcePass};
 
 #[test]
 fn the_sslictcl_environment_is_the_one_that_applies() {

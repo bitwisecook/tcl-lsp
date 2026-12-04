@@ -38,7 +38,7 @@ use super::dedup_span_targets;
 impl Backend {
     /// The `::`-rooted namespace-variable cell the cursor names, or `None`
     /// when it names none — see
-    /// [`tcl_ide_names::variable_queries::qualified_variable_cell_at`] for the two cursor
+    /// [`tcl_ide_names::variable_symbol::qualified_variable_cell_at`] for the two cursor
     /// shapes that answer.  The one place the server decides "this position is
     /// about a namespace variable", shared by the cross-document definition,
     /// hover, and references tiers so they cannot disagree.
@@ -54,7 +54,7 @@ impl Backend {
         ) {
             return None;
         }
-        tcl_ide_names::variable_queries::qualified_variable_cell_at(
+        tcl_ide_names::variable_symbol::qualified_variable_cell_at(
             source,
             dialect,
             analysis,

@@ -7466,6 +7466,7 @@ dependencies = [
  "tcl-ide-nav",
  "tcl-ide-sslictcl",
  "tcl-ide-symbols",
+ "tcl-ide-views",
  "tcl-ide-workspace",
  "tcl-irules",
  "tcl-lexer",

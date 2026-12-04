@@ -48,6 +48,6 @@ pub fn analyse_tk_ui(
         context,
         LexerConfig::for_file_grammar(dialect.grammar),
     );
-    let analysis = crate::analyse_source(source, &input);
+    let analysis = crate::environment::analyse_with_input(source, &input);
     analyse_tk_ui_with_analysis(source, &analysis)
 }
