@@ -267,7 +267,7 @@ With the ranks above, the cross-crate references that point the wrong way
   and the database handle; they go through `DbState`'s methods.
 - `tcl-spectcl` is named by `tcl-lsp-workspace` (pack reload, discovery) and
   `tcl-lsp-diagnostics` (pack notices). The session holds the active pack set
-  as data (`PackState`), so `tcl-lsp-navigation` does not link the loader.
+  in `PackState` so navigation can work from the published generation.
 - **`PackState` is the pack watcher** (coordinator decision D-C). There is one
   owner of the pack set: `PackState` watches the pack files, the workspace's
   `tclpkg.lock` and each document's `# tcl-lsp: stub` lines, and sets `tcl-db`'s
@@ -393,7 +393,8 @@ tracked document store, edit ordering, workspace roots and scan readiness,
 workspace index and package resolver, database state and memoised document
 reads, global and per-folder analyser inputs and project membership, sidecar and
 registry epochs, published packs and watcher records, environment notices,
-settings requests and coalescing, and semantic-token convergence state.
+settings requests and coalescing, tracked factory hover inputs, and
+semantic-token convergence state.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs and store-backed publication guards.
@@ -401,11 +402,13 @@ The transport calls
 the workspace crate for candidate discovery, bounded scans and SpecTcl pack
 discovery, loading and overlay installation, diagnostics
 for report assembly, rendering and outbound coalescing, navigation for
-snapshot hover, and commands for registry queries, BIG-IP, XC, Explorer and
-diagram computation. Source and version checks still surround those calls. The
+snapshot and conditional factory hover, and commands for registry queries,
+BIG-IP, XC, Explorer and diagram computation. Source and version checks still surround those calls. The
 F5 adapter owns model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
-pack changes. It also owns live document publication transactions,
+pack changes. The session owns the published pack data through a
+`tcl-spectcl` dependency with default features disabled. The transport owns
+live document publication transactions,
 configuration application and other handlers. The transport
 still has direct database and Salsa dependencies.
 

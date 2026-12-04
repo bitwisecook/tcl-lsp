@@ -81,14 +81,17 @@ existing registry lookup and pack reload together.
   database call sites.
 - The session's editor configuration request keeps the existing timeout and
   warning. Its reload coalescer releases the leader after a failed pull and
-  processes any queued notification. The server still applies settings and
-  refreshes affected document providers.
+  processes any queued notification. The worker also keeps applying queued
+  settings after the initiating request stops waiting. The server still
+  applies settings and refreshes affected document providers.
 - The five handler crates now have production callers. Their extracted
   paths cover open-buffer state, incremental source edits, checked document paths and publication
   guards, workspace file discovery and scan
   windows, SpecTcl pack discovery, loading and overlay installation, report
   assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,
-  and registry, BIG-IP, XC and document-view commands. The F5 adapter supplies
+  and registry, BIG-IP, XC and document-view commands. The session owns the
+  tracked factory hover census and currency receipt. Navigation renders the
+  result from the captured project inputs. The F5 adapter supplies
   configuration diagnostics and navigation ranges. The server still admits
   Studio sources, checks reload currency and publishes pack changes. Pack
   generation is pending item 484.
@@ -103,8 +106,8 @@ dependency package identities are deduplicated.
 | `tcl-lsp-session` | 114 |
 | `tcl-lsp-documents` | 53 |
 | `tcl-lsp-workspace` | 115 |
-| `tcl-lsp-diagnostics` | 167 |
-| `tcl-lsp-navigation` | 112 |
+| `tcl-lsp-diagnostics` | 171 |
+| `tcl-lsp-navigation` | 116 |
 | `tcl-lsp-commands` | 152 |
 | `tcl-lsp-server` | 461 |
 

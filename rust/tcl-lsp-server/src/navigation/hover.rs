@@ -48,7 +48,12 @@ impl Backend {
         position: Position,
         caller_analysis: &AnalysisResult,
     ) -> Option<CoreHover> {
-        if !self.session.database.has_workspace_factory_inputs(uri).await {
+        if !self
+            .session
+            .database
+            .has_workspace_factory_inputs(uri)
+            .await
+        {
             return None;
         }
         if !core_hover::may_have_foreign_factory_hover(
@@ -73,7 +78,11 @@ impl Backend {
                     .ok()??,
             );
         }
-        let analysis = self.session.database.analyse_current_factory_sources(captured).await?;
+        let analysis = self
+            .session
+            .database
+            .analyse_current_factory_sources(captured)
+            .await?;
         let hover = tcl_lsp_navigation::conditional_factory_hover(&analysis, position)?;
         self.publish_factory_source_if_current(
             &leases,
