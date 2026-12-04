@@ -935,7 +935,6 @@ tcl-lsp-server	rust/tcl-lsp-server/src/studio_source.rs::retirement_publication_
 tcl-lsp-server	rust/tcl-lsp-server/src/studio_source.rs::tests	8	22	0	24
 tcl-lsp-server	rust/tcl-lsp-server/src/tests.rs	14	20	1	43
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/analysis.rs	6	12	0	21
-tcl-lsp-server	rust/tcl-lsp-server/src/tests/code_actions.rs	3	4	0	14
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/catalogue_queries.rs	8	0	0	26
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/config_reports.rs	4	2	0	15
 tcl-lsp-server	rust/tcl-lsp-server/src/tests/commands/dialect_selection.rs	7	6	0	32

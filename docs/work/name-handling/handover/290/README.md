@@ -618,3 +618,12 @@ host holds the document snapshot when it retires a cached report or enqueues
 an empty publication. Reopened documents keep their reports during eviction.
 The two retention tests exercise the public diagnostics API and the stale-run
 test checks the server publisher's acknowledgement.
+
+Navigation projects code actions and their request diagnostics into LSP
+responses. It preserves the requested kind filter, versioned edits, source
+receipts and command arguments. The host still checks the source and
+workspace currency before returning the response. The three moved command
+argument tests exercise the published projection. Workspace also projects
+the loaded SpecTcl pack summary and extension advertisements from one
+snapshot. The existing `claimed_extensions` protocol checks cover editor
+language selection, the Tcl fallback and pack removal.

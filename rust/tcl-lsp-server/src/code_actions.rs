@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Code actions: the report the lightbulb reads and the lift of its actions.
+//! Code action source admission, reports and publication.
 
 use super::diagnostics::{published_findings, published_report};
 use super::documents::DocumentSourceResult;
@@ -32,14 +32,11 @@ use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
-use tcl_lsp_session::positions::lift_lsp_range;
+use tcl_lsp_navigation::code_actions::{lift_bigip_code_actions, lift_context_diagnostics};
 use tcl_lsp_session::positions::range_within_lines;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
-use tower_lsp_server::ls_types::{
-    CodeAction, CodeActionOrCommand, CodeActionParams, DocumentChanges, OneOf,
-    OptionalVersionedTextDocumentIdentifier, Range, TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
-};
+use tower_lsp_server::ls_types::{CodeActionOrCommand, CodeActionParams, Range, Uri};
 
 mod requests;
 
@@ -435,7 +432,7 @@ impl Backend {
         tcl_ide_edit::retarget_newlines(&mut actions, &line_ending);
         let lifted = if let Some(source) = &source {
             match self
-                .code_action_response_transaction(source, actions, params.context.only.as_ref())
+                .code_action_response_transaction(source, actions, params.context.only.as_deref())
                 .await?
             {
                 readonly_reference_reports::ReadonlyTransaction::Published(lifted) => lifted,
@@ -447,203 +444,11 @@ impl Backend {
                 }
             }
         } else {
-            let mut lifted = lift_code_actions(actions, uri, params.context.only.as_ref());
-            for action in &mut lifted {
-                attach_source_action_data(action, serde_json::json!({"kind": "legacy-bigip"}));
-            }
-            lifted
+            lift_bigip_code_actions(actions, uri, params.context.only.as_deref())
         };
         if lifted.is_empty() {
             return Ok(ControlFlow::Break(None));
         }
         Ok(ControlFlow::Break(Some(lifted)))
-    }
-}
-
-/// Lift the editor's request-context diagnostics (the ones it currently shows)
-/// into the core's [`core_code_actions::ContextDiagnostic`] shape so
-/// context-driven quick-fixes can act on them even when the analyser did not
-/// re-emit them.
-fn lift_context_diagnostics(
-    diagnostics: &[tower_lsp_server::ls_types::Diagnostic],
-) -> Vec<core_code_actions::ContextDiagnostic> {
-    diagnostics
-        .iter()
-        .filter_map(|d| {
-            let code = match d.code.as_ref()? {
-                tower_lsp_server::ls_types::NumberOrString::String(s) => s.clone(),
-                tower_lsp_server::ls_types::NumberOrString::Number(n) => n.to_string(),
-            };
-            Some(core_code_actions::ContextDiagnostic {
-                data: d.data.as_ref().and_then(|data| {
-                    core_code_actions::ContextDiagnosticData::from_value(data, &code)
-                }),
-                code,
-                message: d.message.clone(),
-                range: CoreLspRange {
-                    start_line: d.range.start.line,
-                    start_character: d.range.start.character,
-                    end_line: d.range.end.line,
-                    end_character: d.range.end.character,
-                },
-            })
-        })
-        .collect()
-}
-
-/// Filter the computed actions by the client's `only` kinds and lift each into
-/// an LSP [`CodeActionOrCommand`] for document `uri`.
-fn lift_code_actions(
-    actions: Vec<tcl_ide_edit::CodeAction>,
-    uri: &Uri,
-    only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
-) -> Vec<CodeActionOrCommand> {
-    // Honour the client's `only` filter (e.g. `["refactor.extract"]`): an
-    // action is kept when its kind prefix-matches a requested kind in
-    // either direction (`refactor` matches `refactor.extract` and vice
-    // versa).
-    let only: Option<Vec<String>> = only.map(|kinds| {
-        kinds
-            .iter()
-            .map(|k| k.as_str().to_owned())
-            .collect::<Vec<_>>()
-    });
-    actions
-        .into_iter()
-        .filter(|a| {
-            only.as_ref().is_none_or(|wanted| {
-                let k = a.kind.as_str();
-                // Keep an action when its kind exactly matches a requested
-                // kind, or is a *subtype* of one (`refactor.extract`
-                // satisfies a `refactor` request). A requested
-                // `refactor.extract` must NOT pull in a generic `refactor`
-                // action — the requested kind is not a parent of the
-                // action's kind in that direction (LSP CodeActionKind
-                // matching is prefix-on-the-action-side only).
-                wanted
-                    .iter()
-                    .any(|w| k == w || k.starts_with(&format!("{w}.")))
-            })
-        })
-        .map(|a| {
-            let mut changes = std::collections::HashMap::new();
-            let lifted_edits: Vec<TextEdit> = a
-                .edits
-                .into_iter()
-                .map(|e| TextEdit {
-                    range: lift_lsp_range(e.range),
-                    new_text: e.new_text,
-                })
-                .collect();
-            changes.insert(uri.clone(), lifted_edits);
-            let command = a.command.map(|c| action_command_to_lsp(a.title.clone(), c));
-            // Surface the rendered tmsh data-group definition (the
-            // extract-to-datagroup refactor) as the action's `data`
-            // payload.
-            let data = a
-                .data_group_definition
-                .map(|def| serde_json::json!({ "data_group_definition": def }));
-            // A refactoring that found its subject but cannot preserve
-            // behaviour is surfaced *greyed out* with its reason, rather than
-            // silently omitted: LSP's `disabled.reason` is what the editor
-            // shows, and without it a user cannot tell "does not apply here"
-            // from "is broken".
-            let disabled = a
-                .disabled
-                .map(|reason| tower_lsp_server::ls_types::CodeActionDisabled { reason });
-            CodeActionOrCommand::CodeAction(CodeAction {
-                title: a.title,
-                kind: Some(tower_lsp_server::ls_types::CodeActionKind::new(
-                    a.kind.as_str(),
-                )),
-                diagnostics: None,
-                edit: Some(WorkspaceEdit {
-                    changes: Some(changes),
-                    document_changes: None,
-                    change_annotations: None,
-                }),
-                command,
-                is_preferred: None,
-                disabled,
-                data,
-            })
-        })
-        .collect()
-}
-
-/// Retain edit versions for LSP clients and the original source for the
-/// checked editor adapter. The caller holds source/input/provider currency.
-pub(super) fn lift_versioned_code_actions(
-    actions: Vec<tcl_ide_edit::CodeAction>,
-    uri: &Uri,
-    version: i32,
-    source: &str,
-    only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
-) -> Vec<CodeActionOrCommand> {
-    let mut lifted = lift_code_actions(actions, uri, only);
-    for action in &mut lifted {
-        attach_source_action_data(
-            action,
-            serde_json::json!({
-                "kind": "versioned", "uri": uri.as_str(), "version": version, "source": source,
-            }),
-        );
-        if let CodeActionOrCommand::CodeAction(action) = action
-            && let Some(edit) = &mut action.edit
-            && let Some(mut changes) = edit.changes.take()
-        {
-            let edits = changes.remove(uri).unwrap_or_default();
-            edit.document_changes = Some(DocumentChanges::Edits(vec![TextDocumentEdit {
-                text_document: OptionalVersionedTextDocumentIdentifier {
-                    uri: uri.clone(),
-                    version: Some(version),
-                },
-                edits: edits.into_iter().map(OneOf::Left).collect(),
-            }]));
-        }
-    }
-    lifted
-}
-
-fn attach_source_action_data(action: &mut CodeActionOrCommand, intent: serde_json::Value) {
-    if let CodeActionOrCommand::CodeAction(action) = action {
-        let data = action.data.get_or_insert_with(|| serde_json::json!({}));
-        if let Some(object) = data.as_object_mut() {
-            object.insert("sourceAction".to_owned(), intent);
-        }
-    }
-}
-
-/// Convert a core [`ActionCommand`](tcl_ide_edit::ActionCommand) into an
-/// LSP [`Command`](tower_lsp_server::ls_types::Command), forwarding **both**
-/// argument kinds.
-///
-/// A given action command carries exactly one kind:
-/// * integer-position commands (`tclLsp.renameSymbolAtPosition`) use `args`
-///   (`[line, start, end]`), and
-/// * BIG-IP / editor string commands use `string_args` —
-///   `tclLsp.renamePartition` → `[uri, partition]`, `editor.action.rename`
-///   → `[uri]`.
-///
-/// String args are emitted first, then int args. Because each command uses
-/// only one kind, the concatenation yields the exact `arguments` array the
-/// client expects, without this
-/// conversion needing to know which kind it is handling. Forwarding
-/// `string_args` here is what stops the BIG-IP rename actions from reaching
-/// the editor argument-less.
-pub(super) fn action_command_to_lsp(
-    title: String,
-    c: tcl_ide_edit::ActionCommand,
-) -> tower_lsp_server::ls_types::Command {
-    let mut arguments: Vec<serde_json::Value> = c
-        .string_args
-        .into_iter()
-        .map(serde_json::Value::from)
-        .collect();
-    arguments.extend(c.args.into_iter().map(serde_json::Value::from));
-    tower_lsp_server::ls_types::Command {
-        title,
-        command: c.command,
-        arguments: Some(arguments),
     }
 }

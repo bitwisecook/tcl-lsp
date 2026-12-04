@@ -20,6 +20,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod code_actions;
 pub mod document_features;
 pub mod responses;
 pub mod semantic_tokens;
