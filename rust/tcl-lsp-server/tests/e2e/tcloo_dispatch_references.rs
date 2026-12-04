@@ -21,8 +21,11 @@
 //! class-object receivers — end to end.  Runtime behaviour of every snippet
 //! is pinned against tclsh 8.6.18 and 9.0.4.
 
+use crate::common::helpers::rename_edits;
 use crate::common::{Lsp, unique_uri};
-use crate::tcloo_class_references::{lens_title_and_sites, resolve_lens_on_line, sites};
+use crate::tcloo_class_references::{
+    apply_edits, lens_title_and_sites, resolve_lens_on_line, sites,
+};
 
 type Sites = std::collections::BTreeSet<(String, i64, i64)>;
 
@@ -92,4 +95,28 @@ fn cross_file_next_credits_only_the_next_provider_2596() {
         "oo::class create Mid {\n    superclass Root\n    method area {} { return [next] }\n}\noo::class create Top {\n    superclass Mid\n    method area {} { return [next] }\n}\n",
     );
     assert_eq!(sites(&lsp.references(&a, 1, 12, false)), at(&b, &[(2, 29)]));
+}
+
+// #2598 — object-receiver callbacks are method references.
+
+const CALLBACK_SRC: &str = "oo::class create T {\n    method tick {args} { return 0 }\n}\nset o [T new]\nafter 10 [list $o tick]\nT create tt\nafter 10 tt tick\nlsort -command [list $o tick] {b a}\n";
+
+/// References, the lens, definition and rename all reach the three
+/// callbacks; the renamed program (`tock`) runs under tclsh 8.6.18 / 9.0.4.
+#[test]
+fn object_receiver_callbacks_are_method_references_2598() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, CALLBACK_SRC);
+    let expected = at(&uri, &[(4, 18), (6, 12), (7, 24)]);
+    assert_eq!(sites(&lsp.references(&uri, 1, 12, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 1));
+    assert_eq!(title, "3 references");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(sites(&lsp.definition(&uri, 4, 19)), at(&uri, &[(1, 11)]));
+    let edits = rename_edits(&lsp.rename(&uri, 4, 19, "tock"));
+    assert_eq!(
+        apply_edits(CALLBACK_SRC, &edits, &uri),
+        "oo::class create T {\n    method tock {args} { return 0 }\n}\nset o [T new]\nafter 10 [list $o tock]\nT create tt\nafter 10 tt tock\nlsort -command [list $o tock] {b a}\n",
+    );
 }

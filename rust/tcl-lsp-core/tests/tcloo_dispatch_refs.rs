@@ -24,8 +24,10 @@
 //! 9.0.4 (identical on both unless a test says otherwise).
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_lsp_core::definition::LspRange;
+use tcl_lsp_core::definition::{LspRange, definition};
 use tcl_lsp_core::references::references;
+use tcl_lsp_core::rename::rename;
+use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str, dialect: &str) -> AnalysisResult {
     let mut a = Analyser::new();
@@ -98,4 +100,89 @@ fn mixin_next_reaches_the_class_it_is_mixed_into_2596() {
 fn constructor_next_stays_a_superclass_constructor_reference_2596() {
     let src = "oo::class create P {\n    constructor {} { puts pc }\n}\noo::class create Q {\n    superclass P\n    constructor {} { next }\n}\n";
     assert_eq!(refs(src, 1, 6), vec![(1, 4), (5, 21)]);
+}
+
+// #2598 — a callback that captures an object receiver dispatches the method.
+
+const TICK_CLASS: &str = "oo::class create T {\n    method tick {args} { return 0 }\n}\n";
+
+/// `(appended lines, the tick word's 0-based position)` for each row of the
+/// issue; every one runs `tick` under tclsh 8.6.18 / 9.0.4.
+const CALLBACK_ROWS: &[(&str, (u32, u32))] = &[
+    ("set o [T new]\nafter 10 [list $o tick]\n", (4, 18)),
+    ("T create tt\nafter 10 [list tt tick]\n", (4, 18)),
+    ("T create tt\nafter 10 tt tick\n", (4, 12)),
+    (
+        "set o [T new]\ntrace add variable ::v write [list $o tick]\n",
+        (4, 38),
+    ),
+    (
+        "set o [T new]\nlsort -command [list $o tick] {b a}\n",
+        (4, 24),
+    ),
+    (
+        "proc f {} { set o [T new]; after 10 [list $o tick] }\n",
+        (3, 45),
+    ),
+    (
+        "set o [T new]\nafter 10 [namespace code [list $o tick]]\n",
+        (4, 34),
+    ),
+];
+
+#[test]
+fn object_receiver_callbacks_are_method_references_2598() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (tail, site) in CALLBACK_ROWS {
+            let src = format!("{TICK_CLASS}{tail}");
+            assert_eq!(
+                refs_in(&src, dialect, 1, 12),
+                vec![(1, 11), *site],
+                "{dialect}: {tail}"
+            );
+            // From the callback word itself.
+            assert_eq!(
+                refs_in(&src, dialect, site.0, site.1 + 1),
+                vec![(1, 11), *site],
+                "{dialect} (cursor on the callback): {tail}"
+            );
+            let analysis = analyse(&src, dialect);
+            let defs = definition(&src, site.0, site.1 + 1, &analysis);
+            assert_eq!(starts(&defs), vec![(1, 11)], "{dialect} definition: {tail}");
+        }
+    }
+}
+
+#[test]
+fn object_receiver_callback_renames_with_the_method_2598() {
+    let src = format!(
+        "{TICK_CLASS}set o [T new]\nafter 10 [list $o tick]\nT create tt\nafter 10 tt tick\n"
+    );
+    let analysis = analyse(&src, "tcl8.6");
+    let registry = CommandRegistry::build_default();
+    let edits = rename(
+        &src,
+        profile("tcl8.6"),
+        1,
+        12,
+        "tock",
+        &analysis,
+        Some(&registry),
+    );
+    let mut at: Vec<(u32, u32)> = edits
+        .iter()
+        .map(|e| (e.range.start_line, e.range.start_character))
+        .collect();
+    at.sort_unstable();
+    assert_eq!(at, vec![(1, 11), (4, 18), (6, 12)]);
+}
+
+/// Guards: an unexported method is unreachable through the object command
+/// (`unknown method "Tick"`), a receiver of unknown class abstains, a
+/// prefix that is only data or is concatenated / expanded is not a call.
+#[test]
+fn object_receiver_callback_false_positive_guards_2598() {
+    let src = "oo::class create T {\n    method tick {args} { return 0 }\n    method Tick {args} { return 1 }\n}\nset o [T new]\nafter 10 [list $o Tick]\nset data [list $o tick]\nafter 10 [list $unknown tick]\nafter 10 [list $o tick]x\nlsort -command {*}[list $o tick] {b a}\n";
+    assert_eq!(refs(src, 1, 12), vec![(1, 11)]);
+    assert_eq!(refs(src, 2, 12), vec![(2, 11)]);
 }

@@ -576,7 +576,7 @@ fn prepare_list_built_self_method_rename(
     word: &str,
     cursor_offset: u32,
 ) -> Option<PrepareRename> {
-    crate::references::list_built_self_method_target_at_cursor(
+    crate::references::callback_method_target_at_cursor(
         source,
         crate::profile_for_dialect(&analysis.dialect),
         analysis,
@@ -603,7 +603,7 @@ fn rename_list_built_self_method(
     cursor_offset: u32,
 ) -> Option<Vec<TextEdit>> {
     let (word, new_name) = names;
-    let (provider, is_classmethod) = crate::references::list_built_self_method_target_at_cursor(
+    let (provider, is_classmethod) = crate::references::callback_method_target_at_cursor(
         source,
         dialect,
         analysis,
@@ -1124,15 +1124,13 @@ pub fn method_target_with_access_in_workspace(
     {
         return Some(target);
     }
-    if let Some((provider, is_classmethod)) =
-        crate::references::list_built_self_method_target_at_cursor(
-            source,
-            crate::profile_for_dialect(&analysis.dialect),
-            analysis,
-            &word,
-            cursor,
-        )
-    {
+    if let Some((provider, is_classmethod)) = crate::references::callback_method_target_at_cursor(
+        source,
+        crate::profile_for_dialect(&analysis.dialect),
+        analysis,
+        &word,
+        cursor,
+    ) {
         return Some((provider, word, is_classmethod, MethodAccess::External));
     }
     // A bare receiver word resolves like any other command word — against the

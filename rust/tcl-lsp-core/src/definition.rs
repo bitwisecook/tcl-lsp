@@ -465,7 +465,7 @@ fn list_built_self_method_definition(
     word: &str,
     cursor_offset: u32,
 ) -> Option<Vec<LspRange>> {
-    let (provider, is_classmethod) = crate::references::list_built_self_method_target_at_cursor(
+    let (provider, is_classmethod) = crate::references::callback_method_target_at_cursor(
         source,
         crate::profile_for_dialect(&analysis.dialect),
         analysis,

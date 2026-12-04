@@ -694,7 +694,7 @@ pub fn references_in_program(
 
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some((provider, is_classmethod)) =
-        list_built_self_method_target_at_cursor(source, dialect, analysis, &word, cursor_offset)
+        callback_method_target_at_cursor(source, dialect, analysis, &word, cursor_offset)
         && let Some((decl, mut sites)) =
             method_references_readonly(source, dialect, analysis, &provider, &word, is_classmethod)
     {
@@ -1751,6 +1751,52 @@ pub(crate) fn list_built_self_method_target_at_cursor(
         bucket,
     )?;
     Some((provider.to_owned(), is_classmethod))
+}
+
+/// Resolve a callback-captured method word under `cursor_offset` — the
+/// `[self]` / `my` forms of [`list_built_self_method_target_at_cursor`], then
+/// an object receiver (`[list $o m]`, `[list obj m]`, #2598) — to the class
+/// providing it and whether it is a class-side method.
+///
+/// The object-receiver form is accepted only when the shared document scan
+/// ([`find_obj_method_call_sites`], which the lens and rename also use, here
+/// restricted to its callback sites) reports the exact word span for that
+/// provider, so the cursor side cannot infer a target from looser syntax
+/// than the reference side, and a direct `$o m` keeps its own resolver.
+pub(crate) fn callback_method_target_at_cursor(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    word: &str,
+    cursor_offset: u32,
+) -> Option<(String, bool)> {
+    if let Some(found) =
+        list_built_self_method_target_at_cursor(source, dialect, analysis, word, cursor_offset)
+    {
+        return Some(found);
+    }
+    let mut candidates: Vec<(&String, bool)> = analysis
+        .all_classes
+        .iter()
+        .flat_map(|(class_q, cd)| {
+            [
+                cd.methods.contains_key(word).then_some((class_q, false)),
+                cd.class_methods
+                    .contains_key(word)
+                    .then_some((class_q, true)),
+            ]
+        })
+        .flatten()
+        .collect();
+    candidates.sort();
+    candidates
+        .into_iter()
+        .find_map(|(class_q, is_classmethod)| {
+            obj_method_callback_sites(source, dialect, analysis, class_q, word, is_classmethod)
+                .iter()
+                .any(|span| span_contains_offset(*span, cursor_offset))
+                .then(|| (class_q.clone(), is_classmethod))
+        })
 }
 
 /// Classify a static `TclOO` callback prefix at the cursor without requiring its
@@ -3531,6 +3577,46 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
     is_classmethod: bool,
     extra_cmd_names: &[String],
 ) -> Vec<tcl_lexer::Span> {
+    obj_method_sites(
+        source,
+        dialect,
+        analysis,
+        (class_q, method, is_classmethod),
+        extra_cmd_names,
+        false,
+    )
+}
+
+/// Only the object-receiver **callback** sites of
+/// [`find_obj_method_call_sites`] (`[list $o m]`, `after 10 obj m`): the
+/// cursor-side check for a word that no direct-dispatch resolver claims.
+fn obj_method_callback_sites(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Vec<tcl_lexer::Span> {
+    obj_method_sites(
+        source,
+        dialect,
+        analysis,
+        (class_q, method, is_classmethod),
+        &[],
+        true,
+    )
+}
+
+fn obj_method_sites(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    target: (&str, &str, bool),
+    extra_cmd_names: &[String],
+    callbacks_only: bool,
+) -> Vec<tcl_lexer::Span> {
+    let (class_q, method, is_classmethod) = target;
     // [incr Tcl] class-scoped `proc`s land in the same `class_methods`
     // bucket as a `classmethod`, but dispatch as a single `::`-qualified
     // identifier (`Factory::make`) — a shape the two-word scanner below
@@ -3539,6 +3625,7 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
     // scanner (references, rename, the code lens, call hierarchy) gets itcl
     // edges from one place.
     let mut out: Vec<tcl_lexer::Span> = if is_classmethod
+        && !callbacks_only
         && analysis
             .all_classes
             .get(class_q)
@@ -3572,6 +3659,8 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
         receivers: &receivers,
         method,
         var_receivers_in_scope: true,
+        callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
+        callbacks_only,
     };
 
     // Region 1: the whole document.
@@ -3848,6 +3937,14 @@ struct ObjMethodScan<'a> {
     /// stops matching while `receivers` (ordinary commands, resolvable from
     /// any frame) keep going.
     var_receivers_in_scope: bool,
+    /// Whether the method is exported, so a callback that captures an object
+    /// receiver (`[list $o m]`) really reaches it: the deferred call goes
+    /// through the object command's external dispatch, which rejects an
+    /// unexported name (`unknown method`), unlike the direct-call shape this
+    /// scan also reports.
+    callback_dispatch_allowed: bool,
+    /// Report only the callback sites, not direct `$o m` / `obj m` calls.
+    callbacks_only: bool,
 }
 
 impl ObjMethodScan<'_> {
@@ -3949,7 +4046,9 @@ fn scan_obj_method_region(
         // receiver class: `$v method` (head is a `$`-var whose bare name is in
         // `var_set`) and `NAME method` (head is a bare word naming an object
         // command in `cmd_set`).
-        if let (Some(head), Some(method_tok)) = (cmd.argv.first(), cmd.argv.get(1)) {
+        if let (false, Some(head), Some(method_tok)) =
+            (ctx.callbacks_only, cmd.argv.first(), cmd.argv.get(1))
+        {
             let h_start = head.span.start() as usize;
             let h_end = head.span.end() as usize;
             if h_start < source.len() && h_end <= source.len() {
@@ -3981,6 +4080,13 @@ fn scan_obj_method_region(
                 }
             }
         }
+        if ctx.callback_dispatch_allowed {
+            for span in object_callback_method_spans(ctx, cmd) {
+                if sink.seen.insert((span.start(), span.end())) {
+                    sink.out.push(span);
+                }
+            }
+        }
         for (inner_start, inner_end) in nested_dispatch_regions_with_identities(
             source,
             ctx.dialect,
@@ -3998,6 +4104,221 @@ fn scan_obj_method_region(
             }
         }
     }
+}
+
+/// Whether `class_q`'s own `method` (of the selected table) is exported. A
+/// class this document does not declare answers `true`: the workspace tier
+/// that handed the scan its receivers already decided dispatch.
+fn externally_exported(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> bool {
+    let Some(cd) = analysis.all_classes.get(class_q) else {
+        return true;
+    };
+    let table = if is_classmethod {
+        &cd.class_methods
+    } else {
+        &cd.methods
+    };
+    table
+        .get(method)
+        .is_none_or(|m| m.visibility == DeclaredMemberVisibility::Public.as_str())
+}
+
+/// The method words of object-receiver callbacks in `cmd`'s registry-declared
+/// callback slots: `after 10 [list $o m]`, `-command [list obj m]`,
+/// `trace add … [list $o m]`, through any `WRAPS_COMMAND_PREFIX` hop
+/// (`[namespace code [list $o m]]`).  The receiver is matched exactly as a
+/// direct `$o m` / `obj m` call is, and the captured receiver's value is
+/// substituted when the prefix is built, in the current frame (tclsh 8.6.18 /
+/// 9.0.4: `after 0 [list $t tick]; update` runs `tick`) (#2598).
+///
+/// Slots come from the registry roles ([`tcl_registry::ArgRole::Body`] /
+/// [`tcl_registry::ArgRole::CommandPrefix`]) and builders from
+/// `BUILDS_COMMAND_PREFIX`, as for the `[self]` forms; no command is named.
+fn object_callback_method_spans(
+    ctx: ObjMethodScan<'_>,
+    cmd: &tcl_compiler::segmenter::SegmentedCommand,
+) -> Vec<tcl_lexer::Span> {
+    use tcl_lexer::TokenType;
+    use tcl_registry::ArgRole;
+    let (Some(head), Some(written)) = (cmd.argv.first(), cmd.texts.first()) else {
+        return Vec::new();
+    };
+    let resolved = ctx
+        .identities
+        .head_words(written, head.span.start())
+        .resolved;
+    let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
+    let mut slots = ctx
+        .registry
+        .arg_indices_for_role(resolved, &args, ArgRole::Body);
+    slots.extend(
+        ctx.registry
+            .arg_indices_for_role(resolved, &args, ArgRole::CommandPrefix),
+    );
+    slots.sort_unstable();
+    slots.dedup();
+    if slots.is_empty() {
+        return concatenated_script_slot(ctx.registry, resolved, &args)
+            .filter(|&first| positions_are_literal_through(cmd, first + 2))
+            .and_then(|first| object_receiver_method_word(ctx, cmd, first + 1))
+            .into_iter()
+            .collect();
+    }
+    let mut out = Vec::new();
+    for idx in slots {
+        let Some(&word) = cmd.argv.get(idx + 1) else {
+            continue;
+        };
+        if word.kind != TokenType::Cmd
+            || cmd.single_token_word.get(idx + 1) != Some(&true)
+            || !positions_are_literal_through(cmd, idx + 1)
+        {
+            continue;
+        }
+        for builder in command_prefix_builders(
+            ctx.source,
+            ctx.dialect,
+            ctx.registry,
+            ctx.identities,
+            word,
+            0,
+        ) {
+            if let Some(span) = object_receiver_method_word(ctx, &builder, 1) {
+                out.push(span);
+            }
+        }
+    }
+    out
+}
+
+/// The argument index where a script spelled as several words starts
+/// (`after 10 obj m`), when the call names no script position of its own.
+///
+/// A command that concatenates its trailing words into one script (`after
+/// ms script ?script ...?`) declares the script position only for the form
+/// that spells it as one word, so the words from each candidate position on
+/// are joined and the registry asked whether that one-word form has a
+/// `Body` there — the probe `tcl_compiler`'s deferred-write scan uses for
+/// the same shape. Only a script of at least two words (a receiver and a
+/// method) qualifies.
+fn concatenated_script_slot(
+    registry: &tcl_registry::CommandRegistry,
+    resolved: &str,
+    args: &[&str],
+) -> Option<usize> {
+    (0..args.len().saturating_sub(1)).find(|&first| {
+        let joined = args[first..].join(" ");
+        let mut probe: Vec<&str> = args[..first].to_vec();
+        probe.push(&joined);
+        registry
+            .arg_indices_for_role(resolved, &probe, tcl_registry::ArgRole::Body)
+            .contains(&first)
+    })
+}
+
+/// The method word at `builder.argv[recv + 1]` when `builder.argv[recv]` is a
+/// receiver this scan matches and the method word names `ctx.method`.
+fn object_receiver_method_word(
+    ctx: ObjMethodScan<'_>,
+    builder: &tcl_compiler::segmenter::SegmentedCommand,
+    recv: usize,
+) -> Option<tcl_lexer::Span> {
+    use tcl_lexer::TokenType;
+    let receiver = builder.argv.get(recv)?;
+    let method_tok = builder.argv.get(recv + 1)?;
+    if builder.single_token_word.get(recv) != Some(&true)
+        || builder.single_token_word.get(recv + 1) != Some(&true)
+        || method_tok.kind != TokenType::Esc
+        || method_tok.in_quote
+        || receiver.in_quote
+        || source_span_text(ctx.source, method_tok.span) != ctx.method
+    {
+        return None;
+    }
+    let raw = source_span_text(ctx.source, receiver.span);
+    let matches = match receiver.kind {
+        TokenType::Var => {
+            ctx.var_receivers_in_scope
+                && strip_var_decoration(raw)
+                    .is_some_and(|name| ctx.var_receiver_matches(name, receiver.span.start()))
+        }
+        TokenType::Esc => ctx.command_receiver_matches(raw, receiver.span.start()),
+        _ => false,
+    };
+    matches.then_some(method_tok.span)
+}
+
+/// The `BUILDS_COMMAND_PREFIX` builder commands a sole command-substitution
+/// word evaluates to, unwrapping `WRAPS_COMMAND_PREFIX` hops
+/// (`[namespace code [list …]]`).  Each hop must itself be a single, literal
+/// substitution, so concatenated and dynamically built values abstain — the
+/// same discipline as [`command_prefix_targets_from_word`].
+fn command_prefix_builders(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &tcl_registry::CommandRegistry,
+    identities: &tcl_compiler::realm::CommandBindingRealm,
+    word_tok: tcl_lexer::Token,
+    depth: u32,
+) -> Vec<tcl_compiler::segmenter::SegmentedCommand> {
+    use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+    use tcl_registry::{ArgRole, Traits};
+    if MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) || word_tok.kind != tcl_lexer::TokenType::Cmd {
+        return Vec::new();
+    }
+    let regions = cmd_substitution_regions(source, dialect, word_tok);
+    let [(inner_start, inner_end)] = regions.as_slice() else {
+        return Vec::new();
+    };
+    let mut built = segment_commands_with_offset_and_config(
+        &source[*inner_start..*inner_end],
+        u32::try_from(*inner_start).unwrap_or(0),
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+    );
+    if built.len() != 1 {
+        return Vec::new();
+    }
+    let builder = built.remove(0);
+    let (Some(head), Some(written)) = (builder.argv.first(), builder.texts.first()) else {
+        return Vec::new();
+    };
+    let resolved = identities.head_words(written, head.span.start()).resolved;
+    let args: Vec<&str> = builder.texts.iter().skip(1).map(String::as_str).collect();
+    let Some(invocation) = registry.resolve_invocation(
+        resolved,
+        &args,
+        Some(crate::document_context_for_profile(dialect).authoring_query()),
+    ) else {
+        return Vec::new();
+    };
+    let traits = invocation.semantics.traits;
+    if !positions_are_literal_through(&builder, 2) {
+        return Vec::new();
+    }
+    if traits.contains(Traits::BUILDS_COMMAND_PREFIX) {
+        return vec![builder];
+    }
+    if !traits.contains(Traits::WRAPS_COMMAND_PREFIX) {
+        return Vec::new();
+    }
+    registry
+        .arg_indices_for_role(resolved, &args, ArgRole::Body)
+        .into_iter()
+        .flat_map(|idx| match builder.argv.get(idx + 1) {
+            Some(&body)
+                if builder.single_token_word.get(idx + 1) == Some(&true)
+                    && positions_are_literal_through(&builder, idx + 1) =>
+            {
+                command_prefix_builders(source, dialect, registry, identities, body, depth + 1)
+            }
+            _ => Vec::new(),
+        })
+        .collect()
 }
 
 /// Strip a single layer of `{`/`}` delimiters from `span`'s source text, if
