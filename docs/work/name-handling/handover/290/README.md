@@ -681,6 +681,15 @@ The rerun compares the original base with `917a50db` and allows build
 warnings for both historical release binaries.
 [Paired release rerun](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172)
 
+The Linux small and full-corpus runners lost contact during the paired
+build and measurement step. The Linux medium job exited with status 143.
+All three ended before uploading measurement files. The macOS jobs failed
+and uploaded benchmark artifacts. The execution environment denied access
+to their download host.
+[Linux full](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408041)
+· [Linux medium](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408867)
+· [Linux small](https://github.com/bitwisecook/tcl-lsp/actions/runs/47361066172/job/145138408682)
+
 Workspace also checks the settled pack generation's configured sources,
 Studio snapshot and installed overlays, and builds the report from inputs
 that still match the source store. The host retains its lock order and the
@@ -778,6 +787,26 @@ direct Salsa dependency in the session among the seven owners, and the
 five domain-tool dependencies in commands. The native transport stays at
 the approved 463 with the shipped catalogue.
 
+On 4 December 2026, exact revision `31ff956e` passed workspace Clippy with
+`--all-targets -- -D warnings` and all 50 `make xtask-gates` checks. The
+rank generator matched the committed policy, owner resolution checked 669
+rows, and the memo gate checked 293 inventoried sites. The clean rebuild
+of the native semantic-token refresh regression passed, including the
+retained `semanticTokens/full/delta` baseline.
+[Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986)
+· [Browser and WASI verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582989)
+
+The local native comparison at `31ff956e` found that the first diagnostic
+pull after reopening a document returned W211 and W112 after the client
+disabled diagnostics. The test passed in both base inventories. Item 617
+tracks the public settings and reopen sequence.
+
+The browser fixture at `31ff956e` also ran against the checksum-verified
+`144cd7f46` release binary. Explicit `libraryPaths` kept the workspace scan
+at two files and returned `file:///ws/tmp/mypkg/impl.tcl` for the autoload
+request. The run passed the supplied and shipped pack checks and reached
+the opaque `puts` naming failure in item 587.
+
 On 4 December 2026, exact revision `45e10c0a` passed workspace Clippy
 with `--all-targets -- -D warnings` and all 50 `make xtask-gates` checks.
 The generated rank policy matches the committed file byte for byte.
@@ -795,7 +824,7 @@ cases, the closed-report acknowledgement case and both source transform
 cases. [Native verification](https://github.com/bitwisecook/tcl-lsp/actions/runs/47356061181)
 
 Excluding Rust paths with `test` in a file or directory name, the server
-drops from 67,869 lines at `1a63110b` to 52,438 after the W120 move. The
+drops from 67,869 lines at `1a63110b` to 52,283 at `31ff956e`. The
 number of source paths with inherent `Backend` methods drops from 120 to
 115. Additional handler transactions remain in the server. Locked Cargo
 still reports 463 native, 238 browser and 231 WASI normal transport
