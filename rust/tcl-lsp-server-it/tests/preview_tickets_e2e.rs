@@ -39,8 +39,8 @@
 
 use std::time::Duration;
 use tcl_lsp_server::Backend;
+use tcl_lsp_server::service::{LspService, Server};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tower_lsp_server::{LspService, Server};
 
 #[path = "preview_tickets_e2e/definitions.rs"]
 mod definitions;
@@ -408,7 +408,7 @@ async fn current_published_codes(
                     .ok_or_else(|| {
                         format!("complete current-diagnostics response lacks diagnostics: {report}")
                     })?;
-                let _: Vec<tower_lsp_server::ls_types::Diagnostic> = serde_json::from_value(
+                let _: Vec<ls_types::Diagnostic> = serde_json::from_value(
                     serde_json::Value::Array(diagnostics.clone()),
                 )
                 .map_err(|error| {

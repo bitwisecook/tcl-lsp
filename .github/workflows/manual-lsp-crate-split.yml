@@ -1,0 +1,293 @@
+name: Record LSP crate-split verification
+
+on:
+  push:
+    branches: [work]
+    paths:
+      - .github/workflows/manual-lsp-crate-split.yml
+      - rust/tcl-lsp-it/tests/core_units/minify/original.rs
+
+permissions:
+  contents: read
+
+jobs:
+  edit-cost:
+    if: contains(github.event.head_commit.message, '[lsp-edit-probes]')
+    name: Edit cost / ${{ matrix.probe }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - probe: core-hover
+            revision: fe5044471947d8ad325d041458cf029f022e2cfd
+            crate: tcl-lsp-core
+            path: rust/tcl-lsp-core/src/hover.rs
+          - probe: assist-hover
+            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
+            crate: tcl-ide-assist
+            path: rust/tcl-ide-assist/src/hover.rs
+          - probe: bigip-model
+            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
+            crate: tcl-bigip
+            path: rust/tcl-bigip/src/apl/model.rs
+          - probe: server-hover
+            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
+            crate: tcl-lsp-server
+            path: rust/tcl-lsp-server/src/navigation/hover.rs
+          - probe: navigation-hover
+            revision: 353ff6a9f89e94eb2ba60120880946b9294f1a43
+            crate: tcl-lsp-navigation
+            path: rust/tcl-lsp-navigation/src/lib.rs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.revision }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          components: clippy
+          cache: false
+      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
+      - name: Measure the workspace before and after one inert edit
+        env:
+          EXPECTED_REVISION: ${{ matrix.revision }}
+          PROBE_PATH: ${{ matrix.path }}
+          PROBE_CRATE: ${{ matrix.crate }}
+          RESULT: ${{ runner.temp }}/edit-cost.json
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+          git ls-files --error-unmatch "$PROBE_PATH"
+          source scripts/dev/agent-build-env.sh
+          python3 -B - "$PROBE_PATH" "$PROBE_CRATE" "$EXPECTED_REVISION" "$RESULT" <<'PY'
+          import importlib.util
+          import json
+          import sys
+          from pathlib import Path
+
+          path, crate, revision, result = sys.argv[1:]
+          spec = importlib.util.spec_from_file_location("worktree_cost", "scripts/dev/worktree-cost.py")
+          worktree_cost = importlib.util.module_from_spec(spec)
+          sys.modules[spec.name] = worktree_cost
+          spec.loader.exec_module(worktree_cost)
+          worktree_cost.EDITS = (worktree_cost.Edit("lsp", path, crate, revision),)
+
+          cargo_stderr = result + ".stderr"
+          cargo_json = result + ".cargo.jsonl"
+
+          def workspace_clippy(kind, crate, jobs):
+              capture = 'stderr=$0; log=$1; shift; cargo "$@" 2>>"$stderr" | tee -a "$log"'
+              return ["bash", "-o", "pipefail", "-c", capture, cargo_stderr, cargo_json,
+                      "clippy", "--locked", "--workspace", "--all-targets", f"-j{jobs}",
+                      "--message-format=json-render-diagnostics", "--", "-D", "warnings"]
+
+          worktree_cost.command_argv = workspace_clippy
+          status = worktree_cost.main(["run", "--edits", "lsp", "--commands", "clippy", "--no-ra",
+                                       "--in-place", "--jobs", "2", "--out", result])
+          if status:
+              raise SystemExit(status)
+          data = json.loads(Path(result).read_text())
+          phases = data["edits"]["lsp"]
+          if any(phases[phase]["clippy"]["exit"] for phase in ("cold", "after")):
+              print("\n".join(Path(cargo_stderr).read_text().splitlines()[-30:]), file=sys.stderr)
+              with Path(cargo_json).open() as stream:
+                  for line in stream:
+                      if not line.startswith("{"):
+                          continue
+                      entry = json.loads(line)
+                      message = entry.get("message", {})
+                      if message.get("level") == "error":
+                          print(message.get("rendered"), file=sys.stderr)
+              raise SystemExit(1)
+          PY
+          git diff --exit-code
+          python3 -B scripts/dev/worktree-cost.py table "$RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: edit-cost-${{ matrix.probe }}
+          path: ${{ runner.temp }}/edit-cost.json
+          if-no-files-found: error
+          retention-days: 30
+
+  diagnostics-fixtures:
+    if: contains(github.event.head_commit.message, '[lsp-fixture-proof]')
+    name: CLI, MCP and LSP diagnostics fixtures / ${{ matrix.side }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: base
+            revision: fe5044471947d8ad325d041458cf029f022e2cfd
+          - side: candidate
+            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
+    env:
+      EXPECTED_REVISION: ${{ matrix.revision }}
+      SIDE: ${{ matrix.side }}
+      TCL_LSP_AGENT_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.revision }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache: false
+      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
+      - name: Build and run the host fixtures using one diagnostics unit
+        env:
+          OUT: ${{ runner.temp }}/fixture-check
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+          source scripts/dev/agent-build-env.sh
+          mkdir -p "$OUT"
+          targets=(--locked -j 2 -p tcl-cli -p tcl-mcp -p tcl-lsp-server --lib --test cli)
+          cargo test --no-run "${targets[@]}" --message-format=json-render-diagnostics > "$OUT/test.jsonl"
+          if [[ "$SIDE" = candidate ]]; then
+            cargo build --profile test "${targets[@]}" --message-format=json-render-diagnostics > "$OUT/build.jsonl"
+          fi
+          python3 -B - "$OUT" "$SIDE" <<'PY' | tee "$OUT/results.log"
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+
+          def artifacts(command):
+              with (out / f"{command}.jsonl").open() as stream:
+                  events = [json.loads(line) for line in stream]
+              assert any(row.get("success") for row in events if row["reason"] == "build-finished")
+              return [row for row in events if row["reason"] == "compiler-artifact"]
+
+          def package(row):
+              return Path(row["manifest_path"]).parent.name
+
+          test_artifacts = artifacts("test")
+          if sys.argv[2] == "candidate":
+              build_artifacts = artifacts("build")
+              units = []
+              for selected in (test_artifacts, build_artifacts):
+                  [unit] = [row for row in selected if package(row) == "tcl-ide-diagnostics"
+                            and "lib" in row["target"]["kind"]]
+                  assert unit["features"] == [], unit
+                  units.append(unit)
+              assert units[1]["fresh"] and units[0]["filenames"] == units[1]["filenames"], units
+              print("One diagnostics compiler unit, with an empty feature list, reused by Cargo build.", flush=True)
+
+          filters = {
+              ("tcl-cli", "cli"): ("policy_truth_table",),
+              ("tcl-mcp", "tcl_mcp"): (
+                  "every_row", "every_rewrite_row", "every_check_family_payload_survives_the_tool_object",
+              ),
+              ("tcl-lsp-server", "tcl_lsp_server"): ("policy_truth_table",),
+          }
+          failed = []
+          for (name, target), cases in filters.items():
+              [receipt] = [row for row in test_artifacts if row.get("executable")
+                           and row["profile"]["test"] and package(row) == name
+                           and row["target"]["name"] == target]
+              for case in cases:
+                  result = subprocess.run([receipt["executable"], case], cwd=Path("rust") / name,
+                                          capture_output=True, text=True, timeout=300)
+                  print(name, case, result.stdout, result.stderr, flush=True)
+                  if result.returncode != 0 or "running 0 tests" in result.stdout:
+                      failed.append((name, case))
+          if failed:
+              print("Failing fixture selections", failed, flush=True)
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: diagnostics-fixture-evidence-${{ matrix.side }}
+          path: ${{ runner.temp }}/fixture-check
+          if-no-files-found: error
+          retention-days: 30
+
+  transport-verification:
+    if: contains(github.event.head_commit.message, '[lsp-final-proof]')
+    name: Workspace Clippy and xtask gates after the transport move
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    env:
+      TCL_LSP_AGENT_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          components: clippy
+          cache: false
+      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          printf 'TCL_TOMMATH_DIR=%s\n' "$PWD/tmp/tcl9.0.4/libtommath" >> "$GITHUB_ENV"
+      - name: Regenerate and check the crate layer block
+        env:
+          OUT: ${{ runner.temp }}/transport-proof
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p "$OUT"
+          source scripts/dev/agent-build-env.sh
+          cargo xtask crate-layer --write 2>&1 | tee "$OUT/crate-layer.log"
+          cp deny.toml "$OUT/deny.toml"
+          git diff --exit-code -- deny.toml
+      - name: Run all xtask gates
+        if: always()
+        env:
+          OUT: ${{ runner.temp }}/transport-proof
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          make xtask-gates 2>&1 | tee "$OUT/xtask-gates.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: ${{ runner.temp }}/transport-proof
+          name: transport-gates
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check workspace Clippy
+        if: always()
+        env:
+          OUT: ${{ runner.temp }}/transport-proof
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo clippy --locked --workspace --all-targets -- -D warnings 2>&1 | tee "$OUT/clippy.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          path: ${{ runner.temp }}/transport-proof
+          name: transport-proof
+          if-no-files-found: error
+          retention-days: 30

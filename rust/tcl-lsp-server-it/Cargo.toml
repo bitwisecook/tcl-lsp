@@ -32,7 +32,7 @@ tcl-lsp-server = { path = "../tcl-lsp-server" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "time", "sync"] }
-tower-lsp-server = "0.23"
+ls-types = "0.0.6"
 serde_json = "1"
 
 [dev-dependencies]

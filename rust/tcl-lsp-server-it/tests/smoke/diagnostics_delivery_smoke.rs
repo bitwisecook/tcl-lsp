@@ -32,8 +32,8 @@
 use std::time::Duration;
 
 use tcl_lsp_server::Backend;
+use tcl_lsp_server::service::{LspService, Server};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tower_lsp_server::{LspService, Server};
 
 fn e003_diagnostic_count(frame: &str) -> usize {
     let publish: serde_json::Value = serde_json::from_str(frame).expect("diagnostic publish JSON");

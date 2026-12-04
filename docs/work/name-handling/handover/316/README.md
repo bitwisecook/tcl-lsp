@@ -52,3 +52,10 @@ truth-table tests passed. The migrated public
 diagnostics-default fixture exposes the W155 catalogue mismatch
 tracked in item 578. CLI and MCP golden captures remain open.
 [Full comparison](../289/README.md#completed-native-integration-comparison-on-4-december-2026)
+
+A combined test-profile build selected the CLI, MCP and server fixtures at
+`1a63110b`. Cargo built one `tcl-ide-diagnostics` unit with an empty
+feature list. The ensuing `cargo build --profile test` reused the same
+artifact as fresh. The CLI rewrite policy test passed. The CLI diagnostics
+truth table reports missing W242 at the three explicit opt-ins tracked in
+item 578. [Build and test receipt](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296083130/job/144915862636)

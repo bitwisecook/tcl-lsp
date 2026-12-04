@@ -4161,7 +4161,6 @@ dependencies = [
  "tcl-source-store",
  "tcl-spectcl",
  "tower",
- "tower-lsp-server",
  "wasm-bindgen",
  "wasm-bindgen-futures",
 ]

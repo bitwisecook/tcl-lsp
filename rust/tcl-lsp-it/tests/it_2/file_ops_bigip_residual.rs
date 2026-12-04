@@ -54,7 +54,7 @@ use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 
 // URI ingress is test-only; host production callers supply checked Paths.
 fn uri_to_path(uri: &str) -> Option<String> {
-    let uri: tower_lsp_server::ls_types::Uri = uri.parse().ok()?;
+    let uri: ls_types::Uri = uri.parse().ok()?;
     (uri.scheme().as_str() == "file" && uri.query().is_none() && uri.fragment().is_none())
         .then_some(())?;
     let authority = uri

@@ -18,11 +18,11 @@
 
 use std::{sync::OnceLock, time::Duration};
 
+use tcl_lsp_server::service::{LspService, Server};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, ReadHalf, WriteHalf},
     task::JoinHandle,
 };
-use tower_lsp_server::{LspService, Server};
 
 type Stream = tokio::io::DuplexStream;
 

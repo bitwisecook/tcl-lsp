@@ -20,10 +20,10 @@
 
 use serde_json::{Value, json};
 use tcl_lsp_server::Backend;
+use tcl_lsp_server::service::{LspService, Server};
 use tokio::io::{
     AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, DuplexStream, ReadHalf, WriteHalf,
 };
-use tower_lsp_server::{LspService, Server};
 
 type Reader = BufReader<ReadHalf<DuplexStream>>;
 type Writer = WriteHalf<DuplexStream>;
