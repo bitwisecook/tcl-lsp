@@ -1420,28 +1420,10 @@ fn rename_var(
         return Vec::new();
     }
     let mut edits = Vec::with_capacity(1 + var_def.references.len());
-    // Preserve any namespace qualifier on the declaration token itself
-    // (`set myns::count` → `set myns::total`).  Derive the prefix from the
-    // actual source token so it is independent of how the analyser stores
-    // the name.
-    let def_text = source
-        .get(var_def.definition_span.start() as usize..var_def.definition_span.end() as usize)
-        .unwrap_or("");
-    // The declaration token can carry an array-element suffix
-    // (`set arr(0) 1` → the span covers `arr(0)`); renaming must rewrite only
-    // the base name and keep both any namespace qualifier and the `(idx)`
-    // suffix, exactly like `build_var_ref_replacement` does for references.
-    // Dropping the suffix here produced `set data 1` and turned every `$arr(0)`
-    // ref into `$data(0)`, so the script then errored "variable isn't array".
-    let (def_name_part, def_suffix) = split_array_suffix(def_text);
-    let def_ns_prefix = match def_name_part.rfind("::") {
-        Some(idx) => &def_name_part[..idx + 2],
-        None => "",
-    };
-    let def_new_text = format!("{def_ns_prefix}{new_name}{def_suffix}");
+    let declaration = var_ref_edit_span(source, var_def.definition_span);
     edits.push(TextEdit {
-        range: span_to_range(source, line_index, var_def.definition_span),
-        new_text: def_new_text,
+        range: span_to_range(source, line_index, declaration),
+        new_text: build_var_ref_replacement(source, declaration, new_name),
     });
     // Rewrite every alias Tcl treats as one cell together — namespace/global
     // aliases (`global`/`variable`/`namespace upvar`) and a class instance
@@ -1453,12 +1435,10 @@ fn rename_var(
         if !seen.insert((r.start(), r.end())) {
             continue;
         }
-        // Brace-ref escaping — see
-        // [`build_var_ref_replacement`].
-        let replacement = build_var_ref_replacement(source, r, new_name);
+        let word = var_ref_edit_span(source, r);
         edits.push(TextEdit {
-            range: span_to_range(source, line_index, var_ref_edit_span(source, r)),
-            new_text: replacement,
+            range: span_to_range(source, line_index, word),
+            new_text: build_var_ref_replacement(source, word, new_name),
         });
     }
     edits
@@ -2048,8 +2028,9 @@ pub fn namespace_variable_rename_edits(
     let mut edits: Vec<TextEdit> = spans
         .into_iter()
         .filter(|s| !s.is_empty())
+        .map(|s| var_ref_edit_span(source, s))
         .map(|s| TextEdit {
-            range: span_to_range(source, &line_index, var_ref_edit_span(source, s)),
+            range: span_to_range(source, &line_index, s),
             new_text: build_var_ref_replacement(source, s, new_name),
         })
         .collect();
@@ -2146,58 +2127,35 @@ fn var_ref_edit_span(source: &str, span: tcl_lexer::Span) -> tcl_lexer::Span {
     tcl_lexer::word_span_at(source, span)
 }
 
-/// Build a replacement string for a variable reference span.
-///
-/// The reference span covers the full Var token (`$x`,
-/// `${name}`, `$ns::var`, `${ns::var}`).  We read the source
-/// bytes at the span to decide which leader characters (`$`,
-/// `${`, `}`) to preserve, then splice in `new_tail` in place
-/// of the existing tail name.
-///
-/// For `${name}` and `$name`, we strip the prefix to find the
-/// inner text, find its namespace prefix (`ns::`), and emit
-/// `${ns::new_tail}` / `$ns::new_tail` so namespace-qualified
-/// refs keep their qualification.
+/// Preserve the written delimiters, namespace prefix and array index of a
+/// variable substitution or name word while replacing its final name. The
+/// span covers the complete word including any closing delimiter.
 fn build_var_ref_replacement(source: &str, span: tcl_lexer::Span, new_tail: &str) -> String {
-    let start = span.start() as usize;
-    let end = span.end() as usize;
-    let bytes = source.as_bytes();
-    if start >= bytes.len() || end > bytes.len() {
+    let Some(text) = source.get(span.as_range()) else {
         return new_tail.to_owned();
-    }
-    let text = &source[start..end];
-    if let Some(rest) = text.strip_prefix("${") {
-        // `${arr(idx)}` is recorded against base `arr` (the analyser's
-        // `normalise_var_name` strips the index for the braced form
-        // too), so preserve the index here as well: `${arr(idx)}` →
-        // `${<new>(idx)}` rather than clobbering it to `${<new>}`.
-        let inner = rest.strip_suffix('}').unwrap_or(rest);
-        let (name_part, suffix) = split_array_suffix(inner);
-        let ns_prefix = match name_part.rfind("::") {
-            Some(idx) => &name_part[..idx + 2],
-            None => "",
-        };
-        return format!("${{{ns_prefix}{new_tail}{suffix}}}");
-    }
-    if let Some(rest) = text.strip_prefix('$') {
-        // Preserve an array-index suffix so renaming the base array
-        // variable keeps the element index: `$arr(idx)` → `$<new>(idx)`
-        // rather than clobbering it to `$<new>`.  The index text is
-        // copied verbatim (any `$`/`[` substitution inside it is
-        // renamed independently via its own reference).
-        let (name_part, suffix) = split_array_suffix(rest);
-        let ns_prefix = match name_part.rfind("::") {
-            Some(idx) => &name_part[..idx + 2],
-            None => "",
-        };
-        return format!("${ns_prefix}{new_tail}{suffix}");
-    }
-    let (name_part, suffix) = split_array_suffix(text);
-    let ns_prefix = match name_part.rfind("::") {
-        Some(idx) => &name_part[..idx + 2],
-        None => "",
     };
-    format!("{ns_prefix}{new_tail}{suffix}")
+    let (opening, inner, closing) = if let Some(rest) = text.strip_prefix("${") {
+        ("${", rest.strip_suffix('}').unwrap_or(rest), "}")
+    } else if let Some(rest) = text.strip_prefix('$') {
+        ("$", rest, "")
+    } else if let Some(inner) = text
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+    {
+        ("{", inner, "}")
+    } else if let Some(inner) = text
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    {
+        ("\"", inner, "\"")
+    } else {
+        ("", text, "")
+    };
+    let (name_part, suffix) = split_array_suffix(inner);
+    let ns_prefix = name_part
+        .rfind("::")
+        .map_or("", |idx| &name_part[..idx + 2]);
+    format!("{opening}{ns_prefix}{new_tail}{suffix}{closing}")
 }
 
 /// Split a (already `$`-stripped) variable reference into its base
