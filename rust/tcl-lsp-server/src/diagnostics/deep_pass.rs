@@ -24,13 +24,13 @@ use std::sync::Arc;
 use futures_util::future::FutureExt;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lsp_diagnostics::terminal_if_context;
 use tcl_lsp_documents::provider_source;
+use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::documents::DocumentStore;
-use crate::{
-    Backend, DiagnosticUnavailable, WorkspaceDiagnosticSources, diagnostic_read_cancellation,
-};
+use crate::{Backend, DiagnosticUnavailable, WorkspaceDiagnosticSources};
 
 use super::analysis_passes::{
     compute_compiler_diags_after_base_with_read_cancellations,
@@ -290,7 +290,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
     project: Option<tcl_lsp_db::Project>,
     production: (
         impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
-        Option<&diagnostic_read_cancellation::DiagnosticReadCancellations>,
+        Option<&DiagnosticReadCancellations>,
     ),
 ) -> ControlFlow<(bool, DiagnosticUnavailable), ProducedDiagnosticReport> {
     if !inputs.sidecar_revision.is_published_current() {
@@ -319,7 +319,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
         &compiler_result,
         &project_result,
     );
-    diagnostic_read_cancellation::terminal_if_context(cancellations, provider_completion);
+    terminal_if_context(cancellations, provider_completion);
     let analysis: Arc<AnalysisResult> = match base_result {
         ControlFlow::Continue(a) => a,
         ControlFlow::Break(settled) => {

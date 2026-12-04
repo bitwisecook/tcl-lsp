@@ -41,6 +41,7 @@ use tcl_lsp_session::environment_notice;
 use tcl_lsp_session::token_state::TokenState;
 use tcl_session::config_ini;
 mod current_diagnostics;
+#[cfg(test)]
 mod diagnostic_read_cancellation;
 mod document_transform;
 mod package_source;

@@ -24,16 +24,16 @@ use std::path::Path;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_lsp_session::diagnostic_read_cancellation;
 use tcl_lsp_session::recovery_source::{
-    PreparedCompletenessInput, RecoveryOptions, RecoveryWorkspace, compute_recovery_analysis,
-    prepare_base_completeness_input, report_analysis_worker_panic,
+    RecoveryOptions, RecoveryWorkspace, compute_recovery_analysis, prepare_base_completeness_input,
+    report_analysis_worker_panic,
 };
 use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 
 use super::{RecoveryWidenCtx, SalsaAnalysisCtx};
 use crate::client_sink::ClientSink;
-use crate::diagnostic_read_cancellation;
 use crate::tracked_locks::cancellable_catch;
 
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
@@ -170,28 +170,7 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
             }
         }
     } else {
-        let a_text = text.to_owned();
-        let a_dialect = dialect;
-        // The gate and this actual untracked walk share one prepared owner.
-        let PreparedCompletenessInput {
-            checked_input,
-            untracked_analyser,
-        } = prepared;
-        let (Some(analyser), Ok(input)) = (untracked_analyser, checked_input) else {
-            return ControlFlow::Break(true);
-        };
-        let analysis = crate::rt::spawn_blocking(move || {
-            {
-                Arc::new(
-                    analyser
-                        .with_resolved_input(input.as_ref().clone())
-                        .analyse(&a_text, a_dialect.name),
-                )
-            }
-        })
-        .await
-        .unwrap_or_default();
-        ControlFlow::Continue(analysis)
+        prepared.analyse_untracked(text, dialect).await
     }
 }
 

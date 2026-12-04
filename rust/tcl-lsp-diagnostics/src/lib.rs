@@ -30,6 +30,7 @@ pub mod workspace_diagnostic_sources;
 use serde::Serialize;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_lsp_session::diagnostic_read_cancellation::{DiagnosticReadCancellations, terminal};
 use tcl_lsp_session::positions::lift_span;
 
 /// The reason a diagnostic pass could not publish a current report.
@@ -50,6 +51,16 @@ pub enum DiagnosticUnavailable {
     Unsupported,
     /// The request requires an open document.
     NotOpen,
+}
+
+/// Record unavailable provider context as a terminal diagnostic read outcome.
+pub fn terminal_if_context(
+    scope: Option<&DiagnosticReadCancellations>,
+    completion: Result<(), DiagnosticUnavailable>,
+) {
+    if matches!(completion, Err(DiagnosticUnavailable::Context)) {
+        terminal(scope);
+    }
 }
 
 /// Run the report producers and record the analyser's skip when it ran.

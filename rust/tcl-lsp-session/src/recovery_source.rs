@@ -77,6 +77,28 @@ impl PreparedCompletenessInput {
             ) == Ok(true)
         })
     }
+
+    /// Run the complete untracked document through its prepared analyser.
+    pub async fn analyse_untracked(
+        self,
+        text: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+    ) -> ControlFlow<bool, Arc<AnalysisResult>> {
+        let (Some(analyser), Ok(input)) = (self.untracked_analyser, self.checked_input) else {
+            return ControlFlow::Break(true);
+        };
+        let text = text.to_owned();
+        let analysis = rt::spawn_blocking(move || {
+            Arc::new(
+                analyser
+                    .with_resolved_input(input.as_ref().clone())
+                    .analyse(&text, dialect.name),
+            )
+        })
+        .await
+        .unwrap_or_default();
+        ControlFlow::Continue(analysis)
+    }
 }
 
 /// Diagnostic settings shared by completeness checking and source recovery.
