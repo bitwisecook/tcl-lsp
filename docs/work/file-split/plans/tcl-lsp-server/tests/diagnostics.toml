@@ -116,6 +116,6 @@ items = [
 name = "closed_files"
 doc = "Closed-file badges."
 items = [
-    "fn:closed_diag_badge_cache_is_capped..fn:closed_diag_badge_cap_spares_reopened_documents",
+    "fn:superseded_closed_run_does_not_publish",
     "fn:did_close_retains_diagnostics_for_on_disk_file_with_problems..fn:reschedule_closed_file_diagnostics_clears_badge_when_master_off",
 ]

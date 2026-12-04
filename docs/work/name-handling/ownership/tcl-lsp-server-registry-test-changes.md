@@ -29,7 +29,7 @@ Deleted and publicly rewritten:
 - `publish_closed_is_noop_for_open_document` — removed direct sentinel result-ID/cache assertion for an internal race where a closed publish meets an open document. There is no public request to trigger this exact internal timing.
 - `reschedule_closed_file_diagnostics_clears_badge_when_master_off` — replaced by `turning_diagnostics_off_clears_a_closed_file_badge`, which toggles the diagnostics master setting over LSP and checks the subsequent closed-file `publishDiagnostics` notification is empty.
 
-Retained registry-free tests: `closed_diag_badge_cache_is_capped`, `closed_diag_badge_cap_spares_reopened_documents`, and `superseded_closed_run_does_not_publish`.
+`closed_diag_badge_cache_is_capped` and `closed_diag_badge_cap_spares_reopened_documents` exercise the public badge API in `rust/tcl-lsp-diagnostics/tests/closed_badges.rs`. `superseded_closed_run_does_not_publish` remains in the server and checks the delivery acknowledgement.
 
 ## `src/tests/diagnostics/publication.rs`
 

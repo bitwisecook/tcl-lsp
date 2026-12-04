@@ -612,3 +612,9 @@ The commands crate applies the requested minify tier, filters optimiser
 rewrites through the resolved policy, and translates unminify errors. It
 renders the existing JSON fields with the original byte lengths and UTF-16
 coordinates. The host still selects the source and issues transform receipts.
+
+Diagnostics owns closed-file badge generations, recency and eviction. The
+host holds the document snapshot when it retires a cached report or enqueues
+an empty publication. Reopened documents keep their reports during eviction.
+The two retention tests exercise the public diagnostics API and the stale-run
+test checks the server publisher's acknowledgement.

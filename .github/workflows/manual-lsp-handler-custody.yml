@@ -9,6 +9,7 @@ on:
       - rust/tcl-lsp-commands/src/document_views.rs
       - rust/tcl-lsp-commands/src/minimize_diagnostic.rs
       - rust/tcl-lsp-commands/src/source_transforms.rs
+      - rust/tcl-lsp-diagnostics/src/closed_badges.rs
       - rust/tcl-lsp-diagnostics/src/pull.rs
       - rust/tcl-lsp-diagnostics/src/workspace_diagnostic_sources.rs
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
@@ -119,6 +120,10 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --lib tests::diagnostics::scheduling \
             2>&1 | tee "$RUNNER_TEMP/handler-test/diagnostic-scheduling.log"
+          cargo test --locked -p tcl-lsp-server --lib tests::diagnostics::closed_files \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/closed-diagnostic-delivery.log"
+          cargo test --locked -p tcl-lsp-diagnostics --test closed_badges \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/closed-badges.log"
       - name: Check the workspace handler's source paths
         if: always()
         run: |

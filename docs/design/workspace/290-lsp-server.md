@@ -424,8 +424,9 @@ pack-extension registrations and the Studio source lease, admission,
 publication snapshot and confirmation. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
-outbound messages. It also issues pull result IDs and renders document and
-workspace pull replies from the currently admitted reports. The navigation
+outbound messages. It also issues pull result IDs, renders document and
+workspace pull replies from the currently admitted reports, and bounds
+closed-file badge retention. The navigation
 crate answers snapshot and conditional factory hover, projects captured
 source-view definitions and references, computes folding and outlines, and
 formats navigation responses and full, range and delta semantic tokens.
