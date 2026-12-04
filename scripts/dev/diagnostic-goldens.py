@@ -504,7 +504,11 @@ def _keyed(path: Path) -> dict[str, str]:
         if entry["surface"] == "cli" and entry["file"] == "":
             # A whole CLI run can emit a summary as well as its exit status.
             result = entry["result"]
-            kind = "exit" if isinstance(result, dict) and result.keys() == {"exit"} else "summary"
+            kind = (
+                "exit"
+                if isinstance(result, dict) and result.keys() == {"exit"}
+                else "summary"
+            )
             identity.append(kind)
         key = canonical(identity)
         if key in keyed:

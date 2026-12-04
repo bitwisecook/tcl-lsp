@@ -135,8 +135,13 @@ class DiffTests(unittest.TestCase):
                     payload = []
                 return subprocess.CompletedProcess(argv, 0, json.dumps(payload), "")
 
-            with patch.object(goldens.subprocess, "run", run), redirect_stderr(io.StringIO()):
-                rows = goldens.capture_cli("tcl", [Path(ROOT) / "a.tcl"], ["auto"], ROOT)
+            with (
+                patch.object(goldens.subprocess, "run", run),
+                redirect_stderr(io.StringIO()),
+            ):
+                rows = goldens.capture_cli(
+                    "tcl", [Path(ROOT) / "a.tcl"], ["auto"], ROOT
+                )
             goldens.write_capture(directory / "cli.jsonl", rows)
 
         code, out = run_diff(self.dir / "base", self.dir / "head")
