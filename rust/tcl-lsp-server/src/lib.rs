@@ -35,6 +35,7 @@
 
 use tcl_lsp_session::client_sink;
 use tcl_lsp_session::db_state::DbState;
+use tcl_lsp_session::environment_notice;
 use tcl_lsp_session::token_state::TokenState;
 use tcl_session::config_ini;
 mod current_diagnostics;
@@ -48,7 +49,6 @@ mod proposal_diagnostics;
 mod rewrite_wire;
 mod studio_source;
 use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
-mod environment_notice;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.

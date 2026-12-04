@@ -28,6 +28,7 @@ pub mod diagnostic_read_cancellation;
 pub mod document_path;
 pub mod document_store;
 pub mod edit_order;
+pub mod environment_notice;
 pub mod path_glob;
 pub mod positions;
 pub mod rt;
