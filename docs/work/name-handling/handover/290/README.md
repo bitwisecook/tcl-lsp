@@ -240,3 +240,19 @@ WASI built the release at `353ff6a9f` with warnings denied and passed all
 and reaches the same opaque `puts` definition assertion as the browser.
 Item 587 tracks the shared failure.
 [WASI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47294814888/job/144911703542)
+
+## Final transport custody checks on 4 December 2026
+
+`cargo xtask crate-layer --write` at `59670f486` checked 357 crates,
+318 generated bans and 48 exceptions. The output matched the checked-in
+`deny.toml` byte for byte. All 50 `make xtask-gates` checks passed, and
+the gate-name comparison against `1a63110b` found zero new failures.
+[Gate run and generated file](https://github.com/bitwisecook/tcl-lsp/actions/runs/47299989739)
+
+The subsequent browser and WASI transport builds at `e4d1729e0` both
+succeeded with warnings denied. The browser loaded the supplied pack and
+all eight shipped packs. WASI passed all 27 unit tests, wrote a compiled
+pack cache into the preopen and ran the non-tabulated host hook. Both
+hosts reproduced the opaque-command definition failure in item 587.
+The browser and web extension also reproduced items 586, 588 and 592.
+[Final host build and runtime checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/47296825686)
