@@ -9,6 +9,10 @@ on [step 9](09-tcl-lowering.md) (`tcl-lowering`) and on step 4
 ([diagnostics and optimiser](12-diagnostics-optimiser.md)) and 13
 ([the unit](13-unit-and-db.md)) build on it.
 
+**State, 4 December 2026: built.** `rust/tcl-analysis` holds the
+per-function passes and the executable IR (item 255); `tcl-compiler` depends
+on it. Item 117's evaluation half has not started. See *As built* below.
+
 ## Problem
 
 The overview puts every value and summary pass into one `tcl-analysis` crate
@@ -310,6 +314,81 @@ registration.
 - **Two-tier placement may shift.** If the unit stops reading a pass, or a
   per-function pass starts reading the unit, its tier changes. The
   `module-layers` gate reports that as a back-edge.
+
+## As built
+
+### 255 (4 December 2026)
+
+Handover: [`handover/255`](../../../work/name-handling/handover/255/README.md).
+
+- **The crate.** `rust/tcl-analysis` (106 files, about 46.6k lines) holds
+  `sccp`, `value_transfer`, `type_infer`, `intervals`, `interval_bounds`,
+  `static_loops`, `side_effects`, `value_shapes`, `dataflow_graph`,
+  `condition_facts`, `expression_rewrite`, `scan_predicate`,
+  `executable_ir`, `world_state_ssa`, `dispatch_proof` and
+  `semantic_analysis`, with three modules made in this step:
+  `procedure_summaries`, `scope_aliases` and `trace_facts`. Nothing of
+  `tcl_expr_eval` was left to move (item 280 moved it to `tcl-values`).
+- **Dependencies:** `tcl-lowering`, `tcl-binding`, `tcl-ir`, `tcl-model`,
+  `tcl-values`, `tcl-source`, `tcl-names`, `tcl-expr`, `tcl-dialect`,
+  `tcl-lexer`, `tcl-syntax`, `tcl-cmd-core`, `tcl-registry`,
+  `tcl-native-model`, `tcl-core-types`, `tcl-runtime-api` and `rustc-hash`;
+  no dev-dependencies. A `test-support` feature carries the one fixture the
+  compiler's external tests use (`executable_ir::evaluated_region_test_fixture`);
+  only `tcl-compiler/test-support` enables it, so no test crate gains a
+  feature edge onto it. `cargo tree -p tcl-analysis -e normal` has 67 crates
+  (21 workspace crates) and no `tcl-compiler` or `tcl-catalogue`.
+  `crate-layers.tsv` puts it at layer 4a, rank 7, with `tcl-compiler` at
+  rank 8.
+- **The back-edges, cleared** (`module-layers` before: `tcl-analysis` 50
+  references in 11 pairs; after: none):
+  - `value_transfer::queries::proven_values` and
+    `original_diagnostic_values` read a built unit, so they are the
+    compiler's `value_queries` module (unit tier), not part of the crate;
+    they go to `tcl-unit` with item 258 (item 629).
+    `written_before` stayed in `value_transfer::queries`.
+  - `TypePropagationMetadata::for_function` became the method
+    `FunctionUnit::type_propagation_metadata` in the compiler;
+    `infer_function_return_type` and its `_with_results` form stay in
+    `type_infer`, taking the metadata as an argument.
+  - `is_pure_intrep` and the constant string forms moved to
+    `tcl_values::lattice`; `split_list_values` to `tcl_values::lists`.
+  - The two GVN candidate predicates moved into `semantic_analysis`.
+  - `side_effects`' iRules check reads `DialectProfile::is_irules` directly
+    instead of `taint::is_irules_dialect`, so nothing moved to `tcl-model`.
+  - `types` (with `type_name`) and `semantic_optimisation` moved to
+    `tcl-model`, as step 5 and step 12 planned.
+  - SCCP and value transfer read callee summaries through
+    `procedure_summaries::ProcedureSummaries`, a trait with no lifetime
+    parameter that the compiler's `ModuleProcedures` implements. Its three
+    callback hooks take `&mut dyn FnMut` visitors (`apply_original_*`) so
+    the trait is object-safe; inherent wrappers on
+    `dyn ProcedureSummaries` keep the generic `with_original_*` calls. The
+    summary data types (`ProcedureCall`, `Rerun`, `RerunStance`,
+    `CallTransfer`, ...) moved with the trait. The product `ProcSummary`
+    keyed by `BodyUnitRef` is still INT-e's.
+  - `ModuleTraceFacts` is `trace_facts`; the scope-alias scan
+    (`scan_scope_aliases_with_metadata_context`,
+    `statement_write_trace_targets`) left `optimiser::elimination` for
+    `scope_aliases`.
+  - `mixed_region_plan` stays in the compiler (rank `tcl-native-plan`).
+    `semantic_analysis` hands it a provenance token through
+    `SemanticAnalysisBundle::guarded_intrinsic_provenance`, and the plan
+    methods are the compiler's extension trait `MixedPlans` (item 630
+    moves both with item 256).
+- **Visibility.** 110 declarations were widened to `pub` for the compiler
+  and its consumers (75 items, 33 fields, 2 modules), plus the re-export
+  lines that carry them; none for a test. Each carries a doc comment
+  (`#![deny(missing_docs)]`). There is no `tcl_analysis::api`: consumers
+  name the modules, as for steps 8 and 9 (item 628).
+- **Gates.** `ANALYSIS_TIER_ROOTS`, the layering owners and the analysis and
+  grammar source scans name the crate, so `value-transfers` and
+  `registry-axes` keep their pins on the moved files; `registry-axes`'
+  SCCP-owner check scans both crates. `diag-emission-check` also scans it.
+  `retired-api-gate` rejects `tcl_compiler::<module>` for the 16 moved
+  modules, `types` and `semantic_optimisation`, and the moved item paths.
+- **Measured:** see the handover (rebuild count after an `sccp/` edit,
+  cone size, failsets, bytecode).
 
 ## Corrections to the overview
 
