@@ -146,13 +146,14 @@ impl Backend {
         // post-apply signal a test cannot know whether its document was
         // analysed before or after its config landed.
         let optimiser_profile = self.optimiser_profile.lock().await.name();
-        let library_paths = self.editor_library_paths.lock().await.clone();
+        let workspace = &self.session.workspace;
+        let library_paths = workspace.editor_library_paths.lock().await.clone();
         // Session-wide, like `library_paths`: one scan serves every folder, so
         // there is no per-URI chain to resolve it through.  Reported so a user
         // tracing "why is this file not in the index?" can see the budget the
         // scan actually ran under (issue #2021) — and so a test can wait for a
         // pushed cap to have landed before asserting on the rescan.
-        let workspace_scan_max_files = *self.workspace_scan_max_files.lock().await;
+        let workspace_scan_max_files = *workspace.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
         let spec_pack_publication = self.spec_pack_configuration_report().await;
         let line_length = *self.line_length.lock().await;

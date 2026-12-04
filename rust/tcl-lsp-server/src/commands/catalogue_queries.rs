@@ -22,6 +22,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use tcl_ide_workspace::tcl_install as core_tcl_install;
+use tcl_lsp_session::workspace_state::discover_tcl_installations;
 use tcl_lsp_workspace::package_database::effective_auto_path;
 
 use crate::Backend;
@@ -34,8 +35,9 @@ impl Backend {
     /// the chosen `tcl_library` (or a custom path) back to
     /// `tclLsp.libraryPaths`.
     pub(in super::super) async fn list_tcl_installations_command(&self) -> serde_json::Value {
-        let discovered = Arc::clone(&self.discovered_tcl);
-        let editor_paths = self.editor_library_paths.lock().await.clone();
+        let workspace = &self.session.workspace;
+        let discovered = Arc::clone(&workspace.discovered_tcl);
+        let editor_paths = workspace.editor_library_paths.lock().await.clone();
         let roots: Vec<PathBuf> = self
             .workspace_folder_urls()
             .await
@@ -44,9 +46,7 @@ impl Backend {
             .collect();
         let store = Arc::clone(&self.session.store);
         crate::rt::spawn_blocking(move || {
-            let installs = discovered.get_or_init(|| {
-                core_tcl_install::discover(&core_tcl_install::default_search_bases())
-            });
+            let installs = discovered.get_or_init(discover_tcl_installations);
             let active = effective_auto_path(
                 store.as_ref(),
                 &roots,
