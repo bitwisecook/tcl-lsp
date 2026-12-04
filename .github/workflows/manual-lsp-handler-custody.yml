@@ -20,6 +20,7 @@ on:
       - rust/tcl-lsp-session/src/setting_parsers.rs
       - rust/tcl-lsp-session/src/source_inputs.rs
       - rust/tcl-lsp-session/src/token_refresh.rs
+      - rust/tcl-lsp-session/src/token_state.rs
       - rust/tcl-lsp-session/src/workspace_state.rs
       - rust/tcl-lsp-workspace/src/pack_registrations.rs
       - rust/tcl-lsp-workspace/src/studio_source.rs
