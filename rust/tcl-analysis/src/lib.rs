@@ -35,6 +35,7 @@
 #![deny(missing_docs)]
 
 // Host diagnostics cannot observe the private transcript worker.
+#[cfg(debug_assertions)]
 macro_rules! eprintln {
     ($($arg:tt)*) => {
         if ::tcl_runtime_api::diagnostic_output::host_diagnostics_enabled() {

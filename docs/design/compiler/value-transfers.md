@@ -1408,6 +1408,13 @@ computes it inside the fixed point (`ExistenceRun` in
 any other proven condition, and W210's read-after-`unset` and W213's
 `unset`-of-a-killed-version read it (`FunctionUnit::existence`).
 
+Planned (plan item 626): the solver records existence only for places a
+statement reads. Deletion needs it for written places and their array bases
+too: `set x(k) 1` raises when `x` is a scalar, so O109 may delete it only when
+the base is unbound or an array (#2620). O109, O126 and O108 share one
+deletion proof, which also keeps the last command of a body whose result
+escapes (`proc p {} {set x 1}`).
+
 **The lattice.** Per place, per SSA version of the binding:
 
 ```rust,ignore

@@ -77,6 +77,11 @@ being dropped as a flag.  Known limit: an unrecognised leading `-op` word
 aborts the whole definition in real Tcl; the fold conservatively leaves the
 slot unchanged rather than modelling the abort.
 
+Planned (plan item 622): the definer grammar has no arity and no unknown
+keyword, so a malformed `method` or a misspelt keyword is silent (#2606).
+Definition bodies become ordinary scripts in `::oo::define` and
+`::oo::objdefine`, whose members are registry commands.
+
 ### Manufactured-class visibility
 
 A registered metaclass command's `CommandSpec::manufacturer_methods` describes
@@ -294,6 +299,11 @@ lives in `tcl-syntax` so the analyser and the bytecode VM share one
 implementation without the VM depending on the compiler.
 
 ### Export state vs. implementation (`ClassHierarchy::spine_map`)
+
+Planned (plan item 623): one receiver surface answers which methods a
+receiver can call, with reach, provider, visibility and arity. Today the
+instance inventory, `validate_method_on_class`, completion and `tcl-lsp-db`
+each answer it, and they disagree (#2602–#2605, #2613).
 
 External dispatch reads **two independent facts** off the linearisation, and
 `TclOO` sources them from different classes:

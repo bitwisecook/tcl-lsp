@@ -655,6 +655,14 @@ mod tests {
         check("puts \"hello world\"\n", "puts \"hello world\"");
     }
     #[test]
+    fn keeps_quotes_around_a_close_bracket_inside_a_substitution_2624() {
+        crate::install_surfaces();
+        check(
+            "puts [list {]} {a b} \"]\"]\n",
+            "puts [list {]} {a b} \"]\"]",
+        );
+    }
+    #[test]
     fn keeps_tip461_word_operator_spacing() {
         crate::install_surfaces();
         check(

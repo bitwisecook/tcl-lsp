@@ -344,7 +344,7 @@ Record:
 - rebuild count and time for an edit to `navigation/hover.rs` (today the
   whole server; target `tcl-lsp-navigation` and the transport);
 - each crate's deduplicated normal dependency cone, excluding the crate
-  itself. The native transport may have up to 463 dependencies with the
+  itself. The native transport may have up to 464 dependencies with the
   shipped catalogue installed. Measure it with locked Cargo on
   `x86_64-unknown-linux-gnu` and record the browser and WASI counts too;
 - request latency on the LSP benchmark (the `lsp-client` skill), release
@@ -496,15 +496,18 @@ Only the transport package directly depends on `tower-lsp-server`.
 Handler lookups call the registry directly. The native executable is the
 only source in the package that calls the catalogue to install its surfaces.
 Each Wasm host installs the catalogue at its own entry point. The transport's
-catalogue dependency is native-only. The transport has 238 browser-target
-dependencies and 231 WASI-target dependencies, excluding the package itself.
+catalogue dependency is native-only. The transport has 239 browser-target
+dependencies and 232 WASI-target dependencies after item 255, excluding
+the package itself.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
-and contained 454 immediately before item 290. The current count of 463
-includes the concurrent extraction of `tcl-lowering` in item 254.
+and contained 454 immediately before item 290. The count reached 463
+after item 254 extracted `tcl-lowering`. Item 255 adds `tcl-analysis` as the
+only addition across the three target graphs, bringing the native count
+to 464 at `2b32f8bf`.
 On 4 December 2026 the owner authorised revising the original limit of
 202 with the shipped catalogue retained. The revised maximum is the
-measured 463. At `479ca44d1`, 238 of the
+measured 464. At `479ca44d1`, 238 of the
 462 dependencies came exclusively through the catalogue, including all
 235 `tcl-lib-*` crates. Item 307 covers the separate, conditional move
 of library surfaces to images. The measured hover edit

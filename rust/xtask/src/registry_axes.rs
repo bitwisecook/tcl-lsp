@@ -282,7 +282,6 @@ pub fn run(check: bool) -> Result<ExitCode> {
 }
 
 fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
-    const SCANNED: &[&str] = &["rust/tcl-compiler/src", "rust/tcl-analysis/src"];
     let mut problems = Vec::new();
     for (file, name, variant, payload) in [
         (
@@ -363,8 +362,18 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
         ));
     }
 
+    let parsers = literal_value_parsers(root)?;
+    if parsers.as_slice() != ["rust/tcl-analysis/src/sccp/evaluation.rs"] {
+        problems.push(format!(
+            "parse_literal_value belongs to SCCP, found {parsers:?}"
+        ));
+    }
+    Ok(problems)
+}
+
+fn literal_value_parsers(root: &Path) -> Result<Vec<String>> {
     let mut files = Vec::new();
-    for dir in SCANNED {
+    for dir in ["rust/tcl-compiler/src", "rust/tcl-analysis/src"] {
         collect_rs_files(&root.join(dir), &mut files);
     }
     let mut parsers = Vec::new();
@@ -379,12 +388,7 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
             }
         }
     }
-    if parsers.as_slice() != ["rust/tcl-analysis/src/sccp/evaluation.rs"] {
-        problems.push(format!(
-            "parse_literal_value belongs to SCCP, found {parsers:?}"
-        ));
-    }
-    Ok(problems)
+    Ok(parsers)
 }
 
 fn has_exact_substitution_result(source: &str) -> bool {

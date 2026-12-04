@@ -702,6 +702,9 @@ Every abstention is tagged, so a consumer reports *why* rather than guessing:
 | `cross-file-miss` | the class *name* is known but has no `ClassDef` in the index |
 | `unknown` | bare parameter / global / `upvar` — no local evidence at all |
 
+Planned (plan items 606 and 7): `oo::copy` gives its result a class edge on
+the source's command identity instead of abstaining (#2585, #2609).
+
 A bare class name resolves through Tcl's own candidate order and is **never**
 matched to a same-tailed class in an unrelated namespace, so cross-file
 resolution cannot manufacture a confident false resolution from a namespace
