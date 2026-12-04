@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod admission;
+pub mod closed_badges;
 pub mod policy_layers;
 pub mod publisher;
 pub mod pull;

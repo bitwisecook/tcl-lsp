@@ -31,6 +31,7 @@ use crate::documents::DocumentStore;
 use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
 use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources, vfs};
+use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticBadges;
 use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 use tcl_lsp_session::client_sink::ClientSink;
 
@@ -56,9 +57,9 @@ pub(in super::super) struct DeliveryCtx<'a> {
     pub(in super::super) store: &'a Arc<dyn vfs::SourceStore>,
     pub(in super::super) diag_slots: &'a Arc<Mutex<HashMap<Uri, DiagSlot>>>,
     pub(in super::super) pull_diag_cache: &'a Arc<Mutex<HashMap<Uri, PullDiagEntry>>>,
-    /// The closed-file generation map, consulted by the currency guard for a
+    /// The closed-file badge state, consulted by the currency guard for a
     /// [`DiagCurrency::ClosedFromDisk`] run.
-    pub(in super::super) closed_diag_gen: &'a Arc<Mutex<HashMap<Uri, u64>>>,
+    pub(in super::super) closed_diagnostic_badges: &'a ClosedDiagnosticBadges,
     /// The source and pack/registry publication consumed by this run.
     pub(in super::super) source: &'a str,
     pub(in super::super) pack_seq: u64,
@@ -137,9 +138,8 @@ impl DeliveryCtx<'_> {
     /// to the open path, and a superseding close / watched-change refresh drops
     /// this older run so it cannot publish stale diagnostics.
     ///
-    /// The `closed_diag_gen` lock is taken *inside* the held `documents` lock
-    /// (the `documents` → `closed_diag_gen` order; the generation is only ever
-    /// bumped without `documents` held), so the nesting is cycle-free.
+    /// The closed generation is checked inside the held `documents` lock.
+    /// Starting a new closed run bumps the generation without `documents`.
     pub(in super::super) async fn is_current(&self, docs: &HashMap<Uri, DocumentState>) -> bool {
         match self.currency {
             DiagCurrency::Open(revision) => docs
@@ -147,7 +147,10 @@ impl DeliveryCtx<'_> {
                 .is_some_and(|doc| doc.revision == revision),
             DiagCurrency::ClosedFromDisk(generation) => {
                 !docs.contains_key(self.uri)
-                    && self.closed_diag_gen.lock().await.get(self.uri) == Some(&generation)
+                    && self
+                        .closed_diagnostic_badges
+                        .is_current(self.uri, generation)
+                        .await
             }
         }
     }
@@ -233,32 +236,12 @@ impl DeliveryCtx<'_> {
     /// `documents` is held. Client I/O does not: this waits for the publisher's
     /// acknowledgement only after releasing the map. A close or newer edit
     /// therefore orders before or after this commit without a check/send race.
-    /// Production publishers complete their pass from the issued result id
-    /// ([`Self::delivered_current_report`]); this boolean form is the tests'.
-    #[cfg(test)]
-    pub(in super::super) async fn deliver_if_current(&self, diags: Vec<Diagnostic>) -> bool {
-        self.delivered_current_report(diags).await.is_some()
-    }
-
-    #[cfg(test)]
-    async fn delivered_current_report(&self, diags: Vec<Diagnostic>) -> Option<String> {
-        self.delivered_report_with_inputs(diags, true).await
-    }
-
     pub(in super::super) async fn delivered_non_tcl_report(
         &self,
         diags: Vec<Diagnostic>,
     ) -> Option<String> {
-        self.delivered_report_with_inputs(diags, false).await
-    }
-
-    async fn delivered_report_with_inputs(
-        &self,
-        diags: Vec<Diagnostic>,
-        sidecar_required: bool,
-    ) -> Option<String> {
         let publication = {
-            let _inputs = self.input_guard(sidecar_required).await?;
+            let _inputs = self.input_guard(false).await?;
             let docs = self.documents.lock("deliver_if_current").await;
             if !self.is_current(&docs).await {
                 return None;
@@ -274,8 +257,7 @@ impl DeliveryCtx<'_> {
     /// Deliver the progressive **fast tier** — push-only, and only to a
     /// push client — iff the document is still at this run's `revision`.
     ///
-    /// Deliberately *not* [`deliver_if_current`]: the fast tier must **never**
-    /// prime the pull-diagnostic cache.  The pull path
+    /// The fast tier must **never** prime the pull-diagnostic cache.  The pull path
     /// (`textDocument/diagnostic`) always serves or computes the *complete* deep
     /// set; a cache primed with the incomplete fast tier would let a pull in the
     /// window return a partial report.  A pull-capable client is skipped outright
@@ -416,7 +398,7 @@ impl DiagInputs {
             store: &self.store,
             diag_slots: &self.diag_slots,
             pull_diag_cache: &self.pull_diag_cache,
-            closed_diag_gen: &self.closed_diag_gen,
+            closed_diagnostic_badges: &self.closed_diagnostic_badges,
             source,
             pack_seq: self.pack_seq,
             pack_set: Some(&self.pack_set),
