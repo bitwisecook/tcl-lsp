@@ -48,7 +48,7 @@ use tcl_core_types::DiagCode;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::sccp::{BranchFactKind, ConstantBranch};
+use tcl_analysis::sccp::{BranchFactKind, ConstantBranch};
 use tcl_binding::command_binding::cfg::Terminator;
 
 use super::helpers::expr_simplify::{
@@ -586,7 +586,7 @@ mod tests {
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use crate::expr_ast::{BinOp, ExprNode};
     use crate::interprocedural::InterproceduralAnalysis;
-    use crate::sccp::{ConstantBranch, SccpResult};
+    use tcl_analysis::sccp::{ConstantBranch, SccpResult};
     use tcl_binding::command_binding::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
     use tcl_lowering::ssa::{SsaBlock, SsaFunction, Symbol};
     use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -849,7 +849,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -866,7 +866,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "t"]),
             executable_edges: HashSet::default(),
@@ -877,7 +877,7 @@ mod tests {
                 value: true,
                 taken_target: "t".into(),
                 not_taken_target: "e".into(),
-                kind: crate::sccp::BranchFactKind::Applied,
+                kind: tcl_analysis::sccp::BranchFactKind::Applied,
             }],
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -928,7 +928,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -945,7 +945,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "e"]),
             executable_edges: HashSet::default(),
@@ -956,7 +956,7 @@ mod tests {
                 value: false,
                 taken_target: "e".into(),
                 not_taken_target: "t".into(),
-                kind: crate::sccp::BranchFactKind::Applied,
+                kind: tcl_analysis::sccp::BranchFactKind::Applied,
             }],
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -1001,7 +1001,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -1018,7 +1018,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "e"]),
             executable_edges: HashSet::default(),
@@ -1029,7 +1029,7 @@ mod tests {
                 value: false,
                 taken_target: "e".into(),
                 not_taken_target: "t".into(),
-                kind: crate::sccp::BranchFactKind::Applied,
+                kind: tcl_analysis::sccp::BranchFactKind::Applied,
             }],
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -1071,7 +1071,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -1088,7 +1088,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "mid", "inner_else"]),
             executable_edges: HashSet::default(),
@@ -1100,7 +1100,7 @@ mod tests {
                     value: true,
                     taken_target: "mid".into(),
                     not_taken_target: "after".into(),
-                    kind: crate::sccp::BranchFactKind::Applied,
+                    kind: tcl_analysis::sccp::BranchFactKind::Applied,
                 },
                 ConstantBranch {
                     block: "mid".into(),
@@ -1109,7 +1109,7 @@ mod tests {
                     value: false,
                     taken_target: "inner_else".into(),
                     not_taken_target: "inner_then".into(),
-                    kind: crate::sccp::BranchFactKind::Applied,
+                    kind: tcl_analysis::sccp::BranchFactKind::Applied,
                 },
             ],
         };
@@ -1172,7 +1172,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -1189,7 +1189,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values,
             executable_blocks: id_set(&cfg, &["entry", "mid", "t", "e"]),
             executable_edges: HashSet::default(),
@@ -1202,7 +1202,7 @@ mod tests {
                 value: true,
                 taken_target: "t".into(),
                 not_taken_target: "e".into(),
-                kind: crate::sccp::BranchFactKind::Applied,
+                kind: tcl_analysis::sccp::BranchFactKind::Applied,
             }],
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -1248,7 +1248,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -1265,7 +1265,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values,
             executable_blocks: id_set(&cfg, &["entry", "t", "e"]),
             executable_edges: HashSet::default(),
@@ -1303,7 +1303,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -1320,7 +1320,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "t"]),
             executable_edges: HashSet::default(),
@@ -1331,7 +1331,7 @@ mod tests {
                 value: true,
                 taken_target: "t".into(),
                 not_taken_target: "e".into(),
-                kind: crate::sccp::BranchFactKind::Applied,
+                kind: tcl_analysis::sccp::BranchFactKind::Applied,
             }],
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -1372,7 +1372,7 @@ mod tests {
             required_math_invocations: Vec::new(),
             required_expression_preparations: Vec::new(),
             explanations: Vec::new(),
-            route_tally: crate::value_transfer::RouteTally::default(),
+            route_tally: tcl_analysis::value_transfer::RouteTally::default(),
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
@@ -1389,7 +1389,7 @@ mod tests {
             existence_guards: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
-            completion: crate::sccp::RunCompletion::default(),
+            completion: tcl_analysis::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["switch_probe_0", "arm_a"]),
             executable_edges: HashSet::default(),
@@ -1400,7 +1400,7 @@ mod tests {
                 value: true,
                 taken_target: "arm_a".into(),
                 not_taken_target: "switch_next_1".into(),
-                kind: crate::sccp::BranchFactKind::Applied,
+                kind: tcl_analysis::sccp::BranchFactKind::Applied,
             }],
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));

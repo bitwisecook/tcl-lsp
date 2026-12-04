@@ -37,6 +37,27 @@ impl FunctionUnit {
         self.source_metadata_input.as_ref()
     }
 
+    /// Borrow all typing premises from this function's genuine input.
+    /// Missing input, a foreign store or inconsistent source policy declines.
+    #[must_use]
+    pub fn type_propagation_metadata<'a>(
+        &'a self,
+        registry: tcl_registry::facts::FactView<'a>,
+    ) -> Option<tcl_analysis::type_infer::TypePropagationMetadata<'a>> {
+        let input = self.source_metadata_input()?;
+        let context = self.invocation_metadata_context(registry)?;
+        let config = self.source_lexer_config();
+        if config.normalized() != input.lexer_config().normalized() {
+            return None;
+        }
+        Some(tcl_analysis::type_infer::TypePropagationMetadata {
+            registry,
+            context: Some(context),
+            config,
+            numbers: input.unit_profile().grammar.numbers,
+        })
+    }
+
     /// Exact grammar used to construct this function's source facts.
     #[must_use]
     pub const fn source_lexer_config(&self) -> tcl_lexer::LexerConfig {
@@ -98,16 +119,16 @@ impl FunctionUnit {
     /// Known contents and producer obligations for diagnostics, without erasure permission.
     /// Guarded/carrierless fixture units may have no separate semantic projection.
     #[must_use]
-    pub fn semantic_values(&self) -> Option<&crate::sccp::SemanticValueFacts> {
+    pub fn semantic_values(&self) -> Option<&tcl_analysis::sccp::SemanticValueFacts> {
         self.has_original_semantic_value_owner().then_some(())?;
         self.semantic_value_projection.get(&self.cfg, &self.ssa)
     }
 
     /// Diagnostic knowledge keeps producers and never grants an executable replacement.
-    pub(crate) fn diagnostic_value_facts(&self) -> crate::sccp::DiagnosticValueFacts<'_> {
+    pub(crate) fn diagnostic_value_facts(&self) -> tcl_analysis::sccp::DiagnosticValueFacts<'_> {
         self.semantic_values().map_or_else(
-            || crate::sccp::DiagnosticValueFacts::compatibility(&self.sccp),
-            crate::sccp::DiagnosticValueFacts::from_semantic,
+            || tcl_analysis::sccp::DiagnosticValueFacts::compatibility(&self.sccp),
+            tcl_analysis::sccp::DiagnosticValueFacts::from_semantic,
         )
     }
 
@@ -225,14 +246,14 @@ impl FunctionUnit {
     /// The statement and word of this unit whose source range is `span`
     /// (absolute, as [`Self::abs_span`] gives it), when a call in a block
     /// the solver reached wrote it: the address
-    /// [`crate::value_transfer::proven_word_value`] reads. A word is matched
+    /// [`crate::value_queries::proven_word_value`] reads. A word is matched
     /// by its whole range or by its representative token's, `0` being the
     /// command's own.
     #[must_use]
     pub fn word_at(
         &self,
         span: tcl_lexer::Span,
-    ) -> Option<(crate::value_transfer::StatementId, usize)> {
+    ) -> Option<(crate::value_queries::StatementId, usize)> {
         let mut blocks: Vec<tcl_binding::command_binding::cfg::BlockId> =
             self.sccp.executable_blocks.iter().copied().collect();
         blocks.sort_unstable();
@@ -262,7 +283,7 @@ impl FunctionUnit {
                                 .get(at)
                                 .is_some_and(|&token| self.abs_span(token) == span)
                     })?;
-                    Some((crate::value_transfer::StatementId { block, index }, word))
+                    Some((crate::value_queries::StatementId { block, index }, word))
                 })
         })
     }

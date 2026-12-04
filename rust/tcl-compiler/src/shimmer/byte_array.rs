@@ -59,7 +59,7 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::{ByteArrayEffect, BytePayloadSpec, TclType};
 
-use crate::sccp::cfg_order;
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::registry_invocation::NormalRepresentationInvocation;
@@ -247,7 +247,7 @@ fn byte_warning(
 /// Forward byte-provenance dataflow state for one function.
 struct ByteCorruption<'a> {
     context: super::ShimmerContext<'a>,
-    folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
+    folded: &'a HashMap<ValueKey, tcl_analysis::value_transfer::FoldedType>,
     prov: HashMap<ValueKey, ByteProvInfo>,
     warnings: Vec<ShimmerWarning>,
 }
@@ -255,7 +255,7 @@ struct ByteCorruption<'a> {
 impl<'a> ByteCorruption<'a> {
     fn new(
         context: super::ShimmerContext<'a>,
-        folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
+        folded: &'a HashMap<ValueKey, tcl_analysis::value_transfer::FoldedType>,
         _payload_layouts: &HashMap<&'static str, BytePayloadSpec>,
     ) -> Self {
         Self {
@@ -279,7 +279,7 @@ impl<'a> ByteCorruption<'a> {
             let constructed = self
                 .folded
                 .get(&key)
-                .and_then(crate::value_transfer::FoldedType::constructed_intrep);
+                .and_then(tcl_analysis::value_transfer::FoldedType::constructed_intrep);
             if constructed == Some(TclType::ByteArray) {
                 self.prov
                     .insert(key, ByteProvInfo::binary(Some(span), label.to_owned()));
@@ -815,7 +815,7 @@ impl<'a> ByteCorruption<'a> {
 pub(crate) fn find_byte_array_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    sccp: &crate::sccp::SccpResult,
+    sccp: &tcl_analysis::sccp::SccpResult,
     context: super::ShimmerContext<'_>,
     payload_layouts: &HashMap<&'static str, BytePayloadSpec>,
 ) -> Vec<ShimmerWarning> {

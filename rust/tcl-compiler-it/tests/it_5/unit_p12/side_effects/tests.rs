@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::side_effects::*;
+use tcl_analysis::side_effects::*;
 use tcl_dialect::model::Family;
 use tcl_dialect::model::SurfaceLayer;
 use tcl_model::side_effects::{

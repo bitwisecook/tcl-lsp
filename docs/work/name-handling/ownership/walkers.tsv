@@ -14,7 +14,6 @@ rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	infer_list_length_
 rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	sole_command:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_class_name:resolve_class_name	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_retained_logical_class_name:resolve_retained_logical_class_name	-	1
-rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_super_name:resolve_super_name	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name:resolve_written_class_name	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_context:resolve_written_class_name_in_context	-	1
 rust/tcl-compiler/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_scope:resolve_written_class_name_in_scope	-	1
@@ -131,8 +130,8 @@ rust/tcl-compiler/src/interprocedural/eager.rs	source-reader	script:segment_comm
 rust/tcl-compiler/src/interprocedural/parameter_observations.rs	source-reader	original_word_reference_names:native_script_words_in_with_purpose	-	1
 rust/tcl-compiler/src/interprocedural/return_summaries.rs	source-walk	walk_collect_param_refs:walk_collect_param_refs	-	1
 rust/tcl-compiler/src/interprocedural/substitution_calls.rs	source-reader	scan_source_for_calls:segment_commands_with_offset_and_config	-	1
-rust/tcl-compiler/src/interval_bounds.rs	source-walk	walk_eager:walk_eager	-	1
-rust/tcl-compiler/src/interval_bounds.rs	source-walk	walk_eager_at:walk_eager_at	-	1
+rust/tcl-analysis/src/interval_bounds.rs	source-walk	walk_eager:walk_eager	-	1
+rust/tcl-analysis/src/interval_bounds.rs	source-walk	walk_eager_at:walk_eager_at	-	1
 rust/tcl-ir/src/source_bpf_command.rs	source-reader	original_configured_command_words:native_script_words_in_with_purpose	-	1
 rust/tcl-binding/src/ir_helpers/command_words.rs	source-reader	tokenise_command_words:segment_commands_with_offset_and_config	-	1
 rust/tcl-binding/src/ir_helpers/evaluated_substitutions.rs	source-walk	walk_clause_scripts:walk_clause_scripts	-	1
@@ -244,12 +243,12 @@ rust/tcl-compiler/src/unit_scope/unit_linkage.rs	source-walk	walk_module_scripts
 rust/tcl-compiler/src/unit_scope/unit_linkage.rs	source-walk	walk_script:walk_script	-	1
 rust/tcl-compiler/src/unit_scope/unit_linkage.rs	source-walk	walk_statement:walk_statement	-	1
 rust/tcl-compiler/src/uri_split.rs	source-walk	walk_expr:walk_expr	-	1
-rust/tcl-compiler/src/value_shapes.rs	source-reader	command_substitution_tokens:segment_commands_with_offset_and_config	-	1
-rust/tcl-compiler/src/value_shapes.rs	source-reader	value_word_with_config:segment_commands_with_offset_and_config	-	1
-rust/tcl-compiler/src/value_transfer/enumeration_state.rs	source-reader	run_nested:segment_commands_with_offset_and_config	-	1
-rust/tcl-compiler/src/value_transfer/protected_scripts.rs	source-reader	protected_script:segment_commands_with_offset_and_config	-	1
-rust/tcl-compiler/src/value_transfer/queries/proven_values.rs	source-reader	return_command_tokens:segment_commands_with_offset_and_config	-	1
-rust/tcl-compiler/src/value_transfer/scripts.rs	source-reader	run_script:segment_commands_with_offset_and_config	-	1
+rust/tcl-analysis/src/value_shapes.rs	source-reader	command_substitution_tokens:segment_commands_with_offset_and_config	-	1
+rust/tcl-analysis/src/value_shapes.rs	source-reader	value_word_with_config:segment_commands_with_offset_and_config	-	1
+rust/tcl-analysis/src/value_transfer/enumeration_state.rs	source-reader	run_nested:segment_commands_with_offset_and_config	-	1
+rust/tcl-analysis/src/value_transfer/protected_scripts.rs	source-reader	protected_script:segment_commands_with_offset_and_config	-	1
+rust/tcl-compiler/src/value_queries/proven_values.rs	source-reader	return_command_tokens:segment_commands_with_offset_and_config	-	1
+rust/tcl-analysis/src/value_transfer/scripts.rs	source-reader	run_script:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/var_escape/cfg_propagation/walker.rs	source-walk	walk_block:walk_block	-	1
 rust/tcl-compiler/src/var_escape/known_names.rs	source-walk	visit_one:visit_one	-	1
 rust/tcl-compiler/src/var_escape/slot_resolution.rs	source-walk	walk_statements:walk_statements	-	1
@@ -307,7 +306,7 @@ rust/tcl-ide-model/src/source_walk.rs	source-walk	walk_same_frame:walk_same_fram
 rust/tcl-ide-names/src/declaration_outline.rs	source-reader	collect:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-names/src/declaration_outline.rs	source-reader	collect_configured:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-names/src/declaration_outline.rs	source-reader	configured_command:segment_commands_with_offset_and_config	-	1
-rust/tcl-ide-names/src/object_dispatch.rs	source-reader	declared_self_dispatch_at:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/object_dispatch.rs	source-reader	find_self_dispatch_selector:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/object_dispatch.rs	source-reader	object_dispatch_mask:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/object_dispatch.rs	source-reader	original_object_configuration_anchor:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/original_name_edit.rs	source-reader	logical_word_edit:native_script_words_in	-	1

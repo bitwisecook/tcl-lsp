@@ -47,6 +47,7 @@ tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-vm = { path = "../tcl-vm" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-bytecode = { path = "../tcl-bytecode" }
+tcl-analysis = { path = "../tcl-analysis" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }

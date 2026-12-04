@@ -30,13 +30,13 @@ use tcl_registry::model::semantic::SemanticContext;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::representation_plan::{SharingState, VarStorage};
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::types::{TypeLattice, TypeShape};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary, analyse_var_escape_cu_with_registry};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_lowering::ssa::Symbol;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::{TypeLattice, TypeShape};
 
 mod authored_source;
 pub use authored_source::{
@@ -516,7 +516,7 @@ fn nested_call_tokens(
     let parent = parent?;
     let word = parent.words().get(argument.checked_add(1)?)?;
     let mut commands =
-        crate::value_shapes::command_substitution_tokens(word, Some(parent), config)?;
+        tcl_analysis::value_shapes::command_substitution_tokens(word, Some(parent), config)?;
     (commands.len() == 1).then(|| commands.remove(0))
 }
 

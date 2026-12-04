@@ -18,13 +18,18 @@
 
 //! Navigation computation over captured Tcl source and analysis.
 
+// Blocking providers retain the compiler's nested source-evidence graph.
+#![recursion_limit = "256"]
 #![forbid(unsafe_code)]
 
 pub mod code_actions;
 pub mod document_features;
+pub mod document_ranges;
+pub mod logical_calls;
 pub mod responses;
 pub mod semantic_tokens;
 pub mod source_views;
+pub mod workspace_calls;
 
 use std::ops::ControlFlow;
 

@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 
 mod diagnostic_pass;
 mod direct_report;
+pub(super) use direct_report::ProducedDirectDiagnosticReport;
 mod proposal;
 mod published_reports;
 

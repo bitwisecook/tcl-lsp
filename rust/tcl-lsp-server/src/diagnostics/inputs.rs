@@ -107,7 +107,7 @@ impl Backend {
     ) -> provider_source::ProviderDialectSources<FolderConfig> {
         provider_source::ProviderDialectSources::new(
             &self.session.dialects,
-            &self.folder_configs,
+            &self.session.folder_configs,
             |config| config.dialect.as_deref(),
             Self::dialect_for_closed_sync,
         )
@@ -266,7 +266,7 @@ impl Backend {
     /// root and only name patterns can match.
     async fn diagnostics_exclude_config(&self, uri: &Uri) -> (Vec<String>, Option<PathBuf>) {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             let mut best: Option<&(Uri, FolderConfig)> = None;
             for entry in configs.iter() {
                 if uri_under_folder(uri.as_str(), entry.0.as_str())

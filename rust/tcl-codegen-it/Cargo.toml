@@ -38,6 +38,7 @@ tcl-codegen = { path = "../tcl-codegen" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-bytecode = { path = "../tcl-bytecode" }
+tcl-analysis = { path = "../tcl-analysis" }
 tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }

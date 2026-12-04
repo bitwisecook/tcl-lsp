@@ -22,7 +22,7 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::sccp::BuiltinFoldInputs; // p07-parent-use
+use tcl_analysis::sccp::BuiltinFoldInputs; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -40,7 +40,7 @@ fn folds() -> BuiltinFoldInputs<'static> {
         dialect: None,
         defining_class: None,
         registry_engine: false,
-        trust: tcl_compiler::sccp::FoldTrust::WholeModule,
+        trust: tcl_analysis::sccp::FoldTrust::WholeModule,
         proven_pure_parameters: false,
     }
 }

@@ -18,7 +18,15 @@
 
 //! The `LanguageServer` implementation: every LSP request and notification handler.
 
-use crate::service::jsonrpc;
+use std::sync::Arc;
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_navigation::document_features::formatting;
+use tcl_lsp_navigation::{document_features, document_ranges};
+use tcl_lsp_session::document_requests::{DocumentRequestHost, LocalDocumentSource};
+use tcl_lsp_session::serve_error::ServeResult;
+
+use crate::service::{error, jsonrpc};
 
 use super::{
     Backend, CallHierarchyIncomingCall, CallHierarchyIncomingCallsParams, CallHierarchyItem,
@@ -39,10 +47,34 @@ use super::{
     SemanticTokensFullDeltaResult, SemanticTokensParams, SemanticTokensRangeParams,
     SemanticTokensRangeResult, SemanticTokensResult, SignatureHelp, SignatureHelpParams,
     TextDocumentPositionParams, TextEdit, TypeHierarchyItem, TypeHierarchyPrepareParams,
-    TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, WillSaveTextDocumentParams,
+    TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri, WillSaveTextDocumentParams,
     WorkspaceDiagnosticParams, WorkspaceDiagnosticReportResult, WorkspaceEdit,
     WorkspaceSymbolParams, WorkspaceSymbolResponse,
 };
+
+impl DocumentRequestHost for Backend {
+    async fn feature_enabled(&self, feature: &str, uri: &Uri) -> bool {
+        Backend::feature_enabled(self, feature, uri).await
+    }
+
+    async fn read_local_document(&self, uri: &Uri) -> ServeResult<Option<LocalDocumentSource>> {
+        let doc = Backend::read_local_document(self, uri).await?;
+        Ok(doc.map(|doc| LocalDocumentSource {
+            text: doc.text,
+            dialect: doc.dialect,
+        }))
+    }
+
+    async fn analysis_for(
+        &self,
+        uri: &Uri,
+        source: &LocalDocumentSource,
+    ) -> ServeResult<Arc<AnalysisResult>> {
+        Backend::analysis_for(self, uri, Arc::clone(&source.text), source.dialect.clone())
+            .await
+            .map_err(Into::into)
+    }
+}
 
 impl LanguageServer for Backend {
     async fn initialize(&self, params: InitializeParams) -> jsonrpc::Result<InitializeResult> {
@@ -92,14 +124,18 @@ impl LanguageServer for Backend {
         &self,
         params: FoldingRangeParams,
     ) -> jsonrpc::Result<Option<Vec<FoldingRange>>> {
-        self.serve_folding_range(params).await
+        document_features::folding_range(self, &self.session.database, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn document_symbol(
         &self,
         params: DocumentSymbolParams,
     ) -> jsonrpc::Result<Option<DocumentSymbolResponse>> {
-        self.serve_document_symbol(params).await
+        document_features::document_symbol(self, &self.session.database, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn completion(
@@ -194,7 +230,9 @@ impl LanguageServer for Backend {
         &self,
         params: LinkedEditingRangeParams,
     ) -> jsonrpc::Result<Option<LinkedEditingRanges>> {
-        self.serve_linked_editing_range(params).await
+        document_ranges::linked_editing_range(self, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn diagnostic(
@@ -276,21 +314,27 @@ impl LanguageServer for Backend {
         &self,
         params: DocumentFormattingParams,
     ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        self.serve_formatting(params).await
+        formatting::format_document(self, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn range_formatting(
         &self,
         params: DocumentRangeFormattingParams,
     ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        self.serve_range_formatting(params).await
+        formatting::format_range(self, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn selection_range(
         &self,
         params: SelectionRangeParams,
     ) -> jsonrpc::Result<Option<Vec<SelectionRange>>> {
-        self.serve_selection_range(params).await
+        document_ranges::selection_range(self, params)
+            .await
+            .map_err(error::encode)
     }
 
     async fn prepare_rename(

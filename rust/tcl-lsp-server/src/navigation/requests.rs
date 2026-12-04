@@ -24,18 +24,16 @@ use crate::{
     ControlFlow, DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams,
     GotoDeclarationParams, GotoDeclarationResponse, GotoDefinitionParams, GotoDefinitionResponse,
     GotoImplementationParams, GotoImplementationResponse, GotoTypeDefinitionParams,
-    GotoTypeDefinitionResponse, Hover, HoverParams, LinkedEditingRangeParams, LinkedEditingRanges,
-    Location, OriginalIndexedSourceLocation, Range, ReferenceParams, SelectionRange,
-    SelectionRangeParams, SignatureHelp, SignatureHelpParams, TypeHierarchyItem,
+    GotoTypeDefinitionResponse, Hover, HoverParams, Location, OriginalIndexedSourceLocation,
+    ReferenceParams, SignatureHelp, SignatureHelpParams, TypeHierarchyItem,
     TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri,
-    core_declaration, core_implementation, core_linked_editing_range, core_references,
-    core_selection_range, core_sig, core_type_definition, core_type_hierarchy, dedup_locations,
-    implementation_inventory, jsonrpc, lift_lsp_range, position_is_command_head,
-    type_definition_locations,
+    core_declaration, core_implementation, core_references, core_sig, core_type_definition,
+    core_type_hierarchy, dedup_locations, implementation_inventory, jsonrpc, lift_lsp_range,
+    position_is_command_head, type_definition_locations,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
-use tcl_lsp_navigation::responses::{lift_hover, lift_signature_help, materialise_selection_range};
+use tcl_lsp_navigation::responses::{lift_hover, lift_signature_help};
 use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
@@ -102,7 +100,7 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let ranges = crate::rt::spawn_blocking(move || {
@@ -747,121 +745,6 @@ impl Backend {
         self.type_hierarchy_walk(params.item, true).await
     }
 
-    pub(crate) async fn serve_linked_editing_range(
-        &self,
-        params: LinkedEditingRangeParams,
-    ) -> jsonrpc::Result<Option<LinkedEditingRanges>> {
-        if !self
-            .feature_enabled(
-                "linkedEditingRange",
-                &params.text_document_position_params.text_document.uri,
-            )
-            .await
-        {
-            return Ok(None);
-        }
-        // `S-linked-editing-range-rich`: when the cursor sits
-        // on a proc declaration's name or inside the proc's
-        // body, return every range that should be edited in
-        // lock-step (the declaration plus any self-call sites
-        // inside the body).  Editors then paint these as
-        // linked-edit chips so renaming one updates the others
-        // as the user types.
-        let uri = params
-            .text_document_position_params
-            .text_document
-            .uri
-            .clone();
-        let Some(doc) = self.read_local_document(&uri).await? else {
-            return Ok(None);
-        };
-        let pos = params.text_document_position_params.position;
-        let analysis = self
-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
-            .await?;
-        let result = crate::rt::spawn_blocking(move || {
-            core_linked_editing_range::linked_editing_ranges(
-                &doc.text,
-                pos.line,
-                pos.character,
-                &analysis,
-                |document, identity, cursor| {
-                    tcl_ide_edit::original_command_rename::original_command_prepare_span(
-                        document, identity, cursor,
-                    )
-                    .is_ok()
-                },
-            )
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("linked_editing_range worker panicked: {err}").into(),
-            data: None,
-        })?;
-        let Some(linked) = result else {
-            return Ok(None);
-        };
-        Ok(Some(LinkedEditingRanges {
-            ranges: linked.ranges.into_iter().map(lift_lsp_range).collect(),
-            word_pattern: Some(linked.word_pattern),
-        }))
-    }
-
-    pub(crate) async fn serve_selection_range(
-        &self,
-        params: SelectionRangeParams,
-    ) -> jsonrpc::Result<Option<Vec<SelectionRange>>> {
-        if !self
-            .feature_enabled("selectionRange", &params.text_document.uri)
-            .await
-        {
-            return Ok(None);
-        }
-        let uri = params.text_document.uri.clone();
-        let positions = params.positions;
-        let Some(doc) = self.read_local_document(&uri).await? else {
-            return Ok(None);
-        };
-        let analysis = self
-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
-            .await?;
-        let result = crate::rt::spawn_blocking(move || {
-            positions
-                .into_iter()
-                .map(|pos| {
-                    let chain = core_selection_range::selection_range_for_dialect(
-                        &doc.text,
-                        pos.line,
-                        pos.character,
-                        Some(&analysis),
-                        tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
-                    );
-                    // The LSP spec requires `result[i]` to answer
-                    // `positions[i]`, so every position must yield a range.
-                    // When no chain is found (e.g. the cursor sits on empty
-                    // space), fall back to a degenerate range at the cursor
-                    // itself rather than dropping the entry, which would
-                    // misalign the client's cursor-to-range pairing.
-                    materialise_selection_range(&chain).unwrap_or(SelectionRange {
-                        range: Range {
-                            start: pos,
-                            end: pos,
-                        },
-                        parent: None,
-                    })
-                })
-                .collect::<Vec<SelectionRange>>()
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("selection_range worker panicked: {err}").into(),
-            data: None,
-        })?;
-        Ok(Some(result))
-    }
-
     pub(crate) async fn serve_signature_help(
         &self,
         params: SignatureHelpParams,
@@ -890,7 +773,7 @@ impl Backend {
         // `S-signature-help-rich` surface signatures for
         // built-in commands (e.g. `puts`, `lsearch`) without
         // requiring a user proc with the same name.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -950,7 +833,7 @@ impl Backend {
         // hover result cache — walking the cached analysis is cheap, and the
         // query graph already avoids re-analysing).  Worker-offload via
         // `spawn_blocking` keeps the LSP event loop responsive.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;

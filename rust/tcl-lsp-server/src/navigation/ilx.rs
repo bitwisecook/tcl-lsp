@@ -189,8 +189,7 @@ impl Backend {
         } else {
             // This explicit JavaScript/source-only route has no Tcl document
             // input or evaluated handle; identity references do not infer one.
-            self.registry_for_dialect(core_ilx::EXTENSION_RULE_DIALECT)
-                .await
+            crate::registry_for_dialect(&self.session.packs, core_ilx::EXTENSION_RULE_DIALECT).await
         };
         // First the anchor under the cursor and the rule files its relation
         // reads; then each of those files' own input, so a sibling is scanned
@@ -310,9 +309,9 @@ impl Backend {
         let plugins = self.all_ilx_plugin_roots().await;
         // JavaScript has no Tcl dialect of its own, so the rule files it is
         // matched against are read with the dialect that owns the ILX surface.
-        let registry = self
-            .registry_for_dialect(core_ilx::EXTENSION_RULE_DIALECT)
-            .await;
+        let registry =
+            crate::registry_for_dialect(&self.session.packs, core_ilx::EXTENSION_RULE_DIALECT)
+                .await;
         let document = core_ilx::IlxDocument { path: &path, text };
         let registration = core_ilx::registration_at(document, line, character)?;
         let siblings = core_ilx::sibling_rule_files_from_registration(
@@ -541,7 +540,7 @@ impl Backend {
     }
 
     async fn all_ilx_plugin_roots(&self) -> Vec<core_ilx::IlxPluginRoot> {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut out: Vec<core_ilx::IlxPluginRoot> = Vec::new();
         for (folder, fc) in configs.iter() {
             let Some(root) = folder.document_path().map(std::borrow::Cow::into_owned) else {
@@ -558,7 +557,7 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Vec<core_ilx::IlxPluginRoot> {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut best: Option<&(Uri, FolderConfig)> = None;
         for entry in configs.iter() {
             if uri_under_folder(uri.as_str(), entry.0.as_str())

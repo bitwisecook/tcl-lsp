@@ -177,7 +177,7 @@ pub fn spec() -> CommandSpec {
                 transparent_from: &[],
             },
         )],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::list_update::LSET),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::list_update::LSET),
         ..CommandSpec::DEFAULT
     }
 }

@@ -95,12 +95,12 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
+use tcl_analysis::intervals::{
+    Interval, compute_intervals_with, constant, numbers_for_dialect, refine_interval,
+};
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::intervals::{
-    Interval, compute_intervals_with, constant, numbers_for_dialect, refine_interval,
-};
 use tcl_registry::model::ingress::static_context_for;
 
 /// Default dialect for the shared helpers below (8.6 and 9.0 agree on every

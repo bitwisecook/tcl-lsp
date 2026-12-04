@@ -79,7 +79,8 @@ and the workspace lints `unsafe_code = "forbid"`.
 | Command registry & lookups | `tcl-registry` | `registry` / `commands/` |
 | Typed hook IDs, command forms, taint facts | `tcl-registry` | `hooks` / `forms` / `taint` |
 | Lowering / codegen hook dispatch | `tcl-compiler` | `lowering_hooks`, `codegen::emitter::bytecoded` |
-| IR / CFG / SSA / dataflow | `tcl-compiler` | `ir` / `cfg` / `ssa` / `sccp` / `memory_ssa` |
+| IR / CFG / SSA | `tcl-ir`, `tcl-lowering` | `ir` / `cfg` / `ssa` / `memory_ssa` |
+| Per-function dataflow, executable IR | `tcl-analysis` | `sccp` / `value_transfer` / `type_infer` / `executable_ir` / `semantic_analysis` |
 | Analyser + diagnostics | `tcl-compiler` | `analyser`, `compiler_checks` |
 
 The `tcl-compiler` rows are the state today. That crate is being split into

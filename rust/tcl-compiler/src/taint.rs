@@ -116,7 +116,7 @@ use tcl_registry::{ArgRole, Traits};
 
 use crate::expr_ast::ExprNode;
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::sccp::cfg_order;
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Statement;
@@ -988,7 +988,7 @@ struct CallbackReplaySource {
 #[derive(Clone, Copy)]
 struct CommandHeadContext<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
-    module_traces: crate::compilation_unit::ModuleTraceFacts<'a>,
+    module_traces: tcl_analysis::trace_facts::ModuleTraceFacts<'a>,
     identities: &'a tcl_binding::realm::CommandBindingRealm,
 }
 

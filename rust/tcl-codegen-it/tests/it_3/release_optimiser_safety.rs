@@ -1419,3 +1419,158 @@ fn item_153_audit_rewrites_preserve_file_execution() {
     let _ = std::fs::remove_file(path);
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }
+
+fn rewrite_codes(source: &str) -> Vec<tcl_core_types::DiagCode> {
+    optimise(source, "tcl8.6")
+        .1
+        .iter()
+        .map(|rewrite| rewrite.code)
+        .collect()
+}
+
+#[test]
+fn issue_2618() {
+    crate::install_surfaces();
+    assert_eq!(
+        optimise("if {1} then \"puts YES\" else \"puts NO\"\n", "tcl8.6")
+            .0
+            .trim_end(),
+        "puts YES"
+    );
+    preserves("if {1} then \"puts YES\" else \"puts NO\"\n", "8.4");
+    preserves(
+        "proc p {} {if 0 then \"puts YES\" else \"puts \\\\\\\\\"}\np\n",
+        "8.4",
+    );
+}
+
+#[test]
+fn issue_2619() {
+    crate::install_surfaces();
+    assert_eq!(
+        rewrite_codes(
+            "proc p {} {set longname 4; set other 5; upvar 0 other alias; return $alias}\n"
+        ),
+        [tcl_core_types::DiagCode::O126]
+    );
+    let read_through_alias = "proc p {} {\n set x 1\n upvar 0 x y\n puts $y\n}\np\n";
+    preserves(
+        "proc p {} {set longname 4; upvar 0 longname alias; puts $alias}; p\n",
+        "8.4",
+    );
+    preserves(read_through_alias, "8.4");
+    let unused = |source| {
+        analyse(source, "tcl8.6")
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W211)
+    };
+    assert!(unused(
+        "proc p {} {\n set x 1\n set w 2\n upvar 0 w y\n puts $y\n}\np\n"
+    ));
+    assert!(!unused(read_through_alias));
+}
+
+#[test]
+fn issue_2620() {
+    crate::install_surfaces();
+    for (source, codes) in [
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x 0}; set y(k) 1; return ok}\n",
+            2,
+        ),
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x(j) 1}; set y 1; return ok}\n",
+            2,
+        ),
+        ("proc p {} {set x(j) 0; set x(k) 1; return ok}\n", 2),
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x 0}; set x(k) 1; return ok}\n",
+            0,
+        ),
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x(j) 1}; set x 1; return ok}\n",
+            0,
+        ),
+    ] {
+        assert_eq!(rewrite_codes(source).len(), codes, "{source}");
+    }
+    for body in [
+        "set x 0; set x(k) 1; return ok",
+        "if {[clock seconds] > 0} {set x 0}; set x(k) 1; return ok",
+        "if {[clock seconds] > 0} {set x(j) 1}; set x 1; return ok",
+        "if {[clock seconds] > 0} {set x 0}; set x(k) 1; set x(k) 2; return ok",
+        "set x(j) 0; set x(k) 1; return ok",
+    ] {
+        preserves(
+            &format!("proc p {{}} {{{body}}}\nputs [catch p m]\nputs $m\n"),
+            "8.4",
+        );
+    }
+}
+
+#[test]
+fn a_dead_store_keeps_the_result_its_body_leaves() {
+    crate::install_surfaces();
+    for (source, codes) in [
+        ("proc p {} {set x 1; return 2}\n", 1),
+        ("proc p {} {try {set x 1; set z 3} finally {set y 2}}\n", 2),
+        ("proc p {c} {if {$c} {set x 1}; return 2}\n", 1),
+        ("proc p {} {set x 1}\n", 0),
+        ("proc p {} {try {set x 1} finally {set y 2}}\n", 1),
+        ("proc p {c} {if {$c} {set x 1} else {set y 2}}\n", 0),
+    ] {
+        assert_eq!(rewrite_codes(source).len(), codes, "{source}");
+    }
+    for source in [
+        "proc p {} {set x 1}\nputs [p]\nputs [p]\n",
+        "proc p {} {try {set x 1} finally {set y 2}}\nputs [p]\nputs [p]\n",
+        "proc p {c} {if {$c} {set x 1} else {set y 2}}\nputs [p 1]\nputs [p 0]\n",
+        "proc p {} {if 1 {set x 1}}\nputs [p]\nputs [p]\n",
+        "proc p {} {set x 0; puts $x; set x 1}\nputs [p]\nputs [p]\n",
+        "set x 0\nputs $x\nset x 1\n",
+    ] {
+        preserves(source, "8.4");
+    }
+}
+
+#[test]
+fn issue_2622() {
+    crate::install_surfaces();
+    assert_eq!(
+        rewrite_codes("if 1 {\n  foo  bar\n}\n"),
+        [tcl_core_types::DiagCode::O112]
+    );
+    for source in [
+        "rename if original_if; proc if {args} {puts [lindex $args 1]}; if 1 {\n  foo  bar\n}\n",
+        "proc p {} {if 1 {puts hi}}; rename if oif; proc if args {puts X}; p\n",
+        "rename while owhile; proc while args {puts X}; while 0 {puts hi}\n",
+        "rename for ofor; proc for args {puts X}; for {} 0 {} {puts hi}\n",
+        "rename switch oswitch; proc switch args {puts X}; switch a {a {puts hi}}\n",
+    ] {
+        preserves(source, "8.4");
+    }
+}
+
+#[test]
+fn issue_2623() {
+    crate::install_surfaces();
+    let (rewritten, rewrites) = optimise(
+        "proc p {} {set {a b} 7; lappend l ${a b}; set ::q Z; return $l$::q}\n",
+        "tcl8.6",
+    );
+    assert!(rewritten.contains("lappend l 7;"), "{rewritten}");
+    assert!(
+        rewrites
+            .iter()
+            .any(|rewrite| rewrite.code == tcl_core_types::DiagCode::O102)
+    );
+    for source in [
+        "proc p {} {set {a b} 7; puts ${a b}; set ::qualified Z; puts $::qualified}; p\n",
+        "proc p {} {set {a b} 7; lappend l ${a b}; set ::q Z; return $l$::q}; puts [p]\n",
+        "proc p {} {set {a b} 7; lappend l ${a b} \"${a b}\"; set ::q Z; return $l$::q}; puts [p]\n",
+        "proc p {} {set {a b} 7; return ${a b}}; puts [p]; set {a b} 7; puts ${a b}\n",
+    ] {
+        preserves(source, "8.4");
+    }
+}

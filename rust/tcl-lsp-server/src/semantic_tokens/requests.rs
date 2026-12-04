@@ -101,7 +101,7 @@ impl Backend {
             .await;
             return Ok(Some(range_response(&tokens.data)));
         }
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         // Race the memoised unit + analysis against the fast-path budget; on
         // timeout `pending` carries the still-running reads to the convergence
         // continuation below (see `race_range_enriched_reads`).

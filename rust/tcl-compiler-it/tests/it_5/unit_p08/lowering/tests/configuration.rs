@@ -266,7 +266,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         .top_level
         .retained_source_tokens_for_statement(statement)
         .unwrap();
-    let literal = tcl_compiler::type_infer::original_literal_argument_contents(
+    let literal = tcl_analysis::type_infer::original_literal_argument_contents(
         context.commands().facts(),
         &module,
         tokens,

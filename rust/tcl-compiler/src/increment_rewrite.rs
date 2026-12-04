@@ -84,7 +84,8 @@ pub(crate) fn assess_increment_rewrite(
         return None;
     }
     let word = transfer.stored_value_word(&binding.variable_context, registry)?;
-    let mut nested = crate::value_shapes::command_substitution_tokens(word, Some(tokens), config)?;
+    let mut nested =
+        tcl_analysis::value_shapes::command_substitution_tokens(word, Some(tokens), config)?;
     if nested.len() != 1 {
         return None;
     }

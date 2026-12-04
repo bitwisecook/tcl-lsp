@@ -19,7 +19,7 @@
 //! Instantiating a body template: restoring source proofs and relocating variable proofs through an alpha-renaming.
 
 use super::FunctionUnit;
-use crate::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandBindingSiteBinding;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

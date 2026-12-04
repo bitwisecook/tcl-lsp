@@ -47,7 +47,7 @@ use body_identity::fixture_id;
 use std::collections::HashMap;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_registry::model::ingress::static_context_for;
 
 /// All `(version -> TypeLattice)` entries inferred for variable `var` in the

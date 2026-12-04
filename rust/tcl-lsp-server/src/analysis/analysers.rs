@@ -16,14 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The configured analyser, the dialect registry and the analyser configuration input.
+//! Synchronising editor analyser configuration with the database.
 
 use super::super::Backend;
-use std::sync::Arc;
 use tcl_lsp_session::analyser_inputs::{
     AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs,
 };
-use tcl_registry::CommandRegistry;
 
 impl Backend {
     /// Mirror the editor analyser config (disabled diagnostics + non-ASCII
@@ -68,50 +66,5 @@ impl Backend {
             .database
             .sync_global_configuration(values, pack_key)
             .await;
-    }
-
-    /// Return the command registry with `dialect` loaded on top of the
-    /// default Tcl + stdlib + tcllib specs, **plus the workspace's `SpecTcl`
-    /// packs**.
-    ///
-    /// The registry is the process-wide per-profile cache in `tcl-registry`,
-    /// built once per dialect profile and shared for the process lifetime —
-    /// an unknown or unparseable dialect string resolves to the plain-Tcl
-    /// profile rather than leaking a fresh registry per typo.
-    ///
-    /// With packs loaded the entry is keyed by `(profile, pack-set content
-    /// hash)` instead, which is the whole of what "workspace scope" means in
-    /// `docs/design/registry/spec-packs.md`: one registry per pack *content*, shared by
-    /// every document, rebuilt when the pack changes and never per edit of the
-    /// code that uses it.  With no packs — the overwhelmingly common case —
-    /// this is byte for byte the lookup it always was.
-    ///
-    /// Returned as an owning handle, and the caller is expected to keep it for
-    /// the length of the request it serves. That is what makes a pack reload
-    /// safe: the superseded generation stays alive and readable for every
-    /// request already walking with it, and is freed once the last of them
-    /// finishes (`tcl_registry::cache`'s memory note). Both arms hand back the
-    /// same underlying instance the process already had — the no-packs arm
-    /// re-enters the same cache the salsa query reads, so this is a change of
-    /// ownership, not of identity.
-    pub(in super::super) async fn registry_for_dialect(
-        &self,
-        dialect: &str,
-    ) -> Arc<CommandRegistry> {
-        let packs = self.spec_packs().await;
-        if packs.key != 0 {
-            return tcl_spectcl::install::registry_for_dialect_with_packs(dialect, &packs);
-        }
-        // The same per-dialect cache entry the salsa `registry` query returns
-        // — that query is a forwarder to this cache, and both spellings
-        // resolve `dialect` through the same catalogue — asked for as a
-        // handle so this function has one return type.  Reaching the cache
-        // directly also spares the db mutex a lock on a path that only ever
-        // forwarded.
-        Arc::clone(
-            tcl_registry::model::resolve_environment(dialect)
-                .default_context_registry()
-                .commands(),
-        )
     }
 }

@@ -38,7 +38,6 @@ use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::ssa_source_view::UnitSourceView;
-use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_ide_model::format_template::{FormatOperand, FormatTemplate};
 use tcl_ide_model::original_invocation::{
     OriginalRegistryWords as OriginalHintWords, schema_format_arguments, source_compilation_unit,
@@ -48,6 +47,7 @@ use tcl_ide_model::positions::LspRange;
 use tcl_ide_names::call_resolution::{CallResolution, program_forced_import_abstains};
 use tcl_lexer::LineIndex;
 use tcl_model::scope::ScopeKind;
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_registry::TclType;
 use tcl_registry::facts::FactView;
 

@@ -22,18 +22,18 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_lsp_documents::path_admission::source_read_is_absent;
+use tcl_lsp_workspace::ScannedDocument;
 use tokio::sync::Semaphore;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::analysis::FreshAnalysisDriver;
 use crate::documents::{
     DocumentPathAdmission, DocumentPathUnavailable, DocumentSourceResult, DocumentSourceUnavailable,
 };
 use crate::source_publication::{AdmittedDiskBatch, DiskPublicationOutcome, DiskRemovalPolicy};
-use crate::{Backend, vfs};
+use crate::{Backend, FreshAnalysisDriver, vfs};
 
+use super::ScanAnalysisInputs;
 use super::folder_scan::WORKSPACE_ANALYSIS_MAX_CONCURRENCY;
-use super::{ScanAnalysisInputs, ScannedDocument};
 
 pub(in super::super) enum DiskScanOutcome {
     Available(Box<ScannedDocument>),
@@ -165,20 +165,17 @@ impl Backend {
     ) -> DiskScanOutcome {
         let original_uri = uri.clone();
         match crate::rt::spawn_blocking(move || {
-            if let Err(error) = driver
-                .path_admission
-                .check_for(&uri, driver.source_store.as_ref())
-            {
+            if let Err(error) = driver.check_for(&uri) {
                 return DiskScanOutcome::Unavailable(error.into());
             }
-            let Some(path) = driver.path_admission.path() else {
-                return DiskScanOutcome::Absent(Arc::clone(&driver.path_admission));
+            let Some(path) = driver.path_admission().path() else {
+                return DiskScanOutcome::Absent(Arc::clone(driver.path_admission()));
             };
-            let (raw, _) = match store.read_source_as(path, driver.analyser.script_encoding) {
+            let (raw, _) = match store.read_source_as(path, driver.analyser().script_encoding) {
                 Ok(source) => source,
                 Err(cause) if source_read_is_absent(store.as_ref(), path, &cause) => {
-                    return match driver.path_admission.check_for(&uri, store.as_ref()) {
-                        Ok(()) => DiskScanOutcome::Absent(Arc::clone(&driver.path_admission)),
+                    return match driver.path_admission().check_for(&uri, store.as_ref()) {
+                        Ok(()) => DiskScanOutcome::Absent(Arc::clone(driver.path_admission())),
                         Err(error) => DiskScanOutcome::Unavailable(error.into()),
                     };
                 }
@@ -199,7 +196,7 @@ impl Backend {
             );
             let seed = match driver.analyse(&text, &dialect, None) {
                 Ok(seed) => seed,
-                Err(error) => return DiskScanOutcome::Unavailable(error),
+                Err(error) => return DiskScanOutcome::Unavailable(error.into()),
             };
             DiskScanOutcome::Available(Box::new(ScannedDocument {
                 uri,
@@ -271,8 +268,8 @@ impl Backend {
             for (uri, admission) in &admissions {
                 admission.check_for(uri, self.session.store.as_ref())?;
                 let driver = self.fresh_analysis_driver(Arc::clone(admission)).await;
-                if driver.analyser_inputs_epoch != inputs.analyser_inputs_epoch
-                    || driver.class_factory_generation != inputs.class_factory_generation
+                if driver.analyser_inputs_epoch() != inputs.analyser_inputs_epoch
+                    || driver.class_factory_generation() != inputs.class_factory_generation
                 {
                     continue 'attempt;
                 }
@@ -357,8 +354,8 @@ impl Backend {
             admission.check_for(uri, self.session.store.as_ref())?;
             let inputs = self.closed_disk_scan_inputs().await;
             let driver = self.fresh_analysis_driver(Arc::clone(&admission)).await;
-            if driver.analyser_inputs_epoch != inputs.analyser_inputs_epoch
-                || driver.class_factory_generation != inputs.class_factory_generation
+            if driver.analyser_inputs_epoch() != inputs.analyser_inputs_epoch
+                || driver.class_factory_generation() != inputs.class_factory_generation
             {
                 continue;
             }

@@ -29,7 +29,7 @@ This is a Rust package-consumer integration contract. No C Tcl, Jim or BIG-IP ex
 ## Consumer bindings
 
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `compute_source_inheritance`: Carry original complete ancestor and positioned descendant requirement advice with configured/ancestor preference.
-- [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `refine_original_w123_diagnostics`: Refine typed unresolved commands only through the selected complete package/provider dependency closure.
+- [rust/tcl-lsp-diagnostics/src/command_refinement.rs](../../../../rust/tcl-lsp-diagnostics/src/command_refinement.rs), `refine_original_w123_diagnostics`: Refine typed unresolved commands only through the selected complete package/provider dependency closure.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `defined_original_commands`: Share conditional original procedure and class factory candidates for readonly package/autoload command advice.
 - [rust/tcl-lsp-documents/src/provider_source.rs](../../../../rust/tcl-lsp-documents/src/provider_source.rs), `ConfiguredProviderSources::analyse`: Resolve conditional source publications only through the provider's checked configured source owner and independent package version preference; unknown providers keep incomplete closure.
 - [rust/tcl-lsp-session/src/recovery_source.rs](../../../../rust/tcl-lsp-session/src/recovery_source.rs), `widen_recovery_extra_commands`: Read current actual requirements and exact version/preference facts, use independently configured provider source owners, and retain unknown-provider closure in the cached recognition projection.

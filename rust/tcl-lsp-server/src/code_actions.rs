@@ -27,12 +27,10 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
-use tcl_ide_edit::code_actions as core_code_actions;
-use tcl_ide_format::formatting as core_formatting;
-use tcl_ide_model::positions::LspRange as CoreLspRange;
-use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
-use tcl_lsp_navigation::code_actions::{lift_bigip_code_actions, lift_context_diagnostics};
+use tcl_lsp_navigation::code_actions::{
+    CodeActionPlanInputs, lift_bigip_code_actions, lift_context_diagnostics, plan_code_actions,
+};
 use tcl_lsp_session::positions::range_within_lines;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
@@ -101,109 +99,6 @@ pub(super) fn code_action_report(
     )
 }
 
-/// The dialect-specific code actions, appended to the generic Tcl set.
-///
-/// BIG-IP `.conf`/`.scf` gets the rename-partition / rename-object /
-/// extract-rule actions: the generic Tcl code-action path yields nothing
-/// useful on a non-Tcl config, so these extend rather than replace it —
-/// mirroring the references / document-links BIG-IP routing.  iRules
-/// additionally gets the `# Profiles:` header source action, and an authoring
-/// dialect whose loader dropped a word gets the did-you-mean rewrite for it.
-fn push_dialect_code_actions(
-    actions: &mut Vec<tcl_ide_edit::CodeAction>,
-    source: &str,
-    range: tcl_ide_model::positions::LspRange,
-    inputs: &DialectActionInputs<'_>,
-) {
-    if Backend::is_bigip_dialect(inputs.dialect.name) {
-        actions.extend(tcl_ide_f5::bigip::bigip_code_actions(
-            source,
-            range,
-            inputs.uri,
-            inputs.version,
-        ));
-    }
-    if inputs.dialect.is_irules()
-        && let Some(a) =
-            core_code_actions::profiles_action(source, inputs.analysis, inputs.registry.facts())
-    {
-        actions.push(a);
-    }
-    // A pack's load notices reach here on the request's context diagnostics,
-    // like any other finding the editor is showing: they are published on the
-    // pack file's own URI, merged into its set by the publisher.
-    actions.extend(tcl_ide_edit::spec_pack_quick_fixes(
-        source,
-        inputs.analysis,
-        inputs.context_diags,
-    ));
-}
-
-/// What the dialect-specific code actions read and the generic Tcl set does
-/// not — grouped so a new dialect's inputs do not change every call site.
-struct DialectActionInputs<'a> {
-    pub(super) uri: &'a str,
-    /// The document version the actions are computed from; a deferred
-    /// command that edits the document carries it so the host can refuse a
-    /// document that has moved on (see `bigip_code_actions`).
-    pub(super) version: Option<u32>,
-    pub(super) dialect: &'static tcl_dialect::DialectProfile,
-    pub(super) analysis: &'a tcl_compiler::analyser::AnalysisResult,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
-    /// The diagnostics the editor is currently showing on the document — the
-    /// channel a notice published outside the analyser pipeline arrives on.
-    context_diags: &'a [core_code_actions::ContextDiagnostic],
-}
-
-/// The context-diagnostic actions, plus the fuzzy `package require`
-/// suggestion.
-///
-/// That suggestion needs both the analysis — to prove the cursor is on an
-/// unresolved *command head* rather than on a comment, a string, or a data
-/// word — and the request's own diagnostics, since the editor may be showing a
-/// W123 this analysis has not re-emitted.  Passing neither is what let it fire
-/// anywhere an identifier-shaped word appears.
-fn push_context_code_actions(
-    actions: &mut Vec<tcl_ide_edit::CodeAction>,
-    source: &str,
-    range: tcl_ide_model::positions::LspRange,
-    registry: &tcl_registry::CommandRegistry,
-    program: tcl_ide_names::call_resolution::ProgramExports<'_>,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-    context_diags: &[core_code_actions::ContextDiagnostic],
-) {
-    actions.extend(core_code_actions::package_require_actions_in_program(
-        source,
-        range,
-        tcl_ide_names::call_resolution::CallResolution {
-            registry: Some(registry.facts()),
-            program: Some(program),
-        },
-        Some(analysis),
-        context_diags,
-    ));
-    actions.extend(core_code_actions::context_diagnostic_actions_in_analysis(
-        source,
-        analysis,
-        registry.facts(),
-        context_diags,
-    ));
-}
-
-struct CodeActionWorkerInputs<'a> {
-    uri_key: &'a str,
-    pub(super) exports: &'a Arc<core_workspace_index::NamespaceExportSnapshot>,
-    pub(super) doc: &'a DocumentState,
-    pub(super) analysis: &'a Arc<AnalysisResult>,
-    report_inputs: &'a CodeActionReportInputs,
-    pub(super) range: CoreLspRange,
-    pub(super) docstring_style: core_formatting::DocstringStyle,
-    pub(super) registry: &'a Arc<CommandRegistry>,
-    context_diags: &'a [core_code_actions::ContextDiagnostic],
-    pub(super) uri_str: &'a str,
-    pub(super) dialect: &'a str,
-}
-
 impl Backend {
     async fn code_action_source_for_range(
         &self,
@@ -255,63 +150,6 @@ impl Backend {
             disabled_codes,
         )
         .await
-    }
-
-    fn build_document_code_actions(
-        inputs: &CodeActionWorkerInputs<'_>,
-    ) -> Vec<tcl_ide_edit::CodeAction> {
-        let CodeActionWorkerInputs {
-            uri_key,
-            exports,
-            doc,
-            analysis,
-            report_inputs,
-            range,
-            docstring_style,
-            registry,
-            context_diags,
-            uri_str,
-            dialect,
-        } = *inputs;
-        let program = tcl_ide_names::call_resolution::ProgramExports {
-            uri: uri_key,
-            oracle: exports.as_ref(),
-        };
-        let report = code_action_report(doc, analysis, report_inputs);
-        // `program` decides what an inlined call reaches; `report`
-        // decides what this document shows.
-        let mut actions = core_code_actions::code_actions_in_program(
-            &doc.text,
-            range,
-            Some(analysis),
-            &report,
-            Some(program),
-            docstring_style,
-            |source, input| {
-                tcl_compiler::analyser::Analyser::new()
-                    .with_resolved_input(input.clone())
-                    .analyse(source, "tcl")
-            },
-        );
-        push_context_code_actions(
-            &mut actions,
-            &doc.text,
-            range,
-            registry,
-            program,
-            analysis,
-            context_diags,
-        );
-        let dialect_inputs = DialectActionInputs {
-            uri: uri_str,
-            version: doc.version.and_then(|version| u32::try_from(version).ok()),
-            dialect: tcl_registry::model::ingress::profile_for_dialect(dialect),
-            analysis,
-            registry,
-            context_diags,
-        };
-        push_dialect_code_actions(&mut actions, &doc.text, range, &dialect_inputs);
-        actions
     }
 }
 
@@ -368,7 +206,6 @@ impl Backend {
         // didn't re-emit them.
         let context_diags = lift_context_diagnostics(&params.context.diagnostics);
         let dialect = doc.dialect.clone();
-        let uri_str = uri.as_str().to_string();
         // IRULE4002 generic-name patterns for the iRules-only compiler-checks
         // code-action lowering below (uncached, off the salsa path).
         let generic_patterns = self.generic_variable_patterns.lock().await.clone();
@@ -406,18 +243,23 @@ impl Backend {
         let docstring_style = self.resolved_docstring_style(uri).await;
         let uri_key = uri.as_str().to_owned();
         let mut actions = crate::rt::spawn_blocking(move || {
-            Self::build_document_code_actions(&CodeActionWorkerInputs {
-                uri_key: &uri_key,
-                exports: &exports,
-                doc: &doc,
+            let report = code_action_report(&doc, &analysis, &report_inputs);
+            let profile = tcl_registry::model::ingress::profile_for_dialect(&dialect);
+            plan_code_actions(&CodeActionPlanInputs {
+                source: &doc.text,
+                version: doc.version.and_then(|version| u32::try_from(version).ok()),
                 analysis: &analysis,
-                report_inputs: &report_inputs,
+                report: &report,
                 range,
                 docstring_style,
-                registry: &registry,
-                context_diags: &context_diags,
-                uri_str: &uri_str,
-                dialect: &dialect,
+                facts: registry.facts(),
+                program: tcl_ide_names::call_resolution::ProgramExports {
+                    uri: &uri_key,
+                    oracle: exports.as_ref(),
+                },
+                context_diagnostics: &context_diags,
+                dialect: profile,
+                bigip_config: Self::is_bigip_dialect(profile.name),
             })
         })
         .await

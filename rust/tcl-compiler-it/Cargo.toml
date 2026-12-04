@@ -36,6 +36,7 @@ tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
+tcl-analysis = { path = "../tcl-analysis" }
 tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
 tcl-ir = { path = "../tcl-ir" }
 # Supplies Jim's compiled-in core surface (`core_surfaces::JIM`) and loads

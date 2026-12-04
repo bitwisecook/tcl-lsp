@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/expression_rewrite.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_analysis::expression_rewrite::*;
 use tcl_binding::math_function_binding::ExpressionMathBindings;
-use tcl_compiler::expression_rewrite::*;
 use tcl_values::expr::TclValue;
 use tcl_values::expr::{Env, FoldPolicy};
 

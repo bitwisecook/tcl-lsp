@@ -21,9 +21,9 @@
 use tcl_session::config_ini;
 use tower_lsp_server::ls_types::{ConfigurationItem, Uri};
 
-use super::folder_settings::parse_folder_config;
-use super::folder_settings::signature_help_disabled_commands;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::folder_settings::parse_folder_config;
+use tcl_lsp_session::folder_settings::signature_help_disabled_commands;
 
 use super::FolderConfig;
 use crate::Backend;
@@ -232,7 +232,7 @@ impl Backend {
         primary_folder: Option<&Uri>,
         primary_project: &serde_json::Value,
     ) {
-        let mut parsed = self.folder_configs.lock().await.clone();
+        let mut parsed = self.session.folder_configs.lock().await.clone();
         if let Some(primary_folder) = primary_folder {
             let project_override = signature_help_disabled_commands(primary_project);
             if let Some((_, config)) = parsed

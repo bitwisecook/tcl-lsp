@@ -106,11 +106,9 @@ use tcl_ide_nav::code_lens as core_code_lens;
 use tcl_ide_nav::declaration as core_declaration;
 use tcl_ide_nav::document_links as core_document_links;
 use tcl_ide_nav::implementation as core_implementation;
-use tcl_ide_nav::linked_editing_range as core_linked_editing_range;
 use tcl_ide_nav::references as core_references;
 use tcl_ide_nav::type_definition as core_type_definition;
 use tcl_ide_nav::type_hierarchy as core_type_hierarchy;
-use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_session::client_sink::ClientSink;
@@ -155,6 +153,8 @@ use tower_lsp_server::ls_types::{PositionEncodingKind, SemanticTokensFullOptions
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
+type LibraryPublicationSource =
+    tcl_lsp_documents::provider_source::LibraryPublicationSource<OrphanCommandDependencies>;
 type WorkspaceDiagnosticSources =
     diagnostic_sources::WorkspaceDiagnosticSources<OrphanCommandDependencies>;
 
@@ -176,7 +176,7 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
+use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,
     FreshAnalysisSeed,
@@ -189,17 +189,15 @@ use commands::{
 };
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
-use configuration::{
-    FeatureToggles, FolderConfig, ResourceAnalyserInputs, apply_formatting_object,
-    formatter_config_from, longest_folder_match,
-};
 #[cfg(test)]
-use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
-pub use diagnostics::SourceInheritance;
+use configuration::{FolderConfig, FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
+use configuration::{
+    ResourceAnalyserInputs, apply_formatting_object, formatter_config_from, longest_folder_match,
+};
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
-    DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
-    ProducedDiagnosticReport, PullDiagEntry, WorkspaceCommandQueries, compute_base_analysis,
+    DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies,
+    ProducedDiagnosticReport, PullDiagEntry, compute_base_analysis,
     compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
     compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
     is_apl_source,
@@ -207,9 +205,7 @@ use diagnostics::{
 #[cfg(test)]
 use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
-use diagnostics::{
-    FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
-};
+use diagnostics::{FastTierGate, is_fast_tier, lift_report};
 #[cfg(test)]
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
@@ -263,11 +259,11 @@ use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
 #[cfg(test)]
-use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
-#[cfg(test)]
-use spec_packs::whole_line_range;
-use spec_packs::{PackConfigurationPublication, ReloadTrigger};
+use source_publication::{LivePublicationRetry, LivePublicationWait};
+use spec_packs::ReloadTrigger;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+#[cfg(test)]
+use tcl_lsp_documents::live_source_publication::LiveSourceContents;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]
 use tcl_lsp_session::setting_parsers::{
@@ -277,14 +273,13 @@ use tcl_lsp_session::setting_parsers::{
 use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
+use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_workspace::source_graph::new_workspace_index;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
-use workspace::{
-    CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
-    capture_cross_file_evidence_snapshot,
-};
+use workspace::{EvidenceHandles, RehomingDocumentSnapshot, capture_cross_file_evidence_snapshot};
 #[cfg(test)]
 use workspace::{
     PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, ScanAnalysisInputs, collect_tcl_files,
@@ -339,12 +334,6 @@ pub struct BackendState {
     /// reload that reschedules every open document queues them instead of
     /// running them all side by side on the blocking pool.
     diagnostics_admission: Arc<tcl_lsp_diagnostics::admission::AnalysisAdmission>,
-    /// Per-folder editor configuration overrides (diagnostics, optimiser,
-    /// formatting, feature toggles), keyed by folder URI and resolved by
-    /// longest prefix at read time.  Populated by the per-folder
-    /// `workspace/configuration` pull.  Empty in a single-root workspace, where
-    /// every read falls back to the process-global fields below.
-    folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
     /// W108 non-ASCII detection mode (`tclLsp.style.nonAscii`).
     /// [`NonAsciiMode::Default`] until an editor configures it via
     /// `initializationOptions` or `workspace/didChangeConfiguration`.
@@ -358,12 +347,12 @@ pub struct BackendState {
     /// (`tclLsp.diagnostics.exclude`), matched against the
     /// workspace-folder-relative path (or the file name alone for `/`-less
     /// patterns).  The process-global fallback; a folder whose merged config
-    /// sets the key overrides it via [`FolderConfig::diagnostics_exclude`].
+    /// sets the key overrides it via [`configuration::FolderConfig::diagnostics_exclude`].
     diagnostics_exclude: Mutex<Vec<String>>,
     /// The session's configuration layers — the global `config.ini`, the
     /// editor's `tclLsp` settings and the primary root's `.tcl-lsp.ini` —
     /// that a document's diagnostic policy is built from when its folder has
-    /// no layers of its own ([`FolderConfig::policy_layers`]).
+    /// no layers of its own ([`configuration::FolderConfig::policy_layers`]).
     policy_layers: Mutex<PolicyLayers>,
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
@@ -400,10 +389,6 @@ pub struct BackendState {
     /// known by the unknown-command (W123) check; mirrored onto the salsa
     /// `AnalyserConfig`.
     extra_commands: Mutex<Vec<String>>,
-    /// Built-in command names whose automatic signature help is suppressed
-    /// (`tclLsp.signatureHelp.disabledCommands`). User-defined proc signatures
-    /// are deliberately unaffected.
-    signature_help_disabled_commands: Mutex<Vec<String>>,
     /// `tclLsp.specPacks` — extra `.tclspec` files or directories to load as
     /// `SpecTcl` packs, on top of the ones discovery finds by convention.
     spec_pack_paths: Mutex<Vec<String>>,
@@ -451,15 +436,6 @@ pub struct BackendState {
     /// default set; `Some(list)` replaces it (an empty list disables the check).
     /// Mirrored onto the salsa `AnalyserConfig`.
     generic_variable_patterns: Mutex<Option<Vec<String>>>,
-    /// Resolved `tclLsp.formatting` settings object (the whole section), used
-    /// to build the formatter `FormatterConfig` for the document-formatting
-    /// handlers. `Null`/absent keys keep the formatter defaults.
-    formatting_settings: Mutex<serde_json::Value>,
-    /// Per-feature provider toggles (`tclLsp.features.*`).  Absent
-    /// keys default to enabled, so a config that names only some
-    /// features leaves the rest on.  Consulted by each provider
-    /// entry point and surfaced by `getEffectiveConfig`.
-    feature_toggles: Mutex<FeatureToggles>,
     /// Optimiser master switch (`tclLsp.optimiser.enabled`).  When
     /// `false`, the `tcl-lsp.optimiseDocument` command yields no
     /// rewrites.  Default on.
@@ -481,14 +457,6 @@ pub struct BackendState {
     /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
     optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
-    /// Resolved formatter line length (`tclLsp.formatting.lineLength`).
-    /// Surfaced by `getEffectiveConfig`; default 80.
-    line_length: Mutex<u32>,
-    /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
-    /// "line too long" threshold, distinct from the formatter width above.
-    /// Default 120, matching
-    /// [`tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH`].
-    style_line_length: Mutex<u32>,
     /// Original provider receipt paired with the actual published `SourceFile`.
     source_path_admissions: Arc<PublishedSourcePaths>,
     /// Last-published diagnostics per open document, keyed by URI, for the
@@ -641,7 +609,6 @@ impl Backend {
             ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
-            folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),
@@ -657,7 +624,6 @@ impl Backend {
             package_provides: Mutex::new(Vec::new()),
             script_encoding: std::sync::RwLock::default(),
             extra_commands: Mutex::new(Vec::new()),
-            signature_help_disabled_commands: Mutex::new(Vec::new()),
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
@@ -666,14 +632,10 @@ impl Backend {
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),
-            formatting_settings: Mutex::new(serde_json::Value::Null),
-            feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
             source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
             pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
             closed_diagnostic_badges: Arc::new(ClosedDiagnosticBadges::default()),

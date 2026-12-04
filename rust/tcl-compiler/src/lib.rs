@@ -32,13 +32,13 @@
 //! - [`command_binding::cfg`] — the `tcl-ir` control-flow graph with
 //!   binding's facts in its slots.
 //! - Lowering, CFG construction and SSA live in the `tcl-lowering` crate,
+//!   and the per-function value passes and executable IR in `tcl-analysis`,
 //!   below this one; [`ssa_source_view`] holds the SSA queries that read a
 //!   built unit.
 //! - The bytecode/WASM emitters, inlining and the compile service live in
 //!   the `tcl-codegen` crate, which depends on this one.
-//! - [`types`] — Tcl intrep type lattice:
-//!   [`TclType`](types::TclType), [`TypeLattice`](types::TypeLattice),
-//!   [`type_join`](types::type_join).
+//! - The Tcl intrep type lattice (`TypeLattice`, `type_join`) is
+//!   `tcl_model::types`.
 //! - [`ir_helpers`] — recursive IR/expression helpers:
 //!   [`defs_from_ir_script`](ir_helpers::defs_from_ir_script),
 //!   [`defs_from_expr`](ir_helpers::defs_from_expr) for extracting
@@ -77,9 +77,7 @@ pub mod compilation_unit;
 #[doc(hidden)]
 pub mod compile_84;
 pub mod compiler_checks;
-mod condition_facts;
 pub mod connection_scope;
-pub mod dataflow_graph;
 pub mod dead_stores;
 #[doc(hidden)]
 #[cfg(test)]
@@ -87,10 +85,7 @@ mod test_oo_grammar;
 
 #[cfg(test)]
 mod depth_guard;
-pub mod dispatch_proof;
 pub mod durable_inventory;
-pub mod executable_ir;
-pub mod expression_rewrite;
 // The `expr` AST and Pratt parser live in the shared `tcl-syntax` crate,
 // consumed by both the compiler and the runtime port. Re-exported here so
 // `crate::expr_ast` / `crate::expr_parser` resolve for in-crate consumers and
@@ -101,8 +96,6 @@ pub mod gvn;
 mod increment_rewrite;
 pub mod inline_uplevel;
 pub mod interprocedural;
-pub mod interval_bounds;
-pub mod intervals;
 pub mod irules_checks;
 pub mod issued;
 #[doc(hidden)]
@@ -121,30 +114,20 @@ pub(crate) mod read_schedule;
 pub mod regex_source;
 pub mod rendered_properties;
 pub mod representation_plan;
-pub mod scan_predicate;
-pub mod sccp;
 pub mod script_arg;
-pub mod semantic_analysis;
-pub mod semantic_optimisation;
 pub mod shimmer;
-pub mod side_effects;
 pub mod source_command_observation;
 pub mod source_graph;
 pub mod ssa_source_view;
-pub mod static_loops;
 mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
 pub mod target_contract;
-pub mod type_infer;
-pub mod types;
 pub mod unit_scope;
 pub mod uri_split;
 pub mod value_provenance;
-pub mod value_shapes;
-pub mod value_transfer;
+pub mod value_queries;
 pub mod var_escape;
-pub mod world_state_ssa;
 
 // Re-export key types for convenience.
 pub use expr_ast::ExprNode;

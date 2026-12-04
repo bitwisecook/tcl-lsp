@@ -34,8 +34,8 @@
 use tcl_syntax::expr::BinOp;
 
 use super::ir::{CmpOp, DoubleOp, IntOp};
-use crate::intervals::Interval;
-use crate::types::TypeShape;
+use tcl_analysis::intervals::Interval;
+use tcl_model::types::TypeShape;
 
 /// The representation-lattice element of one NLIR value.
 #[derive(Debug, Clone, PartialEq)]

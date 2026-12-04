@@ -47,8 +47,8 @@ pub(crate) fn fold_regsub(args: &[&str]) -> Option<String> {
 }
 
 /// `regsub`'s direct value route.
-static REGSUB: tcl_registry::value_transfer::regex::RegsubSemantics =
-    tcl_registry::value_transfer::regex::RegsubSemantics::new(names_a_callback::<String>);
+static REGSUB: crate::value_transfer::regex::RegsubSemantics =
+    crate::value_transfer::regex::RegsubSemantics::new(names_a_callback::<String>);
 
 /// Whether `args`' option run names `-command`: the callback form, whose
 /// substitution runs a script (`regsub -command {a} abc {string toupper}` is

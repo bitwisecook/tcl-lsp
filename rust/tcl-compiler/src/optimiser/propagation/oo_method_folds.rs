@@ -119,13 +119,13 @@ pub(super) fn oo_method_constants(
     let Some(facts) = fu.method_facts.as_deref() else {
         return std::collections::HashMap::new();
     };
-    let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
+    let sccp = tcl_analysis::sccp::sccp_in_module(&tcl_analysis::sccp::SolveInputs {
         cfg: &fu.cfg,
         ssa: &fu.ssa,
         param_constants: None,
         policy: FoldPolicy::from_registry(registry),
         extra_escaping: &facts.instance_vars,
-        trace: crate::sccp::TraceInputs {
+        trace: tcl_analysis::sccp::TraceInputs {
             registry,
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
@@ -138,7 +138,7 @@ pub(super) fn oo_method_constants(
             analysis_context: None,
             existence: None,
         },
-        folds: Some(crate::sccp::BuiltinFoldInputs {
+        folds: Some(tcl_analysis::sccp::BuiltinFoldInputs {
             registry,
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
@@ -149,12 +149,12 @@ pub(super) fn oo_method_constants(
             dialect: ctx.dialect,
             defining_class: Some(&frame.defining_class),
             registry_engine: true,
-            trust: crate::sccp::FoldTrust::WholeModule,
+            trust: tcl_analysis::sccp::FoldTrust::WholeModule,
             proven_pure_parameters: false,
         }),
-        module: crate::sccp::ModuleRun {
-            analysis_body: Some(crate::sccp::AnalysisBody::Procedure(*body_id)),
-            ..crate::sccp::ModuleRun::NONE
+        module: tcl_analysis::sccp::ModuleRun {
+            analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(*body_id)),
+            ..tcl_analysis::sccp::ModuleRun::NONE
         },
     });
     sccp_constants_from(&sccp, &fu.ssa, ctx.fold_policy())

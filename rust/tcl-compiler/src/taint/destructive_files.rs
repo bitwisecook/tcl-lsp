@@ -21,9 +21,9 @@
 use super::sink_warnings::{arg_index_span, original_scalar_reference_name};
 use super::{TaintColour, TaintLattice, TaintWarning, ordered_argument_candidates};
 use crate::expr_ast::ExprNode;
-use crate::sccp::cfg_order;
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::word_subst::parse_command_substitution_with_spans_and_config;
@@ -313,7 +313,7 @@ pub(super) fn guard_var_from_string_command(
 }
 
 pub(super) fn extract_var_name(arg: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
-    let original = crate::value_shapes::value_word_with_config(arg, config)?;
+    let original = tcl_analysis::value_shapes::value_word_with_config(arg, config)?;
     original_scalar_reference_name(&original, config).map(str::to_owned)
 }
 

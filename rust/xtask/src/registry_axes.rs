@@ -98,8 +98,8 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/analyser/param_traits.rs",
     "rust/tcl-compiler/src/analyser/recovery.rs",
     "rust/tcl-lowering/src/cfg_builder/cfg_lower.rs",
-    "rust/tcl-compiler/src/executable_ir.rs",
-    "rust/tcl-compiler/src/interval_bounds.rs",
+    "rust/tcl-analysis/src/executable_ir.rs",
+    "rust/tcl-analysis/src/interval_bounds.rs",
     "rust/tcl-binding/src/signature_scan/walker.rs",
     "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
     "rust/tcl-diagram/src/data.rs",
@@ -178,7 +178,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/object_types.rs", 2),
     ("rust/tcl-compiler/src/optimiser/profiles.rs", 1),
     ("rust/tcl-compiler/src/optimiser/propagation.rs", 2),
-    ("rust/tcl-compiler/src/scan_predicate.rs", 2),
+    ("rust/tcl-analysis/src/scan_predicate.rs", 2),
     ("rust/tcl-source/src/segment.rs", 2),
     ("rust/tcl-compiler/src/shimmer/thunking.rs", 1),
     ("rust/tcl-binding/src/signature_scan/ctx.rs", 1),
@@ -282,7 +282,6 @@ pub fn run(check: bool) -> Result<ExitCode> {
 }
 
 fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
-    const COMPILER: &str = "rust/tcl-compiler/src";
     let mut problems = Vec::new();
     for (file, name, variant, payload) in [
         (
@@ -340,7 +339,7 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
             "TclValue",
         ),
         (
-            "rust/tcl-compiler/src/sccp/original_value_facts/math_expressions.rs",
+            "rust/tcl-analysis/src/sccp/original_value_facts/math_expressions.rs",
             "FoldedExpressionContents",
             Some("Exact"),
             "ExactValue",
@@ -363,8 +362,20 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
         ));
     }
 
+    let parsers = literal_value_parsers(root)?;
+    if parsers.as_slice() != ["rust/tcl-analysis/src/sccp/evaluation.rs"] {
+        problems.push(format!(
+            "parse_literal_value belongs to SCCP, found {parsers:?}"
+        ));
+    }
+    Ok(problems)
+}
+
+fn literal_value_parsers(root: &Path) -> Result<Vec<String>> {
     let mut files = Vec::new();
-    collect_rs_files(&root.join(COMPILER), &mut files);
+    for dir in ["rust/tcl-compiler/src", "rust/tcl-analysis/src"] {
+        collect_rs_files(&root.join(dir), &mut files);
+    }
     let mut parsers = Vec::new();
     for file in files {
         let source =
@@ -377,12 +388,7 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
             }
         }
     }
-    if parsers.as_slice() != ["rust/tcl-compiler/src/sccp/evaluation.rs"] {
-        problems.push(format!(
-            "parse_literal_value belongs to SCCP, found {parsers:?}"
-        ));
-    }
-    Ok(problems)
+    Ok(parsers)
 }
 
 fn has_exact_substitution_result(source: &str) -> bool {

@@ -16,67 +16,90 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Folding and outlines for admitted documents.
+//! Folding, document symbol and formatting requests.
+
+pub mod formatting;
 
 use ls_types::{
-    DocumentSymbol, DocumentSymbolResponse, FoldingRange, FoldingRangeKind, Position, Range,
-    SymbolKind,
+    DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeKind,
+    FoldingRangeParams, Position, Range, SymbolKind,
 };
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_f5::bigip;
+use tcl_ide_names::declaration_outline::is_declaration_document_from_analysis;
 use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
 use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::{document_symbols as core_symbols, folding};
+use tcl_lsp_session::db_state::DbState;
+use tcl_lsp_session::dialect_state::is_bigip_dialect;
+use tcl_lsp_session::document_requests::DocumentRequestHost;
+use tcl_lsp_session::rt;
+use tcl_lsp_session::serve_error::{ServeError, ServeErrorCode, ServeResult};
 
-/// Inputs for computing folds directly.
-#[derive(Clone, Copy)]
-pub enum FoldingInput<'a> {
-    BigIp(&'a str),
-    Tcl {
-        source: &'a str,
-        analysis: &'a AnalysisResult,
-    },
-}
-
-/// Compute folds from a BIG-IP stanza tree or an analysed Tcl document.
-#[must_use]
-pub fn compute_folding_ranges(input: FoldingInput<'_>) -> Vec<folding::FoldingRange> {
-    match input {
-        FoldingInput::BigIp(source) => bigip::folding_ranges(source),
-        FoldingInput::Tcl { source, analysis } => {
-            folding::folding_ranges_with_analysis(source, analysis)
-        }
+/// Return folding ranges for the current document.
+pub async fn folding_range(
+    host: &impl DocumentRequestHost,
+    database: &DbState,
+    params: FoldingRangeParams,
+) -> ServeResult<Option<Vec<FoldingRange>>> {
+    let uri = &params.text_document.uri;
+    if !host.feature_enabled("folding", uri).await {
+        return Ok(None);
     }
+    let Some(doc) = host.read_local_document(uri).await? else {
+        return Ok(None);
+    };
+    let worker = if is_bigip_dialect(&doc.dialect) {
+        rt::spawn_blocking(move || bigip::folding_ranges(&doc.text))
+    } else if let Some(ranges) = database.db_folding_ranges(uri).await {
+        return Ok(folding_response(ranges));
+    } else {
+        let analysis = host.analysis_for(uri, &doc).await?;
+        rt::spawn_blocking(move || folding::folding_ranges_with_analysis(&doc.text, &analysis))
+    };
+    let ranges = worker.await.map_err(|err| ServeError {
+        code: ServeErrorCode::InternalError,
+        message: format!("folding worker panicked: {err}").into(),
+        data: None,
+    })?;
+    Ok(folding_response(ranges))
 }
 
-/// Inputs for computing an outline once the host selects the document route.
-#[derive(Clone, Copy)]
-pub enum DocumentSymbolInput<'a> {
-    BigIp(&'a str),
-    Declaration {
-        source: &'a str,
-        analysis: &'a AnalysisResult,
-    },
-    Tcl {
-        source: &'a str,
-        analysis: &'a AnalysisResult,
-    },
-}
-
-/// Compute the outline for the admitted source and its selected grammar.
-#[must_use]
-pub fn compute_document_symbols(
-    input: DocumentSymbolInput<'_>,
-) -> Vec<core_symbols::DocumentSymbol> {
-    match input {
-        DocumentSymbolInput::BigIp(source) => bigip::document_symbols(source),
-        DocumentSymbolInput::Declaration { source, analysis } => {
-            core_symbols::declaration_symbols_from_analysis(source, analysis)
-        }
-        DocumentSymbolInput::Tcl { source, analysis } => {
-            core_symbols::document_symbols_from_analysis(source, analysis)
-        }
+/// Return the nested outline for the current document.
+pub async fn document_symbol(
+    host: &impl DocumentRequestHost,
+    database: &DbState,
+    params: DocumentSymbolParams,
+) -> ServeResult<Option<DocumentSymbolResponse>> {
+    let uri = &params.text_document.uri;
+    if !host.feature_enabled("documentSymbols", uri).await {
+        return Ok(None);
     }
+    let Some(doc) = host.read_local_document(uri).await? else {
+        return Ok(None);
+    };
+    let worker = if is_bigip_dialect(&doc.dialect) {
+        rt::spawn_blocking(move || bigip::document_symbols(&doc.text))
+    } else {
+        // The current analysis carries declaration grammar overlays from the workspace.
+        let analysis = host.analysis_for(uri, &doc).await?;
+        if is_declaration_document_from_analysis(&doc.text, &analysis) {
+            rt::spawn_blocking(move || {
+                core_symbols::declaration_symbols_from_analysis(&doc.text, &analysis)
+            })
+        } else if let Some(symbols) = database.db_document_symbols(uri).await {
+            return Ok(Some(document_symbol_response(symbols)));
+        } else {
+            rt::spawn_blocking(move || {
+                core_symbols::document_symbols_from_analysis(&doc.text, &analysis)
+            })
+        }
+    };
+    let symbols = worker.await.map_err(|err| ServeError {
+        code: ServeErrorCode::InternalError,
+        message: format!("document_symbol worker panicked: {err}").into(),
+        data: None,
+    })?;
+    Ok(Some(document_symbol_response(symbols)))
 }
 
 /// Return no folding response when there are no ranges so clients can fall

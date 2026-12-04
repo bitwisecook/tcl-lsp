@@ -1529,6 +1529,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-analysis"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-bigip"
 version = "0.1.0"
 dependencies = [
@@ -1892,6 +1915,7 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
@@ -1922,6 +1946,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
@@ -1989,6 +2014,7 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-lexer",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
@@ -2026,6 +2052,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-codegen",
  "tcl-compiler",
@@ -2309,6 +2336,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
@@ -4116,6 +4144,7 @@ name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
  "salsa",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -4141,14 +4170,21 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-ide-diagnostics",
  "tcl-ide-edit",
+ "tcl-ide-names",
  "tcl-ide-sslictcl",
  "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-documents",
  "tcl-lsp-session",
+ "tcl-lsp-workspace",
+ "tcl-native-model",
+ "tcl-registry",
  "tcl-source-store",
+ "tcl-spectcl",
+ "tcl-syntax",
  "tokio",
 ]
 
@@ -4157,10 +4193,12 @@ name = "tcl-lsp-documents"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "tcl-binding",
+ "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-model",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-db",
  "tcl-lsp-session",
  "tcl-model",
  "tcl-registry",
@@ -4179,13 +4217,17 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-assist",
+ "tcl-ide-diagnostics",
  "tcl-ide-edit",
  "tcl-ide-f5",
+ "tcl-ide-format",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-nav",
  "tcl-ide-symbols",
  "tcl-lexer",
  "tcl-lsp-session",
+ "tcl-registry",
 ]
 
 [[package]]
@@ -4268,6 +4310,7 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-ide-model",
  "tcl-ide-symbols",
  "tcl-ide-tokens",
@@ -4278,6 +4321,7 @@ dependencies = [
  "tcl-registry",
  "tcl-session",
  "tcl-source-store",
+ "tcl-syntax",
  "tokio",
  "wasm-bindgen-futures",
 ]
@@ -4294,6 +4338,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-ide-workspace",
+ "tcl-lexer",
  "tcl-lsp-documents",
  "tcl-lsp-session",
  "tcl-registry",

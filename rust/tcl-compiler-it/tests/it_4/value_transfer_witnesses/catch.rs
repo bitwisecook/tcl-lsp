@@ -300,7 +300,7 @@ fn an_error_a_catch_script_raises_is_not_the_statements_own() {
 /// no W210 where they are read.
 #[test]
 fn an_unproven_result_and_the_options_dictionary_are_bound_and_typed() {
-    use tcl_compiler::value_transfer::FoldedType;
+    use tcl_analysis::value_transfer::FoldedType;
     use tcl_registry::TclType;
     use tcl_registry::value_transfer::RepresentationEvidence;
     crate::install_surfaces();

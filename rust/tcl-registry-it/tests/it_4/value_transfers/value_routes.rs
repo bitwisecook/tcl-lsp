@@ -27,7 +27,8 @@ use super::*;
 /// where the target does not decode source as UTF-8).
 #[test]
 fn list_and_length_routes_run_the_shared_cores() {
-    use tcl_registry::value_transfer::builtins::{LIST_LENGTH, LIST_OF_ARGS, STRING_LENGTH};
+    use tcl_dialect_tcl::value_transfer::builtins::STRING_LENGTH;
+    use tcl_registry::value_transfer::builtins::{LIST_LENGTH, LIST_OF_ARGS};
     crate::install_surfaces();
     let run = |semantics: &dyn CommandSemantics,
                command: &'static str,
@@ -324,7 +325,7 @@ fn append_and_list_append_run_the_shared_cores() {
 /// `const_fold` is the same evaluator.
 #[test]
 fn string_range_runs_the_shared_core_with_the_index_grammar() {
-    use tcl_registry::value_transfer::builtins::STRING_RANGE;
+    use tcl_dialect_tcl::value_transfer::builtins::STRING_RANGE;
     crate::install_surfaces();
     let evaluate = |dialect: Option<&str>, args: [&'static str; 3]| {
         let mut inputs = TestInputs::new(
@@ -434,7 +435,7 @@ fn string_range_runs_the_shared_core_with_the_index_grammar() {
 /// `TCL VALUE INDEX`, so a profile naming no release proves neither.
 #[test]
 fn a_malformed_string_range_index_is_the_commands_error() {
-    use tcl_registry::value_transfer::builtins::STRING_RANGE;
+    use tcl_dialect_tcl::value_transfer::builtins::STRING_RANGE;
     crate::install_surfaces();
     let inputs = |dialect: Option<&str>| {
         let mut inputs = TestInputs::new(
@@ -481,5 +482,58 @@ fn a_malformed_string_range_index_is_the_commands_error() {
         run(None),
         Some((0, None, None)),
         "the releases word it differently"
+    );
+}
+
+/// `string length` over one substituted word conditionally produces an
+/// integer result; a missing, literal or merely unproven literal word does
+/// not, and `string range` states no such relation.
+#[test]
+fn audited_string_result_relations_keep_source_value_and_arity_distinct() {
+    use tcl_dialect_tcl::value_transfer::builtins::{STRING_LENGTH, STRING_RANGE};
+    use tcl_registry::value_transfer::ConditionalSourceRepresentation;
+
+    let dynamic = OperandView {
+        text: "$s",
+        kind: InvocationWordKind::Dynamic,
+        role: None,
+    };
+    let mut unknown_length = TestInputs::new("string", vec![literal("length", None), dynamic]);
+    unknown_length
+        .operands
+        .insert(1, FactView::Top(DeclineReason::NotExact));
+    assert_eq!(
+        STRING_LENGTH.conditional_source_representation(&unknown_length),
+        Some(ConditionalSourceRepresentation::IntegerResult { target: None })
+    );
+    let missing = TestInputs::new("string", vec![literal("length", None)]);
+    assert_eq!(
+        STRING_LENGTH.conditional_source_representation(&missing),
+        None
+    );
+    let literal_word = TestInputs::new(
+        "string",
+        vec![literal("length", None), literal("abc", None)],
+    );
+    assert_eq!(
+        STRING_LENGTH.conditional_source_representation(&literal_word),
+        None,
+        "the native compiler can emit a pooled literal result"
+    );
+    let mut unproven_literal = TestInputs::new(
+        "string",
+        vec![literal("length", None), literal("abc", None)],
+    );
+    unproven_literal
+        .operands
+        .insert(1, FactView::Top(DeclineReason::NotExact));
+    assert_eq!(
+        STRING_LENGTH.conditional_source_representation(&unproven_literal),
+        None,
+        "unavailable value facts cannot change original word kind"
+    );
+    assert_eq!(
+        STRING_RANGE.conditional_source_representation(&unknown_length),
+        None
     );
 }

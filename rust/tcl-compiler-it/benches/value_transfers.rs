@@ -49,8 +49,8 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use tcl_analysis::value_transfer::RouteTally;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::value_transfer::RouteTally;
 use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, LiteralInputs, evaluate_literal, resolve_semantics,

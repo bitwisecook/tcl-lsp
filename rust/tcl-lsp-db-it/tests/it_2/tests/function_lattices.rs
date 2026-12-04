@@ -81,7 +81,7 @@ fn supplied_cfg_lattice_key<'db>(
         },
         ValueTransferContext::of(
             db,
-            tcl_compiler::value_transfer::AnalysisContextKey::for_module(
+            tcl_analysis::value_transfer::AnalysisContextKey::for_module(
                 &tcl_binding::command_binding::ModuleCommandMutations::default(),
                 registry,
             ),

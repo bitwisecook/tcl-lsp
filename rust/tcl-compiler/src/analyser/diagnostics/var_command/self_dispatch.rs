@@ -83,13 +83,72 @@ impl Analyser {
         if self.self_dispatch_keyword_disturbed(&site.var_name) {
             return None;
         }
+        let method = site.method_name.as_deref()?;
         self.w308_for_enclosing_receiver(
-            site.method_name.as_deref()?,
+            method,
             site.method_span,
             site.cmd_span,
             tcl_registry::definer::MethodReach::SelfDispatch,
             hierarchy,
         )
+        .or_else(|| self.self_dispatch_arity_diagnostic(site, method, hierarchy?))
+    }
+
+    /// Hold `my m …` to the formals of the method the enclosing class
+    /// resolves `m` to, as `$obj m …` is.
+    ///
+    /// `my` late-binds on the running object, which may be an instance of a
+    /// subclass or of a class this one is mixed into, so the check abstains
+    /// whenever such a receiver could resolve `m` elsewhere: a known
+    /// subclass with another provider, any use of the class as a mixin, an
+    /// unprovable method set, or a `my` in a class-object (`self method`)
+    /// body, where it names the class object instead.
+    fn self_dispatch_arity_diagnostic(
+        &self,
+        site: &crate::analyser::state::VarCommandSite,
+        method: &str,
+        hierarchy: &super::super::class_hierarchy::ClassHierarchy,
+    ) -> Option<super::super::types::Diagnostic> {
+        let offset = site.cmd_span.start();
+        if !Self::method_word_is_literal(method) || self.site_in_child_interp(offset) {
+            return None;
+        }
+        let class_def = self.enclosing_class_at_offset(offset)?;
+        let encloses = |member: &tcl_binding::declarations::MethodDef| {
+            member.body_span.start() <= offset && offset <= member.body_span.end()
+        };
+        if !class_def
+            .methods
+            .values()
+            .chain(&class_def.constructors)
+            .chain(&class_def.destructor)
+            .any(encloses)
+            || self.method_set_unknowable(class_def)
+        {
+            return None;
+        }
+        let cls = class_def.qualified_name.as_str();
+        let provider = hierarchy.method_target(cls, method)?;
+        let mixed_in = hierarchy
+            .mixin_map
+            .values()
+            .any(|mixins| mixins.iter().any(|mixin| mixin == cls));
+        let overridden = hierarchy
+            .transitive_subtypes
+            .get(cls)
+            .is_some_and(|subtypes| {
+                subtypes
+                    .iter()
+                    .any(|sub| hierarchy.method_target(sub, method) != Some(provider))
+            })
+            || self.workspace_subclass_methods.as_ref().is_some_and(|all| {
+                all.get(cls)
+                    .is_some_and(|provided| provided.contains(method))
+            });
+        if mixed_in || overridden {
+            return None;
+        }
+        self.method_arity_diagnostic(site, method, cls, hierarchy)
     }
 
     /// Whether this document renames, aliases, deletes or shadows the

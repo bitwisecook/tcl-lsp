@@ -25,8 +25,8 @@ use super::{
     ANY_OUTCOME, ERROR_ONLY, ModuleInputs, ModuleProcedures, NORMAL_OR_ERROR, ParamRole,
     TransferSummary,
 };
-use crate::sccp::FoldTrust;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_analysis::sccp::FoldTrust;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement, SyntheticMarker};
 use tcl_core_types::RecursionLimit;
 use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;

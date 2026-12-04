@@ -25,6 +25,7 @@ use tcl_lsp_session::db_state::sync_evaluator_epoch;
 use tcl_lsp_workspace::pack_configuration::{
     self, LoadedPackConfigurationInputs, install_pack_overlays,
 };
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_workspace::pack_registrations::{
     refresh_external_pack_watchers, refresh_pack_extension_registrations,
 };
@@ -34,8 +35,7 @@ use tower_lsp_server::ls_types::MessageType;
 
 use super::registrations::external_pack_file_watcher;
 use super::{
-    LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
-    PublishedPackSet, ReloadTrigger,
+    LoadedPackConfiguration, PackFilesRead, PackReloadSourceViews, PublishedPackSet, ReloadTrigger,
 };
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::semantic_tokens::SemanticTokensRefreshReason;
@@ -266,6 +266,7 @@ impl Backend {
         // Folder-scoped `tclLsp.specPacks`, each kept with the folder it was
         // pulled for so a relative entry resolves there and nowhere else.
         let folder_configured: Vec<(PathBuf, Vec<PathBuf>)> = self
+            .session
             .folder_configs
             .lock()
             .await
@@ -462,7 +463,7 @@ impl Backend {
 
         self.settle_pack_reload(changed, trigger).await?;
 
-        *reload = Some(PackConfigurationPublication {
+        *reload = Some(PackConfigurationPublication::new(
             options,
             configured_sources,
             seq,
@@ -470,7 +471,7 @@ impl Backend {
             studio_snapshot,
             loader_inputs,
             overlays,
-        });
+        ));
         Ok(changed)
     }
 

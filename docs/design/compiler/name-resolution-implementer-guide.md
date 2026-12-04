@@ -9323,10 +9323,10 @@ fn executable_source_metadata(
     unit: &tcl_compiler::compilation_unit::CompilationUnit,
     registry: &tcl_registry::CommandRegistry,
 ) -> Result<
-    tcl_compiler::executable_ir::ExecutableFunction,
-    tcl_compiler::executable_ir::ExecutableMetadataBuildDecline,
+    tcl_analysis::executable_ir::ExecutableFunction,
+    tcl_analysis::executable_ir::ExecutableMetadataBuildDecline,
 > {
-    use tcl_compiler::executable_ir::{
+    use tcl_analysis::executable_ir::{
         build_linear_executable_ir_with_metadata_context, ExecutableFunctionId,
     };
     let module = &unit.ir_module;

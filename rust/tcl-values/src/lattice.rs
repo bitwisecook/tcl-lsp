@@ -195,6 +195,62 @@ impl LatticeValue {
     }
 }
 
+/// Whether a value of lattice type `current` (with SCCP constant `const_value`,
+/// if any) has an **uncommitted** intrep — a pure string with no cached typed
+/// representation (`typePtr == NULL`).
+///
+/// `String` is always uncommitted (documented "pure string, no cached intrep").
+/// A numeric type is uncommitted only when the value is a compile-time constant
+/// (a constant-folded literal push); a runtime `expr` / `incr` result is a
+/// committed numeric intrep. `List` / `Dict` / `Object` / `ByteArray` /
+/// `Channel` are always committed. The shimmer pass's
+/// `is_uncommitted_first_conversion` states the full contract.
+#[must_use]
+pub fn is_pure_intrep(current: tcl_registry::TclType, const_value: Option<&LatticeValue>) -> bool {
+    match current {
+        tcl_registry::TclType::String => true,
+        tcl_registry::TclType::Int
+        | tcl_registry::TclType::Double
+        | tcl_registry::TclType::Boolean
+        | tcl_registry::TclType::Numeric => const_value.and_then(const_string_forms).is_some(),
+        tcl_registry::TclType::List
+        | tcl_registry::TclType::Dict
+        | tcl_registry::TclType::ByteArray
+        | tcl_registry::TclType::Object
+        | tcl_registry::TclType::Channel => false,
+    }
+}
+
+/// The canonical Tcl string form(s) of an SCCP constant value, or `None` when it
+/// is not known at compile time (unknown / top). A single [`Const`] yields one
+/// form; a [`ConstSet`] — a small set of possible literals from a merge — yields
+/// each, so a caller can require *all* of them to satisfy a predicate.
+///
+/// [`Const`]: LatticeValue::Const
+/// [`ConstSet`]: LatticeValue::ConstSet
+#[must_use]
+pub fn const_string_forms(value: &LatticeValue) -> Option<Vec<std::borrow::Cow<'_, str>>> {
+    match value {
+        LatticeValue::Const(c) => Some(vec![const_value_string(c)]),
+        LatticeValue::ConstSet(cs) => Some(cs.iter().map(const_value_string).collect()),
+        LatticeValue::Unknown | LatticeValue::Overdefined => None,
+    }
+}
+
+/// The canonical Tcl string form of one SCCP constant.
+fn const_value_string(value: &ConstValue) -> std::borrow::Cow<'_, str> {
+    match value {
+        ConstValue::String(s) => std::borrow::Cow::Borrowed(s.as_str()),
+        ConstValue::Number(NumericValue::Int(i)) => std::borrow::Cow::Owned(i.to_string()),
+        ConstValue::Number(NumericValue::Bool(b)) => {
+            std::borrow::Cow::Borrowed(if *b { "1" } else { "0" })
+        }
+        ConstValue::Number(NumericValue::Float(f)) => {
+            std::borrow::Cow::Owned(tcl_syntax::number::format_double(*f))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

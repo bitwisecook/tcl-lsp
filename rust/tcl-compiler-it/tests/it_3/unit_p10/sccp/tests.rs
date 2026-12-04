@@ -21,12 +21,12 @@ use std::collections::HashSet; // p10-parent-use
 use tcl_values::lattice::ConstValue; // p10-parent-use
 use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
+use tcl_analysis::sccp::*;
 use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
 use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
 use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::sccp::*;
 use tcl_lowering::ssa::SsaBlock; // p10-parent-use
 use tcl_lowering::ssa::SsaFunction; // p10-parent-use
 use tcl_lowering::ssa::Symbol; // p10-parent-use

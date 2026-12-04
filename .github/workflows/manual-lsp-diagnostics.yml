@@ -12,9 +12,14 @@ on:
       - scripts/dev/manual-lsp-rpc-capture.cjs
       - scripts/dev/manual-native-lsp-responses.py
       - rust/tcl-explorer/src/serialise.rs
-      - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
-      - rust/tcl-lsp-server/src/spec_packs/reload.rs
-      - rust/tcl-lsp-commands/src/source_transforms.rs
+      - rust/tcl-lsp-documents/src/fresh_analysis.rs
+      - rust/tcl-lsp-navigation/src/workspace_calls.rs
+      - rust/tcl-lsp-session/src/diagnostic_queries.rs
+      - rust/tcl-lsp-session/src/editor_settings.rs
+      - rust/tcl-lsp-session/src/provider_sources.rs
+      - rust/tcl-lsp-session/src/source_publication.rs
+      - rust/tcl-lsp-server-wasm/Cargo.lock
+      - rust/tcl-lsp-server-wasi/Cargo.lock
   workflow_dispatch:
 
 permissions:

@@ -474,6 +474,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-analysis"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-binding"
 version = "0.1.0"
 dependencies = [
@@ -788,6 +811,7 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
@@ -818,6 +842,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
@@ -869,6 +894,7 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-lexer",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",

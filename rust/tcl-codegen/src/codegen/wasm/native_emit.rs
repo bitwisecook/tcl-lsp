@@ -318,7 +318,7 @@ struct Emitter<'a, 'p> {
     /// The completions a `Return` terminator reads. Only these need their Tcl
     /// result materialised in a proc entry; every other completion is
     /// consumed by a completion switch, which reads only the code.
-    returned: HashSet<tcl_compiler::executable_ir::CompletionId>,
+    returned: HashSet<tcl_analysis::executable_ir::CompletionId>,
 }
 
 /// Emit one lowered function in the shape its
@@ -558,7 +558,7 @@ impl Emitter<'_, '_> {
         self.function.value(value).ty
     }
 
-    fn code_local(&self, completion: tcl_compiler::executable_ir::CompletionId) -> u64 {
+    fn code_local(&self, completion: tcl_analysis::executable_ir::CompletionId) -> u64 {
         self.completion_base + 3 * u64::try_from(completion.index()).unwrap_or(u64::MAX)
     }
 

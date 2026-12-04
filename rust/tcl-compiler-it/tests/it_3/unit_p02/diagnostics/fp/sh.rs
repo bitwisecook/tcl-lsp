@@ -411,7 +411,7 @@ fn fp_sh_08_add_still_fires() {
 /// visible `set` literals alone — the trace callback can rewrite the value
 /// (and therefore its intrep) after every write, so the compiler cannot
 /// prove the two literal types are what the variable actually holds at loop
-/// re-entry.  [`tcl_compiler::type_infer::propagate_types`] forces every def
+/// re-entry.  [`tcl_analysis::type_infer::propagate_types`] forces every def
 /// of a traced name to OVERDEFINED via the module-wide
 /// `var_observability::ModuleVariableTraces` fact — the same one SCCP's own
 /// (separate) constant-folding lattice already consumes.

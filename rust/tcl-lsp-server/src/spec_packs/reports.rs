@@ -43,9 +43,7 @@ impl Backend {
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let current_options = self.spec_pack_discovery().await;
         let studio = self.studio_sources.lock().await;
-        if !studio.matches_snapshot(&publication.studio_snapshot)
-            || studio.has_unpublished_changes()
-        {
+        if !publication.matches_studio(&studio) {
             return None;
         }
         let published = self.session.packs.published.lock().await;
@@ -57,28 +55,7 @@ impl Backend {
         if config.spec_pack_key(&*db) != published.packs.key {
             return None;
         }
-        if !publication.overlays_current() {
-            return None;
-        }
-        let retained_paths = publication.loader_inputs.retained_paths();
-        let ordinary_paths = retained_paths
-            .iter()
-            .filter(|path| !publication.studio_snapshot.supplies_saved_source(path))
-            .cloned()
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>();
-        let loader_sources = publication.loader_inputs.selected(&ordinary_paths)?;
-        publication
-            .studio_snapshot
-            .with_current_saved_source_inputs(self.session.store.as_ref(), &loader_sources, || {
-                serde_json::json!({
-                    "status": "complete",
-                    "configured": publication.options.configured,
-                    "generation": publication.seq.to_string(),
-                    "registry_key": publication.packs.key.to_string(),
-                })
-            })
+        publication.report_for_current_sources(self.session.store.as_ref())
     }
 
     /// Snapshot the current extension advertisement for the reload notification.

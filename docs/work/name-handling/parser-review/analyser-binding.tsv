@@ -892,17 +892,17 @@ rust/tcl-compiler/src/deferred_writes.rs::Scan::statement	delimiter and control 
 rust/tcl-compiler/src/deferred_writes.rs::Scan::substitution_word	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dictionary_bindings.rs::scope_marker_effects	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dictionary_bindings.rs::transfer_scope_marker	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof.rs::expr_world_hazard	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof.rs::normalise_name	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof.rs::TraceLedger::step_hazard	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof.rs::TraceLedger::variable_access_may_observe	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof.rs::WorldContents::variable_access_may_observe	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof.rs::SiteDispatchProof::world_key	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof/block_transfer.rs::apply_block	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof/block_transfer.rs::executable_expr_world_hazard	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof/block_transfer.rs::text_may_substitute	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof/block_transfer.rs::value_safe_by_text	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/dispatch_proof/state_transitions.rs::apply_trace_transition	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof.rs::expr_world_hazard	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof.rs::normalise_name	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof.rs::TraceLedger::step_hazard	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof.rs::TraceLedger::variable_access_may_observe	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof.rs::WorldContents::variable_access_may_observe	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof.rs::SiteDispatchProof::world_key	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof/block_transfer.rs::apply_block	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof/block_transfer.rs::executable_expr_world_hazard	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof/block_transfer.rs::text_may_substitute	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof/block_transfer.rs::value_safe_by_text	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/dispatch_proof/state_transitions.rs::apply_trace_transition	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dynamic_names.rs::authored_c_pattern_config	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dynamic_names.rs::canonical_name_pieces	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dynamic_names.rs::computed_variable_name_cannot_spell	delimiter and control flow	review structural reader	awaiting site review	—	—
@@ -917,39 +917,39 @@ rust/tcl-compiler/src/dynamic_names.rs::scan_retained_name_effects	delimiter and
 rust/tcl-compiler/src/dynamic_names.rs::scan_standalone_template	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dynamic_names.rs::scan_template	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/dynamic_names.rs::script_words_are_opaque	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir.rs::CellReference::from_name	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir.rs::ExecutableFunction::original_expression_command_effects	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir.rs::ExecutableFunction::original_word_command_effects	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir/builder.rs::FunctionBuilder::emit_script	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir/builder/structured_regions.rs::original_switch_subject_source	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir/builder/structured_regions.rs::FunctionBuilder::retain_expression_command_effect	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir/footprints.rs::operand_text_footprint	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/executable_ir/validation.rs::collect_instruction_definition	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir.rs::CellReference::from_name	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir.rs::ExecutableFunction::original_expression_command_effects	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir.rs::ExecutableFunction::original_word_command_effects	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir/builder.rs::FunctionBuilder::emit_script	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir/builder/structured_regions.rs::original_switch_subject_source	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir/builder/structured_regions.rs::FunctionBuilder::retain_expression_command_effect	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir/footprints.rs::operand_text_footprint	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/executable_ir/validation.rs::collect_instruction_definition	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/execution_region.rs::ConditionalBodySource::new	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/existence_query.rs::computed_element_base	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/existence_query.rs::in_expr_with_metadata_context	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/existence_query.rs::QueryReading::query_changes_no_place	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/existence_query.rs::standalone_in_text	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/existence_query.rs::QueryReading::text_changes_no_place	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/expression_rewrite.rs::comparison_literal_cannot_be_numeric	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/expression_rewrite.rs::contents_only_result_equivalence	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/expression_rewrite.rs::numeric_result_operation	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/expression_rewrite.rs::numeric_string_comparison_equivalence	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/expression_rewrite.rs::comparison_literal_cannot_be_numeric	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/expression_rewrite.rs::contents_only_result_equivalence	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/expression_rewrite.rs::numeric_result_operation	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/expression_rewrite.rs::numeric_string_comparison_equivalence	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/increment_rewrite.rs::prospective_increment	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/increment_rewrite.rs::prove_integer_read_store	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/inline_uplevel.rs::concrete_body_selects_caller	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/inline_uplevel.rs::statement_has_completion_escape	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/interval_bounds.rs::const_bool	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/src/interval_bounds.rs::entered_division_operands	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/interval_bounds.rs::expr_has_divisor	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/interval_bounds.rs::BoundsCtx::length_for_list	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/interval_bounds.rs::list_command_length	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/interval_bounds.rs::walk_eager_at	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/intervals.rs::const_int_from_value	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/intervals.rs::const_int_from_value	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/src/intervals.rs::guard_constraint	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/intervals.rs::Interval::is_bottom	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/intervals.rs::proved_integer	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/interval_bounds.rs::const_bool	parse	review host operation	awaiting site review	—	—
+rust/tcl-analysis/src/interval_bounds.rs::entered_division_operands	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/interval_bounds.rs::expr_has_divisor	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/interval_bounds.rs::BoundsCtx::length_for_list	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/interval_bounds.rs::list_command_length	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/interval_bounds.rs::walk_eager_at	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/intervals.rs::const_int_from_value	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/intervals.rs::const_int_from_value	parse	review host operation	awaiting site review	—	—
+rust/tcl-analysis/src/intervals.rs::guard_constraint	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/intervals.rs::Interval::is_bottom	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/intervals.rs::proved_integer	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/ir/command_tokens.rs::CommandTokens::carries_proved_names	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/ir/command_tokens.rs::CommandTokens::evaluates_words	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/ir/module.rs::when_event_name	delimiter and control flow	review structural reader	awaiting site review	—	—
@@ -1258,11 +1258,11 @@ rust/tcl-compiler/src/rendered_properties.rs::scan_value_text	delimiter and cont
 rust/tcl-compiler/src/rendered_properties.rs::skip_command_sub	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/rendered_properties.rs::skip_variable_ref	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/representation_plan.rs::BoundaryKind::exposes_runtime_state	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/scan_predicate.rs::can_consume_first_conversion	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/scan_predicate.rs::input_satisfies_conv	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/scan_predicate.rs::is_scan_ws	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/scan_predicate.rs::scan_provably_no_match	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/scan_predicate.rs::starts_with_int	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/scan_predicate.rs::can_consume_first_conversion	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/scan_predicate.rs::input_satisfies_conv	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/scan_predicate.rs::is_scan_ws	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/scan_predicate.rs::scan_provably_no_match	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/scan_predicate.rs::starts_with_int	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/script_binds.rs::binds	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/script_binds.rs::linear_declaration_read_layout	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/segmenter.rs::braced_body_source_region	delimiter and control flow	review structural reader	awaiting site review	—	—
@@ -1274,7 +1274,7 @@ rust/tcl-compiler/src/segmenter.rs::merge_f5_if_else_lookahead	delimiter and con
 rust/tcl-compiler/src/segmenter.rs::segment_with_recovery	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/segmenter.rs::single_newline_gap	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/segmenter.rs::word_piece	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/semantic_analysis.rs::interactive_gvn_needs_world_state	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/semantic_analysis.rs::interactive_gvn_needs_world_state	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/semantic_optimisation.rs::SemanticOptimisationConfig::from_names	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/semantic_optimisation.rs::SemanticOptimisationConfig::from_names	split	review host operation	awaiting site review	—	—
 rust/tcl-compiler/src/shimmer/commit.rs::CommitState::at_captured_representation	delimiter and control flow	review structural reader	awaiting site review	—	—
@@ -1364,17 +1364,17 @@ rust/tcl-compiler/src/ssa/uses/word_scan.rs::registry_describes	split_once	revie
 rust/tcl-compiler/src/ssa/uses/word_scan.rs::scan_command_words	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/state_ssa.rs::StateOp::defines_version	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/state_ssa.rs::adapters::WorldRegionKind::is_namespace_owned	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops.rs::loop_words	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops.rs::simple_var_ref	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops.rs::Enumerator::source_word	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops.rs::Enumerator::store_kind	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::StaticSimulation::evaluate_contents	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::exec_increment	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::exec_original_switch	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::parse_literal_value	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::resolve_switch_subject	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::saturating_f64_to_i64	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/src/static_loops/original_simulation.rs::strip_word_delimiters	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops.rs::loop_words	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops.rs::simple_var_ref	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops.rs::Enumerator::source_word	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops.rs::Enumerator::store_kind	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::StaticSimulation::evaluate_contents	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::exec_increment	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::exec_original_switch	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::parse_literal_value	parse	review host operation	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::resolve_switch_subject	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::saturating_f64_to_i64	parse	review host operation	awaiting site review	—	—
+rust/tcl-analysis/src/static_loops/original_simulation.rs::strip_word_delimiters	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/table_value_provenance.rs::Query::authored_carrier	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/table_value_provenance.rs::Query::literal	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/table_value_provenance.rs::put	delimiter and control flow	review structural reader	awaiting site review	—	—
@@ -1406,16 +1406,16 @@ rust/tcl-compiler/src/tcl_expr_eval/services.rs::<ExprServices as tcl_syntax::ex
 rust/tcl-compiler/src/tcl_expr_eval/services.rs::ExprServices::divides_integers_by_zero	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/tcl_expr_eval/services.rs::ExprServices::full_value	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/tcl_expr_eval/services.rs::reads_the_generator	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer.rs::original_scope_alias_call	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer.rs::refined_type	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/caller_safe_factories.rs::has_only_caller_safe_factories	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/container_elements.rs::constant_index	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/container_elements.rs::element_word_shape	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/container_elements.rs::var_elements_effect_lattice	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/definition_types.rs::container_word_shape	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/definition_types.rs::evaluate_call_type_def	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/literals.rs::has_octal_prefix	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/type_infer/literals.rs::literal_type	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer.rs::original_scope_alias_call	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer.rs::refined_type	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/caller_safe_factories.rs::has_only_caller_safe_factories	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/container_elements.rs::constant_index	parse	review host operation	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/container_elements.rs::element_word_shape	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/container_elements.rs::var_elements_effect_lattice	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/definition_types.rs::container_word_shape	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/definition_types.rs::evaluate_call_type_def	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/literals.rs::has_octal_prefix	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/type_infer/literals.rs::literal_type	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/types.rs::TypeLattice::element_class	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/types.rs::TypeShape::is_numeric_family	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/unit_scope.rs::CallSiteEvidence::record_call	delimiter and control flow	review structural reader	awaiting site review	—	—
@@ -1542,8 +1542,8 @@ rust/tcl-compiler/src/word_subst/checked_inventory.rs::logical_expression_roles	
 rust/tcl-compiler/src/word_subst/dependency_regions.rs::collect_original_expression_dependency_regions	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/word_subst/dependency_regions.rs::original_source_dependency_regions	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/word_subst/nested_words.rs::nested_command_words_uncached	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/world_state_ssa/instruction_intents.rs::executable_expr_intents	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/world_state_ssa/instruction_intents.rs::word_evaluation_runs_commands	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/world_state_ssa/instruction_intents.rs::executable_expr_intents	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-analysis/src/world_state_ssa/instruction_intents.rs::word_evaluation_runs_commands	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-core-types/src/diag_code.rs::OptCategory::in_readability_profile	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-core-types/src/diag_code.rs::OptCategory::in_standard_profile	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-core-types/src/diag_code.rs::DiagCode::is_error	delimiter and control flow	review structural reader	awaiting site review	—	—

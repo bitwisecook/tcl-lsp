@@ -344,7 +344,7 @@ impl Analyser {
     ///
     /// The loop is the one whose iteration plan is a bare condition, read
     /// with its body off the plan's words
-    /// ([`crate::value_transfer::resolved_iteration_plan`]); the body
+    /// ([`tcl_analysis::value_transfer::resolved_iteration_plan`]); the body
     /// decrements the variable when a cell update the registry declares an
     /// integer increment of it adds a negative amount. An analyse with no
     /// registry reads the catalogue's, as the loop checks do.
@@ -366,7 +366,7 @@ impl Analyser {
         };
         let head = spec.descriptor_key().label();
         let Some(plan) =
-            crate::value_transfer::resolved_iteration_plan(registry.facts(), head, args)
+            tcl_analysis::value_transfer::resolved_iteration_plan(registry.facts(), head, args)
         else {
             return;
         };

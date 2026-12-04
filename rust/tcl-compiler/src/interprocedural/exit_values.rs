@@ -80,24 +80,24 @@ pub(super) fn seedless_returns(
                     dialect.map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),
                 ),
                 module: None,
-                folds: crate::sccp::BuiltinFoldInputs {
+                folds: tcl_analysis::sccp::BuiltinFoldInputs {
                     registry,
                     source_metadata_input,
                     mutations: units.mutations,
                     dialect,
                     defining_class: None,
                     registry_engine: false,
-                    trust: crate::sccp::FoldTrust::WholeModule,
+                    trust: tcl_analysis::sccp::FoldTrust::WholeModule,
                     proven_pure_parameters: false,
                 },
             };
-            let result = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
+            let result = tcl_analysis::sccp::sccp_in_module(&tcl_analysis::sccp::SolveInputs {
                 cfg: &fu.cfg,
                 ssa: &fu.ssa,
                 param_constants: None,
                 policy,
                 extra_escaping: &HashSet::new(),
-                trace: crate::sccp::TraceInputs {
+                trace: tcl_analysis::sccp::TraceInputs {
                     registry,
                     source_metadata_input,
                     traced_variables: &ir_module.traced_variables,
@@ -107,10 +107,10 @@ pub(super) fn seedless_returns(
                     existence: None,
                 },
                 folds: Some(reading.folds),
-                module: crate::sccp::ModuleRun {
-                    analysis_body: Some(crate::sccp::AnalysisBody::Procedure(*qname)),
+                module: tcl_analysis::sccp::ModuleRun {
+                    analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(*qname)),
                     reads_exits: true,
-                    ..crate::sccp::ModuleRun::reading(Some(&module))
+                    ..tcl_analysis::sccp::ModuleRun::reading(Some(&module))
                 },
             });
             (*qname, exit_value(ExitBody::of(fu), &result, reading))
@@ -133,7 +133,7 @@ pub(crate) struct ExitReading<'a> {
     pub(crate) grammar: tcl_dialect::LexerGrammar,
     /// The registry, mutation facts and trust stance an expression is
     /// evaluated under.
-    pub(crate) folds: crate::sccp::BuiltinFoldInputs<'a>,
+    pub(crate) folds: tcl_analysis::sccp::BuiltinFoldInputs<'a>,
     /// The module's procedures and the function the exits are read in,
     /// where a re-run reads them: a command a return's expression runs that
     /// names a procedure of the module is re-run for its result.
@@ -180,13 +180,13 @@ impl<'b> ExitBody<'b> {
 /// decoded, nothing trimmed — so `return " 5"` is the two-character string.
 ///
 /// The run is one made to read how the procedure completes
-/// ([`crate::sccp::ModuleRun::reads_exits`]). A statement it proved raises
+/// ([`tcl_analysis::sccp::ModuleRun::reads_exits`]). A statement it proved raises
 /// where no handler takes the throw, or a call whose completion it could
 /// not decide, means some call may not reach an exit at all, so no exit's
 /// value is the call's: `None`.
 pub(crate) fn exit_value(
     fu: ExitBody<'_>,
-    result: &crate::sccp::SccpResult,
+    result: &tcl_analysis::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     use tcl_binding::command_binding::cfg::Terminator;
@@ -240,7 +240,7 @@ fn return_value(
     fu: ExitBody<'_>,
     bn: tcl_binding::command_binding::cfg::BlockId,
     (value, braced, expr): (Option<&str>, bool, Option<&crate::expr_ast::ExprNode>),
-    result: &crate::sccp::SccpResult,
+    result: &tcl_analysis::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     let word = value?;
@@ -254,7 +254,7 @@ fn return_value(
     var_value(
         fu,
         bn,
-        crate::value_shapes::whole_word_scalar_var_name(word, config)?,
+        tcl_analysis::value_shapes::whole_word_scalar_var_name(word, config)?,
         result,
     )
 }
@@ -281,7 +281,7 @@ fn return_value(
 fn fallthrough_value(
     fu: ExitBody<'_>,
     bn: tcl_binding::command_binding::cfg::BlockId,
-    result: &crate::sccp::SccpResult,
+    result: &tcl_analysis::sccp::SccpResult,
     preds: &HashMap<
         tcl_binding::command_binding::cfg::BlockId,
         HashSet<tcl_binding::command_binding::cfg::BlockId>,
@@ -316,7 +316,7 @@ fn tail_value(
     fu: ExitBody<'_>,
     bn: tcl_binding::command_binding::cfg::BlockId,
     stmt: &tcl_binding::command_binding::ir::Statement,
-    result: &crate::sccp::SccpResult,
+    result: &tcl_analysis::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     use tcl_binding::command_binding::ir::Statement;
@@ -336,8 +336,11 @@ fn tail_value(
             ..
         } => {
             let head = canonical_command.as_deref().unwrap_or(command);
-            let (_, target) =
-                crate::value_transfer::resolved_cell_update(reading.folds.registry, head, args)?;
+            let (_, target) = tcl_analysis::value_transfer::resolved_cell_update(
+                reading.folds.registry,
+                head,
+                args,
+            )?;
             var_value(fu, bn, args.get(target.0)?, result)
         }
         _ => None,
@@ -351,15 +354,15 @@ fn tail_value(
 /// left a stale Const(0) under another version. Reading the precise version
 /// is what makes the reading bail on `sum_list` / `fibonacci` instead of
 /// mis-folding to the pre-loop value. The value is the one the version holds
-/// at `bn` ([`crate::sccp::SccpResult::value_at`]), so the state an
+/// at `bn` ([`tcl_analysis::sccp::SccpResult::value_at`]), so the state an
 /// enumerated loop leaves, in force past it, is read; a value a route
 /// constructed rather than read from the source is never one
-/// ([`crate::sccp::SccpResult::materialises`]).
+/// ([`tcl_analysis::sccp::SccpResult::materialises`]).
 fn var_value(
     fu: ExitBody<'_>,
     bn: tcl_binding::command_binding::cfg::BlockId,
     name: &str,
-    result: &crate::sccp::SccpResult,
+    result: &tcl_analysis::sccp::SccpResult,
 ) -> Option<ExactValue> {
     let sym = fu.ssa.var_symbol(name)?;
     let ver = fu
@@ -370,7 +373,7 @@ fn var_value(
         .unwrap_or(0);
     match result.value_at(bn, (sym, ver)) {
         Some(tcl_values::lattice::LatticeValue::Const(c)) if result.materialises((sym, ver)) => {
-            Some(crate::value_transfer::const_to_exact(c))
+            Some(tcl_analysis::value_transfer::const_to_exact(c))
         }
         _ => None,
     }
@@ -380,7 +383,7 @@ fn var_value(
 /// Built FLOW-SENSITIVELY: each variable the expression references is bound
 /// at *this block's exit version* (the precise state reaching this point),
 /// and only when that version is a lattice constant at `bn`
-/// ([`crate::sccp::SccpResult::value_at`]). A variable absent from
+/// ([`tcl_analysis::sccp::SccpResult::value_at`]). A variable absent from
 /// `exit_versions` (a never-reassigned parameter) falls back to version 0,
 /// where a seeded parameter's constant lives.
 ///
@@ -393,7 +396,7 @@ fn var_value(
 /// unbound so the route declines, as [`var_value`] does.
 ///
 /// The expression runs on the shared expression route
-/// ([`crate::value_transfer::evaluate_expression_detached`]) under the
+/// ([`tcl_analysis::value_transfer::evaluate_expression_detached`]) under the
 /// rewrite's whole-module trust, so a return fold proves what the lattice
 /// proves: no rebound math function, no function the target lacks, no value
 /// past the target's integer tower.
@@ -401,7 +404,7 @@ fn expr_value(
     fu: ExitBody<'_>,
     bn: tcl_binding::command_binding::cfg::BlockId,
     expr: &crate::expr_ast::ExprNode,
-    result: &crate::sccp::SccpResult,
+    result: &tcl_analysis::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     let mut constants: HashMap<String, ExactValue> = HashMap::new();
@@ -416,15 +419,20 @@ fn expr_value(
             {
                 constants.insert(
                     fu.ssa.var_name(sym).to_owned(),
-                    crate::value_transfer::const_to_exact(c),
+                    tcl_analysis::value_transfer::const_to_exact(c),
                 );
             }
         }
     }
-    crate::value_transfer::evaluate_expression_in_module(
+    tcl_analysis::value_transfer::evaluate_expression_in_module(
         expr,
         &constants,
         (reading.folds, reading.policy),
-        reading.module,
+        reading.module.map(|(procedures, id)| {
+            (
+                procedures as &dyn tcl_analysis::procedure_summaries::ProcedureSummaries,
+                id,
+            )
+        }),
     )
 }

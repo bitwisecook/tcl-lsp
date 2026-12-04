@@ -229,7 +229,7 @@ pub struct ColourArgs {
 /// `tcl dis` and means the *source-rewrite* optimiser
 /// (`tcl_compiler::optimiser`), which is a different thing from the
 /// target-neutral semantic passes
-/// (`tcl_compiler::semantic_optimisation`) this selects.
+/// (`tcl_model::semantic_optimisation`) this selects.
 #[derive(Debug, Args)]
 pub struct CodegenPassArgs {
     /// Codegen optimisation passes to enable, comma-separated.

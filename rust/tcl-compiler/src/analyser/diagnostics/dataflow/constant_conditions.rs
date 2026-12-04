@@ -47,7 +47,7 @@ fn header_fact(
         .constant_branches()
         .iter()
         .find(|branch| {
-            branch.kind == crate::sccp::BranchFactKind::Applied && branch.block == header
+            branch.kind == tcl_analysis::sccp::BranchFactKind::Applied && branch.block == header
         })?;
     if !branch.value {
         return Some(HeaderFact::Never);
@@ -231,7 +231,7 @@ fn loop_exit_is_executable(
 /// open a message: `Switch`, or `Case` for the statement a `case` spells.
 fn case_list_command(
     fu: &crate::compilation_unit::FunctionUnit,
-    arm: &crate::sccp::ConstantBranch,
+    arm: &tcl_analysis::sccp::ConstantBranch,
 ) -> String {
     let command = arm
         .span
@@ -297,7 +297,7 @@ impl Analyser {
                     .iter()
                     .map(|branch| (branch, &fu.sccp.executable_blocks)),
             )
-            .filter(|(branch, _)| branch.kind == crate::sccp::BranchFactKind::Applied)
+            .filter(|(branch, _)| branch.kind == tcl_analysis::sccp::BranchFactKind::Applied)
         {
             // A branch is dead when the not-taken target is
             // unreachable.  SCCP exposes
@@ -409,7 +409,7 @@ impl Analyser {
     }
 
     /// **W230 / W231 / W232 (dynamic).** Interval-driven out-of-range index
-    /// detection for a `$var` index whose [`crate::intervals`] range — guard-
+    /// detection for a `$var` index whose [`tcl_analysis::intervals`] range — guard-
     /// narrowed at the use site — proves the access is wholly out of range
     /// against a statically-established container length.  Complements the
     /// syntactic bounds checks (literal index + literal container only); the
@@ -473,7 +473,7 @@ impl Analyser {
             .diagnostic_value_facts()
             .constant_branches()
             .iter()
-            .filter(|branch| branch.kind == crate::sccp::BranchFactKind::Selected)
+            .filter(|branch| branch.kind == tcl_analysis::sccp::BranchFactKind::Selected)
         {
             let Some(span) = arm.span else {
                 continue;

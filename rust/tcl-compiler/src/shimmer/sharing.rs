@@ -100,7 +100,7 @@ use tcl_registry::facts::FactView;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
-use crate::sccp::cfg_order;
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::def_use::{DefUseFacts, UseKind, UseSite};

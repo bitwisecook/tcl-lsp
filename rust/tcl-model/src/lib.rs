@@ -57,4 +57,6 @@ pub mod input;
 pub mod procedure;
 pub mod receipts;
 pub mod scope;
+pub mod semantic_optimisation;
 pub mod side_effects;
+pub mod types;

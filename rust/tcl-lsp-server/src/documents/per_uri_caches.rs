@@ -165,7 +165,7 @@ impl Backend {
     }
 
     fn classify_per_uri_caches(state: &BackendState) {
-        Self::classify_session(&state.session);
+        state.session.classify_per_uri_caches();
         let BackendState {
             // The group.
             session: _,
@@ -180,8 +180,6 @@ impl Backend {
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
-            // Keyed by folder URI.
-            folder_configs: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
             diagnostic_publisher: _,
@@ -196,7 +194,6 @@ impl Backend {
             package_provides: _,
             script_encoding: _,
             extra_commands: _,
-            signature_help_disabled_commands: _,
             spec_pack_paths: _,
             workspace_trust: _,
             view_only_schemes: _,
@@ -205,14 +202,10 @@ impl Backend {
             bigip_version: _,
             declared_targets: _,
             generic_variable_patterns: _,
-            formatting_settings: _,
-            feature_toggles: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
             edit_barrier_stall_reported: _,
             optimiser_profile: _,
-            line_length: _,
-            style_line_length: _,
             client_supports_pull_diagnostics: _,
             client_supports_relative_watch_patterns: _,
             conditional_variable_rename_supported: _,
@@ -220,70 +213,6 @@ impl Backend {
             watched_file_change_gate: _,
             disk_publication_gate: _,
         } = state;
-    }
-
-    fn classify_session<P>(
-        session: &crate::Session<crate::DocumentState, P, crate::SessionAnalysisCache>,
-    ) {
-        let crate::Session {
-            workspace:
-                tcl_lsp_session::workspace_state::WorkspaceState {
-                    autoloaded_library_uris: _,
-                    rehomed_source_seeds: _,
-                    workspace_index: _,
-                    package_resolver: _,
-                    discovered_tcl: _,
-                    editor_library_paths: _,
-                    workspace_scan_max_files: _,
-                    workspace_folders: _,
-                    workspace_scan_gate: _,
-                    rehoming_gate: _,
-                    workspace_scan_ready: _,
-                    class_factory_generation: _,
-                },
-            // The session classifies token fields in TokenState::retirement_caches.
-            tokens: _,
-            database:
-                crate::DbState {
-                    // Retired by the database's publication path.
-                    db_files: _,
-                    db_tombstones: _,
-                    db_project_members: _,
-                    // Keyed by folder URI.
-                    folder_db_configs: _,
-                    folder_db_config_tombstones: _,
-                    // Session-wide inputs and guards.
-                    analyser_inputs_gate: _,
-                    db: _,
-                    db_project: _,
-                    db_config: _,
-                },
-            dialects:
-                tcl_lsp_session::dialect_state::DialectState {
-                    // Owned by the host session that installed it.
-                    document_dialect_overrides: _,
-                    // Keyed by folder URI.
-                    folder_dialects: _,
-                    // Session-wide settings and warning state.
-                    default_dialect: _,
-                    default_dialect_explicit: _,
-                    warned_session_dialect: _,
-                    session_dialect_override: _,
-                },
-            documents: _,
-            client: _,
-            edit_order: _,
-            live_publication: _,
-            environment_notice: _,
-            store: _,
-            packs: _,
-            configuration_reload: _,
-            // Every hit checks the document's full input revision. The LRU
-            // bounds entries that are no longer read.
-            fresh_analysis_cache: _,
-            // Recognition names are keyed by workspace and source inputs.
-            recovery_names: _,
-        } = session;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry

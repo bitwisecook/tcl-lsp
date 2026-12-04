@@ -20,11 +20,11 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
 use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
@@ -67,7 +67,7 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
             .any(|invocation| {
                 matches!(
                     invocation.resolution,
-                    tcl_compiler::executable_ir::InvocationResolution::Resolved(_)
+                    tcl_analysis::executable_ir::InvocationResolution::Resolved(_)
                 )
             })
     );

@@ -54,10 +54,10 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::{BytePayloadSpec, TclType};
 
-use crate::types::TypeLattice;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 use tcl_lowering::ssa::{SsaFunction, ValueKey};
+use tcl_model::types::{TypeLattice, type_name};
 
 /// A use-site where a variable's intrep is converted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -123,18 +123,6 @@ pub struct SharingWarning {
     pub related: Vec<(Span, String)>,
 }
 
-/// Human-readable lowercase name for a Tcl intrep type.
-///
-/// ```
-/// use tcl_compiler::shimmer::type_name;
-/// use tcl_registry::TclType;
-/// assert_eq!(type_name(TclType::Int), "int");
-/// ```
-#[must_use]
-pub fn type_name(t: TclType) -> String {
-    format!("{t:?}").to_ascii_lowercase()
-}
-
 /// Resolve the `from` side of a warning against the committed-intrep state:
 /// the single committed rep when every path agrees, a *path-dependent* label
 /// naming the possibilities when different paths committed different reps,
@@ -177,7 +165,7 @@ pub(crate) fn find_shimmer_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     types: &HashMap<ValueKey, TypeLattice>,
-    sccp: &crate::sccp::SccpResult,
+    sccp: &tcl_analysis::sccp::SccpResult,
     context: ShimmerContext<'_>,
 ) -> Vec<ShimmerWarning> {
     let registry = context.registry();
@@ -205,7 +193,7 @@ pub(crate) fn find_shimmer_warnings_with_context(
         loop_blocks: graph::loop_body_blocks(cfg),
     };
     // A use reads the type a refinement in force at its block proves.
-    let in_force = crate::type_infer::types_in_force(types, sccp);
+    let in_force = tcl_analysis::type_infer::types_in_force(types, sccp);
     let mut out = Vec::new();
     out.extend(use_site::find_use_site_shimmers_with_context(
         cfg,
@@ -231,7 +219,7 @@ pub(crate) fn find_shimmer_warnings_with_context(
 
 /// The type lattice as one block's statements and terminator read it: the
 /// type a refinement in force at the block proves of a version
-/// ([`crate::type_infer::types_in_force`]) — the arm of `[string is integer
+/// ([`tcl_analysis::type_infer::types_in_force`]) — the arm of `[string is integer
 /// -strict $x]` reads `x` as an integer — and otherwise the version's own.
 #[derive(Clone, Copy)]
 pub(crate) struct BlockTypes<'a> {
@@ -640,7 +628,7 @@ pub fn find_sharing_warnings_for_cu(
 pub(crate) fn find_byte_array_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    sccp: &crate::sccp::SccpResult,
+    sccp: &tcl_analysis::sccp::SccpResult,
     context: ShimmerContext<'_>,
     payload_layouts: &HashMap<&'static str, BytePayloadSpec>,
 ) -> Vec<ShimmerWarning> {
@@ -670,16 +658,4 @@ pub fn find_byte_array_warnings_for_cu(
         ));
     }
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn type_name_is_lowercase() {
-        assert_eq!(type_name(TclType::Int), "int");
-        assert_eq!(type_name(TclType::String), "string");
-        assert_eq!(type_name(TclType::List), "list");
-    }
 }

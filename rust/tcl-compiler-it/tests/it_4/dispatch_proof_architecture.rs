@@ -25,9 +25,9 @@ use std::path::{Path, PathBuf};
 
 /// Production modules that consume dispatch-stability facts.
 const GUARDED_MODULES: [&str; 3] = [
-    "rust/tcl-compiler/src/dispatch_proof.rs",
+    "rust/tcl-analysis/src/dispatch_proof.rs",
     "rust/tcl-compiler/src/gvn.rs",
-    "rust/tcl-compiler/src/world_state_ssa.rs",
+    "rust/tcl-analysis/src/world_state_ssa.rs",
 ];
 
 fn workspace_root() -> PathBuf {
@@ -169,7 +169,7 @@ fn no_production_line_of_the_dispatch_proof_consumers_names_a_registry_command()
 fn the_dispatch_proof_pass_never_matches_on_a_canonical_command_name() {
     crate::install_surfaces();
     let root = workspace_root();
-    let contents = source(&root, "rust/tcl-compiler/src/dispatch_proof.rs");
+    let contents = source(&root, "rust/tcl-analysis/src/dispatch_proof.rs");
     let production = production_region(&contents);
     for forbidden in ["canonical_command ==", "== canonical_command"] {
         assert!(

@@ -133,7 +133,7 @@ fn word_operand(text: &str, braced: bool, config: &LexerConfig) -> ExprNode {
 /// arms are one list word — with pattern and body words the subject is inside
 /// it on every release. A subject whose value starts with `-` is then an
 /// option — a mode, or an error — unless `--` ended the run. The registry's
-/// selection reads the same rule (`tcl_registry::value_transfer::selection`)
+/// selection reads the same rule (`tcl_dialect_tcl::value_transfer::selection`)
 /// and leaves such a subject to the runtime. The chain cannot state a
 /// whole-variable subject's value, so that subject stays one opaque statement,
 /// whose selection does; a literal one is decided by its decoded value. A

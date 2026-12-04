@@ -288,6 +288,46 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("var_escape::helpers::invocation_facts_from_tokens"),
     anywhere("var_escape::helpers::original_substitution_invocations"),
     anywhere("var_escape::helpers::statement_needs_original_substitution_inventory"),
+    // Item 255: the per-function passes and executable IR live in the
+    // `tcl-analysis` crate and name `tcl_analysis::<module>`; the types and
+    // semantic-optimisation vocabulary is `tcl_model`'s, the list splitter and
+    // intrep predicates `tcl_values`'s, and the unit-tier proven-value reads
+    // `tcl_compiler::value_queries`.
+    anywhere("tcl_compiler::condition_facts"),
+    anywhere("tcl_compiler::dataflow_graph"),
+    anywhere("tcl_compiler::dispatch_proof"),
+    anywhere("tcl_compiler::executable_ir"),
+    anywhere("tcl_compiler::expression_rewrite"),
+    anywhere("tcl_compiler::interval_bounds"),
+    anywhere("tcl_compiler::intervals"),
+    anywhere("tcl_compiler::scan_predicate"),
+    anywhere("tcl_compiler::sccp"),
+    anywhere("tcl_compiler::semantic_analysis"),
+    anywhere("tcl_compiler::side_effects"),
+    anywhere("tcl_compiler::static_loops"),
+    anywhere("tcl_compiler::type_infer"),
+    anywhere("tcl_compiler::value_shapes"),
+    anywhere("tcl_compiler::value_transfer"),
+    anywhere("tcl_compiler::world_state_ssa"),
+    anywhere("tcl_compiler::semantic_optimisation"),
+    anywhere("tcl_compiler::types"),
+    anywhere("compilation_unit::ModuleTraceFacts"),
+    anywhere("TypePropagationMetadata::for_function"),
+    anywhere("elimination::scan_scope_aliases_with_metadata_context"),
+    anywhere("gvn::resolved_invocation_is_gvn_candidate"),
+    anywhere("gvn::resolved_invocation_is_versioned_world_gvn_candidate"),
+    anywhere("codegen_helpers::split_list_values"),
+    anywhere("shimmer::hints::is_pure_intrep"),
+    anywhere("shimmer::type_name"),
+    anywhere("semantic_analysis::MixedRegionPlanAvailability"),
+    anywhere("value_transfer::OriginalDiagnosticValues"),
+    anywhere("value_transfer::StatementId"),
+    anywhere("value_transfer::SubstitutionHost"),
+    anywhere("value_transfer::proven_word_value"),
+    anywhere("value_transfer::proven_substituted_word_value"),
+    anywhere("value_transfer::proven_return_word_value"),
+    anywhere("value_transfer::return_command_tokens"),
+    anywhere("value_transfer::substitution_calls"),
     anywhere("var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots"),
     anywhere("var_escape::original_slots::OriginalScalarArgumentSlots"),
     anywhere("var_escape::original_slots::original_procedure_argument_slots"),
@@ -363,15 +403,6 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_compiler::analyses::DeadStore"),
     anywhere("tcl_compiler::analyses::ReadBeforeSet"),
     anywhere("tcl_compiler::analyses::UnusedVariable"),
-    anywhere("tcl_compiler::side_effects::StorageType"),
-    anywhere("tcl_compiler::side_effects::StorageScope"),
-    anywhere("tcl_compiler::side_effects::ConnectionSide"),
-    anywhere("tcl_compiler::side_effects::EffectRegion"),
-    anywhere("tcl_compiler::side_effects::SideEffect"),
-    anywhere("tcl_compiler::side_effects::SideEffectTarget"),
-    anywhere("tcl_compiler::side_effects::CommandSideEffects"),
-    anywhere("tcl_compiler::side_effects::CalleeSummary"),
-    anywhere("tcl_compiler::side_effects::target_to_region"),
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceImport"),
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceImportSource"),
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceForget"),
@@ -514,6 +545,21 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("module_observation_key"),
     anywhere("EscapeFlag::TRACED"),
     anywhere("is_traced"),
+    // Item 117b: the value-transfer driver lives in `tcl_analysis::value_transfer`
+    // and per-command specialisations in their surface crates.
+    anywhere("tcl_registry::value_transfer::lift"),
+    anywhere("tcl_registry::value_transfer::evaluate_lifted"),
+    anywhere("tcl_registry::value_transfer::validate_outcome"),
+    anywhere("tcl_registry::value_transfer::finite_inputs"),
+    anywhere("tcl_registry::value_transfer::LiftedAnswer"),
+    anywhere("tcl_registry::value_transfer::PinnedInputs"),
+    anywhere("tcl_registry::value_transfer::body"),
+    anywhere("tcl_registry::value_transfer::template"),
+    anywhere("tcl_registry::value_transfer::keyed_update"),
+    anywhere("tcl_registry::value_transfer::list_update"),
+    anywhere("tcl_registry::value_transfer::destructure"),
+    anywhere("tcl_registry::value_transfer::regex"),
+    anywhere("tcl_registry::value_transfer::selection"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -969,9 +1015,38 @@ mod tests {
             "use tcl_lowering::lowering::lower_to_ir;",
             "use tcl_lowering::ssa::{SsaFunction, Symbol};",
             "use tcl_compiler::ssa_source_view::UnitSourceView;",
-            "use tcl_compiler::world_state_ssa::WorldStateSsa;",
+            "use tcl_analysis::world_state_ssa::WorldStateSsa;",
             "let entry = tcl_lowering::ssa::function_source_entry(cfg, None);",
             "use tcl_model::class_factories::InstanceClassState;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn analysis_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::sccp::SccpResult;",
+            "use tcl_compiler::value_transfer::FoldedType;",
+            "use tcl_compiler::executable_ir::ExecutableFunction;",
+            "use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;",
+            "use tcl_compiler::types::TclType;",
+            "use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;",
+            "use tcl_analysis::value_transfer::OriginalDiagnosticValues;",
+            "let t = crate::shimmer::type_name(ty);",
+            "let pure = crate::shimmer::hints::is_pure_intrep(current, value);",
+            "let facts = crate::compilation_unit::ModuleTraceFacts::of(unit);",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_analysis::sccp::SccpResult;",
+            "use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;",
+            "use tcl_model::types::{TclType, type_name};",
+            "use tcl_values::lattice::is_pure_intrep;",
+            "use tcl_analysis::trace_facts::ModuleTraceFacts;",
+            "use tcl_compiler::value_queries::OriginalDiagnosticValues;",
+            "use tcl_compiler::mixed_region_plan::MixedRegionPlanAvailability;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1022,7 +1097,7 @@ mod tests {
             "use tcl_binding::declarations::ProcDef;",
             "use tcl_binding::declarations::ClassDef;",
             "use tcl_model::class_members::MemberSide;",
-            "use tcl_compiler::side_effects::classify_side_effects;",
+            "use tcl_analysis::side_effects::classify_side_effects;",
             "use tcl_binding::declarations::DefinedSymbol;",
             "use tcl_ide_diagnostics::diagnostic_policy::FixSafety;",
             "use tcl_model::diagnostic::Producer;",

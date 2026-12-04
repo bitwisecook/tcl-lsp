@@ -21,8 +21,8 @@
 use super::sink_warnings::{original_scalar_reference_name, static_word_expr_value};
 use super::source_context::TaintSourceContext;
 use super::{TaintColour, TaintLattice, TaintWarning, is_irules_dialect};
-use crate::sccp::cfg_order;
 use std::collections::{HashMap, HashSet};
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -144,7 +144,7 @@ pub fn find_setter_constraint_warnings<
                         .and_then(|key| values?.get(&key))
                         .and_then(|value| match value {
                             tcl_values::lattice::LatticeValue::Const(c) => {
-                                crate::value_transfer::const_text(c)
+                                tcl_analysis::value_transfer::const_text(c)
                             }
                             _ => None,
                         });

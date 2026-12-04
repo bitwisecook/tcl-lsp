@@ -30,6 +30,7 @@ mod features;
 mod ranks;
 mod roles;
 mod salsa_paths;
+mod value_driver;
 
 const LEGACY_PROTECTED: &[&str] = &[
     "tcl-compiler",
@@ -43,6 +44,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-ir",
     "tcl-binding",
     "tcl-lowering",
+    "tcl-analysis",
 ];
 
 #[derive(Deserialize)]
@@ -110,6 +112,25 @@ struct Dependency {
     #[serde(default)]
     features: Vec<String>,
 }
+
+const ANALYSIS_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-binding",
+    "tcl-cmd-core",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-expr",
+    "tcl-ir",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-values",
+];
 
 /// The workspace crates a foundation crate may depend on, or `None` for a
 /// crate with no foundation owner list.
@@ -206,6 +227,7 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
             "tcl-syntax",
             "tcl-values",
         ]),
+        "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
         _ => None,
     }
 }
@@ -365,6 +387,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     errors.extend(ranks::exception_problems(&exceptions, &violations)?);
 
     errors.extend(foundation_violations(&graph));
+    errors.extend(value_driver::problems(root)?);
     let roles_text = fs::read_to_string(root.join(roles::ROLES))?;
     let known_text = fs::read_to_string(root.join(roles::KNOWN))?;
     let report = roles::check(

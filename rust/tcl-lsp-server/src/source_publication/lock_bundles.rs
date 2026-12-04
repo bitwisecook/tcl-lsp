@@ -22,7 +22,7 @@ use super::super::Backend;
 use super::super::tracked_locks::SnapshotDrainGuard;
 use super::dependency_waits::LivePublicationWait;
 use super::{
-    ClosePublicationLocks, LiveSourceLocks, OpenPublicationLocks, PublicationLocks,
+    ClosePublicationLocks, DiskPublicationLocks, LiveSourceLocks, OpenPublicationLocks,
     ReopenPublicationLocks,
 };
 
@@ -35,7 +35,7 @@ impl Backend {
     /// map.
     pub(super) fn try_publication_locks(
         &self,
-    ) -> Result<PublicationLocks<'_>, LivePublicationWait> {
+    ) -> Result<DiskPublicationLocks<'_>, LivePublicationWait> {
         let db = self
             .session
             .database
@@ -90,16 +90,18 @@ impl Backend {
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
-        Ok(PublicationLocks {
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
+        Ok(DiskPublicationLocks {
+            source: tcl_lsp_session::source_publication::SourcePublicationLocks::new(
+                db,
+                files,
+                tombstones,
+                project_members,
+                project,
+                global_config,
+                folder_configs,
+            ),
             index,
             seeds,
-            global_config,
-            folder_configs,
         })
     }
 
@@ -161,15 +163,17 @@ impl Backend {
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
-        Ok(LiveSourceLocks {
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
-            global_config,
-            folder_configs,
-        })
+        Ok(LiveSourceLocks::new(
+            tcl_lsp_session::source_publication::SourcePublicationLocks::new(
+                db,
+                files,
+                tombstones,
+                project_members,
+                project,
+                global_config,
+                folder_configs,
+            ),
+        ))
     }
 
     pub(super) fn try_open_publication_locks(

@@ -157,7 +157,7 @@ impl Analyser {
     /// emissions when multiple SSA versions share a def.
     /// **W233.** Division / modulo by a provably-zero divisor — raises
     /// "divide by zero" at runtime.  Delegates to the canonical
-    /// interval-bounds analysis [`crate::interval_bounds::find_divide_by_zero`]
+    /// interval-bounds analysis [`tcl_analysis::interval_bounds::find_divide_by_zero`]
     /// (the single source of truth, shared with the interval-bounds index
     /// checks): a `/` or `%` whose divisor's interval — guard-narrowed at the
     /// use site and seeded from the SCCP lattice — is exactly `[0, 0]`, on the
@@ -182,7 +182,7 @@ impl Analyser {
             };
         let context = self.analysis_context();
         let registry = context.commands();
-        for finding in crate::interval_bounds::find_divide_by_zero_with_entered_operands(
+        for finding in tcl_analysis::interval_bounds::find_divide_by_zero_with_entered_operands(
             &fu.cfg,
             &fu.ssa,
             (fu.diagnostic_value_facts().values(), (&fu.sccp, &fu.types)),
@@ -190,8 +190,8 @@ impl Analyser {
             // The document's own numeral grammar: a divisor literal means what
             // this dialect says it means (`0755` is 493 up to 8.6, 755 from
             // 9.0), and this process analyses documents of several dialects.
-            crate::intervals::numbers_for_dialect(Some(self.profile)),
-            crate::interval_bounds::BoundsSemantics {
+            tcl_analysis::intervals::numbers_for_dialect(Some(self.profile)),
+            tcl_analysis::interval_bounds::BoundsSemantics {
                 registry: registry.facts(),
                 context: Some(context.as_ref().into()),
                 grammar: self.grammar(),
@@ -235,7 +235,7 @@ impl Analyser {
             };
         let context = self.analysis_context();
         let registry = context.commands();
-        let findings = crate::interval_bounds::find_interval_bounds_in_release(
+        let findings = tcl_analysis::interval_bounds::find_interval_bounds_in_release(
             &fu.cfg,
             &fu.ssa,
             (fu.diagnostic_value_facts().values(), (&fu.sccp, &fu.types)),
@@ -244,7 +244,7 @@ impl Analyser {
             // append boundary — dialect-derived facts, threaded rather than
             // ambient.
             self.bounds_release(),
-            crate::interval_bounds::BoundsSemantics {
+            tcl_analysis::interval_bounds::BoundsSemantics {
                 registry: registry.facts(),
                 context: Some(context.as_ref().into()),
                 grammar: self.grammar(),
@@ -590,8 +590,8 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 /// channel — with the members rendered `"INT | STRING"` for the message. A
 /// union with any Channel member, or an Unknown / Overdefined node, returns
 /// `None`: some path may be fine.
-fn non_channel_union_label(var_type: &crate::types::TypeLattice) -> Option<String> {
-    use crate::types::{TypeKind, TypeShape};
+fn non_channel_union_label(var_type: &tcl_model::types::TypeLattice) -> Option<String> {
+    use tcl_model::types::{TypeKind, TypeShape};
     if !matches!(var_type.kind(), TypeKind::Known | TypeKind::Shimmered) {
         return None;
     }

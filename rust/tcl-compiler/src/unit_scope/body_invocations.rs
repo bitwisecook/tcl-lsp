@@ -20,7 +20,7 @@
 
 use super::call_recording::{record_call_site_evidence, record_unenumerable_targets};
 use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame};
-use crate::value_shapes::is_pure_var_ref;
+use tcl_analysis::value_shapes::is_pure_var_ref;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_registry::{ArgRole, Traits};

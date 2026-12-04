@@ -162,7 +162,7 @@ fn sccp_unknown_branch_executes_both_targets() {
     assert!(r.executable_blocks.contains(&e));
     assert_eq!(
         r.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 

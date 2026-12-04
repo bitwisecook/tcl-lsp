@@ -73,7 +73,6 @@ use escape_identity::FixtureEscapes;
 use std::collections::HashMap;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
 use tcl_compiler::var_escape::types::{
     Barrier, BarrierKind, EscapeFlags, EscapeReason, EscapeReasonKind,
 };
@@ -82,6 +81,7 @@ use tcl_compiler::var_escape::{
     analyse_var_escape_cu, assign_local_slots, solve_interprocedural_escape,
 };
 use tcl_lowering::lowering::lower_to_ir;
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

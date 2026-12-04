@@ -166,14 +166,14 @@ fn every_contract_code_converts_to_its_family_payload() {
         })
     };
     let mut converted = vec![
-        Diagnostic::from_constant_branch(&crate::sccp::ConstantBranch {
+        Diagnostic::from_constant_branch(&tcl_analysis::sccp::ConstantBranch {
             block: "b".to_owned(),
             condition: "1".to_owned(),
             value: true,
             taken_target: "t".to_owned(),
             not_taken_target: "n".to_owned(),
             span: None,
-            kind: crate::sccp::BranchFactKind::Applied,
+            kind: tcl_analysis::sccp::BranchFactKind::Applied,
         }),
         redundant(DiagCode::O105),
         redundant(DiagCode::O106),

@@ -22,11 +22,40 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use ls_types::{ConfigurationItem, MessageType};
-use serde_json::Value;
+use ls_types::{ConfigurationItem, MessageType, Uri};
+use serde_json::{Map, Value};
+use tcl_session::feature_toggles::FeatureToggles;
 
 use crate::Session;
 use crate::client_sink::{CLIENT_REQUEST_TIMEOUT, ClientError, ClientResult};
+
+/// Live global feature toggles for one editor connection.
+#[derive(Default)]
+pub struct FeatureToggleState {
+    toggles: tokio::sync::Mutex<FeatureToggles>,
+}
+
+impl FeatureToggleState {
+    /// Merge the explicitly supplied flags from the editor's `features` object.
+    pub async fn apply(&self, features: &Map<String, Value>) {
+        self.toggles.lock().await.apply(features);
+    }
+
+    /// Apply a flag supplied by a dedicated settings section.
+    pub async fn set_flag(&self, feature: &str, enabled: bool) {
+        self.toggles.lock().await.set_flag(feature, enabled);
+    }
+
+    /// Read the global settings before resolving any folder overrides.
+    pub async fn snapshot(&self) -> FeatureToggles {
+        self.toggles.lock().await.clone()
+    }
+
+    /// Check a feature for a request without a document scope.
+    pub async fn is_enabled(&self, feature: &str) -> bool {
+        self.toggles.lock().await.is_enabled(feature)
+    }
+}
 
 // The window absorbs a settings-dialog burst while keeping a single toggle responsive.
 const CONFIG_RELOAD_DEBOUNCE: Duration = Duration::from_millis(150);
@@ -160,3 +189,22 @@ impl<D, P, C> Session<D, P, C> {
 
 #[cfg(test)]
 mod tests;
+
+impl<D, P, C> Session<D, P, C> {
+    /// Resolve the session flags overlaid with the deepest containing folder's settings.
+    pub async fn resolved_feature_toggles(&self, uri: Option<&Uri>) -> FeatureToggles {
+        let global = self.feature_toggles.snapshot().await;
+        let Some(uri) = uri else { return global };
+        let configs = self.folder_configs.lock().await;
+        let folder = tcl_session::dialects::longest_folder_match(
+            uri.as_str(),
+            configs
+                .iter()
+                .map(|(folder, config)| (folder.as_str(), config)),
+        );
+        match folder {
+            Some(folder) => global.overlaid_with(&folder.feature_toggles),
+            None => global,
+        }
+    }
+}

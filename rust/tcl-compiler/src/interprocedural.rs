@@ -38,10 +38,7 @@ mod transfer;
 pub(crate) use completion::CompletionWalk;
 pub(crate) use eager::DefinitionReach;
 pub use transfer::TransferSummaries;
-pub(crate) use transfer::{
-    CallTransfer, ModuleInputs, ModuleProcedures, NativeValueRefusal, OriginalSummaryExpression,
-    OriginalSummaryScript, Rerun, RerunStance,
-};
+pub(crate) use transfer::{ModuleInputs, ModuleProcedures};
 
 mod body_scan;
 mod call_by_name;

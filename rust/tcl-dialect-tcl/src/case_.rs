@@ -109,8 +109,8 @@ const SURFACE: &[SpecSurface] = surface![
 /// `case`'s selection contract: `Tcl_CaseObjCmd`'s glob, pattern-list and
 /// fallback rules over its case-list grammar, read by the value-transfer
 /// layer's `Selection` transfer.
-static SEMANTICS: tcl_registry::value_transfer::selection::CaseSemantics =
-    tcl_registry::value_transfer::selection::CaseSemantics {
+static SEMANTICS: crate::value_transfer::selection::CaseSemantics =
+    crate::value_transfer::selection::CaseSemantics {
         case_list: CaseListSpec::CASE,
         surface: Some(SURFACE),
     };

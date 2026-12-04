@@ -147,7 +147,7 @@ pub(super) fn module_procedures<'a>(
         &'a tcl_binding::command_binding::ModuleCommandMutations,
         &'a tcl_binding::command_binding::ProcBindingTrustProjection,
     ),
-    analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
     (registry, config): (FactView<'a>, tcl_lexer::LexerConfig),
 ) -> crate::interprocedural::ModuleProcedures<'a> {
     crate::interprocedural::ModuleProcedures::new(crate::interprocedural::ModuleInputs {
@@ -198,7 +198,7 @@ fn retain_procedure_source_analysis(
     unit.with_retained_semantic_analysis(
         context.registry,
         procedure.map(|procedure| &procedure.body),
-        crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
     )
 }
 

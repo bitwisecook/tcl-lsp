@@ -343,7 +343,10 @@ Record:
 
 - rebuild count and time for an edit to `navigation/hover.rs` (today the
   whole server; target `tcl-lsp-navigation` and the transport);
-- each crate's cone; the transport's must not exceed today's 202;
+- each crate's deduplicated normal dependency cone, excluding the crate
+  itself. The native transport may have up to 464 dependencies with the
+  shipped catalogue installed. Measure it with locked Cargo on
+  `x86_64-unknown-linux-gnu` and record the browser and WASI counts too;
 - request latency on the LSP benchmark (the `lsp-client` skill), release
   build, before and after: free functions and the extra indirection through
   `ClientSink` must not show.
@@ -412,27 +415,62 @@ shared session handles INI configuration layers and precedence. The LSP
 session supplies the tracked analysis input for document-bound Explorer
 requests.
 
+`tcl-lsp-session::workspace_evidence` captures the tracked database, source
+handles, project membership and revision together. It computes pending
+cross-file call-site evidence using the snapshot, the checked queries in
+`tcl-lsp-db` and the path resolution in `tcl-ide-workspace::source_graph`.
+It applies pending updates only after checking the captured revision on the
+live database. [Session implementation](../../../rust/tcl-lsp-session/src/workspace_evidence.rs)
+
+The host takes the rehoming and live publication gates for capture, releases
+them before scheduling the worker, and uses the applied changes to reschedule
+diagnostics. Proposal diagnostics uses the same capture under its proposal
+guards before validating and building the detached inputs.
+[Project inputs](../../../rust/tcl-lsp-server/src/workspace/project_inputs.rs)
+and [proposal diagnostics](../../../rust/tcl-lsp-server/src/current_diagnostics/proposal.rs)
+
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
 checked path admission, canonical file URIs, store-backed publication guards,
 saved snapshot construction, bounded transform receipts and file-rename input
-snapshots and publication guards over the session locks. The workspace crate
-owns candidate discovery,
+snapshots and publication guards over the session locks. It commits admitted
+disk batches to the database source maps, project and index under one path
+lease, using the existing session helpers and the workspace index type from
+`tcl-ide-workspace`. The transport schedules disk publication, acquires the
+guards, classifies candidates against the open document map and reports the
+outcome. For live edits, opens and dialect changes, the documents crate owns
+the source and project write and runs the host's derived-state callback under
+the same path lease. The host acquires the guards, schedules retries and
+analysis, and updates document readiness for the current revision.
+Documents also checks retained library sources against the open-buffer
+snapshot that the host has admitted for workspace and navigation requests.
+
+The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and
 pack-extension registrations and the Studio source lease, admission,
-publication snapshot and confirmation. It projects loaded pack details and
-extension advertisements from the host's settled snapshot. The diagnostics crate folds diagnostic policy layers,
+publication snapshot and confirmation. It owns the settled pack report,
+projects loaded pack details and extension advertisements, and selects
+the registry from the published pack snapshot. The session captures
+fresh analyser inputs, and the documents crate analyses the source
+through its admission receipt. The host schedules the worker and checks
+the result before publication. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
 outbound messages. It also issues pull result IDs, renders document and
 workspace pull replies from the currently admitted reports, and bounds
-closed-file badge retention. The navigation
+closed-file badge retention. It computes package availability for W120
+and supplies the inherited source requirements used by W123. The host
+selects the folder configuration and supplies the package resolver read.
+The navigation
 crate answers snapshot and conditional factory hover, projects captured
 source-view definitions and references, computes folding and outlines, and
 formats navigation responses, code actions and full, range and delta semantic
-tokens. The host checks the action's source and workspace currency before
-returning the response.
+tokens. Navigation plans code actions using the diagnostic report and the
+workspace export snapshot. The host checks the action's source and workspace
+currency before returning the response.
+Navigation also projects logical call hierarchy advice and issues its
+source-bound item receipts while the host holds the publication lease.
 The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries,
 diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
@@ -443,10 +481,9 @@ model validation, object references and document links.
 The server schedules Studio reloads and diagnostics, checks reload currency
 and publishes pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
-omits the SpecTcl loader. The transport owns live document publication
-transactions, configuration application and other handlers. The transport still names
-`tcl-lsp-db` across those transactions. Its direct Salsa dependency and
-Salsa source references have moved into the session.
+omits the SpecTcl loader. The transport applies configuration and still names
+`tcl-lsp-db` when assembling publication locks. The session owns the direct
+Salsa dependency.
 The session prepares checked analysis input for completeness and runs the
 incomplete-source recovery workers. It owns semantic-token refresh coalescing,
 repeat suppression and per-document convergence claims. The documents crate captures configured
@@ -459,18 +496,127 @@ Only the transport package directly depends on `tower-lsp-server`.
 Handler lookups call the registry directly. The native executable is the
 only source in the package that calls the catalogue to install its surfaces.
 Each Wasm host installs the catalogue at its own entry point. The transport's
-catalogue dependency is native-only. The transport has 238 browser-target
-dependencies and 231 WASI-target dependencies, excluding the package itself.
+catalogue dependency is native-only. The transport has 239 browser-target
+dependencies and 232 WASI-target dependencies after item 255, excluding
+the package itself.
 
 The native normal dependency cone contains 462 dependencies at `2a7f57ca4`
-and contained 454 immediately before item 290. It reaches 463 after the
-concurrent extraction of `tcl-lowering` in item 254. The design's 202-dependency
-target remains open. At `479ca44d1`, 238 of the same 462 dependencies come
-exclusively through the native catalogue installation. This includes all
-235 `tcl-lib-*` packages. Omitting the catalogue edge from the measured
-native graph leaves 224 dependencies. Item 307 designs the move of those
-library surfaces to images. The measured hover edit
+and contained 454 immediately before item 290. The count reached 463
+after item 254 extracted `tcl-lowering`. Item 255 adds `tcl-analysis` as the
+only addition across the three target graphs, bringing the native count
+to 464 at `2b32f8bf`.
+On 4 December 2026 the owner authorised revising the original limit of
+202 with the shipped catalogue retained. The revised maximum is the
+measured 464. At `479ca44d1`, 238 of the
+462 dependencies came exclusively through the catalogue, including all
+235 `tcl-lib-*` crates. Item 307 covers the separate, conditional move
+of library surfaces to images. The measured hover edit
 rebuilds navigation, transport and the server integration host. Item
 594 tracks the increase in elapsed time. The pre-split release build stops at the compiler import errors in item 570
 before the paired benchmark can measure request latency. The seven owners and their host verification are tracked in
 the [handover](../../work/name-handling/handover/290/README.md).
+
+A local comparison with the existing item 570 import fixes on the
+pre-split checkout produced synthetic release measurements. The small
+workspace yielded valid requests in both orders, with a repeated
+increase in edit-to-definition time. The corpus runs lost both servers
+during the scan and supplied no usable navigation timings.
+[Local release measurements](../../work/name-handling/handover/290/README.md#local-release-measurements-on-4-december-2026)
+
+The transport still names `tcl-lsp-db` for file handles, analysis inputs
+and publication guards. Session owns the tracked database state, the
+document source and project updates, and package provider database
+capture and currency. Documents keep path admission and index
+publication through that API. Session is the sole Salsa consumer among
+the seven.
+
+On 4 December 2026 the shared session took feature toggle policy. The
+LSP session took live global and folder settings, their diagnostic
+layers and request work permits. Documents now waits for and reads the
+admitted source snapshot. Navigation runs selection range and linked
+editing requests over the host's settings, snapshot and analysis
+services.
+
+Diagnostics owns the standing SpecTcl notice layer and validates the
+loader, live buffer and registry before merging notices with a report.
+The transport still stages pack reloads and retains the locks needed
+for the publication transaction. It also retains document admission,
+joint cache validation and much of the request and worker scheduling.
+The source census at `17c0ff9a0` counts 51,087 lines across server Rust
+paths without `test` in their names and 115 paths with inherent
+`Backend` methods. [Handler handover](../../work/name-handling/handover/290/README.md)
+
+Workspace owns candidate dispatch, decoding, analysis and coverage
+classification for its bounded scan. The host still checks final
+publication currency and announces readiness.
+[Scan handover](../../work/name-handling/handover/290/README.md#workspace-scan-candidate-custody-on-4-december-2026)
+
+Session runs the tracked base analysis, project callback and compiler
+diagnostic queries. It owns each worker's database snapshot and its
+cancellation evidence. The host schedules those passes and handles
+reporting and settlement. Diagnostics renders the overlay miss message.
+
+Session checks the retained Logical reporting context used by navigation
+and diagnostics. Navigation selects a candidate under the current workspace
+index read. Workspace holds the Logical source-candidate evidence. Diagnostics
+owns cross-file arity reports and W123 refinement for workspace declarations
+and package providers. Push and pull use the same functions. The host still
+admits the report against the captured source, workspace and package evidence.
+
+Documents selects the checked open-buffer or published path and runs the
+analysis lookup for that source. Session pairs the published path receipt
+with its tracked source under the source map lock. Documents checks the
+path, inputs and workspace factory generation before reusing tracked
+analysis. Its fresh fallback owns the worker, retry and cache admission.
+The host supplies the epoch, transport progress and error conversion.
+
+Diagnostics serves document and workspace pulls and owns the bounded
+retry policy for direct reports. The host still captures and jointly
+revalidates report provenance under its publication locks. It passes
+each admitted report to Diagnostics before rendering the wire response.
+
+Navigation serves whole-document and range formatting with the admitted
+source and its original terminators. The server supplies the resolved
+formatting settings after analysis. Request indentation wins over the
+settings. Format-on-save still runs through the document handler.
+
+Session applies and resolves the formatting settings, source-style width
+and built-in signature exclusions. The longest matching workspace folder
+supplies overrides. Commands read the global formatter width for effective
+configuration and INI export.
+
+## Remaining transport extraction (item 644)
+
+On 4 December 2026 the owner moved the remaining extraction to item 644.
+At `577941d53`, the transport contains 49,614 lines across 162 Rust paths
+under `rust/tcl-lsp-server/src` without `test` in their path names. Of
+those, 115 have inherent `Backend` implementations. The original
+approximately 2,600-line transport target applies to item 644. The
+shipped catalogue remains on the native host. The approved native limit
+is 464. Browser and WASI measure 239 and 232 dependencies, respectively.
+[Plan](../../work/name-handling/plan.md)
+
+1. **Session and Documents.** Move remaining editor and resource
+   configuration ownership, edit and workspace readiness coordination,
+   tracked document transforms and joint publication checks into their
+   existing owners. Route the transport's direct `tcl-lsp-db` access
+   through Session. Preserve the source, lease and generation checks
+   across capture, worker execution and final publication.
+2. **Workspace and Diagnostics.** Move folder, watcher and pack reload
+   orchestration, source refresh and readiness into Workspace. Move
+   source-bound diagnostic capture, direct and proposal report work,
+   cache and delivery transactions into Diagnostics with Session supplying
+   tracked reads. Keep the established document, database and publisher
+   lock order and progress notifications.
+3. **Navigation and Commands.** Move the remaining hover, definitions,
+   references, workspace symbols, rename, method families, completion,
+   signature help, inlay hints, links and command orchestration into
+   their owners. Retain the existing source currency checks and public
+   error and result shapes. Keep native, browser and WASI routing on the
+   shared framed service.
+4. **Verification.** Recount the transport and the target dependency
+   cones, regenerate the rank policy from the ledger and compare complete
+   test failure names against the new base. Re-run release latency with
+   a corpus the hosts can finish. Items 594 and 638 record the measured
+   build-time and edit latency differences. Item 286 covers the database
+   home. Items 480 and 484 cover the registry read interfaces.

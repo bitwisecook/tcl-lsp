@@ -1,9 +1,51 @@
-# Partial seed of item 117b classification, from owner decisions at 140dc92b80. Remaining value_transfer and resolved_invocation items are not classified here.
+# Item 117b classification of value_transfer and resolved_invocation, by the design's three-kind test widened by the owner decisions of 1 December 2026. Every row is at its destination.
 module	item	kind	destination	reason
+value_transfer	CommandSemantics trait, ConditionalSource relations, NativeTransferLookup (mod.rs)	vocabulary	tcl-registry core	the trait and the spec field's vocabulary
+value_transfer	answers (plans, transfers, outcomes, ExactValue)	vocabulary	tcl-registry core	the trait signature names them
+value_transfer	inputs (AnalysisInputs, FactView, operand and place views)	vocabulary	tcl-registry core	the trait signature names them
+value_transfer	route (EvalRoute, NativeEvalId, capabilities)	vocabulary	tcl-registry core	a spec field and the trait name them
+value_transfer	declaration (declaration states, resolve_semantics)	vocabulary	tcl-registry core	resolution against the spec is lookup
+value_transfer	declared (pack declarations, pack_direct_evaluator)	vocabulary	tcl-registry core	the SpecTcl loader builds them; a spec field names them
+value_transfer	literal (LiteralInputs, evaluate_literal)	vocabulary	tcl-registry core	surface folds call it
 value_transfer	const_ops and ConstValue closure	vocabulary	tcl-registry core	per-command surface semantics call the shared operations
 value_transfer	context and AnalysisContext	vocabulary	tcl-registry core	ConstOps closure used by surface semantics
 value_transfer	decline reasons and axes	vocabulary	tcl-registry core	ConstOps closure used by surface semantics
 value_transfer	partial FactView projections	vocabulary	tcl-registry core	registry builtins and compiler callers share projections
 value_transfer	IterationSemantics type and operations	vocabulary	tcl-registry core	surface descriptors use the operations
+value_transfer	publication (ordered stores, raised outcomes, array writes)	vocabulary	tcl-registry core	the surface crates' writing routes call it
+value_transfer	reference_body derivation and whitelist	vocabulary	tcl-registry core	SpecTcl loader calls derivation at pack load; the caller supplies the command lookup (the loader passes the default registry until item 642)
+value_transfer	completion return decoding and HandlerChain	vocabulary	tcl-registry core	completion_route, tcl-lowering and tcl-analysis read them
+value_transfer	cell_update (CellUpdateSemantics)	vocabulary	tcl-registry core	derived from the NativeLowering descriptor by declaration; tcl-analysis builds it
+value_transfer	cell_write CellWriteSemantics	vocabulary	tcl-registry core	derived from a descriptor by declaration
+value_transfer	unbind UnbindSemantics	vocabulary	tcl-registry core	derived from Traits::DESTROYS_VARIABLE by declaration
+value_transfer	conditional_list_append and conditional_list_index	vocabulary	tcl-registry core	tcl-binding reads the relations
+value_transfer	builtins NoRouteSemantics, MayWriteSemantics and their shared statics	vocabulary	tcl-registry core	statics in many surface crates share them
+value_transfer	builtins helpers (exact_operands, pure_outcome, result_type_transfer, run_core)	vocabulary	tcl-registry core	surface semantics call them
+value_transfer	builtins pack-available direct evaluators (list, llength, split, format, binary format)	vocabulary	tcl-registry core	pack_direct_evaluator and native_format_compilation in the core name them
+value_transfer	builtins ExpressionRoute and BPF_EXPR	vocabulary	tcl-registry core	tcl-analysis builds the route by language
+value_transfer	scope_alias ScopeAliasSemantics	vocabulary	tcl-registry core	statics in tcl-dialect-tcl and tcl-lib-irules share it
+value_transfer	base32 Base32Semantics	vocabulary	tcl-registry core	statics in tcl-lib-base32 and tcl-lib-base32-hex share it
+value_transfer	path PathSemantics and its statics	per-command	tcl-registry core (deferred)	tcl-compiler's auto_path_eval names FILE_JOIN and FILE_DIRNAME; moves to tcl-dialect-tcl once it reads them through the spec (item 641)
+value_transfer	body (dict with, dict update)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	template (subst)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	keyed_update (dict set, unset, incr, append, lappend)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	list_update (lset, ledit, lpop)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	destructure (scan, binary scan, lassign, array set)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	regex (regexp, regsub)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	selection (switch, case)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	completion statics (error, break, continue, return, catch, try)	per-command	tcl-dialect-tcl	implements CommandSemantics for named Tcl commands
+value_transfer	builtins string range, string length, string first, string match, EXPR, may-write statics and foreachLine	per-command	tcl-dialect-tcl	a static a Tcl spec points to
 value_transfer	FOR FOREACH LMAP WHILE statics	per-command	tcl-dialect-tcl	Tcl command specs name the statics
-value_transfer	reference_body derivation and whitelist	vocabulary	tcl-registry core	SpecTcl loader calls derivation at pack load; future caller supplies lookup
+value_transfer	scope_alias GLOBAL VARIABLE MY_VARIABLE and info default	per-command	tcl-dialect-tcl	a static a Tcl spec points to
+value_transfer	unbind ARRAY_UNSET	per-command	tcl-dialect-tcl	a static a Tcl spec points to
+value_transfer	cell_write CONST_WRITE	per-command	tcl-dialect-tcl	a static a Tcl spec points to
+value_transfer	builtins TK_OPTION_MENU	per-command	tcl-lib-tk	a static the Tk spec points to
+value_transfer	builtins THREAD_RESULT	per-command	tcl-lib-thread	a static the Thread specs point to
+value_transfer	scope_alias SHAREDVAR	per-command	tcl-lib-irules	a static the iRules spec points to
+value_transfer	irules functions	per-command	tcl-lib-irules	moved by item 264
+value_transfer	tcllib statics	per-command	each command's tcllib package crate	moved by item 264
+value_transfer	lift (evaluate_lifted, finite_inputs, PinnedInputs, LiftedAnswer)	driver	tcl-analysis	only the analysis driver calls it
+value_transfer	validate_outcome	driver	tcl-analysis	only the analysis driver calls it
+value_transfer	the fixpoint, AnalysisInputs implementations, publication into the lattice and partial answers	driver	tcl-analysis	moved by item 255 (tcl_analysis::value_transfer)
+resolved_invocation	every module (argument counts and roles, options, subcommands, forms, facts, effects and source projections)	vocabulary	tcl-registry core	resolving a call against its spec is lookup; no part computes over abstract values
+resolved_invocation	the analysis over resolved invocations (semantic_analysis, value_transfer queries)	driver	tcl-analysis	moved by item 255

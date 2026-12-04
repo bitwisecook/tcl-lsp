@@ -539,7 +539,7 @@ Key types:
 
 ### 8. Core Analyses
 
-**Modules:** `rust/tcl-compiler/src/sccp.rs`, `type_infer.rs`, `taint.rs`, `dead_stores.rs` — lattice and fact types in `analyses.rs`, carried per function by `FunctionUnit` (`compilation_unit.rs`)
+**Modules:** `rust/tcl-analysis/src/sccp.rs`, `type_infer.rs`, `taint.rs`, `dead_stores.rs` — lattice and fact types in `analyses.rs`, carried per function by `FunctionUnit` (`compilation_unit.rs`)
 
 Runs the main dataflow passes over the SSA graph:
 
@@ -952,7 +952,7 @@ tables.
 | `rust/tcl-lowering/src/lowering/` | IR construction from the token stream |
 | `rust/tcl-ir/src/cfg.rs`, `cfg_builder/` | Control-flow graph construction |
 | `rust/tcl-lowering/src/ssa.rs`, `memory_ssa.rs`, `state_ssa.rs` | SSA form construction |
-| `rust/tcl-compiler/src/sccp.rs`, `type_infer.rs`, `dead_stores.rs` | SCCP, type inference, dead-store detection |
+| `rust/tcl-analysis/src/sccp.rs`, `type_infer.rs`, `dead_stores.rs` | SCCP, type inference, dead-store detection |
 | `rust/tcl-values/src/lattice.rs` | The SCCP constant lattice (`LatticeValue`, `ConstValue`) |
 | `rust/tcl-compiler/src/analyses.rs` | Analysis result records (`DeadStore`, `ConstantBranch`, …) |
 | `rust/tcl-compiler/src/compilation_unit.rs` | Pipeline orchestration and caching |
@@ -962,7 +962,7 @@ tables.
 | `rust/tcl-compiler/src/taint.rs`, `taint_interproc.rs` | Taint analysis for untrusted I/O (T100–T106) |
 | `rust/tcl-compiler/src/shimmer/` | Type-representation issue detection (S100–S103, S110) |
 | `rust/tcl-codegen/src/codegen/` | Tcl VM bytecode assembly backend |
-| `rust/tcl-compiler/src/side_effects.rs` | Command side-effect classification |
+| `rust/tcl-analysis/src/side_effects.rs` | Command side-effect classification |
 | `rust/tcl-compiler/src/types.rs` | Type lattice definitions |
 | `rust/tcl-compiler/src/compiler_checks.rs` | Downstream-pass aggregation into diagnostics |
 | `rust/tcl-lsp-server/src/lib.rs` | Tiered diagnostic scheduling and LSP publishing |

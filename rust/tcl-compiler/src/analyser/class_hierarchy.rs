@@ -726,25 +726,6 @@ pub(in crate::analyser) fn is_empty_method_body(source: &str, body_span: tcl_lex
     matches!(source.get(start..end), Some("{}" | "[]" | "\"\""))
 }
 
-/// Resolve a possibly-bare superclass / mixin name written in the body of
-/// class `owner` to a qualified name keyed in `classes`.
-///
-/// Explicitly constructed graph keys resolve in the enclosing namespace,
-/// then globally. A unique tail supplies no import or caller ownership.
-/// Source declarations use their retained relation lookup instead.
-fn resolve_super_name(
-    name: &str,
-    owner_qname: &str,
-    classes: &HashMap<String, ClassDef>,
-    tail_index: &HashMap<String, Vec<String>>,
-) -> String {
-    // The MRO builder wants a name back even when nothing resolves (it leaves
-    // the edge unlinked rather than dropping the class), so fall back to the
-    // written name; the resolution logic itself lives in `resolve_class_name`.
-    resolve_class_name(name, owner_qname, |q| classes.contains_key(q), tail_index)
-        .unwrap_or_else(|| name.to_string())
-}
-
 /// Compatibility assistance for explicitly constructed class graph keys.
 /// Source declarations require original caller lookup receipts instead. This
 /// adapter supplies no native class, provider, import or execution authority.
@@ -1004,6 +985,25 @@ fn build_class_linearisation_maps(
     }
 }
 
+/// The `classes` key one written `superclass` or `mixin` word of `class`
+/// (keyed `qname`) names; `None` when it names no indexed class. A source
+/// declaration resolves through its retained relation lookup; an explicitly
+/// constructed graph key resolves in the enclosing namespace, then globally.
+pub(crate) fn resolved_relation(
+    qname: &str,
+    class: &ClassDef,
+    written: &str,
+    classes: &HashMap<String, ClassDef>,
+) -> Option<String> {
+    match class.relation_lookups.get(written) {
+        Some(Some(lookup)) => resolve_class_lookup(lookup, classes),
+        None if class.source_name.is_none() => {
+            resolve_class_name(written, qname, |q| classes.contains_key(q), &HashMap::new())
+        }
+        Some(None) | None => None,
+    }
+}
+
 /// Build the supers/mixins maps used by the MRO algorithm.
 fn build_supers_mixins_maps(
     classes: &HashMap<String, ClassDef>,
@@ -1014,13 +1014,16 @@ fn build_supers_mixins_maps(
         let normalise = |names: &[String]| -> Vec<String> {
             names
                 .iter()
-                .map(|written| match class.relation_lookups.get(written) {
-                    Some(Some(lookup)) => resolve_class_lookup(lookup, classes)
-                        .unwrap_or_else(|| unresolved_class_relation_row(qname, written)),
-                    None if class.source_name.is_none() => {
-                        resolve_super_name(written, qname, classes, &HashMap::new())
-                    }
-                    Some(None) | None => unresolved_class_relation_row(qname, written),
+                .map(|written| {
+                    resolved_relation(qname, class, written, classes).unwrap_or_else(|| {
+                        if class.source_name.is_none()
+                            && !class.relation_lookups.contains_key(written)
+                        {
+                            written.clone()
+                        } else {
+                            unresolved_class_relation_row(qname, written)
+                        }
+                    })
                 })
                 .collect()
         };

@@ -25,7 +25,7 @@ produced at every stage, with field-level detail.
 | **Liveness** | A dataflow analysis that determines which SSA values are "live" (may still be read) at each program point. It is computed at the point of use rather than stored on `FunctionUnit`. |
 | **LVT** | Local Variable Table — maps variable names to integer slot indices for fast access inside procedures.  See `LocalVarTable` (`rust/tcl-bytecode/src/lib.rs`). |
 | **Phi node (φ)** | An SSA construct placed at control flow merge points.  `φ(x₁, x₃)` means "use `x₁` if control arrived from predecessor 1, or `x₃` if from predecessor 2."  Represented by `Phi` (`rust/tcl-lowering/src/ssa.rs`). |
-| **SCCP** | Sparse Conditional Constant Propagation — a combined constant propagation and unreachable-code analysis that runs over the SSA graph.  Implemented in `sccp()` (`rust/tcl-compiler/src/sccp.rs`), which returns an `SccpResult`; the lattice types live in `rust/tcl-values/src/lattice.rs`. |
+| **SCCP** | Sparse Conditional Constant Propagation — a combined constant propagation and unreachable-code analysis that runs over the SSA graph.  Implemented in `sccp()` (`rust/tcl-analysis/src/sccp.rs`), which returns an `SccpResult`; the lattice types live in `rust/tcl-values/src/lattice.rs`. |
 | **Shimmer** | Tcl's internal type coercion: when a value's string representation is reinterpreted as a different type (e.g. `"42"` read as an integer).  Tracked by `TypeKind::Shimmered` on the `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
 | **SSA** | Static Single Assignment — a form where every variable is defined exactly once.  Multiple definitions of the same source variable get unique *version numbers* (e.g. `x₁`, `x₂`).  Built by `build_ssa()` (`rust/tcl-lowering/src/ssa.rs`). |
 | **SSA value key** | A `(Symbol, Version)` pair that uniquely identifies one definition of a variable, where `Symbol` is the interned variable name.  Type alias `ValueKey` (`rust/tcl-lowering/src/ssa.rs`). |
@@ -61,7 +61,7 @@ Source text
 │ 3. IR Lowering   lower_to_ir()            → ir::Module               │  rust/tcl-lowering/src/lowering/mod.rs
 │ 4. CFG           build_cfg_function()     → cfg::Function            │  rust/tcl-lowering/src/cfg_builder/mod.rs
 │ 5. SSA           build_ssa()              → SsaFunction              │  rust/tcl-lowering/src/ssa.rs
-│ 6. Core analyses sccp / type_infer / …    → FunctionUnit / SccpResult│  rust/tcl-compiler/src/sccp.rs
+│ 6. Core analyses sccp / type_infer / …    → FunctionUnit / SccpResult│  rust/tcl-analysis/src/sccp.rs
 │ 7. Codegen       codegen_module()         → ModuleAsm                │  rust/tcl-codegen/src/codegen/emitter/mod.rs
 └───────────────────────────────────────────────────────────────────────┘
 ```
@@ -477,7 +477,7 @@ pub enum ConstValue {
 What the pipeline actually produces is the per-function `FunctionUnit` on the
 `CompilationUnit` (below), built by `CompilationUnit::build_for()`
 (`rust/tcl-compiler/src/compilation_unit.rs`).  Its `sccp: SccpResult` — the
-return value of `sccp()` (`rust/tcl-compiler/src/sccp.rs`) — carries `values`,
+return value of `sccp()` (`rust/tcl-analysis/src/sccp.rs`) — carries `values`,
 `executable_blocks`, `executable_edges`, and `constant_branches`; its `types`,
 `taints`, `def_use`, and `return_type` fields carry the remaining core-analysis
 results.  Liveness itself is computed where a consumer needs it rather than
@@ -1145,13 +1145,13 @@ Commands and subcommands can be marked as deprecated with a replacement:
 
 ### Side effects and purity
 
-The side-effect model lives in `rust/tcl-compiler/src/side_effects.rs` and
+The side-effect model lives in `rust/tcl-analysis/src/side_effects.rs` and
 classifies what each command invocation reads and writes.
 
 **Enums** describe the vocabulary:
 
 ```rust
-// rust/tcl-compiler/src/side_effects.rs
+// rust/tcl-analysis/src/side_effects.rs
 pub enum SideEffectTarget {
     Variable, SessionTable, HttpHeader, HttpBody, HttpUri,
     ResponseCommit, PoolSelection, FileIo, LogIo, // …
@@ -1181,7 +1181,7 @@ writes, connection side, dialects — and the compiler's classifier widens it
 to the full record:
 
 ```rust
-// rust/tcl-compiler/src/side_effects.rs
+// rust/tcl-analysis/src/side_effects.rs
 pub struct SideEffect {
     pub target: SideEffectTarget,        // what resource
     pub reads: bool,                     // does it read?
@@ -1205,7 +1205,7 @@ pub struct CommandSideEffects {
 ```
 
 **Classification** — `classify_side_effects(registry, command, args, dialect,
-callee_summary)` (`rust/tcl-compiler/src/side_effects.rs`) combines registry
+callee_summary)` (`rust/tcl-analysis/src/side_effects.rs`) combines registry
 declarations with the call's actual arguments:
 
 1. Check the interprocedural `CalleeSummary` (for user-defined procs).
@@ -3813,7 +3813,7 @@ when HTTP_REQUEST {
 
 ### `classify_side_effects()` for each command
 
-`rust/tcl-compiler/src/side_effects.rs`:
+`rust/tcl-analysis/src/side_effects.rs`:
 
 **`HTTP::uri` (getter form):**
 
@@ -4161,5 +4161,5 @@ Each stage transforms the data into a richer representation:
 3. **IR nodes** — typed, structured command semantics (`rust/tcl-ir/src/lib.rs`)
 4. **CFG blocks** — explicit control flow with terminators (`rust/tcl-ir/src/cfg.rs`)
 5. **SSA** — variable versioning with phi nodes at merge points (`rust/tcl-lowering/src/ssa.rs`)
-6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/sccp.rs`).
+6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-analysis/src/sccp.rs`).
 7. **Bytecode** — executable instruction stream with literal/variable tables (`rust/tcl-bytecode/src/format.rs`)

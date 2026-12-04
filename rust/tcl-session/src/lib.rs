@@ -22,4 +22,5 @@
 
 pub mod config_ini;
 pub mod dialects;
+pub mod feature_toggles;
 pub mod rename;

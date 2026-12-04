@@ -24,7 +24,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::value_transfer::*;
+use tcl_compiler::value_queries::*;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_values::lattice::LatticeValue;
@@ -108,7 +108,7 @@ fn original_logical_diagnostic_contents_keep_executable_values_independent() {
         Some(&LatticeValue::Overdefined)
     );
     assert!(
-        tcl_compiler::value_transfer::proven_word_value(
+        tcl_compiler::value_queries::proven_word_value(
             function,
             statement,
             word,

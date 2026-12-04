@@ -18,8 +18,6 @@
 
 //! Typing under retained source metadata: selected owners, availability, and facts withdrawn for foreign or changed sources.
 
-use super::*;
-
 #[test]
 fn original_type_metadata_retains_actual_availability_and_independent_source_grammar() {
     // naming.compiler.retained-representation-metadata
@@ -56,7 +54,9 @@ fn original_type_metadata_retains_actual_availability_and_independent_source_gra
         Arc::clone(&actual),
     );
     let function = unit.function("::f").unwrap();
-    let metadata = TypePropagationMetadata::for_function(function, registry.facts()).unwrap();
+    let metadata = function
+        .type_propagation_metadata(registry.facts())
+        .unwrap();
     assert!(core::ptr::eq(
         metadata.context.unwrap().context(),
         actual.context()
@@ -97,5 +97,5 @@ fn original_type_metadata_retains_actual_availability_and_independent_source_gra
     );
     let mut stale = function.clone();
     stale.source_config.braced_var = tcl_dialect::BracedVarStyle::Tcl9Nesting;
-    assert!(TypePropagationMetadata::for_function(&stale, registry.facts()).is_none());
+    assert!(stale.type_propagation_metadata(registry.facts()).is_none());
 }

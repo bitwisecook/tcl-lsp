@@ -148,7 +148,7 @@ pub(super) fn serialise_annotations(
         for branch in &snap.unit.sccp.constant_branches {
             if let Some(span) = branch.span {
                 let dir = if branch.value { "true" } else { "false" };
-                let label = if branch.kind == tcl_compiler::sccp::BranchFactKind::Selected {
+                let label = if branch.kind == tcl_analysis::sccp::BranchFactKind::Selected {
                     format!(
                         "{}: arm '{}' is never selected",
                         snap.name, branch.condition

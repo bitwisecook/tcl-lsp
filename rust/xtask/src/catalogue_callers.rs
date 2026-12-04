@@ -89,8 +89,8 @@ const ALLOWED: &[(&str, &str)] = &[
         "tests: the explorer's environment seam agrees with every catalogue profile",
     ),
     (
-        "rust/tcl-lsp-server/src/lib.rs",
-        "the pack file-extension report and the registry pre-warm walk the catalogue's grammar rows",
+        "rust/tcl-lsp-workspace/src/pack_configuration.rs",
+        "the pack extension report excludes associations already shipped by editors",
     ),
     (
         "rust/tcl-mcp/src/environment.rs",

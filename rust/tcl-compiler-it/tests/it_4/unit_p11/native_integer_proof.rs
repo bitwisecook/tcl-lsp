@@ -28,9 +28,9 @@ use tcl_compiler::common_aot_plan::DirectProcDecision;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::native_integer_proof::*;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_lowering::ssa::SsaSourceView;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 
@@ -249,11 +249,11 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
     let NativeAddDecision::Proven(evidence) = decision else {
         panic!("expected proof, got {decision:?}");
     };
-    assert_eq!(evidence.left.range, tcl_compiler::intervals::constant(2));
-    assert_eq!(evidence.right.range, tcl_compiler::intervals::constant(4));
+    assert_eq!(evidence.left.range, tcl_analysis::intervals::constant(2));
+    assert_eq!(evidence.right.range, tcl_analysis::intervals::constant(4));
     assert_eq!(
         evidence.result_interval,
-        Some(tcl_compiler::intervals::constant(6))
+        Some(tcl_analysis::intervals::constant(6))
     );
     assert_eq!(evidence.execution, NativeAddExecution::OverflowImpossible);
     assert_eq!(
@@ -281,7 +281,7 @@ fn assert_captured_writer_uses_original_point_tokens(
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
 ) {
-    let nested = tcl_compiler::value_shapes::command_substitution_tokens(
+    let nested = tcl_analysis::value_shapes::command_substitution_tokens(
         &tokens.words()[1],
         Some(tokens),
         config,
@@ -583,10 +583,10 @@ fn a_formal_spelling_retargeted_to_a_global_cannot_inherit_its_caller_range() {
                 evidence.left.source,
                 NativeRangeSource::BindingSafeDirectCaller
             );
-            assert_eq!(evidence.left.range, tcl_compiler::intervals::constant(100));
+            assert_eq!(evidence.left.range, tcl_analysis::intervals::constant(100));
             assert_eq!(
                 evidence.result_interval,
-                Some(tcl_compiler::intervals::constant(107))
+                Some(tcl_analysis::intervals::constant(107))
             );
         }
     }
@@ -668,11 +668,11 @@ fn caller_literals_follow_the_registry_dialect() {
     };
     assert_eq!(
         tcl8.result_interval,
-        Some(tcl_compiler::intervals::constant(9))
+        Some(tcl_analysis::intervals::constant(9))
     );
     assert_eq!(
         tcl9.result_interval,
-        Some(tcl_compiler::intervals::constant(11))
+        Some(tcl_analysis::intervals::constant(11))
     );
 }
 

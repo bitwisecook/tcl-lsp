@@ -1,6 +1,6 @@
 # First of two levels. The crate root keeps the crate docs, `Backend`, `BackendState`
-# (every module reads its fields), `DocumentState` and the constructors; each module
-# below is one subsystem and is split again by the plan named after it.
+# (every module reads its fields), the document and library publication type
+# bindings, and the constructors. The plan named after each subsystem splits it further.
 # `language_server` is the one `impl LanguageServer for Backend` (3,376 lines): a trait
 # impl moves whole, so it stays over the limit until its handler bodies become
 # inherent methods.
@@ -35,10 +35,9 @@ name = "source_publication"
 doc = "Publishing sources to the query database and the workspace index: lock bundles, live buffers and disk files."
 items = [
     "struct:PublishedSourcePath..struct:IndexPublicationSites",
-    "struct:LiveSourceContents",
     "enum:DiskPublicationOutcome..struct:AdmittedDiskBatch",
     "const:INDEX_SEED_DEBOUNCE",
-    "struct:PublicationLocks..enum:DiskRemovalPolicy",
+    "struct:OpenPublicationLocks..enum:DiskRemovalPolicy",
     "impl:Backend::set_db_sources_locked..impl:Backend::revive_or_create_db_source",
     "impl:Backend::try_publication_locks..impl:Backend::mark_live_dialect_publication",
     "impl:Backend::commit_live_dialect..impl:Backend::commit_closed_live_state",
@@ -49,14 +48,11 @@ items = [
 
 [[module]]
 name = "analysis"
-doc = "Analyses of one document: query-database reads, fresh analysers and the registry they run under."
+doc = "Fresh analysis orchestration and analyser configuration."
 items = [
-    "struct:FreshAnalysisSeed",
-    "struct:FreshAnalysisDriver..impl:FreshAnalysisDriver",
     "impl:Backend::published_class_factories",
     "impl:Backend::sync_db_config",
-    "impl:Backend::analysis_for..impl:Backend::fresh_index_seed_is_current",
-    "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
+    "impl:Backend::analysis_for..impl:Backend::fresh_index_generation_is_current",
     "fn:default_analyser_config",
 ]
 
@@ -97,7 +93,7 @@ name = "spec_packs"
 doc = "The workspace's `SpecTcl` packs: discovery, reload, the registrations they claim and the notices they publish."
 items = [
     "fn:install_pack_overlays..fn:sync_overlay_epoch",
-    "enum:ReloadTrigger..impl:PackConfigurationPublication",
+    "enum:ReloadTrigger..struct:LoadedPackConfiguration",
     "impl:Backend::load_pack_configuration..impl:Backend::install_reload_pack_overlays",
     "impl:Backend::pack_reload_hold_channels",
     "impl:Backend::next_spec_pack_reload_sequence",
@@ -112,14 +108,13 @@ items = [
 name = "workspace"
 doc = "The workspace beyond open documents: folder scans, disk reindexing, watched files, libraries and project-wide facts."
 items = [
-    "struct:LibraryPublicationSource..impl:LibraryPublicationSource",
     "enum:DiskScanOutcome..enum:WorkspaceScanCandidate",
     "struct:ScanAnalysisInputs..impl:ScannedDocument",
     "enum:RehomingDocumentSnapshot",
     "const:WORKSPACE_WARM_MAX_CONCURRENCY..const:SCAN_MERGE_BATCH_SIZE",
     "fn:refresh_cross_file_evidence..fn:publish_factory_index_seeds",
     "struct:EvidenceHandles",
-    "struct:CrossFileEvidenceSnapshot..fn:files_with_covered_load_targets",
+    "fn:capture_cross_file_evidence_snapshot..fn:sync_workspace_subclass_methods",
     "struct:WorkspaceScanReadiness..impl:OneShotSignal",
     "fn:run_bounded",
     "impl:Backend::partition_open_watched_paths..impl:Backend::refresh_watched_configuration",
@@ -165,10 +160,7 @@ items = [
     "impl:Backend::evict_diag_slot..impl:Backend::reschedule_all_open_documents",
     "impl:Backend::diag_inputs..impl:Backend::w120_inheritance_config",
     "impl:Backend::diagnostics_excluded..impl:Backend::schedule_diagnostics_impl",
-    "fn:analysis_tcl_version..fn:w120_metadata_roots",
-    "const:BIGIP_DEFAULT_PARTITION..fn:refine_w120_diagnostics",
-    "struct:W120Availability..fn:original_ambient_requirements",
-    "fn:w120_required_package",
+    "const:BIGIP_DEFAULT_PARTITION..fn:f5_dialect_diagnostics",
 ]
 
 [[module]]
@@ -249,9 +241,8 @@ items = [
 name = "code_actions"
 doc = "Code action source admission, reports and publication."
 items = [
-    "struct:CodeActionReportInputs..fn:push_context_code_actions",
-    "struct:CodeActionWorkerInputs",
-    "impl:Backend::code_action_source_for_range..impl:Backend::build_document_code_actions",
+    "struct:CodeActionReportInputs..fn:code_action_report",
+    "impl:Backend::code_action_source_for_range..impl:Backend::code_action_published_diagnostics",
     "impl:Backend::code_action_attempt",
 ]
 

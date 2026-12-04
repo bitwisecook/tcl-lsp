@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/value_shapes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_analysis::value_shapes::*;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::parse_command_substitution_with_spans_and_config;
-use tcl_compiler::value_shapes::*;
 
 #[test]
 fn original_bracket_projection_keeps_body_bom_and_original_child_coordinates() {

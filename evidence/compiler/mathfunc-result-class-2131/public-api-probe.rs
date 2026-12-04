@@ -1,5 +1,5 @@
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::types::TclType;
+use tcl_model::types::TclType;
 use tcl_registry::model::ingress::static_context_for;
 
 fn inferred_result(profile_name: &str, function: &str) -> TclType {

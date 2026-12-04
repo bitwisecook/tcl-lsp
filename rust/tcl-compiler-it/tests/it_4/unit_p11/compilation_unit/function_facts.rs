@@ -18,9 +18,10 @@
 use super::support::*;
 use std::collections::HashSet;
 use std::sync::Arc;
+use tcl_analysis::trace_facts::ModuleTraceFacts;
 use tcl_compiler::compilation_unit::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::types::TypeLattice;
+use tcl_model::types::TypeLattice;
 use tcl_registry::value_transfer::AnalysisTier;
 use tcl_registry::value_transfer::DeclineReason;
 use tcl_registry::value_transfer::DomainFact;
@@ -142,7 +143,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
     ));
 
     let key =
-        tcl_compiler::value_transfer::AnalysisContextKey::detached().at_tier(AnalysisTier::Fast);
+        tcl_analysis::value_transfer::AnalysisContextKey::detached().at_tier(AnalysisTier::Fast);
     let fast_p = FunctionUnit::build_with_param_constants_and_classes_under(
         "::p",
         cfg.clone(),

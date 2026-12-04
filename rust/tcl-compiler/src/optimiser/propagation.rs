@@ -173,7 +173,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     if let (Some(registry), Some(top_level_extra_escaping)) =
         (ctx.registry, &top_level_extra_escaping)
     {
-        let trace = crate::sccp::TraceInputs {
+        let trace = tcl_analysis::sccp::TraceInputs {
             registry,
             source_metadata_input:
                 tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
@@ -261,7 +261,7 @@ fn run_function(
 /// stays byte-identical and the per-unit lattice memo (which cannot carry
 /// the whole-module command-mutation fact in its key) is not disturbed.
 /// When the body contains a command-substitution assignment, SCCP is
-/// re-run with [`crate::sccp::BuiltinFoldInputs`] so chains like `set a
+/// re-run with [`tcl_analysis::sccp::BuiltinFoldInputs`] so chains like `set a
 /// [string length abcdef]; set b [expr {$a + 1}]` close inside the
 /// lattice; the re-run's projection is overlaid **additively**
 /// (`entry().or_insert`) — it can only add names, never change or drop a
@@ -286,13 +286,13 @@ fn constants_with_builtin_folds(
     if fu.complexity_guarded || !has_cmd_subst_assignment(fu) {
         return constants;
     }
-    let rerun = crate::sccp::sccp_with_builtin_folds(
+    let rerun = tcl_analysis::sccp::sccp_with_builtin_folds(
         &fu.cfg,
         &fu.ssa,
         None,
         FoldPolicy::from_registry(registry),
         extra_escaping,
-        crate::sccp::TraceInputs {
+        tcl_analysis::sccp::TraceInputs {
             registry,
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
@@ -305,7 +305,7 @@ fn constants_with_builtin_folds(
             analysis_context: None,
             existence: None,
         },
-        Some(crate::sccp::BuiltinFoldInputs {
+        Some(tcl_analysis::sccp::BuiltinFoldInputs {
             registry,
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
@@ -318,7 +318,7 @@ fn constants_with_builtin_folds(
             // only in `run_oo_method_folds`' proven method re-runs.
             defining_class: None,
             registry_engine: true,
-            trust: crate::sccp::FoldTrust::WholeModule,
+            trust: tcl_analysis::sccp::FoldTrust::WholeModule,
             proven_pure_parameters: false,
         }),
     );
@@ -544,7 +544,7 @@ pub(super) fn sccp_constants_for(
 /// exactly that for a `TclOO` method body without disturbing the shared
 /// [`FunctionUnit`] lattice other consumers read.
 fn sccp_constants_from(
-    sccp: &crate::sccp::SccpResult,
+    sccp: &tcl_analysis::sccp::SccpResult,
     ssa: &tcl_lowering::ssa::SsaFunction,
     policy: FoldPolicy,
 ) -> std::collections::HashMap<String, String> {

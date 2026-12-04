@@ -94,6 +94,8 @@ async fn expect_refresh(socket: &mut ClientSocket, reasons: &str) {
 /// `semanticTokens/full/delta` baseline.
 #[tokio::test]
 async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("install the server's command surfaces");
     let backend = test_backend();
     let uri = Uri::from_str("file:///refresh-ctx.tcl").unwrap();
     let ctx = backend

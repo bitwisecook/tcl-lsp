@@ -20,10 +20,10 @@
 fn dialect_variable_writes_retain_the_selected_types_and_frame_policy() {
     use std::sync::Arc;
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_compiler::types::{TclType, TypeLattice};
     use tcl_compiler::var_escape::{EscapeTag, analyse_var_escape_cu};
     use tcl_core_types::BodyFrameId;
     use tcl_model::input::ResolvedAnalysisInput;
+    use tcl_model::types::{TclType, TypeLattice};
     crate::install_surfaces();
 
     let jim_loop = "proc examine {} {loop item 0 {}; return $item}";

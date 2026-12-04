@@ -445,7 +445,7 @@ impl FiniteForeachProcedures {
         );
         let name_token = *finite_some!("name-token", declaration.arg_tokens().get(positions.name));
         if name_token.kind != TokenType::Var
-            || crate::value_shapes::whole_word_scalar_var_name(
+            || tcl_analysis::value_shapes::whole_word_scalar_var_name(
                 finite_some!("name-text", declaration.args().get(positions.name)),
                 analyser.file_lexer_config(),
             ) != Some(variable.as_str())

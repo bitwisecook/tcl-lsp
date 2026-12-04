@@ -75,7 +75,7 @@ rust/tcl-binding/src/command_binding/source_transition_advice/catalogue_seed.rs	
 rust/tcl-binding/src/command_binding/source_transition_advice/source_parameter_template.rs	analysis-memo	ParameterSourcePrefixCache:OnceLock	-	1
 rust/tcl-binding/src/command_binding/source_transition_advice/source_point.rs	analysis-memo	SourcePointQuery:thread_local	-	1
 rust/tcl-binding/src/command_binding/source_walk/target_walk.rs	analysis-memo	PreparedSourceNativeInvocation:OnceLock	-	1
-rust/tcl-compiler/src/compilation_unit.rs	analysis-memo	EMPTY:OnceLock	-	1
+rust/tcl-analysis/src/trace_facts.rs	analysis-memo	EMPTY:OnceLock	-	1
 rust/tcl-compiler/src/compilation_unit.rs	analysis-memo	SourceFunctionPhaseTotals:thread_local	-	1
 rust/tcl-lowering/src/deferred_writes.rs	analysis-memo	Scan:OnceCell	-	2
 rust/tcl-lowering/src/deferred_writes/supplied.rs	analysis-memo	SourceScan:OnceCell	-	2
@@ -92,9 +92,9 @@ rust/tcl-binding/src/registry_invocation/native_compilation_source.rs	analysis-m
 rust/tcl-binding/src/registry_invocation/source_cut_body_layout.rs	analysis-memo	OriginalSourceCutBodyLayout:OnceLock	-	1
 rust/tcl-binding/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	BODY_BARRIER_CAPACITY:thread_local	-	1
 rust/tcl-binding/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	REGION_PLAN_CAPACITY:thread_local	-	1
-rust/tcl-compiler/src/sccp/original_value_facts.rs	analysis-memo	SemanticValueProjection:OnceLock	-	1
-rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:Mutex	-	1
-rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:OnceLock	-	1
+rust/tcl-analysis/src/sccp/original_value_facts.rs	analysis-memo	SemanticValueProjection:OnceLock	-	1
+rust/tcl-analysis/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:Mutex	-	1
+rust/tcl-analysis/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/taint.rs	analysis-memo	local_instance_classes_with_source:thread_local	-	1
 rust/tcl-compiler/src/var_escape/helpers.rs	analysis-memo	SET:OnceLock	-	2
 rust/tcl-binding/src/word_subst/nested_words.rs	analysis-memo	RECENT_WORDS:thread_local	-	1
@@ -241,4 +241,5 @@ rust/tcl-source/src/spectcl/original_word.rs	analysis-memo	same_buffer:thread_lo
 rust/tcl-values/src/expr/services.rs	analysis-memo	NO_ENV:LazyLock	-	1
 rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1
+rust/tcl-lsp-session/src/workspace_evidence.rs	analysis-memo	capture_cross_file_evidence_snapshot:Mutex	-	1
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:Mutex	-	1

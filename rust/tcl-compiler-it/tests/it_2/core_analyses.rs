@@ -62,7 +62,7 @@ use body_identity::fixture_id;
 
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::types::{TclType, TypeKind};
+use tcl_model::types::{TclType, TypeKind};
 use tcl_registry::model::ingress::static_context_for;
 use tcl_values::lattice::{ConstValue, LatticeKind, LatticeValue};
 
@@ -168,7 +168,7 @@ fn ty<'a>(
     fu: &'a FunctionUnit,
     name: &str,
     version: u32,
-) -> Option<&'a tcl_compiler::types::TypeLattice> {
+) -> Option<&'a tcl_model::types::TypeLattice> {
     let sym = fu.ssa.var_symbol(name)?;
     fu.types.get(&(sym, version))
 }

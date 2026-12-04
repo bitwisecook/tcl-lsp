@@ -40,6 +40,7 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-spectcl = { path = "../tcl-spectcl" }
+tcl-analysis = { path = "../tcl-analysis" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-codegen = { path = "../tcl-codegen" }
 # `live-entry`: disassemble through a live interpreter (native front-ends only).

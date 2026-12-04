@@ -197,7 +197,7 @@ impl Analyser {
     /// `bn` is a W210 phi-from-undef read: its reaching version must be able to
     /// reach an undef origin, and it must not be a parameter / scope alias /
     /// known-defined / qualified / suppressed name or lie in the region an
-    /// existence guard proves it bound ([`crate::sccp::SccpResult::guarded`]).
+    /// existence guard proves it bound ([`tcl_analysis::sccp::SccpResult::guarded`]).
     /// Version-0 reads are handled by the def-use `DefKind::Parameter`
     /// emitter, so they never fire here.
     fn return_read_fires_w210(

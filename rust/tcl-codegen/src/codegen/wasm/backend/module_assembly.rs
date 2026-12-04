@@ -43,7 +43,7 @@ use tcl_compiler::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeBinding, NativeTierReport,
     ProcEntryDecline, lower_function,
 };
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_registry::facts::FactView;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
 

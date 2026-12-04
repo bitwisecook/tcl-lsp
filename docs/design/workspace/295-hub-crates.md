@@ -158,8 +158,8 @@ stack, because the server is the product. What changes:
   `f5-xc`, so an explorer edit rebuilds the commands crate and the
   transport, not the handlers.
 
-Target: the transport's cone does not exceed today's 202, and an edit to
-`navigation/hover.rs`'s successor rebuilds two crates.
+The transport follows [item 290's dependency budget](290-lsp-server.md#verification).
+An edit to `navigation/hover.rs`'s successor should rebuild two crates.
 
 **Before:**
 

@@ -580,7 +580,7 @@ pub(crate) fn loop_termination_candidate(
     // A document contract does not inherit another command's iteration plan.
     if !surface.is_some_and(|surface| surface.declares(cmd_name)) {
         shape.plan = registry.spec(cmd_name).and_then(|spec| {
-            crate::value_transfer::resolved_iteration_plan(
+            tcl_analysis::value_transfer::resolved_iteration_plan(
                 registry.commands(),
                 spec.descriptor_key().label(),
                 args,
@@ -636,7 +636,7 @@ pub(super) fn original_loop_termination_candidate(
                 })
                 .collect::<Option<Vec<_>>>()?;
             let mut shape = conditional_loop_shape(roles)?;
-            shape.plan = crate::value_transfer::selected_iteration_plan(
+            shape.plan = tcl_analysis::value_transfer::selected_iteration_plan(
                 schema,
                 &args,
                 original.context().commands().facts().profile(),
@@ -850,7 +850,7 @@ fn command_step(
     }
     let head = registry.spec(cmd.name())?.descriptor_key().label();
     let (operation, target) =
-        crate::value_transfer::resolved_cell_update(registry.commands(), head, cmd.args())?;
+        tcl_analysis::value_transfer::resolved_cell_update(registry.commands(), head, cmd.args())?;
     if operation != tcl_registry::native_lowering::CellUpdate::Increment
         || cmd.args().get(target.0).map(String::as_str) != Some(var)
     {
@@ -897,7 +897,7 @@ pub(super) fn command_increment(
 ) -> Option<i64> {
     let head = registry.spec(cmd.name())?.descriptor_key().label();
     let (operation, target) =
-        crate::value_transfer::resolved_cell_update(registry.commands(), head, cmd.args())?;
+        tcl_analysis::value_transfer::resolved_cell_update(registry.commands(), head, cmd.args())?;
     if operation != tcl_registry::native_lowering::CellUpdate::Increment
         || cmd.args().get(target.0).map(String::as_str) != Some(var)
     {
@@ -947,8 +947,11 @@ fn literal_store_texts(
         Budget, CompletionOutcome, EvalAnswer, ExactValue, LiteralInputs, OperandId, StoreOutcome,
     };
     let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
-    let (resolved, roles) =
-        crate::value_transfer::resolved_literal_semantics(registry.commands(), head, &texts)?;
+    let (resolved, roles) = tcl_analysis::value_transfer::resolved_literal_semantics(
+        registry.commands(),
+        head,
+        &texts,
+    )?;
     let semantics = resolved.semantics()?;
     let mut inputs = LiteralInputs::new(head, None, &texts, registry.commands().profile())
         .with_prior(var, ExactValue::text(prior));
@@ -1291,7 +1294,7 @@ pub(crate) fn lset_index_diagnostics(
     source: &str,
     registry: BoundsMetadataContext<'_>,
     lexer_config: tcl_lexer::LexerConfig,
-    release: crate::interval_bounds::BoundsRelease,
+    release: tcl_analysis::interval_bounds::BoundsRelease,
 ) -> Vec<Diagnostic> {
     let numbers = release.numbers;
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
@@ -1505,7 +1508,8 @@ fn cell_update_assignment(
     let spec = registry.spec(cmd.name())?;
     let head = spec.descriptor_key().label();
     let args = cmd.args();
-    let (_, target) = crate::value_transfer::resolved_cell_update(registry.commands(), head, args)?;
+    let (_, target) =
+        tcl_analysis::value_transfer::resolved_cell_update(registry.commands(), head, args)?;
     if args.get(target.0).map(String::as_str) != Some(var_name) {
         return None;
     }

@@ -14,7 +14,7 @@ note](../../kcs/codes/kcs-optimisation-o102-load-forwarding.md) for the
 current, corrected description; it is not itself an `[expr {...}]}`-result
 fold, though it frequently feeds one), and O112 (constant condition).
 
-Source: `rust/tcl-compiler/src/sccp.rs`, `rust/tcl-compiler/src/type_infer.rs`,
+Source: `rust/tcl-analysis/src/sccp.rs`, `rust/tcl-analysis/src/type_infer.rs`,
 and `rust/tcl-compiler/src/types.rs` (`TypeLattice`). Optimiser consumers
 live under `rust/tcl-compiler/src/optimiser/`.
 

@@ -16,169 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Single-document providers: folding, symbols, completion, links, inlay hints and formatting.
+//! Requests for completion, links and inlay hints.
 
 use crate::{
-    Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange,
-    DocumentFormattingParams, DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams,
-    DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams, InlayHint,
-    InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
-    core_completion, core_document_links, core_formatting, core_inlay_hints, formatter_config_from,
-    jsonrpc, lift_lsp_range,
+    Arc, Backend, CompletionItem, CompletionParams, CompletionResponse, CoreLspRange, DocumentLink,
+    DocumentLinkParams, InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range,
+    Uri, core_completion, core_document_links, core_inlay_hints, jsonrpc,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
-use tcl_lsp_navigation::document_features::{
-    DocumentSymbolInput, FoldingInput, compute_document_symbols, compute_folding_ranges,
-    document_symbol_response, folding_response,
-};
 use tcl_lsp_navigation::responses::lift_completion_item;
 use tcl_lsp_session::document_path::DocumentPath as _;
 use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
-    pub(crate) async fn serve_folding_range(
-        &self,
-        params: FoldingRangeParams,
-    ) -> jsonrpc::Result<Option<Vec<FoldingRange>>> {
-        if !self
-            .feature_enabled("folding", &params.text_document.uri)
-            .await
-        {
-            return Ok(None);
-        }
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let bigip = Self::is_bigip_dialect(&doc.dialect);
-        let ranges = if bigip {
-            let text = doc.text.clone();
-            // Pure-CPU tokenise/segment work; run on a worker so a parser
-            // panic is contained as a JSON-RPC error rather than unwinding
-            // the event loop (defence in depth).
-            crate::rt::spawn_blocking(move || compute_folding_ranges(FoldingInput::BigIp(&text)))
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("folding worker panicked: {err}").into(),
-                    data: None,
-                })?
-        } else if let Some(ranges) = self
-            .session
-            .database
-            .db_folding_ranges(&params.text_document.uri)
-            .await
-        {
-            // Served from the salsa query graph (memoised); avoids a fresh
-            // segmenter/registry walk on every request.
-            ranges
-        } else {
-            // Cold / cancelled fallback: compute directly so the request
-            // never returns empty due to a concurrent edit (behaviour
-            // preserved).
-            let analysis = self
-                .analysis_for(
-                    &params.text_document.uri,
-                    doc.text.clone(),
-                    doc.dialect.clone(),
-                )
-                .await?;
-            crate::rt::spawn_blocking(move || {
-                compute_folding_ranges(FoldingInput::Tcl {
-                    source: &doc.text,
-                    analysis: &analysis,
-                })
-            })
-            .await
-            .map_err(|err| jsonrpc::Error {
-                code: jsonrpc::ErrorCode::InternalError,
-                message: format!("folding worker panicked: {err}").into(),
-                data: None,
-            })?
-        };
-        Ok(folding_response(ranges))
-    }
-
-    pub(crate) async fn serve_document_symbol(
-        &self,
-        params: DocumentSymbolParams,
-    ) -> jsonrpc::Result<Option<DocumentSymbolResponse>> {
-        if !self
-            .feature_enabled("documentSymbols", &params.text_document.uri)
-            .await
-        {
-            return Ok(None);
-        }
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let symbols = if Self::is_bigip_dialect(&doc.dialect) {
-            let text = doc.text.clone();
-            crate::rt::spawn_blocking(move || {
-                compute_document_symbols(DocumentSymbolInput::BigIp(&text))
-            })
-            .await
-            .map_err(|err| jsonrpc::Error {
-                code: jsonrpc::ErrorCode::InternalError,
-                message: format!("document_symbol worker panicked: {err}").into(),
-                data: None,
-            })?
-        } else {
-            // Resolve the declaration-vs-script route from the same current
-            // document analysis that owns its workspace registry and lexer
-            // configuration. A profile label alone can miss an installed
-            // declaration grammar overlay.
-            let analysis = self
-                .analysis_for(
-                    &params.text_document.uri,
-                    doc.text.clone(),
-                    doc.dialect.clone(),
-                )
-                .await?;
-            let text = doc.text.clone();
-            if tcl_ide_names::declaration_outline::is_declaration_document_from_analysis(
-                &text, &analysis,
-            ) {
-                crate::rt::spawn_blocking(move || {
-                    compute_document_symbols(DocumentSymbolInput::Declaration {
-                        source: &text,
-                        analysis: &analysis,
-                    })
-                })
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("document_symbol worker panicked: {err}").into(),
-                    data: None,
-                })?
-            } else if let Some(symbols) = self
-                .session
-                .database
-                .db_document_symbols(&params.text_document.uri)
-                .await
-            {
-                // Served from the salsa query graph (memoised; reuses the
-                // tracked file_analysis instead of re-running projection).
-                symbols
-            } else {
-                // The direct analysis is current and complete for this request.
-                crate::rt::spawn_blocking(move || {
-                    compute_document_symbols(DocumentSymbolInput::Tcl {
-                        source: &text,
-                        analysis: &analysis,
-                    })
-                })
-                .await
-                .map_err(|err| jsonrpc::Error {
-                    code: jsonrpc::ErrorCode::InternalError,
-                    message: format!("document_symbol worker panicked: {err}").into(),
-                    data: None,
-                })?
-            }
-        };
-        Ok(Some(document_symbol_response(symbols)))
-    }
-
     pub(crate) async fn serve_completion(
         &self,
         params: CompletionParams,
@@ -203,7 +54,7 @@ impl Backend {
         // analyser surfaces.  Threads through as
         // Completion here only knows user procs / vars, not the
         // registry's command set.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -385,7 +236,7 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         // Build analysis on a worker so the inlay-hints provider can surface
         // inferred-type hints (`inlayTypeHints`) and parameter-name hints at
         // user-proc call sites plus built-in command synopsis hints
@@ -443,109 +294,5 @@ impl Backend {
             })
             .collect();
         Ok(Some(lifted))
-    }
-
-    pub(crate) async fn serve_formatting(
-        &self,
-        params: DocumentFormattingParams,
-    ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let analysis = self
-            .analysis_for(
-                &params.text_document.uri,
-                doc.text.clone(),
-                doc.dialect.clone(),
-            )
-            .await?;
-        // Build from the resolved `tclLsp.formatting` settings; the client's
-        // `FormattingOptions.tabSize` / `insertSpaces` override indentation by
-        // LSP contract.
-        let formatting = self.resolved_formatting(&params.text_document.uri).await;
-        let config = formatter_config_from(
-            &formatting,
-            &params.options,
-            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
-        );
-        // Pure-CPU formatting on a worker so a parser panic is contained as
-        // a JSON-RPC error.  The formatter is one of the two consumers that
-        // must see the document's *real* terminators (`lineEnding: auto`
-        // sniffs them, and the whole-document replace range is measured
-        // against them) — see `DocumentState::raw`.
-        let text = doc.raw().to_owned();
-        let edits = crate::rt::spawn_blocking(move || {
-            core_formatting::formatting_with_analysis(&text, &config, &analysis)
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("formatting worker panicked: {err}").into(),
-            data: None,
-        })?;
-        if edits.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(
-            edits
-                .into_iter()
-                .map(|e| TextEdit {
-                    range: lift_lsp_range(e.range),
-                    new_text: e.new_text,
-                })
-                .collect(),
-        ))
-    }
-
-    pub(crate) async fn serve_range_formatting(
-        &self,
-        params: DocumentRangeFormattingParams,
-    ) -> jsonrpc::Result<Option<Vec<TextEdit>>> {
-        let Some(doc) = self.read_local_document(&params.text_document.uri).await? else {
-            return Ok(None);
-        };
-        let range = CoreLspRange {
-            start_line: params.range.start.line,
-            start_character: params.range.start.character,
-            end_line: params.range.end.line,
-            end_character: params.range.end.character,
-        };
-        let analysis = self
-            .analysis_for(
-                &params.text_document.uri,
-                doc.text.clone(),
-                doc.dialect.clone(),
-            )
-            .await?;
-        let formatting = self.resolved_formatting(&params.text_document.uri).await;
-        let config = formatter_config_from(
-            &formatting,
-            &params.options,
-            tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
-        );
-        // Pure-CPU formatting on a worker so a parser panic is contained as
-        // a JSON-RPC error.
-        let text = doc.raw().to_owned();
-        let edits = crate::rt::spawn_blocking(move || {
-            core_formatting::range_formatting_with_analysis(&text, range, &config, &analysis)
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("range_formatting worker panicked: {err}").into(),
-            data: None,
-        })?;
-        if edits.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(
-            edits
-                .into_iter()
-                .map(|e| TextEdit {
-                    range: lift_lsp_range(e.range),
-                    new_text: e.new_text,
-                })
-                .collect(),
-        ))
     }
 }

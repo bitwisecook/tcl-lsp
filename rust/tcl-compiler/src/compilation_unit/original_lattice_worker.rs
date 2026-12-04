@@ -74,7 +74,7 @@ pub struct OriginalFunctionLatticeInputs<'a> {
     /// Actual complete command mutation obligations.
     pub command_trust: &'a tcl_binding::command_binding::CommandTrustSnapshot,
     /// Actual complete value-transfer context.
-    pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    pub analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -126,7 +126,7 @@ struct WorkerInputs {
     source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     event_body: Option<Arc<tcl_binding::command_binding::ir::SourceIrulesEventBody>>,
     command_trust: tcl_binding::command_binding::CommandTrustSnapshot,
-    analysis_context: crate::value_transfer::AnalysisContextKey,
+    analysis_context: tcl_analysis::value_transfer::AnalysisContextKey,
 }
 impl WorkerInputs {
     fn matches_request(&self, request: &LatticeRequest<'_>, registry: FactView<'_>) -> bool {
@@ -437,7 +437,7 @@ impl BodyLatticeInputs {
         .with_retained_semantic_analysis(
             registry,
             Some(self.body()),
-            crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
+            tcl_analysis::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
         );
         OriginalFunctionLatticeResult::retain(
             &mut result,

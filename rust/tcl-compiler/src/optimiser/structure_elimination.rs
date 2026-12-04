@@ -35,12 +35,12 @@
 //! All rewrites emit diagnostic code `O112`. A `switch`'s selection is the
 //! solver's, never a private match: an opaque form (`-glob`, `-regexp`,
 //! `-nocase`, a fall-through arm, `case`) reads the unit's selection record
-//! ([`crate::sccp::SelectionRecord`]), and the flattened exact form the
+//! ([`tcl_analysis::sccp::SelectionRecord`]), and the flattened exact form the
 //! decided branches of its dispatch chain. A statement the solver never
 //! reached — inside an opaque `catch` body — has neither and is left alone.
 //!
 //! Conditions are decided on the shared expression route
-//! ([`crate::value_transfer::decide_condition_detached`]) under the
+//! ([`tcl_analysis::value_transfer::decide_condition_detached`]) under the
 //! rewrite's whole-module trust, so a condition is decided only where the
 //! lattice would decide it — never over a math function the module
 //! rebinds or the target lacks, nor past the target's tower. Its
@@ -58,7 +58,7 @@ use tcl_core_types::DiagCode;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
-use crate::sccp::BranchFactKind;
+use tcl_analysis::sccp::BranchFactKind;
 use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm};
 use tcl_lowering::ssa::SsaSourceView;
 use tcl_registry::value_transfer::ExactValue;
@@ -166,7 +166,7 @@ fn decide(ctx: &PassContext<'_>, condition: &ExprNode, env: &Env) -> Option<bool
             (name.clone(), exact)
         })
         .collect();
-    crate::value_transfer::decide_condition_detached(
+    tcl_analysis::value_transfer::decide_condition_detached(
         condition,
         &constants,
         ctx.rewrite_folds(),

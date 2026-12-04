@@ -517,18 +517,19 @@ execute module initialisation.
   `tcllib_package`, `owning_package()`.
 - `tcl-registry/src/registry.rs` — `provides_package()`.
 - `tcl-registry/src/commands/{stdlib,tcllib,tk,irules}` — dialect spec packs.
-- `tcl-lsp-core/src/package_resolver.rs` — `PackageResolver`,
+- `tcl-ide-workspace/src/package_resolver.rs` — `PackageResolver`,
   `parse_pkg_index`, `parse_tcl_index`, `transitive_available_packages`.
-- `tcl-lsp-core/src/workspace_index.rs` — `WorkspaceIndex`,
-  `WorkspacePackageRequire`, `WorkspaceSource`,
-  `source_ancestor_package_requires`.
-- `tcl-lsp-core/src/source_graph.rs` — `resolve_source_target`,
-  `resolve_under`, `ancestor_requires`.
-- `tcl-lsp-server/src/lib.rs` — `refine_w120_diagnostics`,
-  `refine_workspace_w120`, `compute_inherited_requires`,
-  `w120_inheritance_config`, `scan_workspace_folders`,
-  `build_package_resolver`.
-- `tcl-lsp-core/src/config_ini.rs` — `settings_from_ini` (`entryPoints`,
+- `tcl-ide-workspace/src/workspace_index.rs` owns `WorkspaceIndex`.
+  The `load_order` module computes source ancestor package requirements.
+- `tcl-ide-workspace/src/source_graph/source_paths.rs` resolves source paths.
+  `package_requirements.rs` computes ancestor requirements.
+- `tcl-lsp-diagnostics/src/package_refinement.rs` owns
+  `refine_workspace_w120` and `compute_source_inheritance`.
+- `tcl-lsp-server/src/diagnostics/package_refinement.rs` selects the current
+  folder's entry-point configuration. `workspace/folder_scan.rs` runs the
+  folder scan using the resolver builder in
+  `tcl-lsp-workspace/src/package_database.rs`.
+- `tcl-session/src/config_ini.rs` owns `settings_from_ini` (`entryPoints`,
   `libraryPaths`, `[packages.provides]`).
 - `tcl-compiler/src/analyser/state.rs` — `Analyser::with_package_provides`,
   `expand_implied_package_requires`, `implied_package_requires`.
@@ -573,12 +574,10 @@ execute module initialisation.
 - `tcl-compiler/src/analyser/utils.rs` (tests) —
   `parse_provides_directives_read_edges_from_the_whole_file`,
   `parse_provides_directives_ignore_other_shapes`.
-- `tcl-lsp-server/src/lib.rs` (tests) — `refine_w120_*`,
-  `declared_package_provides_makes_tk_available_to_diagnostics`,
-  `compute_inherited_requires`, and the push/pull integration
-  (`source_graph_inheritance_suppresses_w120_in_sourced_module`,
-  `explicit_entry_point_config_suppresses_w120_project_wide`,
-  `pull_path_applies_w120_package_refinement`).
+- `tcl-lsp-server/tests/e2e/issue1331_crossfile_diagnostics.rs` checks W120
+  around the `source` statement and inside a procedure defined before it.
+  `tests/e2e/diagnostics/command_resolution.rs` checks that unknown and
+  load-only requirements preserve unrelated W120 reports in pull diagnostics.
 - `tcl-spectcl-it/tests/it_5/registry_sweep.rs` — registry-wide command / package
   coverage.
 - `tcl-vm-it/tests/it_4/package_diagnostics_e2e.rs` — per-release diagnostic messages

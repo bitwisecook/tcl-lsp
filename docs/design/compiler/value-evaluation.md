@@ -2211,7 +2211,7 @@ implementation against the library's real behaviour.
 - `rust/tcl-registry/src/literal_folds.rs`, `commands/tcl/string_.rs`, `commands/tcl/format_.rs`, `commands/tcl/regsub_.rs` — the shipped folders: the core calls and the hand-written ones
 - `rust/tcl-codegen/src/codegen/values.rs` — `try_emit_constant_fold`, codegen's guarded fold over the engine
 - `rust/tcl-values/src/expr.rs`, `rust/tcl-expr/src/expr/eval.rs`, `rust/tcl-expr/src/expr/mathfunc.rs`, `rust/tcl-expr/src/expr/rand.rs` — `FoldOps`, `eval_with_config`, `ExprOps`, `MathFuncSpec`, `MathFuncSince`, the generator model
-- `rust/tcl-compiler/src/type_infer.rs` — `expr_call_type`, which reads `MathFuncSpec::result_class`
+- `rust/tcl-analysis/src/type_infer.rs` — `expr_call_type`, which reads `MathFuncSpec::result_class`
 - `rust/tcl-regex/src/lib.rs`, `exec.rs`, `cmd_core.rs` — `Regex::exec`, `MATCH_FUEL`, `MAX_BT_DEPTH`, `MAX_DISSECT_DEPTH`, `Matcher::spend_fuel`, `AreEngine`
 - `rust/tcl-spec-hooks/src/host.rs`, `sandbox.rs`, `emit.rs`, `pack_eval.rs`, `program.rs` — `HookHost`, `HostConfig`, `SANDBOX_COMMANDS`, `builtins`, `answer_of`, `verbs_for`, `HookProgram`
 - `rust/tcl-registry/src/value_transfer/reference_body.rs`, `rust/tcl-spectcl/src/loader/reference.rs` — the scan of a reference body (`SANDBOX_WORDS`, `derive`, `Inexpressible`, `is_derived`) and the loader pass that installs what it derives

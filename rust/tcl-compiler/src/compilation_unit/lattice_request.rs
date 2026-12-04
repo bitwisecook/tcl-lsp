@@ -110,7 +110,7 @@ pub struct LatticeRequest<'a> {
     /// Literal variable-trace target names from [`tcl_binding::command_binding::ir::Module::
     /// traced_variables`] (sorted, mirroring `known_classes`) — a
     /// whole-module fact SCCP's trace-safety gate needs (see
-    /// [`crate::sccp::sccp`]).  Folded into the memo key like
+    /// [`tcl_analysis::sccp::sccp`]).  Folded into the memo key like
     /// `known_classes`: a trace installed anywhere in the module can change
     /// any procedure's SCCP result, so adding/removing one must invalidate
     /// every cached lattice, not just the procedure whose body carries the
@@ -123,7 +123,7 @@ pub struct LatticeRequest<'a> {
     /// (`docs/design/compiler/value-transfers.md` § *One invocation, one
     /// context*). Folded into the memo key like `traced_variables`: a
     /// `rename` anywhere in the module re-keys every procedure's lattice.
-    pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
+    pub analysis_context: &'a tcl_analysis::value_transfer::AnalysisContextKey,
     /// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`] — `true` when a
     /// variable-trace install/remove call targets a non-literal name
     /// anywhere in the module, which SCCP must treat as "every variable is

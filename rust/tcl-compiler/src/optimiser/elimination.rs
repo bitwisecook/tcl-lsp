@@ -42,14 +42,21 @@
 //! version they observe as an SSA use wherever they run, a statement, a
 //! condition, a nested word or a `return` word, so the store they observe
 //! stays. An unbind statement is never removed: the error on an absent
-//! place and the binding's disappearance are its effects. A store whose
-//! value can raise stays as well (`RaiseProof`): deleting it would drop
-//! the error, so a value reading a variable the existence rung does not hold
-//! bound as a scalar where it reads it, an `expr` that does not fold, a
-//! command substitution that does not fold — but a call to a procedure the
-//! summary proves pure and completing whatever its arguments hold — and an
-//! `incr` that may find its place absent under a release the profile spans,
-//! or holding something other than an integer, are kept.
+//! place and the binding's disappearance are its effects. O109, O126 and
+//! O108 delete through one proof (`RaiseProof::permits_deletion`). A store
+//! whose value or store can raise stays: deleting it would drop the error,
+//! so a value reading a variable the existence rung does not hold bound as a
+//! scalar where it reads it, an `expr` that does not fold, a command
+//! substitution that does not fold — but a call to a procedure the summary
+//! proves pure and completing whatever its arguments hold — and an `incr`
+//! that may find its place absent under a release the profile spans, or
+//! holding something other than an integer, are kept, and so is a store the
+//! existence rung does not hold unbound, or bound as the kind it writes,
+//! where it runs (an element write raises on a scalar, a scalar write on an
+//! array). A command whose result its body leaves stays as well: the last
+//! command of a procedure body or of the load, and of an `if` or `switch`
+//! arm, a `try` body or handler, or a `catch` body with a result variable,
+//! in that position.
 //!
 //! Emission order is the deterministic CFG `cfg_order` (reverse
 //! post-order from the entry, unreachable blocks appended).
@@ -66,7 +73,7 @@ use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
-use crate::sccp::{SccpResult, cfg_order};
+use tcl_analysis::sccp::{SccpResult, cfg_order};
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::def_use::DefKind;
@@ -219,16 +226,16 @@ fn assignment_safe_to_delete_with_effect(stmt: &Statement, effect: EffectCtx<'_>
 /// program run on (#2249). The proof:
 ///
 /// * a statement the solver proved raises where a handler is thrown to
-///   ([`crate::sccp::SccpResult::raised`]) never qualifies: its effect is
+///   ([`tcl_analysis::sccp::SccpResult::raised`]) never qualifies: its effect is
 ///   the raise, and the handler runs on without its later statements;
 /// * a literal (`AssignConst`) cannot raise;
 /// * a value SCCP folds to a constant evaluated cleanly qualifies: SCCP reads
 ///   an undefined, traced or escaping name as overdefined, and a definition
 ///   a raise left holding the value before it is preserved
-///   ([`crate::sccp::SccpResult::preserved`]), which is no clean evaluation;
+///   ([`tcl_analysis::sccp::SccpResult::preserved`]), which is no clean evaluation;
 /// * otherwise a word value (`AssignValue`) qualifies when the existence rung
 ///   holds every variable it reads bound as a scalar where the statement
-///   reads it ([`crate::sccp::SccpResult::existence_before`]) and it has no
+///   reads it ([`tcl_analysis::sccp::SccpResult::existence_before`]) and it has no
 ///   command substitution, or only calls the summary proves complete
 ///   ([`RaiseProof::calls_complete`]). A command substitution may raise on
 ///   its own words whatever they read (`[lindex {a b} 1.5]`), and purity
@@ -258,6 +265,9 @@ struct RaiseProof<'a> {
     incr_creates_absent: bool,
     /// What proves a value's calls complete ([`Self::calls_complete`]).
     calls: CallCompletion<'a>,
+    /// The spans of the commands whose result the next command replaces or
+    /// the enclosing command discards ([`discarded_results`]).
+    discarded: HashSet<tcl_lexer::Span>,
 }
 
 /// What [`RaiseProof::calls_complete`] reads of the module: the procedures'
@@ -379,6 +389,121 @@ impl CallCompletion<'_> {
     }
 }
 
+/// The spans of the commands in `fu` whose result nothing observes: a command
+/// the next command of its script follows, and the last command of a body
+/// whose result its command discards (a loop body, a `for` start or step, a
+/// `finally` body, a `catch` body without a result variable). The last
+/// command of a procedure body, of the load, or of a body whose command
+/// returns its result (an `if` or `switch` arm, a `try` body or handler)
+/// leaves the result the caller sees, so it is not listed unless its
+/// command's own result is discarded. Without the function's script, only a
+/// command another command of its block follows is listed.
+fn discarded_results(
+    ctx: &PassContext<'_>,
+    fu: &FunctionUnit,
+    is_top_level: bool,
+) -> HashSet<tcl_lexer::Span> {
+    let script = ctx.ir_module.and_then(|module| {
+        if is_top_level {
+            return Some(&module.top_level);
+        }
+        let id = fu.body_id?;
+        module
+            .procedures
+            .get(&id)
+            .or_else(|| module.body_lowering(&id))
+            .map(|procedure| &procedure.body)
+    });
+    let mut discarded = HashSet::new();
+    if let Some(script) = script {
+        collect_discarded_results(script, true, &mut discarded, 0);
+    } else {
+        for block in fu.cfg.blocks.values() {
+            for (index, stmt) in block.statements.iter().enumerate() {
+                let end = stmt.span().end();
+                if block.statements[index + 1..]
+                    .iter()
+                    .any(|later| later.span().start() >= end)
+                {
+                    discarded.insert(stmt.span());
+                }
+            }
+        }
+    }
+    discarded
+}
+
+fn collect_discarded_results(
+    script: &tcl_binding::command_binding::ir::Script,
+    observed: bool,
+    discarded: &mut HashSet<tcl_lexer::Span>,
+    depth: u32,
+) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return;
+    }
+    for (index, stmt) in script.statements.iter().enumerate() {
+        let observed = observed && index + 1 == script.statements.len();
+        let mut body = |body: &tcl_binding::command_binding::ir::Script, observed: bool| {
+            collect_discarded_results(body, observed, discarded, depth + 1);
+        };
+        match stmt {
+            Statement::While { body: inner, .. } | Statement::Foreach { body: inner, .. } => {
+                body(inner, false);
+            }
+            Statement::For {
+                init,
+                next,
+                body: inner,
+                ..
+            } => {
+                body(init, false);
+                body(next, false);
+                body(inner, false);
+            }
+            Statement::Catch {
+                body: inner,
+                result_var,
+                ..
+            } => body(inner, result_var.is_some()),
+            Statement::Try {
+                body: inner,
+                handlers,
+                finally_body,
+                ..
+            } => {
+                body(inner, observed);
+                for handler in handlers {
+                    body(&handler.body, observed);
+                }
+                if let Some(finally) = finally_body {
+                    body(finally, false);
+                }
+            }
+            Statement::If { .. }
+            | Statement::Switch { .. }
+            | Statement::Block { .. }
+            | Statement::UpFrame { .. } => {
+                for inner in stmt.child_scripts() {
+                    body(inner, observed);
+                }
+            }
+            _ => {
+                let children = stmt.child_scripts();
+                if children.is_empty() {
+                    if !observed {
+                        discarded.insert(stmt.span());
+                    }
+                } else {
+                    for inner in children {
+                        body(inner, true);
+                    }
+                }
+            }
+        }
+    }
+}
+
 impl<'a> RaiseProof<'a> {
     fn new(
         ctx: &'a PassContext<'_>,
@@ -412,11 +537,13 @@ impl<'a> RaiseProof<'a> {
             source_config: ctx.source_lexer_config,
             metadata_available: metadata.is_some(),
             logical_source_assistance,
-            scope_aliases: scan_scope_aliases_with_metadata_context(&fu.cfg, registry, metadata),
+            scope_aliases: tcl_analysis::scope_aliases::scan_scope_aliases_with_metadata_context(
+                &fu.cfg, registry, metadata,
+            ),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
             incr_creates_absent: ctx
                 .registry
-                .is_some_and(crate::value_transfer::typed_incr_creates_absent),
+                .is_some_and(tcl_analysis::value_transfer::typed_incr_creates_absent),
             calls: CallCompletion {
                 procedures: &ctx.interproc.procedures,
                 redefined: ctx.ir_module.map(|m| &m.redefined_procedures),
@@ -428,6 +555,78 @@ impl<'a> RaiseProof<'a> {
                 registry,
                 defined: Defined::of(ctx, fu, execution_namespace.is_some(), is_top_level),
             },
+            discarded: discarded_results(ctx, fu, is_top_level),
+        }
+    }
+
+    /// Whether the statement at `idx` of `block`, whose def is `def`, can be
+    /// deleted: its value and its store cannot raise, and its result is not
+    /// the one its body leaves. An `incr`'s value proof already reads the
+    /// place it writes ([`Self::incr_cannot_raise`]).
+    fn permits_deletion(
+        &self,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        idx: usize,
+        stmt: &Statement,
+        def: &(tcl_names::variable::VariableCellKey, u32),
+    ) -> bool {
+        self.discarded.contains(&stmt.span())
+            && self.value_cannot_raise(block, idx, stmt, def)
+            && (matches!(stmt, Statement::Incr { .. })
+                || self.store_cannot_raise(block, idx, &def.0))
+    }
+
+    /// Whether the store to `cell` the statement at `idx` of `block` makes
+    /// completes: unseen code cannot rebind the place, which holds nothing
+    /// where the statement runs or a binding of the kind the statement
+    /// writes. An element write raises on a scalar and a scalar write on an
+    /// array, so an element write needs its array unbound or an array, a
+    /// scalar write its place unbound or a scalar.
+    fn store_cannot_raise(
+        &self,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        idx: usize,
+        cell: &tcl_names::variable::VariableCellKey,
+    ) -> bool {
+        use tcl_names::variable::VariableCellKey;
+        let place_cell = match cell {
+            VariableCellKey::Element { cell, .. } => cell.as_ref(),
+            cell => cell,
+        };
+        let (Some(statement), Some(place)) = (
+            self.statement(block, idx),
+            self.fu.ssa.cell_symbol(place_cell),
+        ) else {
+            return false;
+        };
+        let observed = |key: &VariableCellKey| match key {
+            VariableCellKey::Activation { simple, .. } => {
+                simple.try_utf8().map_or(true, |name| self.observed(name))
+            }
+            key => self
+                .fu
+                .ssa
+                .cell_symbol(key)
+                .is_none_or(|symbol| self.observed(self.fu.ssa.var_name(symbol))),
+        };
+        if observed(cell) || observed(place_cell) {
+            return false;
+        }
+        let element_write = statement.defs.keys().any(|&def| {
+            matches!(
+                self.fu.ssa.cell_key(def),
+                Some(VariableCellKey::Element { cell, .. }) if cell.as_ref() == place_cell
+            )
+        });
+        let kind = if element_write {
+            BindingKind::Array
+        } else {
+            BindingKind::Scalar
+        };
+        match self.fu.sccp.existence_before(block, idx, place) {
+            Some(Existence::Unbound) => true,
+            Some(Existence::Bound(bound)) => bound == kind,
+            _ => false,
         }
     }
 
@@ -1118,7 +1317,7 @@ fn emit_dead_stores_and_unused(
             source_tokens: fu.cfg.source_tokens_at(def_block, idx),
         };
         if !assignment_safe_to_delete_with_effect(stmt, effect)
-            || !raise_proof.value_cannot_raise(def_block, idx, stmt, &physical_key)
+            || !raise_proof.permits_deletion(def_block, idx, stmt, &physical_key)
         {
             continue;
         }
@@ -1711,7 +1910,7 @@ fn run_adce_fixpoint(
                     source_tokens: fu.cfg.source_tokens_at(def_block, idx),
                     ..effect
                 },
-            ) || !raise_proof.value_cannot_raise(def_block, idx, stmt, key)
+            ) || !raise_proof.permits_deletion(def_block, idx, stmt, key)
             {
                 continue;
             }
@@ -1815,75 +2014,6 @@ pub(crate) fn collect_rmw_hidden_reads_outside(
     .possible_names(function)
 }
 
-/// Supplied availability refines original alias and write-trace declarations.
-/// Missing or foreign metadata contributes no declarations; callers must not
-/// interpret this absence as completed lookup or an unobserved physical cell.
-pub(crate) fn scan_scope_aliases_with_metadata_context(
-    cfg: &CfgFunction,
-    registry: FactView<'_>,
-    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-) -> HashSet<String> {
-    let mut aliases = HashSet::new();
-    let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
-        return aliases;
-    };
-    for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
-        let Some(invocation) =
-            tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
-                registry,
-                Some(context),
-                statement,
-            )
-        else {
-            continue;
-        };
-        if let Some(transitions) = invocation.facts.state_transitions.declared() {
-            for fact in transitions.facts() {
-                if let tcl_registry::StateTransition::VariableCellAlias(alias) = &fact.transition
-                    && let Some(local) = alias.local.literal()
-                {
-                    aliases.insert(local.to_owned());
-                }
-            }
-        }
-        aliases.extend(statement_write_trace_targets(
-            statement,
-            registry,
-            Some(context),
-        ));
-    }
-    aliases
-}
-
-fn statement_write_trace_targets(
-    statement: &Statement,
-    registry: FactView<'_>,
-    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-) -> Vec<String> {
-    let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
-        return Vec::new();
-    };
-    let Some(invocation) =
-        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
-            registry,
-            Some(context),
-            statement,
-        )
-    else {
-        return Vec::new();
-    };
-    let Some(transitions) = invocation.facts.state_transitions.declared() else {
-        return Vec::new();
-    };
-    transitions.facts().iter().filter_map(|fact| {
-        let tcl_registry::StateTransition::Trace(trace) = &fact.transition else { return None; };
-        let (target, operations) = match trace { tcl_registry::TraceTransition::Add { target, operations, .. } | tcl_registry::TraceTransition::Remove { target, operations, .. } => (target, operations) };
-        let tcl_registry::TraceTarget::Variable(target) = target else { return None; };
-        if matches!(operations, tcl_registry::TraceOperationSet::Known(operations) if !operations.contains(&tcl_registry::TraceOperation::Write)) { return None; }
-        target.literal().map(str::to_owned)
-    }).collect()
-}
-
 /// Literal source aliases that name the interpreter's root startup variable.
 /// A qualified target in another namespace does not inherit a root binding.
 /// These are analytical source names; Native storage identity remains separate.
@@ -1935,7 +2065,13 @@ pub(crate) fn scan_module_traced_globals_with_metadata_context(
     };
     cu.all_body_function_units()
         .flat_map(|unit| unit.cfg.blocks.values().flat_map(|block| &block.statements))
-        .flat_map(|statement| statement_write_trace_targets(statement, registry, Some(context)))
+        .flat_map(|statement| {
+            tcl_analysis::scope_aliases::statement_write_trace_targets(
+                statement,
+                registry,
+                Some(context),
+            )
+        })
         .filter(|target| tcl_syntax::naming::is_qualified(target.as_bytes()))
         .collect()
 }

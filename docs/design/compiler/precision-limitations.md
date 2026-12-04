@@ -15,7 +15,7 @@ releases named where behaviour is dialect-sensitive.
 
 ## Open — the interval domain covers only additive and multiplicative operators
 
-`rust/tcl-compiler/src/intervals.rs` transfers intervals through `Add`, `Sub`,
+`rust/tcl-analysis/src/intervals.rs` transfers intervals through `Add`, `Sub`,
 `Mul`, and negation; comparisons yield the boolean interval. Division, modulo,
 shifts, bitwise operators, and exponentiation all fall through to TOP.
 

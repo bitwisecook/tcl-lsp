@@ -30,15 +30,14 @@
 //! - [`inert_effective_args`] — inert retained-value prefixes and original
 //!   braced operands under the selected invocation's expression roles.
 
-use std::borrow::Cow;
 use tcl_registry::facts::FactView;
 
 use tcl_registry::TclType;
-use tcl_registry::value_transfer::{NumericValue, RepresentationEvidence};
+use tcl_registry::value_transfer::RepresentationEvidence;
 use tcl_syntax::boolean::parse_boolean_word;
 use tcl_syntax::number::{self, NumberSyntax, ParseFlags};
 
-use tcl_values::lattice::{ConstValue, LatticeValue};
+use tcl_values::lattice::{LatticeValue, const_string_forms, is_pure_intrep};
 
 /// Convert captured native representation facts into conversion-cost advice.
 /// Semantic List/Dict contents alone never establish an internal representation.
@@ -355,29 +354,6 @@ pub fn is_uncommitted_first_conversion(
         && is_valid_instance_of(expected, const_value, numbers, rules)
 }
 
-/// Whether a value of lattice type `current` (with SCCP constant `const_value`,
-/// if any) has an **uncommitted** intrep — a pure string with no cached typed
-/// representation (`typePtr == NULL`).
-///
-/// `String` is always uncommitted (documented "pure string, no cached intrep").
-/// A numeric type is uncommitted only when the value is a compile-time constant
-/// (a constant-folded literal push); a runtime `expr` / `incr` result is a
-/// committed numeric intrep. `List` / `Dict` / `Object` / `ByteArray` /
-/// `Channel` are always committed. See [`is_uncommitted_first_conversion`] for
-/// the full contract.
-#[must_use]
-pub fn is_pure_intrep(current: TclType, const_value: Option<&LatticeValue>) -> bool {
-    match current {
-        TclType::String => true,
-        TclType::Int | TclType::Double | TclType::Boolean | TclType::Numeric => {
-            const_value.and_then(const_string_forms).is_some()
-        }
-        TclType::List | TclType::Dict | TclType::ByteArray | TclType::Object | TclType::Channel => {
-            false
-        }
-    }
-}
-
 /// [`is_pure_intrep`], reading the value's representation evidence first
 /// (`docs/design/compiler/value-transfers.md` § *Exact values, types, and
 /// representation*). A constant a route *computed* is not a literal push: the
@@ -435,31 +411,6 @@ pub fn is_valid_instance_of(
     }
 }
 
-/// The canonical Tcl string form(s) of an SCCP constant value, or `None` when it
-/// is not known at compile time (unknown / top). A single [`Const`] yields one
-/// form; a [`ConstSet`] — a small set of possible literals from a merge — yields
-/// each, so a caller can require *all* of them to satisfy a predicate.
-///
-/// [`Const`]: LatticeValue::Const
-/// [`ConstSet`]: LatticeValue::ConstSet
-fn const_string_forms(value: &LatticeValue) -> Option<Vec<Cow<'_, str>>> {
-    match value {
-        LatticeValue::Const(c) => Some(vec![const_value_string(c)]),
-        LatticeValue::ConstSet(cs) => Some(cs.iter().map(const_value_string).collect()),
-        LatticeValue::Unknown | LatticeValue::Overdefined => None,
-    }
-}
-
-/// The canonical Tcl string form of one SCCP constant.
-fn const_value_string(value: &ConstValue) -> Cow<'_, str> {
-    match value {
-        ConstValue::String(s) => Cow::Borrowed(s.as_str()),
-        ConstValue::Number(NumericValue::Int(i)) => Cow::Owned(i.to_string()),
-        ConstValue::Number(NumericValue::Bool(b)) => Cow::Borrowed(if *b { "1" } else { "0" }),
-        ConstValue::Number(NumericValue::Float(f)) => Cow::Owned(number::format_double(*f)),
-    }
-}
-
 /// Whether the pure-string form `s` (`None` ⇒ the value is not a compile-time
 /// constant) is a valid instance of `expected`, so its first conversion would
 /// succeed and cost nothing.
@@ -506,6 +457,7 @@ fn is_valid_integer(s: &str, numbers: NumberSyntax) -> bool {
 mod tests {
     use super::*;
     use tcl_model::commit_state::is_numeric_compatible;
+    use tcl_values::lattice::ConstValue;
 
     #[test]
     fn is_numeric_compatible_same_type() {

@@ -414,3 +414,125 @@ fn analyse_w308_1330_quick_fix_span_matches_the_diagnostic() {
     );
     assert_eq!(fix.new_text, "bark");
 }
+
+/// The W308 / E002 / E003 codes `src` draws, after asserting that tcl8.6 and
+/// tcl9.0 agree on both the whole-file and the per-item path.
+fn oo_dispatch_codes(src: &str) -> Vec<String> {
+    let collect = |r: &tcl_compiler::analyser::types::AnalysisResult| -> Vec<String> {
+        r.diagnostics
+            .iter()
+            .filter(|d| matches!(d.code, DiagCode::W308 | DiagCode::E002 | DiagCode::E003))
+            .map(|d| d.code.as_str().to_string())
+            .collect()
+    };
+    let mut seen = Vec::new();
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        seen.push(collect(
+            &tcl_compiler::analyser::Analyser::new().analyse(src, dialect),
+        ));
+        seen.push(collect(
+            &tcl_compiler::analyser::Analyser::new().analyse_per_item(src, dialect),
+        ));
+    }
+    assert!(
+        seen.windows(2).all(|pair| pair[0] == pair[1]),
+        "dialects and analysis paths disagree {seen:?} for:\n{src}"
+    );
+    seen.swap_remove(0)
+}
+
+#[test]
+fn w308_tp_unqualified_known_ancestor_2603() {
+    crate::install_surfaces();
+    // tclsh 8.6.18 and 9.0.4: each raises `unknown method "zz"`.
+    let a = "oo::class create A { method a {} {} }\n";
+    for src in [
+        format!("{a}oo::class create B {{ superclass A }}\n[B new] zz\n"),
+        "oo::class create M { method mm {} {} }\noo::class create C { mixin M }\n[C new] zz\n"
+            .to_owned(),
+        format!("{a}oo::class create B {{\n    superclass A\n    method go {{}} {{ my zz }}\n}}\n"),
+        "namespace eval lib { oo::class create A { method a {} {} } }\n\
+         oo::class create B { superclass lib::A }\n[B new] zz\n"
+            .to_owned(),
+        format!(
+            "{a}oo::class create B {{ superclass A }}\noo::class create D {{ superclass B }}\n[D new] zz\n"
+        ),
+    ] {
+        assert_eq!(oo_dispatch_codes(&src), vec!["W308"], "for:\n{src}");
+    }
+}
+
+#[test]
+fn w308_tn_any_unknowable_ancestor_abstains_2603() {
+    crate::install_surfaces();
+    // An indexed ancestor that itself extends an unindexed class, an
+    // `unknown` handler on an ancestor (tclsh: `[B new] zz` returns its
+    // result), and a computed mixin word each leave the method set open.
+    let ext = "oo::class create A {\n    superclass ::ext::Unindexed\n    method a {} {}\n}\n";
+    for src in [
+        format!("{ext}oo::class create B {{ superclass A }}\n[B new] zz\n"),
+        format!(
+            "{ext}oo::class create B {{\n    superclass A\n    method go {{}} {{ my zz }}\n}}\n"
+        ),
+        format!("{ext}oo::class create B {{ mixin A }}\n[B new] zz\n"),
+        "oo::class create A { method unknown {args} { return u } }\n\
+         oo::class create B { superclass A }\n[B new] zz\n"
+            .to_owned(),
+        "set x M\noo::class create B { method b {} {} }\noo::define B mixin $x\n[B new] zz\n"
+            .to_owned(),
+    ] {
+        assert!(oo_dispatch_codes(&src).is_empty(), "for:\n{src}");
+    }
+}
+
+#[test]
+fn my_dispatch_arity_tp_2605() {
+    crate::install_surfaces();
+    // tclsh 8.6.18 and 9.0.4: `wrong # args: should be "my m a"`.
+    let own = |call: &str| {
+        format!(
+            "oo::class create C {{\n    method m {{a}} {{ return $a }}\n    \
+             method go {{}} {{ {call} }}\n}}\n"
+        )
+    };
+    assert_eq!(oo_dispatch_codes(&own("my m")), vec!["E002"]);
+    assert_eq!(oo_dispatch_codes(&own("my m 1 2")), vec!["E003"]);
+    assert_eq!(oo_dispatch_codes(&own("my m 1")), Vec::<String>::new());
+    let inherited = "oo::class create A { method m {a} { return $a } }\n\
+         oo::class create B {\n    superclass A\n    method go {} { my m 1 2 }\n}\n";
+    assert_eq!(oo_dispatch_codes(inherited), vec!["E003"]);
+}
+
+#[test]
+fn my_dispatch_arity_tn_defaults_args_and_expansion_2605() {
+    crate::install_surfaces();
+    let src = "oo::class create C {\n    method m {a {b 2}} {}\n    method n {a args} {}\n    \
+         method go {} {\n        my m 1 2\n        my n 1 2 3\n        set l {1}\n        \
+         my m {*}$l\n    }\n}\n";
+    assert_eq!(oo_dispatch_codes(src), Vec::<String>::new());
+}
+
+#[test]
+fn my_dispatch_arity_tn_receiver_may_resolve_elsewhere_2605() {
+    crate::install_surfaces();
+    // `my` late-binds on the running object; tclsh 8.6.18 and 9.0.4 run
+    // every call below without error.
+    let subclass_overrides = "oo::class create A {\n    method m {a} {}\n    \
+         method go {} { my m 1 2 }\n}\noo::class create B {\n    superclass A\n    \
+         method m {a b} {}\n}\n[B new] go\n";
+    let earlier_mixin_overrides = "oo::class create X { method m {a b} {} }\n\
+         oo::class create M {\n    method m {a} {}\n    method go {} { my m 1 2 }\n}\n\
+         oo::class create C { mixin X M }\n[C new] go\n";
+    let class_object_body = "oo::class create C {\n    method m {a} {}\n    \
+         self method m {a b} {}\n    self method go {} { my m 1 2 }\n}\nC go\n";
+    let external_ancestor = "oo::class create B {\n    superclass ::ext::Unindexed\n    \
+         method m {a} {}\n    method go {} { my m 1 2 }\n}\n";
+    for src in [
+        subclass_overrides,
+        earlier_mixin_overrides,
+        class_object_body,
+        external_ancestor,
+    ] {
+        assert!(oo_dispatch_codes(src).is_empty(), "for:\n{src}");
+    }
+}

@@ -453,6 +453,35 @@ fn test_full_document_formatting_normalises_spacing() {
 }
 
 #[test]
+fn test_formatting_edits_preserve_lone_cr_terminators() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "proc  f {}    {\rputs   hi\r}\rputs done\r");
+
+    let whole = lsp.formatting(&uri, 4, true);
+    let text = full_text(&whole).expect("expected a whole-document formatting edit");
+    assert!(text.contains("\r    puts hi\r"), "{text:?}");
+    assert!(!text.contains('\n'), "{text:?}");
+    assert_eq!(
+        whole[0]["range"],
+        json!({"start": {"line": 0, "character": 0}, "end": {"line": 4, "character": 0}}),
+    );
+
+    let selection = json!({
+        "start": {"line": 0, "character": 0},
+        "end": {"line": 2, "character": 1},
+    });
+    let selected = lsp.range_formatting(&uri, selection, 4);
+    assert_eq!(
+        selected,
+        json!([{
+            "range": {"start": {"line": 0, "character": 0}, "end": {"line": 3, "character": 0}},
+            "newText": "proc f {} {\r    puts hi\r}\r",
+        }]),
+    );
+}
+
+#[test]
 fn test_already_formatted_is_stable() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
