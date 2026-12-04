@@ -278,7 +278,7 @@ async fn a_dismissal_creates_one_empty_marker_and_survives_restart() {
     assert!(notice.wants(&vivado));
 
     offer(&notice, &client, vivado.clone()).await;
-    assert!(client.take_logs().is_empty());
+    assert_eq!(client.take_logs(), [] as [(MessageType, String); 0]);
     assert_eq!(marker_names(&markers), ["xilinx-eda-tcl"]);
     let metadata = std::fs::metadata(markers.join("xilinx-eda-tcl")).unwrap();
     assert!(metadata.is_file());
@@ -306,7 +306,7 @@ async fn a_second_session_can_dismiss_when_the_marker_already_exists() {
     offer(&second_session, &client, vivado).await;
 
     assert_eq!(client.take_messages().len(), 2);
-    assert!(client.take_logs().is_empty());
+    assert_eq!(client.take_logs(), [] as [(MessageType, String); 0]);
     assert_eq!(marker_names(&markers), ["xilinx-eda-tcl"]);
     assert_eq!(
         std::fs::read_to_string(&marker).unwrap(),
@@ -333,7 +333,7 @@ async fn simultaneous_dismissals_from_separate_sessions_all_stick() {
     .await;
 
     assert_eq!(client.take_messages().len(), sessions.len());
-    assert!(client.take_logs().is_empty());
+    assert_eq!(client.take_logs(), [] as [(MessageType, String); 0]);
     assert_eq!(marker_names(&markers), TOOL_SHELLS);
     let reloaded = settled_notice(Some(state), false);
     for id in TOOL_SHELLS {
@@ -390,7 +390,7 @@ async fn a_session_with_no_state_directory_dismisses_for_this_session() {
 
     offer(&notice, &client, vivado.clone()).await;
     assert_eq!(client.take_messages().len(), 1);
-    assert!(client.take_logs().is_empty());
+    assert_eq!(client.take_logs(), [] as [(MessageType, String); 0]);
     assert!(!notice.wants(&vivado));
     assert!(settled_notice(None, true).wants(&vivado));
 }
@@ -424,12 +424,12 @@ async fn an_offer_waits_for_initial_configuration_and_honours_live_changes() {
     let mut pending = std::pin::pin!(offer(&notice, &client, vivado.clone()));
     let mut context = Context::from_waker(Waker::noop());
     assert!(pending.as_mut().poll(&mut context).is_pending());
-    assert!(client.take_messages().is_empty());
+    assert_eq!(client.take_messages(), [] as [String; 0]);
 
     notice.set_enabled(false);
     notice.mark_config_settled();
     pending.await;
-    assert!(client.take_messages().is_empty());
+    assert_eq!(client.take_messages(), [] as [String; 0]);
     assert!(notice.wants(&vivado));
 
     notice.set_enabled(true);

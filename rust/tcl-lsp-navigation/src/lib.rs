@@ -33,7 +33,6 @@ use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
 /// Compute the local hover and decide whether a miss can continue to workspace lookup.
 /// A resolved member route that supplied no hover still allows the local provider
 /// to answer, but a local miss then ends the request.
-#[must_use]
 pub fn hover_in_document(
     source: &str,
     pos: Position,
