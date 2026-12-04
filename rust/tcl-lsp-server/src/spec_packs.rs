@@ -156,38 +156,3 @@ impl Backend {
         Arc::clone(&self.spec_packs.lock().await.packs)
     }
 }
-
-/// `tcl-lsp/specPacksReloaded` — sent once a `SpecTcl` pack reload has fully
-/// landed, carrying the extensions the resulting pack set claims.
-///
-/// The push half of pack-declared extension registration. A
-/// client cannot derive this moment for itself: it sees the same filesystem
-/// event the server does, but not when the server has finished acting on it,
-/// so a client that reacts to the event directly reads the *previous* pack
-/// set and has nothing scheduled to ask again. It also cannot see an edit to
-/// a pack under an absolute `tclLsp.specPacks` root at all, since a
-/// workspace-scoped watcher never fires there — the same gap
-/// [`Backend::refresh_external_pack_watchers`] exists to close on the server
-/// side.
-///
-/// Carries the payload rather than only the fact, so the common case costs no
-/// follow-up round trip; `tcl-lsp.getEffectiveConfig` remains the pull
-/// equivalent for a client that would rather ask.
-/// Params: `{changed, pack_file_extensions}`.
-///
-/// `changed` says whether the pack *content* actually moved — a client
-/// reconciling derived state still wants the `false` notifications, since they
-/// are how it learns the reload it was waiting on is over.
-/// `pack_file_extensions` is exactly the array `tcl-lsp.getEffectiveConfig`
-/// reports under that name, so a client can use one shape for both paths.
-///
-/// Carried as `serde_json::Value` rather than a derived struct: this crate
-/// takes no direct `serde` dependency, and one outbound message is a thin
-/// reason to add one when the payload is assembled by `serde_json::json!`
-/// either way.
-struct SpecPacksReloaded;
-
-impl tower_lsp_server::ls_types::notification::Notification for SpecPacksReloaded {
-    type Params = serde_json::Value;
-    const METHOD: &'static str = "tcl-lsp/specPacksReloaded";
-}

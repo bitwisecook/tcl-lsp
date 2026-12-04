@@ -103,7 +103,7 @@ impl Backend {
         )>,
     > {
         let mut uris = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut owners = index.document_uris();
             owners.extend(
                 index
@@ -118,7 +118,8 @@ impl Backend {
             owners
         };
         uris.extend(
-            self.documents
+            self.session
+                .documents
                 .lock("original_declaration_documents")
                 .await
                 .keys()
@@ -247,7 +248,7 @@ impl Backend {
                 }
             })
             .collect::<Vec<_>>();
-        let workspace = self.workspace_index.read().await;
+        let workspace = self.session.workspace.workspace_index.read().await;
         let mut selected = tcl_ide_nav::original_call_hierarchy::prepare(
             uri.as_str(),
             position.line,

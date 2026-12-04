@@ -52,3 +52,98 @@ pub fn configuration_finding(diagnostic: &ConfigDiagnostic) -> Result<Finding, U
         data: None,
     })
 }
+
+/// Default BIG-IP partition assumed when a config carries no explicit
+/// one.
+const BIGIP_DEFAULT_PARTITION: &str = "Common";
+
+/// The BIG-IP config / iApp model validators' output as findings. A
+/// [`tcl_bigip::validator::ConfigDiagnostic`] carries an **inclusive** end
+/// offset; the conversion makes it exclusive, as every other producer's is.
+/// A spelling the catalogue lacks is a conversion failure and is dropped.
+fn model_findings(diagnostics: &[tcl_bigip::validator::ConfigDiagnostic]) -> Vec<Finding> {
+    diagnostics
+        .iter()
+        .filter_map(|d| configuration_finding(d).ok())
+        .collect()
+}
+
+/// BIG-IP config findings (`BIGIP6001`–
+/// `BIGIP6012`).  BIG-IP `.conf` text is not Tcl source — it has its own
+/// model-level validator
+/// ([`tcl_bigip::validator::validate_bigip_source`]). A conversion; the
+/// policy step decides what shows.
+#[must_use]
+pub fn bigip_config_findings(text: &str) -> Vec<Finding> {
+    model_findings(&tcl_bigip::validator::validate_bigip_source(
+        text,
+        BIGIP_DEFAULT_PARTITION,
+    ))
+}
+
+/// Complete signed data-group findings with typed workspace configuration keys.
+pub fn refine_signed_data_group_diagnostics<'a>(
+    diagnostics: &mut [tcl_compiler::analyser::Diagnostic],
+    configuration_texts: impl Iterator<Item = &'a str>,
+) {
+    use std::fmt::Write as _;
+    let configs: Vec<_> = configuration_texts
+        .map(|text| {
+            tcl_bigip::parser::driver::parse_bigip_conf(
+                &tcl_lexer::normalise_lone_cr(text),
+                BIGIP_DEFAULT_PARTITION,
+            )
+        })
+        .collect();
+    if configs.is_empty() {
+        return;
+    }
+    let groups = tcl_bigip::model::DataGroupKeys::from_configs(&configs);
+    for diagnostic in diagnostics {
+        let Some(comparison) = &diagnostic.evidence.signed_data_group_comparison else {
+            continue;
+        };
+        let Some(key) = groups.unsigned_key_in(
+            &comparison.group,
+            "",
+            BIGIP_DEFAULT_PARTITION,
+            &comparison.unsigned_keys,
+        ) else {
+            continue;
+        };
+        diagnostic.severity = tcl_compiler::analyser::Severity::Warning;
+        let _ = write!(
+            diagnostic.message,
+            " Configured key {key} is outside the item's signed range."
+        );
+    }
+}
+
+/// A retained iApp implementation analysis for a presentation's sibling.
+pub struct IappImplementationReferences(tcl_bigip::apl::IappSourceReferences);
+
+/// Analyse implementation references in the caller's selected iApp dialect.
+#[must_use]
+pub fn iapp_implementation_references(source: &str, dialect: &str) -> IappImplementationReferences {
+    let environment = tcl_registry::model::ingress::resolve_environment(dialect);
+    IappImplementationReferences(tcl_bigip::apl::extract_iapp_var_refs_with_context(
+        source,
+        environment.analyser_profile(),
+        environment.default_context_registry(),
+        tcl_lexer::LexerConfig::from_grammar(environment.grammar()),
+    ))
+}
+
+/// Validate an APL presentation against the complete sibling reference set.
+#[must_use]
+pub fn apl_presentation_findings(
+    text: &str,
+    implementation: Option<&IappImplementationReferences>,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> Vec<Finding> {
+    let model = tcl_bigip::apl::parse_apl(text);
+    let references = implementation.and_then(|source| source.0.complete_references());
+    model_findings(&tcl_bigip::apl::validate_iapp_presentation(
+        &model, references, dialect,
+    ))
+}

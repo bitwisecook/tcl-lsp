@@ -35,14 +35,19 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
         .db_set_source(&uri, old_text, "tcl8.6".to_owned())
         .await
         .unwrap();
-    backend.documents.lock("test").await.insert(
+    backend.session.documents.lock("test").await.insert(
         uri.clone(),
         DocumentState::with_version(live_text.to_owned(), "tcl8.6".to_owned(), 2)
             .with_language_id("tcl".to_owned())
             .with_publication_pending(),
     );
 
-    let existing = backend.db.snapshot("issue-1854-pre-drain-reader").await;
+    let existing = backend
+        .session
+        .database
+        .db
+        .snapshot("issue-1854-pre-drain-reader")
+        .await;
     let publishing = crate::rt::spawn({
         let backend = Arc::clone(&backend);
         let uri = uri.clone();
@@ -53,38 +58,49 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
                 .unwrap()
         }
     });
+    let store = &backend.session.database.db;
     crate::rt::timeout(std::time::Duration::from_secs(5), async {
-        while backend
-            .db
-            .snapshots
-            .publication_intent
-            .load(std::sync::atomic::Ordering::Acquire)
-            == 0
-        {
+        loop {
+            let drains = {
+                let database = store.lock().await;
+                store
+                    .snapshot_from(&database, "issue-1854-admission-probe")
+                    .is_none()
+            };
+            if drains {
+                break;
+            }
             crate::rt::yield_now().await;
         }
     })
     .await
     .expect("the live publisher must establish drain intent");
 
-    let database = crate::rt::timeout(std::time::Duration::from_secs(5), backend.db.lock())
-        .await
-        .expect("the test must briefly win transient database contention");
+    let database = crate::rt::timeout(
+        std::time::Duration::from_secs(5),
+        backend.session.database.db.lock(),
+    )
+    .await
+    .expect("the test must briefly win transient database contention");
     crate::rt::sleep(std::time::Duration::from_millis(25)).await;
     assert!(
-        backend
-            .db
-            .snapshots
-            .publication_intent
-            .load(std::sync::atomic::Ordering::Acquire)
-            != 0,
+        store
+            .snapshot_from(&database, "issue-1854-during-contention")
+            .is_none(),
         "transient database contention must not reopen the snapshot stream",
     );
     drop(database);
 
     let mut later_reader = crate::rt::spawn({
         let backend = Arc::clone(&backend);
-        async move { backend.db.snapshot("issue-1854-post-drain-reader").await }
+        async move {
+            backend
+                .session
+                .database
+                .db
+                .snapshot("issue-1854-post-drain-reader")
+                .await
+        }
     });
     assert!(
         crate::rt::timeout(std::time::Duration::from_millis(100), &mut later_reader)
@@ -107,8 +123,8 @@ async fn live_publication_intent_stops_new_snapshots_until_drain_1854() {
         .expect("the reader task must not panic");
     drop(later);
 
-    let db = backend.db.lock().await;
-    let files = backend.db_files.lock().await;
+    let db = backend.session.database.db.lock().await;
+    let files = backend.session.database.db_files.lock().await;
     assert_eq!(
         files.get(&uri).map(|file| file.text(&*db).as_str()),
         Some(live_text),

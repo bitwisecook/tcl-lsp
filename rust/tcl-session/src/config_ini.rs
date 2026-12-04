@@ -16,24 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! INI config-file parsing and the three-layer merge, shared by every
-//! surface that reads configuration.
+//! INI paths, layer parsing and settings precedence shared by Tcl tool sessions.
 //!
 //! Settings are read from three layers, lowest to highest precedence:
 //!
 //! 1. the global user config — `config.ini`, `[global]` section
-//!    (platform-native location, see [`crate::tcl_install::user_config_path`]),
+//!    (platform-native location, see [`user_config_path`]),
 //! 2. the editor's `workspace/configuration` payload, or a surface's own
 //!    flags in that slot,
 //! 3. the per-workspace project config — `.tcl-lsp.ini`, `[project]` section.
 //!
 //! [`settings_from_ini`] parses one INI file into the *same* JSON shape the
-//! editor delivers a `tclLsp` section as, so the server's
-//! `Backend::apply_global_config` applies a file layer exactly as it applies
-//! the editor layer. [`merge_settings`] deep-merges the layers (later wins,
-//! sections merged key-by-key). The policy builder
-//! resolves the per-code
-//! settings. See `docs/design/contracts/config-precedence.md`.
+//! editor delivers a `tclLsp` section as. [`merge_settings_stack`] deep-merges
+//! the layers for effective settings. Diagnostic policy consumes the original
+//! layers so it can report which layer decided each code.
 
 use std::path::{Path, PathBuf};
 
@@ -62,15 +58,15 @@ impl Layer {
 }
 
 /// One parsed INI section: its name and ordered `(key, raw_value)` pairs.
-pub(crate) struct Section {
-    pub(crate) name: String,
-    pub(crate) entries: Vec<(String, String)>,
+struct Section {
+    name: String,
+    entries: Vec<(String, String)>,
 }
 
 /// Parse INI `content` into ordered sections, joining `configparser`-style
 /// indented continuation lines with `\n`. Comment lines (`#` / `;`) and blank
 /// lines are skipped; keys before any section header are ignored.
-pub(crate) fn parse_ini(content: &str) -> Vec<Section> {
+fn parse_ini(content: &str) -> Vec<Section> {
     let mut sections: Vec<Section> = Vec::new();
     for raw_line in content.lines() {
         let line = raw_line.trim_end();
@@ -157,10 +153,11 @@ fn parse_path_list(raw: &str) -> Vec<String> {
     lines
 }
 
-/// Ordered library path source data from the requested INI section. This
-/// shares the exact AST, first-section/key policy and path-list grammar used
-/// by effective settings. The strings are not Tcl words or filesystem identity.
-pub(crate) fn library_paths_from_section(content: &str, section: &str) -> Vec<String> {
+/// Parse the ordered `libraryPaths` list from the requested INI section.
+/// This uses the same first-section/key and path-list rules as
+/// [`settings_from_ini`]. An absent key or section yields an empty list.
+#[must_use]
+pub fn library_paths_from_ini(content: &str, section: &str) -> Vec<String> {
     let sections = parse_ini(content);
     section_value(&sections, section, "libraryPaths").map_or_default(parse_path_list)
 }
@@ -643,6 +640,106 @@ pub fn merge_settings(low: &Value, high: &Value) -> Value {
     }
 }
 
+/// Deep-merge global settings, the editor or invocation layer, and project
+/// settings, in that order. Returns the settings before and after the project
+/// overlay so callers can use the pre-project settings as a fallback. Pass an
+/// empty object for an absent file layer.
+#[must_use]
+pub fn merge_settings_stack(
+    global: &Value,
+    editor_or_invocation: &Value,
+    project: &Value,
+) -> (Value, Value) {
+    let without_project = merge_settings(global, editor_or_invocation);
+    let effective = merge_settings(&without_project, project);
+    (without_project, effective)
+}
+
+/// Build the invocation layer for `section` from comma-separated code lists.
+/// Codes are uppercased and enables override disables for the same code.
+#[must_use]
+pub fn invocation_layer<T: AsRef<str>>(disable: &[T], enable: &[T], section: &str) -> Value {
+    let mut codes = Map::new();
+    for (raws, on) in [(disable, false), (enable, true)] {
+        for raw in raws {
+            for code in raw.as_ref().split(',') {
+                let code = code.trim();
+                if !code.is_empty() {
+                    codes.insert(code.to_ascii_uppercase(), Value::Bool(on));
+                }
+            }
+        }
+    }
+    let mut layer = Map::new();
+    layer.insert(section.to_owned(), Value::Object(codes));
+    Value::Object(layer)
+}
+
+/// The platform-native user config file (`config.ini`):
+///
+/// * `$XDG_CONFIG_HOME/tcl-lsp/config.ini` when `XDG_CONFIG_HOME` is set,
+/// * Windows (native): `%APPDATA%\tcl-lsp\config.ini`,
+/// * Windows under MSYS2 / Cygwin (`MSYSTEM` set): `~/.config/tcl-lsp/config.ini`,
+/// * macOS: `~/Library/Application Support/tcl-lsp/config.ini`,
+/// * else (Linux/BSD/WSL): `~/.config/tcl-lsp/config.ini`.
+///
+/// `None` when the home/appdata directory can't be determined.
+#[must_use]
+pub fn user_config_path() -> Option<PathBuf> {
+    config_path_for(
+        std::env::var_os("XDG_CONFIG_HOME").as_deref(),
+        std::env::var_os("APPDATA").as_deref(),
+        std::env::var_os("HOME").as_deref(),
+        cfg!(target_os = "windows"),
+        cfg!(target_os = "macos"),
+        std::env::var_os("MSYSTEM").is_some(),
+    )
+}
+
+/// Pure core of [`user_config_path`] — resolves the config file from the
+/// relevant environment values and platform flags, so the precedence is
+/// testable without mutating process environment. `posix_compat_windows` is
+/// `true` under an MSYS2 / Cygwin shell (`MSYSTEM` set), where the XDG `~/.config`
+/// convention is used instead of `%APPDATA%`.
+fn config_path_for(
+    xdg_config_home: Option<&std::ffi::OsStr>,
+    appdata: Option<&std::ffi::OsStr>,
+    home: Option<&std::ffi::OsStr>,
+    is_windows: bool,
+    is_macos: bool,
+    posix_compat_windows: bool,
+) -> Option<PathBuf> {
+    if let Some(xdg) = xdg_config_home
+        && !xdg.is_empty()
+    {
+        return Some(PathBuf::from(xdg).join("tcl-lsp").join("config.ini"));
+    }
+    // Native Windows → %APPDATA%; under MSYS2 / Cygwin fall through to the XDG
+    // `~/.config` default below.
+    if is_windows && !posix_compat_windows {
+        return appdata.map(|a| PathBuf::from(a).join("tcl-lsp").join("config.ini"));
+    }
+    let home = PathBuf::from(home?);
+    if is_macos {
+        return Some(
+            home.join("Library")
+                .join("Application Support")
+                .join("tcl-lsp")
+                .join("config.ini"),
+        );
+    }
+    Some(home.join(".config").join("tcl-lsp").join("config.ini"))
+}
+
+/// Filename of the per-project config.
+pub const PROJECT_CONFIG_FILENAME: &str = ".tcl-lsp.ini";
+
+/// The per-project config file for `workspace_root` (`<root>/.tcl-lsp.ini`).
+#[must_use]
+pub fn project_config_path(workspace_root: &Path) -> PathBuf {
+    workspace_root.join(PROJECT_CONFIG_FILENAME)
+}
+
 /// How many directories above an input file's own the project-file walk
 /// climbs before giving up — the bound `tcl pkg`'s manifest walk uses.
 const PROJECT_WALK_LIMIT: usize = 20;
@@ -651,12 +748,12 @@ const PROJECT_WALK_LIMIT: usize = 20;
 /// object when there is no such file, so the layer contributes nothing, and
 /// likewise when the file cannot be read, which is reported on stderr.
 ///
-/// The global layer is [`crate::tcl_install::user_config_path`] on every
+/// The global layer is [`user_config_path`] on every
 /// surface (`docs/design/compiler/diagnostic-policy.md` § Configuration);
 /// the server reads the same file through its own source store.
 #[must_use]
 pub fn global_layer() -> Value {
-    crate::tcl_install::user_config_path()
+    user_config_path()
         .and_then(|path| read_layer(&path, Layer::Global))
         .unwrap_or_else(|| Value::Object(serde_json::Map::new()))
 }
@@ -679,10 +776,7 @@ pub fn project_layer_for(path: &Path) -> Option<(PathBuf, Value)> {
 /// it is missing, or when it cannot be read, which is reported on stderr.
 #[must_use]
 pub fn project_layer_at(root: &Path) -> Option<Value> {
-    read_layer(
-        &crate::tcl_install::project_config_path(root),
-        Layer::Project,
-    )
+    read_layer(&project_config_path(root), Layer::Project)
 }
 
 /// The directory holding the nearest `.tcl-lsp.ini` at or above `path`'s
@@ -699,7 +793,7 @@ pub fn project_root_for(path: &Path) -> Option<PathBuf> {
     let start = start.canonicalize().unwrap_or_else(|_| start.to_path_buf());
     let mut current = start;
     for _ in 0..PROJECT_WALK_LIMIT {
-        match std::fs::metadata(crate::tcl_install::project_config_path(&current)) {
+        match std::fs::metadata(project_config_path(&current)) {
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
             _ => return Some(current),
         }

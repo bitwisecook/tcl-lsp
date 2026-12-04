@@ -18,7 +18,9 @@
 
 //! Open documents: their state, the map that holds them, the order edits apply in and the reads requests take.
 
-use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc, uri_norm, vfs};
+use tcl_lsp_session::serve_error::{ServeError, ServeErrorCode};
+
+use crate::{Arc, DocumentState, Uri, core_rename_safety, jsonrpc};
 
 mod content_changes;
 mod edit_order;
@@ -28,25 +30,17 @@ mod reads;
 mod requests;
 mod stall_report;
 mod state;
-mod store;
 mod unpark_watchdog;
 
-#[cfg(test)]
-pub(super) use content_changes::apply_content_change;
-#[cfg(test)]
-pub(super) use content_changes::apply_content_change_indexed;
-#[cfg(test)]
-pub(super) use content_changes::edit_introduces_bare_cr;
-pub(super) use edit_order::{EDIT_BARRIER_STALL_WARN, EditOrder};
-pub use path_admission::canonical_file_uri;
-pub(super) use path_admission::{DocumentPathAdmission, SavedSourceBytes, constructed_file_uri};
+pub(super) use edit_order::EDIT_BARRIER_STALL_WARN;
 #[cfg(test)]
 pub(super) use stall_report::{
     DOCUMENTS_CONTENTION_SAMPLE_GAP, describe_documents_contention, describe_documents_waiters,
 };
-#[cfg(test)]
-pub(super) use store::WaiterTelemetry;
-pub(super) use store::{DocumentStore, DocumentsGuard};
+pub use tcl_lsp_documents::path_admission::canonical_file_uri;
+pub(super) use tcl_lsp_documents::path_admission::{
+    DocumentPathAdmission, DocumentPathUnavailable, constructed_file_uri,
+};
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
 pub(super) use unpark_watchdog::{
@@ -55,26 +49,18 @@ pub(super) use unpark_watchdog::{
 #[cfg(not(target_family = "wasm"))]
 pub use unpark_watchdog::{UNPARK_NUDGES, spawn_unpark_watchdog};
 
+pub(super) type DocumentStore = tcl_lsp_session::document_store::DocumentStore<DocumentState>;
+pub(super) type DocumentsGuard<'a> =
+    tcl_lsp_session::document_store::DocumentsGuard<'a, DocumentState>;
+
 #[derive(Debug, Clone)]
 pub(super) enum DocumentSourceUnavailable {
     ConditionalAdvice {
         uri: Uri,
     },
-    Path {
-        uri: Uri,
-        cause: uri_norm::DocumentFilePathUnavailable,
-    },
-    ForeignReceipt {
-        expected: Uri,
-        // Boxed so `DocumentSourceResult` stays small on every success path.
-        actual: Box<Uri>,
-    },
+    Admission(DocumentPathUnavailable),
     Worker {
         uri: Uri,
-    },
-    Store {
-        uri: Uri,
-        cause: vfs::SourceUriPathUnavailable,
     },
     Read {
         uri: Uri,
@@ -91,6 +77,9 @@ pub(super) enum DocumentSourceUnavailable {
     },
 }
 
+/// Saved document bytes paired with the admission used to read them.
+pub(super) type SavedSourceBytes = Vec<(Arc<DocumentPathAdmission>, Arc<[u8]>)>;
+
 pub(super) type DocumentSourceResult<T> = Result<T, DocumentSourceUnavailable>;
 
 impl std::fmt::Display for DocumentSourceUnavailable {
@@ -101,15 +90,7 @@ impl std::fmt::Display for DocumentSourceUnavailable {
                 "conditional source advice for {} is unavailable",
                 uri.as_str()
             ),
-            Self::Path { uri, cause } => {
-                write!(out, "source URI {} is unavailable: {cause:?}", uri.as_str())
-            }
-            Self::ForeignReceipt { expected, actual } => write!(
-                out,
-                "source path receipt for {} does not belong to {}",
-                actual.as_str(),
-                expected.as_str()
-            ),
+            Self::Admission(error) => std::fmt::Display::fmt(error, out),
             Self::ScanWorker { cause } => write!(out, "source scan worker is unavailable: {cause}"),
             Self::PublishedPathUnavailable { uri } => write!(
                 out,
@@ -124,9 +105,6 @@ impl std::fmt::Display for DocumentSourceUnavailable {
                 "source read for {} is unavailable: {cause}",
                 uri.as_str()
             ),
-            Self::Store { uri, cause } => {
-                write!(out, "source URI {} is unavailable: {cause}", uri.as_str())
-            }
             Self::Worker { uri } => write!(
                 out,
                 "source analysis worker for {} is unavailable",
@@ -138,7 +116,13 @@ impl std::fmt::Display for DocumentSourceUnavailable {
 
 impl std::error::Error for DocumentSourceUnavailable {}
 
-impl From<DocumentSourceUnavailable> for jsonrpc::Error {
+impl From<DocumentPathUnavailable> for DocumentSourceUnavailable {
+    fn from(error: DocumentPathUnavailable) -> Self {
+        Self::Admission(error)
+    }
+}
+
+impl From<DocumentSourceUnavailable> for ServeError {
     fn from(error: DocumentSourceUnavailable) -> Self {
         Self {
             code: if matches!(
@@ -146,13 +130,19 @@ impl From<DocumentSourceUnavailable> for jsonrpc::Error {
                 DocumentSourceUnavailable::Worker { .. }
                     | DocumentSourceUnavailable::ScanWorker { .. }
             ) {
-                jsonrpc::ErrorCode::InternalError
+                ServeErrorCode::InternalError
             } else {
-                jsonrpc::ErrorCode::InvalidParams
+                ServeErrorCode::InvalidParams
             },
             message: error.to_string().into(),
             data: None,
         }
+    }
+}
+
+impl From<DocumentSourceUnavailable> for jsonrpc::Error {
+    fn from(error: DocumentSourceUnavailable) -> Self {
+        crate::service::error::encode(error.into())
     }
 }
 
@@ -201,55 +191,4 @@ impl DocumentReadiness {
             Self::Indexed => doc.publication.indexed(),
         }
     }
-}
-
-/// One waiter's telemetry, aged against a single clock reading for the report.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct WaiterSnapshot {
-    /// Identity of the telemetry registration, stable until deregistration.
-    #[cfg(not(target_family = "wasm"))]
-    pub(super) telemetry_id: usize,
-    pub(super) site: &'static str,
-    pub(super) parked_for: std::time::Duration,
-    pub(super) polls: u64,
-    pub(super) since_last_poll: std::time::Duration,
-    pub(super) wakes: u64,
-    pub(super) since_last_wake: Option<std::time::Duration>,
-    #[cfg(not(target_family = "wasm"))]
-    pub(super) task_id: Option<tokio::task::Id>,
-}
-
-/// A finished phase of a hold: where it ran, and for how long.
-pub(super) type PhaseSpan = (&'static str, std::time::Duration);
-
-/// A released hold as the stall line reports it: its last site, how long ago
-/// its hold began, and its longest finished phase.
-pub(super) type DepartedHolder = (&'static str, std::time::Duration, Option<PhaseSpan>);
-
-/// A live hold on the open-document map: where it is now, how long it has held
-/// in total, and how long it has been at that point.
-///
-/// The pair is the reading that matters. `held` alone says a hold is long;
-/// `in_phase` says whether *this* step is what is long. Without both, a long
-/// hold sitting at `publish send` cannot be told apart from a send that has
-/// just started after a slow earlier phase.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct HeldFor {
-    pub(super) site: &'static str,
-    pub(super) held: std::time::Duration,
-    pub(super) in_phase: std::time::Duration,
-    /// The longest phase this hold has *finished*, and where — the third
-    /// reading, and the one that names an earlier phase a retag has since
-    /// relabelled away.
-    pub(super) longest_phase: Option<PhaseSpan>,
-}
-
-/// One instant's view of [`DocumentStore`] contention, for the stall line.
-pub(super) struct DocumentsContention {
-    pub(super) held_by: Option<HeldFor>,
-    /// The last holder's site, how long ago its hold began, and its longest
-    /// finished phase — the same third reading the live case reports, kept for
-    /// a hold that has already released.
-    pub(super) last: Option<DepartedHolder>,
-    pub(super) acquisitions: u64,
 }

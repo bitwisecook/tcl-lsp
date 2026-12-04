@@ -60,6 +60,7 @@ impl Backend {
     pub(in super::super) async fn publish_closed_file_diagnostics(&self, uri: &Uri) {
         // An open buffer is owned by the open path; never shadow it from disk.
         if self
+            .session
             .documents
             .lock("publish_closed_file_diagnostics")
             .await
@@ -69,14 +70,22 @@ impl Backend {
         }
         // The on-disk-backed salsa source `reindex_index_from_disk` primed; its
         // absence means the URI is untitled / deleted, so clear instead.
-        let Some(file) = self.db_files.lock().await.get(uri).copied() else {
+        let Some(file) = self
+            .session
+            .database
+            .db_files
+            .lock()
+            .await
+            .get(uri)
+            .copied()
+        else {
             self.clear_closed_diagnostics(uri).await;
             return;
         };
         // Read the handle's text under the `db` lock alone (the `db_files` lock
         // is released), preserving the global `db` → `db_files` order.
         let text = {
-            let db = self.db.lock().await;
+            let db = self.session.database.db.lock().await;
             file.text(&*db).clone()
         };
         // Resolve the dialect from the on-disk source the same way `did_open`
@@ -88,7 +97,7 @@ impl Backend {
         // Closed diagnostics are also backed by the exact on-disk text, so the
         // same byte-evidence contract used at `didOpen` applies here.
         let decode_report = Self::decode_report_for_matching_disk_text(
-            &self.store,
+            &self.session.store,
             uri,
             &text,
             self.declared_script_encoding(),
@@ -152,7 +161,11 @@ impl Backend {
     /// cannot have this empty publish blank a freshly reopened buffer.
     pub(in super::super) async fn clear_closed_diagnostics(&self, uri: &Uri) {
         let receipt = {
-            let docs = self.documents.lock("clear_closed_diagnostics").await;
+            let docs = self
+                .session
+                .documents
+                .lock("clear_closed_diagnostics")
+                .await;
             if docs.contains_key(uri) {
                 return;
             }
@@ -198,7 +211,11 @@ impl Backend {
         if evicted.is_empty() {
             return;
         }
-        let docs = self.documents.lock("record_closed_diag_badge").await;
+        let docs = self
+            .session
+            .documents
+            .lock("record_closed_diag_badge")
+            .await;
         let mut cache = self.pull_diag_cache.lock().await;
         let mut gens = self.closed_diag_gen.lock().await;
         for uri in &evicted {
@@ -224,6 +241,7 @@ impl Backend {
         // (the established lock order) before doing any per-file work.
         let closed: Vec<Uri> = {
             let docs = self
+                .session
                 .documents
                 .lock("reschedule_closed_file_diagnostics")
                 .await;

@@ -292,7 +292,7 @@ impl Backend {
                 |_, ()| {
                     let _publication = self.rehoming_gate.try_lock().ok()?;
                     let mut table = self.original_source_views.try_lock().ok()?;
-                    let mut index = self.workspace_index.try_write().ok()?;
+                    let mut index = self.session.workspace.workspace_index.try_write().ok()?;
                     (table.contains_actual(parent)
                         && table.parent_chain_is_live(draft)
                         && parent.is_indexed(&index))

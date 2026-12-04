@@ -28,7 +28,7 @@ use super::*;
 async fn watched_change_preserves_live_open_publication_currency_1854() {
     let backend = test_backend();
     let uri = Uri::from_str("file:///live-watched-change-1854.tcl").unwrap();
-    backend.documents.lock("test").await.insert(
+    backend.session.documents.lock("test").await.insert(
         uri.clone(),
         DocumentState::with_version(
             "proc still_pending {} {}\n".to_owned(),
@@ -69,7 +69,7 @@ async fn watched_change_preserves_live_open_publication_currency_1854() {
         uri_before,
         "a no-op open-buffer disk event must not obsolete its publisher",
     );
-    let docs = backend.documents.lock("test").await;
+    let docs = backend.session.documents.lock("test").await;
     let doc = docs.get(&uri).expect("the open buffer remains tracked");
     assert!(!doc.backing_file_deleted);
     assert_eq!(doc.publication, DocumentPublication::Pending);

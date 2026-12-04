@@ -76,6 +76,8 @@ impl Backend {
             retired = "source-view settlement retired";
         }
         let uri = self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -96,7 +98,7 @@ impl Backend {
         uri: &Uri,
     ) -> DocumentSourceResult<RehomingDocumentSnapshot> {
         let admission = self.document_path_admission(uri).await?;
-        let docs = self.documents.lock("refresh_source_rehoming").await;
+        let docs = self.session.documents.lock("refresh_source_rehoming").await;
         let live = match docs.get(uri) {
             Some(doc) if doc.publication != DocumentPublication::Indexed => {
                 return Ok(RehomingDocumentSnapshot::Pending);
@@ -114,8 +116,8 @@ impl Backend {
         }
 
         let snapshot = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let files = self.session.database.db_files.lock().await;
             files.get(uri).copied().map(|file| {
                 DocumentState::new(file.text(&*db).clone(), file.dialect(&*db).clone())
                     .with_path_admission(Arc::clone(&admission))
@@ -124,6 +126,7 @@ impl Backend {
         };
         Ok(
             if self
+                .session
                 .documents
                 .lock("refresh_source_rehoming_currency")
                 .await

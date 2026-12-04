@@ -52,7 +52,7 @@ impl Backend {
         // Code does when the user grants trust. Top-level only: a `tclLsp`
         // section here is the synchronised settings, which the workspace's
         // own settings file can write (`workspace_trust_in`).
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         let trust_changed = match workspace_trust_in(&params.settings) {
             Some(trust) => {
                 let mut current = self.workspace_trust.lock().await;
@@ -86,7 +86,7 @@ impl Backend {
         };
         *self.disabled_diagnostics.lock().await = skip;
         if let Some(flag) = settings_environment_kind_enabled(&params.settings) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
         // The writes above land immediately, ahead of the coalesced
         // re-pull below, so they retire the scheduler's cached inputs on their
@@ -103,7 +103,8 @@ impl Backend {
             && (match self.reload_spec_packs(ReloadTrigger::Trust).await {
                 Ok(value) => value,
                 Err(error) => {
-                    self.client
+                    self.session
+                        .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;
                     return;
@@ -124,7 +125,8 @@ impl Backend {
         match self.coalesced_config_reload().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
             }

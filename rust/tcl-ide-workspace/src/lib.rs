@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Workspace paths and layered configuration for Tcl IDE features.
+//! Workspace paths, package discovery and indexing for Tcl IDE features.
 
 // Source loader jobs carry the compiler’s nested shared binding and cache proofs.
 #![recursion_limit = "256"]
 
-pub mod config_ini;
 pub mod package_index;
 pub mod package_resolver;
 pub mod source_graph;

@@ -18,14 +18,12 @@
 
 //! The report every path publishes: policy layers, findings and the lift onto the wire.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 
 use crate::configuration::PolicyLayers;
-use crate::protocol::{lift_span, lsp_severity};
 use crate::rewrite_wire;
 
 use super::command_refinement::{
@@ -82,7 +80,9 @@ fn lifted_report_with_rewrite_source(
 ) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
     let report = published_report(doc, produced, layers, directives, analysis);
     let payloads = rewrite_wire::original_rewrite_payloads(doc, &report, analysis, source);
-    lift_report_with_payloads(doc.text, &report, &payloads)
+    tcl_lsp_diagnostics::lift_report(doc.text, &report, |finding| {
+        payloads.get(&std::ptr::from_ref(finding)).cloned()
+    })
 }
 
 /// `produced` plus the report's own producers under `layers` and
@@ -100,23 +100,11 @@ pub(in super::super) fn published_report(
     analysis: Option<&AnalysisResult>,
 ) -> core_policy::Report {
     let policy = document_policy(layers, doc.decode, doc.dialect, directives);
-    let mut report = core_report::document_report_with_sources(
-        doc,
-        produced,
-        &policy,
-        analysis,
-        tcl_ide_sslictcl::FINDING_SOURCES,
-    );
-    if analysis.is_some() {
-        report.declare_analyser_skip(&policy);
-    }
-    report
+    tcl_lsp_diagnostics::published_report(doc, produced, &policy, analysis)
 }
 
-/// The LSP adapter (`docs/design/compiler/diagnostic-policy.md` § Adapters):
-/// the report's shown findings on the wire, and nothing else. A `Span`
-/// becomes a UTF-16 `Range` through [`lift_span`], the resolved severity
-/// goes through [`lsp_severity`], the tag the code table declares becomes
+/// Render the report's shown findings with the fixture's rewrite payloads.
+/// Source-owned reports use the same LSP renderer. The code table supplies
 /// `Diagnostic.tags`, and an applicable rewrite
 /// ([`core_policy::Report::applicable_rewrites`]) becomes the `data` payload
 /// an editor applies: `{replacement, startOffset, endOffset}` for an
@@ -132,56 +120,10 @@ pub(in super::super) fn lift_report(
     text: &str,
     report: &core_policy::Report,
 ) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
-    lift_report_with_payloads(text, report, &rewrite_payloads(report))
-}
-
-fn lift_report_with_payloads(
-    text: &str,
-    report: &core_policy::Report,
-    payloads: &HashMap<*const core_policy::Finding, serde_json::Value>,
-) -> Vec<tower_lsp_server::ls_types::Diagnostic> {
-    use tower_lsp_server::ls_types::{DiagnosticTag, NumberOrString};
-    let line_index = tcl_lexer::LineIndex::new_lsp(text);
-    let mut diagnostics: Vec<_> = report
-        .shown()
-        .map(|shown| {
-            let finding = shown.finding;
-            let data = payloads
-                .get(&std::ptr::from_ref(finding))
-                .cloned()
-                .or_else(|| finding.structured_data());
-            tower_lsp_server::ls_types::Diagnostic {
-                range: lift_span(text, &line_index, finding.span),
-                severity: Some(lsp_severity(shown.severity)),
-                code: Some(NumberOrString::String(finding.code.to_string())),
-                code_description: None,
-                source: Some("tcl-lsp".to_string()),
-                message: finding.message.clone(),
-                related_information: None,
-                tags: shown.tag.map(|tag| {
-                    vec![match tag {
-                        tcl_core_types::DiagTag::Unnecessary => DiagnosticTag::UNNECESSARY,
-                        tcl_core_types::DiagTag::Deprecated => DiagnosticTag::DEPRECATED,
-                    }]
-                }),
-                data,
-            }
-        })
-        .collect();
-    if let Some(miss) = report.analysis_context_unavailable() {
-        diagnostics.push(tower_lsp_server::ls_types::Diagnostic {
-            range: tower_lsp_server::ls_types::Range::default(),
-            severity: Some(tower_lsp_server::ls_types::DiagnosticSeverity::ERROR),
-            code: Some(NumberOrString::String(
-                "ANALYSIS_CONTEXT_UNAVAILABLE".to_owned(),
-            )),
-            source: Some("tcl-lsp".to_owned()),
-            message: miss.to_string(),
-            data: report.analysis_context_status_data(),
-            ..tower_lsp_server::ls_types::Diagnostic::default()
-        });
-    }
-    diagnostics
+    let payloads = rewrite_payloads(report);
+    tcl_lsp_diagnostics::lift_report(text, report, |finding| {
+        payloads.get(&std::ptr::from_ref(finding)).cloned()
+    })
 }
 
 /// Each applicable rewrite's wire payload, keyed by the member finding it
@@ -226,90 +168,28 @@ fn rewrite_payloads(
     out
 }
 
-/// The findings of the analyser's own family: `diagnostics` converted, in
-/// order — a conversion, nothing more.
-pub(in super::super) fn analyser_findings(
-    diagnostics: &[tcl_compiler::analyser::Diagnostic],
-) -> Vec<core_policy::Finding> {
-    diagnostics
-        .iter()
-        .cloned()
-        .map(core_policy::Finding::from)
-        .collect()
-}
+pub(in super::super) use tcl_lsp_diagnostics::analyser_findings;
 
-/// The compiler-checks pipeline's findings and the optimiser's, in the
-/// order the lifts always published them: checks first, then rewrites.
-pub(in super::super) fn compiler_findings(
-    diags: &tcl_lsp_db::CompilerDiagnostics,
-) -> Vec<core_policy::Finding> {
-    diags
-        .checks
-        .iter()
-        .cloned()
-        .map(core_policy::Finding::from)
-        .chain(
-            diags
-                .optimisations
-                .iter()
-                .cloned()
-                .map(core_policy::Finding::from),
-        )
-        .collect()
-}
-
-/// The opt-in `f5-xc` XC100–XC301 translatability findings for an
-/// `f5-irules` document — a conversion; the policy step decides what shows.
-///
-/// The translation walks the document's own analysis, its retained registry
-/// and a unit built from that analysis, never a reparse under the standalone
-/// iRules defaults; an analysis that cannot describe `source` states no XC
-/// findings.
-pub(in super::super) fn xc_findings(
-    source: &str,
-    analysis: &AnalysisResult,
-) -> Vec<core_policy::Finding> {
-    let Some(registry) = analysis.resolved_registry() else {
-        return Vec::new();
-    };
-    let Some(unit) =
-        tcl_lsp_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
-    else {
-        return Vec::new();
-    };
-    f5_xc::get_xc_diagnostics_for_document(source, &unit, analysis)
-        .unwrap_or_default()
-        .into_iter()
-        .map(core_policy::Finding::from)
-        .collect()
-}
-
-/// The findings a document publishes: the analyser's own set, the O111
-/// hints over its W100s, the compiler checks' and the optimiser's, and —
-/// for an `f5-irules` document with `xcDiagnostics` on (`xc_document` is its
-/// analysis) — the XC translatability findings over `analysis_text`, the
-/// document's analysis form (a lone `\r` rewritten), which every producer
-/// reads.
-///
-/// The deep push's, the pull provider's and the code-action handler's
-/// assembly of `produced`, in one place, so the two deliveries cannot
-/// disagree and a lightbulb decides every fix against the exact set the
-/// document publishes (`docs/design/compiler/diagnostic-policy.md`
-/// § Adapters, code actions).
+/// Assemble the configured report from the retained compiler outputs.
 pub(in super::super) fn published_findings(
     analyser_diags: &[tcl_compiler::analyser::Diagnostic],
     compiler_diags: &tcl_lsp_db::CompilerDiagnostics,
     xc_document: Option<&AnalysisResult>,
     analysis_text: &str,
 ) -> Vec<core_policy::Finding> {
-    let mut produced = analyser_findings(analyser_diags);
-    let hints = tcl_ide_diagnostics::diagnostic_report::brace_expr_hints(&produced);
-    produced.extend(hints);
-    produced.extend(compiler_findings(compiler_diags));
-    if let Some(analysis) = xc_document {
-        produced.extend(xc_findings(analysis_text, analysis));
-    }
-    produced
+    let domain_findings = xc_document
+        .and_then(|analysis| {
+            tcl_lsp_session::db_state::retained_source_unit(analysis_text, analysis).map(|unit| {
+                tcl_lsp_commands::xc_translate::document_findings(analysis_text, &unit, analysis)
+            })
+        })
+        .unwrap_or_default();
+    tcl_lsp_diagnostics::published_findings(
+        analyser_diags,
+        &compiler_diags.checks,
+        &compiler_diags.optimisations,
+        domain_findings,
+    )
 }
 
 /// Refine the analyser's single-file W120 against the workspace package
@@ -371,7 +251,7 @@ pub(super) async fn refine_and_lift_diagnostics(
     let compiler_diags = Arc::clone(compiler_diags);
     let workspace_sources = Arc::clone(refinement.workspace_sources);
     crate::rt::spawn_blocking(move || {
-        super::f5_models::refine_signed_data_group_diagnostics(
+        tcl_ide_f5::diagnostics::refine_signed_data_group_diagnostics(
             &mut analyser_diags,
             workspace_sources.configuration_texts(),
         );

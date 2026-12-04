@@ -83,12 +83,17 @@ impl Backend {
         // Holding one across an unrelated `.await` — the `db_project` lock, or
         // the whole function on the `None` branch — widens that window for no
         // benefit. Cloning last keeps the snapshot's life exactly the worker's.
-        let project = *self.db_project.lock().await;
+        let project = *self.session.database.db_project.lock().await;
         let project = project?;
         let source = source.to_owned();
         let analysis = Arc::clone(analysis);
         let disabled = disabled.clone();
-        let db = self.db.snapshot("project_callback_diagnostics_if").await;
+        let db = self
+            .session
+            .database
+            .db
+            .snapshot("project_callback_diagnostics_if")
+            .await;
         crate::rt::spawn_blocking(move || {
             // The snapshot and retained analysis are read-only. Cancellation
             // discards this projection before any diagnostics are published.
@@ -152,23 +157,23 @@ impl Backend {
         let settled_calls = if analysis.unresolved_command_sites.is_empty() && !has_math_w123 {
             CrossFileCalls::default()
         } else {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let registry = self.registry_for_dialect(inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
         let dialects = provider_source::ProviderDialectSources::of(self);
         let provider_sources = provider_source::ProviderCaptureInputs {
-            db: &self.db,
-            files: &self.db_files,
-            global: &self.db_config,
-            folders: &self.folder_db_configs,
-            store: &self.store,
+            db: &self.session.database.db,
+            files: &self.session.database.db_files,
+            global: &self.session.database.db_config,
+            folders: &self.session.database.folder_db_configs,
+            store: &self.session.store,
             source_path_admissions: &self.source_path_admissions,
             dialects: &dialects,
             proposal: None,
         }
         .capture(
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             analyser_diags
                 .iter()
                 .any(|diagnostic| matches!(diagnostic.code, DiagCode::W120 | DiagCode::W123)),
@@ -179,7 +184,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
         )
         .await;
@@ -187,7 +192,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
             inputs.dialect,
         )

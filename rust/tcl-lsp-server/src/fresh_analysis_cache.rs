@@ -94,23 +94,7 @@ struct Entry {
     seed: FreshAnalysisSeed,
 }
 
-pub(super) struct SidecarRevision {
-    published: std::sync::atomic::AtomicBool,
-}
-
-impl Default for SidecarRevision {
-    fn default() -> Self {
-        Self {
-            published: std::sync::atomic::AtomicBool::new(true),
-        }
-    }
-}
-
-impl SidecarRevision {
-    pub(super) fn is_published_current(&self) -> bool {
-        self.published.load(std::sync::atomic::Ordering::Acquire)
-    }
-}
+pub(super) use tcl_lsp_session::db_state::SidecarRevision;
 
 /// Bounded least-recently-used map from a document URI to its latest fresh
 /// analysis and the input revision it was computed from.
@@ -216,21 +200,15 @@ impl FreshAnalysisCache {
 
     pub(super) fn complete_sidecar_invalidation(&mut self, revision: &Arc<SidecarRevision>) {
         if self.is_current(revision) {
-            self.revision
-                .published
-                .store(true, std::sync::atomic::Ordering::Release);
+            self.revision.complete_invalidation();
         }
     }
 
     /// Drop every entry and retire workers started before the invalidation.
     /// Published database reads resume only after their sidecar epochs advance.
     pub(super) fn clear(&mut self) {
-        self.revision
-            .published
-            .store(false, std::sync::atomic::Ordering::Release);
-        self.revision = Arc::new(SidecarRevision {
-            published: std::sync::atomic::AtomicBool::new(false),
-        });
+        self.revision.retire();
+        self.revision = Arc::new(SidecarRevision::unpublished());
         self.entries.clear();
         self.order.clear();
         self.source_bytes = 0;

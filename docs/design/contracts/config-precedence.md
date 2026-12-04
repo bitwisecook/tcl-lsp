@@ -53,7 +53,7 @@ under the project's own per-code key too
 Every non-policy setting — formatting, features, and the rest of the
 server's configuration — is still resolved through
 `Backend::apply_global_config` over `config_ini::merge_settings`
-(`rust/tcl-ide-workspace/src/config_ini.rs`), which deep-merges the three layers,
+(`rust/tcl-session/src/config_ini.rs`), which deep-merges the three layers,
 later winning, sections merged key by key; each file layer is parsed by
 `settings_from_ini` into the same JSON shape the editor's
 `workspace/configuration` payload has, so a file layer is applied through

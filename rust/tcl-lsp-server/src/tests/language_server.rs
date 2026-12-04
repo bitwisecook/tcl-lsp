@@ -41,7 +41,12 @@ async fn did_change_on_unopened_document_is_dropped() {
         })
         .await;
     assert!(
-        !backend.documents.lock("test").await.contains_key(&uri),
+        !backend
+            .session
+            .documents
+            .lock("test")
+            .await
+            .contains_key(&uri),
         "did_change on an unopened URI must not create a document",
     );
 }

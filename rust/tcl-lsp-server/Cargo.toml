@@ -32,7 +32,7 @@ name = "tcl-lsp-server"
 path = "src/main.rs"
 
 [dependencies]
-tcl-ide-views = { path = "../tcl-ide-views" }
+tcl-session = { path = "../tcl-session" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-assist = { path = "../tcl-ide-assist" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
@@ -55,11 +55,6 @@ tcl-native-model = { path = "../tcl-native-model" }
 # into the per-profile cached registry (docs/design/registry/spec-packs.md).
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-compiler = { path = "../tcl-compiler" }
-tcl-bigip = { path = "../tcl-bigip" }
-# Without `probes`: those builtins pull a socket and TLS stack the server has
-# no use for and the wasm hosts cannot link. The rename rewrite is offline.
-tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
-f5-xc = { path = "../f5-xc" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
@@ -68,12 +63,12 @@ tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
-# Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +
-# JSON serialisation the `tcl explore` CLI uses).
-tcl-explorer = { path = "../tcl-explorer" }
-# Shared structured control-flow projection used by the CLI, MCP, and LSP
-# diagram command.
-tcl-diagram = { path = "../tcl-diagram" }
+tcl-lsp-commands = { path = "../tcl-lsp-commands" }
+tcl-lsp-diagnostics = { path = "../tcl-lsp-diagnostics" }
+tcl-lsp-documents = { path = "../tcl-lsp-documents" }
+tcl-lsp-navigation = { path = "../tcl-lsp-navigation" }
+tcl-lsp-session = { path = "../tcl-lsp-session" }
+tcl-lsp-workspace = { path = "../tcl-lsp-workspace" }
 # Same minimal set as `tcl-lsp-db`, and for the same reason: salsa's
 # defaults pull in `rayon`, whose thread pool cannot start in a browser
 # worker. Trimming it in `tcl-lsp-db` alone would achieve nothing — cargo
@@ -82,6 +77,7 @@ tcl-diagram = { path = "../tcl-diagram" }
 salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
 serde = { workspace = true }
 serde_json = "1"
+ls-types = "0.0.6"
 sha2 = "0.11"
 # `FutureExt::shared` (progressive diagnostics): the base per-file analysis
 # is computed once and awaited by both the deep pass's `join!` and the fast-tier
@@ -146,9 +142,6 @@ tower-lsp-server = { version = "0.23", default-features = false, features = ["ru
 # `io-std` and `rt-multi-thread` are hard compile errors on wasm32; `sync` and
 # `macros` are all the browser arm needs, and both are runtime-free.
 tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
-wasm-bindgen-futures = "0.4"
-gloo-timers = { version = "0.4", features = ["futures"] }
-js-sys = "0.3"
 
 # WASI (wasm32-wasip1). No threads either, but there *is* an OS: a real
 # monotonic clock and a `poll_oneoff` the Tokio timer driver waits on, so

@@ -309,10 +309,16 @@ tcl-ide-workspace	7	3	generic
 tcl-lsp-it	11	1	test
 tcl-lsp-db	7	7	generic
 tcl-lsp-db-it	11	1	test
-tcl-lsp-server	10	1	entry
+tcl-lsp-commands	10	5	entry
+tcl-lsp-diagnostics	10	4	entry
+tcl-lsp-documents	10	2	entry
+tcl-lsp-navigation	10	4	entry
+tcl-lsp-server	10	6	entry
 tcl-lsp-server-it	11	1	test
 tcl-lsp-server-wasi	11	1	entry
 tcl-lsp-server-wasm	11	1	entry
+tcl-lsp-session	10	1	generic
+tcl-lsp-workspace	10	3	entry
 tcl-lsp-zed	11	1	entry
 tcl-mcp	11	2	entry
 tcl-model	4a	3	generic
@@ -330,6 +336,7 @@ tcl-runtime-api	2	4	generic
 tcl-sandbox	0	1	vocabulary
 tcl-source	1	4	vocabulary
 tcl-source-store	2	6	generic
+tcl-session	7	1	generic
 tcl-spec-hooks	5	3	generic
 tcl-spec-hooks-it	11	1	test
 tcl-spec-studio	9	1	tool

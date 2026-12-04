@@ -212,13 +212,13 @@ impl Backend {
         selected: &Uri,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<tower_lsp_server::ls_types::CodeLens>>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(documents) = self.logical_call_documents(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &documents,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
@@ -232,7 +232,7 @@ impl Backend {
         };
         let mut registry = self.original_declaration_registry.lock().await;
         Ok(self.readonly_documents_transaction(&documents, epoch, generation, || {
-            let workspace = self.workspace_index.try_read().ok()?;
+            let workspace = self.session.workspace.workspace_index.try_read().ok()?;
             if LogicalCallPublicationStamp::capture(&documents, &workspace, epoch, generation).as_ref() != Some(&stamp) {
                 return None;
             }
@@ -266,13 +266,13 @@ impl Backend {
         handle: tcl_ide_nav::declaration_registry::OriginalDeclarationHandle,
     ) -> DocumentSourceResult<ControlFlow<Option<tower_lsp_server::ls_types::CodeLens>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(documents) = self.logical_call_documents(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &documents,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
@@ -311,7 +311,7 @@ impl Backend {
         };
         Ok(self
             .readonly_documents_transaction(&documents, epoch, generation, || {
-                let workspace = self.workspace_index.try_read().ok()?;
+                let workspace = self.session.workspace.workspace_index.try_read().ok()?;
                 if LogicalCallPublicationStamp::capture(&documents, &workspace, epoch, generation)
                     .as_ref()
                     != Some(&stamp)
@@ -369,14 +369,14 @@ impl Backend {
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<tower_lsp_server::ls_types::CallHierarchyItem>>>>
     {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(retained) = self.logical_call_documents(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let uri = selected.clone();
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &retained,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
@@ -435,13 +435,13 @@ impl Backend {
             return Ok(ControlFlow::Break(None));
         };
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(retained) = self.logical_call_documents(&item.uri).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &retained,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
@@ -500,7 +500,7 @@ impl Backend {
                 // Nonblocking acquisition inside the existing final lease preserves
                 // its lock ordering and holds the actual indexed revision through
                 // issuance. Missing/busy index is unavailable, never fresh by bytes.
-                let workspace = self.workspace_index.try_read().ok()?;
+                let workspace = self.session.workspace.workspace_index.try_read().ok()?;
                 if LogicalCallPublicationStamp::capture(
                     documents,
                     &workspace,

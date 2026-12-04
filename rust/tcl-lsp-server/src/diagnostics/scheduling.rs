@@ -21,13 +21,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use ls_types::Uri;
 use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
-use crate::protocol::bounded_client_request;
 use crate::tracked_locks::TrackedMutex;
 use crate::workspace::{EvidenceHandles, refresh_cross_file_evidence};
 
@@ -52,52 +50,6 @@ pub(in super::super) const DIAGNOSTICS_DEBOUNCE: std::time::Duration =
 /// unlikely: the resolve is discarded, the slot keeps its older stamp, and the
 /// next schedule therefore re-resolves.
 const DIAG_INPUTS_RESOLVE_ATTEMPTS: u32 = 4;
-
-/// Run the analyser + diagnostic lifts for one document and publish the result,
-/// off the LSP event loop.
-///
-/// The base analysis runs through the cancellable salsa
-/// `file_analysis_incremental` query: the per-item walk is memoised and a
-/// concurrent edit's `set_text` cancels an in-flight read at a per-item query
-/// boundary, so the diagnostics path needs no uncancellable direct-`analyse`
-/// detour to keep write contention from stalling it.
-/// Deliver a freshly-computed diagnostic set to the client.
-///
-/// The pull cache is always updated by the caller *before* this runs, so a
-/// `textDocument/diagnostic` request reflects the latest set either way. How
-/// the client is *notified* then depends on what it supports:
-///
-/// - **Pull-capable client** (`client_supports_pull`): don't push. Ask the
-///   client to re-pull via `workspace/diagnostic/refresh`; it then issues a
-///   `textDocument/diagnostic` and reads the cache we just primed. Pushing
-///   *and* pulling the same set makes such clients show every diagnostic
-///   twice; a refresh also covers cross-file (`crossFileResolution`)
-///   updates the client would otherwise not know to re-pull.
-/// - **Push-only client**: publish as before, the only channel it has.
-///
-/// This await runs only in [`DiagnosticPublisher`]'s single persistent
-/// consumer. The transport's backpressure is retained, but it can park only
-/// diagnostics delivery — never a global document/index guard or the request
-/// admission path. Do not detach an independent send per result: the mailbox's
-/// single-consumer order and latest-wins coalescing are the delivery invariant.
-pub(in super::super) async fn deliver_diagnostics(
-    client: &Client,
-    uri: &Uri,
-    diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
-    version: Option<i32>,
-    client_supports_pull: bool,
-) {
-    if client_supports_pull {
-        // Best-effort: a client that advertised pull support is expected to
-        // honour the refresh, but a transport error here must not abort the
-        // worker (the primed cache still serves the next manual pull).
-        let _ = bounded_client_request(client.workspace_diagnostic_refresh()).await;
-    } else {
-        client
-            .publish_diagnostics(uri.clone(), diags, version)
-            .await;
-    }
-}
 
 /// Release the worker's claim on `uri`'s slot.
 ///
@@ -360,7 +312,7 @@ impl Backend {
         let mut slots = self.diag_slots.lock().await;
         let mut completion = self.diagnostic_publisher.completion.lock().await;
         admission.check_uri(uri)?;
-        DocumentPathAdmission::with_current(&[admission], self.store.as_ref(), || {
+        DocumentPathAdmission::with_current(&[admission], self.session.store.as_ref(), || {
             completion.remove(uri);
             if let Some(slot) = slots.get_mut(uri) {
                 if slot.running {
@@ -385,7 +337,11 @@ impl Backend {
     /// toggle.
     pub(in super::super) async fn reschedule_all_open_documents(&self) {
         let snapshot: Vec<(Uri, String)> = {
-            let docs = self.documents.lock("reschedule_all_open_documents").await;
+            let docs = self
+                .session
+                .documents
+                .lock("reschedule_all_open_documents")
+                .await;
             docs.iter()
                 .map(|(uri, doc)| (uri.clone(), doc.dialect.clone()))
                 .collect()

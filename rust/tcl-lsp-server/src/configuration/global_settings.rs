@@ -71,7 +71,7 @@ impl Backend {
         if !cfg.is_object() {
             return Ok(());
         }
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         if let Some(features) = cfg.get("features").and_then(serde_json::Value::as_object) {
             self.feature_toggles.lock().await.apply(features);
         }
@@ -206,7 +206,7 @@ impl Backend {
             *guard = max;
             changed
         };
-        changed && self.workspace_scan_ready.is_complete()
+        changed && self.session.workspace.workspace_scan_ready.is_complete()
     }
 
     /// The interpreter's **starting** `package prefer` mode — the base
@@ -262,7 +262,7 @@ impl Backend {
         // explanation may be shown. Read when a notice is about to go out, so
         // a change applies to the next one without a restart.
         if let Some(flag) = settings_environment_kind_enabled(cfg) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
         if let Some(profile) = cfg
             .get("optimiser")
@@ -352,7 +352,10 @@ impl Backend {
     /// there is one, on the client's log channel.
     pub(in super::super) async fn warn_configured_dialect(&self, warning: Option<String>) {
         if let Some(message) = warning {
-            self.client.log_message(MessageType::WARNING, message).await;
+            self.session
+                .client
+                .log_message(MessageType::WARNING, message)
+                .await;
         }
     }
 

@@ -67,8 +67,8 @@ async fn generic_variable_patterns_apply_through_global_config() {
     );
     // The salsa `AnalyserConfig` input mirrors the value.
     {
-        let db = backend.db.lock().await;
-        let cfg = *backend.db_config.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let cfg = *backend.session.database.db_config.lock().await;
         assert_eq!(
             cfg.generic_variable_patterns(&*db).as_deref(),
             Some(["^myapp_".to_owned()].as_slice()),
@@ -114,8 +114,7 @@ async fn config_precedence_project_over_editor_over_global() {
     let editor = serde_json::json!({ "dialect": "tcl8.6" });
     let project =
         config_ini::settings_from_ini("[project]\ndialect = tcl9.0\n", config_ini::Layer::Project);
-    let merged =
-        config_ini::merge_settings(&config_ini::merge_settings(&global, &editor), &project);
+    let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
     assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
 }
@@ -124,8 +123,8 @@ async fn config_precedence_project_over_editor_over_global() {
 /// a newer publication has retired one of its handles. Its stale result
 /// must not restore evidence onto that tombstone.
 async fn salsa_script_encoding(backend: &Backend) -> tcl_cmd_core::encoding::ScriptEncoding {
-    let config = *backend.db_config.lock().await;
-    let db = backend.db.lock().await;
+    let config = *backend.session.database.db_config.lock().await;
+    let db = backend.session.database.db.lock().await;
     config.script_encoding(&*db)
 }
 
@@ -285,8 +284,7 @@ async fn workspace_scan_budget_takes_the_project_ini_over_the_editor() {
         "[workspaceScan]\nmax_files = 9000\n",
         config_ini::Layer::Project,
     );
-    let merged =
-        config_ini::merge_settings(&config_ini::merge_settings(&global, &editor), &project);
+    let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
     assert_eq!(*backend.workspace_scan_max_files.lock().await, 9000);
     let reported = backend

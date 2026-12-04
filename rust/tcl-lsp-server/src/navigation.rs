@@ -44,7 +44,7 @@ mod requests;
 mod symbol_resolution;
 mod workspace_symbols;
 
-pub(super) use definition::position_is_command_head;
+pub(super) use tcl_lsp_navigation::position_is_command_head;
 pub(super) use workspace_symbols::WorkspaceSymbolDiagnostic;
 
 enum LogicalNamespaceLocationsPurpose {

@@ -27,7 +27,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_bigip_range, lift_lsp_range};
+use crate::protocol::lift_lsp_range;
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
@@ -115,7 +115,7 @@ impl Backend {
         // every view**, so a `::x::helper` caller and a `::y::helper`
         // caller both surface from the one physical declaration.
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut t: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
                 // References follow command name-links: a call reaching the
@@ -333,7 +333,7 @@ impl Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
             let bigip_ranges = crate::rt::spawn_blocking(move || {
-                tcl_bigip::refs::references_at(&text, pos.line, pos.character, include_decl)
+                tcl_ide_f5::bigip::references_at(&text, pos.line, pos.character, include_decl)
             })
             .await
             .map_err(|err| jsonrpc::Error {
@@ -348,7 +348,7 @@ impl Backend {
                 .into_iter()
                 .map(|r| Location {
                     uri: uri.clone(),
-                    range: lift_bigip_range(r),
+                    range: lift_lsp_range(r),
                 })
                 .collect();
             return Ok(Some(locations));
@@ -566,7 +566,7 @@ impl Backend {
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), "")
                     .filter(|(_, occurrence)| include_declaration || !occurrence.is_declaration())
@@ -592,7 +592,7 @@ impl Backend {
         };
         let rehoming_guard = self.rehomed_index_guard().await?;
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let declarations: Vec<(String, tcl_lexer::Span)> = index
                 .variable_definitions_qualified(&cell, "")
                 .into_iter()
