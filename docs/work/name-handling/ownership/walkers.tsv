@@ -6,8 +6,8 @@ rust/tcl-codegen/src/codegen/statements/native_emission.rs	source-reader	emit_na
 rust/tcl-codegen/src/codegen/structured.rs	source-walk	walk_script:walk_script	-	1
 rust/tcl-codegen/src/codegen/structured.rs	source-walk	walk_stmt:walk_stmt	-	1
 rust/tcl-codegen/src/codegen/values.rs	source-reader	original_constant_command_words:native_script_words_in	-	1
-rust/tcl-codegen/src/inlining/parameter_bindings.rs	source-reader	list_clean_for_splice:native_script_words_in	-	1
-rust/tcl-codegen/src/inlining/splice.rs	source-walk	walk_local_writes:walk_local_writes	-	1
+rust/tcl-compile/src/inlining/parameter_bindings.rs	source-reader	list_clean_for_splice:native_script_words_in	-	1
+rust/tcl-compile/src/inlining/splice.rs	source-walk	walk_local_writes:walk_local_writes	-	1
 rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	any_command_recursive:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	body_step:segment_commands_with_offset_and_config	-	1
 rust/tcl-compiler/src/analyser/bounds_checks.rs	source-reader	infer_list_length_from_recent_set:segment_commands_with_offset_and_config	-	1

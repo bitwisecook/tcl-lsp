@@ -40,7 +40,7 @@ use tcl_registry::CommandRegistry;
 // Executable native control retains its compiler's original source vector.
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::lowering::*;
 use tcl_runtime_api::{CompileService, ScriptCompileTarget};
 

@@ -89,7 +89,7 @@ use body_identity::fixture_id;
 use std::collections::HashSet;
 
 use tcl_binding::command_binding::ir::{Module, Statement};
-use tcl_codegen::inlining::{count_statements, inline_module};
+use tcl_compile::inlining::{count_statements, inline_module};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::{
     Arity, ConstantReturn, InterproceduralAnalysis, ObjectTypeMap, ProcArgTrait, ProcIndex,

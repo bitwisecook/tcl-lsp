@@ -54,7 +54,7 @@ use tcl_binding::native_compilation_admission::{
     NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
 };
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_vm::{Code, Vm};
 

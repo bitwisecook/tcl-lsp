@@ -81,7 +81,7 @@ fn live_interpreter(dialect: &'static tcl_dialect::DialectProfile) -> Option<tcl
     )?;
     vm.set_dialect_profile(profile);
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     Some(vm)
 }

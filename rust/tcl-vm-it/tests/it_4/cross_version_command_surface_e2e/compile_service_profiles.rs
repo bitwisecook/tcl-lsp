@@ -35,7 +35,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_script_bytes_for_profile(target, profile)
     }
     fn compile_substitution_with_entry(
@@ -50,7 +50,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_substitution_with_entry(target, profile, entry)
     }
 
@@ -66,7 +66,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_script_bytes_with_entry(target, profile, entry)
     }
     fn compile_plain_script_bytes_for_profile(
@@ -80,7 +80,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_plain_script_bytes_for_profile(target, profile)
     }
     fn compile_plain_script_bytes_with_entry(
@@ -95,7 +95,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_plain_script_bytes_with_entry(target, profile, entry)
     }
     fn compile_procedure_bytes_for_profile(
@@ -110,7 +110,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_procedure_bytes_for_profile(target, profile, dispatch)
     }
     fn compile_procedure_bytes_with_entry(
@@ -126,7 +126,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .compile_procedure_bytes_with_entry(target, profile, entry, dispatch)
     }
     fn script_command_plan_bytes_for_profile(
@@ -140,7 +140,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .script_command_plan_bytes_for_profile(source, profile)
     }
     fn script_command_plan_bytes_with_entry(
@@ -155,7 +155,7 @@ impl CompileService for FixedFallbackCompilerSvc {
                 profile.name
             )));
         }
-        tcl_codegen::compile_service::BytecodeCompileService::default()
+        tcl_compile::compile_service::BytecodeCompileService::default()
             .script_command_plan_bytes_with_entry(source, profile, entry)
     }
 
@@ -191,7 +191,7 @@ impl CompileService for WrongProfileCompilerSvc {
         _profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_script_bytes_for_profile(target, wrong)
     }
     fn compile_substitution_with_entry(
@@ -201,7 +201,7 @@ impl CompileService for WrongProfileCompilerSvc {
         entry: tcl_runtime_api::native_substitution::NativeSubstitutionCompilationEntry<'_>,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_substitution_with_entry(target, wrong, entry)
     }
 
@@ -212,7 +212,7 @@ impl CompileService for WrongProfileCompilerSvc {
         _entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_script_bytes_for_profile(target, wrong)
     }
     fn compile_plain_script_bytes_for_profile(
@@ -221,7 +221,7 @@ impl CompileService for WrongProfileCompilerSvc {
         _profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_plain_script_bytes_for_profile(target, wrong)
     }
     fn compile_plain_script_bytes_with_entry(
@@ -231,7 +231,7 @@ impl CompileService for WrongProfileCompilerSvc {
         _entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_plain_script_bytes_for_profile(target, wrong)
     }
     fn compile_procedure_bytes_for_profile(
@@ -241,7 +241,7 @@ impl CompileService for WrongProfileCompilerSvc {
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_procedure_bytes_for_profile(target, wrong, dispatch)
     }
     fn compile_procedure_bytes_with_entry(
@@ -252,7 +252,7 @@ impl CompileService for WrongProfileCompilerSvc {
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let wrong = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(wrong)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(wrong)
             .compile_procedure_bytes_for_profile(target, wrong, dispatch)
     }
     fn script_command_plan_bytes_for_profile(
@@ -260,7 +260,7 @@ impl CompileService for WrongProfileCompilerSvc {
         source: &tcl_runtime_api::SourceImage,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<tcl_runtime_api::ScriptCommandPlan, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .script_command_plan_bytes_for_profile(source, profile)
     }
     fn script_command_plan_bytes_with_entry(
@@ -269,7 +269,7 @@ impl CompileService for WrongProfileCompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<tcl_runtime_api::ScriptCommandPlan, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .script_command_plan_bytes_with_entry(source, profile, entry)
     }
 
@@ -388,7 +388,7 @@ fn eval_source_reports_a_script_that_ran_nothing_through_the_error_channel() {
     crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::default(),
+        tcl_compile::compile_service::BytecodeCompileService::default(),
     ));
 
     // Nothing parses at all.

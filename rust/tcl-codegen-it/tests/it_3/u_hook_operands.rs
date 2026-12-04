@@ -33,7 +33,7 @@ fn stack_level_hook_emits_the_original_zero_or_one_operand() {
         ),
     ] {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let (_native_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
         let module = service
             .compile_procedure_with_entry(
@@ -63,7 +63,7 @@ fn admitted_lappend_result_hooks_preserve_protected_and_value_contexts() {
     crate::install_surfaces();
     for dialect in ["tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(dialect).unwrap();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         for source in [
             "set a(k) OLD; catch {lappend a(k)} r",
             "set a(k) OLD; return [lappend a(k)]",
@@ -97,7 +97,7 @@ fn admitted_lappend_result_hooks_preserve_protected_and_value_contexts() {
 fn private_string_worker_uses_the_logical_selector_without_emitting_it() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
     let entry = crate::test_support::captured_native_entry(profile);
     let source = tcl_runtime_api::SourceImage::native(
         b"set result [::tcl::string::equal {a b} {a b}]".as_slice(),
@@ -125,7 +125,7 @@ fn private_string_worker_uses_the_logical_selector_without_emitting_it() {
 fn private_array_worker_maps_its_original_local_operand() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
     let (_native_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
     let parameters = [];
     let module = service

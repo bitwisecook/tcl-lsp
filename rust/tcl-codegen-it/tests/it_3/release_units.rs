@@ -22,7 +22,7 @@
 //! command-table change, and where each script body starts.
 
 use tcl_bytecode::{FunctionAsm, Instruction, Op};
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_runtime_api::{CompileService, ReleaseBinding};
 
 fn procedure(environment: &str, source: &str, name: &str) -> FunctionAsm {

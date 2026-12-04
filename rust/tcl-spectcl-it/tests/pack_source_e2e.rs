@@ -41,7 +41,7 @@ use std::rc::Rc;
 
 use tcl_analysis::value_transfer::validate_outcome;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::optimiser::manager::optimise_raw;
 use tcl_registry::CommandRegistry;

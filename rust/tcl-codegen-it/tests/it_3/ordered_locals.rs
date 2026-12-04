@@ -20,7 +20,7 @@ mod original_native_request_fixtures {
     // tcl-lsp-no-smoke-include
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../tcl-codegen/tests/support/native_compiled_fixture.rs"
+        "/../tcl-compile/tests/support/native_compiled_fixture.rs"
     ));
 }
 

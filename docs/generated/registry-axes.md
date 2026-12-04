@@ -123,7 +123,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-cli/src/lib.rs` | 1 |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 19 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 13 |
-| `rust/tcl-codegen/src/inlining/mod.rs` | 1 |
+| `rust/tcl-compile/src/inlining/mod.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 4 |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 6 |

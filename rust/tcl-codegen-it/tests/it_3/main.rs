@@ -25,7 +25,7 @@
 mod body_identity;
 #[path = "../../../tcl-compiler/tests/support/function_identity.rs"]
 mod function_identity;
-#[path = "../../../tcl-codegen/tests/support/vm_compiled.rs"]
+#[path = "../../../tcl-compile/tests/support/vm_compiled.rs"]
 #[allow(dead_code)]
 mod vm_compiled;
 

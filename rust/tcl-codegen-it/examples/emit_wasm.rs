@@ -34,7 +34,8 @@
 
 use std::fs;
 
-use tcl_codegen::codegen::wasm::{SemanticOptimisationPassId, WasmCompileOptions, compile_wasm};
+use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
+use tcl_model::semantic_optimisation::{SemanticOptimisationPassId};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
 

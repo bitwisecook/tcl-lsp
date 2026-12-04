@@ -80,7 +80,7 @@ fn original_c84_direct_source_preserves_words_without_compiler_pool_actions() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
-    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
     let source =
         tcl_runtime_api::SourceImage::native(b"list [info level] [info exists local]".as_slice());
     let module = service

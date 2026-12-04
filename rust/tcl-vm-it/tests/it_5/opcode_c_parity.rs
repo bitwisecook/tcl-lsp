@@ -209,7 +209,7 @@ fn eval(vm: &mut Vm, src: &str) -> Completion<Value> {
 /// setup (traces, `namespace import`, command dispatch) can `eval_source`.
 mod compiler {
     use tcl_bytecode::{FunctionAsm, ModuleAsm};
-    use tcl_codegen::compile_service::BytecodeCompileService;
+    use tcl_compile::compile_service::BytecodeCompileService;
     use tcl_dialect::DialectProfile;
     use tcl_runtime_api::{
         CompileError, CompileService, ProcedureCompileTarget, ProcedureDispatch,

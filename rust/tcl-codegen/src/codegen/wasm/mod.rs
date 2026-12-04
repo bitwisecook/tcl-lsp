@@ -45,6 +45,3 @@ pub use pipeline::{
     WasmNativeI64AddSelection, WasmPackagingConstraint, compile_wasm,
 };
 pub use semantic_plan::WasmExecutableInvokeDecline;
-pub use tcl_model::semantic_optimisation::{
-    SemanticOptimisationConfig, SemanticOptimisationPassId,
-};

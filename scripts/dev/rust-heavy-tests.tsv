@@ -82,8 +82,6 @@ tcl-cli::value_transfers_cli	two_callers_share_one_summary
 tcl-codegen	codegen::structured::tests::deeply_nested_if_survives_structured_walk
 tcl-codegen	codegen::structured::tests::very_long_elseif_chain_survives_structured_walk
 tcl-codegen	codegen::wasm::backend::tests::redefined_original_procedure_versions_have_distinct_physical_exports
-tcl-codegen	compile_service::tests::a_variable_reference_ends_where_the_release_scanner_ends_it
-tcl-codegen	inlining::tests::deeply_nested_if_survives_inlining_walks
 tcl-codegen-it::codegen_depth	catch_return_operands_match_c_merge_table
 tcl-codegen-it::it_2	codegen_golden::rust_codegen_matches_golden_corpus
 tcl-codegen-it::it_2	compiler_analysis_residual::brace_expression_handler_barrier_blocks_following_scalar_fold
@@ -104,6 +102,8 @@ tcl-codegen-it::it_3	release_optimiser_safety::issue_2431_release_less_semantic_
 tcl-codegen-it::it_5	real_job_fixtures::real_jobs_compile_with_the_canonical_wasm_api
 tcl-codegen-it::it_5	real_job_fixtures::real_jobs_lower_and_keep_semantics_around_boundary_regions
 tcl-codegen-it::wasm_tiers	framing_budgets_match_the_committed_golden
+tcl-compile	compile_service::tests::a_variable_reference_ends_where_the_release_scanner_ends_it
+tcl-compile	inlining::tests::deeply_nested_if_survives_inlining_walks
 tcl-compiler	analyser::bounds_checks::tests::a_callback_that_writes_the_loop_variable_keeps_w241_silent
 tcl-compiler	analyser::bounds_checks::tests::a_callback_the_scan_cannot_read_keeps_w241_silent
 tcl-compiler	analyser::bounds_checks::tests::a_catch_body_or_a_computed_head_the_module_cannot_see_keeps_a_loop_silent

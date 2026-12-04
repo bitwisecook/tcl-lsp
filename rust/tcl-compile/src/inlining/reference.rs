@@ -282,24 +282,3 @@ pub(super) fn commit(module: &mut Module, image: tcl_lexer::SourceImage) {
         .get_or_insert(module.source.len());
     module.source = image;
 }
-
-/// The claim a function's procedure binding makes when it came from a
-/// reference body: the binding itself, the backing the definition was declared
-/// with, and the pack facts behind the declaration. `None` for a binding that
-/// names no reference body — a procedure the module defines.
-pub(crate) fn claim_for(
-    imports: &[ReferenceImport],
-    binding: &tcl_runtime_api::ProcedureBindingIdentity,
-) -> Option<tcl_runtime_api::SiteClaim> {
-    let import = imports.iter().find(|import| {
-        import.name == binding.name
-            && import.parameters == binding.parameters
-            && import.body == binding.body
-    })?;
-    debug_assert_eq!(import.backing, BackingKind::TclBody);
-    Some(tcl_runtime_api::SiteClaim::ReferenceBody {
-        procedure: binding.clone(),
-        backing: import.backing,
-        facts: import.facts.clone(),
-    })
-}

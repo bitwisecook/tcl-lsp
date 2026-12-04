@@ -8,6 +8,7 @@ bigip-report-wasm	11	1	entry
 bpf-tcl	5	3	tool
 bpf-tcl-codegen	5	2	generic
 bpf-tcl-codegen-it	11	1	test
+tcl-compile	5	2	generic
 bpf-tcl-ir	5	1	generic
 bpf-tcl-ir-it	11	1	test
 f5-cli	11	1	entry
@@ -29,6 +30,7 @@ tcl-cli-support-it	11	1	test
 tcl-cmd-core	2	5	generic
 tcl-codegen	5	1	generic
 tcl-codegen-it	11	1	test
+tcl-compile	5	2	generic
 tcl-compiler	4a	8	generic
 tcl-compiler-it	11	1	test
 tcl-core-types	0	1	vocabulary
@@ -41,7 +43,7 @@ tcl-dialect	0	2	vocabulary
 tcl-dialect-jim	3	3	surface
 tcl-dialect-tcl	3	2	surface
 tcl-engine-api	2	5	generic
-tcl-engine-tclvm	5	2	generic
+tcl-engine-tclvm	5	3	generic
 tcl-engine-tclvm-it	11	1	test
 tcl-engine-wasm	5	1	generic
 tcl-explorer	9	1	tool

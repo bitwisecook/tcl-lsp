@@ -16,18 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The back end of the Tcl compiler pipeline: what `tcl-compiler`'s IR, CFG and
-//! SSA become.
+//! The emitters of the Tcl compiler pipeline: what IR, CFG, SSA and native
+//! plans become.
 //!
 //! - [`codegen`] — the bytecode emitter ([`codegen::codegen_module`]), WASM
-//!   emission, peephole and layout passes, and disassembly formatting.
-//! - [`inlining`] — reference-body inlining ahead of emission.
-//! - [`compile_service`] — [`compile_service::BytecodeCompileService`], the
-//!   bytecode compile entry points the VM and the CLI use.
+//!   emission ([`codegen::wasm::compile_wasm`] over a built unit), peephole and
+//!   layout passes, and disassembly formatting.
 //!
-//! These modules were part of `tcl-compiler`. They live in their own crate so
-//! that the analyser, and everything that depends only on it, builds without
-//! waiting for the emitters.
+//! The drivers that take Tcl source to a module (the compile service and
+//! reference-body inlining) are `tcl-compile`'s.
 
 #![recursion_limit = "256"]
 #![deny(missing_docs)]
@@ -53,8 +50,6 @@ macro_rules! println {
 }
 
 pub mod codegen;
-pub mod compile_service;
-pub mod inlining;
 
 #[cfg(test)]
 mod test_support;

@@ -25,25 +25,6 @@
 pub(crate) fn captured_native_entry_with_owner(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> (tcl_vm::Vm, tcl_runtime_api::NativeCompilationEntry) {
-    captured_native_entry_with_owner_using(profile, |_| {})
-}
-
-/// The same capture worker after actual public command setup. The entry is
-/// captured from its real owner; no command row or trace flag is manufactured.
-pub(crate) fn captured_native_entry_with_owner_using(
-    profile: &'static tcl_dialect::DialectProfile,
-    setup: impl FnOnce(&mut tcl_vm::Vm),
-) -> (tcl_vm::Vm, tcl_runtime_api::NativeCompilationEntry) {
-    captured_native_entry_with_request(profile, setup, |vm| {
-        assert!(vm.try_compile_function("set entry_probe 1").is_err());
-    })
-}
-
-pub(crate) fn captured_native_entry_with_request(
-    profile: &'static tcl_dialect::DialectProfile,
-    setup: impl FnOnce(&mut tcl_vm::Vm),
-    request: impl FnOnce(&mut tcl_vm::Vm),
-) -> (tcl_vm::Vm, tcl_runtime_api::NativeCompilationEntry) {
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -116,14 +97,8 @@ pub(crate) fn captured_native_entry_with_request(
         },
     )
     .expect("authentic native registration before entry capture");
-    // Setup scripts (`namespace eval`, definitions) compile like any other;
-    // only the request's compilation is captured instead of compiled.
-    vm.set_compiler(Box::new(
-        crate::compile_service::BytecodeCompileService::for_profile(profile),
-    ));
-    setup(&mut vm);
     vm.set_compiler(Box::new(Capture(Rc::clone(&captured))));
-    request(&mut vm);
+    assert!(vm.try_compile_function("set entry_probe 1").is_err());
     let entry = captured
         .borrow_mut()
         .take()
