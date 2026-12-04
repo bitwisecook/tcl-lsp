@@ -16,19 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Refactoring proposals and source-edited expression regrouping.
+//! Refactoring proposals in byte-offset space.
+//!
+//! Extract or inline procedures and variables, convert if/switch chains or
+//! data-group mappings, and regroup expressions. Providers return a titled
+//! set of edits, a disabled reason, or no proposal for the selected source.
+//! Providers that need analysis take it from the host.
 
 mod brace_expr;
 mod datagroup;
 pub mod equality_source;
 mod expression_parens;
+mod extract_proc;
+mod extract_variable;
 mod if_to_switch;
+mod inline_proc;
+mod inline_variable;
 pub mod source_rewrite;
 pub mod source_subject;
 mod switch_to_dict;
 
 use tcl_ide_model::source_command::{find_command_at, find_original_command_at};
-use tcl_ide_model::source_walk::FrameWalk;
+use tcl_ide_model::source_walk::{FrameWalk, VariableReference};
 
 pub use brace_expr::brace_expr;
 pub use datagroup::{
@@ -36,7 +45,11 @@ pub use datagroup::{
     extract_to_datagroup_from_switch, extract_to_datagroup_with_analysis,
 };
 pub use expression_parens::{parenthesise_expression, remove_redundant_parens};
+pub use extract_proc::{extract_proc, extract_proc_rename_command_for_analysis};
+pub use extract_variable::extract_variable;
 pub use if_to_switch::if_to_switch;
+pub use inline_proc::{inline_proc, inline_proc_in_program};
+pub use inline_variable::inline_variable;
 pub use switch_to_dict::switch_to_dict;
 pub use tcl_ide_names::refactor_edit::RefactorEdit;
 

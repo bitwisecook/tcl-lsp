@@ -19,12 +19,14 @@
 //! Extract one original value word with the document's actual analysis axes.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::executable_regions;
+use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span};
 use tcl_registry::facts::FactView;
 use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 
 use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
+use crate::ActionKind;
 use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Extract `[selection.0, selection.1)` using the retained full source grammar
@@ -44,7 +46,7 @@ pub fn extract_variable(
     line_index: &LineIndex,
 ) -> Option<Refactoring> {
     let (start, end) = selection;
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let config = current.config();
     let image = SourceImage::document(source);
     if end <= start {
@@ -112,7 +114,7 @@ pub fn extract_variable(
         )?
         .into_source_action(source, analysis, line_index);
     }
-    if !crate::rename::is_safe_symbol_name(var_name) {
+    if !crate::is_safe_symbol_name(var_name) {
         return None;
     }
     let proposed_reference = tcl_syntax::naming::scalar_source_reference(var_name, config, false)?;
@@ -193,8 +195,7 @@ fn check_variable_extraction(
     let added = assignment.new_text.len();
     let start = assignment.start as usize;
     let inserted = after.get(start..start.checked_add(added)?)?;
-    let words =
-        tcl_ide_edit::refactor::source_rewrite::script_word_spellings(inserted, config.nested())?;
+    let words = super::source_rewrite::script_word_spellings(inserted, config.nested())?;
     let [command] = words.as_slice() else {
         return None;
     };
@@ -203,7 +204,7 @@ fn check_variable_extraction(
     };
     let start = (reference.start as usize).checked_add(added)?;
     let fragment = after.get(start..start.checked_add(reference.new_text.len())?)?;
-    let read = super::scalar_variable_source_syntax(fragment, config.nested())?;
+    let read = super::source_subject::scalar_variable_source_syntax(fragment, config.nested())?;
     (*head == setter && *destination == variable && read.name() == variable).then_some(())
 }
 
@@ -232,9 +233,9 @@ impl LogicalVariableExtractionRecipe {
         name: &str,
         value: String,
     ) -> Option<Self> {
-        let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        let current = CurrentSourceContext::capture(source, analysis)?;
         let input = analysis.resolved_input.as_ref()?;
-        if !input.has_logical_source_name_context() || !crate::rename::is_safe_symbol_name(name) {
+        if !input.has_logical_source_name_context() || !crate::is_safe_symbol_name(name) {
             return None;
         }
         let config = current.config();
@@ -312,7 +313,7 @@ impl LogicalVariableExtractionRecipe {
         walk: &super::FrameWalk<'_>,
     ) -> bool {
         let mut unoccupied = true;
-        let coverage = crate::executable_regions::visit_checked_analysis_executable_commands(
+        let coverage = executable_regions::visit_checked_analysis_executable_commands(
             source,
             analysis,
             &mut |command, _, _| {
@@ -337,7 +338,7 @@ impl LogicalVariableExtractionRecipe {
         );
         unoccupied
             && walk.complete()
-            && coverage == crate::executable_regions::PotentialSourceVisit::Complete
+            && coverage == executable_regions::PotentialSourceVisit::Complete
     }
 
     fn into_source_action(
@@ -346,7 +347,7 @@ impl LogicalVariableExtractionRecipe {
         analysis: &AnalysisResult,
         line_index: &LineIndex,
     ) -> Option<Refactoring> {
-        let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        let current = CurrentSourceContext::capture(source, analysis)?;
         if self.image.bytes() != source.as_bytes()
             || analysis.resolved_input.as_ref() != Some(&self.input)
             || !self
@@ -581,31 +582,4 @@ fn require_assignment_name_coverage(
         }
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn extraction_rechecks_that_the_inserted_store_and_read_share_a_name() {
-        let source = "puts 123";
-        let config = tcl_lexer::LexerConfig::default();
-        let span = Span::new(5, 8);
-        let make = |assignment: &str, reference: &str| {
-            extracted_variable_action(
-                source,
-                ("set", "value"),
-                span,
-                0,
-                assignment.to_owned(),
-                reference.to_owned(),
-                config,
-            )
-        };
-        assert!(make("set value 123\n", "$value").is_some());
-        assert!(make("set other 123\n", "$value").is_none());
-        assert!(make("puts value 123\n", "$value").is_none());
-        assert!(make("set value 123\n", "$other").is_none());
-    }
 }

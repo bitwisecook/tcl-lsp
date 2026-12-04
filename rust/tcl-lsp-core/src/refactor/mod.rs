@@ -16,75 +16,45 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Mechanical refactoring transforms.
-//!
-//! Each transform accepts source text plus a cursor (or selection)
-//! and returns a [`Refactoring`] describing a titled set of text
-//! edits, or `None` when the transform does not apply.  The
-//! [`code_actions`](crate::code_actions) provider lifts each
-//! [`Refactoring`] into a `CodeAction`.
-//!
-//! Transforms:
-//!
-//! * [`extract_proc`] — move a run of commands into a new proc and call
-//!   it, carrying caller-frame writes through with `upvar`.
-//! * [`extract_variable`] — replace a selected expression with a named
-//!   `set` assignment.
-//! * [`inline_variable`] — inline a single-use `set` variable.
-//! * [`inline_proc`] — replace a call with the proc's body, with its
-//!   parameters bound to the call's argument *values*.
-//! * [`if_to_switch`] — convert an `if`/`elseif` equality chain to a
-//!   `switch`.
-//! * [`switch_to_dict`] — convert a constant-mapping `switch` to a
-//!   `dict` lookup.
-//! * [`extract_to_datagroup`] — convert inline if/switch membership /
-//!   mapping patterns to iRules `class match` / `class lookup` against
-//!   a generated data-group.
-//!
-//! ## Coordinate convention
-//!
-//! Cursors and edit ranges use LSP `(line, character)` coordinates with
-//! UTF-16 character columns, matching the existing `extract_proc` /
-//! `inline_proc` transforms in [`crate::code_actions`].  Internally a
-//! transform works in **byte offsets** (so it can slice `&str` directly)
-//! and converts to UTF-16 [`tcl_ide_model::positions::LspRange`] only when building the final
-//! edits, via the document's [`LineIndex`](tcl_lexer::LineIndex).
+//! Compatibility entry points for Tcl refactorings.
 
 #[cfg(test)]
 mod brace_expr;
 pub use tcl_ide_edit::refactor::equality_source;
-mod extract_proc;
-mod extract_variable;
-mod inline_proc;
-mod inline_variable;
-
-pub use extract_proc::{extract_proc, extract_proc_rename_command_for_analysis};
-pub use extract_variable::extract_variable;
-pub use inline_proc::{inline_proc, inline_proc_in_program};
-pub use inline_variable::inline_variable;
-pub use tcl_ide_edit::refactor::brace_expr;
 pub use tcl_ide_edit::refactor::source_subject::{
     OriginalExactCaseSource, OriginalExactSwitchSource, OriginalScalarVariableSubject,
     ScalarVariableSourceSyntax, original_exact_case_source_at_analysis,
     original_exact_switch_source_at_analysis, scalar_variable_source_syntax,
 };
 pub use tcl_ide_edit::refactor::{
-    DataGroupDefinition, data_group_tcl, extract_to_datagroup, extract_to_datagroup_from_if,
-    extract_to_datagroup_from_switch, extract_to_datagroup_with_analysis, if_to_switch,
-    line_indent, switch_to_dict,
+    DataGroupDefinition, RefactorEdit, Refactoring, brace_expr, data_group_tcl, extract_proc,
+    extract_to_datagroup, extract_to_datagroup_from_if, extract_to_datagroup_from_switch,
+    extract_to_datagroup_with_analysis, extract_variable, if_to_switch, inline_proc,
+    inline_proc_in_program, inline_variable, line_indent, parenthesise_expression, reindent_body,
+    remove_redundant_parens, switch_to_dict,
 };
-pub use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
-
-use crate::source_walk::{FrameWalk, VariableReference};
 pub use tcl_ide_model::source_command::{find_command_at, find_original_command_at, walk_commands};
 #[cfg(test)]
 use tcl_lexer::LexerConfig;
 
-pub use tcl_ide_names::refactor_edit::RefactorEdit;
-
-pub use tcl_ide_edit::refactor::Refactoring;
-
-pub use tcl_ide_edit::refactor::reindent_body;
+/// Source-bound rename continuation for a generated procedure.
+#[must_use]
+pub fn extract_proc_rename_command_for_analysis(
+    refactoring: &Refactoring,
+    source: &str,
+    analysis: &tcl_compiler::analyser::AnalysisResult,
+) -> Option<tcl_ide_edit::ActionCommand> {
+    tcl_ide_edit::refactor::extract_proc_rename_command_for_analysis(
+        refactoring,
+        source,
+        analysis,
+        |after, input| {
+            tcl_compiler::analyser::Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(after, "tcl")
+        },
+    )
+}
 
 #[cfg(test)]
 mod tests {
@@ -169,37 +139,4 @@ mod standalone_original_command_extent_tests {
             assert!(configured_command_span_offsets("puts ${changed}", &command, config).is_none());
         }
     }
-}
-
-#[cfg(test)]
-fn syntax_variable_references(
-    text: &str,
-    config: LexerConfig,
-) -> Option<Vec<(String, tcl_lexer::Span)>> {
-    use tcl_lexer::{ExecutablePart, ExecutablePartArena, SourceImage, Span, SubstFlags};
-
-    let arena = ExecutablePartArena::decompose(
-        SourceImage::document(text),
-        Span::new(0, u32::try_from(text.len()).ok()?),
-        SubstFlags::default(),
-        config,
-    )
-    .ok()?;
-    let mut references = Vec::new();
-    for part in arena.all_parts() {
-        match part.part {
-            ExecutablePart::Variable { .. } => {
-                let bytes = arena.bytes(part.span)?;
-                let root =
-                    tcl_syntax::naming::variable_reference_root_bytes(bytes, config).ok()??;
-                let name = std::str::from_utf8(root).ok()?;
-                references.push((name.to_owned(), part.span));
-            }
-            ExecutablePart::ParseError(_) | ExecutablePart::Expression { .. } => return None,
-            ExecutablePart::Command { .. } | ExecutablePart::Text(_) => {}
-        }
-    }
-    references.sort_by_key(|(_, span)| (span.start(), span.end()));
-    references.dedup();
-    Some(references)
 }

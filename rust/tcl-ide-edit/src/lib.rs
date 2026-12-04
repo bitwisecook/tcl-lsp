@@ -29,3 +29,20 @@ pub mod variable_rename;
 
 /// Reason a proposed rename was refused, with an optional editor range.
 pub type RenameRefusal = tcl_core_types::Refusal<tcl_ide_model::positions::LspRange>;
+
+/// `true` when `name` matches the safe-symbol shape
+/// `^[A-Za-z_][A-Za-z0-9_]*$`.
+///
+/// Rename and extract-variable proposals use this shape for newly
+/// authored simple identifiers.
+#[must_use]
+pub fn is_safe_symbol_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return false;
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}

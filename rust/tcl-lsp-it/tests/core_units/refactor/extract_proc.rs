@@ -754,3 +754,115 @@ fn extracts_an_irule_selection_across_the_brace_separator_idiom() {
 }
 
 // Unit-level helpers.
+
+#[test]
+fn checked_proc_extraction_refuses_an_invocation_of_a_different_name() {
+    crate::install_surfaces();
+    let source = "proc extracted_proc {} {}\nputs 123";
+    let output = outcome(source, "puts 123").unwrap();
+    let words = tcl_ide_edit::refactor::source_rewrite::script_word_spellings(
+        &output,
+        tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+    )
+    .unwrap();
+    assert_eq!(words[0][1], "extracted_proc");
+    assert_eq!(words[1][1], "extracted_proc_2");
+    assert_eq!(words[2], ["extracted_proc_2"]);
+}
+
+#[test]
+fn variable_references_read_braced_names_by_the_documents_release() {
+    // Tcl 9.0.4 reads a{b}c, while 8.6.16 reads a{b followed by literal c}.
+    let text = "puts ${a{b}c}";
+    for (dialect, expected) in [("tcl9.0", "a{b}c"), ("tcl8.6", "a{b")] {
+        let config = tcl_lexer::LexerConfig::for_dialect(dialect);
+        let names = super::syntax_variable_references(text, config).unwrap();
+        assert_eq!(names.len(), 1);
+        assert_eq!(names[0].0, expected);
+    }
+}
+
+#[test]
+fn variable_references_reject_an_unterminated_braced_name() {
+    for dialect in ["tcl9.0", "tcl8.6"] {
+        let config = tcl_lexer::LexerConfig::for_dialect(dialect);
+        assert!(
+            super::syntax_variable_references("puts ${abc", config)
+                .is_none_or(|references| references.is_empty())
+        );
+    }
+}
+
+#[test]
+fn render_call_braces_a_non_bare_captured_name() {
+    crate::install_surfaces();
+    for (source, selected, expected) in [
+        (
+            "set plain VALUE\nputs $plain",
+            "puts $plain",
+            "extracted_proc $plain",
+        ),
+        (
+            "if {1} {puts ${a{b}c}}\nputs done\n",
+            "if {1} {puts ${a{b}c}}",
+            "extracted_proc ${a{b}c}",
+        ),
+        (
+            "set plain 1\nputs $plain",
+            "set plain 1",
+            "extracted_proc plain",
+        ),
+    ] {
+        let result = outcome(source, selected).unwrap();
+        assert!(result.lines().any(|line| line == expected), "{result}");
+    }
+    // A by-name operand is a literal Tcl word. The balanced by-value
+    // spelling above would lose an unbalanced brace in an unquoted word.
+    let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
+    assert_eq!(
+        tcl_syntax::word_rules::lexical_unicode_source_word("a{b", config).as_deref(),
+        Some(r"a\{b"),
+    );
+}
+
+#[test]
+fn variable_references_collects_bare_and_braced_names() {
+    let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
+    let found = super::syntax_variable_references("puts $a ${b} $c_1", config).unwrap();
+    let names: Vec<_> = found.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["a", "b", "c_1"]);
+}
+
+#[test]
+fn original_extract_name_search_refuses_unknown_or_fully_occupied_slots() {
+    use std::fmt::Write as _;
+
+    crate::install_surfaces();
+    // Implementation contract: naming.refactor.original-extracted-procedure-publication
+    // docs/design/analysis/name-resolution-proofs/refactor-original-extracted-procedure-publication.md
+    let selected = "puts VALUE";
+    let unknown = format!("{selected}\nerror HALT");
+    assert!(at(&unknown, selected).is_none_or(|action| action.edits.is_empty()));
+
+    let occupied = "proc extracted_proc {} {}\nproc extracted_proc_2 {} {}\n";
+    let source = format!("{occupied}{selected}");
+    let output = outcome(&source, selected).unwrap();
+    assert!(output.contains("proc extracted_proc_3 {}"), "{output}");
+
+    let mut full = occupied.to_owned();
+    for suffix in 3..=1000 {
+        writeln!(full, "proc extracted_proc_{suffix} {{}} {{}}").unwrap();
+    }
+    full.push_str(selected);
+    let action = at_dialect(&full, selected, "tcl").expect("the selection remains available");
+    assert!(action.edits.is_empty());
+    assert!(
+        action
+            .disabled
+            .as_deref()
+            .unwrap()
+            .contains("all generated procedure names are occupied"),
+        "{:?}",
+        action.disabled
+    );
+}

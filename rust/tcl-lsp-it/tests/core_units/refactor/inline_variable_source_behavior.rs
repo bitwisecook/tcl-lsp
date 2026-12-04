@@ -327,3 +327,50 @@ fn substitution_ancestry_cannot_cross_prior_commands_or_dynamic_operands() {
         );
     }
 }
+
+#[test]
+fn original_inline_fragments_keep_components_and_complete_receiver_words() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let context = tcl_registry::model::resolve_environment("tcl").default_context_registry();
+    for dialect in ["tcl8.6", "tcl9.1", "jim"] {
+        let config = tcl_lexer::LexerConfig::for_dialect(dialect);
+        for (value, receiver, expected) in [
+            (r#""a\"b""#, r#""v:$held""#, Some(r#""v:a\"b""#)),
+            ("{a b}", r#""v:$held""#, Some(r#""v:a b""#)),
+            ("{a $b}", r#""v:$held""#, None),
+            ("{a [cmd]}", r#""v:$held""#, None),
+            ("{a b}", "prefix${held}", None),
+            ("$other", r#""v:${held}""#, Some(r#""v:$other""#)),
+            ("$other", r#""${held}suffix""#, None),
+            (
+                "${other}",
+                r#""${held}suffix""#,
+                Some(r#""${other}suffix""#),
+            ),
+        ] {
+            let source = format!("set held {value}\nputs {receiver}");
+            let input = tcl_model::input::ResolvedAnalysisInput::new(
+                profile,
+                profile,
+                context.clone(),
+                config,
+            );
+            let analysis = Analyser::new()
+                .with_resolved_input(input)
+                .analyse(&source, "tcl");
+            let action = inline_variable(
+                &source,
+                0,
+                &analysis,
+                analysis.resolved_registry().unwrap(),
+                &LineIndex::new(&source),
+            );
+            assert_eq!(
+                action.map(|action| action.try_apply(&source).unwrap()),
+                expected.map(|word| format!("puts {word}")),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}

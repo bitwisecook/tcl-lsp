@@ -19,12 +19,15 @@
 //! Inline variable — replace a single-use variable with its value.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::SourceSyntaxCoverage;
+use tcl_ide_model::executable_regions;
+use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 
 use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
+use crate::ActionKind;
 use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Inline the variable defined by the `set` command at byte offset
@@ -46,7 +49,7 @@ pub fn inline_variable(
     _registry: FactView<'_>,
     _line_index: &LineIndex,
 ) -> Option<Refactoring> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let walk = super::FrameWalk::new(source, analysis)?;
     let cmd = super::find_original_command_at(source, cursor, analysis)?;
     let (var_name, ref_span, value_index) = if analysis.allows_lexical_declaration_advice() {
@@ -189,7 +192,7 @@ impl LogicalVariableInliningRecipe {
     ) -> Option<Self> {
         let (reference, rhs, receiver) = substitution;
         let (action, postimage) = checked;
-        let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        let current = CurrentSourceContext::capture(source, analysis)?;
         let input = analysis.resolved_input.as_ref()?;
         if !input.has_logical_source_name_context() {
             return None;
@@ -262,7 +265,7 @@ impl LogicalVariableInliningRecipe {
     }
 
     fn into_source_action(self, source: &str, analysis: &AnalysisResult) -> Option<Refactoring> {
-        let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        let current = CurrentSourceContext::capture(source, analysis)?;
         if self.image.bytes() != source.as_bytes()
             || analysis.resolved_input.as_ref() != Some(&self.input)
             || !self.setter.matches_source(&self.image, current.config())
@@ -313,7 +316,7 @@ fn source_read_follows_setter(
     setter: &SegmentedCommand,
     read: &SegmentedCommand,
 ) -> Option<()> {
-    let coverage = crate::SourceSyntaxCoverage::capture(source, analysis)?;
+    let coverage = SourceSyntaxCoverage::capture(source, analysis)?;
     let image = tcl_lexer::SourceImage::document(source);
     let config = analysis.body_lexer_config?;
     let setter_words = walk.native_words(source, setter)?;
@@ -790,7 +793,7 @@ fn require_supported_inline_source_history(
     walk: &super::FrameWalk<'_>,
 ) -> Option<()> {
     let mut history_supported = true;
-    let coverage = crate::executable_regions::visit_checked_analysis_executable_commands(
+    let coverage = executable_regions::visit_checked_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -810,7 +813,7 @@ fn require_supported_inline_source_history(
     );
     if !history_supported
         || !walk.complete()
-        || coverage != crate::executable_regions::PotentialSourceVisit::Complete
+        || coverage != executable_regions::PotentialSourceVisit::Complete
     {
         return None;
     }
@@ -913,11 +916,7 @@ fn logical_inline_definition_span(
     name: &str,
     setter: &tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords,
     walk: &super::FrameWalk<'_>,
-    position: (
-        Span,
-        &tcl_lexer::SourceImage,
-        &crate::original_context::CurrentSourceContext<'_>,
-    ),
+    position: (Span, &tcl_lexer::SourceImage, &CurrentSourceContext<'_>),
 ) -> Option<Span> {
     let (reference, image, current) = position;
     let declaration = setter.original_argument_word(0)?.tokens().first()?.span;
@@ -935,61 +934,4 @@ fn logical_inline_definition_span(
         return None;
     }
     Some(declaration)
-}
-
-#[cfg(test)]
-mod original_interpolation_source_tests {
-    use super::*;
-
-    fn word(source: &str, config: LexerConfig) -> tcl_lexer::NativeWord {
-        let parsed = tcl_lexer::native_script_words_in(
-            tcl_lexer::SourceImage::document(source),
-            Span::new(0, u32::try_from(source.len()).unwrap()),
-            config,
-        )
-        .unwrap();
-        assert!(parsed.fatal_tail.is_none());
-        let [command] = parsed.commands.as_slice() else {
-            panic!("one original command required");
-        };
-        let [word] = command.words.as_slice() else {
-            panic!("one original word required");
-        };
-        assert_eq!(word.written_bytes(), source.as_bytes());
-        word.clone()
-    }
-
-    #[test]
-    fn original_inline_fragments_keep_components_and_complete_receiver_words() {
-        for dialect in ["tcl8.6", "tcl9.1", "jim"] {
-            let config = LexerConfig::for_dialect(dialect);
-            for (value, receiver, expected) in [
-                (r#""a\"b""#, r#""v:$held""#, Some(r#"a\"b"#)),
-                ("{a b}", r#""v:$held""#, Some("a b")),
-                ("{a $b}", r#""v:$held""#, None),
-                ("{a [cmd]}", r#""v:$held""#, None),
-                ("{a b}", "prefix${held}", None),
-                ("$other", r#""v:${held}""#, Some("$other")),
-                ("$other", r#""${held}suffix""#, None),
-                ("${other}", r#""${held}suffix""#, Some("${other}")),
-            ] {
-                let value = word(value, config);
-                let receiver = word(receiver, config);
-                let parts = receiver.parts().unwrap();
-                let reference = parts
-                    .iter()
-                    .find(|part| matches!(&part.part, tcl_lexer::WordPart::Variable(variable) if variable.name == b"held" && variable.index.is_none()))
-                    .unwrap();
-                let reference = Span::new(
-                    u32::try_from(reference.start).unwrap(),
-                    u32::try_from(reference.end).unwrap(),
-                );
-                assert_eq!(
-                    interpolated_value_source(&value, &receiver, reference).as_deref(),
-                    expected,
-                    "{dialect}"
-                );
-            }
-        }
-    }
 }

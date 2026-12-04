@@ -46,7 +46,7 @@
 //! its top-level commands: `foreach n {1 2 3} {set total …}` writes `total`
 //! from inside the loop body, and a top-level-only reading of it hands back a
 //! proc that silently drops the assignment.  Which nested words are part of
-//! that tree is [`crate::dispatch_regions::nested_dispatch_regions`]'s answer — the
+//! that tree is [`tcl_ide_model::dispatch_regions::nested_dispatch_regions`]'s answer — the
 //! same-frame walker Find-References uses — so a `proc` body or an
 //! `apply` lambda inside the selection, which opens a frame of its own, stays
 //! out of it.  The three outcomes are:
@@ -87,13 +87,15 @@ use tcl_registry::{ArgRole, Traits};
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
-#[cfg(test)]
-use tcl_dialect::BracedVarStyle;
+use tcl_ide_model::executable_regions;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_names::declarations;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
 
+use super::source_rewrite::script_word_spellings;
 use super::{RefactorEdit, Refactoring};
-use crate::code_actions::{ActionCommand, ActionKind};
-use tcl_ide_edit::refactor::source_rewrite::script_word_spellings;
+use crate::{ActionCommand, ActionKind};
 
 /// The base name the generated proc gets before collision-avoidance.
 const BASE_NAME: &str = "extracted_proc";
@@ -119,7 +121,7 @@ pub fn extract_proc(
     if sel_end <= sel_start {
         return None;
     }
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let config = current.config();
     let registry = current.registry();
     let walk = super::FrameWalk::new(source, analysis)?;
@@ -199,7 +201,8 @@ fn check_proc_extraction(
 }
 
 /// Source-bound generated Name continuation under the actual original input.
-/// The afterimage is independently parsed by the existing declaration owners;
+/// The host analyses the afterimage with the original resolved input. The
+/// declaration owners then select the original header from that analysis;
 /// a reporting name or raw substring cannot supply the target. Failure omits
 /// only the optional rename UI and grants no source-action/edit permission.
 #[must_use]
@@ -207,8 +210,9 @@ pub fn extract_proc_rename_command_for_analysis(
     refactoring: &Refactoring,
     source: &str,
     analysis: &AnalysisResult,
+    analyse_after: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
 ) -> Option<ActionCommand> {
-    crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    CurrentSourceContext::capture(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if refactoring.disabled.is_some() {
         return None;
@@ -226,9 +230,8 @@ pub fn extract_proc_rename_command_for_analysis(
         return None;
     }
     let after = refactoring.try_apply(source).ok()?;
-    let mut analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input.clone());
-    let generated = analyser.analyse(&after, "tcl");
-    crate::original_context::CurrentSourceContext::capture(&after, &generated)?;
+    let generated = analyse_after(&after, input);
+    CurrentSourceContext::capture(&after, &generated)?;
     let mut words = Vec::new();
     if input.has_logical_source_name_context() {
         for header in generated.logical_source_procedure_declarations() {
@@ -285,8 +288,8 @@ fn original_enclosing_scope(
         start: 0,
         end: u32::try_from(source.len()).ok()?,
     };
-    for depth in 0..=crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.0 {
-        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+    for depth in 0..=tcl_ide_model::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.0 {
+        if tcl_ide_model::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
             return None;
         }
         let mut next = None;
@@ -342,7 +345,7 @@ fn reject_observable_motion(
 ) -> Result<(), String> {
     use tcl_compiler::command_binding::trace_registrations;
     let mut traced = false;
-    let coverage = crate::executable_regions::visit_checked_analysis_executable_commands(
+    let coverage = executable_regions::visit_checked_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
@@ -357,7 +360,7 @@ fn reject_observable_motion(
             "the document establishes a trace, which can observe the moved code".to_owned(),
         );
     }
-    if coverage != crate::executable_regions::PotentialSourceVisit::Complete {
+    if coverage != executable_regions::PotentialSourceVisit::Complete {
         return Err("the document's commands are not all known, so a trace on the moved code cannot be ruled out".to_owned());
     }
     for root in selected {
@@ -384,7 +387,7 @@ fn reject_observable_motion(
 /// execution frame, current cell or procedure-call equivalence permission.
 struct LogicalExtractionSourceSelection {
     image: tcl_lexer::SourceImage,
-    input: tcl_model::input::ResolvedAnalysisInput,
+    input: ResolvedAnalysisInput,
     invocations: BTreeMap<(u32, u32), Vec<SourceExtractionCommand>>,
     bodies: Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody>,
     block: tcl_lexer::Span,
@@ -659,7 +662,7 @@ fn logical_extraction_source_selection(
         if analysis
             .resolved_input
             .as_ref()
-            .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
+            .is_some_and(ResolvedAnalysisInput::has_logical_source_name_context)
         {
             Some(
                 LogicalExtractionSourceSelection::capture(source, analysis, selected, walk)
@@ -696,7 +699,7 @@ fn observing_regions(
     let mut enclosing: Vec<(u32, u32)> = Vec::new();
     let mut search = frame;
     let mut depth = 0;
-    while !crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+    while !tcl_ide_model::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         let Some((region, opens_frame)) =
             containing_region(source, walk, search, block_start, depth)
         else {
@@ -1297,20 +1300,6 @@ fn render_call_for_config(
     Some(words.join(" "))
 }
 
-#[cfg(test)]
-fn render_call(name: &str, by_value: &[String], by_name: &[String]) -> String {
-    render_call_for_config(
-        name,
-        by_value,
-        by_name,
-        LexerConfig {
-            braced_var: BracedVarStyle::Tcl9Nesting,
-            ..LexerConfig::default()
-        },
-    )
-    .expect("fixed call-rendering fixture has a complete reference")
-}
-
 /// A proc name not already taken by a workspace symbol or a registry command.
 ///
 /// The generated name is a placeholder the user renames straight away, but it
@@ -1352,7 +1341,7 @@ fn unique_proc_name(
             return Some(true);
         }
         for publication in world.declarations() {
-            if crate::original_declaration::literal_name_matches_slot(
+            if declarations::literal_name_matches_slot(
                 candidate,
                 publication.slot(),
                 publication.policy(),
@@ -1363,18 +1352,12 @@ fn unique_proc_name(
         // Reserve genuine declared slots throughout the document too. This
         // avoids changing a later declaration when the new proc is inserted.
         for declaration in analysis.original_procedure_declarations() {
-            if crate::original_declaration::literal_name_matches_publication(
-                candidate,
-                declaration.name(),
-            )? {
+            if declarations::literal_name_matches_publication(candidate, declaration.name())? {
                 return Some(true);
             }
         }
         for declaration in analysis.original_class_declarations() {
-            if crate::original_declaration::literal_name_matches_publication(
-                candidate,
-                declaration.name(),
-            )? {
+            if declarations::literal_name_matches_publication(candidate, declaration.name())? {
                 return Some(true);
             }
         }
@@ -1405,21 +1388,6 @@ fn first_fresh_proc_name(mut taken: impl FnMut(&str) -> Option<bool>) -> Result<
     )
 }
 
-#[cfg(test)]
-fn variable_references(text: &str, style: BracedVarStyle) -> BTreeSet<String> {
-    super::syntax_variable_references(
-        text,
-        LexerConfig {
-            braced_var: style,
-            ..LexerConfig::default()
-        },
-    )
-    .unwrap_or_default()
-    .into_iter()
-    .map(|(name, _)| name)
-    .collect()
-}
-
 /// The variable names `command` names through a registry `VarRead` /
 /// `VarWrite` role — a use that carries no `$`, so the `$name` scan misses it.
 fn role_named_variables(
@@ -1446,9 +1414,3 @@ fn role_named_variables(
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_extract_tests;
