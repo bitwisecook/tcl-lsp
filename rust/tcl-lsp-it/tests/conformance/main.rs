@@ -26,6 +26,8 @@ mod artefacts;
 #[path = "../common/registry.rs"]
 mod common;
 mod engines;
+#[path = "../common/rename_host.rs"]
+mod rename_host;
 mod rows;
 mod tally;
 

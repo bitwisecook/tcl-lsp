@@ -841,7 +841,7 @@ proc holder {} {
             "{needle:?} is inert"
         );
         assert!(
-            tcl_lsp_core::rename::prepare_rename(src, line, col + 1, &analysis).is_none(),
+            tcl_ide_edit::rename::prepare_rename(src, line, col + 1, &analysis).is_none(),
             "{needle:?} is not renameable"
         );
     }
@@ -943,7 +943,7 @@ fn tp_mid_word_brace_does_not_suppress_a_real_variable_read() {
         "find-references must still resolve"
     );
     assert!(
-        tcl_lsp_core::rename::prepare_rename(src, line, col + 1, &analysis).is_some(),
+        tcl_ide_edit::rename::prepare_rename(src, line, col + 1, &analysis).is_some(),
         "the read is renameable"
     );
 }

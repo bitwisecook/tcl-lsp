@@ -550,7 +550,7 @@ fn standalone_optimiser_group_keeps_actual_producer_settings() {
     assert!(rewrite.original_rewrite_batch().is_some());
     let finding = Finding::from(rewrite);
     let guard =
-        tcl_lsp_core::code_actions::DiagnosticEditSource::for_analysis(source, &findings.analysis)
+        tcl_ide_edit::code_actions::DiagnosticEditSource::for_analysis(source, &findings.analysis)
             .unwrap();
     assert!(guard.matches_optimiser_rewrite_group(&[&finding]));
     assert_eq!(

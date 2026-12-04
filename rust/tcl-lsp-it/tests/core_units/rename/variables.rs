@@ -43,11 +43,26 @@ fn rename_104_original_logical_rename_keeps_scalar_parentheses_and_literal_dolla
         assert_eq!(analysis.resolved_input.as_ref(), Some(&input));
         assert!(analysis.allows_lexical_declaration_advice());
         assert!(
-            rename_with_diagnosis(&source, profile, 1, 7, "new", &analysis, None).is_err(),
+            rename_with_diagnosis(
+                &source,
+                profile,
+                1,
+                7,
+                "new",
+                crate::rename_host::rename_analysis(&analysis),
+                None
+            )
+            .is_err(),
             "{name}"
         );
-        let proposal = conditional_variable_rename_with_diagnosis(&source, 1, 7, "new", &analysis)
-            .unwrap_or_else(|error| panic!("{name}: {error:?}"));
+        let proposal = conditional_variable_rename_with_diagnosis(
+            &source,
+            1,
+            7,
+            "new",
+            crate::rename_host::rename_analysis(&analysis),
+        )
+        .unwrap_or_else(|error| panic!("{name}: {error:?}"));
         let width = u32::try_from(name.encode_utf16().count()).unwrap();
         assert_eq!(
             proposal.edits,
@@ -88,10 +103,10 @@ fn rename_104_original_logical_rename_keeps_scalar_parentheses_and_literal_dolla
                 1,
                 7,
                 "new",
-                &analysis,
+                crate::rename_host::rename_analysis(&analysis),
                 None
             ),
-            [] as [tcl_lsp_core::rename::TextEdit; 0]
+            [] as [tcl_ide_edit::rename::TextEdit; 0]
         );
         assert!(
             conditional_variable_rename_with_diagnosis(
@@ -99,7 +114,7 @@ fn rename_104_original_logical_rename_keeps_scalar_parentheses_and_literal_dolla
                 1,
                 7,
                 "new",
-                &analysis,
+                crate::rename_host::rename_analysis(&analysis),
             )
             .is_err(),
             "{name}"
@@ -121,7 +136,7 @@ fn rename_105_rename_array_variable_applying_the_braced_index_edit_does_not_dupl
         1,
         7,
         "data",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(apply_edits(src, &edits), "set data(0) 1\nputs ${data(0)}\n");
@@ -142,7 +157,7 @@ fn rename_106_rename_array_variable_preserves_element_index() {
         1,
         6,
         "data",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "expected array rename edits");
@@ -168,7 +183,7 @@ fn rename_107_rename_array_variable_preserves_index_in_braced_reference() {
         1,
         7,
         "data",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "expected braced array rename edits");
@@ -196,7 +211,7 @@ fn rename_108_rename_from_catch_resultvar_bareword_rewrites_the_original_declara
         1,
         24,
         "resolved",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -237,7 +252,7 @@ fn rename_109_rename_from_proc_param_bareword_declaration_rewrites_every_use() {
         0,
         13,
         "label",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits.len(), 2, "{edits:?}");
@@ -268,7 +283,7 @@ fn rename_110_rename_from_the_callers_canonical_set_rewrites_every_in_proc_globa
         4,
         8,
         "tolerance",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -306,7 +321,7 @@ fn rename_111_rename_from_the_in_proc_global_alias_rewrites_the_callers_canonica
         2,
         14,
         "tolerance",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -344,7 +359,7 @@ fn rename_112_rename_var_applying_the_braced_reference_edit_does_not_duplicate_t
         1,
         7,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(apply_edits(src, &edits), "set y 1\nputs ${y}\n");
@@ -367,7 +382,7 @@ fn rename_113_rename_var_applying_the_dir_view_idiom_edit_produces_valid_tcl() {
         1,
         14,
         "direction",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -382,7 +397,7 @@ fn rename_113_rename_var_applying_the_dir_view_idiom_edit_produces_valid_tcl() {
         1,
         9,
         "direction",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits, [] as [TextEdit; 0]);
@@ -402,7 +417,7 @@ fn rename_114_rename_var_from_definition_site_resolves_without_dollar() {
         0,
         4,
         "newvar",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let texts: std::collections::HashSet<&str> =
@@ -424,10 +439,10 @@ fn rename_115_rename_var_includes_decl_span() {
         1,
         7,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
-    assert_ne!(edits, [] as [tcl_lsp_core::rename::TextEdit; 0]);
+    assert_ne!(edits, [] as [tcl_ide_edit::rename::TextEdit; 0]);
     // Declaration replaces just `x` → `y`; reference
     // replaces `$x` → `$y` so the `$` prefix is preserved.
     let texts: Vec<&str> = edits.iter().map(|e| e.new_text.as_str()).collect();
@@ -448,7 +463,7 @@ fn rename_116_rename_var_preserves_braced_reference_form() {
         1,
         7,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let texts: Vec<&str> = edits.iter().map(|e| e.new_text.as_str()).collect();
@@ -468,7 +483,7 @@ fn rename_117_rename_var_preserves_namespace_qualifier_at_decl() {
         0,
         10,
         "total",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let texts: std::collections::HashSet<&str> =
@@ -490,7 +505,7 @@ fn rename_118_rename_var_rejected_on_same_scope_collision() {
         3,
         10,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.is_empty(), "collision not rejected: {edits:?}");

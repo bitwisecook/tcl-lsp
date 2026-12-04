@@ -35,11 +35,11 @@
 //! IPv4/IPv6 literal is what C-Tcl would also treat as one) carry a
 //! `// tclsh-proof:` note.
 
-use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::refactor::{
+use tcl_ide_edit::refactor::{
     DataGroupDefinition, Refactoring, data_group_tcl, extract_to_datagroup,
     extract_to_datagroup_from_if, extract_to_datagroup_from_switch,
 };
+use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -686,7 +686,7 @@ fn nested_if_inside_when_body_resolves_at_cursor() {
 fn refactoring_title_and_kind() {
     // The title embeds the resolved name and inferred type; the kind is the
     // extract action.
-    use tcl_lsp_core::code_actions::ActionKind;
+    use tcl_ide_edit::ActionKind;
     crate::common::install_surfaces();
     let source = "if {$p eq \"80\"} {\n    drop\n} elseif {$p eq \"443\"} {\n    drop\n}";
     let r = if_dg(source, "ports").expect("result");

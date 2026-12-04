@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_edit::refactor::switch_to_dict;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::refactor::switch_to_dict;
 
-fn run(source: &str, cursor: u32) -> Option<tcl_lsp_core::refactor::Refactoring> {
+fn run(source: &str, cursor: u32) -> Option<tcl_ide_edit::refactor::Refactoring> {
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     switch_to_dict(source, cursor, &analysis, &LineIndex::new(source))
 }
@@ -115,7 +115,7 @@ fn original_dictionary_case_receipt_does_not_grant_native_rewrite_permissions() 
         .expect("selected source action with independent missing permission");
     assert_eq!(
         result.edits,
-        [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
     );
     assert!(
         result
@@ -136,9 +136,12 @@ fn dictionary_conversion_keeps_literal_command_name_data_intact() {
     let nested_braces = "switch -exact -- {$x} {a {{return one}} b {return two}}";
     assert!(convert(nested_braces).is_none_or(|proposal| proposal.edits.is_empty()));
     let analysis = super::lexical_analysis(nested_braces, &registry);
-    let receipt =
-        tcl_lsp_core::refactor::original_exact_case_source_at_analysis(nested_braces, &analysis, 0)
-            .unwrap();
+    let receipt = tcl_ide_edit::refactor::source_subject::original_exact_case_source_at_analysis(
+        nested_braces,
+        &analysis,
+        0,
+    )
+    .unwrap();
     assert_eq!(receipt.pairs()[0].1, "{return one}");
     let ordinary = "switch -exact -- {$x} {a {return one} b {return two}}";
     assert!(convert(ordinary).is_some());

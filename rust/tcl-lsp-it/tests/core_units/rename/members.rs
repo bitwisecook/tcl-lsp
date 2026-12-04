@@ -48,7 +48,7 @@ fn rename_054_original_primary_member_rename_does_not_enter_string_override_fami
         position.line,
         position.character.get(),
         "changed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     )
     .unwrap();
@@ -82,7 +82,7 @@ fn rename_056_rename_classmethod_does_not_corrupt_unrelated_instance_method_call
         2,
         16,
         "hail",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -114,7 +114,7 @@ fn rename_057_rename_classmethod_from_call_site_rewrites_decl_and_inheriting_sub
         7,
         13,
         "lookup",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits.len(), 3, "{edits:?}");
@@ -145,7 +145,7 @@ fn rename_058_rename_disambiguates_property_and_method_sharing_a_name_by_cursor(
         1,
         13,
         "shade",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -162,7 +162,7 @@ fn rename_058_rename_disambiguates_property_and_method_sharing_a_name_by_cursor(
         2,
         11,
         "shade",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -188,7 +188,7 @@ fn rename_059_rename_method_at_call_site_also_works() {
         2,
         25,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.len() >= 3, "{edits:?}");
@@ -214,7 +214,7 @@ fn rename_060_rename_method_at_decl_rewrites_decl_and_calls() {
         1,
         11,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "{edits:?}");
@@ -241,7 +241,7 @@ fn rename_061_rename_method_does_not_rewrite_next_dispatch() {
         5,
         11,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "{edits:?}");
@@ -269,7 +269,7 @@ fn rename_062_rename_method_does_not_rewrite_unrelated_bare_command_with_same_na
         1,
         11,
         "render",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     // Only the declaration is renamed — the bare `format %d 1` call
@@ -290,7 +290,7 @@ fn rename_063_rename_method_external_rewrites_proc_body_sites() {
         1,
         11,
         "yip",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -314,7 +314,7 @@ fn rename_064_rename_method_from_cursor_on_bare_obj_command_call_site() {
         4,
         4,
         "yip",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.len() >= 2, "{edits:?}");
@@ -340,7 +340,7 @@ fn rename_065_rename_method_from_decl_rewrites_external_obj_sites() {
         1,
         11,
         "yip",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     // Declaration + 2 external sites = 3 edits, all "yip".
@@ -369,7 +369,7 @@ fn rename_066_rename_method_from_external_call_site() {
         4,
         3,
         "yip",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.len() >= 2, "{edits:?}");
@@ -393,7 +393,7 @@ fn rename_067_rename_method_rejects_unsafe_new_name() {
         1,
         11,
         "1bad",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.is_empty(), "{edits:?}");
@@ -419,7 +419,7 @@ fn rename_068_rename_method_rewrites_a_my_dispatch_call_inside_a_switch_arm() {
         1,
         11,
         "baz",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -446,7 +446,7 @@ fn rename_069_rename_method_rewrites_bare_created_instance_command_site() {
         1,
         11,
         "yip",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     for e in &edits {
@@ -473,7 +473,7 @@ fn rename_070_rename_method_rewrites_control_flow_nested_my_dispatch() {
         1,
         11,
         "fetchOptions",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits.len(), 2, "decl + nested `my` site: {edits:?}");
@@ -503,7 +503,7 @@ fn rename_071_rename_method_rewrites_my_dispatch_when_class_extended_via_separat
         4,
         11,
         "Assist",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -530,7 +530,7 @@ fn rename_072_rename_method_skipped_outside_class_body() {
         3,
         2,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.is_empty(), "{edits:?}");
@@ -548,7 +548,7 @@ fn rename_073_rename_property_rewrites_control_flow_nested_call_site() {
         1,
         13,
         "shade",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits, [] as [TextEdit; 0]);
@@ -566,7 +566,7 @@ fn rename_074_rename_property_rewrites_decl_and_my_dispatch_call_sites() {
         1,
         13,
         "shade",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edits, [] as [TextEdit; 0]);

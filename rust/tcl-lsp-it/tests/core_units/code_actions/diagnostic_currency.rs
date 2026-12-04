@@ -21,11 +21,12 @@ use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_ide_edit::ActionKind;
+use tcl_ide_edit::code_actions::DiagnosticEditSource;
+use tcl_ide_edit::code_actions::{check_diagnostic_actions, code_actions};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{SourceImage, Span};
-use tcl_lsp_core::code_actions::DiagnosticEditSource;
-use tcl_lsp_core::code_actions::{ActionKind, check_diagnostic_actions, code_actions};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
@@ -128,6 +129,7 @@ fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
         all(),
         Some(&current),
         &report_of(&current.diagnostics),
+        crate::edit_host::analyse_after,
     );
     let fixes: Vec<_> = actions
         .iter()
@@ -148,33 +150,42 @@ fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
             "set y [foo\n# tail",
             all(),
             Some(&current),
-            &report_of(&current.diagnostics)
+            &report_of(&current.diagnostics),
+            crate::edit_host::analyse_after
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     assert_eq!(
         code_actions(
             &format!("{source} "),
             all(),
             Some(&current),
-            &report_of(&current.diagnostics)
+            &report_of(&current.diagnostics),
+            crate::edit_host::analyse_after
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     assert_eq!(
         code_actions(
             source,
             all(),
             Some(&AnalysisResult::default()),
-            &report_of(&current.diagnostics)
+            &report_of(&current.diagnostics),
+            crate::edit_host::analyse_after
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut published = current.diagnostics.clone();
     for row in &mut published {
         row.message = "counterfactual presentation".to_owned();
     }
-    let changed_titles = code_actions(source, all(), Some(&current), &report_of(&published));
+    let changed_titles = code_actions(
+        source,
+        all(),
+        Some(&current),
+        &report_of(&published),
+        crate::edit_host::analyse_after,
+    );
     assert_eq!(
         changed_titles
             .iter()
@@ -190,9 +201,15 @@ fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
         }
     }
     assert!(
-        !code_actions(source, all(), Some(&current), &report_of(&foreign))
-            .iter()
-            .any(|a| a.kind == ActionKind::QuickFix)
+        !code_actions(
+            source,
+            all(),
+            Some(&current),
+            &report_of(&foreign),
+            crate::edit_host::analyse_after
+        )
+        .iter()
+        .any(|a| a.kind == ActionKind::QuickFix)
     );
     let mut changed_config = current.clone();
     changed_config
@@ -205,9 +222,10 @@ fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
             source,
             all(),
             Some(&changed_config),
-            &report_of(&current.diagnostics)
+            &report_of(&current.diagnostics),
+            crate::edit_host::analyse_after
         ),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -281,7 +299,7 @@ incr x
     let other = DiagnosticEditSource::for_analysis(foreign_source, &foreign).unwrap();
     assert_eq!(
         check_diagnostic_actions(&other, all(), &checks, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut foreign_config = config;
     foreign_config.expand_syntax = !config.expand_syntax;
@@ -289,7 +307,7 @@ incr x
     let other = DiagnosticEditSource::for_analysis(source, &foreign).unwrap();
     assert_eq!(
         check_diagnostic_actions(&other, all(), &checks, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut foreign_registry = CommandRegistry::build_default();
     foreign_registry.load_irules();
@@ -297,7 +315,7 @@ incr x
     let other = DiagnosticEditSource::for_analysis(source, &foreign).unwrap();
     assert_eq!(
         check_diagnostic_actions(&other, all(), &checks, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut absent = checks.clone();
     for row in &mut absent {
@@ -305,7 +323,7 @@ incr x
     }
     assert_eq!(
         check_diagnostic_actions(&guard, all(), &absent, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut prose = checks;
     for row in &mut prose {
@@ -340,7 +358,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     let suppressed: HashMap<i32, HashSet<String>> = HashMap::new();
     assert_ne!(
         check_diagnostic_actions(&guard, all(), &checks, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let older_context = tcl_registry::model::resolve_environment("tcl8.4")
         .default_context_registry()
@@ -358,7 +376,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     let older_guard = DiagnosticEditSource::for_analysis(source, &older).unwrap();
     assert_eq!(
         check_diagnostic_actions(&older_guard, all(), &checks, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut missing_unit = unit.clone();
     missing_unit.ir_module.source_metadata_input = None;
@@ -375,7 +393,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     );
     assert_eq!(
         check_diagnostic_actions(&guard, all(), &missing, &disabled, &suppressed),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 

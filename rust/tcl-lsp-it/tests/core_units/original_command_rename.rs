@@ -25,11 +25,11 @@ use tcl_compiler::registry_invocation::{
 use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, original_command_rename_edits,
 };
+use tcl_ide_edit::rename::WorkspaceTextEdit;
 use tcl_lexer::SourceMap;
 use tcl_lsp_core::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity,
 };
-use tcl_lsp_core::rename::WorkspaceTextEdit;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
 
 #[path = "original_command_rename_cut.rs"]

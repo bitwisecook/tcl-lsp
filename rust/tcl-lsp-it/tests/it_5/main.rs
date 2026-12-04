@@ -26,11 +26,15 @@ mod command_prefix_integration;
 #[path = "../common/registry.rs"]
 mod common;
 mod datagroup_residual;
+#[path = "../common/edit_host.rs"]
+mod edit_host;
 mod force_import_shadow_consumers;
 mod issue_2507;
 mod lsp_providers;
 mod mathfunc_and_word_recognition;
 mod minify_residual;
+#[path = "../common/rename_host.rs"]
+mod rename_host;
 mod semantic_tokens_residual;
 mod stub_arg_roles;
 #[path = "../common/token_host.rs"]

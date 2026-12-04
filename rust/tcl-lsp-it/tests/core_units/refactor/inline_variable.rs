@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_edit::refactor::inline_variable;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::refactor::inline_variable;
 
 fn run(source: &str, cursor: u32) -> Option<String> {
     let registry = tcl_registry::model::resolve_environment("tcl8.6")

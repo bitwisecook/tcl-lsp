@@ -20,6 +20,10 @@
 
 #[path = "../common/registry.rs"]
 mod common;
+#[path = "../common/edit_host.rs"]
+mod edit_host;
+#[path = "../common/rename_host.rs"]
+mod rename_host;
 #[path = "../common/token_host.rs"]
 mod token_host;
 

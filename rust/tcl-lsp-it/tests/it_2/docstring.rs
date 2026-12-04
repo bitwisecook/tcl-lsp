@@ -57,9 +57,10 @@
 use tcl_compiler::analyser::utils::extract_body_docstring;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::hover::hover;
+use tcl_ide_edit::code_actions::{code_actions, code_actions_in_program};
+use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_format::formatting::DocstringStyle;
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions, code_actions_in_program};
 
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
@@ -436,6 +437,7 @@ fn generate_stub_text(source: &str, proc_name: &str) -> Option<String> {
         cursor(u32::try_from(line).unwrap(), 0),
         Some(&analysis),
         &report_of(&analysis),
+        crate::edit_host::analyse_after,
     );
     find(&actions, &format!("Generate docstring for '{proc_name}'"))
         .map(|a| a.edits[0].new_text.clone())
@@ -475,7 +477,13 @@ fn generate_stub_action_has_typed_kind() {
     // The editor identifies this source action by its machine-readable kind.
     let src = "proc greet {name} { puts $name }\n";
     let analysis = analyse(src);
-    let actions = code_actions(src, cursor(0, 0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(0, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let act = find(&actions, "Generate docstring for 'greet'").expect("generate action");
     assert_eq!(act.kind, ActionKind::GenerateDocstring, "{act:?}");
     assert_eq!(act.kind.as_str(), "source.generateDocstring");
@@ -552,7 +560,13 @@ fn generate_stub_skipped_for_documented_proc() {
     let src = "# Existing doc\nproc foo {} { puts hi }\n";
     let analysis = analyse(src);
     // Cursor on the proc declaration line (line 1).
-    let actions = code_actions(src, cursor(1, 0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(1, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         find(&actions, "Generate docstring for 'foo'").is_none(),
         "documented proc must not be offered a stub; got titles {:?}",
@@ -568,7 +582,13 @@ fn generate_stub_offered_for_undocumented_proc() {
     // documented/undocumented partition of `insert_docstring_stubs`.
     let src = "proc bar {} { puts bye }\n";
     let analysis = analyse(src);
-    let actions = code_actions(src, cursor(0, 0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(0, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         find(&actions, "Generate docstring for 'bar'").is_some(),
         "undocumented proc should be offered a stub; got titles {:?}",
@@ -584,13 +604,25 @@ fn generate_stub_multiple_procs_each_offered_on_their_line() {
     // per-cursor-line, so each proc is offered a stub on its own line.)
     let src = "proc foo {} { puts hi }\nproc bar {} { puts bye }\n";
     let analysis = analyse(src);
-    let foo = code_actions(src, cursor(0, 0), Some(&analysis), &report_of(&analysis));
+    let foo = code_actions(
+        src,
+        cursor(0, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         find(&foo, "Generate docstring for 'foo'").is_some(),
         "foo offered on its line: {:?}",
         foo.iter().map(|a| &a.title).collect::<Vec<_>>(),
     );
-    let bar = code_actions(src, cursor(1, 0), Some(&analysis), &report_of(&analysis));
+    let bar = code_actions(
+        src,
+        cursor(1, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         find(&bar, "Generate docstring for 'bar'").is_some(),
         "bar offered on its line: {:?}",
@@ -608,7 +640,13 @@ fn generate_stub_absent_when_cursor_off_declaration_line() {
     let src = "set marker 1\nproc qux {z} { puts $z }\n";
     let analysis = analyse(src);
     // Cursor on line 0 (the `set marker` line), NOT the proc line.
-    let actions = code_actions(src, cursor(0, 0), Some(&analysis), &report_of(&analysis));
+    let actions = code_actions(
+        src,
+        cursor(0, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     assert!(
         find(&actions, "Generate docstring for 'qux'").is_none(),
         "off-declaration-line cursor must not offer the stub; got {:?}",
@@ -635,6 +673,7 @@ fn docstring_style_none_offers_no_action() {
         &report_of(&analysis),
         None,
         DocstringStyle::None,
+        crate::edit_host::analyse_after,
     );
     assert!(
         find(&actions, "Generate docstring for 'greet'").is_none(),
@@ -658,8 +697,15 @@ fn docstring_style_preceding_matches_plain_code_actions_default() {
         &report_of(&analysis),
         None,
         DocstringStyle::Preceding,
+        crate::edit_host::analyse_after,
     );
-    let default = code_actions(src, cursor(0, 0), Some(&analysis), &report_of(&analysis));
+    let default = code_actions(
+        src,
+        cursor(0, 0),
+        Some(&analysis),
+        &report_of(&analysis),
+        crate::edit_host::analyse_after,
+    );
     let explicit_edit = &find(&explicit, "Generate docstring for 'greet'")
         .expect("explicit Preceding action")
         .edits[0];
@@ -686,6 +732,7 @@ fn docstring_style_body_inserts_after_the_opening_brace_not_on_decl_line() {
         &report_of(&analysis),
         None,
         DocstringStyle::Body,
+        crate::edit_host::analyse_after,
     );
     let edit = &find(&actions, "Generate docstring for 'greet'")
         .expect("a Body-placement generate action")
@@ -719,6 +766,7 @@ fn docstring_style_body_matches_the_bodys_existing_indent() {
         &report_of(&analysis),
         None,
         DocstringStyle::Body,
+        crate::edit_host::analyse_after,
     );
     let edit = &find(&actions, "Generate docstring for 'greet'")
         .expect("a Body-placement generate action")
@@ -746,6 +794,7 @@ fn docstring_style_body_falls_back_to_four_spaces_for_a_single_line_proc() {
         &report_of(&analysis),
         None,
         DocstringStyle::Body,
+        crate::edit_host::analyse_after,
     );
     let edit = &find(&actions, "Generate docstring for 'greet'")
         .expect("a Body-placement generate action")

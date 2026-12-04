@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::refactor::{Refactoring, inline_proc};
+use tcl_ide_edit::refactor::{Refactoring, inline_proc};
 
 fn action(source: &str, call: &str, dialect: &str) -> Option<Refactoring> {
     let analysis = Analyser::new().analyse(source, dialect);
@@ -72,7 +72,7 @@ fn inline_refuses_a_body_builtin_shadowed_at_the_call_destination() {
     assert!(action.disabled.is_some());
     assert_eq!(
         action.edits,
-        [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
     );
 }
 
@@ -96,7 +96,7 @@ fn logical_inline_keeps_braced_data_and_refuses_erased_or_free_reads() {
         assert!(result.disabled.is_some());
         assert_eq!(
             result.edits,
-            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+            [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
         );
     }
 }
@@ -125,7 +125,7 @@ fn alias_prefix_expansion_defaults_and_arity_follow_public_inline_contract() {
     assert!(result.disabled.is_some());
     assert_eq!(
         result.edits,
-        [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        [] as [tcl_ide_edit::refactor::RefactorEdit; 0]
     );
 }
 

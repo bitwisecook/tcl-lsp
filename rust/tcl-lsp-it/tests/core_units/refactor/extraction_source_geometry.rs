@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lexer::{BracedVarStyle, LexerConfig};
-use tcl_lsp_core::code_actions::ActionKind;
-use tcl_lsp_core::refactor::{
+use tcl_ide_edit::ActionKind;
+use tcl_ide_edit::refactor::{
     RefactorEdit, Refactoring, extract_proc, extract_proc_rename_command_for_analysis,
 };
+use tcl_lexer::{BracedVarStyle, LexerConfig};
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -198,8 +198,13 @@ fn generated_rename_uses_genuine_afterimage_header_and_utf16_with_original_input
         data_group: None,
         disabled: None,
     };
-    let command =
-        extract_proc_rename_command_for_analysis(&refactoring, source, &analysis).unwrap();
+    let command = extract_proc_rename_command_for_analysis(
+        &refactoring,
+        source,
+        &analysis,
+        crate::edit_host::analyse_after,
+    )
+    .unwrap();
     assert_eq!(
         command.string_args[0],
         refactoring.try_apply(source).unwrap()
@@ -216,9 +221,7 @@ fn generated_rename_uses_genuine_afterimage_header_and_utf16_with_original_input
                 analysis.resolved_input.as_ref().unwrap()
             ));
             assert_eq!(after, command.string_args[0]);
-            tcl_compiler::analyser::Analyser::new()
-                .with_resolved_input(input.clone())
-                .analyse(after, "tcl")
+            crate::edit_host::analyse_after(after, input)
         },
     )
     .expect("the feature accepts host-supplied afterimage analysis");
@@ -233,12 +236,25 @@ fn generated_rename_uses_genuine_afterimage_header_and_utf16_with_original_input
         .is_none()
     );
     assert!(
-        extract_proc_rename_command_for_analysis(&refactoring, &format!("{source} "), &analysis)
-            .is_none()
+        extract_proc_rename_command_for_analysis(
+            &refactoring,
+            &format!("{source} "),
+            &analysis,
+            crate::edit_host::analyse_after
+        )
+        .is_none()
     );
     let mut missing = analysis.clone();
     missing.resolved_input = None;
-    assert!(extract_proc_rename_command_for_analysis(&refactoring, source, &missing).is_none());
+    assert!(
+        extract_proc_rename_command_for_analysis(
+            &refactoring,
+            source,
+            &missing,
+            crate::edit_host::analyse_after
+        )
+        .is_none()
+    );
 }
 
 #[test]
@@ -257,13 +273,45 @@ fn generated_rename_does_not_select_rendered_comment_or_nonheader_names() {
         data_group: None,
         disabled: None,
     };
-    assert!(extract_proc_rename_command_for_analysis(&refactoring, source, &analysis).is_none());
+    assert!(
+        extract_proc_rename_command_for_analysis(
+            &refactoring,
+            source,
+            &analysis,
+            crate::edit_host::analyse_after
+        )
+        .is_none()
+    );
     refactoring.edits[0].new_text = "proc generated {} {}\n".to_owned();
-    assert!(extract_proc_rename_command_for_analysis(&refactoring, source, &analysis).is_some());
+    assert!(
+        extract_proc_rename_command_for_analysis(
+            &refactoring,
+            source,
+            &analysis,
+            crate::edit_host::analyse_after
+        )
+        .is_some()
+    );
     refactoring.disabled = Some("source action unavailable".to_owned());
-    assert!(extract_proc_rename_command_for_analysis(&refactoring, source, &analysis).is_none());
+    assert!(
+        extract_proc_rename_command_for_analysis(
+            &refactoring,
+            source,
+            &analysis,
+            crate::edit_host::analyse_after
+        )
+        .is_none()
+    );
     refactoring.disabled = None;
     refactoring.edits[0].start = 999;
     refactoring.edits[0].end = 999;
-    assert!(extract_proc_rename_command_for_analysis(&refactoring, source, &analysis).is_none());
+    assert!(
+        extract_proc_rename_command_for_analysis(
+            &refactoring,
+            source,
+            &analysis,
+            crate::edit_host::analyse_after
+        )
+        .is_none()
+    );
 }

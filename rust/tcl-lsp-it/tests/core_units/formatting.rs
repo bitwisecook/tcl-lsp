@@ -1230,9 +1230,9 @@ fn a_declaration_documents_member_blocks_indent_at_every_depth() {
 
 mod provider_tests {
     use super::analyse_for_formatting;
+    use tcl_ide_edit::rename::TextEdit;
     use tcl_ide_format::formatting::*;
     use tcl_ide_model::positions::LspRange;
-    use tcl_lsp_core::rename::TextEdit;
     use tcl_registry::CommandRegistry;
 
     #[test]
@@ -1252,10 +1252,10 @@ mod provider_tests {
             end_character: 1,
         };
         let expected = formatting_with_analysis(source, &config, &analysis);
-        assert_ne!(expected, [] as [tcl_lsp_core::rename::TextEdit; 0]);
+        assert_ne!(expected, [] as [tcl_ide_edit::rename::TextEdit; 0]);
         assert_ne!(
             range_formatting_with_analysis(source, range, &config, &analysis),
-            [] as [tcl_lsp_core::rename::TextEdit; 0]
+            [] as [tcl_ide_edit::rename::TextEdit; 0]
         );
         let mut unavailable = analysis.clone();
         unavailable.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
@@ -1278,20 +1278,20 @@ mod provider_tests {
         for withdrawn in [&unavailable, &missing, &changed, &foreign] {
             assert_eq!(
                 formatting_with_analysis(source, &config, withdrawn),
-                [] as [tcl_lsp_core::rename::TextEdit; 0]
+                [] as [tcl_ide_edit::rename::TextEdit; 0]
             );
             assert_eq!(
                 range_formatting_with_analysis(source, range, &config, withdrawn),
-                [] as [tcl_lsp_core::rename::TextEdit; 0]
+                [] as [tcl_ide_edit::rename::TextEdit; 0]
             );
         }
         assert_eq!(
             formatting_with_analysis("set replacement 1", &config, &analysis),
-            [] as [tcl_lsp_core::rename::TextEdit; 0]
+            [] as [tcl_ide_edit::rename::TextEdit; 0]
         );
         assert_eq!(
             range_formatting_with_analysis("set replacement 1", range, &config, &analysis),
-            [] as [tcl_lsp_core::rename::TextEdit; 0]
+            [] as [tcl_ide_edit::rename::TextEdit; 0]
         );
     }
 
@@ -1358,7 +1358,7 @@ mod provider_tests {
         };
         assert_eq!(
             range_formatting_with_analysis(source, data, &config, &analysis),
-            [] as [tcl_lsp_core::rename::TextEdit; 0]
+            [] as [tcl_ide_edit::rename::TextEdit; 0]
         );
     }
 
@@ -1464,7 +1464,7 @@ mod provider_tests {
             registry.facts(),
             |_, _| panic!("over-budget input reached the analysis host"),
         );
-        assert_eq!(edits, [] as [tcl_lsp_core::rename::TextEdit; 0]);
+        assert_eq!(edits, [] as [tcl_ide_edit::rename::TextEdit; 0]);
     }
 
     #[test]

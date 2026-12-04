@@ -19,14 +19,21 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{Finding, Report};
+use tcl_ide_edit::code_actions::code_actions;
+use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
 
 fn quick_fixes(source: &str, analysis: &AnalysisResult, report: &Report) -> Vec<CodeAction> {
-    code_actions(source, range(), Some(analysis), report)
-        .into_iter()
-        .filter(|action| action.kind == ActionKind::QuickFix)
-        .collect()
+    code_actions(
+        source,
+        range(),
+        Some(analysis),
+        report,
+        crate::edit_host::analyse_after,
+    )
+    .into_iter()
+    .filter(|action| action.kind == ActionKind::QuickFix)
+    .collect()
 }
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
@@ -133,7 +140,7 @@ fn actual_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_
         .analyse(source, "tcl8.6");
     assert_eq!(
         quick_fixes(source, &supplied, &report),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let partial = apply(
         vec![Finding::from(pair[0].clone())],
@@ -141,7 +148,7 @@ fn actual_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_
     );
     assert_eq!(
         quick_fixes(source, &analysis, &partial),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let changed = source.replace("puts", "list");
     let changed_analysis = Analyser::new()
@@ -149,7 +156,7 @@ fn actual_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_
         .analyse(&changed, "tcl8.6");
     assert_eq!(
         quick_fixes(&changed, &changed_analysis, &report),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut changed_member = pair[0].clone();
     changed_member.replacement.push_str("; injected");
@@ -162,7 +169,7 @@ fn actual_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_
     );
     assert_eq!(
         quick_fixes(source, &analysis, &changed_report),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
 
@@ -194,7 +201,7 @@ fn o127_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_th
         .analyse(source, "tcl8.6");
     assert_eq!(
         quick_fixes(source, &supplied, &report),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let partial = apply(
         vec![Finding::from(pair[0].clone())],
@@ -202,7 +209,7 @@ fn o127_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_th
     );
     assert_eq!(
         quick_fixes(source, &analysis, &partial),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let changed = source.replace("puts", "list");
     let changed_analysis = Analyser::new()
@@ -210,7 +217,7 @@ fn o127_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_th
         .analyse(&changed, "tcl8.6");
     assert_eq!(
         quick_fixes(&changed, &changed_analysis, &report),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
     let mut changed_member = pair[0].clone();
     changed_member.replacement.push_str("; injected");
@@ -223,6 +230,6 @@ fn o127_worker_group_keeps_edits_but_stale_and_incomplete_report_cannot_issue_th
     );
     assert_eq!(
         quick_fixes(source, &analysis, &changed_report),
-        [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        [] as [tcl_ide_edit::CodeAction; 0]
     );
 }

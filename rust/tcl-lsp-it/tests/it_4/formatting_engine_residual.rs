@@ -654,7 +654,7 @@ fn formatting_returns_no_edit_when_already_normalised() {
             reg().facts(),
             analyse_for_formatting
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 

@@ -18,14 +18,14 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
-use tcl_ide_model::positions::LspRange;
-use tcl_lexer::LineIndex;
-use tcl_lsp_core::rename::{
+use tcl_ide_edit::rename::{
     TextEdit, WorkspaceTextEdit, conditional_variable_rename_with_diagnosis,
     cross_document_symbol_edits, method_target_with_access, method_target_with_access_in_workspace,
     namespace_variable_rename_edits, prepare_conditional_variable_rename, prepare_rename, rename,
     rename_with_diagnosis, untargeted_member_rename_target, workspace_symbol_rename_edits,
 };
+use tcl_ide_model::positions::LspRange;
+use tcl_lexer::LineIndex;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 
@@ -75,7 +75,7 @@ fn rename_at_8_6(
         line,
         character,
         new_name,
-        &analyse(source),
+        crate::rename_host::rename_analysis(&analyse(source)),
         None,
     )
     .map_err(|refusal| refusal.reason)
@@ -135,10 +135,35 @@ fn rename_000_conditional_source_alpha_preserves_supplementary_unicode_source_ge
     let source = "set {café🙂} 1\nputs ${café🙂}\n";
     let analysis = analyse_logical(source);
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    assert!(rename_with_diagnosis(source, profile, 1, 7, "new", &analysis, None).is_err());
-    assert!(prepare_conditional_variable_rename(source, 1, 7, &analysis).is_some());
-    let proposal = conditional_variable_rename_with_diagnosis(source, 1, 7, "new", &analysis)
-        .expect("source-local Unicode variable edit");
+    assert!(
+        rename_with_diagnosis(
+            source,
+            profile,
+            1,
+            7,
+            "new",
+            crate::rename_host::rename_analysis(&analysis),
+            None
+        )
+        .is_err()
+    );
+    assert!(
+        prepare_conditional_variable_rename(
+            source,
+            1,
+            7,
+            crate::rename_host::rename_analysis(&analysis)
+        )
+        .is_some()
+    );
+    let proposal = conditional_variable_rename_with_diagnosis(
+        source,
+        1,
+        7,
+        "new",
+        crate::rename_host::rename_analysis(&analysis),
+    )
+    .expect("source-local Unicode variable edit");
     assert_eq!(proposal.generated_source, "set {new} 1\nputs ${new}\n");
     assert_eq!(
         proposal.edits,
@@ -169,7 +194,7 @@ fn rename_000_conditional_source_alpha_preserves_supplementary_unicode_source_ge
             1,
             7,
             "new",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
         )
         .is_err()
     );
@@ -182,8 +207,23 @@ fn rename_001_conditional_source_alpha_proposes_two_edits_without_native_permiss
     let source = "set {x} 1\nputs ${x}\n";
     let analysis = analyse_logical(source);
     assert!(prepare_rename(source, 1, 7, &analysis).is_none());
-    assert!(prepare_conditional_variable_rename(source, 1, 7, &analysis).is_some());
-    let edits = conditional_variable_rename_with_diagnosis(source, 1, 7, "new", &analysis).unwrap();
+    assert!(
+        prepare_conditional_variable_rename(
+            source,
+            1,
+            7,
+            crate::rename_host::rename_analysis(&analysis)
+        )
+        .is_some()
+    );
+    let edits = conditional_variable_rename_with_diagnosis(
+        source,
+        1,
+        7,
+        "new",
+        crate::rename_host::rename_analysis(&analysis),
+    )
+    .unwrap();
     assert_eq!(edits.edits.len(), 2);
     assert_eq!(edits.generated_source, "set {new} 1\nputs ${new}\n");
     assert!(
@@ -192,7 +232,7 @@ fn rename_001_conditional_source_alpha_proposes_two_edits_without_native_permiss
             1,
             7,
             "new",
-            &analysis
+            crate::rename_host::rename_analysis(&analysis)
         )
         .is_err()
     );
@@ -209,7 +249,14 @@ fn rename_002_conditional_source_alpha_refuses_trace_and_string_name_uses() {
         let analysis = analyse(source);
         let line = if source.starts_with("trace") { 2 } else { 1 };
         assert!(
-            conditional_variable_rename_with_diagnosis(source, line, 6, "new", &analysis).is_err(),
+            conditional_variable_rename_with_diagnosis(
+                source,
+                line,
+                6,
+                "new",
+                crate::rename_host::rename_analysis(&analysis)
+            )
+            .is_err(),
             "{source}"
         );
     }
@@ -228,7 +275,7 @@ fn rename_003_logical_rename_proposals_share_qualification_and_reject_unsafe_pub
     for replacement in ["", "::escape", "nested::escape", "has space", "$computed"] {
         assert_eq!(
             cross_document_symbol_edits("::original", replacement, &index, "caller"),
-            [] as [tcl_lsp_core::rename::WorkspaceTextEdit; 0]
+            [] as [tcl_ide_edit::rename::WorkspaceTextEdit; 0]
         );
         assert!(workspace_symbol_rename_edits("::original", replacement, &index).is_none());
     }
@@ -241,8 +288,14 @@ fn rename_004_logical_variable_rename_uses_original_edit_coverage_and_refuses_al
     crate::install_surfaces();
     let source = "set actual 1; puts $actual";
     let analysis = Analyser::new().analyse(source, "tcl");
-    let conditional =
-        conditional_variable_rename_with_diagnosis(source, 0, 4, "changed", &analysis).unwrap();
+    let conditional = conditional_variable_rename_with_diagnosis(
+        source,
+        0,
+        4,
+        "changed",
+        crate::rename_host::rename_analysis(&analysis),
+    )
+    .unwrap();
     assert_eq!(conditional.edits.len(), 2);
     assert_eq!(conditional.generated_source, "set changed 1; puts $changed");
     let source = "proc p {i} {upvar ::n::a($i) data; puts $data}";
@@ -257,10 +310,10 @@ fn rename_004_logical_variable_rename_uses_original_edit_coverage_and_refuses_al
             position.line,
             position.character.get(),
             "changed",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None,
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
     assert!(
         conditional_variable_rename_with_diagnosis(
@@ -268,7 +321,7 @@ fn rename_004_logical_variable_rename_uses_original_edit_coverage_and_refuses_al
             position.line,
             position.character.get(),
             "changed",
-            &analysis
+            crate::rename_host::rename_analysis(&analysis)
         )
         .is_err()
     );

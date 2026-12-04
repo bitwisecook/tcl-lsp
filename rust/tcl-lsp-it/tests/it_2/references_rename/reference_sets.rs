@@ -154,7 +154,7 @@ fn namespace_which_command_probe_navigates_and_renames_945() {
         0,
         6,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(

@@ -19,7 +19,7 @@
 use std::sync::Arc;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::command_binding::SourceAnalysisEntry;
-use tcl_lsp_core::rename::prepare_rename;
+use tcl_ide_edit::rename::prepare_rename;
 use tcl_model::input::TrustedSourceModuleLoader;
 
 #[test]

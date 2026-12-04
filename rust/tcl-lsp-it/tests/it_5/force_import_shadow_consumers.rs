@@ -311,7 +311,7 @@ fn call_hierarchy_prepare_roots_at_the_reached_proc() {
 fn inline_proc_inlines_the_reached_body_not_the_shadowed_local() {
     crate::common::install_surfaces();
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::refactor::inline_proc_in_program(
+        tcl_ide_edit::refactor::inline_proc_in_program(
             MAIN,
             call_offset(),
             analysis,
@@ -358,13 +358,14 @@ fn code_actions_offer_the_reached_body_for_inlining() {
         end_character: 0,
     };
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::code_actions::code_actions_in_program(
+        tcl_ide_edit::code_actions::code_actions_in_program(
             MAIN,
             cursor,
             Some(analysis),
             &report_of(analysis),
             Some(program(exports)),
             tcl_ide_format::formatting::DocstringStyle::Preceding,
+            crate::edit_host::analyse_after,
         )
         .into_iter()
         .filter(|a| a.title.starts_with("Inline proc"))
@@ -510,22 +511,24 @@ fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
         end_character: 0,
     };
     assert_eq!(
-        tcl_lsp_core::code_actions::code_actions(
+        tcl_ide_edit::code_actions::code_actions(
             MAIN,
             cursor,
             Some(&analysis),
-            &report_of(&analysis)
+            &report_of(&analysis),
+            crate::edit_host::analyse_after
         )
         .into_iter()
         .map(|a| a.title)
         .collect::<Vec<_>>(),
-        tcl_lsp_core::code_actions::code_actions_in_program(
+        tcl_ide_edit::code_actions::code_actions_in_program(
             MAIN,
             cursor,
             Some(&analysis),
             &report_of(&analysis),
             None,
-            tcl_ide_format::formatting::DocstringStyle::Preceding
+            tcl_ide_format::formatting::DocstringStyle::Preceding,
+            crate::edit_host::analyse_after
         )
         .into_iter()
         .map(|a| a.title)
@@ -543,13 +546,13 @@ fn rename_retargets_with_the_shadow() {
     // call *reaches*. Rewriting the local one the import deleted would rename
     // an unrelated proc while leaving the call pointing where it always did.
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::rename::rename_in_program(
+        tcl_ide_edit::rename::rename_in_program(
             MAIN,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             call_line(),
             0,
             "renamed",
-            analysis,
+            crate::rename_host::rename_analysis(analysis),
             resolution(exports),
         )
         .map(|edits| {
@@ -595,7 +598,7 @@ fn rename_retargets_with_the_shadow() {
 fn prepare_rename_offers_the_reached_definition() {
     crate::common::install_surfaces();
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::rename::prepare_rename_in_program(
+        tcl_ide_edit::rename::prepare_rename_in_program(
             MAIN,
             call_line(),
             0,
@@ -662,13 +665,13 @@ fn rename_and_references_from_the_local_declaration_agree_on_the_unproven_call()
         "with no covering export the call references the local proc: {unshadowed:?}"
     );
     let (main_s, exports_s) = snapshot(SIBLING_SHADOWS);
-    let renamed = tcl_lsp_core::rename::rename_in_program(
+    let renamed = tcl_ide_edit::rename::rename_in_program(
         MAIN,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         local_line,
         decl_character,
         "renamed",
-        &main_s,
+        crate::rename_host::rename_analysis(&main_s),
         resolution(&exports_s),
     );
     assert!(

@@ -18,10 +18,10 @@
 
 mod rename_hazards {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lexer::LineIndex;
-    use tcl_lsp_core::rename_safety::{
+    use tcl_ide_edit::rename_safety::{
         MethodRenameTarget, method_rename_hazard, namespace_variable_rename_hazard,
     };
+    use tcl_lexer::LineIndex;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -851,8 +851,8 @@ mod rename_hazards {
 }
 
 mod original_receiver_hazard {
+    use tcl_ide_edit::rename_safety::{MethodRenameTarget, method_rename_hazard};
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::rename_safety::{MethodRenameTarget, method_rename_hazard};
 
     use tcl_compiler::analyser::Analyser;
 
@@ -891,10 +891,10 @@ mod original_receiver_hazard {
 
 mod original_hazard_context {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lexer::LineIndex;
-    use tcl_lsp_core::rename_safety::{
+    use tcl_ide_edit::rename_safety::{
         MethodRenameTarget, method_rename_hazard, namespace_variable_rename_hazard,
     };
+    use tcl_lexer::LineIndex;
 
     use std::sync::Arc;
     use tcl_compiler::analyser::Analyser;
@@ -1170,8 +1170,8 @@ mod original_hazard_context {
 
 mod configured_dispatch_receiver {
     use tcl_compiler::analyser::AnalysisResult;
+    use tcl_ide_edit::rename_safety::{MethodRenameTarget, RenameRefusal, method_rename_hazard};
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::rename_safety::{MethodRenameTarget, RenameRefusal, method_rename_hazard};
 
     use tcl_compiler::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
@@ -1280,10 +1280,10 @@ mod configured_dispatch_receiver {
 
 mod checked_rename_hazard_census {
     use tcl_compiler::analyser::AnalysisResult;
-    use tcl_lexer::LineIndex;
-    use tcl_lsp_core::rename_safety::{
+    use tcl_ide_edit::rename_safety::{
         MethodRenameTarget, RenameRefusal, method_rename_hazard, namespace_variable_rename_hazard,
     };
+    use tcl_lexer::LineIndex;
 
     use tcl_compiler::analyser::Analyser;
 

@@ -41,7 +41,7 @@ fn rename_094_rename_inherited_method_from_external_obj_site() {
         7,
         3,
         "vocalise",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -78,7 +78,7 @@ fn rename_095_rename_inherited_method_rewrites_pure_inheritor_my_sites() {
         1,
         11,
         "vocalise",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.iter().all(|e| e.new_text == "vocalise"));
@@ -113,7 +113,7 @@ fn rename_096_rename_inherited_method_rewrites_subclass_instance_obj_sites() {
         1,
         11,
         "vocalise",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.iter().all(|e| e.new_text == "vocalise"));
@@ -144,7 +144,7 @@ fn rename_097_rename_method_leaves_unrelated_same_name_method_untouched() {
         1,
         7,
         "start",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -179,7 +179,7 @@ fn rename_098_rename_method_renames_from_subclass_up_to_base() {
         5,
         7,
         "vocalise",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -215,7 +215,7 @@ fn rename_099_rename_method_renames_sibling_overrides_of_common_base() {
         5,
         7,
         "measure",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines: Vec<u32> = edits.iter().map(|e| e.range.start_line).collect();
@@ -248,7 +248,7 @@ fn rename_100_rename_method_renames_subclass_override() {
         1,
         7,
         "vocalise",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(edits.iter().all(|e| e.new_text == "vocalise"));
@@ -272,7 +272,7 @@ fn rename_101_tp_rename_method_rewrites_an_export_in_a_separate_oo_define_block(
         1,
         12,
         "Bar",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);
@@ -294,7 +294,7 @@ fn rename_102_tp_rename_method_rewrites_its_export_list() {
         1,
         12,
         "Bar",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let applied = apply_edits(src, &edits);

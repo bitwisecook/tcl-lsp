@@ -578,16 +578,16 @@ fn logical_scope_selector_current_image_and_domain_do_not_grant_edits() {
     );
     let stale = format!("{SCOPED} ");
     assert_eq!(
-        tcl_lsp_core::rename::rename(
+        tcl_ide_edit::rename::rename(
             &stale,
             analysis.resolved_profile().unwrap(),
             line,
             character,
             "other",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 
@@ -633,16 +633,16 @@ fn native_source_alias_candidates_cannot_borrow_logical_scope_or_edit_selection(
     let alias = u32::try_from(source.find("link;").unwrap()).unwrap();
     let position = LineIndex::new(source).position_at_utf16(alias, source);
     assert_eq!(
-        tcl_lsp_core::rename::rename(
+        tcl_ide_edit::rename::rename(
             source,
             analysis.resolved_profile().unwrap(),
             position.line,
             position.character.get(),
             "other",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             analysis.resolved_registry()
         ),
-        [] as [tcl_lsp_core::rename::TextEdit; 0]
+        [] as [tcl_ide_edit::rename::TextEdit; 0]
     );
 }
 #[test]

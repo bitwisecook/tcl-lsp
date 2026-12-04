@@ -37,7 +37,7 @@ fn rename_proc_updates_definition_and_all_call_sites() {
         0,
         6,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -72,7 +72,7 @@ fn rename_parent_proc_does_not_edit_a_child_interp_body() {
         1,
         6,
         "bar",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -99,7 +99,7 @@ fn rename_proc_from_call_site_rewrites_declaration_too() {
         1,
         2,
         "salute",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&edits), vec![0, 1, 2], "{edits:?}");
@@ -123,7 +123,7 @@ fn rename_proc_rejected_when_new_name_collides_with_existing_proc() {
         0,
         6,
         "hello",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -148,7 +148,7 @@ fn rename_var_updates_definition_and_reads_with_dollar_preserved() {
         1,
         6,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -182,7 +182,7 @@ fn rename_var_from_definition_site_resolves_without_dollar() {
         0,
         4,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let texts: Vec<&str> = edits.iter().map(|e| e.new_text.as_str()).collect();
@@ -210,7 +210,7 @@ fn rename_local_var_is_scoped_and_leaves_same_named_var_in_other_proc_intact() {
         1,
         8,
         "w",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -247,7 +247,7 @@ fn rename_var_rejected_on_same_scope_collision() {
         3,
         10,
         "y",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(
@@ -280,7 +280,7 @@ fn rename_rejects_syntactically_unsafe_new_names() {
                 0,
                 6,
                 bad,
-                &analysis,
+                crate::rename_host::rename_analysis(&analysis),
                 None
             )
             .is_empty(),
@@ -302,7 +302,7 @@ fn rename_var_also_rejects_unsafe_new_name() {
             1,
             6,
             "bad name",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         )
         .as_slice(),
@@ -325,7 +325,7 @@ fn rename_proc_to_builtin_command_name_is_blocked_with_registry() {
         0,
         6,
         "puts",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(registry.facts()),
     );
     assert!(
@@ -347,7 +347,7 @@ fn rename_proc_to_non_builtin_succeeds_with_registry() {
         0,
         6,
         "salut",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(registry.facts()),
     );
     assert!(
@@ -371,7 +371,7 @@ fn rename_var_to_builtin_name_is_allowed() {
         1,
         6,
         "puts",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         Some(registry.facts()),
     );
     assert!(
@@ -395,7 +395,7 @@ fn rename_unknown_word_yields_no_edits() {
             0,
             6,
             "x",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         )
         .as_slice(),
@@ -417,7 +417,7 @@ fn rename_builtin_without_registry_still_yields_no_edits() {
             0,
             1,
             "show",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         )
         .as_slice(),
@@ -437,7 +437,7 @@ fn rename_out_of_range_and_empty_file_do_not_panic() {
             99,
             0,
             "z",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         )
         .as_slice(),
@@ -450,7 +450,7 @@ fn rename_out_of_range_and_empty_file_do_not_panic() {
             0,
             999,
             "z",
-            &analysis,
+            crate::rename_host::rename_analysis(&analysis),
             None
         )
         .as_slice(),
@@ -464,7 +464,7 @@ fn rename_out_of_range_and_empty_file_do_not_panic() {
             0,
             0,
             "z",
-            &empty,
+            crate::rename_host::rename_analysis(&empty),
             None
         )
         .as_slice(),

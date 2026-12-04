@@ -102,13 +102,13 @@ fn original_math_references_cannot_supply_a_command_word_rename() {
         .unwrap();
     assert!(function_call.original_name_input.is_none());
     let offset = u32::try_from(source.find("local").unwrap()).unwrap();
-    let refusal = tcl_lsp_core::rename::rename_in_program(
+    let refusal = tcl_ide_edit::rename::rename_in_program(
         source,
         tcl_catalogue::profile_for_dialect("tcl8.6"),
         0,
         offset,
         "changed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         tcl_ide_names::call_resolution::CallResolution {
             registry: analysis.resolved_registry(),
             program: None,

@@ -42,7 +42,7 @@ fn object_var_rename_never_rewrites_method_body() {
         2,
         col,
         "w",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert!(!edits.is_empty(), "expected a rename to be produced");
@@ -73,7 +73,7 @@ fn object_var_rename_edits_declaration_and_use() {
         2,
         col,
         "w",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines = edit_lines(&edits);
@@ -138,7 +138,7 @@ fn plain_proc_local_rename_unaffected() {
         3,
         col,
         "total",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines = edit_lines(&edits);
@@ -312,7 +312,7 @@ fn object_var_rename_unifies_declaration_and_all_method_uses() {
         2,
         col,
         "count",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines = edit_lines(&edits);
@@ -406,7 +406,7 @@ fn namespace_variable_rename_unifies_all_aliases() {
         3,
         col,
         "total",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let lines = edit_lines(&edits);

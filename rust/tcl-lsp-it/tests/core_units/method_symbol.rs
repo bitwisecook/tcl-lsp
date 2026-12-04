@@ -136,7 +136,7 @@ fn original_method_selection_leaves_lexical_variable_reads_with_the_variable_own
     ] {
         let mut result = analysis(source);
         let ControlFlow::Break(Some(variable)) =
-            tcl_lsp_core::variable_symbol::select(source, &result, line, character)
+            tcl_ide_names::variable_symbol::select(source, &result, line, character)
         else {
             panic!("genuine lexical variable read");
         };
@@ -152,7 +152,7 @@ fn original_method_selection_leaves_lexical_variable_reads_with_the_variable_own
             .original_variable_symbol_conflicts
             .push(retained_root);
         assert!(matches!(
-            tcl_lsp_core::variable_symbol::select(source, &result, line, character),
+            tcl_ide_names::variable_symbol::select(source, &result, line, character),
             ControlFlow::Break(None)
         ));
         assert!(matches!(

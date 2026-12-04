@@ -124,18 +124,18 @@ fn clay_outline_admits_self_dispatch_but_not_rename() {
         [1]
     );
     for (line, column) in [(0, 13), (1, 9), (2, 20)] {
-        assert!(tcl_lsp_core::rename::prepare_rename(source, line, column, &analysis).is_none());
+        assert!(tcl_ide_edit::rename::prepare_rename(source, line, column, &analysis).is_none());
         assert_eq!(
-            tcl_lsp_core::rename::rename(
+            tcl_ide_edit::rename::rename(
                 source,
                 profile,
                 line,
                 column,
                 "changed",
-                &analysis,
+                crate::rename_host::rename_analysis(&analysis),
                 Some(registry.commands().facts())
             ),
-            [] as [tcl_lsp_core::rename::TextEdit; 0]
+            [] as [tcl_ide_edit::rename::TextEdit; 0]
         );
     }
 }

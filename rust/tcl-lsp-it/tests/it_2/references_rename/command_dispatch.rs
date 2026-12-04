@@ -60,7 +60,7 @@ fn rename_rewrites_the_defining_literal_and_never_the_dispatch_span_945() {
         0,
         6,
         "renamed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -109,7 +109,7 @@ fn rename_from_the_defining_literal_cursor_follows_the_dispatch_945() {
         1,
         8,
         "renamed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -139,7 +139,7 @@ fn rename_abstains_when_a_contributing_constant_has_no_writable_span_945() {
         0,
         6,
         "renamed",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     if has_unsafe_indirect {
@@ -185,7 +185,7 @@ fn rename_rewrites_a_consumed_dispatch_table_literal_m7() {
         0,
         6,
         "sum",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(
@@ -226,7 +226,7 @@ fn rename_itcl_class_proc_rewrites_every_dispatch_spelling() {
         1,
         10,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&edits), vec![1, 2, 4, 5], "{edits:?}");
@@ -262,7 +262,7 @@ fn rename_itcl_class_proc_from_the_call_site_matches_the_declaration() {
         3,
         11,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     let from_decl = rename(
@@ -271,7 +271,7 @@ fn rename_itcl_class_proc_from_the_call_site_matches_the_declaration() {
         1,
         10,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&from_site), vec![1, 3], "{from_site:?}");
@@ -292,7 +292,7 @@ fn rename_plain_namespace_qualified_proc_is_unaffected() {
         3,
         11,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&edits), vec![1, 3], "{edits:?}");
@@ -336,7 +336,7 @@ fn rename_classmethod_does_not_rewrite_a_sibling_namespaces_dispatch() {
         2,
         20,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&edits), vec![2, 4], "{edits:?}");
@@ -372,7 +372,7 @@ fn rename_classmethod_is_scoped_in_the_other_direction_too() {
         8,
         20,
         "produce",
-        &analysis,
+        crate::rename_host::rename_analysis(&analysis),
         None,
     );
     assert_eq!(edit_lines(&edits), vec![8, 10], "{edits:?}");

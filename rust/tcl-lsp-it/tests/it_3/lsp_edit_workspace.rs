@@ -81,7 +81,6 @@ use tcl_ide_workspace::workspace_symbols::{
     IndexedWorkspaceSymbol, MAX_WORKSPACE_SYMBOL_RESULTS, WorkspaceSymbolKind,
 };
 use tcl_lexer::LineIndex;
-use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 

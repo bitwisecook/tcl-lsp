@@ -399,13 +399,13 @@ fn editor_answers(
             .iter()
             .map(position)
             .collect();
-            let mut rename: Vec<String> = tcl_lsp_core::rename::rename(
+            let mut rename: Vec<String> = tcl_ide_edit::rename::rename(
                 source,
                 profile,
                 line,
                 character,
                 "renamed",
-                analysis,
+                crate::rename_host::rename_analysis(analysis),
                 Some(registry.facts()),
             )
             .iter()
