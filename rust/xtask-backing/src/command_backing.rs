@@ -127,14 +127,6 @@ const KNOWN_UNBACKED: &[(&str, &str)] = &[
         "The Tcl 9 clock worker is not registered by the WASM runtime.",
     ),
     (
-        "tcl::clock::GetJulianDayFromEraYearMonthDay",
-        "The Tcl 9 clock worker is not registered by the WASM runtime.",
-    ),
-    (
-        "tcl::clock::GetJulianDayFromEraYearWeekDay",
-        "The Tcl 9 clock worker is not registered by the WASM runtime.",
-    ),
-    (
         "tcl::unsupported::grapheme",
         "Tcl 9.1.0 grapheme-cluster ensemble; requires UAX #29 segmentation tables absent from runtime/rust",
     ),
