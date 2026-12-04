@@ -20,5 +20,6 @@
 
 pub mod bigip_objects;
 pub mod bigip_rules;
+pub mod catalogue_queries;
 pub mod document_views;
 pub mod xc_translate;

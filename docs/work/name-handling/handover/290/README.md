@@ -81,7 +81,7 @@ existing registry lookup and pack reload together.
   paths cover incremental source edits, workspace file discovery and scan
   windows, SpecTcl pack discovery, loading and overlay installation, report
   assembly, LSP rendering and coalesced diagnostic delivery, snapshot hover,
-  and BIG-IP, XC and document-view commands. The F5 adapter supplies
+  and registry, BIG-IP, XC and document-view commands. The F5 adapter supplies
   configuration diagnostics and navigation ranges. The server still admits
   Studio sources, checks reload currency and publishes pack changes. Pack
   generation is pending item 484.

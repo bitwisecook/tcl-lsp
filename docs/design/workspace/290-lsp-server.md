@@ -397,8 +397,8 @@ The transport calls the documents crate for ordered UTF-16 edit batches,
 the workspace crate for candidate discovery, bounded scans and SpecTcl pack
 discovery, loading and overlay installation, diagnostics
 for report assembly, rendering and outbound coalescing, navigation for
-snapshot hover, and commands for BIG-IP, XC, Explorer and diagram
-computation. Source and version checks still surround those calls. The
+snapshot hover, and commands for registry queries, BIG-IP, XC, Explorer and
+diagram computation. Source and version checks still surround those calls. The
 F5 adapter owns model validation, object references and document links.
 The server still admits Studio sources, checks reload currency and publishes
 pack changes. It also owns live document publication transactions,

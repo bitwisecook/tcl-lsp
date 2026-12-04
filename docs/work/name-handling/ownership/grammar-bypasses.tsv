@@ -328,9 +328,9 @@ rust/tcl-ide-edit/src/refactor/inline_proc.rs	scripts	single_command_body:trim	-
 rust/tcl-ide-edit/src/refactor/inline_proc.rs	scripts	single_command_body:trim_start	-	1
 rust/tcl-ide-edit/src/refactor/inline_variable.rs	scripts	inline_variable:trim	-	1
 rust/tcl-ide-edit/src/refactor/mod.rs	scripts	line_indent:trim_start	-	1
-rust/tcl-lsp-server/src/commands/catalogue_queries.rs	scripts	describe_irule_event_command:trim	-	1
-rust/tcl-lsp-server/src/commands/catalogue_queries.rs	scripts	list_subcommands_command:trim	-	1
-rust/tcl-lsp-server/src/commands/catalogue_queries.rs	scripts	suggest_packages_for_symbol_command:trim	-	1
+rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	describe_irule_event:trim	-	1
+rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	list_subcommands:trim	-	1
+rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	suggest_packages_for_symbol:trim	-	1
 rust/tcl-lsp-server/src/commands/document_views.rs	scripts	compiler_explorer_command:trim	-	1
 rust/tcl-lsp-server/src/commands/document_views.rs	scripts	compiler_explorer_view_command:trim	-	1
 rust/tcl-lsp-server/src/commands/xc_translate.rs	scripts	xc_translate_command:trim	-	1
