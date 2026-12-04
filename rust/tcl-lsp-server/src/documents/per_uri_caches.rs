@@ -160,49 +160,10 @@ impl Backend {
     }
 
     fn classify_per_uri_caches(state: &BackendState) {
+        Self::classify_session(&state.session);
         let BackendState {
             // The group.
-            session:
-                crate::Session {
-                    workspace:
-                        tcl_lsp_session::workspace_state::WorkspaceState {
-                            autoloaded_library_uris: _,
-                            rehomed_source_seeds: _,
-                            workspace_index: _,
-                            package_resolver: _,
-                            workspace_folders: _,
-                            workspace_scan_gate: _,
-                            workspace_scan_ready: _,
-                            class_factory_generation: _,
-                        },
-                    tokens:
-                        crate::TokenState {
-                            last_semantic_tokens: _,
-                            semantic_tokens_refresh_asked: _,
-                            semantic_tokens_convergence: _,
-                            semantic_tokens_refresh_pending: _,
-                        },
-                    database:
-                        crate::DbState {
-                            // Retired by the database's publication path.
-                            db_files: _,
-                            db_tombstones: _,
-                            db_project_members: _,
-                            // Keyed by folder URI.
-                            folder_db_configs: _,
-                            folder_db_config_tombstones: _,
-                            // Session-wide inputs and guards.
-                            analyser_inputs_gate: _,
-                            db: _,
-                            db_project: _,
-                            db_config: _,
-                        },
-                    documents: _,
-                    client: _,
-                    edit_order: _,
-                    environment_notice: _,
-                    store: _,
-                },
+            session: _,
             workspace_class_analyses: _,
             // Per-URI, owned by a dedicated path (see the doc comment).
             diag_slots: _,
@@ -282,6 +243,49 @@ impl Backend {
             live_publication_uri_generations: _,
             live_publication_gate: _,
         } = state;
+    }
+
+    fn classify_session(session: &crate::Session<crate::DocumentState>) {
+        let crate::Session {
+            workspace:
+                tcl_lsp_session::workspace_state::WorkspaceState {
+                    autoloaded_library_uris: _,
+                    rehomed_source_seeds: _,
+                    workspace_index: _,
+                    package_resolver: _,
+                    workspace_folders: _,
+                    workspace_scan_gate: _,
+                    workspace_scan_ready: _,
+                    class_factory_generation: _,
+                },
+            tokens:
+                crate::TokenState {
+                    last_semantic_tokens: _,
+                    semantic_tokens_refresh_asked: _,
+                    semantic_tokens_convergence: _,
+                    semantic_tokens_refresh_pending: _,
+                },
+            database:
+                crate::DbState {
+                    // Retired by the database's publication path.
+                    db_files: _,
+                    db_tombstones: _,
+                    db_project_members: _,
+                    // Keyed by folder URI.
+                    folder_db_configs: _,
+                    folder_db_config_tombstones: _,
+                    // Session-wide inputs and guards.
+                    analyser_inputs_gate: _,
+                    db: _,
+                    db_project: _,
+                    db_config: _,
+                },
+            documents: _,
+            client: _,
+            edit_order: _,
+            environment_notice: _,
+            store: _,
+        } = session;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry
