@@ -86,7 +86,7 @@ impl Backend {
         };
         *self.disabled_diagnostics.lock().await = skip;
         if let Some(flag) = settings_environment_kind_enabled(&params.settings) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
         // The writes above land immediately, ahead of the coalesced
         // re-pull below, so they retire the scheduler's cached inputs on their

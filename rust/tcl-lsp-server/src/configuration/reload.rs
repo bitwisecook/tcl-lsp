@@ -69,7 +69,7 @@ impl Backend {
         // Whatever the client answered, the setting that decides whether a
         // notice may be shown is applied as far as it will be, so a notice
         // waiting on the first pull can decide.
-        self.environment_notice.mark_config_settled();
+        self.session.environment_notice.mark_config_settled();
         // Both applies can move a document's dialect: `apply_global_config`
         // rewrites the session `default_dialect`, and `apply_folder_configs`
         // replaces the per-folder `tclLsp.dialect` map.  Every already-open

@@ -173,7 +173,7 @@ impl Backend {
             proposal: None,
         }
         .capture(
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             analyser_diags
                 .iter()
                 .any(|diagnostic| matches!(diagnostic.code, DiagCode::W120 | DiagCode::W123)),
@@ -184,7 +184,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
         )
         .await;
@@ -192,7 +192,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
             inputs.dialect,
         )

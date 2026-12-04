@@ -4184,6 +4184,7 @@ dependencies = [
  "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-db",
+ "tcl-model",
  "tcl-session",
  "tcl-source-store",
  "tokio",

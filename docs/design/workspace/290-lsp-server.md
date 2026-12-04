@@ -390,7 +390,7 @@ and rename tier order moved into `tcl-session`. The LSP host, CLI and MCP
 call the shared policy where they resolve those inputs. The language-server
 session owns the outbound client interface, runtime, source provider,
 tracked document store, edit ordering, workspace roots and scan readiness,
-workspace index, database state and memoised document reads, environment
+workspace index and package resolver, database state and memoised document reads, environment
 notices and semantic-token convergence state.
 
 The transport calls the documents crate for ordered UTF-16 edit batches,

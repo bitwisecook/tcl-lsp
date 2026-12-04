@@ -27,6 +27,31 @@ use tokio::sync::Mutex;
 
 use crate::tracked_locks::TrackedRwLock;
 
+/// Tcl package and autoload queries over the session's selected sources.
+pub type PackageResolver =
+    tcl_ide_workspace::package_resolver::PackageResolver<LoaderIndexAnalyser>;
+
+/// Compiler analysis for a selected package index source.
+#[derive(Debug)]
+pub struct LoaderIndexAnalyser;
+
+impl tcl_ide_workspace::package_resolver::LoaderIndexAnalysis for LoaderIndexAnalyser {
+    fn analyse_index(
+        source: &str,
+        input: tcl_model::input::ResolvedAnalysisInput,
+        structure_only: bool,
+    ) -> tcl_compiler::analyser::AnalysisResult {
+        let profile = input.analyser_profile();
+        let analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+        let mut analyser = if structure_only {
+            analyser.structure_only()
+        } else {
+            analyser
+        };
+        analyser.analyse(source, profile.name)
+    }
+}
+
 /// The workspace roots, index and publication gates belonging to one session.
 pub struct WorkspaceState {
     /// Workspace folder roots received from `initialize` /
@@ -41,6 +66,13 @@ pub struct WorkspaceState {
     /// completion enumerate procs from sibling files.
     /// `Arc` so the detached diagnostics task can update it off the event loop.
     pub workspace_index: Arc<TrackedRwLock<WorkspaceIndex>>,
+    /// Tcl package database scanned from the workspace + `TCLLIBPATH`: the
+    /// `pkgIndex.tcl` / `tclIndex` index used to resolve a `package require`
+    /// to the files it loads (and transitively what *they* require). The
+    /// diagnostics worker consults it to refine W120 — e.g. to see that a
+    /// `package require myTkPackage` (transitively) pulls in Tk.
+    /// Rebuilt by `scan_workspace_folders`.
+    pub package_resolver: Arc<tokio::sync::RwLock<PackageResolver>>,
     /// Held for the duration of every `scan_workspace_folders` call (the
     /// blocking tree walk + analysis that rebuilds `package_resolver`).
     /// `ensure_autoload_indexed` acquires (and immediately releases) this
@@ -86,6 +118,7 @@ impl WorkspaceState {
         Self {
             workspace_folders: Mutex::new(Vec::new()),
             workspace_index: Arc::new(TrackedRwLock::new("workspace_index", index)),
+            package_resolver: Arc::new(tokio::sync::RwLock::new(PackageResolver::new())),
             workspace_scan_gate: Mutex::new(()),
             workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
             class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),

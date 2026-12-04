@@ -90,7 +90,7 @@ impl Backend {
             .capture_logical_declaration_targets(&call, targets)
             .await?;
         self.with_current_declaration_sources(caller, selected, epoch, |uri, document, _, span| {
-            let resolver = self.package_resolver.try_read().ok()?;
+            let resolver = self.session.workspace.package_resolver.try_read().ok()?;
             if resolver_revision.is_some_and(|revision| resolver.revision() != revision) {
                 return None;
             }

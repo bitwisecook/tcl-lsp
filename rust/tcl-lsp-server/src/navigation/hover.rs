@@ -341,7 +341,7 @@ impl Backend {
                 selected,
                 epoch,
                 |_, target, current_analysis, span| {
-                    let resolver = self.package_resolver.try_read().ok()?;
+                    let resolver = self.session.workspace.package_resolver.try_read().ok()?;
                     if resolver.revision() != resolver_revision {
                         return None;
                     }

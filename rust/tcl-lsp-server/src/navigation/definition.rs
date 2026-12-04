@@ -263,7 +263,7 @@ impl Backend {
                     pos.character,
                 )
             {
-                let resolver = self.package_resolver.read().await;
+                let resolver = self.session.workspace.package_resolver.read().await;
                 let resolver_revision = resolver.revision();
                 let candidates = request.files(&resolver);
                 drop(resolver);
@@ -367,7 +367,13 @@ impl Backend {
         drop(index);
         let inputs_epoch = self.diag_inputs_epoch();
         let factory_generation = *self.session.workspace.class_factory_generation.read().await;
-        let resolver_revision = self.package_resolver.read().await.revision();
+        let resolver_revision = self
+            .session
+            .workspace
+            .package_resolver
+            .read()
+            .await
+            .revision();
         Ok(request != observation.request
             || inputs_epoch != observation.inputs_epoch
             || factory_generation != observation.factory_generation
@@ -849,7 +855,7 @@ impl Backend {
             location: ReadonlyDeclarationLocation::Original(Box::new(location)),
         }];
         self.with_current_declaration_sources(caller, targets, epoch, |uri, document, _, span| {
-            let resolver = self.package_resolver.try_read().ok()?;
+            let resolver = self.session.workspace.package_resolver.try_read().ok()?;
             let index = self.session.workspace.workspace_index.try_read().ok()?;
             if resolver.revision() != resolver_revision
                 || index.document_revision(uri.as_str()) != revision

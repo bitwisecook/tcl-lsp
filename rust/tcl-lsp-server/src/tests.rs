@@ -112,6 +112,10 @@ fn test_backend_state_over(
             Arc::new(vfs::NativeStore),
             DbState::new(db, db_config),
             new_workspace_index(),
+            Arc::new(environment_notice::EnvironmentNotice::load(
+                &vfs::NativeStore,
+                None,
+            )),
         ),
         diagnostic_publisher,
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
@@ -132,7 +136,6 @@ fn test_backend_state_over(
         original_declaration_registry: Mutex::new(
             tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
-        package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
         recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
         rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
@@ -181,10 +184,6 @@ fn test_backend_state_over(
         client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
         client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
         conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
-        environment_notice: Arc::new(environment_notice::EnvironmentNotice::load(
-            &vfs::NativeStore,
-            None,
-        )),
         workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
         warm_task: std::sync::Mutex::new(None),
         watched_file_change_gate: Arc::new(Mutex::new(())),

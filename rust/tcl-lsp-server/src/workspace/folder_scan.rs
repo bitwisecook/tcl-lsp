@@ -24,8 +24,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use crate::package_source::PackageResolver;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_lsp_workspace::{WorkspaceScanTaskWindow, collect_tcl_files};
 use tokio::sync::Semaphore;
 use tower_lsp_server::jsonrpc;
@@ -375,7 +375,7 @@ impl Backend {
         expected_class_factory_generation: u64,
         package_inputs_current: bool,
     ) -> bool {
-        let mut published = self.package_resolver.write().await;
+        let mut published = self.session.workspace.package_resolver.write().await;
         if !package_inputs_current {
             return false;
         }

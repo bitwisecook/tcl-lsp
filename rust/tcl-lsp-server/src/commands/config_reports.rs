@@ -208,7 +208,7 @@ impl Backend {
             "workspace_scan_max_files": workspace_scan_max_files,
             // Session-wide: whether the tool-environment explanation may be
             // shown (`tclLsp.notifications.environmentKind`).
-            "notifications_environment_kind": self.environment_notice.enabled(),
+            "notifications_environment_kind": self.session.environment_notice.enabled(),
             "spec_packs": spec_packs,
             "spec_packs_loaded": spec_packs_loaded,
             "spec_pack_publication": spec_pack_publication,

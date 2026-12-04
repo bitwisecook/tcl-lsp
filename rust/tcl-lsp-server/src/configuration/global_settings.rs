@@ -262,7 +262,7 @@ impl Backend {
         // explanation may be shown. Read when a notice is about to go out, so
         // a change applies to the next one without a restart.
         if let Some(flag) = settings_environment_kind_enabled(cfg) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
         if let Some(profile) = cfg
             .get("optimiser")

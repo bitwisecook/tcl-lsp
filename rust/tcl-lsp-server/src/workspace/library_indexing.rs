@@ -107,7 +107,7 @@ impl Backend {
                 let target = analysis.resolved_profile().and_then(|profile| {
                     tcl_native_model::InvocationDialect::of_profile(profile).tcl_version
                 });
-                let resolver = self.package_resolver.read().await;
+                let resolver = self.session.workspace.package_resolver.read().await;
                 for requirement in &available {
                     for file in resolver.resolve_requirement_advice(requirement, target) {
                         if !files.contains(&file) {
@@ -135,7 +135,15 @@ impl Backend {
         if current.text.as_ref() != source {
             return Ok(None);
         }
-        if self.package_resolver.read().await.revision() != resolver_revision {
+        if self
+            .session
+            .workspace
+            .package_resolver
+            .read()
+            .await
+            .revision()
+            != resolver_revision
+        {
             return Ok(None);
         }
         let current_analysis = self
@@ -164,7 +172,7 @@ impl Backend {
         &self,
         coordinates: &[tcl_core_types::ByteCommandSlot],
     ) -> (Vec<PathBuf>, u64) {
-        let resolver = self.package_resolver.read().await;
+        let resolver = self.session.workspace.package_resolver.read().await;
         let files = coordinates
             .iter()
             .find_map(|coordinate| {
@@ -197,7 +205,15 @@ impl Backend {
             })
             .collect::<Vec<_>>();
         if requirements.is_empty() {
-            return (Vec::new(), self.package_resolver.read().await.revision());
+            return (
+                Vec::new(),
+                self.session
+                    .workspace
+                    .package_resolver
+                    .read()
+                    .await
+                    .revision(),
+            );
         }
         drop(self.session.workspace.workspace_scan_gate.lock().await);
         // This document's own `auto_path` mutations, folded in first: the
@@ -212,7 +228,7 @@ impl Backend {
             let dirs = document_auto_path_dirs(uri, analysis);
             let modules = document_module_paths(uri, source, analysis);
             if !dirs.is_empty() || modules.as_ref().is_some_and(|(_, roots)| !roots.is_empty()) {
-                let mut resolver = self.package_resolver.write().await;
+                let mut resolver = self.session.workspace.package_resolver.write().await;
                 for dir in &dirs {
                     resolver.scan_path_in(self.session.store.as_ref(), dir);
                 }
@@ -247,7 +263,7 @@ impl Backend {
         };
 
         {
-            let resolver = self.package_resolver.read().await;
+            let resolver = self.session.workspace.package_resolver.read().await;
             let mut files: Vec<PathBuf> = Vec::new();
             for req in requirements {
                 // The document's own constraint decides which release is
@@ -392,7 +408,7 @@ impl Backend {
         };
         let epoch = self.diag_inputs_epoch();
         drop(self.session.workspace.workspace_scan_gate.lock().await);
-        let mut files = request.files(&*self.package_resolver.read().await);
+        let mut files = request.files(&*self.session.workspace.package_resolver.read().await);
         let (required, _) = self
             .required_library_files(uri, source, analysis, request.head_offset())
             .await;

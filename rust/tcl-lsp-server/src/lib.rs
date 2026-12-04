@@ -87,7 +87,6 @@ use std::task::Poll;
 use tcl_compiler::compiler_checks::DiagCode;
 
 use crate::client_sink::ClientSink;
-use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
@@ -121,6 +120,7 @@ use tcl_ide_symbols::folding::FoldKind;
 use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 use tower_lsp_server::jsonrpc;
@@ -591,13 +591,6 @@ pub struct BackendState {
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
         Mutex<tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry>,
-    /// Tcl package database scanned from the workspace + `TCLLIBPATH`: the
-    /// `pkgIndex.tcl` / `tclIndex` index used to resolve a `package require`
-    /// to the files it loads (and transitively what *they* require). The
-    /// diagnostics worker consults it to refine W120 — e.g. to see that a
-    /// `package require myTkPackage` (transitively) pulls in Tk.
-    /// Rebuilt by `scan_workspace_folders`.
-    package_resolver: Arc<RwLock<PackageResolver>>,
     /// The malformed-document recognition memo shares workspace/index labels
     /// across edits. Its package layer additionally retains the complete caller
     /// input, typed requirements/preferences and each captured provider's source,
@@ -847,12 +840,6 @@ pub struct BackendState {
     /// [`Backend::refresh_external_pack_watchers`] long after `initialize`.
     client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool,
     conditional_variable_rename_supported: std::sync::atomic::AtomicBool,
-    /// The one-time explanation shown when a document resolves to a tool
-    /// environment (Vivado, Quartus, …), with the state that keeps it to once
-    /// per environment per session and never again after a dismissal. Shared
-    /// with the task that presents it, so no lock of the backend's is held
-    /// while the client is awaited. See [`environment_notice`].
-    environment_notice: Arc<environment_notice::EnvironmentNotice>,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
     /// analysis that resolves a cross-file constructor (`set d [::other::Cls
     /// new]`) by feeding the workspace class set to instance inference.
@@ -993,6 +980,7 @@ impl Backend {
                 store,
                 DbState::new(initial.db, initial.db_config),
                 new_workspace_index(),
+                initial.environment_notice,
             ),
             diagnostic_publisher: initial.diagnostic_publisher,
             document_transforms: std::sync::Mutex::new(
@@ -1015,7 +1003,6 @@ impl Backend {
             original_declaration_registry: Mutex::new(
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
-            package_resolver: Arc::new(RwLock::new(PackageResolver::new())),
             recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
@@ -1058,7 +1045,6 @@ impl Backend {
             client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
-            environment_notice: initial.environment_notice,
             workspace_class_analyses: Arc::new(Mutex::new(HashMap::new())),
             warm_task: std::sync::Mutex::new(None),
             watched_file_change_gate: Arc::new(Mutex::new(())),

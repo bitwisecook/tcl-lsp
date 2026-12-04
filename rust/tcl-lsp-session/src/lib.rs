@@ -45,6 +45,7 @@ use client_sink::ClientSink;
 use db_state::DbState;
 use document_store::DocumentStore;
 use edit_order::EditOrder;
+use environment_notice::EnvironmentNotice;
 use token_state::TokenState;
 use vfs::SourceStore;
 use workspace_state::WorkspaceState;
@@ -65,6 +66,8 @@ pub struct Session<D> {
     pub tokens: TokenState,
     /// Project indexing and scan readiness.
     pub workspace: WorkspaceState,
+    /// Configuration and dismissal state for tool environment notices.
+    pub environment_notice: Arc<EnvironmentNotice>,
 }
 
 impl<D> Session<D> {
@@ -75,6 +78,7 @@ impl<D> Session<D> {
         store: Arc<dyn SourceStore>,
         database: DbState,
         workspace_index: tcl_ide_workspace::workspace_index::WorkspaceIndex,
+        environment_notice: Arc<EnvironmentNotice>,
     ) -> Self {
         Self {
             client,
@@ -84,6 +88,7 @@ impl<D> Session<D> {
             database,
             tokens: TokenState::default(),
             workspace: WorkspaceState::new(workspace_index),
+            environment_notice,
         }
     }
 }

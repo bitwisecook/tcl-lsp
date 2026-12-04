@@ -21,6 +21,7 @@ tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-session = { path = "../tcl-session" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-compiler = { path = "../tcl-compiler" }
 tokio = { version = "1", default-features = false, features = ["sync"] }

@@ -22,10 +22,10 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::package_source::PackageResolver;
 use ls_types::{Diagnostic, Uri};
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 

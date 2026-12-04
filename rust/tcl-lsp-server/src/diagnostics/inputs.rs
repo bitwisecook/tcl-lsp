@@ -179,7 +179,7 @@ impl Backend {
             rehomed_source_seeds: Arc::clone(&self.session.workspace.rehomed_source_seeds),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
-            package_resolver: Arc::clone(&self.package_resolver),
+            package_resolver: Arc::clone(&self.session.workspace.package_resolver),
             package_prefer: self.default_package_prefer().await,
             provider_dialects: provider_source::ProviderDialectSources::of(self),
             recovery_names: Arc::clone(&self.recovery_names),

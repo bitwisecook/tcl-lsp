@@ -307,7 +307,7 @@ impl Backend {
         };
         *self.disabled_diagnostics.lock().await = skip;
         if let Some(flag) = settings_environment_kind_enabled(opts) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
     }
 
@@ -428,10 +428,10 @@ impl Backend {
         let Some(resolved) = tcl_registry::model::resolve_known_environment(dialect) else {
             return;
         };
-        if !self.environment_notice.wants(&resolved.definition) {
+        if !self.session.environment_notice.wants(&resolved.definition) {
             return;
         }
-        crate::rt::spawn(Arc::clone(&self.environment_notice).offer(
+        crate::rt::spawn(Arc::clone(&self.session.environment_notice).offer(
             self.session.client.clone(),
             Arc::clone(&resolved.definition),
         ));

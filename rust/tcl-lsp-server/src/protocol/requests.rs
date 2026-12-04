@@ -56,7 +56,7 @@ impl Backend {
             client_supports_conditional_rename(&params),
             std::sync::atomic::Ordering::Relaxed,
         );
-        self.environment_notice.set_client_capabilities(
+        self.session.environment_notice.set_client_capabilities(
             client_supports_message_action_items(&params),
             client_supports_show_document(&params),
         );
@@ -97,7 +97,7 @@ impl Backend {
             .client
             .log_message(MessageType::INFO, "tcl-lsp-server initialised".to_owned())
             .await;
-        if let Some(warning) = self.environment_notice.take_load_warning() {
+        if let Some(warning) = self.session.environment_notice.take_load_warning() {
             self.session
                 .client
                 .log_message(MessageType::WARNING, warning)

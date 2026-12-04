@@ -22,10 +22,10 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::package_source::PackageResolver;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::workspace_state::PackageResolver;
 use tokio::sync::RwLock;
 use tower_lsp_server::ls_types::Uri;
 
