@@ -64,7 +64,9 @@ LSP_CLIENT_DIR = REPO_ROOT / ".claude" / "skills" / "lsp-client"
 #: Inputs compiled into the binaries; a file here newer than the binary means
 #: the binary does not reflect the working tree.
 SOURCE_ROOTS = ("rust", "specs", "Cargo.toml", "Cargo.lock")
-SKIP_DIRS = {"target", "node_modules", "__pycache__", ".git"}
+# `tests`, `benches` and `examples` hold no binary inputs (golden snapshots
+# rewritten by xtask would otherwise mark a fresh build stale).
+SKIP_DIRS = {"target", "node_modules", "__pycache__", ".git", "tests", "benches", "examples"}
 TCLSH_DIR = Path(os.environ.get("TCL_PROBE_TCLSH_DIR", "/root/.local/bin"))
 #: Dialects a stock tclsh can act as an oracle for. `auto` (no --dialect)
 #: falls back to tcl8.6, the CLI's own default.
