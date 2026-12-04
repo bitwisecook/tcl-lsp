@@ -584,3 +584,39 @@ Session applies and resolves the formatting settings, source-style width
 and built-in signature exclusions. The longest matching workspace folder
 supplies overrides. Commands read the global formatter width for effective
 configuration and INI export.
+
+## Remaining transport extraction (item 644)
+
+On 4 December 2026 the owner moved the remaining extraction to item 644.
+At `577941d53`, the transport contains 49,614 lines across 162 Rust paths
+under `rust/tcl-lsp-server/src` without `test` in their path names. Of
+those, 115 have inherent `Backend` implementations. The original
+approximately 2,600-line transport target applies to item 644. The
+shipped catalogue remains on the native host. The approved native limit
+is 464. Browser and WASI measure 239 and 232 dependencies, respectively.
+[Plan](../../work/name-handling/plan.md)
+
+1. **Session and Documents.** Move remaining editor and resource
+   configuration ownership, edit and workspace readiness coordination,
+   tracked document transforms and joint publication checks into their
+   existing owners. Route the transport's direct `tcl-lsp-db` access
+   through Session. Preserve the source, lease and generation checks
+   across capture, worker execution and final publication.
+2. **Workspace and Diagnostics.** Move folder, watcher and pack reload
+   orchestration, source refresh and readiness into Workspace. Move
+   source-bound diagnostic capture, direct and proposal report work,
+   cache and delivery transactions into Diagnostics with Session supplying
+   tracked reads. Keep the established document, database and publisher
+   lock order and progress notifications.
+3. **Navigation and Commands.** Move the remaining hover, definitions,
+   references, workspace symbols, rename, method families, completion,
+   signature help, inlay hints, links and command orchestration into
+   their owners. Retain the existing source currency checks and public
+   error and result shapes. Keep native, browser and WASI routing on the
+   shared framed service.
+4. **Verification.** Recount the transport and the target dependency
+   cones, regenerate the rank policy from the ledger and compare complete
+   test failure names against the new base. Re-run release latency with
+   a corpus the hosts can finish. Items 594 and 638 record the measured
+   build-time and edit latency differences. Item 286 covers the database
+   home. Items 480 and 484 cover the registry read interfaces.

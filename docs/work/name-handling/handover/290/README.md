@@ -1244,3 +1244,15 @@ recursive function's input 8. Tclsh 9.0 and 9.1 return `{1 1}` for
 the direct and sibling classmethod invocations. Tclsh 8.6 lacks
 `classmethod`. Tclsh 8.4, Tclsh 8.5 and Jim lack TclOO.
 [Focused protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47415193589/artifacts/15890351430)
+
+## Closing scope agreed on 4 December 2026
+
+The owner agreed to track the remaining extraction in item 644. The
+shipped seven crates, shared Session and native, browser and WASI wiring
+are covered by item 290. At `577941d53` the transport has 49,614 Rust
+lines in its 162 paths without `test` in their names. It still has 115
+paths with inherent `Backend` methods and uses `tcl-lsp-db` directly.
+The measured normal dependency counts, excluding the transport
+package itself, are 464 native, 239 browser and 232 WASI. The native
+count includes the installed catalogue.
+[Remaining extraction](../../../../design/workspace/290-lsp-server.md#remaining-transport-extraction-item-644)
