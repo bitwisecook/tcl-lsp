@@ -48,3 +48,9 @@ three pack-boundary cases passed. The broader public core targets add
 16 failing names and lose one relative to `fe504447`. Items 574–581
 track the new names. The database and server add none against the
 same base. [Full comparison](../289/README.md#completed-native-integration-comparison-on-4-december-2026)
+
+The hosted license check caught abbreviated notices under the new
+integration crate paths. The moved fixtures and extracted source now
+carry the repository's canonical notice. Compared with `2e1941cd`,
+the license checker reports 80 inherited failures and zero additional
+failing paths.

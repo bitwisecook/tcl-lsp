@@ -223,7 +223,7 @@ fn trace_source_analysis(
     source_len: usize,
     bindings: &SourceCommandBindings,
 ) {
-    use crate::command_binding::SourceOriginProjection;
+    use super::source_origin::SourceOriginProjection;
 
     if let Some(start) = start {
         root_owner_work::report(stage);

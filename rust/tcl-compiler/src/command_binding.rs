@@ -848,8 +848,6 @@ pub use mutation_summary::{
 };
 use source_analysis_driver::root_source_execution_context;
 pub use source_origin::SourceOriginLexical;
-#[cfg(any(test, debug_assertions))]
-use source_origin::SourceOriginProjection;
 use source_origin::{source_activation_name, source_called_body_activation_name};
 use source_walk::{
     PreparedSourceNativeInvocation, SourceBodyEntryPurpose, SourceConditionalHandlerNormal,
