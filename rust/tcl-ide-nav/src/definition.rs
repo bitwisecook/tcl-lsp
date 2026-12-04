@@ -70,8 +70,8 @@ use tcl_ide_names::itcl_class_procs::itcl_class_proc_declaration;
 use tcl_ide_names::method_receivers::{canonicalise_class, original_instance_method_at_cursor};
 use tcl_ide_names::object_dispatch::lookup_class_member;
 use tcl_ide_names::variable_queries::{
-    ParamListPosition, lookup_var_read_at, parameter_list_position_at, substituting_var_at_position,
-    var_def_at_declaration_offset,
+    ParamListPosition, lookup_var_read_at, parameter_list_position_at,
+    substituting_var_at_position, var_def_at_declaration_offset,
 };
 use tcl_lexer::LineIndex;
 

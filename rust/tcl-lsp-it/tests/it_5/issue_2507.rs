@@ -24,10 +24,10 @@ use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, Report};
 use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_analysis,
 };
-use tcl_ide_model::positions::LspRange;
-use tcl_lexer::{LexerConfig, LineIndex, Utf16Col};
 use tcl_ide_edit::CodeAction;
 use tcl_ide_edit::code_actions::{DiagnosticEditSource, code_actions};
+use tcl_ide_model::positions::LspRange;
+use tcl_lexer::{LexerConfig, LineIndex, Utf16Col};
 use tcl_model::input::ResolvedAnalysisInput;
 
 const RGB_SOURCE: &str = "proc rgb {hex_clean} {\nset r [expr 0x[string range $hex_clean 0 1]]\nset g [expr 0x[string range $hex_clean 2 3]]\nset b [expr 0x[string range $hex_clean 4 5]]\nreturn [list $r $g $b]\n}\n";

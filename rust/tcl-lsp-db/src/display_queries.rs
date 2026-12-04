@@ -26,12 +26,12 @@ use std::sync::Arc;
 use tcl_compiler::analyser::{
     Analyser, AnalysisResult, ClassDef, ClassHierarchy, build_class_hierarchy,
 };
+use tcl_ide_symbols::document_symbols::DocumentSymbol;
+use tcl_ide_symbols::folding::FoldingRange;
 use tcl_ide_tokens::SemanticTokens;
 use tcl_ide_tokens::semantic_tokens::{
     NamedInstanceMap, TokenAnalysis, VarNameArgRoles, WorkspaceTokenFacts,
 };
-use tcl_ide_symbols::document_symbols::DocumentSymbol;
-use tcl_ide_symbols::folding::FoldingRange;
 
 /// Document outline — wraps `document_symbols_from_analysis`, reusing the
 /// tracked [`file_analysis_incremental`] so the outline shares the per-item

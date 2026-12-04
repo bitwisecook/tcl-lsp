@@ -63,11 +63,13 @@ pub enum SourceSyntaxMemberUnavailable {
 
 impl SourceSyntaxDefinitionMember<'_> {
     /// Whole original member vector from the selected parent region.
+    #[must_use]
     pub const fn original_words(&self) -> &[NativeWord] {
         self.words
     }
 
     /// Selected member scripts retain their original containers and ordinals.
+    #[must_use]
     pub fn script_bodies(
         &self,
     ) -> &[tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody] {
@@ -75,6 +77,7 @@ impl SourceSyntaxDefinitionMember<'_> {
     }
 
     /// The genuine parent vocabulary region that selected this member.
+    #[must_use]
     pub const fn region(
         &self,
     ) -> &tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberRegion {

@@ -218,6 +218,7 @@ pub enum SourceDefinitionGrammar {
 }
 
 impl SourceDefinitionGrammar {
+    #[must_use]
     pub const fn unavailable(&self) -> Option<DefinitionGrammarUnavailable> {
         match self {
             Self::Unavailable(reason) => Some(*reason),

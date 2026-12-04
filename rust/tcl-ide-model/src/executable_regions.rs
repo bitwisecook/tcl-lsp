@@ -810,6 +810,7 @@ fn quoted_literal_body_region(
 /// Locate active bracket substitutions inside one token, preserving absolute
 /// offsets.  The segmenter coalesces compound bare/quoted words into `Esc`,
 /// so those are re-lexed to recover every embedded `Cmd` fragment.
+#[must_use]
 pub fn command_substitution_regions(
     source: &str,
     config: LexerConfig,

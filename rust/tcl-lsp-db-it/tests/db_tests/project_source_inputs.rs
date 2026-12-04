@@ -19,7 +19,7 @@
 use salsa::Setter as _;
 use std::sync::Arc;
 use tcl_compiler::analyser::ItemTree;
-use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_compiler::analyser::{AnalysisResult, InvocationCallbackSignature, NonAsciiMode};
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
 
@@ -89,7 +89,7 @@ fn supplied_callback_headers_use_the_librarys_checked_input_and_body_free_signat
         analysis
             .command_invocations
             .iter()
-            .any(|row| row.original_callback_signature_lookup.is_some())
+            .any(|row| row.callback_signature_lookup().is_some())
     );
     let first = project_original_command_signatures_for_inputs(&db, project);
     assert_eq!(first.len(), 1);

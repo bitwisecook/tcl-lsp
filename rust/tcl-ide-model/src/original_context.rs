@@ -34,15 +34,19 @@ pub struct CurrentSourceContext<'a> {
 }
 
 impl<'a> CurrentSourceContext<'a> {
+    #[must_use]
     pub const fn config(&self) -> LexerConfig {
         self.config
     }
+    #[must_use]
     pub const fn profile(&self) -> &'static tcl_dialect::DialectProfile {
         self.profile
     }
+    #[must_use]
     pub const fn registry(&self) -> FactView<'a> {
         self.registry
     }
+    #[must_use]
     pub fn context(&self) -> Arc<ContextRegistry> {
         self.context.clone()
     }
@@ -161,21 +165,26 @@ impl<'a> CurrentSourcePosition<'a> {
         .then_some(offset)
     }
 
+    #[must_use]
     pub fn line_character(&self) -> (u32, u32) {
         let position =
             tcl_lexer::LineIndex::new_lsp(self.source).position_at_utf16(self.offset, self.source);
         (position.line, position.character.get())
     }
 
+    #[must_use]
     pub const fn offset(&self) -> u32 {
         self.offset
     }
+    #[must_use]
     pub const fn source(&self) -> &'a str {
         self.source
     }
+    #[must_use]
     pub const fn analysis(&self) -> &'a AnalysisResult {
         self.analysis
     }
+    #[must_use]
     pub const fn context(&self) -> &CurrentSourceContext<'a> {
         &self.current
     }

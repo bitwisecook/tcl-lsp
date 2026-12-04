@@ -1062,8 +1062,9 @@ fn survey_index_entries_from_source(
             }
             let input = loader_analysis_input(profile, registry, config)
                 .with_entry_procedure_frame(tcl_index_entry_frame(index_dir));
-            let source =
-                tcl_compiler::analyser::registry_context::capture_standalone_structure(content, input);
+            let source = tcl_compiler::analyser::registry_context::capture_standalone_structure(
+                content, input,
+            );
             Some(IndexSurveyContext::Source(Box::new(source)))
         },
     )

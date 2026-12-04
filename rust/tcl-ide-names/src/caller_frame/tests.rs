@@ -30,7 +30,9 @@ fn dollar_escape_parity_matches_c_tcl() {
         (r#""\${n}""#, false),
         (r#""\\${n}""#, true),
     ] {
-        let tokens = Lexer::new(source).tokenise_all().expect("valid quoted word");
+        let tokens = Lexer::new(source)
+            .tokenise_all()
+            .expect("valid quoted word");
         let map = SourceMap::new(source);
         let variables: Vec<_> = tokens
             .iter()

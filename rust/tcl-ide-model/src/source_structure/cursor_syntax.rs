@@ -33,18 +33,22 @@ pub struct SourceVariableReference<'a> {
 }
 
 impl<'a> SourceVariableReference<'a> {
+    #[must_use]
     pub const fn root(&self) -> &'a str {
         self.root
     }
 
+    #[must_use]
     pub const fn name_span(&self) -> Span {
         self.name_span
     }
 
+    #[must_use]
     pub const fn whole_span(&self) -> Span {
         self.whole_span
     }
 
+    #[must_use]
     pub const fn token_span(&self) -> Span {
         self.token_span
     }
@@ -213,6 +217,7 @@ pub struct OriginalSourceCursorWord {
 impl OriginalSourceCursorWord {
     /// Prefer the written contents under the cursor. On a grouping delimiter,
     /// use the containing word so the reported range still contains the cursor.
+    #[must_use]
     pub fn selection_span(&self, cursor: u32) -> tcl_lexer::Span {
         self.word
             .content_span()
@@ -223,6 +228,7 @@ impl OriginalSourceCursorWord {
 
     /// Static Unicode value of the whole original word, never a computed tail
     /// or source-coordinate inverse of that value.
+    #[must_use]
     pub fn static_unicode_value(&self) -> Option<String> {
         if self.word.span() != self.cursor.container_span()
             || !self
@@ -350,6 +356,7 @@ impl<'a> OriginalVariableReferences<'a> {
         })
     }
 
+    #[must_use]
     pub fn reference_at(&self, cursor: u32) -> Option<SourceVariableReference<'a>> {
         if crate::inert_text::offset_is_inert(self.source, self.analysis, cursor)? {
             return None;
@@ -471,6 +478,7 @@ pub fn original_variable_reference_at<'a>(
 /// Explicit standalone source syntax utility. It has no retained analysis and
 /// offers no resolution, execution or edit authority. Actual editor consumers
 /// use `original_variable_reference_at` instead of recapturing this input.
+#[must_use]
 pub fn template_variable_reference_at(
     source: &str,
     config: LexerConfig,

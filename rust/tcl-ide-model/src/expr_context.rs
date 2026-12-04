@@ -310,6 +310,7 @@ impl SourceExpressionOperand {
         )
     }
 
+    #[must_use]
     pub fn content_span(&self) -> Option<tcl_lexer::Span> {
         self.word.content_span().ok()
     }

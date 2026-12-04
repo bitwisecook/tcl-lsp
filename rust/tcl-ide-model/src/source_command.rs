@@ -49,6 +49,7 @@ pub fn configured_command_span_offsets(
 
 /// Whole words of an unchanged standalone lexical command under its actual
 /// configuration. This is syntax geometry, without analysis or edit authority.
+#[must_use]
 pub fn configured_command_words(
     source: &str,
     command: &SegmentedCommand,
@@ -315,11 +316,9 @@ fn standalone_source_registry_context(
         std::sync::Arc::new(context),
         config,
     );
-    Some(
-        tcl_compiler::analyser::registry_context::capture(
-            source, input,
-        ),
-    )
+    Some(tcl_compiler::analyser::registry_context::capture(
+        source, input,
+    ))
 }
 
 /// Standalone lexical helper; a profileless Registry supplies conditional roles.
