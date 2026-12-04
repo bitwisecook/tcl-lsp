@@ -39,6 +39,7 @@ use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
 use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 use tcl_lsp_session::token_state::TokenState;
+use tcl_lsp_workspace::studio_source::StudioSources;
 use tcl_session::config_ini;
 mod current_diagnostics;
 #[cfg(test)]
@@ -441,7 +442,7 @@ pub struct BackendState {
     /// nothing on the common path: reloads are workspace-scoped, not per-edit.
     spec_pack_reload: Arc<Mutex<Option<PackConfigurationPublication>>>,
     /// Active Studio publications belong to this Backend, never to a directory.
-    studio_sources: Mutex<studio_source::StudioSources>,
+    studio_sources: Mutex<StudioSources>,
     /// `tclLsp.bigipVersion` — the session's target BIG-IP release for the
     /// keyed library-version axis (`None` = the oldest-supported default).
     bigip_version: Mutex<Option<String>>,
@@ -690,7 +691,7 @@ impl Backend {
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
             spec_pack_reload: Arc::new(Mutex::new(None)),
-            studio_sources: Mutex::new(studio_source::StudioSources::default()),
+            studio_sources: Mutex::new(StudioSources::default()),
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),

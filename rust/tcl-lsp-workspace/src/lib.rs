@@ -24,6 +24,7 @@ pub mod package_database;
 mod scan_candidates;
 mod scan_tasks;
 pub mod source_graph;
+pub mod studio_source;
 pub mod watched_files;
 
 pub use scan_candidates::collect_tcl_files;
