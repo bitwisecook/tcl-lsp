@@ -945,6 +945,12 @@ the three findings in items 619–621. At `3208ef7f`, Core retains its
 · [Post-merge protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/artifacts/15871554195)
 · [Corrected Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/artifacts/15875751883)
 
+At `3208ef7f`, the Server suite passed 242 cases and failed 38.
+It adds three failing names and clears two against `1a63110b`, and
+adds two and clears four against `2e1941cd`. Items 556/561, 601 and 605
+cover the additions across the two bases.
+[Corrected Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/artifacts/15877974135)
+
 The exact `31ff956e` WASI release passed 27 unit cases and all 12
 exit-with-EOF repetitions. The framed session loaded the supplied
 SpecTcl hook, answered the edited buffer and reached item 587.
@@ -990,6 +996,28 @@ Workspace Clippy found an orphaned doc comment and four missing
 `edec13866` fixes those five warnings and the workspace rerun is
 pending.
 [Gate archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15880821404)
+
+The hosted Database suite at `413634392` passed 164 cases, failed 47
+and reported the three inherited opt-ins. The 47 failing names are
+identical at `1a63110b` and `2e1941cd`.
+[Database archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47407228786/artifacts/15881863040)
+
+## Document-local provider requests on 4 December 2026
+
+At `ecbc505ee`, Documents owns the live revision wait, admitted
+snapshot and saved-byte read. It subscribes to publication progress
+before reading the document map and continues to use the readiness
+tier chosen by the provider. Session owns the permit that the
+transport scopes around ordinary requests, so a waiting document
+request gives up and then reacquires its permit.
+
+The transport routes selection ranges and linked editing to
+Navigation, which owns the feature check, analysis request and
+protocol result. The host supplies scoped settings, a local snapshot
+and analysis for that snapshot. Selection ranges keep one result per
+requested position, including a zero-width result for an empty chain.
+Linked editing keeps the original command rename admission check.
+The native verification covers both requests and transport admission.
 
 ## Local release measurements on 4 December 2026
 
