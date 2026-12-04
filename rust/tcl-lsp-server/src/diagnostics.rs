@@ -30,12 +30,12 @@ use tcl_lsp_session::workspace_state::PackageResolver;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 
+use super::WorkspaceDiagnosticSources;
 use super::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
 use super::recovery_source::RecoveryNameCache;
 use super::source_publication::PublishedSourcePaths;
 use super::spec_packs::PublishedPackSet;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
-use super::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 use crate::client_sink::ClientSink;
 use crate::documents::DocumentStore;
 use crate::{provider_source, rewrite_wire, vfs};
@@ -394,7 +394,7 @@ struct RefinementInputs<'a> {
     /// The document's exact source-owned call candidates and their
     /// conditional source arity projections.
     settled_calls: CrossFileCalls,
-    workspace_sources: &'a Arc<crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources>,
+    workspace_sources: &'a Arc<WorkspaceDiagnosticSources>,
 }
 
 /// The buffers and facts of a non-Tcl F5 model document, for

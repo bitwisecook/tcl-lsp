@@ -26,10 +26,11 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::current_diagnostics::DiagnosticUnavailable;
 use crate::documents::DocumentStore;
-use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{diagnostic_read_cancellation, provider_source};
+use crate::{
+    Backend, DiagnosticUnavailable, WorkspaceDiagnosticSources, diagnostic_read_cancellation,
+    provider_source,
+};
 
 use super::analysis_passes::{
     compute_compiler_diags_after_base_with_read_cancellations,
@@ -133,6 +134,7 @@ async fn deep_workspace_diagnostics(
                     &docs,
                     root,
                     inputs.provider_capture.store.as_ref(),
+                    Backend::is_bigip_dialect,
                 )
             {
                 return ControlFlow::Break((true, reason));

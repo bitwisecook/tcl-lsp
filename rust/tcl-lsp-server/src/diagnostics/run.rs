@@ -27,9 +27,9 @@ use tcl_compiler::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
-use crate::current_diagnostics::{DiagnosticSuppression, DiagnosticUnavailable};
+use crate::current_diagnostics::DiagnosticSuppression;
 use crate::recovery_source::RecoveryWidenCtx;
-use crate::{provider_source, rewrite_wire};
+use crate::{DiagnosticUnavailable, provider_source, rewrite_wire};
 
 use super::analysis_passes::compute_base_analysis;
 use super::deep_pass::run_deep_diagnostics;

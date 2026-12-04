@@ -30,7 +30,7 @@ use tower_lsp_server::ls_types::Uri;
 use super::delivery::DeliveryCtx;
 use super::report::lifted_report;
 use super::{F5ModelDocument, LiftInputs};
-use crate::current_diagnostics::DiagnosticUnavailable;
+use crate::DiagnosticUnavailable;
 use crate::dialects::IAPPS_DIALECT;
 use crate::documents::DocumentStore;
 use crate::uri_norm::DocumentPath;
