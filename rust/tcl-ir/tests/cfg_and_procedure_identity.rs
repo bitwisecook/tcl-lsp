@@ -16,13 +16,101 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tests of the control-flow graph types as binding fills them.
+//! Contract tests of `tcl-ir`'s CFG and procedure-identity types, run
+//! against a local `Facts` implementation that carries no binding records.
 
-use super::cfg::*;
-use super::ir::*;
-use crate::expr_ast::ExprNode;
 use std::collections::{HashMap, HashSet};
+
+use tcl_expr::ast::ExprNode;
+use tcl_ir::cfg::{self, BlockId};
+use tcl_ir::{Facts, ProcedureBodyKind, Rebase};
 use tcl_lexer::Span;
+use tcl_model::procedure::{ParamDef, SourceFormalCountProjection};
+use tcl_model::receipts::{FormalCountReceipt, Receipts, SourceCommandReceipt};
+
+/// A `Facts` with no binding behind it: every record is empty and every read
+/// hook answers "nothing proved".
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+struct Plain;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Unpublished;
+
+impl SourceCommandReceipt for Unpublished {
+    fn source_spelling(&self) -> Option<String> {
+        None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Uncounted;
+
+impl FormalCountReceipt for Uncounted {
+    fn projection(&self, _: &[ParamDef], _: bool) -> SourceFormalCountProjection {
+        SourceFormalCountProjection::unknown()
+    }
+}
+
+impl Receipts for Plain {
+    type Command = Unpublished;
+    type FormalCount = Uncounted;
+    type Lookup = Unpublished;
+    type NameInput = Unpublished;
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+struct Record;
+
+impl Rebase for Record {
+    fn rebase(&mut self, _: i64) {}
+}
+
+impl Facts for Plain {
+    type Invocation = Record;
+    type Script = ();
+    type Function = ();
+    type Module = ();
+    type Method = ();
+    type VariableContext = ();
+
+    fn evaluated_command_word(_: &Record) -> Option<&str> {
+        None
+    }
+    fn evaluated_body_scripts(_: &Record) -> Vec<&tcl_ir::Script<Self>> {
+        Vec::new()
+    }
+    fn evaluated_body_scripts_mut(_: &mut Record) -> Vec<&mut tcl_ir::Script<Self>> {
+        Vec::new()
+    }
+    fn invocation_source_is_derived(_: &Record) -> bool {
+        false
+    }
+    fn invocation_lexer_config(
+        _: &Record,
+        fallback: tcl_lexer::LexerConfig,
+    ) -> tcl_lexer::LexerConfig {
+        fallback
+    }
+    fn module_lexer_config(&(): &(), config: tcl_lexer::LexerConfig) -> tcl_lexer::LexerConfig {
+        config
+    }
+    fn module_invocation_dialect(&(): &()) -> Option<tcl_native_model::InvocationDialect> {
+        None
+    }
+    fn module_retains_original_body(&(): &(), _: tcl_ir::ProcedureId) -> bool {
+        false
+    }
+}
+
+type Function = cfg::Function<Plain>;
+type Block = cfg::Block<Plain>;
+type Terminator = cfg::Terminator<Plain>;
+type CfgModule = cfg::CfgModule<Plain>;
+type LoopNode = cfg::LoopNode<Plain>;
+type Statement = tcl_ir::Statement<Plain>;
+type Script = tcl_ir::Script<Plain>;
+type Module = tcl_ir::Module<Plain>;
+type Procedure = tcl_ir::Procedure<Plain>;
 
 /// Intern `name` into `func` and insert a fresh block for it, returning
 /// the [`BlockId`]. The shared test idiom for building a CFG by hand.
@@ -79,10 +167,7 @@ fn branch_successors() {
 #[test]
 fn return_successors() {
     let t = make_return(Some("1"));
-    assert_eq!(
-        t.successors(),
-        [] as [crate::command_binding::cfg::BlockId; 0]
-    );
+    assert_eq!(t.successors(), [] as [BlockId; 0]);
 }
 
 #[test]
@@ -172,7 +257,7 @@ fn module_aot_coverage_counts_clean_functions() {
         .unwrap()
         .statements
         .push(barrier_stmt());
-    let issuer = crate::command_binding::ir::Module::default().procedure_ids;
+    let issuer = Module::default().procedure_ids;
     let mut procedures = HashMap::new();
     procedures.insert(issuer.allocate(), p);
     procedures.insert(issuer.allocate(), Function::new("::q", "entry"));
@@ -190,15 +275,9 @@ fn module_aot_coverage_counts_clean_functions() {
 fn empty_block() {
     let block = Block::new("entry");
     assert_eq!(block.name, "entry");
-    assert_eq!(
-        block.statements,
-        [] as [crate::command_binding::ir::Statement; 0]
-    );
+    assert_eq!(block.statements, [] as [Statement; 0]);
     assert!(block.terminator.is_none());
-    assert_eq!(
-        block.successors(),
-        [] as [crate::command_binding::cfg::BlockId; 0]
-    );
+    assert_eq!(block.successors(), [] as [BlockId; 0]);
 }
 
 #[test]
@@ -220,10 +299,7 @@ fn block_with_statements() {
     });
     block.terminator = Some(make_return(None));
     assert_eq!(block.statements.len(), 1);
-    assert_eq!(
-        block.successors(),
-        [] as [crate::command_binding::cfg::BlockId; 0]
-    );
+    assert_eq!(block.successors(), [] as [BlockId; 0]);
 }
 
 // Function tests
@@ -384,17 +460,17 @@ fn loop_node_metadata() {
             span: Span::new(0, 30),
             statement: Statement::For {
                 span: Span::new(0, 30),
-                init: crate::command_binding::ir::Script::new(),
+                init: Script::new(),
                 init_span: Span::new(0, 0),
-                condition: crate::expr_ast::ExprNode::Literal {
+                condition: ExprNode::Literal {
                     text: "1".into(),
                     start: 0,
                     end: 0,
                 },
                 condition_span: Span::new(0, 0),
-                next: crate::command_binding::ir::Script::new(),
+                next: Script::new(),
                 next_span: Span::new(0, 0),
-                body: crate::command_binding::ir::Script::new(),
+                body: Script::new(),
                 body_span: Span::new(0, 0),
                 raw_args: Vec::new(),
                 raw_tokens: None,
@@ -404,4 +480,75 @@ fn loop_node_metadata() {
     );
     assert!(func.loop_nodes.contains_key(&for_end));
     assert_eq!(func.loop_nodes[&for_end].entry_block, for_header);
+}
+
+// Procedure identity
+
+fn body(display: &str, text: &str) -> Procedure {
+    Procedure {
+        name: "p".into(),
+        qualified_name: display.into(),
+        publication: None,
+        declaration_site: None,
+        body_kind: ProcedureBodyKind::Named,
+        params: vec![],
+        span: tcl_lexer::Span::new(0, 0),
+        body: Script::default(),
+        params_raw: String::new(),
+        body_source: Some(text.into()),
+        body_offset: 0,
+        namespace_scoped: false,
+        base_priority: 500,
+    }
+}
+
+#[test]
+fn repeated_displays_retain_both_bodies_and_refuse_label_selection() {
+    let mut module = Module::default();
+    let first = module.retain_procedure(body("::a:::p", "return LEFT"));
+    let second = module.retain_procedure(body("::a:::p", "return RIGHT"));
+    assert_ne!(first, second);
+    assert_eq!(module.procedures.len(), 2);
+    assert_eq!(
+        module
+            .procedures
+            .get(&first)
+            .unwrap()
+            .body_source
+            .as_deref(),
+        Some("return LEFT")
+    );
+    assert_eq!(
+        module
+            .procedures
+            .get(&second)
+            .unwrap()
+            .body_source
+            .as_deref(),
+        Some("return RIGHT")
+    );
+    // `unique_display` is test-support only, so the refusal is observed through
+    // the public projections: the label is present but never unique.
+    assert!(module.procedures.has_display("::a:::p"));
+    assert!(
+        !module
+            .procedures
+            .unique_displays()
+            .any(|name| name == "::a:::p")
+    );
+}
+
+#[test]
+fn cloned_module_retains_existing_ids_and_issues_distinct_new_bodies() {
+    let mut module = Module::default();
+    let existing = module.retain_procedure(body("::p", "return FIRST"));
+    let mut clone = module.clone();
+    assert!(clone.procedures.get(&existing).is_some());
+    let left = module.retain_procedure(body("::left", "return LEFT"));
+    let right = clone.retain_procedure(body("::right", "return RIGHT"));
+    assert_ne!(left, right);
+    assert!(module.procedures.get(&right).is_none());
+    assert!(clone.procedures.get(&left).is_none());
+    let foreign = Module::default().retain_procedure(body("::p", "return FIRST"));
+    assert!(module.procedures.get(&foreign).is_none());
 }

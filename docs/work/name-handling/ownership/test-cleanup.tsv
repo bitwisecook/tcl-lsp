@@ -445,7 +445,6 @@ tcl-compiler	rust/tcl-compiler/src/command_binding/array_iteration.rs::tests	1	0
 tcl-compiler	rust/tcl-compiler/src/command_binding/binding_value_fixpoint_probe.rs	6	13	0	18
 tcl-compiler	rust/tcl-compiler/src/command_binding/body_template.rs::tests	5	2	0	23
 tcl-compiler	rust/tcl-compiler/src/command_binding/cfg_lookup_context.rs::tests	6	7	1	23
-tcl-compiler	rust/tcl-compiler/src/command_binding/cfg_tests.rs	7	0	0	10
 tcl-compiler	rust/tcl-compiler/src/command_binding/command_mutations.rs::tests	5	2	0	5
 tcl-compiler	rust/tcl-compiler/src/command_binding/command_observers.rs::tests	9	4	3	9
 tcl-compiler	rust/tcl-compiler/src/command_binding/command_presence.rs::tests	12	22	0	21
