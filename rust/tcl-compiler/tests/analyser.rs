@@ -772,6 +772,46 @@ mod namespace_analysis {
 mod diagnostics {
     use super::*;
 
+    #[test]
+    fn w100_quoted_condition_fix_round_trips() {
+        for source in [
+            "set x 1\nif \"$x == 1\" {puts yes}\n",
+            "set x 1; set tag 👩‍💻; if \"$x == 1\" {puts yes}\n",
+        ] {
+            let mut analyser = Analyser::new();
+            let result = analyser.analyse(source, D);
+            let diagnostic = result
+                .diagnostics
+                .iter()
+                .find(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W100)
+                .expect("W100 on the quoted condition");
+            let [fix] = diagnostic.fixes.as_slice() else {
+                panic!("expected one W100 fix, got {:?}", diagnostic.fixes);
+            };
+            let mut fixed = source.to_owned();
+            fixed.replace_range(fix.span.as_range(), &fix.new_text);
+            for version in tcl_dialect::TclVersion::ALL {
+                let Some(tclsh) = tcl_test_support::witness_tclsh(version) else {
+                    continue;
+                };
+                let run = |program: &str| {
+                    let script = format!(
+                        "set status [catch {{\n{program}}} result]\nputs stderr [list $status $result]\nexit $status\n"
+                    );
+                    tcl_test_support::run_script(&tclsh.path, script.as_bytes())
+                        .expect("run the reference Tcl interpreter")
+                };
+                assert_eq!(
+                    run(&fixed),
+                    run(source),
+                    "{}: {fixed:?}",
+                    version.version_string()
+                );
+            }
+            assert_eq!(fixed, source.replace("\"$x == 1\"", "{$x == 1}"));
+        }
+    }
+
     // Builtin arity (E001/E002/E003), all tclsh-observable `wrong # args`.
 
     #[test]
