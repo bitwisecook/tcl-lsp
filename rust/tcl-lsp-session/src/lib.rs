@@ -43,6 +43,7 @@ pub mod project_configuration;
 pub mod proposal_diagnostics;
 pub mod provider_sources;
 pub mod recovery_source;
+pub mod request_admission;
 pub mod rt;
 pub mod serve_error;
 pub mod setting_parsers;

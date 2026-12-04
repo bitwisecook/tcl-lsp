@@ -29,6 +29,7 @@ pub mod fresh_analysis;
 pub mod live_source_publication;
 pub mod path_admission;
 pub mod provider_source;
+pub mod reads;
 pub mod transform_receipts;
 
 use ls_types::{Range, TextDocumentContentChangeEvent};
