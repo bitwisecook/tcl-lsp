@@ -1926,6 +1926,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",

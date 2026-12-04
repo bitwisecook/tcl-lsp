@@ -31,6 +31,7 @@ tcl-codegen	5	1	generic
 tcl-codegen-it	11	1	test
 tcl-compile	5	2	generic
 tcl-compiler	4a	8	generic
+tcl-native-plan	4a	9	generic
 tcl-compiler-it	11	1	test
 tcl-core-types	0	1	vocabulary
 tcl-cshim	5	1	generic
