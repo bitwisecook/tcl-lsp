@@ -76,8 +76,10 @@ Reports #2644–#2676 (4 December 2026) were triaged the same way.
 - **Found while fixing:** `switch -glob -- x {x {puts $y}}` gives no W210
   while `-exact` does; a procedure that leaves a loop with
   `return -code break` still draws W241 (item 172).
-- **Already right on `work`, regression tests due:** #2644, #2647, #2648,
-  #2650, #2651, #2652, #2658, #2660–#2664, #2666, #2671, #2676 (Tcl profiles).
+- **Already right on `work`, regression tests added:** #2644, #2647, #2648,
+  #2650, #2651, #2652, #2658, #2660–#2664, #2666, #2671, #2676 (Tcl profiles;
+  Jim still loses E002, item 35). T101 on procedure parameters under the
+  versioned profiles is a regression against v2.2.6 (item 610).
   #2656 and #2657 are silent only because the call is treated as unseen
   code (item 637).
 - **Hidden:** #2665, #2668–#2670 (minifier renaming tiers refused; item 625).
@@ -99,9 +101,11 @@ items carry the witnesses.
   walk needs one bounds checker.
 - **Regression tests added:** #2618, #2619, #2622 and #2623 through
   `release_optimiser_safety.rs` under each tclsh from 8.4.
-- **Already right on `work`, regression tests due:** #2597 (most forms),
+- **Already right on `work`, regression tests added:** #2597 (most forms),
   #2598 (`after`, `trace`, in-procedure `[list $o m]`), #2614–#2616, #2618,
-  #2619, #2622, #2625, #2626, #2628, #2630–#2635, #2637. #2621 and #2623 are
+  #2619, #2622, #2625, #2626, #2628, #2630, #2631, #2633–#2635. #2632 and
+  #2637 are pinned but masked: keyword shortening is refused and Convert to
+  Switch is disabled for every input. #2621 and #2623 are
   right at the root but the pass no longer reaches the witness.
 - **Hidden, not fixed:** #2627, #2629 and #2632 (the minifier tiers are
   refused) and #2636, #2638 and #2641 (Convert to Dict Lookup refuses every
