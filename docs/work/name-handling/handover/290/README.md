@@ -393,6 +393,7 @@ against `1a63110b`. Items 561, 568, 593 and 595 already cover the
 document outline, workspace symbol and pack reload cases. Item 601
 records both new autoload definition failures and the Tclsh and Jim
 results for the shared fixture. [Hosted server run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47311774998/job/144968680346)
+Both autoload cases passed in the local native integration run at `99d5c1c0`.
 
 The LSP session also owns the six dialect locks and the asynchronous
 fallback and folder snapshots. The provider retains the same shared
