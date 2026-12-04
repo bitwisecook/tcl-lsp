@@ -21,11 +21,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ls_types::{Diagnostic, Uri};
+use ls_types::Uri;
 use tokio::sync::Mutex;
 
 use crate::Backend;
-use crate::client_sink::{ClientSink, Refresh, bounded_client_request};
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
 use crate::tracked_locks::TrackedMutex;
 use crate::workspace::{EvidenceHandles, refresh_cross_file_evidence};
@@ -51,52 +50,6 @@ pub(in super::super) const DIAGNOSTICS_DEBOUNCE: std::time::Duration =
 /// unlikely: the resolve is discarded, the slot keeps its older stamp, and the
 /// next schedule therefore re-resolves.
 const DIAG_INPUTS_RESOLVE_ATTEMPTS: u32 = 4;
-
-/// Run the analyser + diagnostic lifts for one document and publish the result,
-/// off the LSP event loop.
-///
-/// The base analysis runs through the cancellable salsa
-/// `file_analysis_incremental` query: the per-item walk is memoised and a
-/// concurrent edit's `set_text` cancels an in-flight read at a per-item query
-/// boundary, so the diagnostics path needs no uncancellable direct-`analyse`
-/// detour to keep write contention from stalling it.
-/// Deliver a freshly-computed diagnostic set to the client.
-///
-/// The pull cache is always updated by the caller *before* this runs, so a
-/// `textDocument/diagnostic` request reflects the latest set either way. How
-/// the client is *notified* then depends on what it supports:
-///
-/// - **Pull-capable client** (`client_supports_pull`): don't push. Ask the
-///   client to re-pull via `workspace/diagnostic/refresh`; it then issues a
-///   `textDocument/diagnostic` and reads the cache we just primed. Pushing
-///   *and* pulling the same set makes such clients show every diagnostic
-///   twice; a refresh also covers cross-file (`crossFileResolution`)
-///   updates the client would otherwise not know to re-pull.
-/// - **Push-only client**: publish as before, the only channel it has.
-///
-/// This await runs only in [`DiagnosticPublisher`]'s single persistent
-/// consumer. The transport's backpressure is retained, but it can park only
-/// diagnostics delivery — never a global document/index guard or the request
-/// admission path. Do not detach an independent send per result: the mailbox's
-/// single-consumer order and latest-wins coalescing are the delivery invariant.
-pub(in super::super) async fn deliver_diagnostics(
-    client: &dyn ClientSink,
-    uri: &Uri,
-    diags: Vec<Diagnostic>,
-    version: Option<i32>,
-    client_supports_pull: bool,
-) {
-    if client_supports_pull {
-        // Best-effort: a client that advertised pull support is expected to
-        // honour the refresh, but a transport error here must not abort the
-        // worker (the primed cache still serves the next manual pull).
-        let _ = bounded_client_request(client.refresh(Refresh::Diagnostics)).await;
-    } else {
-        client
-            .publish_diagnostics(uri.clone(), diags, version)
-            .await;
-    }
-}
 
 /// Release the worker's claim on `uri`'s slot.
 ///

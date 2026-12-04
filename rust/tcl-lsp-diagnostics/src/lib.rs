@@ -16,9 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tcl diagnostics assembly and LSP presentation over retained source inputs.
+//! Tcl diagnostics assembly, LSP presentation and ordered delivery.
 
 #![forbid(unsafe_code)]
+
+pub mod publisher;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
