@@ -3775,3 +3775,19 @@ fn issue_2618_inline_literal_quoted_if_body() {
         assert!(!opt_fires(source, TCL, "O112"), "{source}");
     }
 }
+
+#[test]
+fn issue_2619_keep_a_store_observed_through_a_same_frame_alias() {
+    let source = "proc p {} {set longname 4; upvar 0 longname alias; puts $alias}; p";
+    let profile = tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile();
+    let (rewritten, _) =
+        optimise_source_multipass(source, static_context_for(TCL).commands(), Some(profile), 5);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(rewritten.contains("set longname 4"), "{rewritten}");
+
+    let source = "proc p {} {\n set x 1\n upvar 0 x y\n puts $y\n}\np";
+    assert!(!analyser_codes(source, TCL).contains(&"W211".to_owned()));
+
+    let other_frame = "proc p {} {set x 1; upvar 1 x y; puts $y}";
+    assert!(analyser_codes(other_frame, TCL).contains(&"W211".to_owned()));
+}

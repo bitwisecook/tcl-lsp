@@ -902,32 +902,19 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             let (var, version) = &chain.key;
-            // A `::`-qualified write (`set ::ns::cfg 1`) is visible to every
-            // other scope/file — single-unit dataflow cannot see its readers.
-            if var.contains("::") {
-                continue;
-            }
-            if scope_aliases.contains(var) {
-                continue;
-            }
-            // A fully-qualified name (`::cfg`, `::ns::cfg`) explicitly targets
-            // the global / a named namespace scope, whose reader may live in
-            // another proc, another namespace, or another file that single-unit
-            // dataflow can't see. The W220 dead-store and W210 read-before-set
-            // passes already exempt `::`-qualified names as externally
-            // consumable; W211 does the same so `set ::ns::cfg 1` at the top
-            // level isn't flagged unused merely because this unit holds no
-            // reader.
-            if var.contains("::") {
-                continue;
-            }
-            if textually_referenced.contains(var) {
-                continue;
-            }
-            if observed_by_unseen_calls.contains(var.as_str()) {
-                continue;
-            }
-            if crate::optimiser::elimination::store_observed_outside_ssa(fu, var) {
+            // Namespace variables and aliases may have readers outside the
+            // variable's own SSA chains, as do reads found only in source.
+            if var.contains("::")
+                || scope_aliases.contains(var)
+                || fu.cfg.alias_observed_vars.contains(var)
+                || fu
+                    .cfg
+                    .alias_observed_vars
+                    .contains(crate::naming::normalise_var_name(var))
+                || textually_referenced.contains(var)
+                || observed_by_unseen_calls.contains(var.as_str())
+                || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            {
                 continue;
             }
             // A synthetic may-def (base refresh / element fan) is not a
