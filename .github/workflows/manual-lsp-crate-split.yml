@@ -20,24 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - probe: core-hover
-            revision: fe5044471947d8ad325d041458cf029f022e2cfd
-            crate: tcl-lsp-core
-            path: rust/tcl-lsp-core/src/hover.rs
-          - probe: assist-hover
-            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
-            crate: tcl-ide-assist
-            path: rust/tcl-ide-assist/src/hover.rs
-          - probe: bigip-model
-            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
-            crate: tcl-bigip
-            path: rust/tcl-bigip/src/apl/model.rs
-          - probe: server-hover
-            revision: 1a63110b6045e7519caff1863eb78a5ffff49ca9
-            crate: tcl-lsp-server
-            path: rust/tcl-lsp-server/src/navigation/hover.rs
           - probe: navigation-hover
-            revision: 353ff6a9f89e94eb2ba60120880946b9294f1a43
+            revision: 59670f486f7baeb6aeafe8a0a48a99a61baeb2ff
             crate: tcl-lsp-navigation
             path: rust/tcl-lsp-navigation/src/lib.rs
     steps:
