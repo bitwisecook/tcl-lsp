@@ -69,6 +69,7 @@
 //! file pins.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_nav::references::references;
 use tcl_lsp_core::definition::{LspRange, definition};
 
@@ -88,12 +89,12 @@ fn start_lines(ranges: &[LspRange]) -> Vec<u32> {
 /// `proc_reference_spans().len()` raw and would show it doubled.
 fn lens_count(source: &str, qname: &str) -> usize {
     let analysis = analyse(source);
-    let title = tcl_lsp_core::code_lens::code_lenses(
+    let title = tcl_ide_nav::code_lens::code_lenses(
         source,
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     )
     .into_iter()
     .find(|lens| lens.qname == qname)

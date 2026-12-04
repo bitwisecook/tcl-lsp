@@ -17,7 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::original_declaration::*;
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_nav::references::{
+    ReadonlyReferenceCoverage, ReadonlyReferenceReport, readonly_reference_report, reference_spans,
+};
 
 #[test]
 fn readonly_member_reports_keep_source_spans_out_of_edit_inventories() {
@@ -36,7 +40,14 @@ fn readonly_member_reports_keep_source_spans_out_of_edit_inventories() {
     let identity =
         OriginalDeclarationIdentity::for_method("", source, &analysis, class, method).unwrap();
     let old = reference_spans(&identity, source, &analysis, true);
-    let report = readonly_reference_report(&identity, source, &analysis, true).unwrap();
+    let report = readonly_reference_report(
+        &identity,
+        source,
+        &analysis,
+        true,
+        Some(original_member_occurrence_census),
+    )
+    .unwrap();
     assert_eq!(
         report.coverage(),
         ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus
@@ -54,7 +65,16 @@ fn readonly_member_reports_keep_source_spans_out_of_edit_inventories() {
     );
     let mut missing = analysis.clone();
     missing.resolved_input = None;
-    assert!(readonly_reference_report(&identity, source, &missing, true).is_none());
+    assert!(
+        readonly_reference_report(
+            &identity,
+            source,
+            &missing,
+            true,
+            Some(original_member_occurrence_census)
+        )
+        .is_none()
+    );
 }
 
 fn member_report(source: &str, dialect: &str, name: &[u8]) -> ReadonlyReferenceReport {
@@ -92,7 +112,14 @@ fn member_report(source: &str, dialect: &str, name: &[u8]) -> ReadonlyReferenceR
             |method| OriginalDeclarationIdentity::for_method("", source, &analysis, class, method),
         )
         .unwrap();
-    readonly_reference_report(&identity, source, &analysis, true).unwrap()
+    readonly_reference_report(
+        &identity,
+        source,
+        &analysis,
+        true,
+        Some(original_member_occurrence_census),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -248,8 +275,14 @@ fn readonly_member_census_stays_partial_for_other_class_families() {
                 };
                 checked += 1;
                 assert_ne!(
-                    readonly_reference_report(&identity, source, &analysis, true)
-                        .map(|report| report.coverage()),
+                    readonly_reference_report(
+                        &identity,
+                        source,
+                        &analysis,
+                        true,
+                        Some(original_member_occurrence_census)
+                    )
+                    .map(|report| report.coverage()),
                     Some(ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus),
                     "{dialect}: {}",
                     identity.label()
@@ -279,7 +312,14 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
         .unwrap();
     let identity =
         OriginalDeclarationIdentity::for_property("", source, &analysis, class, property).unwrap();
-    let report = readonly_reference_report(&identity, source, &analysis, true).unwrap();
+    let report = readonly_reference_report(
+        &identity,
+        source,
+        &analysis,
+        true,
+        Some(original_member_occurrence_census),
+    )
+    .unwrap();
     assert_eq!(
         report.coverage(),
         ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus
@@ -306,8 +346,14 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
         unused_property,
     )
     .unwrap();
-    let unused_report =
-        readonly_reference_report(&unused_identity, unused_source, &unused_analysis, true).unwrap();
+    let unused_report = readonly_reference_report(
+        &unused_identity,
+        unused_source,
+        &unused_analysis,
+        true,
+        Some(original_member_occurrence_census),
+    )
+    .unwrap();
     assert_eq!(
         unused_report.coverage(),
         ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus
@@ -333,9 +379,14 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
         dynamic_property,
     )
     .unwrap();
-    let dynamic_report =
-        readonly_reference_report(&dynamic_identity, dynamic_source, &dynamic_analysis, true)
-            .unwrap();
+    let dynamic_report = readonly_reference_report(
+        &dynamic_identity,
+        dynamic_source,
+        &dynamic_analysis,
+        true,
+        Some(original_member_occurrence_census),
+    )
+    .unwrap();
     assert_eq!(
         dynamic_report.coverage(),
         ReadonlyReferenceCoverage::Partial
@@ -345,5 +396,14 @@ fn readonly_property_reports_promote_only_a_complete_typed_source_census() {
     foreign.resolved_input = Analyser::new()
         .analyse("puts foreign", "tcl9.0")
         .resolved_input;
-    assert!(readonly_reference_report(&identity, source, &foreign, true).is_none());
+    assert!(
+        readonly_reference_report(
+            &identity,
+            source,
+            &foreign,
+            true,
+            Some(original_member_occurrence_census)
+        )
+        .is_none()
+    );
 }

@@ -1321,7 +1321,7 @@ fn conditional_pattern_hover_keeps_source_and_method_owners() {
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(unresolved, "tcl8.6");
     assert!(
         matches!(
-            tcl_lsp_core::method_symbol::local_candidate(unresolved, &analysis, 2, 5),
+            tcl_ide_names::method_symbol::local_candidate(unresolved, &analysis, 2, 5),
             std::ops::ControlFlow::Break(None)
         ),
         "real unknown object selector retains its method refusal"

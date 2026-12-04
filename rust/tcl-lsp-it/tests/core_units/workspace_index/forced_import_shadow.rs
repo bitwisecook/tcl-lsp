@@ -18,9 +18,9 @@
 
 use super::*;
 use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_names::source_graph::RunPoint;
 use tcl_ide_workspace::workspace_index::CallSite;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::source_graph::RunPoint;
 fn test_resolve(
     parent_uri: &str,
     _raw_path: &str,
@@ -49,7 +49,7 @@ fn test_resolve(
             name,
         )
     })?;
-    let child = tcl_lsp_core::source_graph::resolve_under(dir, &raw);
+    let child = tcl_ide_workspace::source_graph::resolve_under(dir, &raw);
     Some(format!("file://{}", child.display()))
 }
 

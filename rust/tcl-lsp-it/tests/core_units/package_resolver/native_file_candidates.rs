@@ -19,10 +19,10 @@
 use super::native_fixture::providers;
 use std::path::{Path, PathBuf};
 use tcl_dialect::TclVersion;
-use tcl_lexer::{LexerConfig, SourceImage};
-use tcl_lsp_core::package_resolver::{
+use tcl_ide_workspace::package_resolver::{
     OriginalPackageFileCandidate, OriginalPackageFileCandidateKind,
 };
+use tcl_lexer::{LexerConfig, SourceImage};
 
 #[test]
 fn original_package_files_keep_source_ordinals_data_and_directory_hints_distinct() {

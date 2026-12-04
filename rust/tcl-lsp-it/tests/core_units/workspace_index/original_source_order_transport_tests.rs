@@ -18,7 +18,7 @@
 
 use super::*;
 use tcl_ide_names::namespace_import::{ExportVerdict, NamespaceExportOracle};
-use tcl_lsp_core::source_graph::RunPoint;
+use tcl_ide_names::source_graph::RunPoint;
 
 #[test]
 fn workspace_order_keeps_original_export_evidence_without_conditional_clear_completion() {

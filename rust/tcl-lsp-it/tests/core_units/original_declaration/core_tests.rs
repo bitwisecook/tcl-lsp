@@ -17,7 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::original_declaration::*;
+use tcl_ide_names::declarations::{
+    OriginalClassInventory, OriginalDeclarationDocument, invocation_targets_declaration,
+    original_declarations as declarations,
+};
+use tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry;
 
 #[test]
 fn original_class_inventory_keeps_equal_source_owners_and_current_occupied_headers() {

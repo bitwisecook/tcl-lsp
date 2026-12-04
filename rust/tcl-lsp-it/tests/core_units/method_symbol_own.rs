@@ -19,8 +19,8 @@
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_names::method_symbol::{OriginalMethodCandidate, local_candidate};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::method_symbol::{OriginalMethodCandidate, local_candidate};
 
 fn at(
     source: &str,

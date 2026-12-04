@@ -17,7 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::original_declaration::*;
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
+use tcl_ide_nav::references::{ReadonlyReferenceCoverage, readonly_reference_report};
 
 #[test]
 fn unclassified_object_receivers_and_unknown_heads_preserve_partial_counts() {
@@ -40,7 +42,14 @@ fn unclassified_object_receivers_and_unknown_heads_preserve_partial_counts() {
         let identity =
             OriginalDeclarationIdentity::for_property("", &source, &analysis, class, property)
                 .unwrap();
-        let report = readonly_reference_report(&identity, &source, &analysis, true).unwrap();
+        let report = readonly_reference_report(
+            &identity,
+            &source,
+            &analysis,
+            true,
+            Some(original_member_occurrence_census),
+        )
+        .unwrap();
         assert_eq!(
             report.coverage(),
             ReadonlyReferenceCoverage::Partial,

@@ -49,11 +49,12 @@
 //! iRules-only code-action refactors); those are noted, not driven, here.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::document_links::{DocumentLink, LinkContext};
 use tcl_ide_symbols::document_symbols::{DocumentSymbol, LineRange, SymbolKind};
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions};
-use tcl_lsp_core::code_lens::{CodeLens, code_lenses};
+use tcl_ide_nav::code_lens::{CodeLens, code_lenses};
 
 #[path = "../core_units/fixtures/document_links.rs"]
 mod document_links_fixture;
@@ -488,12 +489,12 @@ fn lens_none_without_analysis() {
     assert_eq!(
         code_lenses(
             "proc foo {} {}\n",
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             None,
             None,
-            ""
+            "",
+            Some(original_member_occurrence_census)
         ),
-        [] as [tcl_lsp_core::code_lens::CodeLens; 0]
+        [] as [tcl_ide_nav::code_lens::CodeLens; 0]
     );
 }
 
@@ -505,10 +506,10 @@ fn lens_none_for_file_with_no_eligible_symbols() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert!(lenses.is_empty(), "expected no lenses; got {lenses:?}");
 }
@@ -522,10 +523,10 @@ fn lens_one_per_user_proc() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.len(), 2, "{lenses:?}");
     // Both anchor on the proc-name token, not the `proc` keyword (col 5).
@@ -546,10 +547,10 @@ fn lens_reports_zero_for_unused_proc() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.len(), 1);
     assert_eq!(lenses[0].command_title, "0 references");
@@ -565,10 +566,10 @@ fn lens_counts_call_sites() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let tool = lens_on_line(&lenses, 0);
     assert_eq!(tool.command_title, "3 references", "{lenses:?}");
@@ -584,10 +585,10 @@ fn lens_singular_grammar_for_one_reference() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lens_on_line(&lenses, 0).command_title, "1 reference");
 }
@@ -601,10 +602,10 @@ fn lens_carries_qualified_name_in_data() {
     let analysis = analyse(src);
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     assert_eq!(lenses.len(), 1);
     assert_eq!(lenses[0].qname, "::greet", "{lenses:?}");
@@ -630,10 +631,10 @@ fn lens_counts_method_calls_inside_class_body() {
     }
     let lenses = code_lenses(
         src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     // The `greet` declaration's name span is on line 1.
     assert_eq!(

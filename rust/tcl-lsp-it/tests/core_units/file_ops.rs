@@ -218,3 +218,39 @@ fn file_action_edits_require_the_original_index_and_analysis_generation() {
     index.replace_document("file:///project/main.tcl", &analysis);
     assert!(!edits[0].matches_current(&index, &analysis, Path::new("/project/main.tcl")));
 }
+
+mod tests {
+    use super::{Path, uri_to_path};
+
+    fn normpath(path: &str) -> String {
+        tcl_ide_workspace::source_graph::resolve_under(Path::new(""), path)
+            .to_str()
+            .unwrap()
+            .to_owned()
+    }
+
+    fn posix_dirname(path: &str) -> &str {
+        Path::new(path)
+            .parent()
+            .and_then(Path::to_str)
+            .unwrap_or("")
+    }
+
+    fn relpath(target: &str, base: &str) -> String {
+        tcl_ide_workspace::source_graph::relative_source_path(Path::new(target), Path::new(base))
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned()
+    }
+
+    #[test]
+    fn path_helpers() {
+        assert_eq!(normpath("/a/b/../c"), "/a/c");
+        assert_eq!(posix_dirname("/a/b/c.tcl"), "/a/b");
+        assert_eq!(relpath("/proj/lib/new.tcl", "/proj"), "lib/new.tcl");
+        assert_eq!(relpath("/proj/new.tcl", "/proj/sub"), "../new.tcl");
+        assert_eq!(uri_to_path("file:///a/b.tcl").as_deref(), Some("/a/b.tcl"));
+        assert_eq!(uri_to_path("untitled:foo"), None);
+    }
+}

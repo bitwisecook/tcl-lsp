@@ -17,12 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::native_fixture::key;
+use crate::package_resolver_host::PackageResolver;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use tcl_dialect::TclVersion;
-use tcl_lsp_core::package_resolver::{
-    PackagePrefer, PackageRequirementAdvice, PackageRequirementAdviceKey, PackageResolver,
-};
+use tcl_dialect::{PackagePrefer, TclVersion};
+use tcl_ide_names::package_advice::{PackageRequirementAdvice, PackageRequirementAdviceKey};
 use tcl_syntax::naming::NamePolicyProtocol;
 
 #[test]

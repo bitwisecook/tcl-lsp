@@ -47,22 +47,3 @@ pub fn code_lenses(
         Some(original_member_occurrence_census),
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn empty_lenses_when_analysis_is_none() {
-        assert_eq!(
-            code_lenses(
-                "proc foo {} {}\n",
-                tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-                None,
-                None,
-                ""
-            ),
-            [] as [CodeLens; 0]
-        );
-    }
-}

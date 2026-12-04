@@ -302,7 +302,7 @@ mod original_implementation_tests {
         let other_analysis = Analyser::new().analyse(unrelated, "tcl8.6");
         let cursor = u32::try_from(base.find(r"m\uD800").unwrap()).unwrap();
         let std::ops::ControlFlow::Break(Some(method)) =
-            tcl_lsp_core::method_symbol::local_candidate(base, &base_analysis, 0, cursor)
+            tcl_ide_names::method_symbol::local_candidate(base, &base_analysis, 0, cursor)
         else {
             panic!("original method declaration must be selectable");
         };

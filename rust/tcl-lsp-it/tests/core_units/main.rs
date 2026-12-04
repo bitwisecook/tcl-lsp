@@ -72,6 +72,7 @@ mod original_name_edit;
 mod original_oo;
 mod original_source_views;
 mod package_resolver;
+mod package_resolver_host;
 mod private_tcl_source_policy_wire_controls;
 mod procedure_symbol;
 mod receiver_identity;

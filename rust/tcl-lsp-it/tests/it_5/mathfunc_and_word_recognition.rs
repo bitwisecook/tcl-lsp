@@ -45,6 +45,7 @@ mod linked_editing_range_fixture;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceQuery};
+use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::model::ingress::static_context_for;
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -419,12 +420,12 @@ fn tp_references_are_symmetric_at_a_mathfunc_call_site() {
 fn tp_reference_lens_counts_the_mathfunc_override_and_the_global_proc_apart() {
     crate::common::install_surfaces();
     let analysis = analyse(SWEEP);
-    let lenses = tcl_lsp_core::code_lens::code_lenses(
+    let lenses = tcl_ide_nav::code_lens::code_lenses(
         SWEEP,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         Some(&analysis),
         None,
         "",
+        Some(original_member_occurrence_census),
     );
     let title_for = |qname: &str| {
         let Some(lens) = lenses.iter().find(|lens| lens.qname == qname) else {
