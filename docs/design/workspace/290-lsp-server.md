@@ -412,6 +412,8 @@ omits the SpecTcl loader. The transport owns live document publication
 transactions, configuration application and other handlers. The transport still names
 `tcl-lsp-db` across those transactions. Its direct Salsa dependency and
 Salsa source references have moved into the session.
+The native, browser and WASI hosts use the shared transport service.
+Only the transport package directly depends on `tower-lsp-server`.
 
 The native normal dependency cone contains 461 dependencies at this stage
 and contained 454 immediately before item 290. The design's earlier

@@ -202,3 +202,15 @@ The browser and WASI workflow now selects changes in the shared session,
 LSP session and all five handler crates. The workflow case matches both
 source and manifest changes for every new owner. Native archive path and
 partition checks and the WASI build-profile check pass.
+
+The native binary, browser worker and WASI driver now obtain their
+protocol service and wire types from `tcl-lsp-server::service`. The same
+production service serves the in-memory protocol integration tests.
+Integration tests that only need LSP values use `ls-types`. The transport
+is the sole direct `tower-lsp-server` dependency owner. The root, browser
+and WASI lockfiles resolve the updated manifests.
+
+The exact `bcb0736c` opt-in edit corpus passed 736 edit comparisons across
+92 Tcllib files before a taint summary fixpoint assertion on the next
+file, `control/no-op.tcl`. Item 590 records the interpreter result and
+remaining base comparison.

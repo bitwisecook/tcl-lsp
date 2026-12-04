@@ -43,7 +43,11 @@ use tcl_lsp_server::Backend;
 #[cfg(not(target_family = "wasm"))]
 use tcl_lsp_server::exit_watchdog::{EofSignalingReader, ExitSignal};
 #[cfg(not(target_family = "wasm"))]
-use tcl_lsp_server::service::{inject_type_hierarchy_provider, normalise_request_uris};
+use tcl_lsp_server::service::jsonrpc::Response;
+#[cfg(not(target_family = "wasm"))]
+use tcl_lsp_server::service::{
+    LspService, Server, inject_type_hierarchy_provider, normalise_request_uris,
+};
 #[cfg(not(target_family = "wasm"))]
 use tcl_lsp_server::stdio_pump;
 #[cfg(not(target_family = "wasm"))]
@@ -52,10 +56,6 @@ use tcl_lsp_server::transport_liveness::{
 };
 #[cfg(not(target_family = "wasm"))]
 use tower::ServiceExt as _;
-#[cfg(not(target_family = "wasm"))]
-use tower_lsp_server::jsonrpc::Response;
-#[cfg(not(target_family = "wasm"))]
-use tower_lsp_server::{LspService, Server};
 
 /// Every Tokio worker thread's stack budget.
 ///

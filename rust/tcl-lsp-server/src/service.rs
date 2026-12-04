@@ -37,6 +37,8 @@
 //!     .map_response(|resp: Option<Response>| resp.map(inject_type_hierarchy_provider));
 //! ```
 
+#[cfg(not(target_family = "wasm"))]
+pub use tower_lsp_server::Server;
 pub use tower_lsp_server::{ClientSocket, LanguageServer, LspService};
 
 /// JSON-RPC messages and handler results at the protocol boundary.
