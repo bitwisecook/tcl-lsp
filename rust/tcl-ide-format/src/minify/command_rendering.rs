@@ -241,7 +241,10 @@ pub(super) fn reconstruct_raw(
         // Inside a double-quoted word the caller re-wraps the arg in `"…"`, so a
         // `Str` token (e.g. a lone `$` classified as literal) is string data —
         // emit it verbatim, not brace-wrapped as `{$}`.
-        TokenType::Str if in_quotes => sm.text(tok.span).to_owned(),
+        // A nameless `$` is a `Str` token too, and has no braces to re-add.
+        TokenType::Str if in_quotes || sm.bytes(tok.span).first() != Some(&b'{') => {
+            sm.text(tok.span).to_owned()
+        }
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
         TokenType::Cmd => format!(
             "[{}]",

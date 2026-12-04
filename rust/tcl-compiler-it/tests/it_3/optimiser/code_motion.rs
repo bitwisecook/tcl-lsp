@@ -94,6 +94,23 @@ fn code_sinking_o125_negatives() {
 }
 
 #[test]
+fn code_sinking_reads_a_non_ascii_name_by_whole_characters() {
+    crate::install_surfaces();
+    // The by-name scan steps over a name starting with a multi-byte
+    // character. A later `[set 変数]` still keeps the store in place, and
+    // the name `変数` inside the longer word `数変数` is not a read of it.
+    let used_after =
+        "set 変数 foo\nif {$a} {\n    puts ${変数}\n}\nif {$c} {\n    puts [set 変数]\n}";
+    assert!(!opt_fires(used_after, TCL, "O125"), "{used_after}");
+    let unused_after = "set a [llength $argv]\nset 変数 foo\nif {$a} {\n    puts ${変数}\n}\nputs [string length 数変数]";
+    let codes = opt_codes(unused_after, TCL);
+    assert!(
+        codes.iter().any(|c| c == "O125" || c == "O100"),
+        "{codes:?}"
+    );
+}
+
+#[test]
 fn code_sinking_o125_applies_both_grouped_edits_and_reparses() {
     crate::install_surfaces();
     // The KCS O125 page's Before snippet, in its braced and quoted spellings.
