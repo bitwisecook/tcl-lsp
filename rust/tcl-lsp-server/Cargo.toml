@@ -67,7 +67,6 @@ tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 # Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +
 # JSON serialisation the `tcl explore` CLI uses).

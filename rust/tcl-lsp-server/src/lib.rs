@@ -20,7 +20,7 @@
 //!
 //! Exposes a [`Backend`] that implements [`tower_lsp_server::LanguageServer`]
 //! and is wrapped in an `LspService` by the binary. It is one of several
-//! consumers of [`tcl_lsp_core`], alongside the `tcl` and `f5-query` CLIs,
+//! consumers of the protocol-neutral IDE crates, alongside the `tcl` and `f5-query` CLIs,
 //! `tcl-mcp` and the WASM hosts.
 //!
 //! LSP methods without a wired provider return

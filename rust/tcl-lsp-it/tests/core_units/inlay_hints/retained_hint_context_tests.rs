@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_ide_assist::inlay_hints::inlay_hints_in_program;
 use tcl_lexer::LineIndex;
 use tcl_registry::facts::FactView;
 
