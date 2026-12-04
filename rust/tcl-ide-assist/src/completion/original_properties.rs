@@ -24,6 +24,7 @@ use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
+use tcl_ide_names::original_oo;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 use tcl_names::word::SignatureSourceNameKey;
@@ -42,7 +43,7 @@ pub(super) fn items(
     if !analysis.matches_original_source_image(&image, config) {
         return None;
     }
-    let receiver = crate::original_oo::instance_completion_source(analysis, source, cursor)?;
+    let receiver = original_oo::instance_completion_source(analysis, source, cursor)?;
     let root = receiver.class();
     let selector_word = receiver.argument_word(0)?;
     if receiver.is_written_argument(0) && selector_word.word_span().end() >= cursor {
@@ -66,7 +67,7 @@ pub(super) fn items(
         (ordinal, Some(SignatureSourceNameInput::OriginalWord(key)))
     } else {
         let end = receiver.original_words().last()?.word_span().end();
-        if !crate::original_oo::instance_completion::completion_gap(source, end, cursor, config) {
+        if !original_oo::instance_completion::completion_gap(source, end, cursor, config) {
             return None;
         }
         (arguments, None)
@@ -157,7 +158,7 @@ fn candidate_items(
                 continue;
             }
             let (span, text) = if let Some(replacement) = replacement {
-                let edits = crate::original_name_edit::original_name_input_edits(
+                let edits = tcl_ide_names::original_name_edit::original_name_input_edits(
                     &image,
                     &[(replacement.clone(), NameBytes::from(bytes))],
                 )?;

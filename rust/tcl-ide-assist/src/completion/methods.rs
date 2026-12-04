@@ -24,6 +24,9 @@ use super::{
 };
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::document_floor::DocumentFloor;
+use tcl_ide_names::method_receivers::MethodBucket;
+use tcl_ide_names::original_oo;
 use tcl_registry::facts::FactView;
 
 /// Class-command declaration candidates. This does not select an executed
@@ -64,13 +67,13 @@ pub(super) fn original_instance_method_candidate_items_at(
     partial: &str,
     edit_context: Option<(&str, u32, u32)>,
 ) -> Vec<CompletionItem> {
-    let own = match crate::original_oo::own_object_completion_methods(analysis, source, cursor) {
+    let own = match original_oo::own_object_completion_methods(analysis, source, cursor) {
         std::ops::ControlFlow::Break(Some(own)) => own,
         std::ops::ControlFlow::Break(None) => return Vec::new(),
         std::ops::ControlFlow::Continue(()) => Vec::new(),
     };
     let receiver = edit_context
-        .and_then(|_| crate::original_oo::instance_completion_source(analysis, source, cursor));
+        .and_then(|_| original_oo::instance_completion_source(analysis, source, cursor));
     if receiver
         .as_ref()
         .is_some_and(|receiver| receiver.class().declaration_site() != root.declaration_site())
@@ -143,7 +146,7 @@ fn rank_original_method_candidates(
 #[derive(Clone, Copy)]
 struct OriginalMethodEditContext<'a, 'b> {
     position: Option<(&'a str, u32, u32)>,
-    receiver: Option<&'a crate::original_oo::instance_completion::InstanceCompletionSource<'b>>,
+    receiver: Option<&'a original_oo::instance_completion::InstanceCompletionSource<'b>>,
 }
 
 fn original_method_candidate_items_with_own_at(
@@ -154,7 +157,7 @@ fn original_method_candidate_items_with_own_at(
     partial: &str,
     side: tcl_model::class_members::MemberSide,
     edit_context: OriginalMethodEditContext<'_, '_>,
-    own: &[crate::original_oo::OwnObjectMethodCandidate<'_>],
+    own: &[original_oo::OwnObjectMethodCandidate<'_>],
 ) -> Vec<CompletionItem> {
     use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order;
     use tcl_model::class_members::MemberSide;
@@ -213,10 +216,10 @@ fn original_method_candidate_items_with_own_at(
             if names.contains(&key) {
                 continue;
             }
-            let Some(spelling) = crate::original_oo::method_word(&method) else {
+            let Some(spelling) = original_oo::method_word(&method) else {
                 continue;
             };
-            let label = crate::original_oo::method_label(&method);
+            let label = original_oo::method_label(&method);
             if !label.starts_with(partial) && !spelling.starts_with(partial) {
                 continue;
             }
@@ -267,7 +270,8 @@ fn extend_builtin_instance_method_items(
     let Some(root) = providers.first() else {
         return;
     };
-    let Some(grammar) = crate::definition::class_definition_grammar(analysis, root.metadata())
+    let Some(grammar) =
+        tcl_ide_names::workspace_classes::class_definition_grammar(analysis, root.metadata())
     else {
         return;
     };
@@ -317,9 +321,7 @@ fn original_method_candidate_item(
         let (span, new_text) = if let Some(receiver) = edit_context.receiver {
             receiver.selector_replacement(source, cursor, bytes, policy)?
         } else {
-            crate::original_oo::method_selector_replacement(
-                analysis, source, cursor, bytes, policy,
-            )?
+            original_oo::method_selector_replacement(analysis, source, cursor, bytes, policy)?
         };
         let index = tcl_lexer::LineIndex::new(source);
         let start = index.position_at_utf16(span.start(), source);
@@ -349,7 +351,7 @@ pub(super) fn method_completions(
     analysis: &AnalysisResult,
     registry: FactView<'_>,
     class_q: &str,
-    bucket: crate::definition::MethodBucket,
+    bucket: MethodBucket,
     partial: &str,
     object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
     profile: &'static tcl_dialect::DialectProfile,
@@ -376,11 +378,10 @@ pub(super) fn method_items(
     analysis: &AnalysisResult,
     registry: Option<FactView<'_>>,
     class_q: &str,
-    bucket: crate::definition::MethodBucket,
+    bucket: MethodBucket,
     object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
-    use crate::definition::MethodBucket;
     let object_members = if bucket == MethodBucket::Instance {
         match object_state {
             Some(state) => Some(analysis.logical_source_object_member_state(state)?),
@@ -593,7 +594,7 @@ pub(super) fn registry_method_items(
     if !analysis.allows_lexical_declaration_advice() {
         return None;
     }
-    let floor = crate::document_floor::DocumentFloor::new(analysis, profile);
+    let floor = DocumentFloor::new(analysis, profile);
     let context = floor.context()?;
     let spec = context.resolve_spec(registry, class_q)?;
     let methods = registry.instance_method_providers_for_descriptor_at(
@@ -631,7 +632,7 @@ fn extend_original_own_method_items(
     analysis: &AnalysisResult,
     partial: &str,
     edit_context: OriginalMethodEditContext<'_, '_>,
-    own: &[crate::original_oo::OwnObjectMethodCandidate<'_>],
+    own: &[original_oo::OwnObjectMethodCandidate<'_>],
     names: &mut Vec<(
         tcl_core_types::NameBytes,
         tcl_syntax::naming::NamePolicyProtocol,
@@ -687,11 +688,10 @@ fn extend_generated_method_items(
     analysis: &AnalysisResult,
     registry: Option<FactView<'_>>,
     class_q: &str,
-    bucket: crate::definition::MethodBucket,
+    bucket: MethodBucket,
     seen: &mut FxHashSet<String>,
     items: &mut Vec<CompletionItem>,
 ) {
-    use crate::definition::MethodBucket;
     if bucket == MethodBucket::Instance {
         for item in generated_property_method_items(analysis, registry, class_q) {
             if seen.insert(item.label.clone()) {

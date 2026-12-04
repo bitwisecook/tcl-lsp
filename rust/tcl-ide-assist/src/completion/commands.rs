@@ -30,6 +30,10 @@ use super::{
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_ide_model::document_floor::DocumentFloor;
+use tcl_ide_model::positions::byte_offset_at;
+use tcl_ide_names::object_dispatch::object_member_state_at;
+use tcl_ide_names::original_oo;
 use tcl_registry::facts::FactView;
 
 /// Map a usage count to its sort bucket (lower is better).
@@ -74,7 +78,7 @@ fn oo_frame_at(
     character: u32,
     line_index: &tcl_lexer::LineIndex,
 ) -> tcl_ide_names::oo_dispatch::OoFrame {
-    let offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    let offset = byte_offset_at(line_index, source, line, character);
     tcl_ide_names::oo_dispatch::OoFrame::at(analysis, offset)
 }
 
@@ -114,8 +118,7 @@ pub(super) fn builtin_completions(
     // profile resolution the analyser's W123 uses. An unknown dialect
     // (custom / non-Tcl) resolves to the permissive fallback environment.
     let profile = dialect;
-    let Some(context) = crate::document_floor::DocumentFloor::new(analysis, profile).context()
-    else {
+    let Some(context) = DocumentFloor::new(analysis, profile).context() else {
         return Vec::new();
     };
     // naming.consumer.selected-catalogue-completion-provider
@@ -401,12 +404,12 @@ pub(super) fn fuzzy_command_fallback(
     // `method_completions`) joins the ranking here, resolved with the same
     // `$var`-vs-bareword gate that branch applies. This candidate universe
     // grants no method navigation or rename identity.
-    let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
-    let original_context = crate::original_oo::class_completion_context(analysis, source, cursor);
+    let cursor = byte_offset_at(line_index, source, line, character);
+    let original_context = original_oo::class_completion_context(analysis, source, cursor);
     if let std::ops::ControlFlow::Break(Some(record)) = original_context {
         universe.extend(original_class_method_items(analysis, record, ""));
     } else if let Some(record) =
-        crate::original_oo::instance_method_completion_record(analysis, source, cursor)
+        original_oo::instance_method_completion_record(analysis, source, cursor)
     {
         universe.extend(original_instance_method_candidate_items_at(
             analysis, record, source, cursor, "", None,
@@ -425,8 +428,7 @@ pub(super) fn fuzzy_command_fallback(
             is_dollar,
         )
     {
-        let object_state =
-            crate::definition::object_member_state_at(analysis, source, &recv, line, character);
+        let object_state = object_member_state_at(analysis, source, &recv, line, character);
         let methods = method_items(
             analysis,
             Some(registry),
@@ -446,8 +448,7 @@ pub(super) fn fuzzy_command_fallback(
         // Both halves are placement facts — the
         // environment ships Tk ambient (`wish`), or this document required
         // it. No `SpecSurface` bit and no environment *name* is consulted.
-        let tk_advice =
-            crate::document_floor::DocumentFloor::new(analysis, dialect).advises_package("Tk");
+        let tk_advice = DocumentFloor::new(analysis, dialect).advises_package("Tk");
         let oo_frame = oo_frame_at(analysis, source, line, character, line_index);
         universe.extend(builtin_completions(
             registry, dialect, "", &usage, tk_advice, analysis, oo_frame,
@@ -481,12 +482,15 @@ fn extend_authored_proc_items(
     if let Some(config) = analysis.body_lexer_config {
         for declaration in analysis.original_vendor_procedure_declarations() {
             let input = declaration.name_input();
-            let Some(spelling) =
-                crate::vendor_declaration::source_word(input, declaration.purpose(), config)
-            else {
+            let Some(spelling) = tcl_ide_names::vendor_declaration::source_word(
+                input,
+                declaration.purpose(),
+                config,
+            ) else {
                 continue;
             };
-            let Some(label) = crate::vendor_declaration::source_label(input, declaration.purpose())
+            let Some(label) =
+                tcl_ide_names::vendor_declaration::source_label(input, declaration.purpose())
             else {
                 continue;
             };
@@ -565,8 +569,7 @@ pub(super) fn extend_builtin_completion_items(
         // Both halves are placement facts — the
         // environment ships Tk ambient (`wish`), or this document required
         // it. No `SpecSurface` bit and no environment *name* is consulted.
-        let tk_advice =
-            crate::document_floor::DocumentFloor::new(analysis, profile).advises_package("Tk");
+        let tk_advice = DocumentFloor::new(analysis, profile).advises_package("Tk");
         let oo_frame = oo_frame_at(analysis, source, line, character, line_index);
         items.extend(builtin_completions(
             registry, profile, partial, usage, tk_advice, analysis, oo_frame,

@@ -23,6 +23,8 @@
 
 use super::{CompletionItem, CompletionKind, FilteredCandidates, filter_candidates};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_structure::SourceStructure;
+use tcl_ide_names::original_oo;
 
 /// The factory's methods for the registered-instance call whose method word
 /// the cursor is on, filtered by `partial`.
@@ -34,8 +36,7 @@ pub(super) fn registered_instance_method_items(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
     let config = analysis.body_lexer_config?;
-    let structure =
-        crate::source_structure::SourceStructure::capture(source, Some(analysis), config)?;
+    let structure = SourceStructure::capture(source, Some(analysis), config)?;
     let command = structure
         .commands()
         .iter()
@@ -47,12 +48,12 @@ pub(super) fn registered_instance_method_items(
         })
         .max_by_key(|command| command.argv[0].span.start())?;
     let head = command.argv.first()?;
-    let words = crate::registered_instance::words_at(source, analysis, head.span.start())?;
+    let words = tcl_ide_names::registered_instance::words_at(source, analysis, head.span.start())?;
     let in_method_word = match words.argument_word(0) {
         Some(selector) if selector.word_span().start() <= cursor => {
             cursor <= selector.word_span().end()
         }
-        _ => crate::original_oo::instance_completion::completion_gap(
+        _ => original_oo::instance_completion::completion_gap(
             source,
             head.span.end(),
             cursor,
@@ -62,7 +63,7 @@ pub(super) fn registered_instance_method_items(
     if !in_method_word {
         return None;
     }
-    let (spec, methods) = crate::registered_instance::methods(analysis, &words, profile)?;
+    let (spec, methods) = tcl_ide_names::registered_instance::methods(analysis, &words, profile)?;
     let mut items: Vec<CompletionItem> = methods
         .into_iter()
         .filter_map(|method| {

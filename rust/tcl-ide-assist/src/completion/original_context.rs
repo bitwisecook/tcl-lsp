@@ -20,6 +20,8 @@
 
 use super::{CompletionItem, package_version_floor};
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_names::original_oo;
 use tcl_registry::{CommandSpec, Traits};
 
 struct SelectedContext {
@@ -37,7 +39,7 @@ pub(super) fn items(
     analysis: &AnalysisResult,
     partial: &str,
 ) -> Option<Vec<CompletionItem>> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     let selected = select(source, analysis, cursor)?;
     let config = current.config();
     let context = current.context();
@@ -208,17 +210,18 @@ fn option_values(
 }
 
 fn select(source: &str, analysis: &AnalysisResult, cursor: u32) -> Option<SelectedContext> {
-    let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+    let current = CurrentSourceContext::capture(source, analysis)?;
     if analysis.has_original_vendor_source_names() {
         return select_vendor_context(source, analysis, cursor, &current);
     }
-    let commands = crate::original_invocation::registry_commands_in_source(source, analysis)?;
+    let commands =
+        tcl_ide_model::original_invocation::registry_commands_in_source(source, analysis)?;
     let (command, words) = commands
         .into_iter()
         .filter(|(command, _)| {
             command.span.start() <= cursor
                 && (cursor <= command.span.end()
-                    || crate::original_oo::instance_completion::completion_gap(
+                    || original_oo::instance_completion::completion_gap(
                         source,
                         command.span.end(),
                         cursor,
@@ -239,7 +242,7 @@ fn select(source: &str, analysis: &AnalysisResult, cursor: u32) -> Option<Select
             (span.start() <= cursor && cursor <= span.end()).then_some(index)
         })
         .or_else(|| {
-            crate::original_oo::instance_completion::completion_gap(
+            original_oo::instance_completion::completion_gap(
                 source,
                 command.span.end(),
                 cursor,
@@ -279,10 +282,11 @@ fn select_vendor_context(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
 ) -> Option<SelectedContext> {
-    let (metadata, _) =
-        crate::original_invocation::selected_vendor_registry_words_at(source, analysis, cursor)?;
+    let (metadata, _) = tcl_ide_model::original_invocation::selected_vendor_registry_words_at(
+        source, analysis, cursor,
+    )?;
     let shape = metadata.shape();
     if shape
         .original_words()
@@ -299,7 +303,7 @@ fn select_vendor_context(
         .find(|(_, word)| word.span().start() <= cursor && cursor <= word.span().end())
         .map(|(index, _)| index - 1)
         .or_else(|| {
-            crate::original_oo::instance_completion::completion_gap(
+            original_oo::instance_completion::completion_gap(
                 source,
                 shape.original_words().last()?.span().end(),
                 cursor,

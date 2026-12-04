@@ -19,6 +19,9 @@
 //! Registry command authoring inside a genuine retained opaque-script operand.
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::original_context::CurrentSourceContext;
+use tcl_ide_model::original_context::CurrentSourcePosition;
+use tcl_ide_model::source_structure::SourceStructure;
 
 use super::CompletionItem;
 
@@ -28,15 +31,11 @@ pub(super) fn items(
     character: u32,
     analysis: &AnalysisResult,
     offer_registry: bool,
-    current: &crate::original_context::CurrentSourceContext<'_>,
+    current: &CurrentSourceContext<'_>,
 ) -> Option<Vec<CompletionItem>> {
-    let position =
-        crate::original_context::CurrentSourcePosition::capture(source, analysis, line, character)?;
-    let authoring = crate::source_structure::SourceStructure::opaque_script_authoring_at(
-        source,
-        analysis,
-        position.offset(),
-    )?;
+    let position = CurrentSourcePosition::capture(source, analysis, line, character)?;
+    let authoring =
+        SourceStructure::opaque_script_authoring_at(source, analysis, position.offset())?;
     // This route has only a command-authoring purpose. It cannot fall through
     // into variable, argument, Scoped, workspace or enclosing-frame advice.
     let Some(prefix) = authoring.command_prefix(source, analysis, position.offset()) else {
