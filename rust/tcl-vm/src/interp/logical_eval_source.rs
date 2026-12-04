@@ -76,7 +76,6 @@ impl crate::Vm {
             .authored_logical_compiled_variable_protocol(variables)
             .ok_or_else(unavailable)?;
         let c84 = tcl_dialect::TclVersion::V8_4;
-        let c9 = NativeStringProtocol::C(tcl_dialect::TclVersion::V9_0);
         if source != NativeStringProtocol::C(c84)
             || self.source_string_protocol() != Some(source)
             || self.lexer_config().escapes != source.escape_syntax()
@@ -87,7 +86,12 @@ impl crate::Vm {
             || names != tcl_syntax::naming::NamePolicyProtocol::authored_tcl(c84)
             || self.name_policy_protocol() != Some(names)
             || self.compiled_variable_protocol() != Some(variables)
-            || strings != c9
+            || !matches!(
+                strings,
+                NativeStringProtocol::C(
+                    tcl_dialect::TclVersion::V9_0 | tcl_dialect::TclVersion::V9_1
+                )
+            )
             || self.actual_native_string_protocol() != Some(strings)
         {
             return Err(unavailable());

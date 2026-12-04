@@ -76,7 +76,7 @@ fn native_framework_initialization_restores_f5_policy_after_success_and_error() 
         ))
     );
     assert_eq!(session.vm_mut().dialect_profile().name, "f5-irules");
-    let host = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    let host = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let point = tcl_native_model::InvocationDialect::of_profile(host)
         .execution_point()
         .unwrap();
