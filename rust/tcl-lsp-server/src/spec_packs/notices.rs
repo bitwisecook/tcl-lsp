@@ -22,13 +22,14 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use tcl_ide_edit::code_actions as core_code_actions;
+use tcl_lsp_workspace::studio_source::StudioSourceSnapshot;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
+use crate::Backend;
 use crate::diagnostics::{
     PackNoticeContext, PackNoticeEntry, PackNoticeSourceOwner, PreparedPackNotice,
 };
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::{Backend, studio_source};
 
 impl Backend {
     /// Opt-in captured notice evidence before URI/source publication filters.
@@ -257,7 +258,7 @@ impl Backend {
         &self,
         notice: &tcl_spectcl::PackNotice,
         loader_inputs: &tcl_spectcl::pack::LoadedSourceInputs,
-        studio_snapshot: &studio_source::StudioSourceSnapshot,
+        studio_snapshot: &StudioSourceSnapshot,
     ) -> DocumentSourceResult<Option<PreparedPackNotice>> {
         let Some(uri) = canonical_file_uri(&notice.path) else {
             return Ok(None);

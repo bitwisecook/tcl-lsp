@@ -23,9 +23,10 @@ use std::sync::Arc;
 
 pub(super) type PublishedPackSet =
     tcl_lsp_session::pack_state::PublishedPackSet<tcl_spectcl::PackSet>;
+use tcl_lsp_workspace::studio_source::StudioSourceSnapshot;
 use tcl_registry::CommandRegistry;
 
-use crate::{Backend, studio_source};
+use crate::Backend;
 
 mod notices;
 mod registrations;
@@ -62,7 +63,7 @@ pub(super) enum ReloadTrigger {
 #[derive(Clone, Copy)]
 struct PackReloadSourceViews<'a> {
     loader_inputs: &'a tcl_spectcl::pack::LoadedSourceInputs,
-    studio_snapshot: &'a studio_source::StudioSourceSnapshot,
+    studio_snapshot: &'a StudioSourceSnapshot,
     pub(super) overlays: &'a [(&'static tcl_dialect::DialectProfile, Arc<CommandRegistry>)],
     read: PackFilesRead<'a>,
 }
@@ -78,7 +79,7 @@ struct PackFilesRead<'a> {
 /// the discovered files it read them from.
 struct LoadedPackConfiguration {
     loaded: tcl_spectcl::PackSet,
-    studio_snapshot: studio_source::StudioSourceSnapshot,
+    studio_snapshot: StudioSourceSnapshot,
     options: tcl_spectcl::DiscoveryOptions,
     configured_sources: Vec<Vec<PathBuf>>,
     loader_inputs: tcl_spectcl::pack::LoadedSourceInputs,
@@ -91,7 +92,7 @@ pub(super) struct PackConfigurationPublication {
     pub(super) configured_sources: Vec<Vec<PathBuf>>,
     pub(super) seq: u64,
     pub(super) packs: Arc<tcl_spectcl::PackSet>,
-    pub(super) studio_snapshot: studio_source::StudioSourceSnapshot,
+    pub(super) studio_snapshot: StudioSourceSnapshot,
     pub(super) loader_inputs: tcl_spectcl::pack::LoadedSourceInputs,
     pub(super) overlays: Vec<(&'static tcl_dialect::DialectProfile, Arc<CommandRegistry>)>,
 }

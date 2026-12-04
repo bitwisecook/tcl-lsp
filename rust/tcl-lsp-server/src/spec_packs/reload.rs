@@ -28,6 +28,7 @@ use tcl_lsp_workspace::pack_configuration::{
 use tcl_lsp_workspace::pack_registrations::{
     refresh_external_pack_watchers, refresh_pack_extension_registrations,
 };
+use tcl_lsp_workspace::studio_source::{StudioSourceSnapshot, StudioSources};
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::ls_types::MessageType;
 
@@ -36,16 +37,16 @@ use super::{
     LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
     PublishedPackSet, ReloadTrigger,
 };
-use crate::documents::DocumentSourceResult;
+use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::semantic_tokens::SemanticTokensRefreshReason;
-use crate::{Backend, studio_source, vfs};
+use crate::{Backend, vfs};
 use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
 use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     fn load_pack_configuration(
         pack_store: &Arc<dyn vfs::SourceStore>,
-        mut studio_snapshot: studio_source::StudioSourceSnapshot,
+        mut studio_snapshot: StudioSourceSnapshot,
         options: tcl_spectcl::DiscoveryOptions,
         held_tx: Option<tokio::sync::oneshot::Sender<()>>,
         hold: std::time::Duration,
@@ -79,8 +80,8 @@ impl Backend {
 
     fn publish_pack_set_locked(
         guard: &mut PublishedPackSet,
-        studio_sources: &mut studio_source::StudioSources,
-        studio_snapshot: &studio_source::StudioSourceSnapshot,
+        studio_sources: &mut StudioSources,
+        studio_snapshot: &StudioSourceSnapshot,
         loaded: &Arc<tcl_spectcl::PackSet>,
         seq: u64,
         registration: &mut Option<tcl_spectcl::PackSetRegistration>,
@@ -390,16 +391,18 @@ impl Backend {
         let loaded = Arc::new(loaded);
         let changed = {
             let mut guard = pack_state.published.lock().await;
-            studio_snapshot.with_current_saved_sources(self.session.store.as_ref(), || {
-                Self::publish_pack_set_locked(
-                    &mut guard,
-                    &mut studio_sources,
-                    &studio_snapshot,
-                    &loaded,
-                    seq,
-                    &mut registration,
-                )
-            })?
+            studio_snapshot
+                .with_current_saved_sources(self.session.store.as_ref(), || {
+                    Self::publish_pack_set_locked(
+                        &mut guard,
+                        &mut studio_sources,
+                        &studio_snapshot,
+                        &loaded,
+                        seq,
+                        &mut registration,
+                    )
+                })
+                .map_err(DocumentSourceUnavailable::from)?
         };
 
         let packs = self.spec_packs().await;
