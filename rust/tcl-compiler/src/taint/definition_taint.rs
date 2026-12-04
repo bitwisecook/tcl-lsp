@@ -209,7 +209,17 @@ pub(super) fn evaluate_taint_def_at<S: std::hash::BuildHasher>(
         }
 
         // incr propagates taint from the variable being incremented.
-        Statement::Incr { .. } => var_taint(ssa.var_name(defined_var), uses, taints, ssa),
+        // `incr` reads the place it writes: the symbol, not its display label,
+        // selects the prior value (a linked global's label is not interned).
+        Statement::Incr { .. } => uses.get(&defined_var).map_or_else(
+            || var_taint(ssa.var_name(defined_var), uses, taints, ssa),
+            |&version| {
+                taints
+                    .get(&(defined_var, version))
+                    .copied()
+                    .unwrap_or(TaintLattice::clean())
+            },
+        ),
 
         // This query is made for actual SSA definitions. Successful-handler
         // projections can supply them without adding raw IR `Call::defs`.

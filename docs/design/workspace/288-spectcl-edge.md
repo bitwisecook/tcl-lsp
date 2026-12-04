@@ -309,3 +309,16 @@ At base `2e1941cd54804`, the deduplicated normal tree for `tcl-spectcl` had
 141 packages (27 workspace packages) and the browser explorer had 395
 (269 workspace packages). The corresponding trees after extraction have
 79 (23) and 327 (265). Both omit `tcl-lsp-core`.
+
+4 December 2026. On verification revision `fe5044471947`, workspace
+Clippy with all targets and warnings denied passed. All 50 xtask gates
+passed. The comparison against base `2e1941cd5480` recorded four new core
+integration failures, one database integration failure and two server
+integration failures. Items 566–569 preserve the failure names and their
+reproduction evidence. The server comparison also recorded one test that
+passed only at the verification revision.
+
+The exact SpecTcl compatibility run reproduced the two existing
+`pack_source_e2e` failures recorded in the
+[change history](../../work/name-handling/current-state.md). The loader
+and golden pack targets passed.

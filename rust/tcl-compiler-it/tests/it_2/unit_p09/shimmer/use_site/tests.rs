@@ -1359,6 +1359,26 @@ fn no_shimmer_iterating_an_lsearch_all_result() {
     );
 }
 
+/// An element of an `lsearch -all` result is an index, so `lindex` reads it
+/// as one without converting a string.
+#[test]
+fn no_shimmer_indexing_with_an_lsearch_all_element_2575() {
+    crate::install_surfaces();
+    let src = "proc f {map} {\n\
+                   foreach index [lsearch -all $map *Series*] {\n\
+                   lappend cmd [lindex $map $index]\n\
+                   }\n\
+                   return $cmd\n\
+                   }";
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
+    let warnings = use_site_shimmers(&cu, &registry());
+    let on_index: Vec<_> = warnings.iter().filter(|w| w.variable == "index").collect();
+    assert!(
+        on_index.is_empty(),
+        "lsearch -all yields indices: {on_index:?}"
+    );
+}
+
 /// And on `regsub`: with no `varName` the result is the substituted
 /// string, so measuring its length converts nothing.
 #[test]
