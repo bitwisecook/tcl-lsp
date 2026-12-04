@@ -407,6 +407,12 @@ settings. The transport still checks the editor's open snapshot and
 returns protocol errors. A native protocol test covers an uppercase
 fingerprint against the editor's raw bytes and each validation refusal.
 
+The native database integration targets at `99d5c1c0` completed with 164
+passes and 47 failing names. The failing set matches `2e1941cd`, `1a63110b`
+and `ebb828fc8` exactly. The three inherited corpus opt-ins are tracked in
+items 585, 590 and 596. Core and server comparisons are still running at
+that revision with the same pinned interpreters and Tcllib corpus.
+
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
 installation of the shipped surfaces. The native normal tree at `479ca44d1`
