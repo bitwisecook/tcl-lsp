@@ -29,6 +29,8 @@ authors.workspace = true
 
 [dependencies]
 ls-types = "0.0.6"
+tcl-binding = { path = "../tcl-binding" }
+tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
