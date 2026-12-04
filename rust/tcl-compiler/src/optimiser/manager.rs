@@ -644,7 +644,7 @@ fn couple_const_dead_stores_in_function(
         source,
         selected,
         def_count,
-        scope_aliases: super::elimination::scan_scope_aliases_with_metadata_context(
+        scope_aliases: tcl_analysis::scope_aliases::scan_scope_aliases_with_metadata_context(
             &fu.cfg,
             registry,
             Some(metadata),

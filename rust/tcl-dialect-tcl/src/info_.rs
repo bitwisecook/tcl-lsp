@@ -1193,7 +1193,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // override), unchanged across 8.4-9.1. `mutator: true` is required
         // alongside pure here (mirrors the getter/setter pattern
         // used e.g. by `DNS::header cd ?value?`) — without it,
-        // `tcl_compiler::side_effects::classify_side_effects`'s
+        // `tcl_analysis::side_effects::classify_side_effects`'s
         // `sub.pure && !sub.mutator` short-circuit returns an empty,
         // effect-free classification for *every* call before the
         // `side_effects` below is ever consulted, silently making

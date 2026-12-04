@@ -48,12 +48,12 @@ forest (`loops::build_loop_forest`), which is rebuilt per call.
 
 ## Related files
 
-- `rust/tcl-values/src/lattice.rs` / `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`
+- `rust/tcl-values/src/lattice.rs` / `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-analysis/src/sccp.rs`
 - `rust/tcl-ir/src/cfg.rs` / `rust/tcl-lowering/src/cfg_builder/`
 - `rust/tcl-lowering/src/ssa.rs`
 - `rust/tcl-lowering/src/def_use.rs`
 - `rust/tcl-lowering/src/memory_ssa.rs`
-- `rust/tcl-compiler/src/dataflow_graph.rs`
+- `rust/tcl-analysis/src/dataflow_graph.rs`
 - `rust/tcl-compiler/src/compilation_unit.rs`
 - `docs/design/compiler/def-use-chains.md`
 - `docs/design/compiler/memory-ssa.md`

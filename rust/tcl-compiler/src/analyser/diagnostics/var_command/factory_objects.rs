@@ -36,9 +36,11 @@ impl Analyser {
         registry: tcl_registry::facts::FactView<'_>,
         module: &tcl_binding::command_binding::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
-        let Some(commands) =
-            crate::value_shapes::command_substitution_tokens(word, parent, self.lexer_config())
-        else {
+        let Some(commands) = tcl_analysis::value_shapes::command_substitution_tokens(
+            word,
+            parent,
+            self.lexer_config(),
+        ) else {
             return (false, None);
         };
         let Some(tokens) = commands.last() else {
@@ -300,7 +302,7 @@ fn collect_factory_body_facts(
                     .as_ref()
                     .and_then(|tokens| tokens.words().get(2))
                     .cloned()
-                    .or_else(|| crate::value_shapes::value_word_with_config(value, config))
+                    .or_else(|| tcl_analysis::value_shapes::value_word_with_config(value, config))
                     .map_or_default(|value| {
                         vec![tcl_binding::registry_invocation::AdvisoryValueAssignment {
                             name: name.clone(),

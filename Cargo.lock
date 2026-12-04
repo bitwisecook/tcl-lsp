@@ -474,6 +474,7 @@ dependencies = [
 name = "bpf-tcl-ir"
 version = "0.1.0"
 dependencies = [
+ "tcl-analysis",
  "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
@@ -490,6 +491,7 @@ name = "bpf-tcl-ir-it"
 version = "0.1.0"
 dependencies = [
  "bpf-tcl-ir",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-catalogue",
  "tcl-compiler",
@@ -4429,6 +4431,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
+name = "tcl-analysis"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-bigip"
 version = "0.1.0"
 dependencies = [
@@ -4936,6 +4961,7 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
@@ -4961,6 +4987,7 @@ dependencies = [
 name = "tcl-codegen-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-catalogue",
@@ -4995,6 +5022,7 @@ dependencies = [
  "regex",
  "rustc-hash",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-bytecode-tables",
@@ -5029,6 +5057,7 @@ dependencies = [
  "rayon",
  "rustc-hash",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-catalogue",
@@ -5228,6 +5257,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-codegen",
  "tcl-compiler",
@@ -5578,6 +5608,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
@@ -7443,6 +7474,7 @@ dependencies = [
  "rayon",
  "salsa",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
@@ -7466,6 +7498,7 @@ dependencies = [
  "rayon",
  "salsa",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-catalogue",

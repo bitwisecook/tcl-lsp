@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/intervals.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_analysis::intervals::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::intervals::*;
 
 #[test]
 fn compute_intervals_end_to_end() {

@@ -19,7 +19,7 @@
 //! The literal-only checks over proven words: a check the walk abstains
 //! from because a word it reads is not literal runs again, once the
 //! compilation unit exists, over the value the lattice proves for that word
-//! at its statement ([`crate::value_transfer::proven_word_value`]).
+//! at its statement ([`crate::value_queries::proven_word_value`]).
 //!
 //! The walk keeps every call with such a word ([`ProvenSite`]); the pass
 //! retains each original operand and supplies its lattice value separately
@@ -44,7 +44,7 @@ use tcl_lexer::{Span, Token, TokenType};
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Diagnostic;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::value_transfer::{
+use crate::value_queries::{
     OriginalDiagnosticValues, ProvenReadFacts, StatementId, SubstitutionHost,
     proven_return_word_value_with_facts, proven_substituted_word_value_with_facts,
     proven_word_value_with_facts, return_command_tokens, substitution_calls,

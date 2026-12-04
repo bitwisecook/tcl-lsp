@@ -214,8 +214,8 @@ fn tenant_workspace() -> tcl_spectcl::PackSet {
 /// keeps the command that builds it and prints what every release prints.
 #[test]
 fn program_two_folds_and_is_a_byte_array() {
+    use tcl_analysis::value_transfer::FoldedType;
     use tcl_compiler::shimmer::{find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu};
-    use tcl_compiler::value_transfer::FoldedType;
     use tcl_registry::TclType;
     use tcl_registry::value_transfer::RepresentationEvidence;
     crate::install_surfaces();
@@ -264,7 +264,7 @@ fn program_two_folds_and_is_a_byte_array() {
 /// result.
 #[test]
 fn folded_types_state_what_each_route_constructed() {
-    use tcl_compiler::value_transfer::FoldedType;
+    use tcl_analysis::value_transfer::FoldedType;
     use tcl_registry::TclType;
     use tcl_registry::value_transfer::RepresentationEvidence;
     crate::install_surfaces();
@@ -343,7 +343,7 @@ fn folded_types_state_what_each_route_constructed() {
     let r = function.ssa.var_symbol("r").expect("the variable");
     assert_eq!(
         function.types.get(&(r, 1)),
-        Some(&tcl_compiler::types::TypeLattice::of(TclType::String)),
+        Some(&tcl_model::types::TypeLattice::of(TclType::String)),
         "the type lattice takes the declared result type"
     );
     tcl_spectcl::hooks::publish(&tcl_spectcl::PackSet::default());

@@ -21,13 +21,13 @@
 use super::direct_calls::DirectProcDecision;
 use super::{AotMetadataSelection, CallCandidate, DirectCallSiteId, call_sites, function_units};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use std::collections::BTreeMap;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
     resolve_command_tokens_with_metadata_context,
 };
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_names::command::BindingKind;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, SemanticOperationId, Traits};

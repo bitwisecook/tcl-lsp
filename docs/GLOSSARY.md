@@ -693,7 +693,7 @@ KCS tag: `ssa`.
 
 Sparse Conditional Constant Propagation — a combined constant propagation
 and unreachable-code analysis that runs over the SSA graph.  Implemented
-by `sccp()` in `tcl_compiler::sccp`.
+by `sccp()` in `tcl_analysis::sccp`.
 
 See also: [SCCP and core analyses](design/compiler/sccp-core-analyses.md).
 KCS tag: `sccp`.
@@ -703,7 +703,7 @@ KCS tag: `sccp`.
 A mathematical structure used in dataflow analysis where values flow from
 *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is
 `LatticeValue` (`tcl_compiler::analyses`); the type lattice is
-`TypeLattice` (`tcl_compiler::types`).
+`TypeLattice` (`tcl_model::types`).
 
 ```mermaid
 flowchart BT
@@ -770,7 +770,7 @@ KCS tag: `liveness`.
 
 Tcl's internal type coercion: when a value's string representation is
 reinterpreted as a different type (e.g. `"42"` read as an integer).
-Recorded by the `Shimmered` kind of `TypeLattice` (`tcl_compiler::types`).
+Recorded by the `Shimmered` kind of `TypeLattice` (`tcl_model::types`).
 
 ```mermaid
 flowchart LR
@@ -804,7 +804,7 @@ Flow-sensitive inference of a Tcl value's type over the SSA graph.
 The type lattice has `UNKNOWN`, `KNOWN(TclType)`, `SHIMMERED(from → to)`,
 and `OVERDEFINED` states; join points use lattice meet and record a
 shimmer when two different known types meet.  Implemented in
-`tcl_compiler::types` and driven from `tcl_compiler::analyses`.
+`tcl_model::types` and driven from `tcl_compiler::analyses`.
 
 See also: [SCCP and core analyses](design/compiler/sccp-core-analyses.md)
 and [Constant folding and type inference](design/compiler/constant-folding-type-inference.md).
@@ -910,7 +910,7 @@ condition's `Selection` transfer produces it and it names the domain it
 refines, so `$x eq "a"` yields an exact value on the true edge while
 `$x == 1` yields a range point and a numeric type and never the string,
 and `$x < 5` the half-line an integer `x` lies on. Recorded as
-`EdgeRefinement` (`rust/tcl-compiler/src/sccp.rs`): the solver reads the
+`EdgeRefinement` (`rust/tcl-analysis/src/sccp.rs`): the solver reads the
 exact values and finite sets, the type lattice the types, the ranges the
 points and half-lines, and the existence rung its own.
 
@@ -1004,7 +1004,7 @@ A directed graph of SSA values and the commands that produce and
 consume them, derived from def-use chains. Downstream consumers query
 it to answer "where does this value come from?" and "what depends on
 this value?" without re-walking the IR.  Implemented in
-`tcl_compiler::dataflow_graph`.
+`tcl_analysis::dataflow_graph`.
 
 See also: [Data-flow graph](design/compiler/dataflow-graph.md).
 KCS tag: `dataflow`.
@@ -1041,7 +1041,7 @@ Structured classification of what a command does beyond returning a
 value: reads variables, writes variables, mutates memory, performs
 I/O, raises exceptions, or has unknown effects. Used to decide whether
 a call is a barrier for constant propagation, code sinking, and dead-
-store elimination. Implemented in `tcl_compiler::side_effects`.
+store elimination. Implemented in `tcl_analysis::side_effects`.
 
 See also: [Side-effects system](design/compiler/side-effects-system.md).
 KCS tag: `side-effects`.
@@ -1441,7 +1441,7 @@ KCS tag: `cse`.
 
 The typed, per-call-site evidence that Tcl's mutable dispatch machinery cannot
 change *which* command an invocation runs, and cannot observe it running.
-Produced by `tcl_compiler::dispatch_proof` as a `SiteDispatchProof`, which
+Produced by `tcl_analysis::dispatch_proof` as a `SiteDispatchProof`, which
 records the registry dispatch-dependency domains proven stable at that site,
 the [world-state contents lattice](#world-state-contents-lattice) versions the
 value key must pin, and whether every operand word is admissible.  Without a
@@ -1466,8 +1466,8 @@ registration-count intervals per target, namespace lookup, namespace
 a link ledger.  Every ledger is bounded and widens to top on overflow; unknown
 and dynamic transitions widen conservatively.  Entry contents come from an
 explicit `DispatchEntryAssumption` contract, never from a "nothing was seen in
-this file" heuristic.  Implemented in `tcl_compiler::dispatch_proof`, alongside
-the world-state SSA versioning in `tcl_compiler::world_state_ssa`.
+this file" heuristic.  Implemented in `tcl_analysis::dispatch_proof`, alongside
+the world-state SSA versioning in `tcl_analysis::world_state_ssa`.
 
 ```mermaid
 flowchart BT
@@ -1752,7 +1752,7 @@ One of the twelve individually selectable semantic/AOT transformations the
 WASM emitter may use — `native-lowering`, `representation-inference`,
 `trace-barrier-elision`, `cell-demotion`, `direct-proc`, `frame-elision`,
 `native-integer` and the rest, enumerated by
-`tcl_compiler::semantic_optimisation::SemanticOptimisationPassId`. A pass
+`tcl_model::semantic_optimisation::SemanticOptimisationPassId`. A pass
 authorises a *semantic* specialisation, not a target instruction sequence; a
 backend consumes an enabled pass only once its own requirements are met.
 

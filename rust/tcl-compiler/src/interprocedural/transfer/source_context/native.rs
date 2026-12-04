@@ -22,6 +22,7 @@ use super::{
     CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
     OriginalSummaryScript, Statement,
 };
+use tcl_analysis::procedure_summaries::NativeValueRefusal;
 use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -72,17 +73,6 @@ fn n17_native_outcome<T>(stage: &str, value: Option<T>) -> Option<T> {
 enum NativeTransferPurpose<'a> {
     ExecutionEntry,
     FreshSource(tcl_binding::command_binding::FreshNativeSourceAnalysis<'a>),
-}
-
-/// Why a nested command in value position was refused before its route ran.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum NativeValueRefusal {
-    /// A write role whose store does not land in the ordered state.
-    StatefulNested,
-    /// A read of a place nothing proves.
-    NotExact,
-    /// Anything else the gate refuses.
-    Unsupported,
 }
 
 pub(in crate::interprocedural::transfer) struct NativeSummaryContext<'a> {
@@ -393,7 +383,7 @@ impl<'a> NativeSummaryContext<'a> {
     /// is compared by its array base's tail, which over-approximates.
     fn may_carry_variable_trace(&self, name: &str) -> bool {
         fn tail(name: &str) -> &str {
-            tcl_syntax::naming::key_tail(crate::sccp::place_base(name))
+            tcl_syntax::naming::key_tail(tcl_analysis::sccp::place_base(name))
         }
         self.module.has_dynamic_variable_trace
             || self
@@ -682,11 +672,11 @@ impl<'a> NativeSummaryContext<'a> {
         n17_native_option("substitution.child-metadata", self.metadata(&child))?;
         std::sync::Arc::ptr_eq(origin, &child.source_binding()?.invocation_site()?.source)
             .then_some(())?;
-        Some(OriginalSummaryScript {
-            text: script.to_owned(),
-            base: site.span.start().checked_add(1)?,
-            commands: vec![child],
-        })
+        Some(OriginalSummaryScript::new(
+            script.to_owned(),
+            site.span.start().checked_add(1)?,
+            vec![child],
+        ))
     }
 }
 

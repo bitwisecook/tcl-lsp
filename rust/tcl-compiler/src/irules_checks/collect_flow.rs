@@ -26,7 +26,7 @@ use super::{
     is_irules,
 };
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::sccp::cfg_order;
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;

@@ -405,9 +405,11 @@ fn scan_substitution_constructor_edges(
         let config =
             parent.native_lexer_config(tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()));
         for word in parent.words() {
-            let Some(children) =
-                crate::value_shapes::command_substitution_tokens(word, Some(&parent), config)
-            else {
+            let Some(children) = tcl_analysis::value_shapes::command_substitution_tokens(
+                word,
+                Some(&parent),
+                config,
+            ) else {
                 continue;
             };
             for child in children {

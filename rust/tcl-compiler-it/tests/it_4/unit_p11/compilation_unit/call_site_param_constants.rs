@@ -143,7 +143,7 @@ fn wildcard_namespace_import_preserves_actual_identity_and_open_callers() {
     assert!(!knows_condition_mentioning(function, "mode"));
     assert_eq!(
         function.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -665,7 +665,7 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
     );
     assert_eq!(
         function.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     let symbol = function.ssa.var_symbol("n").expect("retained formal slot");
     assert_eq!(
@@ -1000,7 +1000,7 @@ fn caught_unresolved_command_keeps_its_callback_mutation_boundary() {
     assert!(!knows_condition_mentioning(helper, "mode"));
     assert_eq!(
         helper.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -1446,7 +1446,7 @@ fn recursive_param_version_zero_is_never_const_in_lattice() {
         .and_then(|sym| dfs.sccp.values.get(&(sym, 0)));
     assert_eq!(
         dfs.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     assert!(
         cu.caller_scope

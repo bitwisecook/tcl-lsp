@@ -35,7 +35,7 @@
 //!
 //! Every decision is recorded per statement in a [`FunctionReport`] so the
 //! Explorer can show why framing was kept. Four
-//! [`SemanticOptimisationPassId`](crate::semantic_optimisation::SemanticOptimisationPassId)
+//! [`SemanticOptimisationPassId`](tcl_model::semantic_optimisation::SemanticOptimisationPassId)
 //! passes gate the work — `NativeLowering`, `RepresentationInference`,
 //! `TraceBarrierElision`, `CellDemotion` — all off by default and enabled
 //! together by the WASM pipeline's native tier.

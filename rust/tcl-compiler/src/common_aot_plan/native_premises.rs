@@ -23,7 +23,7 @@ use super::direct_calls::{DirectProcBodyDecline, DirectProcDecline};
 use super::materialisable_slots::MaterialisableSlotDecline;
 use super::{CommonAotCoverageDecline, DirectCallSiteId};
 use crate::native_integer_proof::NativeIntegerDeclineReason;
-use crate::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 
 /// A condition the sealed native integer addition requires, answered by a
 /// compile option or by one common proof.

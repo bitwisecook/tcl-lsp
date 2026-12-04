@@ -247,7 +247,7 @@ pub fn find_setter_constraint_warnings_for_module_function<S: std::hash::BuildHa
                         .and_then(|key| values.values().get(&key))
                         .and_then(|value| match value {
                             tcl_values::lattice::LatticeValue::Const(value) => {
-                                crate::value_transfer::const_text(value)
+                                tcl_analysis::value_transfer::const_text(value)
                             }
                             _ => None,
                         });

@@ -52,7 +52,7 @@ pub use serialise::{
 /// The semantic/AOT optimisation configuration the `wasm` views are built
 /// with, re-exported so a front end names passes through the explorer
 /// contract rather than reaching past it into `tcl-compiler`.
-pub use tcl_compiler::semantic_optimisation::{
+pub use tcl_model::semantic_optimisation::{
     PASS_GROUPS, SemanticOptimisationConfig, SemanticOptimisationPassId,
 };
 pub use view_tree::{ViewNode, build_view};

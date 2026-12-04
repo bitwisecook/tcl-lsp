@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
+use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::gvn::*;
-use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_registry::CommandRegistry;
 use tcl_registry::ResultStability;
 use tcl_registry::Traits;

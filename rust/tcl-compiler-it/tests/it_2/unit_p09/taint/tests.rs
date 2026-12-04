@@ -839,7 +839,7 @@ mod variable_trace_taint {
 /// `variable_trace_taint` above.
 mod apply_module_variable_traces_tests {
     use super::*;
-    use tcl_compiler::compilation_unit::ModuleTraceFacts;
+    use tcl_analysis::trace_facts::ModuleTraceFacts;
 
     #[test]
     fn forces_existing_entries_for_a_traced_name() {

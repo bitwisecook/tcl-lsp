@@ -41,7 +41,6 @@ use crate::irules_checks::{
 };
 use crate::issued::Issued;
 use crate::path_concat::PathConcatWarning;
-use crate::sccp::{BranchFactKind, ConstantBranch};
 use crate::shimmer::{
     SharingWarning, ShimmerWarning, ThunkingWarning, find_byte_array_warnings_with_context,
     find_sharing_warnings_with_context, find_shimmer_warnings_with_context,
@@ -53,6 +52,7 @@ use crate::taint::{
     find_setter_constraint_warnings_for_module_function, is_irules_dialect,
 };
 use crate::uri_split::find_uri_split_suggestions;
+use tcl_analysis::sccp::{BranchFactKind, ConstantBranch};
 use tcl_model::diagnostic::{Category, CodeFix, FixSafety, Producer};
 
 mod payload;
@@ -762,7 +762,7 @@ pub fn push_taint_and_module_checks(
     // a variable's value in ways static analysis can't see; a name traced
     // anywhere in the module is conservatively treated as tainted everywhere
     // — see `taint::apply_module_variable_traces`.
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
+    let module_traces = tcl_analysis::trace_facts::ModuleTraceFacts {
         traced_variables: &cu.ir_module.traced_variables,
         has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
         deferred_writes: &cu.ir_module.deferred_writes,

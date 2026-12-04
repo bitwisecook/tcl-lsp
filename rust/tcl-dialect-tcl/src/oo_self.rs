@@ -43,7 +43,7 @@ const FORMS: &[FormSpec] = &[FormSpec {
 /// [`ArgValue`] set (`arg_values` + `closed_value_args`) rather than as
 /// [`tcl_registry::spec::SubCommand`] entries: `self`'s own top-level `arity` is
 /// `0..=1` (a bare `self` is a legal, extremely common call, equivalent to
-/// `self object`), and `tcl_compiler::type_infer::return_type_for_command`
+/// `self object`), and `tcl_analysis::type_infer::return_type_for_command`
 /// special-cases *any* command with a non-empty `subcommands` table to
 /// require a matched subcommand word before it will consult a return type
 /// at all — falling back to `overdefined` rather than the command-level

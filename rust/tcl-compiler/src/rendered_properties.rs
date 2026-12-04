@@ -48,8 +48,8 @@ use bitflags::bitflags;
 
 use tcl_registry::Traits;
 
-use crate::sccp::{SccpResult, cfg_order};
-use crate::value_shapes::whole_word_scalar_var_name;
+use tcl_analysis::sccp::{SccpResult, cfg_order};
+use tcl_analysis::value_shapes::whole_word_scalar_var_name;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::CommandBindingSites;
 use tcl_binding::command_binding::ir::CommandTokens;

@@ -21,11 +21,11 @@
 use super::outer_places::links_local;
 use super::source_context::SourceSummaryContext;
 use super::{ANY_OUTCOME, ModuleInputs, ModuleProcedures, ParamRole};
-use crate::sccp::{
+use std::collections::{HashMap, HashSet};
+use tcl_analysis::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
 };
-use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_lowering::ssa::SsaFunction;
@@ -124,7 +124,7 @@ impl ModuleProcedures<'_> {
             .expect("the selected analytical summary retains an unambiguous declaration");
         let places = CallerPlaces::each(owned, entry);
         let trace = inputs.trace;
-        crate::sccp::sccp_in_module(&SolveInputs {
+        tcl_analysis::sccp::sccp_in_module(&SolveInputs {
             cfg,
             ssa,
             param_constants: None,
@@ -138,7 +138,7 @@ impl ModuleProcedures<'_> {
                 deferred_writes: trace.deferred_writes,
                 analysis_context: Some(inputs.analysis_context),
                 existence: Some(ExistenceEntry {
-                    initial_state: crate::sccp::ExistenceInitialState::DeclaredFrame,
+                    initial_state: tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                     params: &declared.params,
                     object_state: None,
                     initial_global: false,
@@ -159,7 +159,7 @@ impl ModuleProcedures<'_> {
                 proven_pure_parameters: false,
             }),
             module: ModuleRun {
-                analysis_body: Some(crate::sccp::AnalysisBody::Procedure(*qname)),
+                analysis_body: Some(tcl_analysis::sccp::AnalysisBody::Procedure(*qname)),
                 procedures: Some(self),
                 owned: Some(owned),
                 level: ModuleLevel::Outcomes,

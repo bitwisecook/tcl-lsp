@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::value_transfer::*;
+use tcl_compiler::value_queries::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
 use tcl_values::lattice::ConstValue;
@@ -240,7 +240,7 @@ fn a_loop_header_binds_each_binder_its_elements() {
         LatticeValue::constset(
             texts
                 .iter()
-                .map(|text| tcl_compiler::sccp::parse_literal_value(text))
+                .map(|text| tcl_analysis::sccp::parse_literal_value(text))
                 .collect(),
         )
     };
@@ -323,7 +323,7 @@ fn a_subst_call_records_its_template_plan() {
 }
 
 /// The selection records of `::p` in `source` under `dialect`.
-fn selections_of(source: &str, dialect: &str) -> Vec<tcl_compiler::sccp::SelectionRecord> {
+fn selections_of(source: &str, dialect: &str) -> Vec<tcl_analysis::sccp::SelectionRecord> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
         source,
@@ -430,7 +430,7 @@ fn a_delimited_fallthrough_body_records_no_selection_under_91() {
 /// never one; an arm a `-` body passes through to a running body is not.
 #[test]
 fn an_unreached_arm_is_a_selected_branch_fact() {
-    use tcl_compiler::sccp::BranchFactKind;
+    use tcl_analysis::sccp::BranchFactKind;
     crate::install_surfaces();
     let source = "proc p {} {\n\
                       set s abc\n\
@@ -507,6 +507,6 @@ fn a_redefined_switch_records_no_selection() {
     );
     assert_eq!(
         function.sccp.selections,
-        [] as [tcl_compiler::sccp::SelectionRecord; 0]
+        [] as [tcl_analysis::sccp::SelectionRecord; 0]
     );
 }

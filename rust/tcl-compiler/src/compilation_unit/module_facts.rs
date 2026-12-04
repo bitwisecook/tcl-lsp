@@ -29,7 +29,7 @@ use tcl_registry::facts::FactView;
 /// The names an iRules `when` handler of the module may find bound on
 /// entry: every name any handler binds, with the array each element sits
 /// in, and whether a handler writes a computed name
-/// ([`crate::value_transfer::ConnectionScoped`]). A handler's variables
+/// ([`tcl_analysis::value_transfer::ConnectionScoped`]). A handler's variables
 /// live as long as its connection, so another event — or an earlier firing
 /// of the same one — may have bound them; empty for a module with no
 /// handler.
@@ -38,7 +38,7 @@ pub(super) fn connection_scoped_names(
     cfg_module: &CfgModule,
     registry: FactView<'_>,
     options: UnitBuildOptions<'_>,
-) -> crate::value_transfer::ConnectionScoped {
+) -> tcl_analysis::value_transfer::ConnectionScoped {
     let config = options.config;
     let mut names: BTreeSet<String> = BTreeSet::new();
     let mut any = false;
@@ -73,7 +73,7 @@ pub(super) fn connection_scoped_names(
         })
         .collect();
     names.extend(arrays);
-    crate::value_transfer::ConnectionScoped {
+    tcl_analysis::value_transfer::ConnectionScoped {
         names: names.into_iter().collect(),
         any,
     }

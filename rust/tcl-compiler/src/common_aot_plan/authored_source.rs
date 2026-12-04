@@ -19,7 +19,6 @@
 //! Readonly original schemas and storage templates under authored simulation.
 
 use super::ProcedureIdentity;
-use crate::types::TypeLattice;
 use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Statement, TopLevelKind};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -27,6 +26,7 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context;
 use tcl_core_types::NameBytes;
 use tcl_lexer::Span;
+use tcl_model::types::TypeLattice;
 use tcl_registry::facts::FactView;
 use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 use tcl_syntax::naming::{NamePolicyAuthority, NativeNameContext, NativeVariableRootGeometry};
@@ -347,9 +347,10 @@ fn original_storage_template(
         .declaration_operand_layout_advice(tokens)?
         .namespace()
         .clone();
-    let name = crate::type_infer::original_literal_argument_contents(registry, module, tokens, 0)?;
+    let name =
+        tcl_analysis::type_infer::original_literal_argument_contents(registry, module, tokens, 0)?;
     let literal =
-        crate::type_infer::original_literal_argument_contents(registry, module, tokens, 1)?;
+        tcl_analysis::type_infer::original_literal_argument_contents(registry, module, tokens, 1)?;
     let policy = module
         .source_entry()
         .options()

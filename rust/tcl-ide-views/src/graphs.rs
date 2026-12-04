@@ -28,11 +28,11 @@
 mod original;
 
 use serde_json::{Value, json};
+use tcl_analysis::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_binding::command_binding::ir::{Module as IrModule, ProcedureId};
 use tcl_binding::declarations::ProcDef;
 use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_compiler::taint::{
     TaintReplayAnalysis, find_destructive_file_warnings_for_module_function,
     find_path_concat_warnings_for_module_function,
@@ -659,7 +659,7 @@ struct TaintWarnCtx<'a> {
     /// The dialect string (drives iRules-only warning families + octal reads).
     dialect: &'static tcl_dialect::DialectProfile,
     /// Whole-module variable-trace facts.
-    module_traces: tcl_compiler::compilation_unit::ModuleTraceFacts<'a>,
+    module_traces: tcl_analysis::trace_facts::ModuleTraceFacts<'a>,
     /// Byte-offset → line/column index for the source.
     line_index: &'a LineIndex,
     /// The interprocedural solve the supplied taints came from.
@@ -873,7 +873,7 @@ pub fn dataflow_graph(
         tcl_compiler::taint_interproc::solve_interprocedural_taints(cu, registry, Some(profile));
 
     // Taint warnings: top level first, then each retained procedure.
-    let module_traces = tcl_compiler::compilation_unit::ModuleTraceFacts {
+    let module_traces = tcl_analysis::trace_facts::ModuleTraceFacts {
         traced_variables: &cu.ir_module.traced_variables,
         has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
         deferred_writes: &cu.ir_module.deferred_writes,
@@ -1018,7 +1018,7 @@ fn source_effect_card(declaration: &Value) -> Value {
 
 /// One function unit's SSA def-use view, serialised to the camelCase wire dict.
 fn function_dataflow_json(
-    f: &tcl_compiler::dataflow_graph::FunctionDataFlowGraph,
+    f: &tcl_analysis::dataflow_graph::FunctionDataFlowGraph,
     module: &IrModule,
 ) -> Value {
     let nodes: Vec<Value> = f

@@ -133,7 +133,7 @@ across runs.
 
 ## Module Location
 
-- **Source**: `rust/tcl-compiler/src/dataflow_graph.rs`
+- **Source**: `rust/tcl-analysis/src/dataflow_graph.rs`
   (`extract_function_dataflow`, `extract_dataflow_graph`).
 - **Projections**: `rust/tcl-explorer/src/serialise.rs`,
   `rust/tcl-lsp-core/src/graphs.rs`.

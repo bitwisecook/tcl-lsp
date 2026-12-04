@@ -575,7 +575,7 @@ Command-definition fixes (Tcl, Tk, bundled packages; each confirmed against tcls
 Fixes found in the studies but not yet planned:
 
 132. **[completed]** `var_escape` and `var_scoping` use the analysis's `ContextRegistry` for WASM slot eligibility and type inference under the selected dialect ([variable lookup](variable-lookup-centralisation.md)).
-   - Conformance: `rust/tcl-compiler/src/type_infer/scope_alias_metadata_tests.rs#dialect_variable_writes_retain_the_selected_types_and_frame_policy`.
+   - Conformance: `rust/tcl-analysis/src/type_infer/scope_alias_metadata_tests.rs#dialect_variable_writes_retain_the_selected_types_and_frame_policy`.
    - Phase 1: The selected registry supplies scope, escape and type facts. The regression verifies the inferred types and absence of WASM slots for Jim's `loop` counter and F5's `sharedvar` binding. The counter appears under the Jim profile, and all five pinned C Tcl releases reject `loop`.
    - Done when: `rg build_default rust/tcl-compiler/src/var_scoping.rs` returns zero sites and `var_escape`/`var_scoping` take the analysis's `ContextRegistry`. A test analyses a `jimtcl` and an `f5-irules` file whose variable is written by a command that exists only in that dialect, and gets the slot eligibility and type that dialect implies.
 133. **[designed]** Memory SSA keys `Global`/`NamespaceVar` locations by the literal subject without qualification (`memory_ssa.rs`), so `global x`, `global ::x` and `upvar #0 ::x` can become different locations from the place binder's; key memory SSA by place ([validation](name-resolution-validation.md); inferred, add a fixture first).

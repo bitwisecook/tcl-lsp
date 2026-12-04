@@ -26,15 +26,14 @@
 use serde_json::{Map, Value, json};
 
 #[cfg(test)]
-use tcl_compiler::executable_ir::InvocationResolution;
-use tcl_compiler::executable_ir::OwnedInvocationResolutionUnresolved;
+use tcl_analysis::executable_ir::InvocationResolution;
+use tcl_analysis::executable_ir::OwnedInvocationResolutionUnresolved;
 use tcl_compiler::gvn::{
     find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
 };
 #[cfg(test)]
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_compiler::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
@@ -42,6 +41,7 @@ use tcl_compiler::taint::taint_warning_report_for_cu;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 #[cfg(test)]
 use tcl_lowering::state_ssa::adapters::WorldRegionKind;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 // See the note in `lib.rs`: the explorer resolves against the active pack set.
 
 use crate::ExplorerResult;

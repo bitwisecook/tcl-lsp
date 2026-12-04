@@ -58,7 +58,7 @@ pub(super) fn evaluate_proc_with_constants(
     let registry = ctx.registry?;
     let metadata = callee.invocation_metadata_context_for_module(registry, &cu.ir_module)?;
     let source_metadata_input = metadata.source_analysis_input()?;
-    let folds = crate::sccp::BuiltinFoldInputs {
+    let folds = tcl_analysis::sccp::BuiltinFoldInputs {
         source_metadata_input: Some(source_metadata_input),
         dialect: Some(source_metadata_input.unit_profile()),
         proven_pure_parameters: true,
@@ -69,13 +69,13 @@ pub(super) fn evaluate_proc_with_constants(
     // re-run's module is the unit's.
     let module = crate::interprocedural::ModuleProcedures::of_unit(cu, registry);
     let no_escaping = std::collections::HashSet::new();
-    let result = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
+    let result = tcl_analysis::sccp::sccp_in_module(&tcl_analysis::sccp::SolveInputs {
         cfg: &callee.cfg,
         ssa: &callee.ssa,
         param_constants: Some(&seed),
         policy,
         extra_escaping: &no_escaping,
-        trace: crate::sccp::TraceInputs {
+        trace: tcl_analysis::sccp::TraceInputs {
             registry,
             source_metadata_input: Some(source_metadata_input),
             traced_variables: &cu.ir_module.traced_variables,
@@ -90,11 +90,13 @@ pub(super) fn evaluate_proc_with_constants(
         // `llength`, handing O103 a value the rest of the pipeline disagrees
         // with (#2164).
         folds: Some(folds),
-        module: crate::sccp::ModuleRun {
-            analysis_body: callee.body_id.map(crate::sccp::AnalysisBody::Procedure),
+        module: tcl_analysis::sccp::ModuleRun {
+            analysis_body: callee
+                .body_id
+                .map(tcl_analysis::sccp::AnalysisBody::Procedure),
             procedures: Some(&module),
             owned: None,
-            level: crate::sccp::ModuleLevel::Results,
+            level: tcl_analysis::sccp::ModuleLevel::Results,
             reads_exits: true,
         },
     });
@@ -138,7 +140,7 @@ pub(super) fn seed_params_from_args(
                 let formal = params.get(parameter)?;
                 (
                     formal.name.clone(),
-                    crate::sccp::parse_literal_value(formal.default.as_deref()?),
+                    tcl_analysis::sccp::parse_literal_value(formal.default.as_deref()?),
                 )
             }
             FormalArgumentBinding::Rest {
@@ -168,7 +170,7 @@ pub(super) fn seed_params_from_args(
 }
 
 /// Render a [`ConstValue`] back to its plain text form — the inverse of
-/// [`crate::sccp::parse_literal_value`], used to re-serialise a call
+/// [`tcl_analysis::sccp::parse_literal_value`], used to re-serialise a call
 /// argument's already-typed constant into one element of the canonical
 /// list text [`seed_params_from_args`] builds for a variadic `args`
 /// parameter.
@@ -422,7 +424,7 @@ pub(super) fn try_o103_proc_fold(
     }
     let args: Vec<_> = original
         .iter()
-        .map(|value| crate::sccp::parse_literal_value(value))
+        .map(|value| tcl_analysis::sccp::parse_literal_value(value))
         .collect();
     let replacement = if summary.can_fold_static_calls
         && let Some(cr) = &summary.constant_return

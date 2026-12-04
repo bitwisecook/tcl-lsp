@@ -291,7 +291,7 @@ impl CompilationUnit {
                 .with_retained_semantic_analysis(
                     registry,
                     Some(&method.body),
-                    crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
+                    tcl_analysis::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
                 );
                 fu.body_id = Some(*id);
                 (*id, fu)
@@ -407,9 +407,11 @@ impl CompilationUnit {
                                 cfg,
                                 FunctionBuildInputs {
                                     is_event_body: false,
-                                    analysis_body: Some(crate::sccp::AnalysisBody::Procedure(*id)),
+                                    analysis_body: Some(
+                                        tcl_analysis::sccp::AnalysisBody::Procedure(*id),
+                                    ),
                                     initial_state:
-                                        crate::sccp::ExistenceInitialState::DeclaredFrame,
+                                        tcl_analysis::sccp::ExistenceInitialState::DeclaredFrame,
                                     source_metadata_input: module_source_metadata_input(
                                         ir_module, registry,
                                     ),
@@ -433,7 +435,7 @@ impl CompilationUnit {
                     .with_retained_semantic_analysis(
                         registry,
                         Some(&proc.body),
-                        crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
+                        tcl_analysis::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
                     );
                 fu.original_hosted_procedure_body = ir_module
                     .facts

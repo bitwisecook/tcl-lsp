@@ -24,14 +24,14 @@ use super::{
     call_sites, function_units, nested_call_tokens,
 };
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::types::{TypeKind, TypeLattice, type_join};
 use crate::var_escape::ProcEscapeSummary;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::{TypeKind, TypeLattice, type_join};
 use tcl_names::command::BindingKind;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
@@ -841,7 +841,9 @@ pub(super) fn actual_fact(
     // A literal has source-owned contents without a caller SSA identity.
     // This readonly type does not authorise materialising a Native object.
     let literal = site.tokens.as_deref().and_then(|tokens| {
-        crate::type_infer::original_literal_argument_contents(registry, module, tokens, argument)
+        tcl_analysis::type_infer::original_literal_argument_contents(
+            registry, module, tokens, argument,
+        )
     });
     (
         literal.map_or_else(TypeLattice::unknown, |literal| literal.contents_type()),

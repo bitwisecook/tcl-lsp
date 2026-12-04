@@ -466,7 +466,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
         );
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
     let mut stale_module = selected.ir_module.clone();

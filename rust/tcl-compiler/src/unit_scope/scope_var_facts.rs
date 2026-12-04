@@ -23,8 +23,8 @@ use super::{
     ScopeVars, call_site_scan_functions,
 };
 use crate::naming::is_dynamic_word;
-use crate::value_shapes::whole_word_scalar_var_name;
 use std::collections::BTreeSet;
+use tcl_analysis::value_shapes::whole_word_scalar_var_name;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::{Module as IrModule, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

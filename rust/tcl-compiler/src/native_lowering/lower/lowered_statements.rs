@@ -24,7 +24,7 @@ use super::super::representation::Representation;
 use super::super::{NativeLoweringDecline, StatementOutcome};
 use super::Lowerer;
 use super::words::variable_place;
-use crate::executable_ir::LoweredOperation;
+use tcl_analysis::executable_ir::LoweredOperation;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

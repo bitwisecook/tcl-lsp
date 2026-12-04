@@ -450,7 +450,7 @@ pub fn known_word_contents(
             function.invocation_metadata_context_for_module(registry, &unit.ir_module)?;
         if metadata.permits_logical_source_names() {
             let values =
-                tcl_compiler::value_transfer::OriginalDiagnosticValues::for_module_function(
+                tcl_compiler::value_queries::OriginalDiagnosticValues::for_module_function(
                     &unit.ir_module,
                     function,
                     registry,
@@ -461,7 +461,7 @@ pub fn known_word_contents(
         let config = function.source_metadata_input()?.lexer_config();
         let (statement, word) = function.word_at(span)?;
         let (value, _) =
-            tcl_compiler::value_transfer::proven_word_value(function, statement, word, config)?;
+            tcl_compiler::value_queries::proven_word_value(function, statement, word, config)?;
         value.as_str().ok().map(str::to_owned)
     })
 }

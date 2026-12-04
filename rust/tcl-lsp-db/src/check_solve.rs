@@ -78,7 +78,7 @@ pub struct OriginalTaintSummaryKey<'db> {
     pub effective_dialect: Option<tcl_dialect::DialectProfileKey>,
     /// Actual prepared worker context; None is a reporting-only purpose.
     #[returns(ref)]
-    pub original_context: Option<tcl_compiler::value_transfer::AnalysisContextKey>,
+    pub original_context: Option<tcl_analysis::value_transfer::AnalysisContextKey>,
 }
 
 /// One real taint worker pass and its sealed request correspondence. Missing

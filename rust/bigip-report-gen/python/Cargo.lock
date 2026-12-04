@@ -1664,6 +1664,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
+name = "tcl-analysis"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-bigip"
 version = "0.1.0"
 dependencies = [
@@ -2043,6 +2066,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",

@@ -496,8 +496,11 @@ impl<'a> PassContext<'a> {
                 .then_some(evaluation.value)
         })?;
         // The folded literal replaces the original result object.
-        crate::expression_rewrite::contents_only_result_equivalence(&preparation.witness, &value)
-            .ok()?;
+        tcl_analysis::expression_rewrite::contents_only_result_equivalence(
+            &preparation.witness,
+            &value,
+        )
+        .ok()?;
         Some(value)
     }
 
@@ -509,7 +512,7 @@ impl<'a> PassContext<'a> {
         proposed: &str,
         environment: &tcl_values::expr::Env,
         span: tcl_lexer::Span,
-    ) -> Result<(), crate::expression_rewrite::ExpressionRewriteDecline> {
+    ) -> Result<(), tcl_analysis::expression_rewrite::ExpressionRewriteDecline> {
         let bindings = self.ir_module.and_then(|module| {
             tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
                 module, span,
@@ -517,7 +520,7 @@ impl<'a> PassContext<'a> {
         });
         let policy = self.fold_policy();
         if let (Some(bindings), Some(registry)) = (bindings, self.registry)
-            && crate::expression_rewrite::numeric_string_comparison_equivalence(
+            && tcl_analysis::expression_rewrite::numeric_string_comparison_equivalence(
                 proposed, policy, bindings, registry,
             )
             .is_ok()
@@ -531,7 +534,7 @@ impl<'a> PassContext<'a> {
         if let Some((native, _)) = &numeric {
             environment.extend(native.clone());
         }
-        crate::expression_rewrite::expression_rewrite_equivalence(
+        tcl_analysis::expression_rewrite::expression_rewrite_equivalence(
             original,
             proposed,
             &environment,
@@ -574,7 +577,7 @@ impl<'a> PassContext<'a> {
     /// (the process default without one), its dialect, and the whole-module
     /// trust stance every rewrite re-proves under.
     #[must_use]
-    pub(crate) fn rewrite_folds(&self) -> crate::sccp::BuiltinFoldInputs<'_> {
+    pub(crate) fn rewrite_folds(&self) -> tcl_analysis::sccp::BuiltinFoldInputs<'_> {
         let registry = self
             .registry
             .unwrap_or_else(|| tcl_registry::default_registry().facts());
@@ -588,14 +591,14 @@ impl<'a> PassContext<'a> {
             .and_then(
                 tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
             );
-        crate::sccp::BuiltinFoldInputs {
+        tcl_analysis::sccp::BuiltinFoldInputs {
             source_metadata_input,
             registry,
             mutations: &self.command_mutations,
             dialect: self.dialect,
             defining_class: None,
             registry_engine: false,
-            trust: crate::sccp::FoldTrust::WholeModule,
+            trust: tcl_analysis::sccp::FoldTrust::WholeModule,
             proven_pure_parameters: false,
         }
     }

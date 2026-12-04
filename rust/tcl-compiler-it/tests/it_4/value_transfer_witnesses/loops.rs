@@ -204,7 +204,7 @@ fn a_loop_absorbs_break_and_continue() {
 #[test]
 fn the_iteration_cap_publishes_nothing() {
     crate::install_surfaces();
-    let cap = tcl_compiler::static_loops::DEFAULT_MAX_STATIC_LOOP_ITERS;
+    let cap = tcl_analysis::static_loops::DEFAULT_MAX_STATIC_LOOP_ITERS;
     for (bound, enumerated) in [(cap, true), (cap + 1, false)] {
         let source = format!(
             "proc p {{}} {{\n    for {{set i 0}} {{$i < {bound}}} {{incr i}} {{}}\n    \

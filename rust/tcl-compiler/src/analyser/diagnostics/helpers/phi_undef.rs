@@ -51,7 +51,7 @@ pub(in super::super) struct PhiUndefCtx<'a> {
     pub dialect: Option<SurfaceQuery<'a>>,
     pub ssa: &'a tcl_lowering::ssa::SsaFunction,
     /// The definitions a route's outcome preserved, each with the version
-    /// it read ([`crate::sccp::SccpResult::preserved`]).
+    /// it read ([`tcl_analysis::sccp::SccpResult::preserved`]).
     pub preserved:
         &'a std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_lowering::ssa::Version>,
 }
@@ -505,14 +505,14 @@ pub(in super::super) type MayDefMap = FxHashMap<
 /// The step each definition of a call to a procedure of the module takes
 /// from the callee's transfer summary, by `(name, version)`, with the block
 /// the call sits in and the version it found
-/// ([`crate::value_transfer::summary_steps`]).
+/// ([`tcl_analysis::value_transfer::summary_steps`]).
 pub(in super::super) type CallStepMap = FxHashMap<
     (
         tcl_names::variable::VariableCellKey,
         tcl_lowering::ssa::Version,
     ),
     (
-        crate::value_transfer::ExistenceStep,
+        tcl_analysis::value_transfer::ExistenceStep,
         BlockId,
         tcl_lowering::ssa::Version,
     ),
@@ -556,7 +556,7 @@ pub(in super::super) fn call_steps(
             {
                 continue;
             }
-            for (place, step) in crate::value_transfer::summary_steps(
+            for (place, step) in tcl_analysis::value_transfer::summary_steps(
                 module,
                 &fu.name,
                 &statement.statement,
@@ -568,7 +568,7 @@ pub(in super::super) fn call_steps(
                 if let Some(&version) = statement.defs.get(&symbol)
                     && let Some(cell) = fu.ssa.cell_key(symbol)
                 {
-                    let prior = crate::sccp::prior_version(block, index, symbol);
+                    let prior = tcl_analysis::sccp::prior_version(block, index, symbol);
                     steps.insert((cell.clone(), version), (step, bn, prior));
                 }
             }

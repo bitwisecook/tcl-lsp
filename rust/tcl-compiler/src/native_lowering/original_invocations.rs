@@ -85,7 +85,7 @@ impl OriginalInvocations {
 
     pub(super) fn command(
         &self,
-        invoke: &crate::executable_ir::GenericInvoke,
+        invoke: &tcl_analysis::executable_ir::GenericInvoke,
     ) -> Option<&CommandTokens> {
         unanimous(self.commands.iter().filter(|tokens| {
             tokens.words() == invoke.original_words

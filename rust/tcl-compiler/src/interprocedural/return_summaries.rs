@@ -253,7 +253,9 @@ pub(crate) fn statement_may_return(
             !registry
                 .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Body)
                 .is_empty()
-                && !crate::value_transfer::resolved_body_absorbs_completion(registry, head, args)
+                && !tcl_analysis::value_transfer::resolved_body_absorbs_completion(
+                    registry, head, args,
+                )
         }
         Statement::If {
             clauses, else_body, ..

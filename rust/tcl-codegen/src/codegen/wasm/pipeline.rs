@@ -27,6 +27,10 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::SemanticOperationId;
 
+use tcl_analysis::executable_ir::{
+    ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
+};
+use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_compiler::backend_registry::{
     BackendDeclineReason, BackendPlanKind, BackendRegistry, BackendSelection, BackendSelector,
     SelectionFacts, SelectionInput, SelectionRegion, SelectorDecision, SelectorPriority,
@@ -34,18 +38,15 @@ use tcl_compiler::backend_registry::{
 };
 use tcl_compiler::common_aot_plan::{CommonAotEnvironment, NativeDecline};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::executable_ir::{
-    ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
+use tcl_compiler::mixed_region_plan::{
+    GuardedSelectionEvidence, InvocationSelection, MixedPlans, MixedRegionPlanAvailability,
+    RegionPlan,
 };
-use tcl_compiler::mixed_region_plan::{GuardedSelectionEvidence, InvocationSelection, RegionPlan};
 use tcl_compiler::native_lowering::NativeTierReport;
-use tcl_compiler::semantic_analysis::{
-    ExecutableAnalysisAvailability, MixedRegionPlanAvailability,
-};
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_compiler::target_contract::{
     LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
 };
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 
 use super::semantic_plan::{
     WasmExecutableInvokeDecline, WasmGenericInvokePlan, plan_wasm_generic_invoke_named,
@@ -148,7 +149,7 @@ impl WasmCompileOptions {
     ///
     /// Shorthand for the four passes it enables, and the same set the
     /// `native-tier` group in
-    /// [`PASS_GROUPS`](tcl_compiler::semantic_optimisation::PASS_GROUPS) names —
+    /// [`PASS_GROUPS`](tcl_model::semantic_optimisation::PASS_GROUPS) names —
     /// `native_tier_group_matches_the_wasm_option` keeps the two in step.
     ///
     /// The tier harness's native plan uses it unconditionally. `tcl compwasm`

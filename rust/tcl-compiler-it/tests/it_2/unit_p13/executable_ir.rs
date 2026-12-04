@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
+use tcl_analysis::executable_ir::*;
 use tcl_binding::command_binding::ir::Script;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::executable_ir::*;
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_core_types::Code as CompletionCode;
 use tcl_lexer::Span;
@@ -654,7 +654,7 @@ fn constant_assignment_has_an_exact_footprint_and_cannot_fail() {
     );
     assert_eq!(
         operation.footprint.reads,
-        [] as [tcl_compiler::executable_ir::CellReference; 0]
+        [] as [tcl_analysis::executable_ir::CellReference; 0]
     );
     assert!(operation.footprint.is_bounded());
     assert_eq!(operation.footprint.completion, vec![CompletionCode::Ok]);

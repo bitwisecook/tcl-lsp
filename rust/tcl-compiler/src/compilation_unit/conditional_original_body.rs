@@ -161,7 +161,7 @@ impl CompilationUnit {
             trace("conditional_body.class_facts", known_classes.is_some());
         }
         let known_classes = known_classes?;
-        let context = crate::value_transfer::AnalysisContextKey::for_module(
+        let context = tcl_analysis::value_transfer::AnalysisContextKey::for_module(
             &self.command_mutations,
             registry,
         )

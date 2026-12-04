@@ -94,13 +94,13 @@ impl Analyser {
     /// appends at a list's length — `Some` when the profile names a measured
     /// release, or every release agrees, and `None` where they split
     /// ([`tcl_dialect::TclVersion::lset_appends_at_length_for`]).
-    pub(in super::super) fn bounds_release(&self) -> crate::interval_bounds::BoundsRelease {
+    pub(in super::super) fn bounds_release(&self) -> tcl_analysis::interval_bounds::BoundsRelease {
         let release = (!self.result.dialect.is_empty())
             .then(|| self.profile.const_fold_version())
             .flatten();
-        crate::interval_bounds::BoundsRelease {
+        tcl_analysis::interval_bounds::BoundsRelease {
             characters: self.profile.character_model(),
-            numbers: crate::intervals::numbers_for_dialect(Some(self.profile)),
+            numbers: tcl_analysis::intervals::numbers_for_dialect(Some(self.profile)),
             lset_appends_at_length: tcl_dialect::TclVersion::lset_appends_at_length_for(release),
         }
     }

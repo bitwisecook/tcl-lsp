@@ -51,17 +51,17 @@ use tcl_lexer::Span;
 use tcl_registry::TclType;
 
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::sccp::cfg_order;
-use crate::types::{TypeKind, TypeLattice};
+use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
+use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
 use super::hints::inert_effective_args;
 use super::hints::is_pure_value;
-use crate::value_transfer::FoldedType;
+use tcl_analysis::value_transfer::FoldedType;
 use tcl_registry::value_transfer::RepresentationEvidence;
 
 /// Reconcile a replayed commitment with the captured physical read, with
@@ -161,7 +161,7 @@ pub struct CommitCtx<'a> {
     /// SCCP constants, for the numeric-literal purity distinction.
     pub values: &'a HashMap<ValueKey, LatticeValue>,
     /// The folded types SCCP's evaluations state
-    /// ([`crate::sccp::SccpResult::folded_types`]): a computed value's
+    /// ([`tcl_analysis::sccp::SccpResult::folded_types`]): a computed value's
     /// representation decides its purity before its constant does.
     pub folded: &'a HashMap<ValueKey, FoldedType>,
 }

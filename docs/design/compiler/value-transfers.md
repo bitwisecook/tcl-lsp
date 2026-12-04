@@ -27,16 +27,16 @@ C-extension contracts, none of which this one depends on.
 > `CommandSemantics` and the shapes of § The interface are defined in
 > `rust/tcl-registry/src/value_transfer/` (`inputs.rs`, `answers.rs`,
 > `context.rs`, `decline.rs`), and the compiler's `LatticeDriver`
-> (`rust/tcl-compiler/src/value_transfer.rs`) applies them for every consumer,
+> (`rust/tcl-analysis/src/value_transfer.rs`) applies them for every consumer,
 > keeping each definition's type facts in `SccpResult::folded_types`. The code
 > blocks on this page sketch capabilities and answer shapes; where one differs
 > from its definition in the source, the source is the contract.
 > `TransferSummary` and `ParamRole` (§ Proc-level transfer summaries) are
 > `rust/tcl-compiler/src/interprocedural/transfer.rs`'s, and
 > `LoopEnumeration` (§ Bounded-loop enumeration) is
-> `rust/tcl-compiler/src/static_loops.rs`'s; every command that declares
+> `rust/tcl-analysis/src/static_loops.rs`'s; every command that declares
 > purity has a route or an explicit `none` with its reason
-> (`docs/generated/value-transfers.md`). `EdgeRefinement` (`rust/tcl-compiler/src/sccp.rs`) is
+> (`docs/generated/value-transfers.md`). `EdgeRefinement` (`rust/tcl-analysis/src/sccp.rs`) is
 > recorded for each row of § Predicate refinement's table but the `switch`
 > modes that stay one opaque statement, whose arms are no edges, and the
 > value lattice, the type lattice, the ranges and the existence rung each
@@ -1177,7 +1177,7 @@ command it names, effect-free, so the page's correlated pairs written with
 ## Exact values, types, and representation
 
 **Ingress preserves the exact result.** `parse_literal_value` in
-`rust/tcl-compiler/src/sccp/evaluation.rs` passes decoded literal bytes to
+`rust/tcl-analysis/src/sccp/evaluation.rs` passes decoded literal bytes to
 `ExactValue`. This keeps whitespace, NUL, backslashes, leading zeros,
 signed zero and Unicode. Numeric classification adds evidence alongside
 the original spelling. SCCP's `LatticeText` holds the exact UTF-8 contents.
@@ -1404,7 +1404,7 @@ Existence is the third lattice rung: a flow-sensitive bound/unbound fact
 per place, owned by the solver, fed by storage outcomes, and consumed by
 W210, W211, W213, W214, O108, O109, I230, O101, and S100. The solver
 computes it inside the fixed point (`ExistenceRun` in
-`rust/tcl-compiler/src/sccp.rs`), `[info exists X]` decides from it like
+`rust/tcl-analysis/src/sccp.rs`), `[info exists X]` decides from it like
 any other proven condition, and W210's read-after-`unset` and W213's
 `unset`-of-a-killed-version read it (`FunctionUnit::existence`).
 
@@ -2049,7 +2049,7 @@ flowchart LR
 ```
 
 Each branch fact the solver stores says which of the three it is
-(`BranchFactKind` on `ConstantBranch` in `rust/tcl-compiler/src/sccp.rs`). A
+(`BranchFactKind` on `ConstantBranch` in `rust/tcl-analysis/src/sccp.rs`). A
 decided branch is `Applied` and updates `executable_blocks`; an existence
 condition is one, decided inside the fixed point (§ Existence). A `Selected`
 fact names an arm of an opaque `switch` or `case` that no member of the subject
@@ -2214,7 +2214,7 @@ The contract has four parts:
    record proves which arm runs.
 
 The selection fact is recorded once per statement: `SccpResult::selections`
-(`rust/tcl-compiler/src/sccp.rs`) holds a `SelectionRecord { span,
+(`rust/tcl-analysis/src/sccp.rs`) holds a `SelectionRecord { span,
 arm_pattern_spans, fact }` for each executable opaque `Statement::Switch`
 whose command — the identity the lowering records at the statement's span
 in `cfg.command_binding_sites` — the module trusts and whose `Selection`
@@ -3120,7 +3120,7 @@ unit-level lattice evaluates.
 - `rust/tcl-registry/src/hooks.rs`, `return_type.rs` — `ReturnTypeHookId` and the intrep-guaranteeing return-type algorithms
 - `rust/tcl-registry/src/literal_validation.rs` — `LiteralArgumentValidator`, the validation pattern
 - `rust/tcl-registry/src/bpf_op.rs`, `rust/tcl-lib-bpf/src/loop_.rs` — `BpfOpSpec`, the BPF descriptor
-- `rust/tcl-compiler/src/sccp.rs` — the purpose-aware solver projections `execution_value_facts` / `semantic_value_facts`, typed `evaluate_defs_under` / `evaluate_def_dispatch` and their `LatticeDriver`, `evaluate_branch`, `ExistenceRun`, `existence_refinements`, `enumerate_loops`, `start_state`, `catch_body_answer`, `parse_literal_value`, `TraceInputs`
+- `rust/tcl-analysis/src/sccp.rs` — the purpose-aware solver projections `execution_value_facts` / `semantic_value_facts`, typed `evaluate_defs_under` / `evaluate_def_dispatch` and their `LatticeDriver`, `evaluate_branch`, `ExistenceRun`, `existence_refinements`, `enumerate_loops`, `start_state`, `catch_body_answer`, `parse_literal_value`, `TraceInputs`
 - `rust/tcl-lowering/src/const_subst.rs` — `ConstSubstCtx`, `ResolvedConstSubst` and its `command_bindings`
 - `rust/tcl-values/src/lattice.rs` — `LatticeValue`, `ConstValue`, `MAX_CONSTSET_SIZE`
 - `rust/tcl-binding/src/command_binding.rs` — `ModuleCommandMutations`, `CommandTrustSnapshot`, binding validity
@@ -3138,8 +3138,8 @@ unit-level lattice evaluates.
 - `rust/tcl-lowering/src/lowering/mod.rs`, `specialise_factories.rs`, `subst_nocommands.rs` — `eval_subst_nocommands_body`, `SUBST_NOCOMMANDS_KINDS`, `extract_subst_nocommands_template`, `subst_nocommands`
 - `rust/tcl-ide-edit/src/refactor/extract_proc.rs`, `refactor/mod.rs` — `literal_word_holes`, `same_frame_regions`
 - `rust/tcl-binding/src/dynamic_names.rs` — `DynamicNameBarrier` and its template-word scan
-- `rust/tcl-compiler/src/static_loops.rs` — `enumerate_loop`, `enumerate_script`, `LoopEnumeration`, `LoopState`, `Slot`, `DEFAULT_MAX_STATIC_LOOP_ITERS`, and the `summarise_for_statement` summaries over the enumeration
-- `rust/tcl-compiler/src/intervals.rs` — `transfer`, `widen`, `MAX_ITERS`, `refine_interval`
+- `rust/tcl-analysis/src/static_loops.rs` — `enumerate_loop`, `enumerate_script`, `LoopEnumeration`, `LoopState`, `Slot`, `DEFAULT_MAX_STATIC_LOOP_ITERS`, and the `summarise_for_statement` summaries over the enumeration
+- `rust/tcl-analysis/src/intervals.rs` — `transfer`, `widen`, `MAX_ITERS`, `refine_interval`
 - `rust/tcl-compiler/src/interprocedural.rs` — `ProcSummary`, `ProcArgTrait`, `ReturnKind`, `summarise_returns`, `MAX_INTERPROCEDURAL_WALK_DEPTH`
 - `rust/tcl-compiler/src/optimiser/propagation.rs` — `evaluate_proc_with_constants`, `seed_params_from_args`
 - `rust/tcl-compiler/src/analyser/param_traits.rs`, `bounds_checks.rs` — the copy trackers over the `VarWrite` role and the W240–W242 loop-bound readers
@@ -3156,14 +3156,14 @@ unit-level lattice evaluates.
 
 ## Test anchors
 
-- `rust/tcl-compiler/src/sccp.rs` — `evaluate_def_incr_*`, `evaluate_def_assign_value_folds_*`, `evaluate_def_foreach_*`: the dispatcher's arms
+- `rust/tcl-analysis/src/sccp.rs` — `evaluate_def_incr_*`, `evaluate_def_assign_value_folds_*`, `evaluate_def_foreach_*`: the dispatcher's arms
 - `rust/tcl-compiler/src/optimiser/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
 - `rust/tcl-compiler/src/optimiser/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
 - `rust/tcl-registry-it/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`
 - `rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs` — the pinned-set shape
 - `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `emit_cfg_ssa_diagnostics_w213_*`, `w102_*`: the existence, read-before-set, and template-word answers
-- `rust/tcl-compiler/src/sccp.rs` — `existence_fold_abstains_*`, `upframe_body_models_*`, `sccp_folds_post_loop_branch_via_static_summary`
-- `rust/tcl-compiler/src/static_loops.rs` — `summarise_*`: the bounded `for` simulation's answers over the enumeration
+- `rust/tcl-analysis/src/sccp.rs` — `existence_fold_abstains_*`, `upframe_body_models_*`, `sccp_folds_post_loop_branch_via_static_summary`
+- `rust/tcl-analysis/src/static_loops.rs` — `summarise_*`: the bounded `for` simulation's answers over the enumeration
 - `rust/tcl-compiler-it/tests/it_2/value_transfer_witnesses.rs` — `the_iteration_cap_publishes_nothing`, `the_mirror_pairs_decline_as_correlated`, `a_loop_condition_reads_the_math_binding`, `the_argument_sensitive_rerun_runs_the_callees_loop`, `an_enumerated_loop_bounds_its_counter_after_it`
 - `rust/tcl-expr/src/expr/eval.rs` — `short_circuit_logical`: the walker's ordering the evaluation state relies on
 - `rust/tcl-values/src/expr.rs` — `command_substitution_evaluates_through_the_nested_service`: a nested command's answer under each nested policy

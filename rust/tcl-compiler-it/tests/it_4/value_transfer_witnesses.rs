@@ -33,16 +33,16 @@ use std::io::Write as _;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use tcl_analysis::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
+use tcl_analysis::static_loops::{
+    DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
+};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
-use tcl_compiler::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::optimiser::manager::{
     optimise_raw, optimise_source_multipass, optimise_unit, optimise_with_dialect,
-};
-use tcl_compiler::static_loops::{
-    DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
 };
 use tcl_core_types::DiagCode;
 use tcl_lowering::lowering::lower_to_ir_with_dialect;
@@ -298,7 +298,7 @@ fn folded_at(
     proc: &str,
     var: &str,
     version: u32,
-) -> Option<tcl_compiler::value_transfer::FoldedType> {
+) -> Option<tcl_analysis::value_transfer::FoldedType> {
     let function = unit
         .procedures
         .get(&fixture_id(&unit.procedures, proc))

@@ -20,7 +20,7 @@ use tcl_codegen::codegen::wasm::*;
 use tcl_codegen::codegen::wasm::{WasmCodegenPlan, compile_wasm};
 use tcl_compiler::common_aot_plan::NativePremise;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
 
 const SEALED: &str =

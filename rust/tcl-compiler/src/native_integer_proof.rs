@@ -36,14 +36,14 @@ use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
 use crate::common_aot_plan::{CommonAotProofPlan, DirectCallSiteId, DirectProcDecision};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::intervals::{Interval, compute_intervals_with};
-use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::types::{TypeLattice, TypeShape};
+use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::{TypeLattice, TypeShape};
 use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -607,7 +607,7 @@ fn collect_caller_ranges(
         let caller_observability =
             analyse_var_observability_with_metadata_context(&caller.cfg, registry, Some(metadata));
         for (index, (param, argument)) in params.iter().zip(args.iter()).enumerate() {
-            let range = if let Some(name) = crate::value_shapes::whole_word_scalar_var_name(
+            let range = if let Some(name) = tcl_analysis::value_shapes::whole_word_scalar_var_name(
                 argument,
                 unit.ir_module.lexer_config,
             ) {
@@ -643,7 +643,7 @@ fn collect_caller_ranges(
                 // cannot supply missing evaluation-time argument evidence.
                 let value = crate::common_aot_plan::direct_call_argument_value(unit, id, index)
                     .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
-                crate::intervals::constant(parse_caller_integer(&value, numeric_policy)?)
+                tcl_analysis::intervals::constant(parse_caller_integer(&value, numeric_policy)?)
             };
             ranges
                 .entry(param.clone())
@@ -1066,9 +1066,11 @@ fn range_from_sccp(
 
 fn const_range(value: &ConstValue) -> Result<Interval, NativeIntegerDeclineReason> {
     match value {
-        ConstValue::Number(NumericValue::Int(value)) => Ok(crate::intervals::constant(*value)),
+        ConstValue::Number(NumericValue::Int(value)) => {
+            Ok(tcl_analysis::intervals::constant(*value))
+        }
         ConstValue::Number(NumericValue::Bool(value)) => {
-            Ok(crate::intervals::constant(i64::from(*value)))
+            Ok(tcl_analysis::intervals::constant(i64::from(*value)))
         }
         ConstValue::Number(NumericValue::Float(_)) | ConstValue::String(_) => {
             Err(NativeIntegerDeclineReason::NonIntegerOperand)

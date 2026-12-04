@@ -1529,6 +1529,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-analysis"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-bigip"
 version = "0.1.0"
 dependencies = [
@@ -1892,6 +1915,7 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
@@ -1922,6 +1946,7 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
@@ -2026,6 +2051,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-codegen",
  "tcl-compiler",
@@ -2309,6 +2335,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
@@ -4116,6 +4143,7 @@ name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
  "salsa",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",

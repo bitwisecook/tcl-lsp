@@ -57,7 +57,7 @@ fn compatibility_def_is_external(
     index: usize,
     symbol: tcl_lowering::ssa::Symbol,
     names: &std::collections::HashSet<String>,
-    trace: crate::sccp::TraceInputs<'_>,
+    trace: tcl_analysis::sccp::TraceInputs<'_>,
 ) -> bool {
     let external = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
         .externally_mutable_by(
@@ -126,7 +126,7 @@ pub(super) fn cell_is_linked_outside_frame(
 ///   the registry-driven whole-module [`tcl_binding::command_binding::ir::Module::traced_variables`]
 ///   fact, and the names a callback script writes,
 ///   [`tcl_binding::command_binding::ir::Module::deferred_writes`]) via
-///   [`crate::sccp::is_externally_mutable`] — the same guard SCCP
+///   [`tcl_analysis::sccp::is_externally_mutable`] — the same guard SCCP
 ///   applies to its own lattice, so O102 (independent of the SCCP lattice)
 ///   stays consistent with it.
 /// - [`has_intervening_barrier`] — a `Statement::Barrier`/`UpFrame`
@@ -138,7 +138,7 @@ pub(super) fn run_load_forwarding(
     module: &tcl_binding::command_binding::ir::Module,
     fu: &crate::compilation_unit::FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
-    trace: crate::sccp::TraceInputs<'_>,
+    trace: tcl_analysis::sccp::TraceInputs<'_>,
 ) {
     use tcl_lowering::def_use::{DefKind, UseKind};
 
@@ -273,9 +273,9 @@ fn load_forwarding_escaping<'a>(
     module: &'a tcl_binding::command_binding::ir::Module,
     fu: &'a FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
-    trace: crate::sccp::TraceInputs<'a>,
+    trace: tcl_analysis::sccp::TraceInputs<'a>,
 ) -> Option<(
-    crate::sccp::TraceInputs<'a>,
+    tcl_analysis::sccp::TraceInputs<'a>,
     std::collections::HashSet<String>,
 )> {
     // Independent of the SCCP lattice (see the doc comment on the call
@@ -285,7 +285,7 @@ fn load_forwarding_escaping<'a>(
     // sole: some other call frame can reassign it between the def and a
     // later use.
     let metadata = fu.invocation_metadata_context_for_module(trace.registry, module)?;
-    let trace = crate::sccp::TraceInputs {
+    let trace = tcl_analysis::sccp::TraceInputs {
         source_metadata_input: metadata.source_analysis_input(),
         ..trace
     };

@@ -51,7 +51,7 @@ use tcl_registry::prelude::*;
 // body, not the same shape). `lfilter` also, on every iteration, reads an
 // element out of each value list — state of unknown static identity, the
 // same reason `foreach`/`lmap` read. Dropping `reads` to `false` would
-// mean `to_effect_regions()` (`tcl_compiler::side_effects::
+// mean `to_effect_regions()` (`tcl_analysis::side_effects::
 // target_to_region`, whose wildcard arm maps `Unknown` to
 // `EffectRegion::UNKNOWN_STATE`, not `NONE`) omits `UNKNOWN_STATE` from
 // this call's read set entirely — an unsound under-approximation for the

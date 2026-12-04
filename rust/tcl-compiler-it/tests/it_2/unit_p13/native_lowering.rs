@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeMap;
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::native_lowering::elide::{BarrierDecision, BarrierKept, IncrGuard};
 use tcl_compiler::native_lowering::ir::{CompareKind, EntryProtocol, NativeFunction, NativeOp};
@@ -30,7 +30,7 @@ use tcl_compiler::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeLoweringDecline, StatementOutcome,
     lower_function,
 };
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
 
 fn native_config() -> SemanticOptimisationConfig {
@@ -1193,7 +1193,7 @@ fn original_boolean_lowering_separates_inline_and_public_expression_result_produ
 
 #[test]
 fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
-    use tcl_compiler::executable_ir::ExecutableInstruction;
+    use tcl_analysis::executable_ir::ExecutableInstruction;
     crate::install_surfaces();
 
     let (_owner, context, unit) =
@@ -1265,7 +1265,7 @@ fn original_increment_amount_keeps_braced_data_and_actual_scalar_reads_separate(
                     .iter()
                     .flat_map(|block| &block.instructions)
                     .any(|instruction| matches!(instruction,
-                        tcl_compiler::executable_ir::ExecutableInstruction::ExecuteLowered(operation)
+                        tcl_analysis::executable_ir::ExecutableInstruction::ExecuteLowered(operation)
                             if matches!(operation.statement, tcl_binding::command_binding::ir::Statement::Incr { .. })
                                 && operation.original_tokens.is_some()
                     )),
@@ -1487,7 +1487,7 @@ fn original_publication_retains_body_without_native_dispatch_permission() {
                 .iter()
                 .any(|body| body.instructions.iter().any(|value| matches!(
                     value,
-                    tcl_compiler::executable_ir::ExecutableInstruction::Invoke(invoke)
+                    tcl_analysis::executable_ir::ExecutableInstruction::Invoke(invoke)
                         if invoke.source.span.start() == 0
                 ))),
             "the actual original declaration invocation"

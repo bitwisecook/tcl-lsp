@@ -24,9 +24,9 @@ use crate::formatters::{
     format_lattice, format_taint, format_type, preview, range_dict, type_kind_name,
 };
 use serde_json::{Value, json};
-use tcl_compiler::intervals::compute_intervals;
-use tcl_compiler::shimmer::type_name;
+use tcl_analysis::intervals::compute_intervals;
 use tcl_lexer::LineIndex;
+use tcl_model::types::type_name;
 
 /// Serialise the `renderedProperties` view: each SSA value's `may` / `must`
 /// rendered-property flag names, per function. Values with no flags are
@@ -117,7 +117,7 @@ pub fn serialise_taint_tracking(result: &ExplorerResult) -> Value {
 /// invocation declared, how it answered, and what it stores on each
 /// completion path.
 fn route_json(
-    explanation: &tcl_compiler::value_transfer::RouteExplanation,
+    explanation: &tcl_analysis::value_transfer::RouteExplanation,
     li: &LineIndex,
     source: &str,
 ) -> Value {
@@ -142,7 +142,7 @@ fn route_json(
 /// arm whose body runs — the final `default` pair by that name, since the
 /// statement keeps it as its default body — with the count of its writes.
 fn selection_json(
-    record: &tcl_compiler::sccp::SelectionRecord,
+    record: &tcl_analysis::sccp::SelectionRecord,
     li: &LineIndex,
     source: &str,
 ) -> Value {
@@ -167,7 +167,7 @@ fn selection_json(
 /// One loop the solver ran to its exit: where it leaves to, its passes, how
 /// it left, and the value it published for each place it wrote.
 fn enumerated_loop_json(
-    record: &tcl_compiler::sccp::EnumeratedLoop,
+    record: &tcl_analysis::sccp::EnumeratedLoop,
     ssa: &tcl_lowering::ssa::SsaFunction,
     (li, source): (&LineIndex, &str),
 ) -> Value {
@@ -197,8 +197,8 @@ fn enumerated_loop_json(
 /// constant is (`'a'`), a finite set as its members, an existence, a type
 /// or a range by name.
 fn refinement_json(
-    refinement: &tcl_compiler::sccp::EdgeRefinement,
-    sccp: &tcl_compiler::sccp::SccpResult,
+    refinement: &tcl_analysis::sccp::EdgeRefinement,
+    sccp: &tcl_analysis::sccp::SccpResult,
     ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
     use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactDomain, FactView};

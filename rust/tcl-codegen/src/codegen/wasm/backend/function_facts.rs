@@ -342,7 +342,7 @@ pub(super) fn original_assignment_literal(
     if tokens.argv_texts.get(2) != Some(value) {
         return None;
     }
-    tcl_compiler::type_infer::original_literal_argument_contents(registry, module, tokens, 1)
+    tcl_analysis::type_infer::original_literal_argument_contents(registry, module, tokens, 1)
         .map(|literal| literal.value().to_owned())
 }
 

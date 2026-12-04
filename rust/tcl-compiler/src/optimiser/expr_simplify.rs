@@ -31,7 +31,7 @@
 //!   — remove redundant nested `[expr {…}]` on a standalone
 //!   `expr` statement.
 //! - **`O101`** — full constant fold on the shared expression route
-//!   ([`crate::value_transfer::evaluate_expression_detached`], the one the
+//!   ([`tcl_analysis::value_transfer::evaluate_expression_detached`], the one the
 //!   lattice runs) on either an `ExprEval` body or an `AssignExpr`
 //!   right-hand side.
 //! - **`O110`** ([`super::helpers::expr_simplify::instcombine_expr`])

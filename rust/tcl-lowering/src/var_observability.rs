@@ -397,7 +397,7 @@ impl VarObservability<'_> {
 /// synthetic body unit (`apply` lambda / `namespace eval` body).
 ///
 /// The per-function escaping-set computed by [`analyse_var_observability`]
-/// (and consulted by `tcl_compiler::sccp::sccp`) answers "is this name aliased
+/// (and consulted by `tcl_analysis::sccp::sccp`) answers "is this name aliased
 /// *within this function's own body*" — sound for an ordinary procedure,
 /// whose local frame is genuinely private unless *that body itself*
 /// declares `global`/`variable`/`upvar`. It is unsound for the *top-level*

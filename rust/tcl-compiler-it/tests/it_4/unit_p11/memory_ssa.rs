@@ -75,14 +75,14 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
         ..tcl_binding::command_binding::ir::Script::default()
     };
     assert!(matches!(
-        tcl_compiler::executable_ir::build_linear_executable_ir(
+        tcl_analysis::executable_ir::build_linear_executable_ir(
             registry.facts(),
             Some(test_context()),
-            tcl_compiler::executable_ir::ExecutableFunctionId::new(0),
+            tcl_analysis::executable_ir::ExecutableFunctionId::new(0),
             &script,
         ),
         Err(
-            tcl_compiler::executable_ir::SourceCompatibilityDecline::MissingCommandTokens {
+            tcl_analysis::executable_ir::SourceCompatibilityDecline::MissingCommandTokens {
                 statement_index: 0
             }
         )
