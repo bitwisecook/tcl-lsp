@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Workspace SpecTcl pack discovery, loading and registry installation.
+//! Workspace `SpecTcl` pack discovery, loading and registry installation.
 
 use std::path::PathBuf;
 use std::sync::Arc;
