@@ -43,7 +43,7 @@ impl AnalysisResult {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
-        crate::source_graph::current_analysis(source, self)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         let origin = self.optimiser_source_origin.as_ref()?;
         origin.source_analysis_entry_for_current_analysis(source, registry, input, None)?;
@@ -64,7 +64,7 @@ impl AnalysisResult {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
-        crate::source_graph::current_analysis(source, self)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         self.optimiser_source_origin
             .as_ref()?
@@ -79,11 +79,11 @@ impl AnalysisResult {
         source: &str,
         registry: tcl_registry::facts::FactView<'_>,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
-    ) -> Option<std::sync::Arc<crate::command_binding::SourceAnalysisEntry>> {
+    ) -> Option<std::sync::Arc<tcl_binding::command_binding::SourceAnalysisEntry>> {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
-        crate::source_graph::current_analysis(source, self)?;
+        tcl_binding::command_binding::body_report::current_analysis(source, self)?;
         let input = self.resolved_input.as_ref()?;
         let realm = self.retained_command_realm()?;
         realm.matches_resolved_analysis_input(input).then_some(())?;
@@ -106,7 +106,7 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_source_region(
         &self,
-    ) -> Option<&crate::command_binding::OriginalSourceConditionalRegion> {
+    ) -> Option<&tcl_binding::command_binding::OriginalSourceConditionalRegion> {
         let region = self.original_source_region.as_ref()?;
         region.matches_region_analysis(self).then_some(region)
     }
@@ -136,7 +136,7 @@ impl AnalysisResult {
     /// remains unknown; rebuilding a realm from the dialect label cannot
     /// replace its native entry, provider or source-instance obligations.
     #[must_use]
-    pub fn retained_command_realm(&self) -> Option<&crate::realm::CommandBindingRealm> {
+    pub fn retained_command_realm(&self) -> Option<&tcl_binding::realm::CommandBindingRealm> {
         self.command_realm.as_deref()
     }
 
@@ -154,7 +154,7 @@ impl AnalysisResult {
     /// batch currency. Arc identity grants no invocation or execution facts.
     pub(crate) fn retained_command_realm_arc(
         &self,
-    ) -> Option<&std::sync::Arc<crate::realm::CommandBindingRealm>> {
+    ) -> Option<&std::sync::Arc<tcl_binding::realm::CommandBindingRealm>> {
         self.command_realm.as_ref()
     }
 
@@ -178,7 +178,7 @@ impl AnalysisResult {
     #[must_use]
     pub const fn original_completed_command_world(
         &self,
-    ) -> Option<&crate::command_binding::OriginalCompletedCommandWorld> {
+    ) -> Option<&tcl_binding::command_binding::OriginalCompletedCommandWorld> {
         self.original_command_world.as_ref()
     }
 
@@ -224,7 +224,7 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         offset: u32,
-    ) -> Option<crate::command_binding::OriginalMathFunctionOccurrence> {
+    ) -> Option<tcl_binding::command_binding::OriginalMathFunctionOccurrence> {
         let registry = self.resolved_registry()?;
         let end = offset.checked_add(1)?;
         if usize::try_from(end).ok()? > image.bytes().len() {
@@ -255,7 +255,7 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         region: tcl_lexer::Span,
-    ) -> Option<Vec<crate::command_binding::OriginalMathFunctionOccurrence>> {
+    ) -> Option<Vec<tcl_binding::command_binding::OriginalMathFunctionOccurrence>> {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         if region.start() > region.end() || usize::try_from(region.end()).ok()? > image.len() {

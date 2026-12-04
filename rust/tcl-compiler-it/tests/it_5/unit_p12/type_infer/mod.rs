@@ -20,19 +20,19 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
 use tcl_compiler::sccp::SccpResult;
-use tcl_compiler::ssa::Phi;
-use tcl_compiler::ssa::SsaBlock;
-use tcl_compiler::ssa::SsaFunction;
-use tcl_compiler::ssa::SsaStatement;
 use tcl_compiler::type_infer::*;
 use tcl_compiler::types::Elements;
 use tcl_compiler::types::TypeKind;
 use tcl_compiler::types::TypeLattice;
 use tcl_compiler::types::type_join;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::Phi;
+use tcl_lowering::ssa::SsaBlock;
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::SsaStatement;
 use tcl_registry::CommandRegistry;
 use tcl_registry::TclType;
 

@@ -22,12 +22,11 @@ use std::collections::HashSet;
 use std::str::FromStr;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{
-    definition as core_definition, hover as core_hover, namespace_symbol as core_namespace_symbol,
-    workspace_index as core_workspace_index,
-};
+use tcl_ide_assist::hover as core_hover;
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
+use tcl_ide_names::namespace_symbol as core_namespace_symbol;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::Backend;
@@ -39,7 +38,7 @@ use super::dedup_span_targets;
 impl Backend {
     /// The `::`-rooted namespace-variable cell the cursor names, or `None`
     /// when it names none — see
-    /// [`core_definition::qualified_variable_cell_at`] for the two cursor
+    /// [`tcl_ide_names::variable_symbol::qualified_variable_cell_at`] for the two cursor
     /// shapes that answer.  The one place the server decides "this position is
     /// about a namespace variable", shared by the cross-document definition,
     /// hover, and references tiers so they cannot disagree.
@@ -50,12 +49,12 @@ impl Backend {
         pos: Position,
     ) -> Option<String> {
         if matches!(
-            tcl_lsp_core::variable_symbol::select(source, analysis, pos.line, pos.character),
+            tcl_ide_names::variable_symbol::select(source, analysis, pos.line, pos.character),
             std::ops::ControlFlow::Break(_)
         ) {
             return None;
         }
-        core_definition::qualified_variable_cell_at(
+        tcl_ide_names::variable_symbol::qualified_variable_cell_at(
             source,
             dialect,
             analysis,
@@ -126,7 +125,7 @@ impl Backend {
         if context.image() != &tcl_lexer::SourceImage::document(source) {
             return Ok(Vec::new());
         }
-        let matches = |row: &tcl_compiler::analyser::types::NamespaceRef| {
+        let matches = |row: &tcl_binding::declarations::NamespaceRef| {
             row.source_namespace.as_ref() == Some(symbol.scope())
                 && row.name_policy == Some(symbol.policy())
                 && (!declarations_only || row.declares)
@@ -154,7 +153,7 @@ impl Backend {
             .collect::<Vec<_>>();
         {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .original_namespace_occurrences(symbol, uri.as_str())
@@ -203,7 +202,7 @@ impl Backend {
         };
         let capture = |owner: &str,
                        context: &core_workspace_index::WorkspaceDiagnosticSourceContext,
-                       row: &tcl_compiler::analyser::types::NamespaceRef| {
+                       row: &tcl_binding::declarations::NamespaceRef| {
             if row.source_namespace.as_ref() == Some(symbol.scope())
                 && row.name_policy == Some(symbol.policy())
             {
@@ -221,7 +220,7 @@ impl Backend {
             .collect::<Vec<_>>();
         {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .original_namespace_occurrences(symbol, uri.as_str())
@@ -303,8 +302,8 @@ impl Backend {
         // Rows whose name is a strict descendant of the cell, captured while
         // the lock is held so the (possibly disk-reading) text lookups below
         // happen outside it.
-        let descendants: Vec<(String, tcl_compiler::analyser::types::NamespaceRef)> = {
-            let index = self.workspace_index.read().await;
+        let descendants: Vec<(String, tcl_binding::declarations::NamespaceRef)> = {
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .namespace_declarations_qualified(cell, "")
@@ -380,7 +379,7 @@ impl Backend {
         let rehoming_guard = self.rehomed_index_guard().await?;
         let local = core_namespace_symbol::namespace_facts(analysis, cell);
         let facts = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut merged = local;
             let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
             for row in index
@@ -436,7 +435,7 @@ impl Backend {
                 .map(|span| (uri.as_str().to_owned(), span))
                 .collect();
         {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .namespace_refs_of(cell, "")

@@ -20,11 +20,11 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::executable_ir::*;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::Script;
-use tcl_compiler::ir::Statement;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_core_types::Code as CompletionCode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
@@ -55,9 +55,9 @@ fn substitution(text: &str, span: u32) -> WordExpr {
     }
 }
 
-fn tokens(words: Vec<WordExpr>) -> tcl_compiler::ir::CommandTokens {
+fn tokens(words: Vec<WordExpr>) -> tcl_binding::command_binding::ir::CommandTokens {
     let argv_texts = words.iter().map(WordExpr::legacy_text).collect::<Vec<_>>();
-    tcl_compiler::ir::CommandTokens {
+    tcl_binding::command_binding::ir::CommandTokens {
         argv: words.iter().map(|word| word.source().span).collect(),
         argv_texts,
         word_exprs: words,
@@ -66,11 +66,7 @@ fn tokens(words: Vec<WordExpr>) -> tcl_compiler::ir::CommandTokens {
         all_tokens: Vec::new(),
         expand_word: None,
         synthetic: None,
-        evaluated_body: None,
-        source_binding: None,
-        nested_bindings: std::sync::Arc::default(),
-        variable_accesses: Vec::new(),
-        hosted_taint_context: None,
+        facts: tcl_binding::command_binding::ir_facts::InvocationBinding::default(),
         source_bpf_command: None,
     }
 }
@@ -116,7 +112,7 @@ fn find_invoke(function: &ExecutableFunction) -> &GenericInvoke {
 
 fn build(source: &str, id: usize) -> ExecutableFunction {
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -141,8 +137,8 @@ fn build_hosted(source: &str, id: usize) -> ExecutableFunction {
         std::sync::Arc::clone(&context),
         config,
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input)
             .with_host_extensible_command_table(),
         source,
@@ -203,7 +199,7 @@ fn original_expression_source(
     let (context, module) = &*fixture;
     let function = build_linear_executable_ir_with_metadata_context(
         context.commands().facts(),
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             context.commands().facts(),
             module,
         ),
@@ -232,7 +228,7 @@ fn expression_operation(function: &ExecutableFunction) -> &LoweredOperation {
 fn a_retained_footprint_that_disagrees_with_its_statement_is_rejected() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set counter 0", registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir("set counter 0", registry.facts());
     let function_id = ExecutableFunctionId::new(215);
     let mut function = build_linear_executable_ir(
         registry.facts(),
@@ -278,7 +274,7 @@ fn a_structured_region_still_isolates_the_statements_around_it() {
 fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "interp alias {} prefixed {} list inserted\nprefixed $value",
         registry.facts(),
     );
@@ -325,7 +321,7 @@ fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
 fn braced_array_element_assignment_keeps_exact_target_payload() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set {totals($key)} 41", registry.facts());
+    let module = tcl_lowering::lowering::lower_to_ir("set {totals($key)} 41", registry.facts());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -668,7 +664,7 @@ fn constant_assignment_has_an_exact_footprint_and_cannot_fail() {
 fn corpus_counter_keeps_facts_around_closed_foreach_region() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set total 0\nforeach item {1 2} {incr total}\nreturn $total",
         registry.facts(),
     );
@@ -849,7 +845,8 @@ fn explicit_unknown_dispatch_keeps_runtime_words_without_builtin_facts() {
     else {
         unreachable!();
     };
-    tokens.source_binding = Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+    tokens.facts.source_binding =
+        Some(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     let function = build_linear_executable_ir(
         registry.facts(),
         Some(test_context()),
@@ -954,7 +951,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
                 panic!("actual source expression");
             };
             assert!(
-                tcl_compiler::registry_invocation::original_lowered_expression_syntax(
+                tcl_binding::registry_invocation::original_lowered_expression_syntax(
                     expr,
                     *expr_base,
                     operation.original_tokens.as_deref().unwrap(),
@@ -988,7 +985,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
 fn file_line_analysis_cannot_be_emitted_as_a_list_cursor() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "foreachLine {a b} input.txt {set result 1}",
         registry.facts(),
     );
@@ -1182,7 +1179,7 @@ fn increment_reads_before_it_writes_and_a_command_operand_is_unbounded() {
 fn ordinary_lowered_operations_form_one_executable_sequence() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set counter 0\nincr counter\nexpr {$counter + 1}",
         registry.facts(),
     );
@@ -1251,7 +1248,7 @@ fn source_footprints_use_original_name_data() {
 fn structured_region_does_not_decline_following_invocation() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "if {$enabled} {puts enabled}\nputs finished",
         registry.facts(),
     );
@@ -1354,7 +1351,7 @@ fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
     let script = Script::from_statements(vec![
         Statement::If {
             span: Span::new(0, 20),
-            clauses: vec![tcl_compiler::ir::IfClause {
+            clauses: vec![tcl_binding::command_binding::ir::IfClause {
                 condition: ExprNode::Literal {
                     text: "1".into(),
                     start: 0,

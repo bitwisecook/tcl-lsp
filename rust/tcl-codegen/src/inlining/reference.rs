@@ -36,13 +36,16 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_runtime_api::BackingKind;
 
-use tcl_compiler::ir::{CommandTokens, Module, Procedure, ReferenceImport, Statement};
+use tcl_binding::command_binding::ir::{
+    CommandTokens, Module, Procedure, ReferenceImport, Statement,
+};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Where a call stands in the module's own text: the span of its command word.
 pub(super) type SiteKey = (u32, u32);
 
 /// The imported definition each call site of the module answers to.
-pub(super) type Sites = HashMap<SiteKey, tcl_compiler::ir::ProcedureId>;
+pub(super) type Sites = HashMap<SiteKey, tcl_binding::command_binding::ir::ProcedureId>;
 
 /// The key of the call `tokens` spells, `None` for one with no written word.
 pub(super) fn site_key(tokens: &CommandTokens) -> Option<SiteKey> {
@@ -54,9 +57,9 @@ pub(super) fn site_key(tokens: &CommandTokens) -> Option<SiteKey> {
 #[derive(Default)]
 pub(super) struct Imported {
     /// The procedures added to [`Module::procedures`].
-    pub(super) ids: BTreeSet<tcl_compiler::ir::ProcedureId>,
+    pub(super) ids: BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
     /// What each splices in, proved in the module it was lowered in.
-    pub(super) inlinable: HashMap<tcl_compiler::ir::ProcedureId, super::InlineSpec>,
+    pub(super) inlinable: HashMap<tcl_binding::command_binding::ir::ProcedureId, super::InlineSpec>,
     /// The calls of the module each answers.
     pub(super) sites: Sites,
 }
@@ -84,7 +87,7 @@ pub(super) fn import(
         let Some(sites) = called.get(spec.name) else {
             continue;
         };
-        let Some(facts) = tcl_compiler::site_claims::reference_body_facts(registry, spec) else {
+        let Some(facts) = tcl_binding::site_claims::reference_body_facts(registry, spec) else {
             continue;
         };
         // The definition is read as the module was: the same release and
@@ -129,7 +132,7 @@ pub(super) fn import(
 /// Closed conditional Registry descriptor labels from the original module.
 /// These are import candidates, not entered command or pack/admission proofs.
 fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String, Vec<SiteKey>> {
-    if tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+    if tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
         .is_none()
     {
         return HashMap::new();
@@ -142,7 +145,7 @@ fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String
         let Some(tokens) = statement.tokens() else {
             return;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return;
         };
         let Some(metadata) =
@@ -151,7 +154,7 @@ fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String
             return;
         };
         let Some(advice) =
-            tcl_compiler::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 registry, Some(metadata), tokens,
             )
         else {
@@ -169,9 +172,9 @@ fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String
             }
         }
     };
-    tcl_compiler::ir::for_each_statement(&module.top_level, &mut note);
+    tcl_binding::command_binding::ir::for_each_statement(&module.top_level, &mut note);
     for proc in module.procedures.values() {
-        tcl_compiler::ir::for_each_statement(&proc.body, &mut note);
+        tcl_binding::command_binding::ir::for_each_statement(&proc.body, &mut note);
     }
     labels
 }
@@ -184,7 +187,7 @@ fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String
 pub(super) type Definition = (
     Procedure,
     Option<super::InlineSpec>,
-    Result<(), tcl_compiler::command_binding::ReExecutionDecline>,
+    Result<(), tcl_binding::command_binding::ReExecutionDecline>,
 );
 
 pub(super) fn lower_definition(
@@ -198,12 +201,12 @@ pub(super) fn lower_definition(
     let mut lowered = match input {
         // A fresh interpreter of the caller's release evaluating the text.
         Some(input) => {
-            let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+            let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
                 registry, input, config, profile,
             );
             let mut options = entry.options();
             options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
-            let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
+            let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
                 .with_dialect(profile)
                 .for_bytecode_backend()
                 .with_resolved_analysis_input(input.clone());
@@ -211,7 +214,7 @@ pub(super) fn lower_definition(
             lowerer.lower_script_target(text, "");
             lowerer.finish_module(text)
         }
-        None => tcl_compiler::lowering::lower_script_module_for_bytecode(
+        None => tcl_lowering::lowering::lower_script_module_for_bytecode(
             text, "", registry, config, profile, false,
         ),
     };
@@ -223,7 +226,7 @@ pub(super) fn lower_definition(
     }
     let id = *lowered.procedures.keys().next()?;
     let inlinable = super::reference_inline_spec(&lowered, registry);
-    let re_execution = tcl_compiler::command_binding::re_executable_body(
+    let re_execution = tcl_binding::command_binding::re_executable_body(
         &lowered,
         &lowered.procedures.get(&id)?.body,
         registry,
@@ -242,7 +245,7 @@ pub(super) fn lower_definition(
 /// Append `text` to the module's source and shift `proc` to where it now stands.
 fn append(module: &mut Module, text: &str, mut proc: Procedure) -> Option<Procedure> {
     let (start, image) = appended(module, text)?;
-    tcl_compiler::lattice_rebase::rebase_script(&mut proc.body, i64::from(start));
+    tcl_ir::rebase::rebase_script(&mut proc.body, i64::from(start));
     shift_definition(&mut proc, start);
     commit(module, image);
     Some(proc)

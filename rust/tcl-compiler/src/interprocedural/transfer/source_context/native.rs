@@ -22,14 +22,16 @@ use super::{
     CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
     OriginalSummaryScript, Statement,
 };
-use crate::command_binding::OriginalInvocationSourcePurpose;
-use crate::registry_invocation::{
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
     NormalTransferInvocation, ResolvedStatementInvocation,
     normal_transfer_invocation_with_metadata_context,
     resolved_tokens_invocation_with_metadata_context,
 };
-use crate::ssa::SsaFunction;
-use crate::ssa::ValueKey;
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
@@ -69,7 +71,7 @@ fn n17_native_outcome<T>(stage: &str, value: Option<T>) -> Option<T> {
 
 enum NativeTransferPurpose<'a> {
     ExecutionEntry,
-    FreshSource(crate::command_binding::FreshNativeSourceAnalysis<'a>),
+    FreshSource(tcl_binding::command_binding::FreshNativeSourceAnalysis<'a>),
 }
 
 /// Why a nested command in value position was refused before its route ran.
@@ -111,8 +113,11 @@ impl<'a> NativeSummaryContext<'a> {
             )
             || n17_native_decline(
                 "factory.retained-match",
-                !n17_native_option("factory.retained", module.retained_source_bindings.as_ref())?
-                    .matches_module(module, registry),
+                !n17_native_option(
+                    "factory.retained",
+                    module.facts.retained_source_bindings.as_ref(),
+                )?
+                .matches_module(module, registry),
             )
         {
             return None;
@@ -132,7 +137,7 @@ impl<'a> NativeSummaryContext<'a> {
                     "factory.fresh-projection",
                     n17_native_option(
                         "factory.fresh-retained",
-                        module.retained_source_bindings.as_ref(),
+                        module.facts.retained_source_bindings.as_ref(),
                     )?
                     .fresh_native_source_analysis(module, registry),
                 )?)
@@ -154,7 +159,7 @@ impl<'a> NativeSummaryContext<'a> {
     fn metadata<'w>(&'w self, tokens: &'w CommandTokens) -> Option<InvocationMetadataContext<'w>> {
         let retained = n17_native_option(
             "metadata.retained",
-            self.module.retained_source_bindings.as_ref(),
+            self.module.facts.retained_source_bindings.as_ref(),
         )?;
         n17_native_option(
             "metadata.tokens-owner",
@@ -168,7 +173,7 @@ impl<'a> NativeSummaryContext<'a> {
             )?
             .source_origin(),
         )?;
-        let binding = n17_native_option("metadata.binding", tokens.source_binding.as_ref())?;
+        let binding = n17_native_option("metadata.binding", tokens.source_binding())?;
         n17_native_option(
             "metadata.origin-Arc",
             std::sync::Arc::ptr_eq(
@@ -217,7 +222,7 @@ impl<'a> NativeSummaryContext<'a> {
 
     pub(in crate::interprocedural::transfer) fn with_store_operation<T>(
         &self,
-        body: Option<crate::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
         defs: &[(String, ValueKey)],
         ssa: &SsaFunction,
@@ -254,7 +259,7 @@ impl<'a> NativeSummaryContext<'a> {
         }
         let realm = n17_native_option(
             "store.realm",
-            n17_native_option("store.binding", tokens.source_binding.as_ref())?.invocation_realm(),
+            n17_native_option("store.binding", tokens.source_binding())?.invocation_realm(),
         )?;
         n17_native_outcome(
             "store.schema-or-consumer",
@@ -270,7 +275,7 @@ impl<'a> NativeSummaryContext<'a> {
     /// Identity is proved before allowing the existing name-based place adapter.
     fn receiver(
         &self,
-        body: Option<crate::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
         normal: &NormalTransferInvocation,
         defs: &[(String, ValueKey)],
@@ -294,7 +299,7 @@ impl<'a> NativeSummaryContext<'a> {
         if n17_native_decline("receiver.definitions", defs.is_empty()) {
             return None;
         }
-        let binding = n17_native_option("receiver.binding", tokens.source_binding.as_ref())?;
+        let binding = n17_native_option("receiver.binding", tokens.source_binding())?;
         // A stored word (`set x [cmd]`) is the sole substitution the value
         // comes from; a keyed update (`dict unset d a`) has none.
         if let Some(word) = normal.stored_value_word(&binding.variable_context, self.registry) {
@@ -342,10 +347,10 @@ impl<'a> NativeSummaryContext<'a> {
         &self,
         receiver: usize,
         normal: &NormalTransferInvocation,
-        binding: &crate::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         defs: &[(String, ValueKey)],
         ssa: &SsaFunction,
-    ) -> Option<crate::ssa::Symbol> {
+    ) -> Option<tcl_lowering::ssa::Symbol> {
         let place = n17_native_option(
             "receiver.place",
             normal.variable_operand_place(receiver, &binding.variable_context, self.registry),
@@ -361,7 +366,7 @@ impl<'a> NativeSummaryContext<'a> {
         }
         let key = n17_native_option(
             "receiver.canonical-key",
-            crate::var_resolve::canonical_binding_value_key(&place),
+            tcl_binding::var_resolve::canonical_binding_value_key(&place),
         )?;
         let name = n17_native_option("receiver.literal-name", normal.argument_literal(receiver))?;
         let (display, (symbol, _)) = n17_native_option(
@@ -423,7 +428,7 @@ impl<'a> NativeSummaryContext<'a> {
         // 8.4-9.1). Only a place no module trace may name answers from the
         // existence rung; any other keeps the variable-role refusal.
         let existence =
-            crate::existence_query::operand(&operation.facts).is_some_and(|(_, argument)| {
+            tcl_binding::existence_query::operand(&operation.facts).is_some_and(|(_, argument)| {
                 operation
                     .argument_literal(argument)
                     .is_some_and(|name| !self.may_carry_variable_trace(&name))
@@ -445,8 +450,7 @@ impl<'a> NativeSummaryContext<'a> {
             "child.roles-arguments-or-literals",
             (!existence && !plain_reads)
                 || !tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .original_arguments_complete_normally(tokens)
                 || !operation
                     .effective
@@ -456,7 +460,7 @@ impl<'a> NativeSummaryContext<'a> {
         ) {
             return None;
         }
-        let realm = tokens.source_binding.as_ref()?.invocation_realm()?;
+        let realm = tokens.source_binding()?.invocation_realm()?;
         n17_native_outcome(
             "child.schema-or-consumer",
             operation.with_metadata_schema(
@@ -509,7 +513,7 @@ impl<'a> NativeSummaryContext<'a> {
 
     pub(in crate::interprocedural::transfer) fn statement_tokens(
         &self,
-        body: Option<crate::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
         let script = match body {
@@ -524,6 +528,7 @@ impl<'a> NativeSummaryContext<'a> {
                         n17_native_option(
                             "statement.card",
                             self.module
+                                .facts
                                 .original_native_declaration_body_units
                                 .get(&body),
                         )?
@@ -576,7 +581,7 @@ impl<'a> NativeSummaryContext<'a> {
             n17_native_option("expression.metadata", self.metadata(&tokens))?;
             for written in 1..tokens.words().len() {
                 let Some(advice) =
-                    crate::registry_invocation::original_expression_operand_advice_for_word(
+                    tcl_binding::registry_invocation::original_expression_operand_advice_for_word(
                         self.registry,
                         &tokens,
                         written,
@@ -622,7 +627,7 @@ impl<'a> NativeSummaryContext<'a> {
     }
 
     fn children(&self, tokens: &CommandTokens) -> Option<Vec<CommandTokens>> {
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             self.config.nested(),
             self.registry,
@@ -650,7 +655,7 @@ impl<'a> NativeSummaryContext<'a> {
         ) {
             return None;
         }
-        let origin = &parent.source_binding.as_ref()?.invocation_site()?.source;
+        let origin = &parent.source_binding()?.invocation_site()?.source;
         let spelling = origin
             .source_image()
             .try_text()
@@ -661,7 +666,7 @@ impl<'a> NativeSummaryContext<'a> {
         }
         let calls = n17_native_option(
             "substitution.inventory",
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 parent,
                 self.config.nested(),
                 self.registry,
@@ -675,11 +680,8 @@ impl<'a> NativeSummaryContext<'a> {
         }
         let child = n17_native_option("substitution.child-tokens", call.tokens)?;
         n17_native_option("substitution.child-metadata", self.metadata(&child))?;
-        std::sync::Arc::ptr_eq(
-            origin,
-            &child.source_binding.as_ref()?.invocation_site()?.source,
-        )
-        .then_some(())?;
+        std::sync::Arc::ptr_eq(origin, &child.source_binding()?.invocation_site()?.source)
+            .then_some(())?;
         Some(OriginalSummaryScript {
             text: script.to_owned(),
             base: site.span.start().checked_add(1)?,

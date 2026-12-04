@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::cfg::*;
+use tcl_binding::command_binding::cfg::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 
 #[test]
@@ -30,7 +30,7 @@ fn module_construction() {
     let proc = Function::new("::greet", "entry_2");
     let registry = tcl_registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let original = tcl_compiler::lowering::lower_to_ir("proc greet {} {}", registry.facts());
+    let original = tcl_lowering::lowering::lower_to_ir("proc greet {} {}", registry.facts());
     let id = tcl_compiler::interprocedural::test_body_identity::fixture_id(
         &original.procedures,
         "::greet",

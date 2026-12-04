@@ -46,7 +46,7 @@ use tcl_values::lattice::{ConstValue, LatticeValue};
 pub(super) fn representation_cost_type(
     semantic: TclType,
     representation: Option<tcl_syntax::value::ValueRepresentation>,
-    alternatives: Option<crate::native_numeric::ClosedContainerRepresentations>,
+    alternatives: Option<tcl_binding::native_numeric::ClosedContainerRepresentations>,
     expected: TclType,
 ) -> Option<TclType> {
     use tcl_syntax::value::ValueRepresentation;
@@ -78,9 +78,9 @@ pub(super) fn representation_cost_type(
 /// not install its positional hint. Only actual current class evidence can
 /// select this route; semantic numeric contents and replay are insufficient.
 pub(super) fn operand_preserves_captured_cache(
-    invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
     index: usize,
-    advice: crate::ssa::SsaReadRepresentationAdvice,
+    advice: tcl_lowering::ssa::SsaReadRepresentationAdvice,
 ) -> bool {
     use tcl_registry::native_stock_list::{
         NativeStockListCacheDisposition as Cache, NativeStockListInputClass as Class,
@@ -199,7 +199,7 @@ pub fn arg_shimmer_expectation(
 /// Query the registry's typed positional hint using frozen argv knowledge.
 #[must_use]
 pub fn invocation_shimmer_expectation(
-    invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
     index: usize,
 ) -> Option<ShimmerExpectation> {
     let hint = invocation.argument_type_hint(index)?;
@@ -211,7 +211,7 @@ pub fn invocation_shimmer_expectation(
 
 /// A selected read-modify-write operand reads the named cell, not its name value.
 pub(super) fn read_modify_write_argument(
-    invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
     index: usize,
 ) -> bool {
     invocation.reads_before_write()
@@ -224,12 +224,12 @@ pub(super) fn read_modify_write_argument(
 /// Retain the represented pre-write read of a literal target name.
 /// Unknown names, missing cells and absent SSA reads supply no contents.
 pub(super) fn literal_target_read(
-    invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
     index: usize,
-    source: crate::ssa::SsaSourceView<'_>,
-    uses: &std::collections::HashMap<crate::ssa::Symbol, u32>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
+    uses: &std::collections::HashMap<tcl_lowering::ssa::Symbol, u32>,
     registry: FactView<'_>,
-) -> Option<(String, crate::ssa::SsaReadReference)> {
+) -> Option<(String, tcl_lowering::ssa::SsaReadReference)> {
     read_modify_write_argument(invocation, index).then_some(())?;
     source
         .source_tokens()?
@@ -263,7 +263,7 @@ pub(super) fn literal_target_read(
     let name = target.as_str();
     let symbol = source.symbol(name)?;
     let version = *uses.get(&symbol).filter(|&&version| version != 0)?;
-    let read = crate::ssa::SsaReadReference {
+    let read = tcl_lowering::ssa::SsaReadReference {
         symbol,
         version: Some(version),
     };
@@ -275,7 +275,7 @@ pub(super) fn literal_target_read(
 /// proved callee's caller-frame evaluation contract.
 #[must_use]
 pub fn inert_effective_args(
-    invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
 ) -> Vec<usize> {
     let evaluated: Vec<_> = invocation
         .operand_roles()
@@ -295,7 +295,7 @@ pub fn inert_effective_args(
         .filter_map(|(index, (word, origin))| {
             let prefix = matches!(
                 origin,
-                crate::registry_invocation::InvocationWordOrigin::BindingPrefix(_)
+                tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_)
             );
             (prefix
                 || (matches!(word, tcl_source::words::WordExpr::BracedLiteral { .. })
@@ -303,39 +303,6 @@ pub fn inert_effective_args(
             .then_some(index)
         })
         .collect()
-}
-
-/// Return `true` when the two types are numerically compatible — i.e. a
-/// value of type `current` used in a context expecting `expected` would
-/// not cause a shimmer.
-///
-/// Tcl's runtime treats `Int`, `Double`, `Boolean`, and `Numeric` as
-/// interchangeable in arithmetic and boolean contexts; no intrep conversion
-/// is needed. `Tcl_GetNumberFromObj` and `Tcl_GetBooleanFromObj` both read a
-/// cached `tclDoubleType` intrep in place, and `Tcl_GetDoubleFromObj` widens
-/// a cached int / boolean intrep without replacing it (tclsh 8.6 / 9.0
-/// verified: `set u [expr {1.0 + 1.5}]; expr {$u * 2}` and `expr {$u && 1}`
-/// both leave `u` a double; `set n [expr {1 + 2}]; expr {$n * 1.5}` leaves
-/// `n` an int).
-///
-/// The one direction left out is `Double` → `Int`. Tcl never accepts a
-/// double where an integer is required, so the read either errors (`incr`,
-/// `string index`) or genuinely re-represents on the way to the error
-/// (`lindex {a b c d} $d` with `$d` = 2.0 replaces the double intrep) — in
-/// neither case is it a free numeric read.
-#[must_use]
-pub fn is_numeric_compatible(current: TclType, expected: TclType) -> bool {
-    use TclType::{Boolean, Double, Int, Numeric};
-    if current == expected {
-        return true;
-    }
-    matches!(
-        (current, expected),
-        (Int | Double | Numeric, Boolean)
-            | (Boolean | Numeric, Int)
-            | (Int | Boolean | Double, Numeric)
-            | (Int | Boolean | Numeric, Double)
-    )
 }
 
 /// Whether reading a value of committed intrep `current` at a position that
@@ -538,6 +505,7 @@ fn is_valid_integer(s: &str, numbers: NumberSyntax) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_model::commit_state::is_numeric_compatible;
 
     #[test]
     fn is_numeric_compatible_same_type() {

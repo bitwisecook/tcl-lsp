@@ -20,8 +20,8 @@
 
 use super::super::state::Analyser;
 use super::{DispatchSite, original_document_source_image};
-use crate::command_binding::SourceOriginLexical;
 use std::sync::Arc;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::ArgRole;
 use tcl_source::cst::descend::descend_token;
@@ -63,7 +63,7 @@ impl Analyser {
         {
             return;
         }
-        let Some(native) = crate::registry_invocation::original_native_compiler_words(
+        let Some(native) = tcl_binding::registry_invocation::original_native_compiler_words(
             &image,
             tokens.words(),
             first.span.start(),
@@ -90,7 +90,7 @@ impl Analyser {
                 let context = self.analysis_context();
                 let syntax = words.source_script_bodies_for(
                     &context,
-                    crate::registry_invocation::OriginalSourceScriptPurpose::Syntax,
+                    tcl_binding::registry_invocation::OriginalSourceScriptPurpose::Syntax,
                 );
                 let expressions = self
                     .resolved_input
@@ -148,10 +148,10 @@ impl Analyser {
     fn retained_original_source_body_origin(
         &self,
         native: &[tcl_lexer::NativeWord],
-        body_origin: Option<Arc<crate::registry_invocation::OriginalSourceScriptBodyOrigin>>,
+        body_origin: Option<Arc<tcl_binding::registry_invocation::OriginalSourceScriptBodyOrigin>>,
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
-    ) -> Option<Arc<crate::registry_invocation::OriginalSourceScriptBodyOrigin>> {
+    ) -> Option<Arc<tcl_binding::registry_invocation::OriginalSourceScriptBodyOrigin>> {
         body_origin.or_else(|| {
             let head = native.first()?;
             let occurrence = self
@@ -174,9 +174,9 @@ impl Analyser {
         &self,
         native: &[tcl_lexer::NativeWord],
         body_origin: Option<
-            &std::sync::Arc<crate::registry_invocation::OriginalSourceScriptBodyOrigin>,
+            &std::sync::Arc<tcl_binding::registry_invocation::OriginalSourceScriptBodyOrigin>,
         >,
-    ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         let first = native.first()?;
         let last = native.last()?;
         let config = self.file_lexer_config();
@@ -192,7 +192,7 @@ impl Analyser {
             return None;
         }
         let segment = commands.pop()?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &Self::source_map(
                 &self.source,
                 &self.cached_line_index,
@@ -208,7 +208,7 @@ impl Analyser {
             ),
             offset: first.span().start(),
         };
-        let occurrence = crate::signature_scan::vendor_name::VendorSourceNameOccurrence::new(
+        let occurrence = tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence::new(
             &site,
             first,
             self.vendor_source_name_policy()?,
@@ -216,12 +216,13 @@ impl Analyser {
         )?
         .with_body_origin(body_origin);
         let context = self.analysis_context();
-        let metadata = crate::registry_invocation::original_vendor_occurrence_registry_metadata(
-            &context,
-            &tokens,
-            &occurrence,
-        );
-        crate::registry_invocation::source_structure::original_vendor_registry_words(
+        let metadata =
+            tcl_binding::registry_invocation::original_vendor_occurrence_registry_metadata(
+                &context,
+                &tokens,
+                &occurrence,
+            );
+        tcl_binding::registry_invocation::source_structure::original_vendor_registry_words(
             &context, &tokens, metadata?,
         )
     }
@@ -230,7 +231,7 @@ impl Analyser {
         &mut self,
         native: &[tcl_lexer::NativeWord],
         body_origin: Option<
-            &std::sync::Arc<crate::registry_invocation::OriginalSourceScriptBodyOrigin>,
+            &std::sync::Arc<tcl_binding::registry_invocation::OriginalSourceScriptBodyOrigin>,
         >,
     ) {
         // Implementation contract: naming.vendor.original-source-context-input
@@ -263,7 +264,7 @@ impl Analyser {
                 std::sync::Arc::from(native);
             for word in native {
                 let Some(occurrence) =
-                    crate::signature_scan::vendor_name::VendorSourceNameOccurrence::new(
+                    tcl_binding::signature_scan::vendor_name::VendorSourceNameOccurrence::new(
                         &site,
                         word,
                         policy,
@@ -301,7 +302,7 @@ impl Analyser {
         };
         let rules = self.word_rules();
         let purpose =
-            crate::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
+            tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
                 &self.resolved_analysis_input(),
                 self.source_analysis_entry.as_deref(),
                 policy,
@@ -312,7 +313,9 @@ impl Analyser {
                 continue;
             };
             let Some(occurrence) =
-                crate::signature_scan::original_name::SourceOriginalNameOccurrence::new(&site, key)
+                tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence::new(
+                    &site, key,
+                )
             else {
                 continue;
             };
@@ -370,7 +373,7 @@ impl Analyser {
     pub(in super::super) fn original_static_source_name_at_span(
         &self,
         span: Span,
-    ) -> Option<&crate::signature_scan::original_name::SourceOriginalNameOccurrence> {
+    ) -> Option<&tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence> {
         self.original_static_source_names.get(&span)?.as_ref()
     }
 
@@ -385,7 +388,7 @@ impl Analyser {
         else {
             return Vec::new();
         };
-        let mut roles = crate::registry_invocation::invocation_argument_role_assistance(
+        let mut roles = tcl_binding::registry_invocation::invocation_argument_role_assistance(
             registry.facts(),
             generation.as_ref(),
             &self.command_surface(registry.facts()),
@@ -398,7 +401,7 @@ impl Analyser {
             .head_identities
             .original_source_transition_advice(&context, &tokens)
             && let Some(words) =
-                crate::registry_invocation::source_structure::source_transition_words_from_advice(
+                tcl_binding::registry_invocation::source_structure::source_transition_words_from_advice(
                     &self.source,
                     self.file_lexer_config(),
                     &context,
@@ -426,7 +429,7 @@ impl Analyser {
         else {
             return Vec::new();
         };
-        crate::registry_invocation::invocation_argument_role_consensus(
+        tcl_binding::registry_invocation::invocation_argument_role_consensus(
             registry.facts(),
             self.analysis_context().as_ref(),
             &tokens,
@@ -477,12 +480,14 @@ impl Analyser {
             if let Some(prepared) = prepared.as_ref() {
                 std::borrow::Cow::Borrowed(prepared.native_words())
             } else {
-                std::borrow::Cow::Owned(crate::registry_invocation::original_native_compiler_words(
-                    &image,
-                    tokens.words(),
-                    offset,
-                    config,
-                )?)
+                std::borrow::Cow::Owned(
+                    tcl_binding::registry_invocation::original_native_compiler_words(
+                        &image,
+                        tokens.words(),
+                        offset,
+                        config,
+                    )?,
+                )
             };
         let first = native.first()?;
         let last = native.last()?;
@@ -519,22 +524,25 @@ impl Analyser {
         };
         let (segment, first) =
             self.original_source_segment(offset, argument_tokens, presubstituted)?;
-        if let Some(words) = crate::registry_invocation::source_structure::source_registry_words(
-            &self.source,
-            &self.result,
-            &segment,
-        ) {
+        if let Some(words) =
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
+                &self.source,
+                &self.result,
+                &segment,
+            )
+        {
             if words.head_source()?.word()? != &first {
                 return None;
             }
             return OriginalDiagnosticInvocation::new(words, self.analysis_context())
                 .map(OriginalDiagnosticSource::Registry);
         }
-        let declared = crate::registry_invocation::source_structure::source_declared_command_words(
-            &self.source,
-            &self.result,
-            &segment,
-        )?;
+        let declared =
+            tcl_binding::registry_invocation::source_structure::source_declared_command_words(
+                &self.source,
+                &self.result,
+                &segment,
+            )?;
         (declared.original_words().first()? == &first)
             .then(|| OriginalDiagnosticSource::Declared(Arc::new(declared)))
     }
@@ -545,7 +553,7 @@ impl Analyser {
         site: &DispatchSite<'_>,
     ) -> Option<super::super::diagnostic_registry::OriginalDiagnosticInvocation> {
         let (segment, first) = self.original_diagnostic_segment(site)?;
-        let words = crate::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &segment,
@@ -593,7 +601,7 @@ impl Analyser {
             return None;
         }
         let segment = segments.pop()?;
-        let selected = crate::registry_invocation::source_structure::source_registry_words(
+        let selected = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &segment,
@@ -607,13 +615,14 @@ impl Analyser {
     pub(super) fn original_declared_diagnostic_invocation(
         &self,
         site: &DispatchSite<'_>,
-    ) -> Option<crate::command_binding::OriginalDeclaredCommandWords> {
+    ) -> Option<tcl_binding::command_binding::OriginalDeclaredCommandWords> {
         let (segment, first) = self.original_diagnostic_segment(site)?;
-        let words = crate::registry_invocation::source_structure::source_declared_command_words(
-            &self.source,
-            &self.result,
-            &segment,
-        )?;
+        let words =
+            tcl_binding::registry_invocation::source_structure::source_declared_command_words(
+                &self.source,
+                &self.result,
+                &segment,
+            )?;
         (words.original_words().first()? == &first).then_some(words)
     }
 

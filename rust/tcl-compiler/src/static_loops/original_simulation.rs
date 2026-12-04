@@ -27,8 +27,9 @@
 use tcl_registry::value_transfer::NumericValue;
 
 use crate::expr_ast::ExprNode;
-use crate::ir::{IfClause, Script, Statement, SwitchArm, SwitchMode};
 use crate::value_transfer::format_constant_with_policy;
+use tcl_binding::command_binding::ir::{IfClause, Script, Statement, SwitchArm, SwitchMode};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_values::expr::{Env, FoldPolicy, TclValue, const_to_env_value};
 
 #[cfg(test)]
@@ -62,7 +63,7 @@ pub fn evaluate_expr_with_constants_and_math_bindings(
     expr: &ExprNode,
     env: &StaticEnv,
     policy: FoldPolicy,
-    bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+    bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
 ) -> Option<i64> {
     let dependencies = std::cell::RefCell::new(Vec::new());
     let preparations = std::cell::RefCell::new(Vec::new());
@@ -135,9 +136,10 @@ pub struct StaticLoopSummary {
     /// Values established at the loop exit.
     pub values: StaticEnv,
     /// Guard obligations survive removal of the original expression.
-    pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
+    pub required_math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
     /// Whole-expression entry validation survives removal of its evaluation.
-    pub required_expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    pub required_expression_preparations:
+        Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
 }
 
 /// A reached expression whose native object effects remain represented.
@@ -150,7 +152,7 @@ pub struct StaticExpressionObligation {
     /// Existing native object or bytes preserved by expression completion.
     pub result_dependency: Option<tcl_values::expr::NativeExpressionResultDependency>,
     /// Exact native expression preparation, when positioned evidence exists.
-    pub preparation: Option<crate::command_binding::SourceExpressionPreparation>,
+    pub preparation: Option<tcl_binding::command_binding::SourceExpressionPreparation>,
 }
 
 /// A native increment whose retained operand conversion must still execute.
@@ -168,9 +170,10 @@ pub struct StaticLoopAnalysis {
     /// Native storage contents tracked by the same bounded simulator.
     pub values: StaticEnv,
     /// Reached implicit dispatch requirements.
-    pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
+    pub required_math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
     /// Whole-expression native entry requirements.
-    pub required_expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    pub required_expression_preparations:
+        Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
     /// Effects and result preservation at each reached evaluation.
     pub expression_obligations: Vec<StaticExpressionObligation>,
     /// Reached increment operations without native-object conversion evidence.
@@ -187,13 +190,13 @@ enum SimulationPurpose {
 #[derive(Clone, Copy)]
 pub(crate) struct StaticLoopSource<'a> {
     registry: tcl_registry::facts::FactView<'a>,
-    metadata: &'a crate::registry_invocation::OwnedInvocationMetadataContext,
+    metadata: &'a tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
 }
 
 impl<'a> StaticLoopSource<'a> {
     pub(crate) const fn new(
         registry: tcl_registry::facts::FactView<'a>,
-        metadata: &'a crate::registry_invocation::OwnedInvocationMetadataContext,
+        metadata: &'a tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
     ) -> Self {
         Self { registry, metadata }
     }
@@ -202,25 +205,25 @@ impl<'a> StaticLoopSource<'a> {
         self,
         script: &Script,
         statement: &Statement,
-    ) -> Option<crate::registry_invocation::source_structure::OriginalSourceCase> {
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalSourceCase> {
         let metadata = self.metadata.metadata_context(self.registry)?.context()?;
         let tokens = script.retained_source_tokens_for_statement(statement)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata = binding.original_invocation_metadata_for_input(
             tokens,
             metadata.source_analysis_input()?,
             self.registry,
         )?;
         if binding.original_invocation_source_purpose(tokens, metadata, self.registry)?
-            == crate::command_binding::OriginalInvocationSourcePurpose::Logical
+            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
         {
-            crate::registry_invocation::source_structure::original_logical_source_case_for_tokens(
+            tcl_binding::registry_invocation::source_structure::original_logical_source_case_for_tokens(
                 tokens,
                 self.registry,
                 metadata,
             )
         } else {
-            crate::registry_invocation::source_structure::original_native_source_case_for_statement(
+            tcl_binding::registry_invocation::source_structure::original_native_source_case_for_statement(
                 script,
                 statement,
                 self.registry,
@@ -238,8 +241,9 @@ struct StaticSimulation<'a> {
     observations: &'a std::cell::RefCell<Vec<StaticExpressionObligation>>,
     increments: &'a std::cell::RefCell<Vec<StaticIncrementObligation>>,
     evaluation_order: &'a std::cell::Cell<usize>,
-    dependencies: &'a std::cell::RefCell<Vec<crate::command_binding::SourceMathInvocation>>,
-    preparations: &'a std::cell::RefCell<Vec<crate::command_binding::SourceExpressionPreparation>>,
+    dependencies: &'a std::cell::RefCell<Vec<tcl_binding::command_binding::SourceMathInvocation>>,
+    preparations:
+        &'a std::cell::RefCell<Vec<tcl_binding::command_binding::SourceExpressionPreparation>>,
 }
 
 impl StaticSimulation<'_> {
@@ -247,41 +251,43 @@ impl StaticSimulation<'_> {
         self,
         expression: &ExprNode,
         environment: &StaticEnv,
-        bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+        bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
     ) -> Option<i64> {
         self.evaluate_contents(expression, environment, bindings)?.1
     }
 
     fn resolve_math_call(
         self,
-        bindings: crate::math_function_binding::ExpressionMathBindings<'_>,
-        preparation: Option<&crate::command_binding::SourceExpressionPreparation>,
-        consumed: &std::cell::RefCell<Vec<crate::command_binding::SourceMathInvocation>>,
+        bindings: tcl_binding::math_function_binding::ExpressionMathBindings<'_>,
+        preparation: Option<&tcl_binding::command_binding::SourceExpressionPreparation>,
+        consumed: &std::cell::RefCell<Vec<tcl_binding::command_binding::SourceMathInvocation>>,
         function: &str,
         start: u32,
     ) -> Option<tcl_values::expr::NativeMathFunctionTarget> {
         let call = bindings.resolved_call(function, start)?;
-        crate::math_function_binding::native_fold_dependency(call.invocation)?;
+        tcl_binding::math_function_binding::native_fold_dependency(call.invocation)?;
         let required = call.invocation.fixed_prerequisite();
         if self
             .dependencies
             .borrow()
             .iter()
             .chain(consumed.borrow().iter())
-            .any(|previous: &crate::command_binding::SourceMathInvocation| {
-                !crate::math_function_binding::native_math_prerequisites_compatible(
-                    previous.fixed_prerequisite(),
-                    required,
-                )
-            })
+            .any(
+                |previous: &tcl_binding::command_binding::SourceMathInvocation| {
+                    !tcl_binding::math_function_binding::native_math_prerequisites_compatible(
+                        previous.fixed_prerequisite(),
+                        required,
+                    )
+                },
+            )
             || self.preparations.borrow().iter().any(|previous| {
-                !crate::math_function_binding::native_math_prerequisites_compatible(
+                !tcl_binding::math_function_binding::native_math_prerequisites_compatible(
                     previous.witness.fixed_functions(),
                     required,
                 )
             })
             || preparation.is_some_and(|preparation| {
-                !crate::math_function_binding::native_math_prerequisites_compatible(
+                !tcl_binding::math_function_binding::native_math_prerequisites_compatible(
                     preparation.witness.fixed_functions(),
                     required,
                 )
@@ -297,7 +303,7 @@ impl StaticSimulation<'_> {
         self,
         expression: &ExprNode,
         environment: &StaticEnv,
-        bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+        bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
     ) -> Option<(StaticValue, Option<i64>)> {
         let preparation = bindings.and_then(|bindings| bindings.preparation());
         if bindings.is_some_and(|bindings| bindings.is_positioned()) && preparation.is_none() {
@@ -306,13 +312,13 @@ impl StaticSimulation<'_> {
         if let Some(preparation) = preparation
             && (self.policy.preparation_context().as_ref() != Some(preparation.witness.context())
                 || self.preparations.borrow().iter().any(|previous| {
-                    !crate::math_function_binding::native_math_prerequisites_compatible(
+                    !tcl_binding::math_function_binding::native_math_prerequisites_compatible(
                         previous.witness.fixed_functions(),
                         preparation.witness.fixed_functions(),
                     )
                 })
                 || self.dependencies.borrow().iter().any(|previous| {
-                    !crate::math_function_binding::native_math_prerequisites_compatible(
+                    !tcl_binding::math_function_binding::native_math_prerequisites_compatible(
                         previous.fixed_prerequisite(),
                         preparation.witness.fixed_functions(),
                     )
@@ -468,7 +474,7 @@ fn exec_statement(
             ..
         } => {
             let bindings =
-                crate::math_function_binding::ExpressionMathBindings::new(source, *expr_base);
+                tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *expr_base);
             match simulation.evaluate_contents(expr, env, Some(bindings)) {
                 Some((value, _)) => {
                     env.insert(name.clone(), value);
@@ -478,9 +484,11 @@ fn exec_statement(
             }
         }
         Statement::AssignValue { name, value, .. } => {
-            let Some(argument) = crate::registry_invocation::original_source_argument_for_script(
-                source, stmt, 1, value,
-            ) else {
+            let Some(argument) =
+                tcl_binding::registry_invocation::original_source_argument_for_script(
+                    source, stmt, 1, value,
+                )
+            else {
                 return false;
             };
             let value = argument
@@ -553,7 +561,7 @@ fn exec_increment(
             let operand = if amount_braced {
                 StaticValue::String(text.into())
             } else if let Some(argument) =
-                crate::registry_invocation::original_source_argument_for_script(
+                tcl_binding::registry_invocation::original_source_argument_for_script(
                     source, stmt, 1, text,
                 )
             {
@@ -620,7 +628,7 @@ fn exec_if(
     simulation: StaticSimulation<'_>,
 ) -> bool {
     for clause in clauses {
-        let bindings = crate::math_function_binding::ExpressionMathBindings::new(
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::new(
             source,
             clause.condition_base,
         );
@@ -737,7 +745,7 @@ struct StaticForCondition<'a> {
     source: Option<StaticLoopSource<'a>>,
     purpose: SimulationPurpose,
     expression: &'a ExprNode,
-    bindings: Option<crate::math_function_binding::ExpressionMathBindings<'a>>,
+    bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'a>>,
 }
 
 fn summarise_static_for_selected(
@@ -801,7 +809,7 @@ pub(crate) fn analyse_for_statement_with_source_dependencies(
     initial: &StaticEnv,
     maximum: u64,
     policy: FoldPolicy,
-    bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+    bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
     source: StaticLoopSource<'_>,
 ) -> Option<StaticLoopAnalysis> {
     let Statement::For {
@@ -837,7 +845,7 @@ pub(crate) fn summarise_for_statement_with_source_dependencies(
     initial: &StaticEnv,
     maximum: u64,
     policy: FoldPolicy,
-    bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+    bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
     source: StaticLoopSource<'_>,
 ) -> Option<StaticLoopSummary> {
     let Statement::For {
@@ -880,7 +888,7 @@ pub fn summarise_for_statement_with_math_bindings(
     initial_constants: &StaticEnv,
     max_iterations: u64,
     policy: FoldPolicy,
-    condition_bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+    condition_bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
 ) -> Option<StaticEnv> {
     summarise_for_statement_with_dependencies(
         stmt,
@@ -899,7 +907,7 @@ pub fn summarise_for_statement_with_dependencies(
     initial_constants: &StaticEnv,
     max_iterations: u64,
     policy: FoldPolicy,
-    condition_bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+    condition_bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
 ) -> Option<StaticLoopSummary> {
     let Statement::For {
         init,
@@ -940,7 +948,7 @@ pub fn analyse_for_statement_with_dependencies(
     initial_constants: &StaticEnv,
     max_iterations: u64,
     policy: FoldPolicy,
-    condition_bindings: Option<crate::math_function_binding::ExpressionMathBindings<'_>>,
+    condition_bindings: Option<tcl_binding::math_function_binding::ExpressionMathBindings<'_>>,
 ) -> Option<StaticLoopAnalysis> {
     let Statement::For {
         init,

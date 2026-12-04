@@ -47,9 +47,9 @@ use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
 use tcl_dialect::TclVersion;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
 
 #[derive(Clone, Default)]
 struct Capture(Rc<RefCell<Vec<u8>>>);

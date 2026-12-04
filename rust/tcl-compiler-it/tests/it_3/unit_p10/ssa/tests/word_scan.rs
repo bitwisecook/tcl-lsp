@@ -19,7 +19,8 @@
 //! Reads in the words of a nested substitution: evaluated roles, data roles and body words.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// The classified uses of every `Call` in a one-statement proc, lowered
 /// from source so the statement carries the real word snapshot.
@@ -161,15 +162,15 @@ fn conditional_nested_expression_reads_keep_original_tokens_without_entry() {
         .flat_map(|block| &block.statements)
         .filter_map(Statement::tokens)
         .flat_map(|tokens| {
-            tcl_compiler::word_subst::lifted_calls(Some(tokens), unit.ir_module.lexer_config)
+            tcl_binding::word_subst::lifted_calls(Some(tokens), unit.ir_module.lexer_config)
         })
         .find(|call| call.command == "expr")
         .and_then(|call| call.tokens)
         .expect("original nested expression");
-    let binding = child.source_binding.as_ref().unwrap();
+    let binding = child.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Conditional,
+        tcl_binding::command_binding::SourceRuntimeReachability::Conditional,
     );
     assert!(binding.proved_execution_target().is_none());
     // The `puts` statement's SSA reads the formal through the nested

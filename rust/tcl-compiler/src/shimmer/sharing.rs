@@ -100,11 +100,11 @@ use tcl_registry::facts::FactView;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::def_use::{DefUseFacts, UseKind, UseSite};
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, Symbol, Version};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::def_use::{DefUseFacts, UseKind, UseSite};
+use tcl_lowering::ssa::{SsaFunction, Symbol, Version};
 
 use super::SharingWarning;
 use super::graph::build_successors;
@@ -176,7 +176,7 @@ pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
 ) -> Vec<SharingWarning> {
     let registry = context.registry();
     let mut excluded_names =
-        crate::var_observability::analyse_var_observability_with_metadata_context(
+        tcl_lowering::var_observability::analyse_var_observability_with_metadata_context(
             cfg,
             registry,
             context.metadata(),
@@ -218,7 +218,7 @@ pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
                 Statement::AssignValue { span, .. } => {
                     if let Some(pair) = copy_pair(
                         &ctx,
-                        crate::ssa::SsaSourceView::at_statement(ssa, block_id, idx),
+                        tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block_id, idx),
                         ss,
                         *span,
                     ) {
@@ -240,7 +240,7 @@ pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
 /// Scalar destination data from the shared structural name projection.
 /// Array members remain excluded because their root symbol can conflate cells.
 fn copy_destination_name(statement: &Statement) -> Option<String> {
-    let projection = crate::ir_helpers::structural_variable_write_projection(statement);
+    let projection = tcl_binding::ir_helpers::structural_variable_write_projection(statement);
     if projection.opaque_variable_frame {
         return None;
     }
@@ -257,8 +257,8 @@ fn copy_destination_name(statement: &Statement) -> Option<String> {
 /// name, a self-copy, or an assignment whose SSA versions are unavailable.
 fn copy_pair(
     ctx: &SharingCtx<'_>,
-    source: crate::ssa::SsaSourceView<'_>,
-    ss: &crate::ssa::SsaStatement,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
+    ss: &tcl_lowering::ssa::SsaStatement,
     span: Span,
 ) -> Option<CopyPair> {
     let dst_name = copy_destination_name(&ss.statement)?;
@@ -308,7 +308,7 @@ fn mutation_warning(
     ctx: &mut SharingCtx<'_>,
     block_name: &str,
     stmt_idx: usize,
-    ss: &crate::ssa::SsaStatement,
+    ss: &tcl_lowering::ssa::SsaStatement,
     stmt: &Statement,
     pairs: &[CopyPair],
 ) -> Option<SharingWarning> {
@@ -394,7 +394,7 @@ fn partner_read_after(
     let uses: &[UseSite] = ctx.def_use.uses_of(partner_symbol, partner.1);
     let mut verdict: Option<LiveRead> = None;
     for u in uses {
-        if u.class == crate::ssa::UseClass::Quoted {
+        if u.class == tcl_lowering::ssa::UseClass::Quoted {
             continue;
         }
         let qualifies = match u.kind {
@@ -471,7 +471,7 @@ fn use_span(ctx: &SharingCtx<'_>, u: &UseSite) -> Option<Span> {
             .blocks
             .get(&id)
             .and_then(|b| b.terminator.as_ref())
-            .and_then(crate::cfg::Terminator::span),
+            .and_then(tcl_binding::command_binding::cfg::Terminator::span),
         UseKind::PhiIncoming => None,
     }
 }

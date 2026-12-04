@@ -22,10 +22,11 @@
 // p10-parent-use
 // p10-parent-use
 use std::sync::Arc;
-use tcl_compiler::command_binding::OriginalInvocationSourcePurpose;
-use tcl_compiler::command_binding::SourceAnalysisEntry;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
+use tcl_binding::command_binding::SourceAnalysisEntry;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_model::input::ResolvedAnalysisInput;
 // p10-parent-use
 // p10-parent-use
@@ -71,7 +72,7 @@ fn original_module_completion_uses_actual_native_or_logical_entry_purpose() {
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     native_entry: Some(Arc::new(held)),
                     ..Default::default()
                 },
@@ -84,7 +85,7 @@ fn original_module_completion_uses_actual_native_or_logical_entry_purpose() {
         };
         let registry = input.borrowed_context_registry().commands();
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
+            tcl_lowering::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
                 .with_dialect(Some(input.unit_profile()))
                 .with_resolved_analysis_input(input.clone());
         lowerer.set_source_analysis_options(entry.options());

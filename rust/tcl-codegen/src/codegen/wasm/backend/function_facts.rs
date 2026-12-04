@@ -21,20 +21,22 @@
 use super::super::leaf_invoke::{WasmLeafInvokeDecline, select_leaf_invocation};
 use super::FunctionFacts;
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::backend_registry::SelectionFacts;
-use tcl_compiler::command_binding::{
+use tcl_binding::command_binding::ir::{Module, Procedure, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::{
     Binding, CommandBinding, ModuleCommandMutations, analyse_command_binding,
 };
+use tcl_binding::registry_invocation::{
+    InvocationMetadataContext, RegistryInvocationResolution,
+    resolve_command_tokens_with_metadata_context,
+};
+use tcl_compiler::backend_registry::SelectionFacts;
 use tcl_compiler::common_aot_plan::{
     original_direct_expression_body_operations, semantic_operation_binding_is_trusted,
 };
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ir::{Module, Procedure, Statement};
 use tcl_compiler::native_lowering::cells::name_data_place;
-use tcl_compiler::registry_invocation::{
-    InvocationMetadataContext, RegistryInvocationResolution,
-    resolve_command_tokens_with_metadata_context,
-};
 use tcl_lexer::Span;
 use tcl_names::command::BindingKind;
 use tcl_registry::facts::FactView;
@@ -78,21 +80,22 @@ pub(super) fn direct_expr_supported(
 /// runtime command and grant no callable body, frame or Native admission.
 pub(super) struct OriginalProcedureNames<'a> {
     publications: Vec<(
-        tcl_compiler::ir::ProcedureId,
-        &'a tcl_compiler::signature_scan::scope::SignatureSourceCommand,
+        tcl_binding::command_binding::ir::ProcedureId,
+        &'a tcl_binding::signature_scan::scope::SignatureSourceCommand,
     )>,
 }
 
 impl<'a> OriginalProcedureNames<'a> {
     pub(super) fn capture(module: &'a Module, registry: FactView<'_>) -> Option<Self> {
-        let retained = module.retained_source_bindings.as_ref()?;
+        let retained = module.facts.retained_source_bindings.as_ref()?;
         retained.original_top_namespace_for_module(module, registry)?;
         let publications = module
             .procedures
             .iter()
             .map(|(id, procedure)| {
                 (module.procedure_ids.owns(*id)
-                    && procedure.body_kind == tcl_compiler::ir::ProcedureBodyKind::Named
+                    && procedure.body_kind
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::Named
                     && retained.matches_original_procedure_summary(*id, procedure))
                 .then_some(())?;
                 Some((*id, procedure.publication.as_ref()?))
@@ -101,7 +104,7 @@ impl<'a> OriginalProcedureNames<'a> {
         Some(Self { publications })
     }
 
-    pub(super) fn redefined_ids(&self) -> HashSet<tcl_compiler::ir::ProcedureId> {
+    pub(super) fn redefined_ids(&self) -> HashSet<tcl_binding::command_binding::ir::ProcedureId> {
         let mut counts = HashMap::new();
         for (_, publication) in &self.publications {
             *counts.entry(*publication).or_insert(0usize) += 1;
@@ -131,12 +134,12 @@ impl<'a> OriginalProcedureNames<'a> {
 
 fn direct_proc_eligible(
     module: &Module,
-    id: tcl_compiler::ir::ProcedureId,
+    id: tcl_binding::command_binding::ir::ProcedureId,
     proc: &Procedure,
     unit: &FunctionUnit,
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
-    redefined_ids: &HashSet<tcl_compiler::ir::ProcedureId>,
+    redefined_ids: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
 ) -> bool {
     if !module.procedure_ids.owns(id)
         || module
@@ -145,7 +148,7 @@ fn direct_proc_eligible(
             .is_none_or(|held| !std::ptr::eq(held, proc))
         || unit.body_id != Some(id)
         || module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .is_none_or(|entry| {
@@ -165,7 +168,7 @@ fn direct_proc_eligible(
     ) else {
         return false;
     };
-    if tcl_compiler::native_compilation_admission::script_requires_admission(&proc.body)
+    if tcl_binding::native_compilation_admission::script_requires_admission(&proc.body)
         || proc.namespace_scoped
         || redefined_ids.contains(&id)
         || unit.complexity_guarded
@@ -180,7 +183,9 @@ fn direct_proc_eligible(
         return false;
     }
     let Some(arguments) =
-        tcl_compiler::var_escape::original_slots::original_procedure_argument_slots(module, proc)
+        tcl_binding::command_binding::argument_slots::original_procedure_argument_slots(
+            module, proc,
+        )
     else {
         return false;
     };
@@ -243,7 +248,7 @@ pub(super) fn function_facts(
             // An analysis marker shares its host's span and is no command to
             // plan: counted as a second sighting of that span it would send
             // the host back to the source-span fallback.
-            if tcl_compiler::ssa::is_effect_marker(statement)
+            if tcl_lowering::ssa::is_effect_marker(statement)
                 || !statement.is_executable_invocation()
             {
                 continue;
@@ -306,12 +311,13 @@ pub(super) fn original_assignment_name(
     statement: &Statement,
     name: &str,
 ) -> Option<String> {
-    let tokens = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &unit.cfg.command_binding_sites,
-        statement,
-    )?;
+    let tokens =
+        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &unit.cfg.command_binding_sites,
+            statement,
+        )?;
     (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
-    tcl_compiler::registry_invocation::original_literal_argument_data_for_module(
+    tcl_binding::registry_invocation::original_literal_argument_data_for_module(
         registry, module, tokens, 0,
     )
 }
@@ -328,10 +334,11 @@ pub(super) fn original_assignment_literal(
     else {
         return None;
     };
-    let tokens = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &unit.cfg.command_binding_sites,
-        statement,
-    )?;
+    let tokens =
+        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &unit.cfg.command_binding_sites,
+            statement,
+        )?;
     if tokens.argv_texts.get(2) != Some(value) {
         return None;
     }
@@ -347,27 +354,28 @@ fn assignment_operation_is_trusted(
     registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
     bindings: &CommandBinding<'_>,
-    site: (tcl_compiler::cfg::BlockId, usize),
+    site: (tcl_binding::command_binding::cfg::BlockId, usize),
     statement: &Statement,
 ) -> bool {
     let Some(context) = context else {
         return false;
     };
-    let Some(tokens) = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &unit.cfg.command_binding_sites,
-        statement,
-    )
-    .filter(|tokens| {
-        tokens.synthetic.is_none()
+    let Some(tokens) =
+        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &unit.cfg.command_binding_sites,
+            statement,
+        )
+        .filter(|tokens| {
+            tokens.synthetic.is_none()
             && tokens.words_align_with_argv_text()
             && tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(
-                    tcl_compiler::command_binding::SourceInvocationBinding::proved_execution_target,
+                    tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
                 )
                 .is_some()
-    }) else {
+        })
+    else {
         return false;
     };
     let Ok(RegistryInvocationResolution::Resolved(invocation)) =
@@ -375,7 +383,7 @@ fn assignment_operation_is_trusted(
     else {
         return false;
     };
-    let Some(effective) = tcl_compiler::registry_invocation::effective_command_words(tokens) else {
+    let Some(effective) = tcl_binding::registry_invocation::effective_command_words(tokens) else {
         return false;
     };
     let Some(written_head) = tokens.argv_texts.first() else {
@@ -387,7 +395,7 @@ fn assignment_operation_is_trusted(
         && !effective.origins.iter().any(|origin| {
             matches!(
                 origin,
-                tcl_compiler::registry_invocation::InvocationWordOrigin::BindingPrefix(_)
+                tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_)
             )
         })
         && bindings.is_original_builtin_at(site.0, site.1, written_head)
@@ -408,7 +416,7 @@ fn plan_leaf_statement(
     context: Option<InvocationMetadataContext<'_>>,
     config: tcl_lexer::LexerConfig,
     span: Span,
-    tokens: Option<&tcl_compiler::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
 ) {
     let key = span_key(span);
     if !planned_spans.insert(key) {
@@ -452,10 +460,10 @@ fn plan_leaf_statement(
 }
 
 pub(super) struct ProcedurePlan<'a> {
-    pub(super) procs: Vec<(tcl_compiler::ir::ProcedureId, &'a Procedure)>,
-    pub(super) indices: HashMap<tcl_compiler::ir::ProcedureId, u32>,
-    pub(super) arity: HashMap<tcl_compiler::ir::ProcedureId, usize>,
-    pub(super) direct: HashSet<tcl_compiler::ir::ProcedureId>,
+    pub(super) procs: Vec<(tcl_binding::command_binding::ir::ProcedureId, &'a Procedure)>,
+    pub(super) indices: HashMap<tcl_binding::command_binding::ir::ProcedureId, u32>,
+    pub(super) arity: HashMap<tcl_binding::command_binding::ir::ProcedureId, usize>,
+    pub(super) direct: HashSet<tcl_binding::command_binding::ir::ProcedureId>,
 }
 
 pub(super) fn procedure_plan<'a>(
@@ -467,7 +475,7 @@ pub(super) fn procedure_plan<'a>(
         .native_source_procedure_bodies_for_compilation()
         .filter(|(_, procedure)| {
             !procedure.namespace_scoped
-                && !tcl_compiler::native_compilation_admission::script_requires_admission(
+                && !tcl_binding::native_compilation_admission::script_requires_admission(
                     &procedure.body,
                 )
         })

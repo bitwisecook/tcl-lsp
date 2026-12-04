@@ -23,7 +23,7 @@
 
 use std::collections::HashSet;
 
-use crate::ssa::SsaFunction;
+use tcl_lowering::ssa::SsaFunction;
 
 /// Collect every variable name that has at least one SSA
 /// definition, use, or phi appearance across *ssa*'s blocks,

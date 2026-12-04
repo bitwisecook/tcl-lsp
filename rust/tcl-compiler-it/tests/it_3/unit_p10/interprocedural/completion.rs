@@ -32,6 +32,7 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 // p10-parent-use
 
 const DIALECT: &str = "tcl8.6";
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 pub(crate) fn logical_unit(
     source: &str,
@@ -64,7 +65,7 @@ pub(crate) fn logical_unit(
     );
     assert!(input.has_logical_source_name_context());
     let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, dialect);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
@@ -88,7 +89,10 @@ pub(crate) fn logical_unit(
 fn summaries(
     source: &str,
     dialect: &str,
-) -> HashMap<tcl_compiler::ir::ProcedureId, tcl_compiler::interprocedural::ProcSummary> {
+) -> HashMap<
+    tcl_binding::command_binding::ir::ProcedureId,
+    tcl_compiler::interprocedural::ProcSummary,
+> {
     let (context, unit) = logical_unit(source, dialect);
     let profile = unit.ir_module.dialect_profile;
     unit.with_interprocedural(context.commands().facts(), profile)
@@ -349,13 +353,13 @@ fn the_ir_only_summary_states_no_completion() {
     // Conditional Logical model only; no Native invocation is asserted.
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
-    let ir = tcl_compiler::lowering::lower_to_ir("proc one {} {return 1}\n", registry.facts());
+    let ir = tcl_lowering::lowering::lower_to_ir("proc one {} {return 1}\n", registry.facts());
     let summaries = tcl_compiler::interprocedural::build_interprocedural_analysis(
         &ir,
         registry.facts(),
         Some(profile),
         tcl_compiler::interprocedural::ObjectTypeMap::none(),
-        tcl_compiler::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
         None,
     );
     assert!(!summaries.procedures[&fixture_id(&summaries.procedures, "::one")].completes);
@@ -443,14 +447,14 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
             .procedures
             .get(&fixture_id(&module.procedures, "::p"))
             .unwrap();
-        let shape = tcl_compiler::registry_invocation::original_procedure_formal_count_shape(
+        let shape = tcl_binding::registry_invocation::original_procedure_formal_count_shape(
             module,
             procedure,
             context.commands().facts(),
         )
         .unwrap();
         assert_eq!((shape.minimum, shape.maximum), (minimum, maximum));
-        let actual = tcl_compiler::registry_invocation::original_procedure_scalar_bindings(
+        let actual = tcl_binding::registry_invocation::original_procedure_scalar_bindings(
             module,
             procedure,
             context.commands().facts(),
@@ -467,7 +471,7 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
         let p_id = fixture_id(&unit.ir_module.procedures, "::p");
         let procedure = unit.ir_module.procedures.get(&p_id).unwrap();
         assert!(
-            tcl_compiler::registry_invocation::original_procedure_scalar_bindings(
+            tcl_binding::registry_invocation::original_procedure_scalar_bindings(
                 &unit.ir_module,
                 procedure,
                 context.commands().facts(),
@@ -484,7 +488,7 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
 /// `CompilationUnit::with_interprocedural` under `registry`.
 fn p_completes_after(
     source: &str,
-    change: impl FnOnce(&mut tcl_compiler::ir::Module),
+    change: impl FnOnce(&mut tcl_binding::command_binding::ir::Module),
     registry: Option<&CommandRegistry>,
 ) -> bool {
     let (context, mut unit) = logical_unit(source, DIALECT);
@@ -557,7 +561,8 @@ fn original_completion_declines_missing_foreign_native_and_mutated_headers() {
 /// The header edits each of which must withdraw `::p`'s completion. (The
 /// `src` list began with a foreign-module key swap, which needs the private
 /// `ModuleProcedures::insert`.)
-fn original_completion_header_mutations() -> &'static [fn(&mut tcl_compiler::ir::Module)] {
+fn original_completion_header_mutations()
+-> &'static [fn(&mut tcl_binding::command_binding::ir::Module)] {
     &[
         |module| module.source_metadata_input = None,
         |module| module.lexer_config.strict_quoting = !module.lexer_config.strict_quoting,

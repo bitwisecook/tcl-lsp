@@ -223,7 +223,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        let Some(spec) = crate::environment_ingress::irules_context()
+        let Some(spec) = tcl_model::environment_ingress::irules_context()
             .context()
             .resolve_spec(registry.facts(), cmd_name)
         else {
@@ -808,7 +808,7 @@ impl Analyser {
         for index in selectors {
             if let Some(token) = arg_tokens.get(index) {
                 for access in bindings.variable_accesses_in_span(token.span) {
-                    let place = crate::var_resolve::resolve_substitution_access(
+                    let place = tcl_binding::var_resolve::resolve_substitution_access(
                         &access.original_spelling,
                         &access.variable_context,
                         registry.facts(),
@@ -839,7 +839,7 @@ impl Analyser {
             // references can be considered even when execution has not been
             // proved; their cell still needs the retained point binding context.
             let direct_flag = expression.vars_parsed_only().iter().any(|name| {
-                let place = crate::var_resolve::resolve_literal_access(
+                let place = tcl_binding::var_resolve::resolve_literal_access(
                     name,
                     &ingress.variable_context,
                     false,
@@ -958,7 +958,7 @@ fn names_static_variable(name: &str) -> bool {
 fn collect_debug_flag_names(
     registry: FactView<'_>,
     source: &str,
-    resolver: &crate::realm::CommandBindingRealm,
+    resolver: &tcl_binding::realm::CommandBindingRealm,
     config: tcl_lexer::LexerConfig,
     metadata: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> (Vec<crate::connection_scope::EventCell>, bool) {
@@ -992,7 +992,7 @@ fn collect_debug_flag_names(
         let Some(selected) = bindings.selected_source(body) else {
             continue;
         };
-        let lowerer = crate::lowering::Lowerer::with_config(registry, config)
+        let lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
             .with_dialect(registry.profile())
             .with_context_registry(std::sync::Arc::clone(metadata));
         let mut lowerer = match resolver.resolved_source_input() {
@@ -1005,11 +1005,11 @@ fn collect_debug_flag_names(
         let mut script = lowerer.lower_into_script_with_bindings(text, body.base(), "::", selected);
         script.executed_source = Some(std::sync::Arc::new(body.clone()));
         let name = format!("::when::{event}");
-        let namespace = crate::ir::ExecutionNamespace::exact("::");
+        let namespace = tcl_binding::command_binding::ir::ExecutionNamespace::exact("::");
         let cfg = match resolver.resolved_source_input() {
             Some(input) => {
                 let input = input.for_nested_source();
-                crate::cfg_builder::build_analysis_body_for_input(
+                tcl_lowering::cfg_builder::build_analysis_body_for_input(
                     &name,
                     &script,
                     namespace,
@@ -1018,7 +1018,7 @@ fn collect_debug_flag_names(
                     &input,
                 )
             }
-            None => crate::cfg_builder::build_analysis_body(
+            None => tcl_lowering::cfg_builder::build_analysis_body(
                 &name,
                 &script,
                 namespace,
@@ -1027,15 +1027,15 @@ fn collect_debug_flag_names(
                 std::sync::Arc::clone(metadata),
             ),
         };
-        let points = crate::place_bridge::build_point_resolve_contexts_with_entry(
+        let points = tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
             &cfg,
-            crate::connection_scope::event_resolve_context(event),
+            tcl_binding::var_resolve::event_resolve_context(event),
             registry,
         );
         for (&block_id, block) in &cfg.blocks {
             for (index, statement) in block.statements.iter().enumerate() {
                 open |= has_unseen_effects(statement, registry);
-                for place in crate::place_bridge::def_places_with_continuation(
+                for place in tcl_binding::place_bridge::def_places_with_continuation(
                     statement,
                     points.before_statement(block_id, index),
                     points.after_statement(block_id, index),
@@ -1054,10 +1054,14 @@ fn collect_debug_flag_names(
 /// A statement whose writes the flag index cannot see: a barrier, an opaque
 /// native call, or a call whose script bodies lowering left unlowered (a
 /// `switch` with no single layout under 8.4, BIGIP-NAME-074).
-fn has_unseen_effects(statement: &crate::ir::Statement, registry: FactView<'_>) -> bool {
+fn has_unseen_effects(
+    statement: &tcl_binding::command_binding::ir::Statement,
+    registry: FactView<'_>,
+) -> bool {
     match statement {
-        crate::ir::Statement::Barrier { .. } | crate::ir::Statement::NativeCall { .. } => true,
-        crate::ir::Statement::Call { args, .. } => {
+        tcl_binding::command_binding::ir::Statement::Barrier { .. }
+        | tcl_binding::command_binding::ir::Statement::NativeCall { .. } => true,
+        tcl_binding::command_binding::ir::Statement::Call { args, .. } => {
             let words: Vec<&str> = args.iter().map(String::as_str).collect();
             !registry
                 .arg_indices_for_role(

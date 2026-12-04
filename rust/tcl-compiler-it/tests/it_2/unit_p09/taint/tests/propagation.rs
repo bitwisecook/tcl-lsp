@@ -19,6 +19,7 @@
 //! The propagation pass: entry seeds, incoming external globals, formal seeds, opaque accesses and retained availability.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
@@ -37,10 +38,10 @@ fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
     let registry = current.commands();
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
@@ -83,7 +84,7 @@ fn incoming_global_unit(
     );
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let mut entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let mut entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         &input,
         config,
@@ -110,7 +111,7 @@ fn incoming_global_unit(
 fn incoming_external_globals_keep_physical_identity_and_independent_provenance() {
     crate::install_surfaces();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     for (source, spelling, name, element) in [
@@ -139,12 +140,22 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
         let span = Span::new(start, start + u32::try_from(spelling.len()).unwrap());
-        let read = tcl_compiler::ssa::original_source_read_at_unit(&unit, span, registry.facts())
-            .expect("actual retained top-level read");
+        let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+            &unit,
+            span,
+            registry.facts(),
+        )
+        .expect("actual retained top-level read");
         assert!(std::ptr::eq(read.function(), &raw const unit.top_level));
         let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
         let global = cell
-            .incoming_root_global(unit.ir_module.source_entry.native_entry.as_deref().unwrap())
+            .incoming_root_global(
+                unit.ir_module
+                    .source_entry()
+                    .native_entry
+                    .as_deref()
+                    .unwrap(),
+            )
             .expect("same-entry incoming root-global cell");
         assert_eq!(global.name().as_bytes(), name.as_bytes());
         assert_eq!(global.is_element(), element);
@@ -172,16 +183,24 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
 fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     crate::install_surfaces();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let source = "expr {$argv + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
-    let read =
-        tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
-            .expect("actual retained incoming read");
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+        &unit,
+        Span::new(6, 11),
+        registry.facts(),
+    )
+    .expect("actual retained incoming read");
     let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
-    let entry = unit.ir_module.source_entry.native_entry.as_deref().unwrap();
+    let entry = unit
+        .ir_module
+        .source_entry()
+        .native_entry
+        .as_deref()
+        .unwrap();
     let (_foreign_owner, foreign) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert!(cell.incoming_root_global(&foreign).is_none());
@@ -204,7 +223,7 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     let source = "namespace eval box {variable argv}; upvar #0 box::argv argc; expr {$argc + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
     let start = u32::try_from(source.find("$argc").unwrap()).unwrap();
-    let read = tcl_compiler::ssa::original_source_read_at_unit(
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
         &unit,
         Span::new(start, start + 5),
         registry.facts(),
@@ -215,7 +234,13 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
             .ssa
             .cell_key(read.symbol())
             .unwrap()
-            .incoming_root_global(unit.ir_module.source_entry.native_entry.as_deref().unwrap())
+            .incoming_root_global(
+                unit.ir_module
+                    .source_entry()
+                    .native_entry
+                    .as_deref()
+                    .unwrap()
+            )
             .is_none()
     );
 }
@@ -224,14 +249,17 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
 fn incoming_external_globals_use_retained_availability_and_entry() {
     crate::install_surfaces();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let (_owner, unit) = incoming_global_unit("expr {$argv + 1}", &context);
-    let read =
-        tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
-            .expect("actual retained incoming read")
-            .symbol();
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+        &unit,
+        Span::new(6, 11),
+        registry.facts(),
+    )
+    .expect("actual retained incoming read")
+    .symbol();
     let unit = unit.with_interprocedural(registry.facts(), Some(profile));
     let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
         &unit,
@@ -248,7 +276,7 @@ fn incoming_external_globals_use_retained_availability_and_entry() {
 fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
     crate::install_surfaces();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     for (source, spelling) in [
@@ -261,7 +289,7 @@ fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
         let (_owner, unit) = incoming_global_unit(source, &context);
         let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
-        let read = tcl_compiler::ssa::original_source_read_at_unit(
+        let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
             &unit,
             Span::new(start, start + u32::try_from(spelling.len()).unwrap()),
             registry.facts(),

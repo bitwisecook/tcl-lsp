@@ -31,8 +31,8 @@ use super::{
     OriginalIrulesFlowCommand,
 };
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::{Script, Statement};
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
@@ -56,12 +56,12 @@ pub fn find_conditional_irule_source_flow_advice<'unit>(
 /// other way than falling through (`return`).
 fn statement_ends_its_path(
     source: &IrulesSourceQuery<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> bool {
     let Some(metadata) = source.metadata() else {
         return false;
     };
-    crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+    tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
         source.registry,
         Some(metadata),
         tokens,
@@ -127,7 +127,7 @@ fn conditional_handler_flow(
     registry: FactView<'_>,
     source: &IrulesSourceQuery<'_>,
     events: &EventRegistry,
-    id: crate::ir::ProcedureId,
+    id: tcl_binding::command_binding::ir::ProcedureId,
 ) -> Option<(
     Vec<IrulesCheckWarning>,
     HashSet<CollectionSourceObligationKind>,
@@ -155,7 +155,9 @@ fn conditional_handler_flow(
         obligations.borrow_mut().extend(inventory.obligations);
         inventory.commands
     };
-    let terminates = |tokens: &crate::ir::CommandTokens| statement_ends_its_path(source, tokens);
+    let terminates = |tokens: &tcl_binding::command_binding::ir::CommandTokens| {
+        statement_ends_its_path(source, tokens)
+    };
     if http {
         let event_name = event.body.event();
         let leaf = |state: &HttpFlowState,

@@ -23,8 +23,11 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::{ArgRole, CanonicalCommandDescriptorKey, InvocationFacts};
 
-use crate::ir::{CommandTokens, Script};
-use crate::registry_invocation::{InvocationMetadataContext, original_source_metadata_name_roles};
+use tcl_binding::command_binding::ir::{CommandTokens, Script};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
+    InvocationMetadataContext, original_source_metadata_name_roles,
+};
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// Partial metadata inventory over authentic retained source occurrences.
@@ -141,7 +144,7 @@ impl ConditionalSourceInvocationMetadata {
         span: tcl_lexer::Span,
         tokens: &CommandTokens,
     ) -> Option<Self> {
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         binding.original_invocation_metadata_for_input(tokens, input, registry)?;
         let (command, recorded) = binding.original_recorded_command()?;
         if command.span != span || recorded.words() != tokens.words() {

@@ -19,13 +19,13 @@
 //! The walk of a `TclOO` definition body and of the inline `oo::define` form: each member statement, wrapper expansion, the bodies it collects and the W002 for a member the dialect lacks.
 
 use super::super::state::Analyser;
-use super::super::types::ClassDef;
-use super::super::utils::parse_param_list;
 use super::member_effects::{apply_oo_subcommand_in, collect_property_accessor_bodies};
 use super::{
     CollectedDefinitionBodies, CollectedMethodBody, MemberDialect, MemberLanding, MemberStatement,
     MethodBodyClass,
 };
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::signature_scan::params::parse_param_list;
 use tcl_dialect::model::{SurfaceQuery, surface_admits};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::arg_role::ArgRole;

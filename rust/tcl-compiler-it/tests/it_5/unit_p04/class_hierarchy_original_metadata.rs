@@ -21,7 +21,7 @@
 
 mod tests {
 
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
+    use tcl_binding::command_binding::class_metadata::*;
 
     use tcl_compiler::analyser::Analyser;
 

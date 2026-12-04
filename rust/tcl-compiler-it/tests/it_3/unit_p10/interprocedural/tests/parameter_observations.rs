@@ -142,6 +142,7 @@ fn authored_summary(source: &str, name: Option<&str>) -> ProcSummary {
     let (context, unit) = original_reference_unit(source);
     let id = *unit
         .ir_module
+        .facts
         .original_authored_declaration_body_units
         .keys()
         .find(|id| {

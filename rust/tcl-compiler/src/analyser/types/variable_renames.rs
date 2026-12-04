@@ -19,7 +19,7 @@
 //! `AnalysisResult` queries for renaming a variable: the original symbol, root and frame at a cursor, alias coverage and the alpha-rename equivalences.
 
 use super::AnalysisResult;
-use super::ProcDef;
+use tcl_binding::declarations::ProcDef;
 use tcl_lexer::Span;
 
 #[derive(Clone, Copy)]
@@ -36,10 +36,12 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_scalar_body_alpha_rename(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         new_native_tail: &[u8],
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::command_binding::OriginalScalarBodyAlphaRename> {
+    ) -> Option<tcl_binding::command_binding::OriginalScalarBodyAlphaRename> {
         self.original_scalar_alpha_for_formals(
             declaration,
             new_native_tail,
@@ -53,10 +55,12 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_fixed_scalar_body_alpha_rename(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         new_native_tail: &[u8],
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::command_binding::OriginalScalarBodyAlphaRename> {
+    ) -> Option<tcl_binding::command_binding::OriginalScalarBodyAlphaRename> {
         self.original_scalar_alpha_for_formals(
             declaration,
             new_native_tail,
@@ -67,12 +71,14 @@ impl AnalysisResult {
 
     fn original_scalar_alpha_for_formals(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         new_native_tail: &[u8],
         registry: tcl_registry::facts::FactView<'_>,
         selection: ScalarAlphaFormalSelection,
-    ) -> Option<crate::command_binding::OriginalScalarBodyAlphaRename> {
-        use crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
+    ) -> Option<tcl_binding::command_binding::OriginalScalarBodyAlphaRename> {
+        use tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(
                 declaration.name_input().source_image(),
@@ -144,10 +150,12 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_local_store_alpha_rename(
         &self,
-        declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<ProcDef>,
+        declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            ProcDef,
+        >,
         proposed: &[u8],
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::command_binding::OriginalLocalStoreAlphaRename> {
+    ) -> Option<tcl_binding::command_binding::OriginalLocalStoreAlphaRename> {
         if !self.retains_original_procedure(declaration)
             || !self.matches_original_source_image(
                 declaration.name_input().source_image(),
@@ -163,7 +171,7 @@ impl AnalysisResult {
                 continue;
             }
             let symbol = occurrence.symbol();
-            let crate::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
+            let tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
                 frame,
                 simple,
             } = symbol.slot()
@@ -171,7 +179,7 @@ impl AnalysisResult {
                 continue;
             };
             if self.original_variable_symbols.iter().any(|other| {
-                matches!(other.symbol().slot(), crate::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { frame: other_frame, simple: other_name }
+                matches!(other.symbol().slot(), tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { frame: other_frame, simple: other_name }
                     if other_frame == frame && other_name != simple && other_name.as_bytes() == proposed)
             }) { continue; }
             let Some(receipt) =
@@ -194,7 +202,8 @@ impl AnalysisResult {
     pub fn original_variable_symbol_at_offset(
         &self,
         offset: u32,
-    ) -> Option<&crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
+    ) -> Option<&tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
         let contains = |span: Span| span.start() <= offset && offset < span.end();
         if self
             .original_variable_symbol_conflicts
@@ -227,7 +236,7 @@ impl AnalysisResult {
     #[must_use]
     pub fn original_variable_rename_is_complete(
         &self,
-        symbol: &crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     ) -> bool {
         if self.original_variable_symbols.iter().any(|occurrence| {
             occurrence.symbol() == symbol && occurrence.has_source_applicability_obligation()
@@ -245,7 +254,7 @@ impl AnalysisResult {
                 self.original_variable_alias_obligations,
                 self.original_variable_alias_receipts
                     .iter()
-                    .map(crate::signature_scan::variable_symbol::OriginalVariableAliasReceipt::invocation_offset)
+                    .map(tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasReceipt::invocation_offset)
                     .collect::<Vec<_>>(),
                 self.original_variable_symbol_conflicts
             );
@@ -265,21 +274,20 @@ impl AnalysisResult {
         }) {
             return false;
         }
-        self.original_variable_alias_coverage()
-            && match symbol.slot() {
-                crate::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
-                    frame,
-                    ..
-                } => self.computed_calls_preserve_local_names(frame),
-                _ => true,
-            }
+        self.original_variable_alias_coverage() && match symbol.slot() {
+            tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
+                frame,
+                ..
+            } => self.computed_calls_preserve_local_names(frame),
+            _ => true,
+        }
     }
 
     /// A computed callee may inspect or link a caller's local by its original
     /// name, even if its argv and every subsequent word omit that spelling.
     fn computed_calls_preserve_local_names(
         &self,
-        frame: &crate::command_binding::SourceOriginalVariableFrame,
+        frame: &tcl_binding::command_binding::SourceOriginalVariableFrame,
     ) -> bool {
         let Some(realm) = self.retained_command_realm() else {
             return false;
@@ -308,7 +316,7 @@ impl AnalysisResult {
         for invocation in &self.command_invocations {
             let offset = invocation.range.start();
             if invocation.lookup
-                != crate::signature_scan::types::SignatureCommandLookup::InvocationHead
+                != tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead
                 || !(base..end).contains(&offset)
             {
                 continue;
@@ -347,7 +355,7 @@ impl AnalysisResult {
                 return false;
             };
             realm.stamp_original_tokens(&mut tokens);
-            let selected = crate::registry_invocation::resolved_tokens_invocation_in_context(
+            let selected = tcl_binding::registry_invocation::resolved_tokens_invocation_in_context(
                 input.borrowed_context_registry(),
                 &tokens,
             );
@@ -363,14 +371,14 @@ impl AnalysisResult {
     /// computed variable name is a barrier only when it could spell the old or
     /// the new cell, and an alias whose computed namespace sits beside a
     /// written name with another tail cannot link either. Exclusions come only
-    /// from [`crate::dynamic_names::computed_variable_name_cannot_spell`]; an
+    /// from [`tcl_binding::dynamic_names::computed_variable_name_cannot_spell`]; an
     /// excluded site is neither edited nor counted as covered. Local symbols
     /// keep the whole-document answer.
     #[must_use]
     pub fn original_variable_rename_is_complete_for(
         &self,
-        symbol: &crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
-        proposed: &crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        proposed: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     ) -> bool {
         let (Some(old), Some(new)) = (
             symbol.checked_c_namespace_key(),
@@ -388,7 +396,7 @@ impl AnalysisResult {
 
     fn original_variable_rename_preconditions(
         &self,
-        symbol: &crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     ) -> bool {
         !self.original_variable_symbols.iter().any(|occurrence| {
             occurrence.symbol() == symbol && occurrence.has_source_applicability_obligation()
@@ -413,7 +421,7 @@ impl AnalysisResult {
         };
         let image = self
             .retained_command_realm()
-            .and_then(crate::realm::CommandBindingRealm::original_source_image);
+            .and_then(tcl_binding::realm::CommandBindingRealm::original_source_image);
         let text = |span: tcl_lexer::Span| {
             image
                 .and_then(|image| image.bytes().get(span.as_range()))
@@ -421,7 +429,7 @@ impl AnalysisResult {
         };
         let cannot_spell = |span| {
             text(span).is_some_and(|word| {
-                crate::dynamic_names::computed_variable_name_cannot_spell(word, cells, config)
+                tcl_binding::dynamic_names::computed_variable_name_cannot_spell(word, cells, config)
             })
         };
         let written_tail_differs = |span| {
@@ -508,7 +516,8 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         offset: u32,
-    ) -> Option<&crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
+    ) -> Option<&tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         let occurrence = self.original_variable_symbol_at_offset(offset)?;
@@ -526,11 +535,11 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         offset: u32,
-    ) -> Option<&crate::signature_scan::variable_name::SignatureSourceVariableRoot> {
+    ) -> Option<&tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot> {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         let contains =
-            |root: &&crate::signature_scan::variable_name::SignatureSourceVariableRoot| {
+            |root: &&tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot| {
                 let span = root.part_span();
                 root.source_image() == image
                     && root.lexer_config() == config
@@ -561,12 +570,13 @@ impl AnalysisResult {
         &self,
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
-    ) -> Option<Vec<crate::signature_scan::variable_symbol::OriginalVariableAliasAdvice<'_>>> {
+    ) -> Option<Vec<tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasAdvice<'_>>>
+    {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         Some(self.original_variable_alias_receipts.iter()
             .filter(|receipt| receipt.frame().lexer_config() == config)
-            .map(crate::signature_scan::variable_symbol::OriginalVariableAliasAdvice::from_receipt)
+            .map(tcl_binding::signature_scan::variable_symbol::OriginalVariableAliasAdvice::from_receipt)
             .collect())
     }
 
@@ -579,7 +589,7 @@ impl AnalysisResult {
         image: &tcl_lexer::SourceImage,
         config: tcl_lexer::LexerConfig,
         offset: u32,
-    ) -> Option<crate::command_binding::SourceOriginalVariableFrame> {
+    ) -> Option<tcl_binding::command_binding::SourceOriginalVariableFrame> {
         self.matches_original_source_image(image, config)
             .then_some(())?;
         let input = self.resolved_input.as_ref()?;
@@ -617,7 +627,7 @@ impl AnalysisResult {
                 }) {
                     return None;
                 }
-                let frame = crate::command_binding::SourceOriginalVariableFrame::from_logical_lambda_source(
+                let frame = tcl_binding::command_binding::SourceOriginalVariableFrame::from_logical_lambda_source(
                     std::sync::Arc::clone(receipt.logical_source_owner()?), input,
                 )?;
                 let span = first.body_span?;

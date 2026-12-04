@@ -18,15 +18,15 @@
 
 //! Invocations, expressions and words evaluated over a loop enumeration's state.
 
-use super::argument_words::{amount_word, typed_node_commands, view_of};
+use super::argument_words::{amount_word, typed_node_commands};
 use super::expressions::{Expression, truth_of};
 use super::queries::statement_selection;
-use super::{
-    ArgWord, ExpressionEvaluation, LatticeDriver, StateInputs, binding_of, place_named, split_head,
-};
+use super::{ArgWord, ExpressionEvaluation, LatticeDriver, StateInputs, binding_of, split_head};
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use std::borrow::Cow;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::source_word_plans::place_named;
+use tcl_binding::command_binding::source_word_plans::view_of;
 use tcl_lexer::{LexerConfig, TokenType};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::builtins::ExpressionRoute;

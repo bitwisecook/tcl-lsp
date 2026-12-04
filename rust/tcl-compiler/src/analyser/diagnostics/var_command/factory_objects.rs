@@ -22,6 +22,8 @@ use super::FactoryObjectAdvice;
 use crate::analyser::state::Analyser;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir_facts::MethodInventoryBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::BodyFrameId;
 
 impl Analyser {
@@ -30,9 +32,9 @@ impl Analyser {
     fn nominal_object_result(
         &self,
         word: &tcl_source::words::WordExpr,
-        parent: Option<&crate::ir::CommandTokens>,
+        parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
         let Some(commands) =
             crate::value_shapes::command_substitution_tokens(word, parent, self.lexer_config())
@@ -47,11 +49,11 @@ impl Analyser {
 
     pub(super) fn nominal_tokens_object_result(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) -> (bool, Option<BodyFrameId>) {
-        use crate::registry_invocation::registry_invocation_assistance_in_context;
+        use tcl_binding::registry_invocation::registry_invocation_assistance_in_context;
         let context = self.analysis_context();
         let object_metadata = registry_invocation_assistance_in_context(&context, tokens)
             .is_some_and(|assistance| {
@@ -60,7 +62,7 @@ impl Analyser {
                     .iter()
                     .any(|shape| shape.nominal_return_type == Some(tcl_registry::TclType::Object))
             });
-        let Some(binding) = &tokens.source_binding else {
+        let Some(binding) = &tokens.facts.source_binding else {
             return (object_metadata, None);
         };
         let dispatcher_name = binding.nominal_definition_name_result(registry).is_some();
@@ -105,8 +107,11 @@ impl Analyser {
         let Some(input) = self.result.resolved_input.as_ref() else {
             return FactoryObjectAdvice::default();
         };
-        if crate::registry_invocation::retained_module_metadata_context(registry, &cu.ir_module)
-            .is_none()
+        if tcl_binding::registry_invocation::retained_module_metadata_context(
+            registry,
+            &cu.ir_module,
+        )
+        .is_none()
         {
             return FactoryObjectAdvice::default();
         }
@@ -228,15 +233,16 @@ struct FactoryMaps {
 
 /// Conditional original return syntax supplies no completion or returned value.
 pub(super) fn original_source_return_operand<'a>(
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
 ) -> Option<&'a tcl_source::words::WordExpr> {
-    let source = crate::registry_invocation::source_structure::original_registry_words_for_module(
-        module, registry, tokens,
-    )?;
+    let source =
+        tcl_binding::registry_invocation::source_structure::original_registry_words_for_module(
+            module, registry, tokens,
+        )?;
     let input =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
             .source_analysis_input()?;
     if source.arguments().len() != 1
         || source.with_source_schema(input.borrowed_context_registry(), |schema| {
@@ -248,7 +254,7 @@ pub(super) fn original_source_return_operand<'a>(
     {
         return None;
     }
-    let crate::registry_invocation::InvocationWordOrigin::Written(written) =
+    let tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) =
         source.origins().get(1)?
     else {
         return None;
@@ -269,11 +275,11 @@ struct FactoryBodyFacts {
 fn collect_factory_body_facts(
     qname: BodyFrameId,
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     context: &tcl_registry::model::ContextRegistry,
     nominal_result: &impl Fn(
         &tcl_source::words::WordExpr,
-        Option<&crate::ir::CommandTokens>,
+        Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> (bool, Option<BodyFrameId>),
     returned_callees: &mut FxHashMap<BodyFrameId, FxHashSet<BodyFrameId>>,
     config: tcl_lexer::LexerConfig,
@@ -285,7 +291,7 @@ fn collect_factory_body_facts(
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             let assignments = match stmt {
-                crate::ir::Statement::AssignValue {
+                tcl_binding::command_binding::ir::Statement::AssignValue {
                     name,
                     value,
                     tokens,
@@ -296,13 +302,13 @@ fn collect_factory_body_facts(
                     .cloned()
                     .or_else(|| crate::value_shapes::value_word_with_config(value, config))
                     .map_or_default(|value| {
-                        vec![crate::registry_invocation::AdvisoryValueAssignment {
+                        vec![tcl_binding::registry_invocation::AdvisoryValueAssignment {
                             name: name.clone(),
                             value,
                         }]
                     }),
                 _ => stmt.tokens().map_or_default(|tokens| {
-                    crate::registry_invocation::advisory_value_assignments_in_context(
+                    tcl_binding::registry_invocation::advisory_value_assignments_in_context(
                         context, tokens,
                     )
                 }),
@@ -312,7 +318,7 @@ fn collect_factory_body_facts(
                     .cloned()
                     .into_iter()
                     .chain(
-                        crate::registry_invocation::advisory_return_values_in_context(
+                        tcl_binding::registry_invocation::advisory_return_values_in_context(
                             context, tokens,
                         ),
                     )
@@ -337,8 +343,10 @@ fn collect_factory_body_facts(
                 }
             }
         }
-        if let Some(crate::cfg::Terminator::Return {
-            value_word, tokens, ..
+        if let Some(tcl_binding::command_binding::cfg::Terminator::Return {
+            value_word,
+            tokens,
+            ..
         }) = &block.terminator
         {
             if let Some(word) = value_word {
@@ -369,10 +377,10 @@ fn collect_factory_body_facts(
 fn seed_factory_maps(
     qname: BodyFrameId,
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     nominal_result: &impl Fn(
         &tcl_source::words::WordExpr,
-        Option<&crate::ir::CommandTokens>,
+        Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> (bool, Option<BodyFrameId>),
     maps: &mut FactoryMaps,
     config: tcl_lexer::LexerConfig,

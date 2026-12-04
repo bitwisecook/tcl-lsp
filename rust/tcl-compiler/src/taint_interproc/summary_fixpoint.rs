@@ -24,6 +24,7 @@ use super::{ProcSummaryInputs, ProcTaintSummary};
 use crate::compilation_unit::CompilationUnit;
 use crate::taint::TaintSourceContext;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// Run the per-procedure return-taint summary fixpoint to convergence — the
@@ -52,9 +53,12 @@ use tcl_registry::facts::FactView;
 /// Append `val` to `map[key]`, deduplicated — the caller-edge insert for the
 /// reverse call graph in [`converge_summaries_with`].
 fn push_unique_edge(
-    map: &mut HashMap<crate::ir::ProcedureId, Vec<crate::ir::ProcedureId>>,
-    key: crate::ir::ProcedureId,
-    val: crate::ir::ProcedureId,
+    map: &mut HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        Vec<tcl_binding::command_binding::ir::ProcedureId>,
+    >,
+    key: tcl_binding::command_binding::ir::ProcedureId,
+    val: tcl_binding::command_binding::ir::ProcedureId,
 ) {
     let entry = map.entry(key).or_default();
     if !entry.contains(&val) {
@@ -64,11 +68,11 @@ fn push_unique_edge(
 
 fn infer_current_summary(
     cu: &CompilationUnit,
-    qname: crate::ir::ProcedureId,
+    qname: tcl_binding::command_binding::ir::ProcedureId,
     registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    known: &HashSet<crate::ir::ProcedureId>,
-    summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    known: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
+    summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary>,
     infer_fn: &mut InferProcSummaryFn<'_>,
 ) -> Option<ProcTaintSummary> {
     let fu = cu.function_for_body(Some(qname))?;
@@ -96,9 +100,10 @@ fn infer_current_summary(
 fn seed_taint_summaries(
     cu: &CompilationUnit,
     registry: FactView<'_>,
-    proc_names: &[&crate::ir::ProcedureId],
-) -> HashMap<crate::ir::ProcedureId, ProcTaintSummary> {
-    let mut summaries: HashMap<crate::ir::ProcedureId, ProcTaintSummary> = HashMap::new();
+    proc_names: &[&tcl_binding::command_binding::ir::ProcedureId],
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary> {
+    let mut summaries: HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary> =
+        HashMap::new();
     for qname in proc_names {
         let proc = cu
             .original_procedure_for_body(**qname)
@@ -118,12 +123,20 @@ fn seed_taint_summaries(
 fn taint_summary_callers(
     cu: &CompilationUnit,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    proc_names: &[&crate::ir::ProcedureId],
-    known: &HashSet<crate::ir::ProcedureId>,
+    proc_names: &[&tcl_binding::command_binding::ir::ProcedureId],
+    known: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     registry: FactView<'_>,
-) -> Option<HashMap<crate::ir::ProcedureId, Vec<crate::ir::ProcedureId>>> {
+) -> Option<
+    HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        Vec<tcl_binding::command_binding::ir::ProcedureId>,
+    >,
+> {
     interproc.map(|ia| {
-        let mut map: HashMap<crate::ir::ProcedureId, Vec<crate::ir::ProcedureId>> = HashMap::new();
+        let mut map: HashMap<
+            tcl_binding::command_binding::ir::ProcedureId,
+            Vec<tcl_binding::command_binding::ir::ProcedureId>,
+        > = HashMap::new();
         for (caller, summary) in &ia.procedures {
             for callee in &summary.direct_calls {
                 push_unique_edge(&mut map, *callee, *caller);
@@ -145,11 +158,11 @@ fn taint_summary_callers(
 #[cfg(debug_assertions)]
 fn assert_taint_summaries_converged(
     cu: &CompilationUnit,
-    proc_names: &[&crate::ir::ProcedureId],
+    proc_names: &[&tcl_binding::command_binding::ir::ProcedureId],
     registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    known: &HashSet<crate::ir::ProcedureId>,
-    summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    known: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
+    summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary>,
 ) {
     for qname in proc_names {
         if let Some(fu) = cu.function_for_body(Some(**qname)) {
@@ -187,8 +200,8 @@ pub fn converge_summaries_with(
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     infer_fn: &mut InferProcSummaryFn<'_>,
-) -> HashMap<crate::ir::ProcedureId, ProcTaintSummary> {
-    let mut proc_names: Vec<&crate::ir::ProcedureId> = cu
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary> {
+    let mut proc_names: Vec<&tcl_binding::command_binding::ir::ProcedureId> = cu
         .ir_module
         .original_source_procedure_bodies()
         .filter_map(|(id, _)| cu.function_for_body(Some(*id)).map(|_| id))
@@ -197,7 +210,8 @@ pub fn converge_summaries_with(
 
     // Seed summaries (all scenarios untainted).
     let mut summaries = seed_taint_summaries(cu, registry, &proc_names);
-    let known: HashSet<crate::ir::ProcedureId> = summaries.keys().copied().collect();
+    let known: HashSet<tcl_binding::command_binding::ir::ProcedureId> =
+        summaries.keys().copied().collect();
 
     // `callers[Q]` = procedures that directly call `Q`; when `Q`'s summary changes
     // its callers are re-queued. Without a call graph, re-queue everything.
@@ -213,7 +227,8 @@ pub fn converge_summaries_with(
     // costs a whole extra round-robin round to discover, which is the expensive
     // thing this solve does.
     let callers = taint_summary_callers(cu, interproc, &proc_names, &known, registry);
-    let mut dirty: HashSet<crate::ir::ProcedureId> = proc_names.iter().map(|q| **q).collect();
+    let mut dirty: HashSet<tcl_binding::command_binding::ir::ProcedureId> =
+        proc_names.iter().map(|q| **q).collect();
     // Outer fixpoint-completion loop. The dirty-set worklist below converges
     // fast *when the call graph is complete*, but `callers` is derived from
     // `direct_calls`, which misses a callee edge buried in a nested command
@@ -227,7 +242,7 @@ pub fn converge_summaries_with(
     // movement and breaks after one clean sweep — the common, cheap case.
     loop {
         while !dirty.is_empty() {
-            let mut next: HashSet<crate::ir::ProcedureId> = HashSet::new();
+            let mut next: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
             for qname in &proc_names {
                 if !dirty.contains(*qname) {
                     continue;
@@ -252,7 +267,7 @@ pub fn converge_summaries_with(
         }
         // Completion pass: a full round-robin catches any proc still short of the
         // fixpoint because the worklist's `callers` map missed an inbound edge.
-        let mut moved: HashSet<crate::ir::ProcedureId> = HashSet::new();
+        let mut moved: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
         for qname in &proc_names {
             let Some(inferred) = infer_current_summary(
                 cu, **qname, registry, interproc, &known, &summaries, infer_fn,

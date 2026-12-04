@@ -23,13 +23,14 @@ use crate::analyser::diagnostic_registry::{
 };
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{Diagnostic, Severity};
-use crate::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_core_types::DiagCode;
 use tcl_registry::AuthoredSourceCredentialPosition;
 
 fn selected_credential(original: &OriginalDiagnosticInvocation) -> Option<Diagnostic> {
-    let arguments = original
-        .with_schema(crate::registry_invocation::source_schema_queries::credential_arguments)?;
+    let arguments = original.with_schema(
+        tcl_binding::registry_invocation::source_schema_queries::credential_arguments,
+    )?;
     for argument in arguments {
         let Some(word) = original.word(argument.argument) else {
             continue;

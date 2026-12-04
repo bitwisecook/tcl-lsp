@@ -28,10 +28,10 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/code_actions.rs](../../../../rust/tcl-lsp-core/src/code_actions.rs), `extract_inline_actions`: Use the actual document Registry without an unconditional F5 overlay.
-- [rust/tcl-lsp-core/src/code_actions.rs](../../../../rust/tcl-lsp-core/src/code_actions.rs), `refactor_engine_actions`: Preserve complete source/configuration before dispatching refactor APIs.
-- `original_refactor_actions_keep_document_registry_and_full_source` (linked): Counterfactual reporting dialect, actual F5 source, stale image and missing configuration are distinguished. [rust/tcl-lsp-core-it/tests/core_units/code_actions.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/code_actions.rs)
+- [rust/tcl-ide-edit/src/code_actions.rs](../../../../rust/tcl-ide-edit/src/code_actions.rs#L772), `refactor_engine_actions`: Use the Registry from current source context when dispatching extraction and inlining.
+- [rust/tcl-ide-edit/src/code_actions.rs](../../../../rust/tcl-ide-edit/src/code_actions.rs), `refactor_engine_actions`: Preserve complete source/configuration before dispatching refactor APIs.
+- `original_refactor_actions_keep_document_registry_and_full_source` (linked): Counterfactual reporting dialect, actual F5 source, stale image and missing configuration are distinguished. [rust/tcl-lsp-it/tests/core_units/code_actions.rs](../../../../rust/tcl-lsp-it/tests/core_units/code_actions.rs)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/code_actions.rs](../../../../rust/tcl-lsp-core/src/code_actions.rs)
+- [rust/tcl-ide-edit/src/code_actions.rs](../../../../rust/tcl-ide-edit/src/code_actions.rs)

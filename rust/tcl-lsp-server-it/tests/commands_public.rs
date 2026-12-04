@@ -8,11 +8,11 @@
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -42,6 +42,112 @@ async fn execute(
 
 fn uri(name: &str) -> String {
     format!("file:///commands-public-{name}.tcl")
+}
+
+#[tokio::test]
+async fn tk_preview_checks_version_and_raw_document_fingerprint() {
+    let mut session = Session::start().await;
+    let uri = uri("tk-preview-options");
+    session
+        .open(&uri, "button .hello -text Hello\r", "tcl8.6")
+        .await;
+    let digest = "993b90435f942dae1e26a99a89820a3dbaf0be6122bf0cab3a5887d3399cb7fa";
+    let preview = execute(
+        &mut session,
+        "tcl-lsp.tkPreview",
+        serde_json::json!([{ "uri": uri, "version": 1, "document_sha256": digest.to_uppercase() }]),
+    )
+    .await;
+    assert_eq!(preview["document_uri"], uri);
+    assert_eq!(preview["document_version"], 1);
+    assert_eq!(preview["document_sha256"], digest);
+
+    for (args, code, message) in [
+        (
+            serde_json::json!([{ "uri": uri, "version": 2147483648_i64 }]),
+            -32602,
+            "Tk preview version must be a 32-bit integer",
+        ),
+        (
+            serde_json::json!([{ "uri": uri, "document_sha256": false }]),
+            -32602,
+            "Tk preview document_sha256 must be a string",
+        ),
+        (
+            serde_json::json!([{ "uri": uri, "document_sha256": "bad" }]),
+            -32602,
+            "Tk preview document_sha256 must be a SHA-256 hex digest",
+        ),
+        (
+            serde_json::json!([{ "uri": uri, "document_sha256": "0".repeat(64) }]),
+            -32801,
+            "Tk preview requested document text differs from the open snapshot",
+        ),
+    ] {
+        let response = session
+            .request(
+                "workspace/executeCommand",
+                serde_json::json!({"command": "tcl-lsp.tkPreview", "arguments": args}),
+            )
+            .await;
+        assert_eq!(response["error"]["code"], code, "{response}");
+        assert_eq!(response["error"]["message"], message, "{response}");
+    }
+    session.stop().await;
+}
+
+#[tokio::test]
+async fn compiler_explorer_commands_check_the_open_source_revision() {
+    let mut session = Session::start().await;
+    let uri = uri("explorer-source-revision");
+    let source = "set answer 42\nputs $answer\n";
+    session.open(&uri, source, "tcl8.6").await;
+    let owner = serde_json::json!({ "uri": uri, "version": 1 });
+    let full_request = serde_json::json!([source, "tcl8.6", owner]);
+    let view_request = serde_json::json!([source, "tcl8.6", "ir", owner]);
+    let full = execute(
+        &mut session,
+        "tcl-lsp.compilerExplorer",
+        full_request.clone(),
+    )
+    .await;
+    assert!(full.is_object() && full.get("error").is_none(), "{full}");
+    let view = execute(
+        &mut session,
+        "tcl-lsp.compilerExplorerView",
+        view_request.clone(),
+    )
+    .await;
+    assert_eq!(view["view"], "ir", "{view}");
+    assert!(view["lines"].is_array(), "{view}");
+
+    session
+        .notify(
+            "textDocument/didChange",
+            serde_json::json!({
+                "textDocument": {"uri": uri, "version": 2},
+                "contentChanges": [{"text": "set answer 43\nputs $answer\n"}],
+            }),
+        )
+        .await;
+    session
+        .wait_for_message("version 2 Explorer source", |message| {
+            message["method"] == "textDocument/publishDiagnostics"
+                && message["params"]["uri"] == uri
+                && message["params"]["version"] == 2
+        })
+        .await;
+    for (command, arguments) in [
+        ("tcl-lsp.compilerExplorer", full_request),
+        ("tcl-lsp.compilerExplorerView", view_request),
+    ] {
+        let stale = execute(&mut session, command, arguments).await;
+        assert_eq!(
+            stale["error"], "compiler explorer source document is stale or unavailable",
+            "{command}: {stale}"
+        );
+    }
+    session.stop().await;
 }
 
 #[tokio::test]

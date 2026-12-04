@@ -18,8 +18,8 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/retained_expression_lexer_configuration_tests.rs` (item 264a, package P08).
 
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::Statement;
 
 #[test]
 fn structured_conditions_preserve_the_actual_braced_variable_override() {
@@ -42,7 +42,7 @@ fn structured_conditions_preserve_the_actual_braced_variable_override() {
             "while {${a{b}c}} {}",
             "for {} {${a{b}c}} {} {}",
         ] {
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 source,
                 context.commands().facts(),
                 config,

@@ -76,7 +76,7 @@ fn fresh_irules_realm(
     source: &str,
     config: LexerConfig,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<tcl_compiler::realm::CommandBindingRealm> {
+) -> Option<tcl_binding::realm::CommandBindingRealm> {
     let profile = registry
         .profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::irules);
@@ -85,7 +85,7 @@ fn fresh_irules_realm(
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
-    tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
+    tcl_binding::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
 }
 
 /// Compare authored iRule source for the SCF diff. Only separators and

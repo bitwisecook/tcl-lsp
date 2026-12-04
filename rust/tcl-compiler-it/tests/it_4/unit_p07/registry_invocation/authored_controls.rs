@@ -19,6 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/authored_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 
@@ -36,7 +37,7 @@ fn authored_scalar_ssa_keeps_source_frames_separate_from_cells_and_each_other() 
     let definitions = source
         .match_indices("set value")
         .map(|(offset, _)| {
-            tcl_compiler::ssa::original_analysis_definition_at_unit(
+            tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
                 &unit,
                 tcl_lexer::Span::new(
                     u32::try_from(offset).unwrap() + 4,
@@ -72,9 +73,15 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
         tcl_lexer::LexerConfig::default(),
     );
     assert!(unit.ir_module.source_metadata_input.is_none());
-    assert!(unit.ir_module.source_entry.metadata_context.is_standalone());
+    assert!(
+        unit.ir_module
+            .source_entry()
+            .metadata_context
+            .is_standalone()
+    );
     let (&body, _) = unit
         .ir_module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .next()
@@ -87,13 +94,13 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
             .retained_source_tokens_for_statement(statement)
             .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
                 registry.facts(), None, tokens,
             )
             .is_none()
         );
         assert!(
-            tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+            tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                 registry.facts(),
                 None,
                 tokens
@@ -106,7 +113,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     let definitions = source
         .match_indices("set value")
         .map(|(offset, _)| {
-            tcl_compiler::ssa::original_analysis_definition_at_unit(
+            tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
                 &unit,
                 tcl_lexer::Span::new(
                     u32::try_from(offset).unwrap() + 4,
@@ -126,7 +133,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     assert_eq!(definitions[0].symbol(), definitions[1].symbol());
     assert_ne!(definitions[0].version(), definitions[1].version());
     let offset = u32::try_from(source.find("$value").unwrap()).unwrap();
-    let read = tcl_compiler::ssa::original_source_read_at_unit(
+    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
         &unit,
         tcl_lexer::Span::new(offset, offset + 6),
         registry.facts(),
@@ -151,7 +158,7 @@ fn authored_scalar_source_keeps_alias_array_computed_and_expanded_cases_generic(
         "interp alias {} setter {} set; proc p {} {setter value TEXT}",
         "proc set args {return OVERRIDE}; proc p {} {set value TEXT}",
     ] {
-        let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+        let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
         let mut tested = 0;
         for (_, procedure) in module.original_source_procedure_bodies() {
             for statement in &procedure.body.statements {
@@ -167,7 +174,10 @@ fn authored_scalar_source_keeps_alias_array_computed_and_expanded_cases_generic(
                     .is_some_and(|head| head == "set" || head == "setter")
                 {
                     assert!(
-                        matches!(statement, tcl_compiler::ir::Statement::Call { .. }),
+                        matches!(
+                            statement,
+                            tcl_binding::command_binding::ir::Statement::Call { .. }
+                        ),
                         "{source}"
                     );
                     tested += 1;
@@ -186,7 +196,7 @@ fn authored_scalar_return_refuses_combined_arrays_and_nul_names() {
         "proc p {} {return ${array(key)}}",
         "proc p {} {return ${nul\0name}}",
     ] {
-        let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+        let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
         let bodies = module
             .original_source_procedure_bodies()
             .collect::<Vec<_>>();
@@ -197,7 +207,7 @@ fn authored_scalar_return_refuses_combined_arrays_and_nul_names() {
         let statement = &procedure.body.statements[0];
         assert!(matches!(
             statement,
-            tcl_compiler::ir::Statement::Call { .. }
+            tcl_binding::command_binding::ir::Statement::Call { .. }
         ));
     }
 }
@@ -206,12 +216,14 @@ fn authored_scalar_return_refuses_combined_arrays_and_nul_names() {
 fn authored_control_bodies_keep_source_scope_without_execution_owners() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "proc p {} {if {$x} {set {$literal} VALUE}; catch {set {$other} VALUE} result}",
         registry.facts(),
     );
     let (_, procedure) = module.original_source_procedure_bodies().next().unwrap();
-    let tcl_compiler::ir::Statement::If { clauses, .. } = &procedure.body.statements[0] else {
+    let tcl_binding::command_binding::ir::Statement::If { clauses, .. } =
+        &procedure.body.statements[0]
+    else {
         panic!("original conditional If source structure");
     };
     let child = &clauses[0].body;
@@ -221,7 +233,7 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         .retained_source_tokens_for_statement(&child.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry.facts(),
             None,
             tokens
@@ -229,7 +241,7 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
         .is_none()
     );
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
             None,
             tokens
@@ -238,15 +250,17 @@ fn authored_control_bodies_keep_source_scope_without_execution_owners() {
     );
     assert!(matches!(
         procedure.body.statements[1],
-        tcl_compiler::ir::Statement::Catch { .. }
+        tcl_binding::command_binding::ir::Statement::Catch { .. }
     ));
     let top =
-        tcl_compiler::lowering::lower_to_ir("if {$x} {catch {set x 1} result}", registry.facts());
-    let tcl_compiler::ir::Statement::If { clauses, .. } = &top.top_level.statements[0] else {
+        tcl_lowering::lowering::lower_to_ir("if {$x} {catch {set x 1} result}", registry.facts());
+    let tcl_binding::command_binding::ir::Statement::If { clauses, .. } =
+        &top.top_level.statements[0]
+    else {
         panic!("original top-level conditional If");
     };
     assert!(matches!(
         clauses[0].body.statements[0],
-        tcl_compiler::ir::Statement::Catch { .. }
+        tcl_binding::command_binding::ir::Statement::Catch { .. }
     ));
 }

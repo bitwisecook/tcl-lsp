@@ -21,14 +21,29 @@ use super::*;
 #[tokio::test]
 async fn clones_share_actual_inputs_and_state_releases_after_the_final_owner() {
     let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = Arc::new(vfs::MemoryStore::new());
+    backend.state_mut_for_test().session.store = Arc::new(vfs::MemoryStore::new());
     let weak = Arc::downgrade(&backend.state);
     let clone = backend.clone();
     assert!(Arc::ptr_eq(&backend.state, &clone.state));
-    assert!(Arc::ptr_eq(&backend.db, &clone.db));
-    assert!(Arc::ptr_eq(&backend.documents, &clone.documents));
-    *clone.default_dialect.lock().await = "tcl9.0".to_owned();
-    assert_eq!(backend.default_dialect.lock().await.as_str(), "tcl9.0");
+    assert!(Arc::ptr_eq(
+        &backend.session.database.db,
+        &clone.session.database.db
+    ));
+    assert!(Arc::ptr_eq(
+        &backend.session.documents,
+        &clone.session.documents
+    ));
+    *clone.session.dialects.default_dialect.lock().await = "tcl9.0".to_owned();
+    assert_eq!(
+        backend
+            .session
+            .dialects
+            .default_dialect
+            .lock()
+            .await
+            .as_str(),
+        "tcl9.0"
+    );
     drop(clone);
     assert_eq!(Arc::strong_count(&backend.state), 1);
     drop(backend);
@@ -51,7 +66,7 @@ async fn an_owned_task_retains_the_real_backend_only_until_its_full_teardown() {
         async move {
             started.notify_one();
             release.notified().await;
-            assert!(backend.db_files.lock().await.is_empty());
+            assert!(backend.session.database.db_files.lock().await.is_empty());
         }
     });
     crate::rt::timeout(std::time::Duration::from_secs(2), started.notified())

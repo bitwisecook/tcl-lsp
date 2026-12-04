@@ -1018,7 +1018,7 @@ folds through its `slot_op`, a `Callable` row lands in the table
 `Visibility` rows have an arm each, and a wrapper (`private`, `self`) has
 none because its shift is the row's resolved `receiver` and visibility.
 `MethodKind` is the IR's *shape* fact, constructed from `CallableRole` and
-`MemberReceiver` (`MethodKind::from_effect` in `rust/tcl-compiler/src/ir.rs`,
+`MemberReceiver` (`MethodKind::from_effect` in `rust/tcl-ir/src/definitions.rs`,
 which `rust/tcl-compiler/src/lowering/mod.rs` calls too), the same
 two-facts-one-operation relationship `LoweringHookId::Incr` has to
 `NativeLowering::CellReadModifyWrite`. The `tcl-lsp-core` providers read the
@@ -1477,7 +1477,7 @@ command subst {
 plan — the `PlanAnswer::TemplateWord` the interface contract's examples
 spell — for the template word itself: which kinds run, the `[…]` regions
 inside a braced template that execute in the caller's frame, and the
-`$name` reads that remain. `rust/tcl-compiler/src/dynamic_names.rs`'s
+`$name` reads that remain. `rust/tcl-binding/src/dynamic_names.rs`'s
 barrier reads the plan (`literal_template_plan`): a dynamic template that
 substitutes variables or commands is a read barrier, and each script region
 is scanned as a script. The `inner_head_performs_substitution` gate in
@@ -1728,7 +1728,7 @@ pack supplied answered a constant fold (`rust/tcl-compiler/src/const_subst.rs`),
 each procedure binding of a function that names a definition the inliner copied
 from a pack (`claim_reference_bodies`, `rust/tcl-codegen/src/codegen/emitter/mod.rs`;
 a procedure the module defines for itself has a binding and no claim).
-`rust/tcl-compiler/src/site_claims.rs` builds the stamps from the origin the
+`rust/tcl-binding/src/site_claims.rs` builds the stamps from the origin the
 installer records beside each spec it inserts (`CommandRegistry::pack_origin`,
 `rust/tcl-registry/src/pack_origin.rs`), the registry's overlay generation, and
 the compiling thread's evaluator revision. `RuntimeBacking` and `BodySource`
@@ -1960,7 +1960,7 @@ refuses survives:
   the target is `alias_of NAME` on the pack command, the only admissible
   source: the
   realm learns aliases from script statements
-  (`rust/tcl-compiler/src/realm.rs`), and that knowledge is a candidate,
+  (`rust/tcl-binding/src/realm.rs`), and that knowledge is a candidate,
   never proof, so it may seed a suggestion in the studio and never admit a
   site.
 - **Rung 3** has the most leverage. As an evaluator, a reference body is
@@ -2001,7 +2001,7 @@ refuses survives:
   and which is reported at load for exactly that reason and turns the site
   plain on the first mismatch. The compiler brings a definition into a module
   by lowering it on its own, shifting its spans past the module's source and
-  appending its text there (`ReferenceBodies`, `rust/tcl-compiler/src/ir.rs`),
+  appending its text there (`ReferenceBodies`, `rust/tcl-ir/src/module.rs`),
   and inlines only where the caller has a local variable table — a procedure
   body — never at a script's global level. The splice is the call it replaces
   and nothing else: where a command around the call reads its value — a
@@ -2457,11 +2457,11 @@ flowchart LR
 - `rust/tcl-registry/src/traits.rs` — `CREATES_SCOPE_ALIAS`, `CREATES_DYNAMIC_BARRIER`, `HAS_LOOP_BODY`, `UNSAFE`, `SAFE_INTERP_HIDDEN`, `CLAUSE_KEYWORDS_WITHOUT_COMMAND_SPEC`, `CLAUSE_NOISE_KEYWORDS`
 - `rust/tcl-compiler/src/analyser/handlers.rs`, `oo.rs`, `commands.rs`, `dispatch.rs`, `param_traits.rs`, `utils.rs`, `types.rs` — the hook dispatch and its generic tail (`apply_state_transitions`, `handle_var_binding_command`, `dispatch_body_arguments`), `member_landing` and `apply_oo_subcommand_in`, `parse_stub_flags`, and `StubCommandDef::to_declared_command`
 - `rust/tcl-compiler/src/lowering/structured.rs`, `lowering/mod.rs`, `ir.rs`, `executable_ir.rs`, `cfg_builder/cfg_lower.rs`, `signature_scan/walker.rs` — `lower_if`, `lower_try`, `MethodKind::from_effect`, `TryHandler`, `IfClause`, and the clause-plan readers
-- `rust/tcl-compiler/src/dynamic_names.rs`, `analyser/diagnostics/security.rs` — the substitution barrier and W102
+- `rust/tcl-binding/src/dynamic_names.rs`, `analyser/diagnostics/security.rs` — the substitution barrier and W102
 - `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs`, `codegen/cmd_subst.rs`, `codegen/statements.rs`, `codegen/values.rs` — the typed hook dispatch and the residual by-name sites
-- `rust/tcl-compiler/src/realm.rs`, `command_binding.rs` — alias knowledge and binding validity
+- `rust/tcl-binding/src/realm.rs`, `command_binding.rs` — alias knowledge and binding validity
 - `rust/tcl-runtime-api/src/lib.rs`, `guard.rs`, `codegen_abi.rs`, `site_claim.rs`, `backing.rs`, `manifest.rs` — `CommandBindingIdentity`, `ProcedureBindingIdentity`, `GuardIdentity`, the ABI descriptor table and its derived version, `SiteClaim` and `PackFactStamp`, `RegisteredBacking` with `BackingReport`, and `ArtefactIdentityManifest` with `RuntimeContext`, the rung sets and the WASM section reader
-- `rust/tcl-compiler/src/site_claims.rs`, `rust/tcl-registry/src/pack_origin.rs`, `codegen_stamp.rs` — the claims codegen records, the pack origin they are built from, and the one "same stamp, same site" predicate
+- `rust/tcl-binding/src/site_claims.rs`, `rust/tcl-registry/src/pack_origin.rs`, `codegen_stamp.rs` — the claims codegen records, the pack origin they are built from, and the one "same stamp, same site" predicate
 - `rust/tcl-codegen/src/codegen/emitter/mod.rs`, `codegen/wasm/backend.rs`, `ir.rs`, `rust/tcl-bytecode/src/lib.rs` — where each emitter states the manifest, the `tcl.manifest` section's encoding, and `ModuleAsm::manifest` with `FunctionAsm::rungs`
 - `rust/tcl-vm/src/interp.rs`, `exec.rs`, `command.rs`, `cmd_string.rs`, `environment.rs` — `command_binding_matches`, `procedure_binding_matches`, `guarded_commands`, `attach_identities`, `backing_report`, `bump_cmd_epoch`, registration, the pin
 - `runtime/rust/src/interp.rs`, `codegen_abi.rs`, `builtins.rs`, `embedded_stdlib.rs`, `capi.rs`, `obj.rs` — the WASM runtime's guard table, `attach_identities`, `backing_report`, `execute_intrinsic`, `invalidate_command_environment`, the commands the embedded Tcl library defines, the C surface, and the `Tcl_Obj` layout it asserts

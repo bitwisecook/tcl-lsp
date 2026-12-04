@@ -35,7 +35,7 @@ use tcl_compiler::optimiser::unused_procs::*;
 
 fn summary_with_calls(
     name: &str,
-    calls: &[tcl_compiler::ir::ProcedureId],
+    calls: &[tcl_binding::command_binding::ir::ProcedureId],
     barrier: bool,
 ) -> ProcSummary {
     let mut s = ProcSummary::unknown(name);
@@ -45,7 +45,7 @@ fn summary_with_calls(
 }
 
 fn ip_with(procs: &[(&str, &[&str], bool)]) -> InterproceduralAnalysis {
-    let issuer = tcl_compiler::ir::Module::default().procedure_ids;
+    let issuer = tcl_binding::command_binding::ir::Module::default().procedure_ids;
     let ids: HashMap<_, _> = procs
         .iter()
         .map(|(name, _, _)| (*name, issuer.allocate()))
@@ -296,7 +296,7 @@ fn unused_procs_reported_in_qualified_name_order() {
 #[test]
 fn param_traits_ignored_by_pass() {
     crate::install_surfaces();
-    let issuer = tcl_compiler::ir::Module::default().procedure_ids;
+    let issuer = tcl_binding::command_binding::ir::Module::default().procedure_ids;
     let foo_id = issuer.allocate();
     let event_id = issuer.allocate();
     let mut ip = InterproceduralAnalysis::default();

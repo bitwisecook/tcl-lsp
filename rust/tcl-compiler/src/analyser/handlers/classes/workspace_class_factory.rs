@@ -20,6 +20,7 @@
 
 use super::super::super::original_definer::logical_arguments_match;
 use super::super::super::state::Analyser;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Token;
 use tcl_model::class_factories::ClassFactory;
 
@@ -40,12 +41,12 @@ impl Analyser {
             .chain(arg_tokens.iter().copied())
             .collect::<Vec<_>>();
         let tokens = self.retained_invocation_tokens(cmd_tok.span.start(), &call_tokens)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         (binding.targets.is_empty() && binding.may_be_absent).then_some(())?;
         let input = binding.original_head_name_input(&tokens)?;
         matches!(
             input,
-            crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
+            tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
         )
         .then_some(())?;
         let lookup = binding.original_command_lookup(&tokens, &input)?;

@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_registry::CommandRegistry;
 
 use crate::body_identity::fixture_id;
-use tcl_compiler::cfg_builder::*;
+use tcl_lowering::cfg_builder::*;
 
 fn native_registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -32,7 +32,7 @@ fn native_registry() -> CommandRegistry {
 fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
     crate::install_surfaces();
     let registry = native_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "proc p {} {eval {set later CHILD}; set later PARENT; return $later}",
         registry.facts(),
     );
@@ -93,7 +93,7 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
                     return true;
                 }
                 statement.tokens().is_some_and(|tokens| {
-                    tcl_compiler::registry_invocation::advisory_value_assignments(
+                    tcl_binding::registry_invocation::advisory_value_assignments(
                         registry.facts(),
                         tokens,
                     )

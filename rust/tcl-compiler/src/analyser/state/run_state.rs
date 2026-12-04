@@ -34,37 +34,38 @@ impl Analyser {
     /// registry is active (no fold can run then anyway).
     ///
     /// Cost note: building the oracle lowers the whole document once
-    /// ([`crate::lowering::lower_to_ir_with_dialect`] +
-    /// [`crate::command_binding::scan_module_command_mutations`]). Callers
-    /// gate the first call behind [`crate::const_subst::head_may_fold`], so
+    /// ([`tcl_lowering::lowering::lower_to_ir_with_dialect`] +
+    /// [`tcl_binding::command_binding::scan_module_command_mutations`]). Callers
+    /// gate the first call behind [`tcl_lowering::const_subst::head_may_fold`], so
     /// a document with no foldable `set VAR [cmd …]` never pays it.
     pub(in super::super) fn whole_file_command_trust(
         &mut self,
-    ) -> Option<std::sync::Arc<crate::command_binding::ModuleCommandMutations>> {
+    ) -> Option<std::sync::Arc<tcl_binding::command_binding::ModuleCommandMutations>> {
         if let Some(trust) = &self.command_trust {
             return Some(std::sync::Arc::clone(trust));
         }
         let registry = self.registry.as_deref()?;
-        let mut lowerer =
-            crate::lowering::Lowerer::with_config(registry.facts(), self.file_lexer_config())
-                .with_dialect(
-                    // `None`, not `Some(plain_tcl)`, when the analysis named no
-                    // dialect: an unstated dialect is not the same input as an
-                    // explicit plain-Tcl one, and `Lowerer::dialect` feeds numeral
-                    // source selection. `self.profile` is always populated (it
-                    // defaults to the plain fallback), so gate on the recorded
-                    // spelling the way the pre-refactor `&str` boundary did.
-                    (!self.result.dialect.is_empty()).then_some(self.profile),
-                );
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
+            registry.facts(),
+            self.file_lexer_config(),
+        )
+        .with_dialect(
+            // `None`, not `Some(plain_tcl)`, when the analysis named no
+            // dialect: an unstated dialect is not the same input as an
+            // explicit plain-Tcl one, and `Lowerer::dialect` feeds numeral
+            // source selection. `self.profile` is always populated (it
+            // defaults to the plain fallback), so gate on the recorded
+            // spelling the way the pre-refactor `&str` boundary did.
+            (!self.result.dialect.is_empty()).then_some(self.profile),
+        );
         if let Some(entry) = &self.source_analysis_entry {
             lowerer.set_source_analysis_options(entry.options());
         }
         lowerer.lower(&self.source);
         let module = lowerer.finish_module_for_command_trust(&self.source);
-        let trust = std::sync::Arc::new(crate::command_binding::scan_module_command_mutations(
-            &module,
-            registry.facts(),
-        ));
+        let trust = std::sync::Arc::new(
+            tcl_binding::command_binding::scan_module_command_mutations(&module, registry.facts()),
+        );
         self.command_trust = Some(std::sync::Arc::clone(&trust));
         Some(trust)
     }

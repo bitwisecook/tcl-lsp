@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::native_byte_compilation::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
 use tcl_lexer::native_script_words_in;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationGrammar;
@@ -327,7 +327,8 @@ fn byte_compiler_plan_retains_original_registration_for_opaque_ordinary_operands
         });
         entry.commands.push(registration.clone());
         let module = source_module(source, &entry);
-        let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+            &module.top_level.statements[0]
         else {
             panic!("retained original word vector");
         };

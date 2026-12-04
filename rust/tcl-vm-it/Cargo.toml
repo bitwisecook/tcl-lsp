@@ -19,7 +19,7 @@
 [package]
 name = "tcl-vm-it"
 publish.workspace = true
-description = "tcl-vm's tests that compile Tcl through tcl-compiler and tcl-codegen; no library code"
+description = "tcl-vm's tests that compile Tcl through tcl-lowering and tcl-codegen; no library code"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -30,15 +30,17 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 # The VM under test, with its `test_support` interpreter constructors.
 tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
-# The source compiler these tests run Tcl through. It sits above `tcl-vm`, so
+# The source compiler these tests run Tcl through: lowering and CFG building
+# from `tcl-lowering`, emission from `tcl-codegen`. Both sit above `tcl-vm`, so
 # the tests live here rather than in `tcl-vm`, where every compiler edit would
 # rebuild them.
 tcl-codegen = { path = "../tcl-codegen" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-lowering = { path = "../tcl-lowering" }
 tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-core-types = { path = "../tcl-core-types" }

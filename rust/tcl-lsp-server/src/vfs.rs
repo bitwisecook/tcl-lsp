@@ -18,12 +18,7 @@
 
 //! Closed-file source access for LSP sessions.
 
-pub use tcl_source_store::{
-    DirEntry, MemoryStore, Metadata, NativeStore, SourcePathOrigin, SourceStore, SourceUriPath,
-    SourceUriPathKind, SourceUriPathUnavailable, WorkspaceSourceInventoryCompleteness,
-    WorkspaceSourceInventoryObservation, WorkspaceSourceInventoryProvider,
-    WorkspaceSourceInventoryReceipt,
-};
+pub use tcl_lsp_session::vfs::*;
 
 /// The store path a host puts its own `.tclspec` packs under, re-exported here
 /// because it is part of *this* crate's contract with a host: a browser worker

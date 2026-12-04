@@ -40,11 +40,11 @@ fn analyse_irules(source: &str, registry: &CommandRegistry) -> InterproceduralAn
         false,
         profile,
     );
-    let identities = tcl_compiler::realm::document_realm_bindings_with_source_entry(
+    let identities = tcl_binding::realm::document_realm_bindings_with_source_entry(
         source,
         unit.ir_module.lexer_config,
         registry.facts(),
-        &unit.ir_module.source_entry,
+        &unit.ir_module.facts.source_entry,
     );
     build_interprocedural_analysis(
         &unit.ir_module,

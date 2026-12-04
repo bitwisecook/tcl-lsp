@@ -19,19 +19,20 @@
 //! The proof that a straight-line body only calls empty source-class factories, which keeps caller types unclobbered.
 
 use super::TypePropagationMetadata;
-use crate::cfg::{Function as CfgFunction, Terminator};
-use crate::ir::Statement;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Account for an empty declaration through its actual original source schema.
 /// The descriptive roster checks inclusion only; it cannot select a factory.
 pub(super) fn empty_source_class(
     metadata: TypePropagationMetadata<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     let context = metadata.context?;
     let selected =
-        crate::registry_invocation::original_structured_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
             metadata.registry,
             context,
             tokens,
@@ -48,22 +49,25 @@ pub(super) fn empty_source_class(
         return None;
     }
     let selector =
-        crate::registry_invocation::invocation_word(selected.effective.words.get(1)?).literal()?;
+        tcl_binding::registry_invocation::invocation_word(selected.effective.words.get(1)?)
+            .literal()?;
     let method = tcl_registry::facts::FactView::manufacturer_method_for_descriptor(spec, selector)?;
     let body_index = usize::from(method.definition_body_at?);
     let name_index = usize::from(method.names_instance_at?);
     let name_word = selected.effective.written_argument(name_index)?;
     let body_word = selected.effective.written_argument(body_index)?;
     let words = tokens.words();
-    let class = crate::registry_invocation::invocation_word(words.get(name_word + 1)?).literal()?;
-    let body = crate::registry_invocation::invocation_word(words.get(body_word + 1)?).literal()?;
+    let class =
+        tcl_binding::registry_invocation::invocation_word(words.get(name_word + 1)?).literal()?;
+    let body =
+        tcl_binding::registry_invocation::invocation_word(words.get(body_word + 1)?).literal()?;
     (body.trim().is_empty() && selected.effective.words.len() == body_index + 2)
         .then(|| crate::naming::normalise_qualified_name(class))
 }
 
 pub(super) fn caller_safe_factory_invocation(
     metadata: TypePropagationMetadata<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     _head: &str,
     _args: &[&str],
 ) -> bool {
@@ -74,7 +78,7 @@ pub(super) fn caller_safe_factory_invocation(
     else {
         return false;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let Some(original_config) = binding.original_lexer_config_for_tokens(tokens) else {
@@ -112,7 +116,7 @@ pub(super) fn caller_safe_factory_invocation(
     // the actual original invocation before reading its Registry facts; a
     // written reporting head cannot repair a missing or clobbered binding.
     let Some(selected) =
-        crate::registry_invocation::original_structured_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
             registry, context, tokens,
         )
     else {
@@ -151,8 +155,8 @@ pub(super) fn has_only_caller_safe_factories<S: std::hash::BuildHasher>(
         if let Some(marker) = stmt.synthetic_marker() {
             if !matches!(
                 marker,
-                crate::ir::SyntheticMarker::UnseenCall
-                    | crate::ir::SyntheticMarker::GlobalFrameScript
+                tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
+                    | tcl_binding::command_binding::ir::SyntheticMarker::GlobalFrameScript
             ) || !cfg.blocks[&cfg.entry]
                 .statements
                 .iter()
@@ -181,7 +185,9 @@ pub(super) fn has_only_caller_safe_factories<S: std::hash::BuildHasher>(
                 let words = tokens.words();
                 if words
                     .first()
-                    .and_then(|word| crate::registry_invocation::invocation_word(word).literal())
+                    .and_then(|word| {
+                        tcl_binding::registry_invocation::invocation_word(word).literal()
+                    })
                     .is_none()
                 {
                     return false;
@@ -220,12 +226,13 @@ pub(super) fn substitutions_have_only_caller_safe_factories(
     let Some(tokens) = stmt.tokens() else {
         // A typed statement without substitutions needs no nested factory
         // query. Recovered commands without original tokens cannot supply one.
-        let inventory = crate::ir_helpers::evaluated_command_substitutions_with_metadata_context(
-            stmt,
-            metadata.registry,
-            metadata.context,
-            metadata.config,
-        );
+        let inventory =
+            tcl_binding::ir_helpers::evaluated_command_substitutions_with_metadata_context(
+                stmt,
+                metadata.registry,
+                metadata.context,
+                metadata.config,
+            );
         return !inventory.opaque && inventory.all_commands().next().is_none();
     };
     let Some(context) = metadata
@@ -235,14 +242,14 @@ pub(super) fn substitutions_have_only_caller_safe_factories(
         return false;
     };
     let calls = if context.source_analysis_input().is_some() {
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             metadata.config,
             metadata.registry,
             context,
         )
     } else if context.is_standalone() {
-        crate::word_subst::checked_lifted_calls(tokens, metadata.config)
+        tcl_binding::word_subst::checked_lifted_calls(tokens, metadata.config)
     } else {
         None
     };

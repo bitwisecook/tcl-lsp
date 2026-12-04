@@ -17,7 +17,7 @@ file-order tie-break.
 
 ## Data model
 
-### `Procedure::base_priority` (`rust/tcl-compiler/src/ir.rs`)
+### `Procedure::base_priority` (`rust/tcl-ir/src/definitions.rs`)
 
 `pub base_priority: u32` — the declared priority from
 `when EVENT priority N { body }`, defaulting to 500. Set during lowering
@@ -85,7 +85,7 @@ Two paths read the `when` header; both parse it through
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/ir.rs` — `Procedure::base_priority`
+- `rust/tcl-ir/src/definitions.rs` — `Procedure::base_priority`
 - `rust/tcl-compiler/src/lowering/` — priority extraction during lowering
 - `rust/tcl-diagram/src/data.rs` — diagram consumer
 - `rust/tcl-explorer/src/serialise.rs` — `serialise_event_order`, and its

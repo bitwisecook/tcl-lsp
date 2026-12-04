@@ -53,9 +53,10 @@ use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
 
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::Statement;
-use crate::lowering_hooks::word_content_base;
-use crate::ssa::{Symbol, Version};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::word_content_base;
+use tcl_lowering::ssa::{Symbol, Version};
 
 /// One constant definition contributing to a variable's value at a use
 /// point.
@@ -74,10 +75,10 @@ pub struct ValueContributor {
 /// Where a `(symbol, version)` pair is defined inside one function.
 enum DefSite<'a> {
     /// A φ-node joining the versions flowing in from predecessor blocks.
-    Phi(&'a crate::ssa::Phi),
+    Phi(&'a tcl_lowering::ssa::Phi),
     /// A concrete defining statement, with its SSA use map (for copy
     /// chains).
-    Stmt(&'a crate::ssa::SsaStatement),
+    Stmt(&'a tcl_lowering::ssa::SsaStatement),
 }
 
 /// Index every φ and defining statement of `fu` by `(symbol, version)`.
@@ -131,7 +132,7 @@ fn use_version_at(
 /// invocations and earlier statements retain their invalidations.
 fn pre_invocation_operand_version(
     fu: &FunctionUnit,
-    block_id: crate::cfg::BlockId,
+    block_id: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     offset: u32,
     symbol: Symbol,
@@ -150,7 +151,7 @@ fn pre_invocation_operand_version(
     let Some(registry) = fu.semantic_value_projection.retained_registry() else {
         return version;
     };
-    let Some(metadata) = tokens.source_binding.as_ref().and_then(|binding| {
+    let Some(metadata) = tokens.source_binding().and_then(|binding| {
         binding.original_invocation_metadata_for_function(tokens, fu, registry)
     }) else {
         return version;
@@ -158,12 +159,12 @@ fn pre_invocation_operand_version(
     let metadata = metadata.context();
     let calls =
         if let Some(actual) = metadata.filter(|actual| actual.source_analysis_input().is_some()) {
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens, config, registry, actual,
             )
         } else {
             // Only the shared point issuer's explicit Standalone mode reaches here.
-            crate::word_subst::checked_lifted_calls(tokens, config)
+            tcl_binding::word_subst::checked_lifted_calls(tokens, config)
         };
     let Some(calls) = calls else {
         return version;
@@ -217,10 +218,10 @@ fn pure_copy_source(value: &str, config: tcl_lexer::LexerConfig) -> Option<&str>
 /// result owner supplies exact bytes and the first written operand's anchor.
 fn fold_literal_list_call(
     fu: &FunctionUnit,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(String, Span)> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !matches!(
         binding.source_origin()?.kind(),
         tcl_names::origin::SourceOriginKind::Authored(_)
@@ -234,14 +235,14 @@ fn fold_literal_list_call(
         .context();
     let calls =
         if let Some(actual) = metadata.filter(|actual| actual.source_analysis_input().is_some()) {
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens, config, registry, actual,
             )?
         } else {
-            crate::word_subst::checked_lifted_calls(tokens, config)?
+            tcl_binding::word_subst::checked_lifted_calls(tokens, config)?
         };
     let word = tokens.words().get(2)?;
-    let mut nested = crate::word_subst::whole_word_command_tokens(word, config)?;
+    let mut nested = tcl_binding::word_subst::whole_word_command_tokens(word, config)?;
     nested.inherit_nested_bindings(tokens);
     if !calls
         .iter()
@@ -250,12 +251,11 @@ fn fold_literal_list_call(
         return None;
     }
     let metadata = nested
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_function(&nested, fu, registry)?
         .context();
     let normal =
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry, metadata, &nested,
         )?;
     let (value, span) = normal.plain_literal_list_result()?;
@@ -434,7 +434,7 @@ fn collect(
 fn contributor_from_stmt(
     fu: &FunctionUnit,
     index: &HashMap<(Symbol, Version), DefSite<'_>>,
-    stmt: &crate::ssa::SsaStatement,
+    stmt: &tcl_lowering::ssa::SsaStatement,
     visited: &mut HashSet<(Symbol, Version)>,
     out: &mut Vec<ValueContributor>,
     config: tcl_lexer::LexerConfig,

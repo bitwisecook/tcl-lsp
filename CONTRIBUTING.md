@@ -69,7 +69,7 @@ the same helper, extract it into an appropriate shared module.
   (`spec.rs` for `CommandSpec`, `commands/<dialect>/` for the per-command
   definitions).
 - Compiler-internal helpers shared across passes live in
-  `rust/tcl-compiler/src/ir_helpers.rs` and
+  `rust/tcl-binding/src/ir_helpers.rs` and
   `rust/tcl-compiler/src/optimiser/helpers/`.
 - Before adding a private helper, grep the tree for its body.
   If it already exists elsewhere, extract it into a shared location rather than

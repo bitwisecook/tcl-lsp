@@ -27,7 +27,7 @@ use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 fn capture(
     source: &str,
 ) -> (
@@ -36,7 +36,7 @@ fn capture(
 ) {
     let config =
         tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-    let survey = OriginalPackageIndexSourceSurvey::capture(
+    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
         source,
         CommandRegistry::build_default().facts(),
         config,

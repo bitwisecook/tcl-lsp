@@ -40,8 +40,9 @@ impl CompilationUnit {
         if module.source != tcl_lexer::SourceImage::document(&self.source) {
             return None;
         }
-        let metadata =
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, module);
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            registry, module,
+        );
         #[cfg(test)]
         if trace_enabled {
             trace("conditional_body.module_metadata", metadata.is_some());
@@ -62,10 +63,11 @@ impl CompilationUnit {
         if trace_enabled {
             trace(
                 "conditional_body.retained",
-                module.retained_source_bindings.is_some(),
+                module.facts.retained_source_bindings.is_some(),
             );
         }
         let positioned = module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_for_module(module, registry);
@@ -108,7 +110,7 @@ impl CompilationUnit {
         &self,
         registry: FactView<'_>,
         original_function: &FunctionUnit,
-        parent: &crate::ir::CommandTokens,
+        parent: &tcl_binding::command_binding::ir::CommandTokens,
         argument: usize,
     ) -> Option<FunctionUnit> {
         // naming.source.original-collection-body-owner
@@ -132,8 +134,9 @@ impl CompilationUnit {
             #[cfg(test)]
             &trace,
         )?;
-        let script =
-            crate::lowering::Lowerer::original_body_for_module(module, registry, parent, argument);
+        let script = tcl_lowering::lowering::Lowerer::original_body_for_module(
+            module, registry, parent, argument,
+        );
         #[cfg(test)]
         if trace_enabled {
             trace("conditional_body.script", script.is_some());
@@ -144,10 +147,10 @@ impl CompilationUnit {
         let config = tcl_lexer::SourceSegmentationPurpose::NestedScript
             .config(original_function.source_lexer_config());
         let child_input = input.for_nested_source();
-        let cfg = crate::cfg_builder::build_analysis_body(
+        let cfg = tcl_lowering::cfg_builder::build_analysis_body(
             "::conditional_original_body",
             &script,
-            crate::ir::ExecutionNamespace::RuntimeSelected,
+            tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
             registry,
             config,
             child_input.context_registry(),

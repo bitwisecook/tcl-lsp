@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 #[test]
 // Implementation contract: naming.variable.hosted-storage-context

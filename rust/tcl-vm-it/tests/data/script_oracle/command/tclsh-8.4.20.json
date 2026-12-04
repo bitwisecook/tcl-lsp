@@ -10,6 +10,7 @@
  "formal_list_capture_rejects_an_unbalanced_list": "0 {1 {unmatched open brace in list} {}} {}",
  "hidden_options_follow_the_release_index_table": "0 {1 {bad option \"-namespace\": must be -global or --} 0 {:: 2} 0 {:: 3} 1 {invalid hidden command name \"-namespace\"}} {}",
  "incr_of_a_missing_array_element_follows_the_release": "0 {1 {can't read \"a(k)\": no such variable}} {}",
+ "incr_of_a_missing_array_element_through_a_variable_name_follows_the_release": "0 {1 {can't read \"a(k)\": no such variable} {1 {can't read \"b(k)\": no such variable} 0}} {}",
  "incr_of_a_missing_variable_follows_the_release": "0 {1 {can't read \"n\": no such variable}} {}",
  "legacy_bareword_errors_name_the_function": "0 {1 {syntax error in expression \"nope\": variable references require preceding $} NONE 1 {syntax error in expression \"abs\": expected parenthesis enclosing function arguments} NONE} {}",
  "native_wrong_arguments_message_names_the_usage": "0 {1 {wrong # args: should be \"upvar ?level? otherVar localVar ?otherVar localVar ...?\"} NONE} {}",

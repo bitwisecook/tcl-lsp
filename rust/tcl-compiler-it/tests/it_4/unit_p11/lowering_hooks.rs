@@ -19,12 +19,13 @@
 //! Moved from `tcl-compiler/src/lowering_hooks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
-use tcl_compiler::alias::CommandAliasMap;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::lowering_hooks::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
+use tcl_lowering::lowering_hooks::*;
+use tcl_model::alias::CommandAliasMap;
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 
@@ -32,7 +33,7 @@ use tcl_registry::hooks::LoweringHookId;
 /// real host builds, so the `{*}` grammar matches the document's.
 fn first_stmt_for_dialect(src: &str, dialect: &'static tcl_dialect::DialectProfile) -> Statement {
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let m = tcl_compiler::lowering::lower_to_ir_with_config(
+    let m = tcl_lowering::lowering::lower_to_ir_with_config(
         src,
         registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
@@ -126,7 +127,7 @@ fn lower_set_preserves_leading_zeros() {
     // `int_val == value.trim()` guard is a redundant safety
     // check that catches any future loosening of
     // `parse_decimal_int`.
-    let m = tcl_compiler::lowering::lower_to_ir(
+    let m = tcl_lowering::lowering::lower_to_ir(
         "set arg 0005",
         CommandRegistry::build_default()
             .project_for_profile(
@@ -153,7 +154,7 @@ fn lower_set_preserves_leading_whitespace_in_value() {
     // through the ``AssignValue`` path with the spelling
     // preserved.  Use the brace form so the segmenter passes the
     // literal text through without trimming on its end.
-    let m = tcl_compiler::lowering::lower_to_ir(
+    let m = tcl_lowering::lowering::lower_to_ir(
         "set arg { 5}",
         CommandRegistry::build_default()
             .project_for_profile(
@@ -178,7 +179,7 @@ fn lower_set_folds_canonical_decimal_form() {
     crate::install_surfaces();
     // Canonical decimal spelling — ``5`` parses to ``5`` and
     // can fold without losing repr fidelity.
-    let m = tcl_compiler::lowering::lower_to_ir(
+    let m = tcl_lowering::lowering::lower_to_ir(
         "set arg 5",
         CommandRegistry::build_default()
             .project_for_profile(
@@ -195,7 +196,7 @@ fn lower_set_folds_canonical_decimal_form() {
 
 /// The concrete def names of the first lowered statement.
 fn first_stmt_defs(src: &str) -> Vec<String> {
-    let m = tcl_compiler::lowering::lower_to_ir(
+    let m = tcl_lowering::lowering::lower_to_ir(
         src,
         CommandRegistry::build_default()
             .project_for_profile(
@@ -408,7 +409,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
         );
         for site in body.command_binding_sites.iter() {
             let tokens = site.source_tokens.as_ref().unwrap();
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             assert!(binding.proved_execution_target().is_none());
             assert!(!binding.original_invocation_completes_normally(tokens));
             assert!(binding.original_normal_result(tokens).is_none());
@@ -438,7 +439,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
 /// The statements `source` lowers to against the shipped registry projected
 /// for `environment`'s analyser profile.
 fn lowered(source: &str, environment: &str) -> Vec<Statement> {
-    tcl_compiler::lowering::lower_to_ir(
+    tcl_lowering::lowering::lower_to_ir(
         source,
         CommandRegistry::build_default()
             .project_for_profile(
@@ -453,7 +454,7 @@ fn lowered(source: &str, environment: &str) -> Vec<Statement> {
 /// The statements `source` lowers to with `environment`'s resolved analysis
 /// input (the context a document analysis lowers under).
 fn lowered_in_context(source: &str, environment: &str) -> Vec<Statement> {
-    let environment = tcl_compiler::environment_ingress::resolve_environment(environment);
+    let environment = tcl_model::environment_ingress::resolve_environment(environment);
     let context = environment.default_context_registry();
     let profile = environment.unit_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -462,8 +463,8 @@ fn lowered_in_context(source: &str, environment: &str) -> Vec<Statement> {
         std::sync::Arc::clone(&context),
         LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
             context.commands().facts(),
             input.lexer_config(),
         )

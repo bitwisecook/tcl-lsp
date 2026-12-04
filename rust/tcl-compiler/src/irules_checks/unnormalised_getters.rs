@@ -21,6 +21,7 @@
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
 use crate::compilation_unit::CompilationUnit;
 use crate::sccp::cfg_order;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
@@ -91,7 +92,7 @@ pub fn find_unnormalised_getter_warnings(
             };
             for statement in &block.statements {
                 let Some(tokens) =
-                    crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                    tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                         function.cfg.command_binding_sites.iter(),
                         statement,
                     )
@@ -118,13 +119,12 @@ pub fn find_unnormalised_getter_warnings(
 }
 
 fn original_getter_source_warnings(
-    parent: &crate::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     source: &IrulesSourceQuery<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<IrulesCheckWarning>> {
     parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_lexer_config_for_tokens(parent)?;
     let children = source.argument_calls(parent, config)?;
     let mut warnings = Vec::new();
@@ -135,7 +135,7 @@ fn original_getter_source_warnings(
             .collect::<Option<Vec<_>>>()?,
     ) {
         let assistance =
-            crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 source.registry,
                 source.metadata(),
                 tokens,

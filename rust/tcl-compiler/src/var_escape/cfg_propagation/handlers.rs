@@ -32,8 +32,6 @@ use tcl_registry::InvocationFacts;
 
 use tcl_registry::{ArgRole, OwnedSubcommandResolution};
 
-use crate::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
-use crate::ssa::Version;
 use crate::var_escape::cfg_propagation::state::CfgState;
 #[cfg(test)]
 use crate::var_escape::helpers::is_dynamic_token;
@@ -41,11 +39,13 @@ use crate::var_escape::helpers::is_dynamic_token;
 use crate::var_escape::helpers::is_dynamic_upvar_level;
 use crate::var_escape::types::{Barrier, BarrierKind, EscapeReason, EscapeReasonKind};
 #[cfg(test)]
-use crate::var_scoping::upvar_local_declaration_indices;
+use tcl_binding::var_scoping::upvar_local_declaration_indices;
+use tcl_lowering::cfg_builder::frame_effects::escape::{AliasEscape, CallerSource};
+use tcl_lowering::ssa::Version;
 
 /// Apply the purpose-limited normal alias projection without requiring a compiler hook.
 pub(crate) fn handle_normal_variable_aliases(
-    normal: &crate::registry_invocation::NormalTransferInvocation,
+    normal: &tcl_binding::registry_invocation::NormalTransferInvocation,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
 ) -> bool {
@@ -86,7 +86,7 @@ pub(crate) fn handle_normal_variable_aliases(
 /// Apply registry-declared variable-name and current-frame introspection.
 #[cfg(test)]
 pub(crate) fn handle_introspection(
-    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+    invocation: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
 ) {
@@ -106,7 +106,7 @@ pub(crate) fn handle_introspection(
 }
 
 pub(crate) fn handle_source_introspection(
-    invocation: &crate::registry_invocation::SourceNameRoleInventory,
+    invocation: &tcl_binding::registry_invocation::SourceNameRoleInventory,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
 ) {
@@ -125,7 +125,10 @@ pub(crate) fn handle_source_introspection(
 fn transfer_introspection(
     facts: &InvocationFacts,
     roles: &[(usize, ArgRole)],
-    argument_literal: impl Fn(usize) -> Option<crate::registry_invocation::OriginalVariableNameOperand>,
+    argument_literal: impl Fn(
+        usize,
+    )
+        -> Option<tcl_binding::registry_invocation::OriginalVariableNameOperand>,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
 ) {
@@ -283,7 +286,7 @@ fn handle_info(args: &[String], state: &mut CfgState, defs: &HashMap<String, Ver
 /// Escape unresolved first-name operands using the actual source-role owner.
 pub(crate) fn handle_source_name_first(
     command: &str,
-    source: Option<&crate::registry_invocation::SourceNameRoleInventory>,
+    source: Option<&tcl_binding::registry_invocation::SourceNameRoleInventory>,
     state: &mut CfgState,
     defs: &HashMap<String, Version>,
 ) {

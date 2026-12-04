@@ -22,11 +22,11 @@ use super::retained_explorer_source;
 use crate::formatters::{preview, range_dict};
 use crate::{ExplorerResult, FunctionSnapshotKind};
 use serde_json::{Map, Value, json};
-use tcl_compiler::cfg::Terminator;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_compiler::gvn::{
     find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
 };
-use tcl_compiler::ir::{Script, Statement};
 use tcl_compiler::optimiser::{find_dead_stores, optimise_unit};
 use tcl_compiler::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
@@ -168,7 +168,7 @@ pub(super) fn serialise_annotations(
                 });
             }
         }
-        let mut unreachable: Vec<tcl_compiler::cfg::BlockId> = snap
+        let mut unreachable: Vec<tcl_binding::command_binding::cfg::BlockId> = snap
             .unit
             .cfg
             .blocks

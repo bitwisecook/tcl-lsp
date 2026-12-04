@@ -21,7 +21,7 @@
 use tcl_registry::value_transfer::NumericValue;
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_values::expr::FoldPolicy;
 
 #[test]
@@ -314,7 +314,7 @@ fn lazy_semantic_projection_retains_original_callback_inventory_and_carrierless_
         let projection = SemanticValueProjection::new(inputs);
         let clear = SemanticValueProjection::new(ValueFactInputs {
             trace: TraceInputs {
-                deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+                deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
                 ..inputs.trace
             },
             ..inputs
@@ -445,7 +445,7 @@ fn semantic_math_dependencies_survive_only_successful_reached_evaluations() {
         }
         assert_eq!(
             unit.top_level.sccp.required_math_invocations,
-            [] as [tcl_compiler::command_binding::SourceMathInvocation; 0]
+            [] as [tcl_binding::command_binding::SourceMathInvocation; 0]
         );
     }
 }
@@ -590,7 +590,7 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
         .collect();
     assert_ne!(
         preparations,
-        [] as [&tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [&tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
     assert!(
         preparations
@@ -599,6 +599,6 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
     );
     assert_eq!(
         unit.top_level.sccp.required_expression_preparations,
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
 }

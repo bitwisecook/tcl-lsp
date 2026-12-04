@@ -19,7 +19,7 @@
 //! The registry descriptor selected for one source statement: a lowered operation, an opaque region or a structured projection.
 
 use super::StructuredRegionKind;
-use crate::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_core_types::Code as CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::completion::HandlerChain;
@@ -163,7 +163,7 @@ pub(super) fn structured_region_projection(
 /// decodes the selector ([`HandlerChain::selected`]), never a local keyword
 /// match.
 pub(crate) fn try_handler_code_in(
-    handler: &crate::ir::TryHandler,
+    handler: &tcl_binding::command_binding::ir::TryHandler,
     numbers: tcl_syntax::number::Numbers,
 ) -> Option<CompletionCode> {
     HandlerChain::selected(handler.kind, &handler.match_arg, numbers)

@@ -89,7 +89,7 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.4").unwrap());
     let source = "set flag 0; set before 1; if {$flag} {set}; proc uncalled {} {set}";
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
@@ -151,11 +151,11 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
 #[test]
 fn missing_original_compilation_source_is_a_typed_host_refusal() {
     use std::sync::Arc;
-    use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
+    use tcl_binding::native_compilation_admission::NativeCompilationAdmission;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut unit = unit("set before 1", &registry);
-    unit.ir_module.top_level.native_compilation_admission =
+    unit.ir_module.top_level.facts.native_compilation_admission =
         Some(Arc::from(NativeCompilationAdmission {
             source: None,
             failure: None,
@@ -191,12 +191,12 @@ fn a_bad_uncalled_procedure_remains_lazy_source_instead_of_a_native_export() {
     let source = "proc bad {required} {set before 1; set}; set result OK";
     let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl8.4");
     assert!(
-        !tcl_compiler::native_compilation_admission::script_requires_admission(
+        !tcl_binding::native_compilation_admission::script_requires_admission(
             &unit.ir_module.top_level
         )
     );
     assert!(
-        tcl_compiler::native_compilation_admission::script_requires_admission(
+        tcl_binding::native_compilation_admission::script_requires_admission(
             &unit
                 .ir_module
                 .procedures

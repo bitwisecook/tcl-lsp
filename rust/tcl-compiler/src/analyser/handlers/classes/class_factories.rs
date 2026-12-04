@@ -19,8 +19,8 @@
 //! Class factories: the factory a metaclass publishes, the word layout its manufacturer imposes and the members it injects.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::ClassDef;
 use super::{InjectedMember, ManufacturerLayout, ResolvedClassCreation, UserMetaclass};
+use tcl_binding::declarations::ClassDef;
 use tcl_lexer::{Token, TokenType};
 use tcl_model::class_factories::{ClassFactory, FactoryMember, FactoryWord};
 use tcl_model::class_members::MemberSide;
@@ -207,7 +207,7 @@ impl Analyser {
     pub(in super::super) fn class_factory_of(&self, class: &ClassDef) -> Option<ClassFactory> {
         let meta = self.user_metaclass_of_class(class)?;
         let members =
-            super::super::super::class_hierarchy::original_metadata::original_definition_members_for_class(
+            tcl_binding::command_binding::class_metadata::original_definition_members_for_class(
                 &self.result,
                 class,
                 MemberSide::ClassObject,
@@ -222,7 +222,7 @@ impl Analyser {
             let exported = if let Some(method) = own {
                 let override_def = method.original_parameter_names_and_body(&self.result)?;
                 let lexical =
-                    super::super::super::types::OriginalLexicalMemberContext::from_original_definition_method(
+                    tcl_binding::declarations::OriginalLexicalMemberContext::from_original_definition_method(
                         &self.result,
                         class,
                         method,
@@ -272,7 +272,7 @@ impl Analyser {
     /// Original formal arguments supplying the selected manufacturer's name
     /// and body roles. Unrepresented or transformed contributions refuse.
     fn manufacturer_word_positions(
-        original: &super::super::super::types::OriginalSourceMethodNameBody<'_>,
+        original: &tcl_binding::declarations::OriginalSourceMethodNameBody<'_>,
         builtin: &tcl_registry::definer::ManufacturerMethod,
         arguments: &[&tcl_lexer::NativeWord],
     ) -> Option<(usize, usize)> {
@@ -289,9 +289,9 @@ impl Analyser {
 
     pub(super) fn manufacturer_next_call(
         &self,
-        original: &super::super::super::types::OriginalSourceMethodNameBody<'_>,
-        context: &super::super::super::types::OriginalLexicalMemberContext,
-    ) -> Option<super::super::super::types::OriginalLexicalNextCall> {
+        original: &tcl_binding::declarations::OriginalSourceMethodNameBody<'_>,
+        context: &tcl_binding::declarations::OriginalLexicalMemberContext,
+    ) -> Option<tcl_binding::declarations::OriginalLexicalNextCall> {
         if context.body_word() != original.body_word() {
             return None;
         }
@@ -306,7 +306,7 @@ impl Analyser {
         .into_iter()
         .filter_map(|command| {
             let head = command.argv.first()?;
-            super::super::super::types::OriginalLexicalNextCall::from_source(
+            tcl_binding::declarations::OriginalLexicalNextCall::from_source(
                 context,
                 &self.result,
                 &self.source,
@@ -348,7 +348,7 @@ impl Analyser {
     fn manufacturer_injected_template(
         &self,
         meta: &UserMetaclass,
-        original: &super::super::super::types::OriginalSourceMethodNameBody<'_>,
+        original: &tcl_binding::declarations::OriginalSourceMethodNameBody<'_>,
         prologue: &tcl_lexer::NativeWord,
     ) -> Option<Vec<FactoryMember>> {
         let params = original.parameter_names().collect::<Vec<_>>();
@@ -376,7 +376,7 @@ impl Analyser {
         &self,
         meta: &UserMetaclass,
         group: Token,
-        original: &super::super::super::types::OriginalSourceMethodNameBody<'_>,
+        original: &tcl_binding::declarations::OriginalSourceMethodNameBody<'_>,
     ) -> Option<FactoryMember> {
         let sm = Self::source_map(
             &self.source,
@@ -395,11 +395,12 @@ impl Analyser {
         // argument vector is the one recorded when the body was entered,
         // where a `{*}` splice has already expanded to that call's element
         // count, so the template itself is read from the written words.
-        let source_words = crate::registry_invocation::source_structure::source_registry_words(
-            &self.source,
-            &self.result,
-            &seg,
-        )?;
+        let source_words =
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
+                &self.source,
+                &self.result,
+                &seg,
+            )?;
         let context = self.result.resolved_input.as_ref()?.context_registry();
         source_words.with_source_schema(&context, |schema| {
             schema.authored_source_list_operand_templates()
@@ -407,7 +408,7 @@ impl Analyser {
         if source_words.origins().iter().skip(1).any(|origin| {
             !matches!(
                 origin,
-                crate::registry_invocation::InvocationWordOrigin::Written(_)
+                tcl_binding::registry_invocation::InvocationWordOrigin::Written(_)
             )
         }) {
             return None;
@@ -451,11 +452,13 @@ impl Analyser {
         arg_tokens: &[Token],
         call_off: u32,
     ) -> Option<(ClassFactory, Vec<tcl_lexer::NativeWord>)> {
-        if let Some(call) = crate::registry_invocation::source_structure::source_constructor_call_at(
-            &self.source,
-            &self.result,
-            call_off,
-        ) {
+        if let Some(call) =
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
+                &self.source,
+                &self.result,
+                call_off,
+            )
+        {
             if (0..arg_tokens.len()).any(|index| call.written_argument(index) != Some(index))
                 || !super::super::super::original_definer::constructor_arguments_match(
                     &call, args, arg_tokens,
@@ -475,7 +478,7 @@ impl Analyser {
             return Some((class.factory.clone()?, original_arguments));
         }
         let request =
-            crate::registry_invocation::source_structure::source_logical_command_candidates_at(
+            tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at(
                 &self.source,
                 &self.result,
                 call_off,
@@ -562,7 +565,7 @@ impl Analyser {
     ) -> Option<UserMetaclass> {
         let context = self.analysis_context();
         let provider =
-            super::super::super::class_hierarchy::original_metadata::original_registry_metaclass_provider(
+            tcl_binding::command_binding::class_metadata::original_registry_metaclass_provider(
                 &self.result,
                 seed,
                 &context,

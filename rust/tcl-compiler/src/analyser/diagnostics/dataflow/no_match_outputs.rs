@@ -31,7 +31,7 @@ impl Analyser {
     pub(in super::super) fn emit_provably_unset_w210(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        considered: &HashSet<crate::cfg::BlockId>,
+        considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         ctx: &ReadBeforeSetCtx<'_>,
         params: &HashSet<&str>,
     ) {
@@ -49,7 +49,7 @@ impl Analyser {
                 continue;
             };
             for (index, statement) in data.statements.iter().enumerate() {
-                let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 for (&symbol, &version) in &statement.uses {
                     if statement.quoted_uses.contains(&symbol)
                         || statement.name_only_uses.contains(&symbol)
@@ -130,18 +130,18 @@ impl Analyser {
     fn collect_no_match_origins(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        considered: &HashSet<crate::cfg::BlockId>,
+        considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         context: &tcl_registry::model::ContextRegistry,
         logical: bool,
-    ) -> std::collections::HashMap<crate::ssa::Symbol, Vec<NoMatchOutputOrigin>> {
-        use crate::registry_invocation::source_structure::original_registry_words_for_tokens;
+    ) -> std::collections::HashMap<tcl_lowering::ssa::Symbol, Vec<NoMatchOutputOrigin>> {
+        use tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens;
         let mut origins = std::collections::HashMap::new();
         for &block in considered {
             let Some(data) = fu.cfg.blocks.get(&block) else {
                 continue;
             };
             for index in 0..data.statements.len() {
-                let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
@@ -163,7 +163,7 @@ impl Analyser {
                     &mut origins,
                 );
             }
-            if let Some(crate::cfg::Terminator::Branch {
+            if let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                 condition,
                 condition_base,
                 true_target,
@@ -180,7 +180,7 @@ impl Analyser {
                     .map(tcl_lexer::NativeWord::span);
                 let index = (0..data.statements.len())
                     .find(|&index| {
-                        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                             .source_tokens()
                             .and_then(|tokens| tokens.words().first())
                             .is_some_and(|word| Some(word.source().span) == head)
@@ -210,7 +210,7 @@ impl Analyser {
         condition: &ExprNode,
         base: Option<u32>,
     ) -> Option<(
-        crate::registry_invocation::source_structure::OriginalRegistryWords,
+        tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         bool,
     )> {
         let (command, negated) = match condition {
@@ -248,7 +248,7 @@ impl Analyser {
         let [command] = commands.as_slice() else {
             return None;
         };
-        crate::registry_invocation::source_structure::source_registry_words(
+        tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             command,
@@ -316,9 +316,9 @@ fn regexp_literal_no_match(pat: &str, inp: &str, options: &[String]) -> bool {
 
 /// One unchanged output in the represented source-value projection.
 struct NoMatchOutputOrigin {
-    dominator: crate::cfg::BlockId,
+    dominator: tcl_binding::command_binding::cfg::BlockId,
     pub(super) index: usize,
-    pub(super) version: crate::ssa::Version,
+    pub(super) version: tcl_lowering::ssa::Version,
     branch_entry: bool,
 }
 
@@ -326,7 +326,7 @@ impl NoMatchOutputOrigin {
     pub(super) fn reaches(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        block: crate::cfg::BlockId,
+        block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
         if block == self.dominator {
@@ -339,9 +339,9 @@ impl NoMatchOutputOrigin {
 
 #[derive(Clone, Copy)]
 struct NoMatchCallSite {
-    producer: crate::cfg::BlockId,
+    producer: tcl_binding::command_binding::cfg::BlockId,
     pub(super) index: usize,
-    dominator: crate::cfg::BlockId,
+    dominator: tcl_binding::command_binding::cfg::BlockId,
     branch_entry: bool,
 }
 
@@ -350,7 +350,7 @@ fn record_no_match_outputs(
     site: NoMatchCallSite,
     outputs: &[String],
     logical: bool,
-    origins: &mut std::collections::HashMap<crate::ssa::Symbol, Vec<NoMatchOutputOrigin>>,
+    origins: &mut std::collections::HashMap<tcl_lowering::ssa::Symbol, Vec<NoMatchOutputOrigin>>,
 ) {
     let Some(data) = fu.ssa.blocks.get(&site.producer) else {
         return;
@@ -360,7 +360,7 @@ fn record_no_match_outputs(
     } else {
         site.index
     };
-    let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, site.producer, point);
+    let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, site.producer, point);
     for name in outputs {
         let symbol = view.symbol(name).or_else(|| {
             logical
@@ -414,11 +414,12 @@ fn record_no_match_outputs(
 
 fn original_missing_matcher_read_span(
     fu: &crate::compilation_unit::FunctionUnit,
-    view: crate::ssa::SsaSourceView<'_>,
-    symbol: crate::ssa::Symbol,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
+    symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_lexer::Span> {
     view.source_tokens()?
+        .facts
         .variable_accesses
         .iter()
         .filter_map(|access| {
@@ -430,7 +431,7 @@ fn original_missing_matcher_read_span(
                         &access.original_spelling,
                         registry,
                     )
-                    .is_some_and(crate::ssa::SsaReadPresenceAlternatives::may_be_undefined)
+                    .is_some_and(tcl_lowering::ssa::SsaReadPresenceAlternatives::may_be_undefined)
                 || super::super::helpers::original_read_is_live_array_scalar(access, registry)
             {
                 return None;
@@ -444,7 +445,7 @@ fn original_missing_matcher_read_span(
 /// A handler descriptor identifies the authored protocol; it never proves an
 /// installed handler, physical target, normal completion or current absence.
 pub(super) fn selected_matcher_no_match_outputs(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<String> {
     use tcl_registry::variable_output::NativeVariableOutputSpec;
@@ -504,7 +505,7 @@ struct SourceMatcherLayout<'a> {
 
 impl<'a> SourceMatcherLayout<'a> {
     fn from_original(
-        words: &'a crate::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &'a tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         context: &tcl_registry::model::ContextRegistry,
     ) -> Option<Self> {
         use tcl_registry::{
@@ -513,7 +514,7 @@ impl<'a> SourceMatcherLayout<'a> {
         };
         let facts = words.with_source_schema(
             context,
-            crate::registry_invocation::source_schema_queries::facts,
+            tcl_binding::registry_invocation::source_schema_queries::facts,
         )?;
         let SuccessfulHandlerSpec::ConditionalVariableOperands(protocol) =
             facts.successful_handler?

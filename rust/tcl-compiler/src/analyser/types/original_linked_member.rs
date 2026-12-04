@@ -18,8 +18,9 @@
 
 //! Conditional original `TclOO` link descriptions and their member declarations.
 
-use super::{AnalysisResult, ClassDef, OriginalSourceMethodMetadata, Scope};
-use crate::{
+use super::{AnalysisResult, Scope};
+use tcl_binding::declarations::{ClassDef, OriginalSourceMethodMetadata};
+use tcl_binding::{
     registry_invocation::source_structure::{OriginalRegistryWords, source_registry_words_at},
     signature_scan::{
         original_name::{OriginalSourceNamePurpose, SourceDeclarationMetadata},
@@ -364,7 +365,7 @@ pub fn original_source_linked_member_reference_spans(
     analysis: &AnalysisResult,
     source: &str,
     class: &ClassDef,
-    method: &super::MethodDef,
+    method: &tcl_binding::declarations::MethodDef,
     side: MemberSide,
 ) -> Option<Vec<Span>> {
     fn visit(
@@ -410,7 +411,7 @@ pub fn original_source_linked_member_reference_spans(
         return Some(Vec::new());
     };
     if publication.publication()
-        != crate::signature_scan::scope::SourceCommandPublication::TclOoObject
+        != tcl_binding::signature_scan::scope::SourceCommandPublication::TclOoObject
     {
         return Some(Vec::new());
     }

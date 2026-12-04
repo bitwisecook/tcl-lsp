@@ -20,9 +20,9 @@
 
 use super::folded_type::FoldedType;
 use super::{LatticeDriver, PathCompletion, PathExplanation, RouteExplanation, RouteTally};
-use crate::ssa::{ValueKey, Version};
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
+use tcl_lowering::ssa::{ValueKey, Version};
 use tcl_registry::value_transfer::{
     AnalysisInputs, BindingKind, Budget, CompletionOutcome, DeclineReason, EvalRoute,
     EvaluatorOwner, ExactValue, ExistenceOutcome, InvocationOutcome, LiftedAnswer, StoreOutcome,
@@ -321,7 +321,11 @@ impl LatticeDriver<'_> {
     /// Record whether the latest evaluation of the statement at `site`, a
     /// `(block, index)`, certainly raised where a handler is thrown to; the
     /// settled sweep's answer stays, as for [`Self::record_preserved`].
-    pub(crate) fn record_raised(&self, site: (crate::cfg::BlockId, usize), raised: bool) {
+    pub(crate) fn record_raised(
+        &self,
+        site: (tcl_binding::command_binding::cfg::BlockId, usize),
+        raised: bool,
+    ) {
         let mut set = self.raised.borrow_mut();
         let mut uncaught = self.uncaught.borrow_mut();
         if raised {
@@ -336,7 +340,9 @@ impl LatticeDriver<'_> {
     }
 
     /// Every statement the run's last sweep proved raises.
-    pub(crate) fn take_raised(&self) -> HashSet<(crate::cfg::BlockId, usize)> {
+    pub(crate) fn take_raised(
+        &self,
+    ) -> HashSet<(tcl_binding::command_binding::cfg::BlockId, usize)> {
         std::mem::take(&mut *self.raised.borrow_mut())
     }
 

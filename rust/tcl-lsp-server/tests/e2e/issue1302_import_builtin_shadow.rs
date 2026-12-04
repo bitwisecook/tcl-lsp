@@ -20,7 +20,7 @@
 //! **registry** says a fresh interpreter already holds, so a bare call to
 //! such a name is not a reference to the exported proc.
 //!
-//! The unit-level matrix lives in `tcl_lsp_core::workspace_index`; this is the
+//! The unit-level matrix lives in `tcl_ide_workspace::workspace_index`; this is the
 //! same question asked through the real server on the requests a user
 //! actually issues — `textDocument/references` and `textDocument/definition`
 //! — because the defect's blast radius is find-references and the reference

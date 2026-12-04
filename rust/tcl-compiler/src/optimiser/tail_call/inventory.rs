@@ -22,9 +22,10 @@
 //! obtained from positioned source lookup, never from a qualified display name.
 
 use super::super::PassContext;
-use crate::command_binding::SourceCommandDefinitionKind;
-use crate::ir::{CommandTokens, Procedure, Script, Statement};
 use std::collections::{BTreeMap, BTreeSet};
+use tcl_binding::command_binding::SourceCommandDefinitionKind;
+use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 use tcl_names::command::CommandAllocation;
 use tcl_registry::script_body_flow::ScriptBodyFlow;
@@ -65,7 +66,8 @@ struct OriginalExpressionOperand<'a> {
 
 pub(super) struct Inventory {
     allocation: CommandAllocation,
-    pub formal_topology: Option<crate::command_binding::formal_topology::OriginalFormalTopology>,
+    pub formal_topology:
+        Option<tcl_binding::command_binding::formal_topology::OriginalFormalTopology>,
     pub calls: BTreeMap<u32, SelfCall>,
     pub readonly_calls: usize,
     pub complete: bool,
@@ -79,11 +81,12 @@ pub(super) struct Inventory {
 impl Inventory {
     pub fn capture(
         ctx: &PassContext<'_>,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         procedure: &Procedure,
     ) -> Option<Self> {
         let source = procedure.body.executed_source.as_deref()?;
         let mut originals = module
+            .facts
             .procedure_implementation_bodies
             .iter()
             .filter(|body| {
@@ -117,7 +120,9 @@ impl Inventory {
     }
 
     fn script(&mut self, ctx: &PassContext<'_>, script: &Script, depth: u32) {
-        if super::super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
+            || !script.is_authored_source()
+        {
             self.complete = false;
             return;
         }
@@ -146,7 +151,7 @@ impl Inventory {
         depth: u32,
         returned: Option<u32>,
     ) {
-        if super::super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
             self.complete = false;
             return;
         }
@@ -158,7 +163,7 @@ impl Inventory {
         if !self.visited.insert(offset) {
             return;
         }
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             self.complete = false;
             return;
         };
@@ -183,9 +188,9 @@ impl Inventory {
             self.complete = false;
             return;
         };
-        let Some(selected) =
-            crate::registry_invocation::declaration_invocation_flow(registry, tokens, &advice)
-        else {
+        let Some(selected) = tcl_binding::registry_invocation::declaration_invocation_flow(
+            registry, tokens, &advice,
+        ) else {
             self.complete = false;
             return;
         };
@@ -218,7 +223,7 @@ impl Inventory {
             _ => Vec::new(),
         };
         for argument in expressions {
-            let Some(crate::registry_invocation::InvocationWordOrigin::Written(written)) =
+            let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
                 selected.effective.origins.get(argument + 1)
             else {
                 self.complete = false;
@@ -244,12 +249,12 @@ impl Inventory {
 
     fn original_command_words(
         ctx: &PassContext<'_>,
-        binding: &crate::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         tokens: &CommandTokens,
     ) -> Option<Vec<NativeWord>> {
         let site = binding.invocation_site()?;
         let config = ctx.lexer_config();
-        crate::registry_invocation::original_native_compiler_words(
+        tcl_binding::registry_invocation::original_native_compiler_words(
             site.source.source_image(),
             tokens.words(),
             site.offset,
@@ -259,7 +264,7 @@ impl Inventory {
 
     fn retain_self_call(
         &mut self,
-        binding: &crate::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         registry: tcl_registry::facts::FactView<'_>,
         tokens: &CommandTokens,
         offset: u32,
@@ -366,7 +371,7 @@ impl Inventory {
 
     fn retain_frame_effects(
         &mut self,
-        selected: &crate::registry_invocation::DeclarationInvocationFlow,
+        selected: &tcl_binding::registry_invocation::DeclarationInvocationFlow,
     ) {
         self.frame_effects_closed &= !selected.effects.frame_reachable()
             && !selected.effects.unknown_reads
@@ -537,7 +542,7 @@ impl Inventory {
                 self.complete = false;
                 return;
             };
-            let Some(binding) = parent.source_binding.as_ref() else {
+            let Some(binding) = parent.source_binding() else {
                 self.complete = false;
                 return;
             };

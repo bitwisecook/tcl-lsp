@@ -18,7 +18,7 @@
 
 //! Running a `[...]` script on its declared route: resolving its command, lifting the route's answer and placing its writes.
 
-use super::argument_words::{OperandSource, view_of};
+use super::argument_words::OperandSource;
 use super::expressions::Expression;
 use super::folded_type::FoldedType;
 use super::lattice_inputs::{Words, exact_to_lattice};
@@ -29,11 +29,12 @@ use super::{
     lattice_const_text, lattice_of_outcomes, result_of, split_head,
 };
 use crate::interprocedural::NativeValueRefusal;
-use crate::ir::{CommandTokens, Statement};
-use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::source_word_plans::view_of;
 use tcl_lexer::TokenType;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use tcl_registry::value_transfer::builtins::ExpressionRoute;
 use tcl_registry::value_transfer::{
     AnalysisInputs, BindingIdentity, Budget, BudgetLimit, CommandSemantics, DeclineReason,
@@ -86,7 +87,7 @@ impl LatticeDriver<'_> {
         let inner = value.strip_prefix('[')?.strip_suffix(']')?;
         let trusts = |name: &str| f.mutations.trusts(name);
         let lookup = |name: &str| lattice_const_text(name, uses, values, ssa);
-        let folded = crate::const_subst::ConstSubstCtx {
+        let folded = tcl_lowering::const_subst::ConstSubstCtx {
             registry: f.registry,
             resolution_namespace: &self.context.namespace,
             // This detached value spelling retains no original physical
@@ -336,7 +337,7 @@ impl LatticeDriver<'_> {
 
     pub(super) fn operation_arguments<'w>(
         &self,
-        operation: &'w crate::registry_invocation::ResolvedStatementInvocation,
+        operation: &'w tcl_binding::registry_invocation::ResolvedStatementInvocation,
     ) -> Option<Vec<ArgWord<'w>>> {
         if operation.effective.words.iter().any(|word| {
             matches!(
@@ -378,7 +379,7 @@ impl LatticeDriver<'_> {
         let words: Vec<_> = cooked.iter().map(ArgWord::word).collect();
         let binding = binding_of(head, resolved.canonical_command);
         // An existence query reads the rung, not a route.
-        if let Some(kind) = crate::existence_query::kind_of(resolved.semantics.operation) {
+        if let Some(kind) = tcl_binding::existence_query::kind_of(resolved.semantics.operation) {
             return Some(ScriptRun {
                 head: head.to_owned(),
                 route: None,

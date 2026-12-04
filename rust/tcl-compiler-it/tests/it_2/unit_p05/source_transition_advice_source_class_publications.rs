@@ -23,9 +23,9 @@ use tcl_compiler::analyser::types::AnalysisResult;
 
 use std::sync::Arc;
 
+use tcl_binding::command_binding::*;
+use tcl_binding::registry_invocation::source_structure::source_class_publications;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::registry_invocation::source_structure::source_class_publications;
 use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]

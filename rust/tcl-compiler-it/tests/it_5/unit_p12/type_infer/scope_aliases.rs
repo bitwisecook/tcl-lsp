@@ -19,8 +19,8 @@
 //! Scope-alias commands and what an aliased store still proves about a variable's type.
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::var_scoping::is_scope_alias_call;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_scoping::is_scope_alias_call;
 
 #[test]
 fn scope_alias_commands_detected() {
@@ -116,7 +116,7 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
                         writes.push((
                             statement.statement.span().start(),
                             function.types.get(&(symbol, version)),
-                            tcl_compiler::ssa::SsaSourceView::at_statement(
+                            tcl_lowering::ssa::SsaSourceView::at_statement(
                                 &function.ssa,
                                 block,
                                 index,

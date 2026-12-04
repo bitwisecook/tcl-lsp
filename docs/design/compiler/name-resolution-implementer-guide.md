@@ -1492,7 +1492,7 @@ Authored procedure layout comes from `ResolvedInvocation::authored_source_proced
 
 `original_logical_frame_invocation_for_module` retains these source words separately from a reached invocation. Frame literals preserve empty and dollar-bearing data, while parameter and body projections retain actual written origins. Missing or changed Module input and stronger Native/Hosted purposes refuse. Current/root child scope comes from its independently retained original body owner; an unknown caller frame supplies no namespace or entered body. The [original procedure analysis contract](original-procedure-analysis.md) describes issued body inventory, readonly declaration cards and prepared CFG/cache joins.
 
-`var_escape::helpers::original_substitution_invocations` collects complete original lexical and selected Expr substitutions from the retained invocation's actual metadata and configuration. Both tree and CFG escape readers consume this inventory; CFG conditions must agree with their retained original expression. Literal brackets stay data, synthetic effect companions do not rescan the source, and missing or incomplete ownership widens escape facts. The independent Normal handler owner determines frameless classification. Test-only info roster/value wrappers retain their original fixture checks and supply no production selection authority.
+`tcl_binding::ir_helpers::original_substitution_invocations` collects complete original lexical and selected Expr substitutions from the retained invocation's actual metadata and configuration. Both tree and CFG escape readers consume this inventory; CFG conditions must agree with their retained original expression. Literal brackets stay data, synthetic effect companions do not rescan the source, and missing or incomplete ownership widens escape facts. The independent Normal handler owner determines frameless classification. Test-only info roster/value wrappers retain their original fixture checks and supply no production selection authority.
 
 Taint consumers use `taint_warning_report_for_cu` for command-head and stored-callback replays, or `taint_warning_report_for_module_function` for command heads within one checked function. Warning count does not establish replay completion. `TaintReplayAnalysis` retains unavailable source/constructor reasons alongside proven warnings; source scaffolds require actual selected descriptor identity and typed constructor transitions. `CompilerCheckReport` and DB `CompilerDiagnostics::taint_replays` retain the per-function coverage scope. Explorer and Core expose their actual scope separately. A residual source snapshot must match the complete current Module entry, retained owner and Registry before document coordinates can be displayed; unmapped synthetic bytes retain no original source coordinates.
 
@@ -6509,7 +6509,7 @@ the analyser independently selected the absence of a native naming policy.
 
 ### Source class and method candidate inventories
 
-`class_hierarchy::original_metadata::original_instance_metadata_order` joins
+`command_binding::class_metadata::original_instance_metadata_order` joins
 retained class relation operands to exact declaration publications before the
 shared generic MRO walk. Its nodes are immutable declaration records. Missing
 source providers, ambiguous publications and superclass cycles withdraw the
@@ -7681,7 +7681,7 @@ evaluated math-function target nor operator equivalence. See the
 
 ## Structural source graphs and diagrams
 
-Compiler `source_graph::current_analysis` checks the complete document image and
+Compiler `command_binding::body_report::current_analysis` checks the complete document image and
 retained lexer configuration. `invocation_targets_declaration_in` and
 `reference_matches_declaration` compare genuine original call inputs, lookup
 policy and allocation sites against independently current declaration records.
@@ -7897,7 +7897,7 @@ lexical ownership alone supplies no handler, Normal world, publication or edit.
 See the
 [original source-input contract](../analysis/name-resolution-proofs/vendor-original-source-context-input.md).
 
-`OriginalSourceRegistryContext::capture` owns a fresh standalone readonly
+`analyser::registry_context::capture` owns a fresh standalone readonly
 source image, complete editing input and the same sealed Analyser Realm. Its
 `words` query shares conditional catalogue, future-body and authored-transition
 factories, including source-order alias and deletion barriers. These candidates
@@ -8625,7 +8625,7 @@ namespace. This context grants no
 entered receiver, runtime next provider, Normal completion or editable coverage.
 See the [lexical-member source contract](../analysis/name-resolution-proofs/tcloo-original-lexical-member-context.md).
 
-`AnalysisResult::original_declared_self_method_template` supplies a separate
+`command_binding::original_declared_self_method_template` supplies a separate
 readonly declared-self relationship for an unentered constructor. It joins the
 authentic lexical class/member/body, current full input, common original
 Registry vector, source MRO and byte formal topology. Caller-variable navigation
@@ -9014,14 +9014,14 @@ snapshot cannot construct replacement input.
 
 ```rust
 fn selected_metadata(
-    module: &tcl_compiler::ir::Module,
-    tokens: &tcl_compiler::ir::CommandTokens,
-) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+    module: &tcl_binding::command_binding::ir::Module,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let registry = module.resolved_registry();
-    let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
         registry, module,
     )?;
-    tcl_compiler::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+    tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
         registry, Some(metadata), tokens,
     )
 }
@@ -9111,8 +9111,8 @@ fn potential_source_bodies(
     source: &str,
     analysis: &tcl_compiler::analyser::AnalysisResult,
     offset: u32,
-) -> Option<Vec<tcl_compiler::registry_invocation::OriginalSourceScriptBody>> {
-    use tcl_compiler::registry_invocation::{
+) -> Option<Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody>> {
+    use tcl_binding::registry_invocation::{
         source_structure::source_registry_words_at, OriginalSourceScriptPurpose,
     };
     let context = analysis.resolved_input.as_ref()?.context_registry();
@@ -9197,7 +9197,7 @@ ordinary and method CFGs. The public ordinary-body entry is
 command classes for every body. For example:
 
 ```rust
-fn top_level_cfg(module: &tcl_compiler::ir::Module) -> tcl_compiler::cfg::Function {
+fn top_level_cfg(module: &tcl_binding::command_binding::ir::Module) -> tcl_binding::command_binding::cfg::Function {
     use tcl_compiler::cfg_builder::{
         build_cfg_function_with_prepared_context, prepare_cfg_context_with_registry,
         PreparedCfgContext,
@@ -10452,8 +10452,8 @@ grants no authority to replace it, select availability or admit execution.
 fn function_metadata<'a>(
     function: &'a tcl_compiler::compilation_unit::FunctionUnit,
     registry: &tcl_registry::CommandRegistry,
-    module: &tcl_compiler::ir::Module,
-) -> Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>> {
+    module: &tcl_binding::command_binding::ir::Module,
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
     function.invocation_metadata_context_for_module(registry, module)
 }
 ```

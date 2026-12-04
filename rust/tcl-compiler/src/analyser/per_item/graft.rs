@@ -49,7 +49,7 @@ impl Analyser {
         result: &mut AnalysisResult,
         object_methods: std::collections::HashMap<
             String,
-            Vec<super::super::types::ObjectMethodDef>,
+            Vec<tcl_binding::declarations::ObjectMethodDef>,
         >,
         object_member_state: std::collections::HashMap<
             String,
@@ -497,7 +497,7 @@ impl Analyser {
     /// only appears *after* this body in source order).
     /// The reference is pushed onto the enclosing cell **directly** rather
     /// than through [`Self::record_var_read`]: the isolated body pass already
-    /// recorded the occurrence's [`super::super::types::QualifiedVarRef`] (merged by
+    /// recorded the occurrence's [`tcl_binding::declarations::QualifiedVarRef`] (merged by
     /// the graft), so going through the full read path would record it a
     /// second time — a duplicate the whole-file walk never produces (its
     /// adjacent-duplicate collapse cannot catch the replay's non-adjacent
@@ -513,7 +513,7 @@ impl Analyser {
     /// shell already owns keeps its first definition span and gains this
     /// word as a reference, matching `analyse`'s own second-definition
     /// handling — under `structural_rebind`, because the isolated body pass
-    /// already recorded this word's [`super::super::types::QualifiedVarRef`] (the
+    /// already recorded this word's [`tcl_binding::declarations::QualifiedVarRef`] (the
     /// graft merged it) and already emitted its W215; doing either again
     /// would double-count.
     fn replay_body_global_defs(

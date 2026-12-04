@@ -26,9 +26,10 @@ use super::phi_undef::{
     CallStepMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps, build_phi_undef_index, call_steps,
     phi_can_undef,
 };
-use crate::cfg::BlockId;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::model::SurfaceQuery;
 
 /// Name-level suppression context for the `return`-value phi-from-undef W210
@@ -56,7 +57,7 @@ pub(in super::super) struct UndefSuppression {
     /// still one. Suppress-only.
     cmd_sub_writes: FxHashMap<String, Vec<(BlockId, usize)>>,
     /// Where code the module cannot see runs: each `(block, statement)` of a
-    /// marker for it ([`crate::ssa::is_unseen_call_marker`]). A name nothing in
+    /// marker for it ([`tcl_lowering::ssa::is_unseen_call_marker`]). A name nothing in
     /// the function assigns may be one that code set, so a read of it that
     /// follows a marker is no read before it is set. Suppress-only.
     unseen_call_sites: Vec<(BlockId, usize)>,
@@ -69,17 +70,23 @@ pub(in super::super) struct UndefSuppression {
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
-    pub(in super::super) killed:
-        FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
+    pub(in super::super) killed: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     pub(in super::super) call_steps: CallStepMap,
     /// Phi versions that can be undefined on some executable path
     /// (a one-branch `set y 1` merge, or a try-handler merge). A statement
     /// read of one is read-before-set; the def-use pass can't express this
     /// because the read targets the *phi* version, not a version-0 origin.
-    pub(in super::super) can_undef:
-        FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
-    pub(in super::super) preserved_undef:
-        FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
+    pub(in super::super) can_undef: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
+    pub(in super::super) preserved_undef: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     /// Loop-header phi versions whose *only* undef source is the loop's entry
     /// (zero-trip) edge — the loop body assigns the variable on every back
     /// edge, so the value is defined whenever the loop ran ≥1 time. Maps each
@@ -93,8 +100,13 @@ pub(in super::super) struct UndefSuppression {
     /// first-iteration read before the body's assignment is a genuine error.
     /// A *provably* empty loop (`foreach x {}`, or a constant-false
     /// `while`/`for` SCCP already prunes) is excluded, so it keeps firing.
-    pub(in super::super) loop_entry_only_undef:
-        FxHashMap<(tcl_names::variable::VariableCellKey, crate::ssa::Version), FxHashSet<String>>,
+    pub(in super::super) loop_entry_only_undef: FxHashMap<
+        (
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        ),
+        FxHashSet<String>,
+    >,
 }
 
 impl UndefSuppression {
@@ -114,7 +126,10 @@ impl UndefSuppression {
     pub(in super::super) fn suppresses_read(
         &self,
         name: &str,
-        key: &(tcl_names::variable::VariableCellKey, crate::ssa::Version),
+        key: &(
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        ),
     ) -> bool {
         if self.preserved_undef.contains(key) {
             return self.suppresses_unsubstituted(name) || self.dict_with_blanket(name);
@@ -134,7 +149,10 @@ impl UndefSuppression {
     /// fires (first-iteration undef is real).
     pub(in super::super) fn after_loop_defined(
         &self,
-        key: &(tcl_names::variable::VariableCellKey, crate::ssa::Version),
+        key: &(
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        ),
         block: &str,
     ) -> bool {
         self.loop_entry_only_undef
@@ -158,7 +176,7 @@ impl UndefSuppression {
     pub(in super::super) fn written_by_substitution_before(
         &self,
         name: &str,
-        ssa: &crate::ssa::SsaFunction,
+        ssa: &tcl_lowering::ssa::SsaFunction,
         block: BlockId,
         index: i32,
     ) -> bool {
@@ -167,7 +185,7 @@ impl UndefSuppression {
                 if site == block {
                     usize::try_from(index).map_or(true, |index| at <= index)
                 } else {
-                    crate::loops::dominates(ssa, site, block)
+                    tcl_lowering::loops::dominates(ssa, site, block)
                 }
             })
         })
@@ -180,7 +198,7 @@ impl UndefSuppression {
     /// ahead of its host.
     pub(in super::super) fn unseen_call_before(
         &self,
-        ssa: &crate::ssa::SsaFunction,
+        ssa: &tcl_lowering::ssa::SsaFunction,
         block: BlockId,
         index: i32,
     ) -> bool {
@@ -188,7 +206,7 @@ impl UndefSuppression {
             if site == block {
                 usize::try_from(index).map_or(true, |index| at < index)
             } else {
-                crate::loops::dominates(ssa, site, block)
+                tcl_lowering::loops::dominates(ssa, site, block)
             }
         })
     }
@@ -229,7 +247,9 @@ pub(super) fn harvest_dict_with_suppression(
                 continue;
             };
             let Some(advice) =
-                crate::registry_invocation::declaration_dictionary_scope_advice(registry, tokens)
+                tcl_binding::registry_invocation::declaration_dictionary_scope_advice(
+                    registry, tokens,
+                )
             else {
                 continue;
             };
@@ -302,10 +322,10 @@ fn dictionary_suppression_literal(
     bn: BlockId,
     idx: usize,
     dvar: &str,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
 
     // Resolve the dict's value to harvest its keys.  Prefer the SCCP
     // CONST of the SPECIFIC version read by this dict-with (so
@@ -353,7 +373,7 @@ fn dictionary_suppression_literal(
         });
     }
     if literal.is_none()
-        && let Some(binding) = tokens.source_binding.as_ref()
+        && let Some(binding) = tokens.source_binding()
         && let Some(site) = binding.invocation_site()
         && let Some(report) = binding.declaration_flow_report(registry)
     {
@@ -364,19 +384,20 @@ fn dictionary_suppression_literal(
     // A represented constant cannot survive a missing original
     // dictionary read, even if its SSA slot still has the old value.
     if let Some((symbol, _)) = read
-        && crate::ssa::SsaSourceView::at_statement(&fu.ssa, bn, idx)
+        && tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, bn, idx)
             .source_tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(|binding| binding.invocation_variable_reads.as_ref())
             .is_some_and(|reads| {
                 reads.native_reads.iter().any(|access| {
                     fu.ssa.cell_key(symbol).is_some_and(|cell| {
-                        crate::var_resolve::canonical_binding_value_key(&access.place).as_ref()
+                        tcl_binding::var_resolve::canonical_binding_value_key(&access.place)
+                            .as_ref()
                             == Some(cell)
                     }) && access
                         .variable_context
                         .closed_contents_presence(&access.place)
-                        != Some(crate::var_resolve::ContentsPresence::Defined)
+                        != Some(tcl_binding::var_resolve::ContentsPresence::Defined)
                 })
             })
     {
@@ -469,8 +490,10 @@ pub(in super::super) fn build_undef_suppression(
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
     };
-    let mut can_undef: FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)> =
-        FxHashSet::default();
+    let mut can_undef: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )> = FxHashSet::default();
     // One memo for the whole sweep and the loop-entry fixpoint below: both run
     // against `undef_ctx` unchanged, so an answer found for one key stands for
     // every other query (issue #2021 — without it the sweep re-walks every
@@ -487,7 +510,7 @@ pub(in super::super) fn build_undef_suppression(
     // be: a read of it is then a read before set.
     let mut preserved_undef: FxHashSet<(
         tcl_names::variable::VariableCellKey,
-        crate::ssa::Version,
+        tcl_lowering::ssa::Version,
     )> = FxHashSet::default();
     for &(symbol, version) in fu.sccp.preserved.keys() {
         let Some(name) = fu.ssa.cell_key(symbol) else {
@@ -549,19 +572,31 @@ pub(in super::super) fn build_undef_suppression(
 /// and the read must keep firing.
 fn build_loop_entry_only_undef(
     fu: &crate::compilation_unit::FunctionUnit,
-    can_undef: &FxHashSet<(tcl_names::variable::VariableCellKey, crate::ssa::Version)>,
+    can_undef: &FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     ctx: &PhiUndefCtx<'_>,
     rules: tcl_syntax::word_rules::WordValueRules,
     memo: &mut PhiUndefMemo,
-) -> FxHashMap<(tcl_names::variable::VariableCellKey, crate::ssa::Version), FxHashSet<String>> {
+) -> FxHashMap<
+    (
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
+    FxHashSet<String>,
+> {
     let mut out: FxHashMap<
-        (tcl_names::variable::VariableCellKey, crate::ssa::Version),
+        (
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        ),
         FxHashSet<String>,
     > = FxHashMap::default();
     if can_undef.is_empty() {
         return out;
     }
-    let forest = crate::loops::build_loop_forest(&fu.cfg, &fu.ssa, ctx.considered);
+    let forest = tcl_lowering::loops::build_loop_forest(&fu.cfg, &fu.ssa, ctx.considered);
     // Fixpoint over the loop forest so *nested* accumulators converge: an inner
     // loop whose body defines the variable is itself loop-entry-only-undef, so
     // for the enclosing loop its exit operand counts as defined (we assume both
@@ -657,7 +692,7 @@ fn foreach_header_provably_empty(
     header_id: BlockId,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     let Some(block) = fu.cfg.blocks.get(&header_id) else {
         return false;
     };
@@ -688,9 +723,11 @@ pub(super) fn collect_qualified_variable_alias_tails(
         .filter_map(|id| fu.cfg.blocks.get(id))
         .flat_map(|block| &block.statements)
     {
-        let Some(invocation) = crate::registry_invocation::resolved_statement_invocation_in_context(
-            context, statement,
-        ) else {
+        let Some(invocation) =
+            tcl_binding::registry_invocation::resolved_statement_invocation_in_context(
+                context, statement,
+            )
+        else {
             continue;
         };
         let Some(transitions) = invocation.facts.state_transitions.declared() else {

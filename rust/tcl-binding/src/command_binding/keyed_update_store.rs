@@ -1,0 +1,121 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Closed keyed-update dictionary values at the same captured physical receiver.
+
+use super::{
+    Arc, ModuleCommandBindings, SourceExecutionContext, SourceNativeInvocation, SourceOutcomes,
+};
+use crate::var_resolve::{ContentsOrigin, ContentsPresence};
+use tcl_registry::{InvocationFacts, TraceOperation};
+
+/// Publish the dictionary a literal keyed update stores over a proved prior
+/// value, through the registry's declared evaluation, when the normal outcome
+/// wrote exactly that receiver at this invocation.
+pub(super) fn retain_keyed_update_store(
+    outcomes: &mut SourceOutcomes,
+    native: SourceNativeInvocation<'_>,
+    facts: &InvocationFacts,
+    before: &ModuleCommandBindings,
+    context: SourceExecutionContext<'_>,
+) {
+    if !native.target.registry_backed || !native.target.prepended.is_empty() {
+        return;
+    }
+    let head = facts.canonical_command.as_str();
+    let arguments = native.invocation.arguments();
+    let Some(count) = arguments.exact_argv_len() else {
+        return;
+    };
+    let Some(args) = (0..count)
+        .map(|index| arguments.literal_at(index))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return;
+    };
+    let mut captured = None;
+    let Some(updated) = crate::command_binding::source_word_plans::literal_keyed_update(
+        context.registry,
+        head,
+        &args,
+        |name| {
+            let receiver = crate::var_resolve::resolve_literal_access(
+                name,
+                &before.source_variables,
+                false,
+                context.registry,
+                TraceOperation::Read,
+            );
+            let writer = crate::var_resolve::resolve_literal_access(
+                name,
+                &before.source_variables,
+                false,
+                context.registry,
+                TraceOperation::Write,
+            );
+            if receiver.dynamic
+                || receiver.observed
+                || writer.observed
+                || receiver.cell != writer.cell
+                || before.source_variables.selected_scalar_is_constant(&writer)
+            {
+                return None;
+            }
+            let initial = before
+                .source_variables
+                .literal_contents_at(&receiver, context.registry)?
+                .to_owned();
+            captured = Some((name.to_owned(), writer));
+            Some(initial)
+        },
+    ) else {
+        return;
+    };
+    let Some((name, writer)) = captured else {
+        return;
+    };
+    let Some(normal) = outcomes.normal.as_mut() else {
+        return;
+    };
+    let after = crate::var_resolve::resolve_literal_access(
+        &name,
+        &normal.source_variables,
+        false,
+        context.registry,
+        TraceOperation::Write,
+    );
+    if after.dynamic
+        || after.observed
+        || after.cell != writer.cell
+        || after.index != writer.index
+        || normal.source_variables.contents_presence(&after) != ContentsPresence::Defined
+        || normal.source_variables.contents_origin(&after)
+            != ContentsOrigin::WrittenAt(context.invocation_offset)
+        || normal
+            .current_source_origin
+            .as_ref()
+            .is_none_or(|origin| !normal.source_variables.contents_have_source(&after, origin))
+    {
+        return;
+    }
+    Arc::make_mut(&mut normal.source_variables).publish_captured_store(
+        &after,
+        Some(&updated),
+        context.invocation_offset,
+    );
+}

@@ -34,11 +34,11 @@
 //! under `f5-irules` when the subject is *not* constant (FP guard), and the
 //! pre-existing plain-Tcl constant condition still fires (FN guard).
 
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::expr_ast::{BinOp, ExprNode};
-use tcl_compiler::ir::Statement;
-use tcl_compiler::lowering::{lower_to_ir_with_config, lower_to_ir_with_dialect};
+use tcl_lowering::lowering::{lower_to_ir_with_config, lower_to_ir_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
 
 const IRULES: &str = "f5-irules";
@@ -65,7 +65,7 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
 }
 
 /// The condition of the first `if` clause in the first `when` handler.
-fn first_if_condition(module: &tcl_compiler::ir::Module) -> ExprNode {
+fn first_if_condition(module: &tcl_binding::command_binding::ir::Module) -> ExprNode {
     for proc in module.procedures.values() {
         for stmt in &proc.body.statements {
             if let Statement::If { clauses, .. } = stmt

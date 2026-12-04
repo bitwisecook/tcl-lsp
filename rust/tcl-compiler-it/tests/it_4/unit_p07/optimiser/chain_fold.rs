@@ -30,11 +30,13 @@ use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::optimiser::Optimisation; // p07-parent-use
 use tcl_compiler::optimiser::PassContext; // p07-parent-use
 use tcl_compiler::optimiser::chain_fold::*;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -293,7 +295,7 @@ fn chain_requires_original_statement_tape_after_structured_lowering() {
     );
     let mut missing = original;
     missing.ir_module.top_level.command_binding_sites =
-        tcl_compiler::ir::CommandBindingSites::default();
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     assert_eq!(run_unit(&missing, &registry).len(), 0);
 }
 
@@ -623,10 +625,10 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
     let (_owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert!(captured.command_name_policy().is_none());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let native = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
@@ -642,7 +644,7 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
         Some(&entry),
         std::sync::Arc::clone(&context),
     );
-    let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
         registry.facts(),
         &native.ir_module,
     )
@@ -652,7 +654,7 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
         native
             .ir_module
             .original_invocation_source_purpose(registry.facts(), metadata),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::Execution)
+        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution)
     );
     assert!(
         run_unit(&native, registry)
@@ -662,7 +664,7 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
     // Same assistance input, independently retained Logical source driver.
     let input = metadata.source_analysis_input().unwrap();
     let logical_entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(input).unwrap();
+        tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(input).unwrap();
     let logical = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
@@ -700,9 +702,9 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     let policy = tcl_syntax::naming::ExecutionNamePolicy::NativeRecipe(
         tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V9_0),
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         execution_name_policy: Some(policy),
@@ -724,11 +726,11 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     );
     let metadata =
         InvocationMetadataContext::for_module(registry.facts(), &unit.ir_module).unwrap();
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert_eq!(
         unit.ir_module
             .original_invocation_source_purpose(registry.facts(), metadata),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
     let advice = run_unit(&unit, registry);
     assert_ne!(advice.len(), 0);
@@ -747,7 +749,7 @@ fn native_chain_layout_never_grants_erasure() {
         let registry = context.commands();
         let profile = registry.profile().unwrap();
         let capture = crate::unit_support::native_entry::captured_native_entry(profile);
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             native_entry: Some(std::sync::Arc::new(capture.as_entry().clone())),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

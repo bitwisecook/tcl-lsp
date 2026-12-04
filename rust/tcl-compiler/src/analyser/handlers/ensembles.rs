@@ -359,7 +359,7 @@ impl Analyser {
     /// above, serving navigation rather than the safe-interpreter gate.
     ///
     /// The navigation entry is tagged
-    /// [`EnsembleSubcommandProvenance::Map`](crate::signature_scan::types::EnsembleSubcommandProvenance::Map):
+    /// [`EnsembleSubcommandProvenance::Map`](tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Map):
     /// a `-map` key is an arbitrary name, so a consumer that
     /// *rewrites* the subcommand word — rename — must leave it alone, unlike
     /// the `-subcommands` sibling below whose entry is the target's own tail.
@@ -435,7 +435,7 @@ impl Analyser {
                         super::super::types::EnsembleSubcommandTarget {
                             target: resolved.clone(),
                             provenance:
-                                crate::signature_scan::types::EnsembleSubcommandProvenance::Map,
+                                tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Map,
                         },
                     );
                 self.ensemble_record_offsets
@@ -457,11 +457,11 @@ impl Analyser {
     fn ensemble_target_lookup(
         head: Option<u32>,
         container: Token,
-    ) -> crate::signature_scan::types::SignatureCommandLookup {
+    ) -> tcl_binding::signature_scan::types::SignatureCommandLookup {
         head.map_or(
-            crate::signature_scan::types::SignatureCommandLookup::DeferredReference,
+            tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference,
             |invocation_offset| {
-                crate::signature_scan::types::SignatureCommandLookup::EnsembleTarget {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget {
                     invocation_offset,
                     container_start: container.span.start(),
                     container_end: container.span.end(),
@@ -478,7 +478,7 @@ impl Analyser {
     /// one-directional-only gap, same shape).
     ///
     /// Tagged
-    /// [`EnsembleSubcommandProvenance::Subcommands`](crate::signature_scan::types::EnsembleSubcommandProvenance::Subcommands):
+    /// [`EnsembleSubcommandProvenance::Subcommands`](tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Subcommands):
     /// here the subcommand word *is* the target's tail — the
     /// ensemble derives `<ns>::<name>` from it — so renaming the target must
     /// rewrite the entry and the dispatch word with it.
@@ -504,7 +504,7 @@ impl Analyser {
                         elem.clone(),
                         super::super::types::EnsembleSubcommandTarget {
                             target: resolved.clone(),
-                            provenance: crate::signature_scan::types::
+                            provenance: tcl_binding::signature_scan::types::
                                 EnsembleSubcommandProvenance::Subcommands,
                         },
                     );

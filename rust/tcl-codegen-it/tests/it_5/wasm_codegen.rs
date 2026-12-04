@@ -1187,7 +1187,7 @@ fn native_refusal_bootstrap() -> &'static str {
 fn compile_native_refusal_proc(source: &str) -> WasmModule {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(capture_native_refusal_entry(profile))),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -1555,7 +1555,7 @@ fn general_host_refusal_releases_the_current_frame_and_stops_before_later_effect
 fn compile_semantic_refusal_invocation() -> WasmModule {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(capture_native_refusal_entry(profile))),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

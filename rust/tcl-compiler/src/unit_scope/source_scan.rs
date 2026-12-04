@@ -29,9 +29,9 @@ use super::{
     call_site_scan_functions, record_future_callers, record_runtime_selected_extra_callers,
     run_to_fixpoint,
 };
-use crate::cfg::CfgModule;
-use crate::ir::Module as IrModule;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::CfgModule;
+use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_registry::facts::FactView;
 
 /// Collect the call sites **another** file contributes, resolved against the
@@ -92,7 +92,7 @@ pub fn scan_source_call_sites_with_source_entry<S: std::hash::BuildHasher>(
     dialect: &'static tcl_dialect::DialectProfile,
     known: &HashSet<String, S>,
     dispatch_reach: &[String],
-    entry: &crate::command_binding::SourceAnalysisEntry,
+    entry: &tcl_binding::command_binding::SourceAnalysisEntry,
 ) -> CallSiteEvidence {
     scan_source_call_sites_with_entry(
         source,
@@ -114,7 +114,9 @@ pub struct ExternalSourceProcedureFacts {
     input: tcl_model::input::ResolvedAnalysisInput,
     image: tcl_lexer::SourceImage,
     declarations: Vec<
-        crate::signature_scan::original_name::SourceDeclarationMetadata<crate::analyser::ProcDef>,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
+        >,
     >,
 }
 
@@ -124,12 +126,12 @@ impl ExternalSourceProcedureFacts {
     pub fn capture(
         input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
-        declarations: &[crate::signature_scan::original_name::SourceDeclarationMetadata<
-            crate::analyser::ProcDef,
+        declarations: &[tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >],
     ) -> Option<Self> {
         let context = input.context_registry();
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             context.commands().facts(),
             input,
             input.lexer_config(),
@@ -158,7 +160,7 @@ pub fn scan_source_call_sites_with_original_source<S: std::hash::BuildHasher>(
     known: &HashSet<String, S>,
     dispatch_reach: &[String],
     input: &tcl_model::input::ResolvedAnalysisInput,
-    entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+    entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
     external: &[ExternalSourceProcedureFacts],
 ) -> CallSiteEvidence {
     let context = input.context_registry();
@@ -203,7 +205,7 @@ pub fn scan_source_call_sites_with_source_input<S: std::hash::BuildHasher>(
     known: &HashSet<String, S>,
     dispatch_reach: &[String],
     input: &tcl_model::input::ResolvedAnalysisInput,
-    entry: &crate::command_binding::SourceAnalysisEntry,
+    entry: &tcl_binding::command_binding::SourceAnalysisEntry,
 ) -> CallSiteEvidence {
     let context = input.context_registry();
     scan_source_call_sites_with_entry(
@@ -231,7 +233,7 @@ pub(super) fn lower_source_callers(
         || tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
         tcl_model::input::ResolvedAnalysisInput::lexer_config,
     );
-    let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
         .with_dialect(Some(dialect))
         .with_declared_commands(declared);
     if let Some(input) = supplied.input {
@@ -240,12 +242,13 @@ pub(super) fn lower_source_callers(
     if let Some(entry) = supplied.entry {
         lowerer.set_source_analysis_options(entry.options());
     }
-    let mut ir_module = crate::lowering::lower_to_ir_with(lowerer, source);
-    crate::specialise_factories::specialise_factories(&mut ir_module, registry);
+    let mut ir_module = tcl_lowering::lowering::lower_to_ir_with(lowerer, source);
+    tcl_lowering::specialise_factories::specialise_factories(&mut ir_module, registry);
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
-    let prepared_cfg_context = crate::cfg_builder::prepare_cfg_context_bundle(&ir_module, registry);
+    let prepared_cfg_context =
+        tcl_lowering::cfg_builder::prepare_cfg_context_bundle(&ir_module, registry);
     let config = ir_module.lexer_config;
-    let cfg_module = crate::cfg_builder::build_cfg_with_registry_and_context(
+    let cfg_module = tcl_lowering::cfg_builder::build_cfg_with_registry_and_context(
         &ir_module,
         false,
         registry,
@@ -314,7 +317,8 @@ fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
     // docs/design/analysis/name-resolution-proofs/retained-positioned-command-realm.md
     // Lowering owns this exact independent source ingress. Query that owner;
     // refusal retracts reachable caller seeds instead of replaying its text.
-    let Some(identities) = crate::realm::document_realm_bindings_for_module(&ir_module, registry)
+    let Some(identities) =
+        tcl_binding::realm::document_realm_bindings_for_module(&ir_module, registry)
     else {
         out.record_unenumerable_caller(&reach);
         return out;
@@ -331,10 +335,12 @@ fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
             known,
             registry,
             module: &ir_module,
-            source_input: crate::registry_invocation::InvocationMetadataContext::for_module(
+            source_input: tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                 registry, &ir_module,
             )
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input),
+            .and_then(
+                tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
+            ),
             identities: &identities,
             declared,
             var_facts: &var_facts,
@@ -345,7 +351,7 @@ fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
         };
         let funcs = call_site_scan_functions(&cfg_module, &extra);
         let mut round = CallSiteEvidence::default();
-        record_future_callers(&mut round, &ctx, &ir_module.future_call_sites);
+        record_future_callers(&mut round, &ctx, &ir_module.facts.future_call_sites);
         record_runtime_selected_extra_callers(&mut round, &ctx, &extra);
         scan_cfg_callers(&mut round, &ctx, funcs);
         round

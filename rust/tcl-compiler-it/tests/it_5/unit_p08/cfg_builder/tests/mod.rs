@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::cfg_builder::tests`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::cfg_builder::tests`'s moved tests (item 264a, package P08).
 
 mod callee_frame_effects;
 mod command_classes;
@@ -31,8 +31,9 @@ mod upvar_invalidation;
 use crate::body_identity::{fixture_id, fixture_id_if_present};
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
-fn summary_id(module: &Module, label: &str) -> tcl_compiler::ir::ProcedureId {
+fn summary_id(module: &Module, label: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let matching: Vec<_> = module
         .original_source_procedure_bodies()
         .filter(|(_, procedure)| {
@@ -50,7 +51,7 @@ fn summary_id(module: &Module, label: &str) -> tcl_compiler::ir::ProcedureId {
     matching[0]
 }
 
-use tcl_compiler::ir::{ForeachIterator, IfClause, Script, SwitchArm, SwitchMode};
+use tcl_binding::command_binding::ir::{ForeachIterator, IfClause, Script, SwitchArm, SwitchMode};
 use tcl_lexer::Span;
 
 fn native_registry() -> CommandRegistry {
@@ -66,7 +67,7 @@ fn native_registry() -> CommandRegistry {
 /// over `script` as the function `name`; every caller names a function in
 /// the global namespace, which the top level shares.
 fn analysis_function(script: &Script, registry: &CommandRegistry) -> Function {
-    let mut module = tcl_compiler::lowering::lower_to_ir("", registry.facts());
+    let mut module = tcl_lowering::lowering::lower_to_ir("", registry.facts());
     module.top_level = script.clone();
     build_cfg_with_registry(&module, false, registry.facts()).top_level
 }
@@ -94,7 +95,7 @@ fn command_namespace(name: &str) -> &str {
 // to upvar-using procs carry the expected caller-side defs.
 
 fn lower_module(src: &str) -> Module {
-    tcl_compiler::lowering::lower_to_ir(src, native_registry().facts())
+    tcl_lowering::lowering::lower_to_ir(src, native_registry().facts())
 }
 
 fn find_call_defs<'a>(func: &'a Function, command: &str) -> Option<&'a [String]> {

@@ -37,8 +37,8 @@ fn compiled_proc(source: &str, _registry: &CommandRegistry) -> FunctionAsm {
 }
 
 fn compiled_top(source: &str, registry: &CommandRegistry) -> FunctionAsm {
-    let ir = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&ir, true);
+    let ir = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&ir, true);
     tcl_codegen::codegen::codegen_module(&cfg, &ir, registry.facts())
         .expect("original source")
         .top_level

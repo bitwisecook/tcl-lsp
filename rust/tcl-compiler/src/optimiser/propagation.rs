@@ -61,7 +61,7 @@
 //! `expr` commands).
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -69,6 +69,7 @@ use tcl_values::lattice::{ConstValue, LatticeValue};
 use super::helpers::expr_simplify::{NumericCtx, operand_types};
 use super::helpers::literals::is_safe_word;
 use super::{Optimisation, PassContext};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 #[cfg(test)]
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 
@@ -124,7 +125,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // unit test, and a test that wants top-level coverage wires the registry
     // the way this pass's own `run_pass` helper does.
     let top_level_extra_escaping = ctx.registry.map(|registry| {
-        crate::var_observability::scan_module_global_names(&cu.ir_module, registry)
+        tcl_lowering::var_observability::scan_module_global_names(&cu.ir_module, registry)
     });
     let no_extra_escaping = std::collections::HashSet::new();
     if let Some(top_level_extra_escaping) = &top_level_extra_escaping {
@@ -175,12 +176,12 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let trace = crate::sccp::TraceInputs {
             registry,
             source_metadata_input:
-                crate::registry_invocation::InvocationMetadataContext::for_module(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                     registry,
                     &cu.ir_module,
                 )
                 .and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 ),
             traced_variables: &cu.ir_module.traced_variables,
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
@@ -296,7 +297,7 @@ fn constants_with_builtin_folds(
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
                 .and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 ),
             traced_variables: &cu.ir_module.traced_variables,
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
@@ -309,7 +310,7 @@ fn constants_with_builtin_folds(
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
                 .and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 ),
             mutations: &ctx.command_mutations,
             dialect: ctx.dialect,
@@ -343,7 +344,7 @@ fn has_cmd_subst_assignment(fu: &FunctionUnit) -> bool {
 }
 
 /// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_script(
     ctx: &mut PassContext<'_>,
     cu: &CompilationUnit,
@@ -353,7 +354,8 @@ fn walk_script(
     namespace: &str,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     for stmt in &script.statements {
@@ -513,7 +515,7 @@ fn render_propagation_word(value: &str, config: tcl_lexer::LexerConfig) -> Optio
 fn sccp_value_literal(
     fu: &FunctionUnit,
     var_name: &tcl_names::variable::VariableCellKey,
-    version: crate::ssa::Version,
+    version: tcl_lowering::ssa::Version,
     policy: FoldPolicy,
 ) -> Option<String> {
     use super::helpers::literals::format_constant_with_policy;
@@ -543,14 +545,15 @@ pub(super) fn sccp_constants_for(
 /// [`FunctionUnit`] lattice other consumers read.
 fn sccp_constants_from(
     sccp: &crate::sccp::SccpResult,
-    ssa: &crate::ssa::SsaFunction,
+    ssa: &tcl_lowering::ssa::SsaFunction,
     policy: FoldPolicy,
 ) -> std::collections::HashMap<String, String> {
     use super::helpers::literals::format_constant_with_policy;
 
-    let mut per_var: std::collections::HashMap<crate::ssa::Symbol, Vec<&ConstValue>> =
+    let mut per_var: std::collections::HashMap<tcl_lowering::ssa::Symbol, Vec<&ConstValue>> =
         std::collections::HashMap::new();
-    let mut dirty: std::collections::HashSet<crate::ssa::Symbol> = std::collections::HashSet::new();
+    let mut dirty: std::collections::HashSet<tcl_lowering::ssa::Symbol> =
+        std::collections::HashSet::new();
     for (&(sym, ver), lv) in &sccp.values {
         if dirty.contains(&sym) {
             continue;

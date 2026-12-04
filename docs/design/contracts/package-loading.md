@@ -507,7 +507,7 @@ execute module initialisation.
 
 ## File-path anchors
 
-- `tcl-compiler/src/signature_scan/types.rs` — `SignaturePackageRequire`,
+- `tcl-binding/src/signature_scan/types.rs` — `SignaturePackageRequire`,
   `SignatureSource`.
 - `tcl-compiler/src/analyser/handlers.rs` — `handle_source_command`, package
   require extraction.
@@ -533,7 +533,7 @@ execute module initialisation.
 - `tcl-compiler/src/analyser/state.rs` — `Analyser::with_package_provides`,
   `expand_implied_package_requires`, `implied_package_requires`.
 - `tcl-compiler/src/analyser/utils.rs` — `parse_provides_directives`.
-- `tcl-compiler/src/signature_scan/types.rs` — `PackageRequireOrigin`.
+- `tcl-binding/src/signature_scan/types.rs` — `PackageRequireOrigin`.
 
 ## Failure modes
 

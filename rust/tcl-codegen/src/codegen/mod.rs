@@ -331,7 +331,7 @@ pub struct CodegenCtx<'r> {
     /// every name;
     /// [`codegen_module`](crate::codegen::codegen_module), the whole-unit
     /// entry point every production pipeline uses, always supplies the scan.
-    pub command_bindings: Option<&'r tcl_compiler::command_binding::ModuleCommandMutations>,
+    pub command_bindings: Option<&'r tcl_binding::command_binding::ModuleCommandMutations>,
     /// Registry identities assumed by specialised operations emitted into this
     /// function. The bytecode artifact carries these to the runtime.
     pub command_binding_requirements: BTreeSet<tcl_runtime_api::CommandBindingIdentity>,
@@ -349,9 +349,9 @@ pub struct CodegenCtx<'r> {
     /// Exact ingress lexical axes for all nested parsing and preparation.
     ingress_lexer_config: Option<tcl_lexer::LexerConfig>,
     /// Exact source-owned implicit calls retained by CFG lowering.
-    math_invocations: Vec<tcl_compiler::command_binding::SourceMathInvocation>,
+    math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
     /// Whole-expression entry proofs from the same exact source inventory.
-    expression_preparations: Vec<tcl_compiler::command_binding::SourceExpressionPreparation>,
+    expression_preparations: Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
     /// Preparation selected for the expression currently emitted.
     active_expression_preparation:
         Option<std::sync::Arc<tcl_registry::runtime_expr_validation::PreparedExpressionWitness>>,
@@ -374,7 +374,7 @@ pub struct CodegenCtx<'r> {
     /// exception ranges entered by the eventual runtime instructions.
     native_speculative_compilations: Vec<std::rc::Rc<std::cell::Cell<bool>>>,
     /// Spec-pack facts specialised operations emitted into this function rest
-    /// on ([`tcl_compiler::site_claims`]). The artefact carries these beside the
+    /// on ([`tcl_binding::site_claims`]). The artefact carries these beside the
     /// bindings, and admission requires each one's stamp.
     pub site_claim_requirements: BTreeSet<tcl_runtime_api::SiteClaim>,
     /// Suppress registry codegen hooks as well as lowering hooks.
@@ -396,7 +396,7 @@ pub struct CodegenCtx<'r> {
     exact_command_source: Option<tcl_lexer::SourceImage>,
     /// The spans of the commands the release evaluates without compiling
     /// them: the top level's own commands where the module says so
-    /// ([`tcl_compiler::ir::Module::top_level_evaluation`]), and none elsewhere.
+    /// ([`tcl_binding::command_binding::ir::Module::top_level_evaluation`]), and none elsewhere.
     pub(crate) direct_commands: Vec<Span>,
     /// Whether the block being emitted runs a script body the release
     /// evaluates without compiling it (8.4's `eval` and `uplevel`).
@@ -436,11 +436,11 @@ pub struct CodegenCtx<'r> {
     /// Inert logical selectors currently scoped to a private backend hook.
     native_hook_layout: Option<(String, usize)>,
     /// Original invocation proof scoped to the current emitter entry.
-    invocation_tokens: Option<Box<tcl_compiler::ir::CommandTokens>>,
+    invocation_tokens: Option<Box<tcl_binding::command_binding::ir::CommandTokens>>,
     /// Derived lexical words belong only to the immutable invocation scope.
     original_lexical_words: std::cell::RefCell<Option<values::OriginalLexicalWords>>,
     /// Actual authored carriers for inline script commands, shared by the module.
-    source_proofs: Option<std::sync::Arc<tcl_compiler::command_binding::BodySourceProofs>>,
+    source_proofs: Option<std::sync::Arc<tcl_binding::command_binding::BodySourceProofs>>,
     /// First instruction and exact source/selection premises to its range label.
     native_operation_origins: HashMap<NativeOperationOrigin, String>,
     /// Authored body coordinate, available only when the original literal survives.
@@ -739,17 +739,17 @@ impl<'r> CodegenCtx<'r> {
 /// The current binding ABI validates registry implementations at chunk entry.
 /// A source procedure or prefixed alias needs its own compiler-header witness.
 fn expression_script_dependency(
-    dependency: &tcl_compiler::command_binding::SourceNativeCompilationDependency,
-) -> Option<tcl_compiler::registry_invocation::NativeCompilationDependency> {
+    dependency: &tcl_binding::command_binding::SourceNativeCompilationDependency,
+) -> Option<tcl_binding::registry_invocation::NativeCompilationDependency> {
     (dependency.guard == tcl_registry::native_compilation::NativeCompilationGuard::ChunkEntry
         && (dependency.compiler_prerequisite.is_some()
             || (dependency.target.registry_backed && dependency.target.prepended.is_empty())))
-    .then(|| tcl_compiler::registry_invocation::native_compilation_dependency(dependency))
+    .then(|| tcl_binding::registry_invocation::native_compilation_dependency(dependency))
 }
 
 /// A command binding a specialised site relies on, and the rung-2 claim that
 /// must hold beside it when the binding reached a builtin through a pack
-/// command's `alias_of` ([`tcl_compiler::site_claims::builtin_alias_claim`]).
+/// command's `alias_of` ([`tcl_binding::site_claims::builtin_alias_claim`]).
 #[derive(Debug, Clone)]
 pub(crate) struct SiteBinding {
     pub(crate) binding: tcl_runtime_api::CommandBindingIdentity,

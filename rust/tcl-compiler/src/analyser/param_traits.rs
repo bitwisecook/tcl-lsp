@@ -124,7 +124,7 @@ pub fn infer_param_traits_with_caller_frame(
     } else {
         &[]
     };
-    let mut direct = crate::cfg_builder::frame_effects::DirectCallerEffects::default();
+    let mut direct = tcl_lowering::cfg_builder::frame_effects::DirectCallerEffects::default();
     let traits = shallow_param_traits(params, body_source, env, Some(&mut direct));
     let (caller_frame_params, caller_frame_literals) = direct.into_caller_template();
     ShallowProcedureTraits {
@@ -138,7 +138,7 @@ fn shallow_param_traits(
     params: &[&str],
     body_source: &str,
     env: TraitScanEnv<'_>,
-    direct: Option<&mut crate::cfg_builder::frame_effects::DirectCallerEffects>,
+    direct: Option<&mut tcl_lowering::cfg_builder::frame_effects::DirectCallerEffects>,
 ) -> HashMap<String, HashSet<ProcArgTrait>> {
     if body_source.trim().is_empty() || !env.matches_source(body_source) {
         return HashMap::new();
@@ -239,7 +239,7 @@ fn infer_param_traits_deep_at_depth(
     env: TraitScanEnv<'_>,
     depth: u8,
     document: Option<(&str, &crate::analyser::AnalysisResult, Option<u32>)>,
-    original_logical_lambda: Option<&crate::registry_invocation::LogicalLambdaSourceOwner>,
+    original_logical_lambda: Option<&tcl_binding::registry_invocation::LogicalLambdaSourceOwner>,
 ) -> HashMap<String, HashSet<ProcArgTrait>> {
     if params.is_empty()
         || body_source.trim().is_empty()
@@ -405,14 +405,14 @@ struct ScanCtx<'p, 'r> {
     ///
     /// Positioned scans retain the actual evaluated body origin and its map;
     /// standalone scans require conservative unpositioned identity consensus.
-    identities: &'r crate::realm::CommandBindingRealm,
+    identities: &'r tcl_binding::realm::CommandBindingRealm,
     executed_source: Option<&'r tcl_names::origin::ExecutedScriptSource>,
     original_logical_body:
-        Option<&'r std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>>,
+        Option<&'r std::sync::Arc<tcl_binding::command_binding::OriginalLogicalProcedureBody>>,
     source_base: Option<u32>,
     document: Option<(&'r str, &'r crate::analyser::AnalysisResult, Option<u32>)>,
-    original_logical_lambda: Option<&'r crate::registry_invocation::LogicalLambdaSourceOwner>,
-    selected_source_child_body: Option<crate::registry_invocation::OriginalSourceScriptBody>,
+    original_logical_lambda: Option<&'r tcl_binding::registry_invocation::LogicalLambdaSourceOwner>,
+    selected_source_child_body: Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
 }
 
 impl<'p> ScanCtx<'p, '_> {
@@ -420,10 +420,10 @@ impl<'p> ScanCtx<'p, '_> {
         &self,
         source: &str,
         command: &tcl_source::segment::SegmentedCommand,
-    ) -> Option<Box<crate::registry_invocation::InvocationBodyAssistance>> {
+    ) -> Option<Box<tcl_binding::registry_invocation::InvocationBodyAssistance>> {
         let bindings = self.identities.source_bindings_ref();
         if let Some(owner) = self.original_logical_lambda {
-            return crate::registry_invocation::logical_lambda_parameter_body_assistance(
+            return tcl_binding::registry_invocation::logical_lambda_parameter_body_assistance(
                 &self.surface,
                 self.identities,
                 owner,
@@ -434,7 +434,7 @@ impl<'p> ScanCtx<'p, '_> {
             );
         }
         if let Some(body) = self.original_logical_body {
-            return crate::registry_invocation::logical_parameter_body_assistance(
+            return tcl_binding::registry_invocation::logical_parameter_body_assistance(
                 &self.surface,
                 self.identities,
                 body,
@@ -444,7 +444,7 @@ impl<'p> ScanCtx<'p, '_> {
             );
         }
         if self.executed_source.is_none() {
-            return crate::registry_invocation::unpositioned_body_assistance(
+            return tcl_binding::registry_invocation::unpositioned_body_assistance(
                 &self.surface,
                 bindings,
                 source,
@@ -457,7 +457,7 @@ impl<'p> ScanCtx<'p, '_> {
             .executed_source
             .filter(|source| bindings.source_origin() != Some(&source.origin))
             .and_then(|source| bindings.selected_source(source));
-        crate::registry_invocation::segmented_body_assistance(
+        tcl_binding::registry_invocation::segmented_body_assistance(
             &self.surface,
             selected.as_ref().unwrap_or(bindings),
             source,
@@ -489,12 +489,12 @@ impl<'p> ScanCtx<'p, '_> {
             .then(|| bindings.selected_source(executed))
             .flatten();
         let bindings = selected.as_ref().unwrap_or(bindings);
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             self.config,
             command,
         );
-        crate::lattice_rebase::rebase_command_tokens(
+        tcl_ir::rebase::rebase_command_tokens(
             &mut tokens,
             i64::from(self.source_base.unwrap_or(0)),
         );
@@ -620,17 +620,17 @@ pub struct TraitScanEnv<'a> {
     /// The parent configuration remains available for original word joins.
     pub config: LexerConfig,
     /// The document's proven command-identity facts — see
-    /// [`crate::realm`].  Pass
-    /// [`CommandBindingRealm::none()`](crate::realm::CommandBindingRealm::none)
+    /// [`tcl_binding::realm`].  Pass
+    /// [`CommandBindingRealm::none()`](tcl_binding::realm::CommandBindingRealm::none)
     /// when there is no document to scan.
-    pub identities: &'a crate::realm::CommandBindingRealm,
+    pub identities: &'a tcl_binding::realm::CommandBindingRealm,
     /// Exact evaluated body bytes and origin. Missing carriers use only
     /// conservative unpositioned identity consensus.
     pub executed_source: Option<&'a tcl_names::origin::ExecutedScriptSource>,
     /// Actual original Logical procedure/formal/body owner. This readonly
     /// source template is independent of evaluated body or Native entry.
     pub original_logical_body:
-        Option<&'a std::sync::Arc<crate::command_binding::OriginalLogicalProcedureBody>>,
+        Option<&'a std::sync::Arc<tcl_binding::command_binding::OriginalLogicalProcedureBody>>,
 }
 
 impl TraitScanEnv<'_> {
@@ -690,7 +690,7 @@ impl<'p> ArgumentValues<'p> {
         config: LexerConfig,
         registry: FactView<'_>,
     ) -> Self {
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             command,
@@ -698,7 +698,7 @@ impl<'p> ArgumentValues<'p> {
         let original = tokens
             .original_words_match_argv_text()
             .then(|| {
-                crate::registry_invocation::original_native_compiler_words(
+                tcl_binding::registry_invocation::original_native_compiler_words(
                     &tcl_lexer::SourceImage::document(source),
                     tokens.words(),
                     command.span.start(),
@@ -712,8 +712,8 @@ impl<'p> ArgumentValues<'p> {
                 components: vec![Vec::new(); command.argv.len()],
             };
         };
-        let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
-            crate::var_refs::VarScanOptions::default(),
+        let mut scanner = tcl_binding::var_refs::VarReferenceScanner::with_config(
+            tcl_binding::var_refs::VarScanOptions::default(),
             config,
         );
         Self {
@@ -798,7 +798,7 @@ fn original_scalar_reference_name(word: &tcl_lexer::NativeWord) -> Option<&str> 
 fn original_reference_components(
     word: &tcl_lexer::NativeWord,
     registry: FactView<'_>,
-    scanner: &mut crate::var_refs::VarReferenceScanner,
+    scanner: &mut tcl_binding::var_refs::VarReferenceScanner,
 ) -> Vec<String> {
     use tcl_lexer::ExecutablePart;
     enum PendingReference {

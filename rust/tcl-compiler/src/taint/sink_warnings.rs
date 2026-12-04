@@ -24,6 +24,8 @@ use super::{
     TaintWarning, TaintWarningReport, UnavailableTaintReplay, UnavailableTaintReplayReason,
     ValueKey, cfg_order,
 };
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 mod branch_conditions;
@@ -87,18 +89,22 @@ pub fn shadowed_builtin_names_for_module_function(
         } else {
             let method = module.methods.get(&id)?;
             match &method.execution_namespace {
-                crate::ir::ExecutionNamespace::SourceContext(context) => path(context)?,
-                crate::ir::ExecutionNamespace::Exact(context) => {
+                tcl_binding::command_binding::ir::ExecutionNamespace::SourceContext(context) => {
+                    path(context)?
+                }
+                tcl_binding::command_binding::ir::ExecutionNamespace::Exact(context) => {
                     path(&SourceNamespaceKey::authored(context))?
                 }
-                crate::ir::ExecutionNamespace::RuntimeSelected => return None,
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected => {
+                    return None;
+                }
             }
         }
     } else {
         std::ptr::eq(function, std::ptr::from_ref(&unit.top_level)).then_some(())?;
         if let Some(context) = module.top_level_namespace_context.as_ref() {
             path(context)?
-        } else if module.source_entry.metadata_context.is_standalone() {
+        } else if module.source_entry().metadata_context.is_standalone() {
             tcl_core_types::ByteNamespacePath::root()
         } else {
             return None;
@@ -111,9 +117,9 @@ pub fn shadowed_builtin_names_for_module_function(
         // no command slot, so they shadow nothing.
         if matches!(
             procedure.body_kind,
-            crate::ir::ProcedureBodyKind::Event
-                | crate::ir::ProcedureBodyKind::Lambda
-                | crate::ir::ProcedureBodyKind::NamespaceScript
+            tcl_binding::command_binding::ir::ProcedureBodyKind::Event
+                | tcl_binding::command_binding::ir::ProcedureBodyKind::Lambda
+                | tcl_binding::command_binding::ir::ProcedureBodyKind::NamespaceScript
         ) {
             continue;
         }
@@ -208,7 +214,7 @@ pub fn find_taint_warnings_for_function<
         TaintSourceContext::for_function(registry, fu),
         shadowed_builtins,
         module_traces,
-        crate::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
     )
 }
 
@@ -225,7 +231,7 @@ pub fn find_taint_warnings_for_module_function<
     taints: &HashMap<ValueKey, TaintLattice, S>,
     executable_blocks: &HashSet<BlockId, E>,
     registry: FactView<'_>,
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     shadowed_builtins: &HashSet<String, H>,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
 ) -> Vec<TaintWarning> {
@@ -237,7 +243,7 @@ pub fn find_taint_warnings_for_module_function<
         TaintSourceContext::for_module_function(registry, module, fu),
         shadowed_builtins,
         module_traces,
-        crate::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
     )
 }
 
@@ -256,7 +262,7 @@ pub fn taint_warning_report_for_module_function<
     executable_blocks: &HashSet<BlockId, E>,
     registry: FactView<'_>,
     (module, solved): (
-        &crate::ir::Module,
+        &tcl_binding::command_binding::ir::Module,
         Option<&crate::taint_interproc::InterprocTaintResult>,
     ),
     shadowed_builtins: &HashSet<String, H>,
@@ -272,7 +278,7 @@ pub fn taint_warning_report_for_module_function<
         shadowed_builtins,
         (
             module_traces,
-            crate::realm::CommandBindingRealm::none(),
+            tcl_binding::realm::CommandBindingRealm::none(),
             Some(module),
         ),
     )
@@ -291,7 +297,7 @@ fn find_taint_warnings_for_function_with_identities<
     source: TaintSourceContext<'_>,
     shadowed_builtins: &HashSet<String, H>,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
 ) -> Vec<TaintWarning> {
     taint_warning_report_for_function_with_identities(
         fu,
@@ -318,8 +324,8 @@ pub(super) fn taint_warning_report_for_function_with_identities<
     shadowed_builtins: &HashSet<String, H>,
     (module_traces, identities, original_module): (
         crate::compilation_unit::ModuleTraceFacts<'_>,
-        &crate::realm::CommandBindingRealm,
-        Option<&crate::ir::Module>,
+        &tcl_binding::realm::CommandBindingRealm,
+        Option<&tcl_binding::command_binding::ir::Module>,
     ),
 ) -> TaintWarningReport {
     taint_warning_report_impl(
@@ -418,7 +424,7 @@ fn taint_warning_report_impl<
                 ssa_stmt,
                 taints,
                 &mut warnings,
-                crate::ssa::SsaSourceView::at_statement(ssa, bn, index),
+                tcl_lowering::ssa::SsaSourceView::at_statement(ssa, bn, index),
                 context,
                 command_head_ctx,
             );
@@ -469,14 +475,14 @@ fn names_written_as_arguments(ssa: &SsaFunction) -> HashSet<String> {
 /// Drop the warnings a statement's withdrawn-world advice raised when the
 /// function may have rebound that head.
 fn retain_unrebound_advice(
-    statement: &crate::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     rebound: &HashSet<String>,
     warnings: &mut Vec<TaintWarning>,
     from: usize,
 ) {
     let Some(head) = statement
         .tokens()
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
         .filter(|binding| binding.unknown)
         .and_then(|binding| binding.withdrawn_world_head.as_deref())
         .map(tcl_syntax::naming::without_leading_colons)
@@ -502,7 +508,7 @@ pub(super) struct BranchTaintCtx<'a, S> {
     pub(super) source: TaintSourceContext<'a>,
     /// The condition's own block — `exit_versions` gives the SSA version of
     /// each condition variable reaching the terminator.
-    ssa_block: &'a crate::ssa::SsaBlock,
+    ssa_block: &'a tcl_lowering::ssa::SsaBlock,
     pub(super) ssa: &'a SsaFunction,
     pub(super) taints: &'a HashMap<ValueKey, TaintLattice, S>,
     pub(super) registry: FactView<'a>,

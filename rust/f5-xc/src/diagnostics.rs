@@ -23,8 +23,8 @@
 //! converts each into the policy step's [`Finding`].
 
 use tcl_core_types::{DiagCode, Severity};
+use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::Finding;
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
 use tcl_compiler::analyser::AnalysisResult;
@@ -208,7 +208,10 @@ mod tests {
             .filter(|c| c.diag_section() == Some(tcl_core_types::DiagSection::Xc))
             .collect();
         assert_eq!(section, EMITTED, "the `xc` section is the translator's set");
-        let translator = include_str!("translator.rs");
+        let translator = concat!(
+            include_str!("translator.rs"),
+            include_str!("translator/ir_walk.rs")
+        );
         for code in EMITTED {
             assert!(
                 translator.contains(&format!("DiagCode::{code:?}")),

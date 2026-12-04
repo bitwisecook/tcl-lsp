@@ -102,7 +102,7 @@ fn braced_foreach_list_does_not_create_handler_barrier() {
 
 #[test]
 fn try_header_handler_barrier_blocks_scalar_constant_branch() {
-    use tcl_compiler::cfg_builder::{build_cfg_codegen_with_registry, build_cfg_with_registry};
+    use tcl_lowering::cfg_builder::{build_cfg_codegen_with_registry, build_cfg_with_registry};
     crate::install_surfaces();
 
     let registry = reg();
@@ -124,7 +124,7 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
             function.blocks.values().any(|block| {
                 block.statements.iter().any(|statement| {
                     statement.synthetic_marker()
-                        == Some(tcl_compiler::ir::SyntheticMarker::UnseenCall)
+                        == Some(tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall)
                 })
             }),
             "both inlined and deferred try paths must retain header effects"

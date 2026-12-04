@@ -23,7 +23,10 @@ use std::sync::Arc;
 use tcl_registry::value_transfer::{AnalysisTier, DeclineReason, DomainFact, FactView};
 
 impl FunctionUnit {
-    pub(crate) fn with_body_id(mut self, id: crate::ir::ProcedureId) -> Self {
+    pub(crate) fn with_body_id(
+        mut self,
+        id: tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Self {
         self.body_id = Some(id);
         self
     }
@@ -45,12 +48,14 @@ impl FunctionUnit {
     pub fn invocation_metadata_context<'a>(
         &'a self,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
         let input = self.source_metadata_input()?;
         if self.source_config.normalized() != input.lexer_config().normalized() {
             return None;
         }
-        crate::registry_invocation::InvocationMetadataContext::for_analysis_input(registry, input)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            registry, input,
+        )
     }
 
     /// Borrow source metadata only when this function and module retain the
@@ -61,11 +66,12 @@ impl FunctionUnit {
     pub fn invocation_metadata_context_for_module<'a>(
         &'a self,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
-    ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
-        let module_input =
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
-                .source_analysis_input()?;
+        module: &tcl_binding::command_binding::ir::Module,
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
+        let module_input = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            registry, module,
+        )?
+        .source_analysis_input()?;
         let input = self.source_metadata_input()?;
         if !std::ptr::eq(
             input.borrowed_context_registry(),
@@ -132,12 +138,13 @@ impl FunctionUnit {
     #[must_use]
     pub fn requires_native_math_binding_validation(&self) -> bool {
         self.cfg
+            .facts
             .implicit_math_invocations
             .iter()
             .any(|call| call.reached().is_none())
-            || !self.cfg.required_math_invocations.is_empty()
+            || !self.cfg.facts.required_math_invocations.is_empty()
             || !self.sccp.required_math_invocations.is_empty()
-            || !self.cfg.required_expression_preparations.is_empty()
+            || !self.cfg.facts.required_expression_preparations.is_empty()
             || !self.sccp.required_expression_preparations.is_empty()
     }
 
@@ -150,7 +157,7 @@ impl FunctionUnit {
     /// bound nor unbound, so no consumer reads it as either and every one
     /// stays silent on it.
     #[must_use]
-    pub fn existence(&self, symbol: crate::ssa::Symbol, point: ExistencePoint) -> FactView {
+    pub fn existence(&self, symbol: tcl_lowering::ssa::Symbol, point: ExistencePoint) -> FactView {
         if self.tier != AnalysisTier::Deep {
             return FactView::Top(DeclineReason::Unavailable(self.tier));
         }
@@ -226,7 +233,7 @@ impl FunctionUnit {
         &self,
         span: tcl_lexer::Span,
     ) -> Option<(crate::value_transfer::StatementId, usize)> {
-        let mut blocks: Vec<crate::cfg::BlockId> =
+        let mut blocks: Vec<tcl_binding::command_binding::cfg::BlockId> =
             self.sccp.executable_blocks.iter().copied().collect();
         blocks.sort_unstable();
         blocks.into_iter().find_map(|block| {
@@ -235,7 +242,7 @@ impl FunctionUnit {
                 .iter()
                 .enumerate()
                 .find_map(|(index, statement)| {
-                    let crate::ir::Statement::Call {
+                    let tcl_binding::command_binding::ir::Statement::Call {
                         tokens: Some(tokens),
                         ..
                     } = statement
@@ -258,5 +265,17 @@ impl FunctionUnit {
                     Some((crate::value_transfer::StatementId { block, index }, word))
                 })
         })
+    }
+}
+
+impl tcl_binding::command_binding::OriginalFunctionMetadataOwner for FunctionUnit {
+    fn source_metadata_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
+        Self::source_metadata_input(self)
+    }
+    fn has_invocation_metadata_context(&self, registry: tcl_registry::facts::FactView<'_>) -> bool {
+        self.invocation_metadata_context(registry).is_some()
+    }
+    fn source_lexer_config(&self) -> tcl_lexer::LexerConfig {
+        Self::source_lexer_config(self)
     }
 }

@@ -21,8 +21,8 @@
 
 use std::sync::Arc;
 
+use tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registered_instance_words_at;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::Arity;
 use tcl_registry::CommandSpec;
@@ -122,7 +122,7 @@ fn original_registered_inherited_provider_controls_schema_table_and_diagnostic_a
             .expect("genuine original named factory and alias lineage");
         assert_eq!(words.instance().lineage().len(), 1);
         assert!(words.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
         ));
         assert_eq!(
             words

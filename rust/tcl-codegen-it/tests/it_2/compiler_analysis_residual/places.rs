@@ -145,7 +145,7 @@ fn place_namespace_upvar_alias_resolves() {
     let cu = CompilationUnit::build_for(src, r.facts(), false);
     let fu = cu.fixture_function("::f").expect("proc");
     let ctx = context_before(fu, src, "set local 1");
-    let p = tcl_compiler::var_resolve::resolve_place("local", ctx, false, r.facts());
+    let p = tcl_binding::var_resolve::resolve_place("local", ctx, false, r.facts());
     assert_eq!(
         (p.kind, p.ns.as_str(), p.name.as_str(), p.dynamic),
         (PlaceKind::Scalar, "::ns", "v", false),
@@ -164,10 +164,9 @@ fn place_trace_target_marks_observed() {
     let fu = cu.fixture_function("::f").expect("proc");
     let ctx = context_before(fu, src, "set g 2");
     // The traced set holds the cell `g` names in this activation.
-    let g = tcl_compiler::var_resolve::resolve_place("g", ctx, false, r.facts());
+    let g = tcl_binding::var_resolve::resolve_place("g", ctx, false, r.facts());
     assert!(
-        ctx.traced
-            .contains(&tcl_compiler::var_resolve::cell_key(&g)),
+        ctx.traced.contains(&tcl_binding::var_resolve::cell_key(&g)),
         "trace add variable should record g as traced; g={g:?} traced={:?}",
         ctx.traced,
     );

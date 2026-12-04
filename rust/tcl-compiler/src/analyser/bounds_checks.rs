@@ -275,8 +275,8 @@ pub(crate) struct LoopTerminationCandidate {
 
 /// The variables the module may write where no function's statements show
 /// it: the names its callback scripts write and the names its variable
-/// traces watch ([`crate::ir::Module::deferred_writes`],
-/// [`crate::ir::Module::traced_variables`]), each spelled without a leading
+/// traces watch ([`tcl_binding::command_binding::ir::Module::deferred_writes`],
+/// [`tcl_binding::command_binding::ir::Module::traced_variables`]), each spelled without a leading
 /// `::`, and whether a computed name makes it any variable at all.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ModuleUnseenWrites {
@@ -288,7 +288,7 @@ pub(crate) struct ModuleUnseenWrites {
 
 impl ModuleUnseenWrites {
     /// What `module`'s callback scripts and variable traces may write.
-    pub(crate) fn of(module: &crate::ir::Module) -> Self {
+    pub(crate) fn of(module: &tcl_binding::command_binding::ir::Module) -> Self {
         Self {
             names: module
                 .deferred_writes
@@ -296,7 +296,8 @@ impl ModuleUnseenWrites {
                 .iter()
                 .chain(&module.traced_variables)
                 .map(|name| {
-                    crate::command_binding::trace_registrations::observation_key(name).to_owned()
+                    tcl_binding::command_binding::trace_registrations::observation_key(name)
+                        .to_owned()
                 })
                 .collect(),
             any: module.deferred_writes.any || module.has_dynamic_variable_trace,
@@ -306,11 +307,11 @@ impl ModuleUnseenWrites {
     /// Whether a callback script or a variable trace of the module may write
     /// `var`.
     pub(crate) fn may_write(&self, var: &str) -> bool {
-        crate::command_binding::trace_registrations::name_may_be_observed(
+        tcl_binding::command_binding::trace_registrations::name_may_be_observed(
             &self.names,
             var,
             self.any,
-            crate::command_binding::trace_registrations::ObservationPolicy::Module,
+            tcl_binding::command_binding::trace_registrations::ObservationPolicy::Module,
         )
     }
 }
@@ -927,7 +928,7 @@ fn literal_store(
                 return None;
             }
             let token = cmd.arg_tokens().get(index)?;
-            crate::value_transfer::literal_token_value(text, token.kind, &lexer_config)
+            tcl_lowering::word_values::literal_token_value(text, token.kind, &lexer_config)
         })
         .collect::<Option<_>>()?;
     let texts: Vec<String> = cooked.iter().map(|text| text.as_ref().to_owned()).collect();
@@ -1518,7 +1519,7 @@ fn cell_update_assignment(
             if cmd.arg_single_token().get(index) != Some(&true) {
                 return None;
             }
-            crate::value_transfer::literal_token_value(text, token.kind, config)
+            tcl_lowering::word_values::literal_token_value(text, token.kind, config)
         })
         .collect();
     let (Some(current), Some(cooked)) = (current, cooked) else {

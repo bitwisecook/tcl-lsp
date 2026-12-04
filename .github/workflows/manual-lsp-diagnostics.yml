@@ -133,19 +133,18 @@ jobs:
           cache-key: manual-lsp-browser
           cache-workspaces: rust/tcl-lsp-server-wasm
       - name: Install wasm-bindgen CLI
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Enable pinned npm
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: |
-          npm install -g corepack@0.36.0
-          corepack enable npm
+          bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
           cd editors/vscode
           active="$(npm --version)"
           case "$active" in 12.*) ;; *) echo "::error::expected npm 12, got $active"; exit 1 ;; esac
@@ -213,13 +212,13 @@ jobs:
           cache-key: manual-lsp-wasi
           cache-workspaces: rust/tcl-lsp-server-wasi
       - name: Install wasmtime
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install binaryen
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binaryen
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Build and exercise WASI LSP

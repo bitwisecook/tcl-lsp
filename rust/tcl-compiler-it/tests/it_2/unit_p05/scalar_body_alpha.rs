@@ -23,7 +23,7 @@ fn receipt(
     source: &str,
     profile: &str,
     proposed: &[u8],
-) -> Option<tcl_compiler::command_binding::OriginalScalarBodyAlphaRename> {
+) -> Option<tcl_binding::command_binding::OriginalScalarBodyAlphaRename> {
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
     let declaration = analysis.original_procedure_declarations().next()?;
     let owner = tcl_registry::model::ingress::static_context_for(profile);

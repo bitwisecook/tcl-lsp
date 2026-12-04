@@ -27,15 +27,15 @@
 fn analyse(
     source: &str,
     version: tcl_dialect::TclVersion,
-) -> tcl_compiler::command_binding::SourceCommandBindings {
+) -> tcl_binding::command_binding::SourceCommandBindings {
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
-    tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },

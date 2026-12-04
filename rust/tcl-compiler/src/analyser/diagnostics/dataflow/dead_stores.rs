@@ -23,28 +23,33 @@ use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 
 /// Bounded normal stores with literal values are diagnostic candidates.
 /// This does not establish that their possible compiler failure can be erased.
 fn reportable_dead_assignment(
-    statement: &crate::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     registry: tcl_registry::facts::FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> bool {
     match statement {
-        crate::ir::Statement::AssignConst { .. } => true,
-        crate::ir::Statement::AssignValue { value, .. } => !value.contains('['),
-        crate::ir::Statement::AssignExpr { expr, .. } => !crate::ir_helpers::expr_has_command(expr),
-        crate::ir::Statement::Call {
+        tcl_binding::command_binding::ir::Statement::AssignConst { .. } => true,
+        tcl_binding::command_binding::ir::Statement::AssignValue { value, .. } => {
+            !value.contains('[')
+        }
+        tcl_binding::command_binding::ir::Statement::AssignExpr { expr, .. } => {
+            !tcl_binding::ir_helpers::expr_has_command(expr)
+        }
+        tcl_binding::command_binding::ir::Statement::Call {
             tokens: Some(tokens),
             ..
         } => {
-            let Some(binding) = &tokens.source_binding else {
+            let Some(binding) = &tokens.facts.source_binding else {
                 return false;
             };
-            crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                 registry, context, tokens,
             )
             .and_then(|normal| {
@@ -94,7 +99,7 @@ struct DeadStoreVisibility<'a> {
 
 fn dead_store_has_visible_or_synthetic_effects(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     cell_name: &tcl_names::variable::VariableCellKey,
     var: &str,
     registry: tcl_registry::facts::FactView<'_>,
@@ -159,10 +164,10 @@ fn dead_store_has_visible_or_synthetic_effects(
 /// Supplied availability metadata grants no executable removal.
 fn reportable_dead_assignment_span(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     original_overwrite: bool,
     registry: tcl_registry::facts::FactView<'_>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     place_suppressed: &HashSet<(String, i32)>,
 ) -> Option<tcl_lexer::Span> {
     let block = fu.cfg.block_by_name(&definition.block)?;
@@ -241,7 +246,7 @@ impl Analyser {
     /// Name-level SSA folds `a(k)` / `a(j)` / `$a` to the base name `a`, so a
     /// later `set a(j) 2` looks like it overwrites `set a(k) 1` before any read
     /// — a false dead store when `a(k)` is in fact read.  Delegates to the
-    /// shared [`crate::place_bridge::element_writes_observed_by_reads`] (also
+    /// shared [`tcl_binding::place_bridge::element_writes_observed_by_reads`] (also
     /// used by the optimiser's O109), which resolves each element write to a
     /// [`Place`](tcl_names::place::Place) and consults the over-approximating
     /// [`overlap`](tcl_names::place::overlap).  Scalars keep the precise name-level
@@ -255,7 +260,7 @@ impl Analyser {
         self.registry
             .as_deref()
             .map_or_else(Default::default, |reg| {
-                crate::place_bridge::element_writes_observed_by_reads(
+                tcl_binding::place_bridge::element_writes_observed_by_reads(
                     &fu.cfg,
                     &fu.name,
                     reg.facts(),
@@ -298,7 +303,7 @@ impl Analyser {
     /// some other SSA version of the same variable is live, so
     /// this version's value never reaches a user.
     ///
-    /// Walks every dead [`Statement`](crate::ir::Statement) chain
+    /// Walks every dead [`Statement`](tcl_binding::command_binding::ir::Statement) chain
     /// in `fu.def_use`, checks that another version of the same
     /// variable has live uses, and emits a Hint at the dead
     /// statement's span.  When the variable's name has a
@@ -333,7 +338,7 @@ impl Analyser {
         cell_facts: &super::super::helpers::DiagnosticCellFacts,
         module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
 
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
@@ -456,7 +461,7 @@ impl Analyser {
     pub(in super::super) fn emit_conditional_declared_store_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
         scope_aliases: &HashSet<String>,
         cross_event_vars: &HashSet<String>,
     ) {
@@ -471,7 +476,9 @@ impl Analyser {
         else {
             return;
         };
-        for advice in crate::registry_invocation::conditional_declared_overwrite_advice(&report) {
+        for advice in
+            tcl_binding::registry_invocation::conditional_declared_overwrite_advice(&report)
+        {
             let name = advice.name();
             let base = crate::naming::split_array_name_braced(name, true).0;
             let span = advice.target();
@@ -525,7 +532,7 @@ impl Analyser {
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
 
         // Pre-compute, per block, the set of statement indices
         // that are dead stores.  Walk every dead Statement-kind
@@ -609,7 +616,7 @@ enum OverwriteDiagnostic {
 
 fn original_overwrite_advice(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
@@ -621,9 +628,9 @@ fn original_overwrite_advice(
     let block_id = fu.cfg.block_id(&definition.block)?;
     block.statements.get(index + 1)?;
     let first =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index).source_tokens()?;
-    let next =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index + 1).source_tokens()?;
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index).source_tokens()?;
+    let next = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index + 1)
+        .source_tokens()?;
     let first_metadata = original_store_metadata(fu, first, registry, module)?;
     let next_metadata = original_store_metadata(fu, next, registry, module)?;
     // Each point must retain its own actual generation. The second query does
@@ -631,7 +638,7 @@ fn original_overwrite_advice(
     if first_metadata.source_analysis_input() != next_metadata.source_analysis_input() {
         return None;
     }
-    if crate::registry_invocation::overwritten_local_store_advice(
+    if tcl_binding::registry_invocation::overwritten_local_store_advice(
         registry,
         Some(first_metadata),
         first,
@@ -641,7 +648,7 @@ fn original_overwrite_advice(
     {
         return Some(OverwriteDiagnostic::Closed);
     }
-    crate::registry_invocation::conditional_overwritten_local_store_advice(
+    tcl_binding::registry_invocation::conditional_overwritten_local_store_advice(
         registry,
         Some(first_metadata),
         first,
@@ -653,16 +660,15 @@ fn original_overwrite_advice(
 
 pub(super) fn original_store_metadata<'a>(
     function: &crate::compilation_unit::FunctionUnit,
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
-) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
     if let Some(module) = module {
         return module.original_invocation_metadata_for_function(function, tokens, registry);
     }
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_function(tokens, function, registry)?
         .context()
 }
@@ -671,11 +677,11 @@ pub(super) fn original_store_metadata<'a>(
 /// changes neither physical liveness nor store-removal permission.
 pub(super) fn original_unrepresented_use_advice(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
-        Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>>,
+        Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>>,
     >,
 ) -> bool {
     let Some(block) = fu.cfg.block_id(&definition.block) else {
@@ -685,21 +691,17 @@ pub(super) fn original_unrepresented_use_advice(
         return false;
     };
     let Some(tokens) =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
     else {
         return false;
     };
-    let Some(report) = layout.get_or_init(|| {
-        tokens
-            .source_binding
-            .as_ref()?
-            .declaration_flow_report(registry)
-    }) else {
+    let Some(report) =
+        layout.get_or_init(|| tokens.source_binding()?.declaration_flow_report(registry))
+    else {
         return false;
     };
     if !tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.invocation_site())
         .is_some_and(|site| report.owns_invocation(site))
     {
@@ -726,7 +728,7 @@ pub(super) fn original_unrepresented_use_advice(
                     return false;
                 };
                 let index = usize::try_from(usage.statement_index).unwrap_or(usize::MAX);
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                     .source_tokens()
                     .is_some_and(|tokens| {
                         tokens.words().iter().any(|word| {
@@ -740,11 +742,11 @@ pub(super) fn original_unrepresented_use_advice(
 
 fn original_unread_store_advice(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
-        Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>>,
+        Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>>,
     >,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
 ) -> bool {
@@ -755,23 +757,18 @@ fn original_unread_store_advice(
         return false;
     };
     let Some(tokens) =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
     else {
         return false;
     };
-    let report = layout.get_or_init(|| {
-        tokens
-            .source_binding
-            .as_ref()?
-            .declaration_flow_report(registry)
-    });
+    let report = layout.get_or_init(|| tokens.source_binding()?.declaration_flow_report(registry));
     let Some(report) = report else {
         return false;
     };
     let Some(metadata) = original_store_metadata(fu, tokens, registry, module) else {
         return false;
     };
-    crate::registry_invocation::conditional_unread_local_store_advice(
+    tcl_binding::registry_invocation::conditional_unread_local_store_advice(
         registry,
         Some(metadata),
         tokens,
@@ -785,9 +782,9 @@ fn original_unread_store_advice(
 /// write records carries no reportable liveness of its own.
 fn def_is_element_write(
     fu: &crate::compilation_unit::FunctionUnit,
-    def: &crate::def_use::DefSite,
+    def: &tcl_lowering::def_use::DefSite,
 ) -> bool {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     fu.cfg
         .block_by_name(&def.block)
         .and_then(|b| {

@@ -453,7 +453,7 @@ moving together ([command-spec-studio.md](../contracts/command-spec-studio.md)
 
 | change | where |
 |---|---|
-| Intern semantic keys at construction. Add a `ptr::eq` fast path on the stores. | `RegistrySemanticKey` (`tcl-registry/src/registry.rs`), `InvocationMetadataContext::matches_registry` (`tcl-compiler/src/registry_invocation/metadata_context.rs`) |
+| Intern semantic keys at construction. Add a `ptr::eq` fast path on the stores. | `RegistrySemanticKey` (`tcl-registry/src/registry.rs`), `InvocationMetadataContext::matches_registry` (`tcl-binding/src/registry_invocation/metadata_context.rs`) |
 | Return the published generation from a global atomic, never building a host. | `pack_hooks::evaluator_generation` (`tcl-registry/src/pack_hooks.rs`) |
 | Build the host per pack, on that pack's first slot, not per thread up front. Drop the eager build in the server's `with_pack_hooks`. | `hooks::ensure_thread_host` (`tcl-spectcl/src/hooks.rs`), `with_pack_hooks` (`tcl-lsp-server/src/lib.rs`) |
 | Add `OptionArity::OptionalFrom(&'static [&'static str])` and `OptionArity::OptionalUnlessDashed`, with loader spellings (`-arity optional-from {TRUE FALSE}`, `-arity optional-unless-dashed`). Rewrite UPF's 16 `-arity-hook` bodies to use them, and its `define_power_model` resolver as an `arg_role_count` row. | `tcl-registry/src/hover.rs` and every `OptionArity` reader; `tcl-spectcl/src/loader.rs`; studio form; `specs/upf.tclspec` |

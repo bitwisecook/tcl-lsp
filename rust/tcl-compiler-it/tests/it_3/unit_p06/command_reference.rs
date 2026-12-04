@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/command_reference.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceInvocationBinding;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::*;
 use tcl_names::command::BindingKind;
 //
 //
@@ -28,7 +28,7 @@ use tcl_names::command::BindingKind;
 //
 
 fn at(source: &str) -> SourceInvocationBinding {
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
         tcl_registry::CommandRegistry::build_default().facts(),
@@ -47,11 +47,11 @@ fn original_at(
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },
@@ -154,7 +154,7 @@ fn navigation_does_not_treat_instance_allocations_as_class_definitions() {
     crate::install_surfaces();
     let source = "oo::class create C {}; C create instance; set checkpoint READY";
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
         context.commands().facts(),
@@ -241,7 +241,7 @@ fn indirect_alias_reference_keeps_the_new_called_slot_after_class_rename() {
     crate::install_surfaces();
     let source = "oo::class create C {}; rename C savedClass; interp alias {} C {} list ALIAS; set ns ::; ${ns}C";
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
         context.commands().facts(),

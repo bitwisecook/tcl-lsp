@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashSet;
-use tcl_compiler::cfg;
-use tcl_compiler::slot_allocation::*;
-use tcl_compiler::ssa::SsaFunction;
+use tcl_binding::command_binding::cfg;
+use tcl_lowering::slot_allocation::*;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
 
 /// Lower `src`, build the analysis CFG for the named proc and its SSA.

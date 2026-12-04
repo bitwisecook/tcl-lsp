@@ -687,7 +687,7 @@ jobs:
           cache: false
       - name: Install cargo-nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: nextest@0.9.152
       - name: Validate revision and record original source
@@ -1115,7 +1115,7 @@ jobs:
           out = Path(os.environ["OUT"])
           root = Path.cwd()
           mounts = (root, Path(os.environ["RUNNER_TEMP"]))
-          packages = ("tcl-lsp-core", "tcl-lsp-db", "tcl-lsp-server")
+          packages = ("tcl-lsp-it", "tcl-lsp-db", "tcl-lsp-server")
           rows: list[Outcome] = [
               {"package": package, "state": "UNREACHED"} for package in packages
           ]
@@ -1758,7 +1758,7 @@ jobs:
       - name: Upload bounded original formatter experiment evidence
         if: always()
         timeout-minutes: 5
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: c84-formatter-original812-${{ github.run_id }}
           path: |
@@ -1804,9 +1804,9 @@ jobs:
           cache: false
       - name: Install original pinned Wasmtime CLI
         timeout-minutes: 5
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install original pinned wasi-sdk
         timeout-minutes: 10
         env:
@@ -1954,11 +1954,11 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasm-bindgen CLI
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
       - name: Set up original Node.js host
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Run exact original browser make command with bounded capture
@@ -2008,13 +2008,13 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasmtime CLI
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install original binaryen dependency
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binaryen
       - name: Set up original Node.js host
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Run exact original wasi make command with bounded capture
@@ -2334,7 +2334,7 @@ jobs:
             candidate/editors/jetbrains/*.gradle*
             candidate/editors/jetbrains/gradle/wrapper/gradle-wrapper.properties
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 

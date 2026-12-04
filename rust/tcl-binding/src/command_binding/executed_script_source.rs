@@ -1,0 +1,349 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Executed script sources selected from evaluated words: the literal-word
+//! coordinate proof that needs the effective invocation word.
+
+use super::Arc;
+use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+use tcl_lexer::LexerConfig;
+use tcl_names::command::CommandAllocationSite;
+use tcl_names::origin::{ExecutedScriptMapping, ExecutedScriptSource, SourceOriginId};
+use tcl_source::words::Provenance;
+use tcl_source::words::WordExpr;
+use tcl_syntax::word_rules::WordValueRules;
+
+/// Executed script constructors that read a word's effective invocation value.
+pub trait ExecutedScriptWords: Sized {
+    /// Select a frozen body value and prove a contiguous map only when the
+    /// original literal word's bytes agree with its evaluated value.
+    #[must_use]
+    fn from_word(
+        parent: CommandAllocationSite,
+        argument: usize,
+        word: &WordExpr,
+        value: &str,
+        config: LexerConfig,
+    ) -> Self;
+
+    /// Prove the contiguous source coordinate of an evaluated literal script.
+    /// The lexer owns token extent; decoded or substituted values receive no
+    /// authored coordinate. This is also the inline compiler's mapping seam.
+    #[must_use]
+    fn literal_word_base(
+        source: &str,
+        word: &WordExpr,
+        value: &str,
+        config: LexerConfig,
+    ) -> Option<u32>;
+}
+
+impl ExecutedScriptWords for ExecutedScriptSource {
+    fn from_word(
+        parent: CommandAllocationSite,
+        argument: usize,
+        word: &WordExpr,
+        value: &str,
+        config: LexerConfig,
+    ) -> Self {
+        let base = source_text(&parent.source)
+            .and_then(|source| Self::literal_word_base(source, word, value, config));
+        if let Some(base) = base {
+            return Self {
+                text: tcl_lexer::SourceImage::native(Arc::<[u8]>::from(value.as_bytes())),
+                origin: parent.source,
+                mapping: ExecutedScriptMapping::Contiguous { base },
+            };
+        }
+        if let Some(script) = source_text(&parent.source)
+            .and_then(|source| folded_braced_body(source, word, value, config))
+            .and_then(|(interior, base)| {
+                Self::contiguous(Arc::clone(&parent.source), interior, base)
+            })
+        {
+            return script;
+        }
+        Self::materialised(parent, vec![argument], value)
+    }
+
+    fn literal_word_base(
+        source: &str,
+        word: &WordExpr,
+        value: &str,
+        config: LexerConfig,
+    ) -> Option<u32> {
+        let rules = WordValueRules::from_config(&config);
+        (word.source().provenance == Provenance::Source
+            && effective_invocation_word(word, config.escapes, rules)
+                == EffectiveInvocationWord::Literal(value.to_owned()))
+        .then(|| literal_body_base(source, word, value))
+        .flatten()
+    }
+}
+
+pub(super) fn source_text(origin: &SourceOriginId) -> Option<&str> {
+    origin.try_text().ok()
+}
+
+fn folded_braced_body<'s>(
+    source: &'s str,
+    word: &WordExpr,
+    value: &str,
+    config: LexerConfig,
+) -> Option<(&'s str, u32)> {
+    if word.source().provenance != Provenance::Source {
+        return None;
+    }
+    let span = word.original_written_span(source)?;
+    let raw = source.get(span.as_range())?;
+    let interior = tcl_syntax::word_rules::whole_braced_word(raw)?;
+    tcl_names::origin::folds_to(interior, value, config)
+        .then(|| Some((interior, span.start().checked_add(1)?)))?
+}
+
+fn literal_body_base(source: &str, word: &WordExpr, value: &str) -> Option<u32> {
+    let span = word.original_written_span(source)?;
+    let raw = source.get(span.as_range())?;
+    if raw == value {
+        return Some(span.start());
+    }
+    let interior = match raw.as_bytes().first()? {
+        b'{' => tcl_syntax::word_rules::whole_braced_word(raw)?,
+        b'"' if raw.ends_with('"') => raw.get(1..raw.len().checked_sub(1)?)?,
+        _ => return None,
+    };
+    (interior == value)
+        .then(|| span.start().checked_add(1))
+        .flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn operand(source: &str, config: LexerConfig) -> (CommandAllocationSite, WordExpr) {
+        let command =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                .into_iter()
+                .next()
+                .unwrap();
+        let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            config,
+            &command,
+        );
+        (
+            CommandAllocationSite {
+                source: Arc::new(SourceOriginId::authored(&Arc::from(source))),
+                offset: 0,
+            },
+            tokens.words()[1].clone(),
+        )
+    }
+
+    #[test]
+    fn original_body_value_mapping_keeps_native_units_and_original_channels_separate() {
+        // Implementation contract: naming.source.original-native-script-body-value
+        // docs/design/analysis/name-resolution-proofs/original-native-script-body-value.md
+        for version in tcl_dialect::TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let config = LexerConfig::from_grammar(dialect.lexer_grammar);
+            let protocol = dialect.native_source_string_protocol().unwrap();
+            for image in [
+                tcl_lexer::SourceImage::document("catch {return 😀}"),
+                tcl_lexer::SourceImage::native(b"catch {return \xff}".as_slice()),
+            ] {
+                let origin = Arc::new(SourceOriginId::authored_image(image.clone()));
+                let parsed = tcl_lexer::native_script_words_in(
+                    image.clone(),
+                    tcl_lexer::Span::new(0, u32::try_from(image.len()).unwrap()),
+                    config,
+                )
+                .unwrap();
+                let word = &parsed.commands[0].words[1];
+                let captured = tcl_registry::native_compiler_words::NativeCompilerWords::capture(
+                    std::slice::from_ref(word),
+                    protocol,
+                )
+                .unwrap();
+                let value = captured.literal(0).unwrap();
+                let parent = CommandAllocationSite {
+                    source: Arc::clone(&origin),
+                    offset: 0,
+                };
+                let body = ExecutedScriptSource::from_original_word_value(
+                    parent.clone(),
+                    0,
+                    word,
+                    value,
+                    protocol,
+                );
+                assert_eq!(body.text.bytes(), value);
+                assert_eq!(body.text.channel(), tcl_lexer::SourceChannel::NativeValue);
+                if image.channel() == tcl_lexer::SourceChannel::NativeValue
+                    || version >= tcl_dialect::TclVersion::V9_0
+                {
+                    assert_eq!(body.mapping, ExecutedScriptMapping::Contiguous { base: 7 });
+                    assert_eq!(body.origin, origin);
+                } else {
+                    assert_eq!(body.mapping, ExecutedScriptMapping::Materialised);
+                    assert_ne!(body.origin, origin);
+                }
+                if image.channel() == tcl_lexer::SourceChannel::Document
+                    && version < tcl_dialect::TclVersion::V9_0
+                {
+                    let wrong_protocol = tcl_syntax::native_string::NativeStringProtocol::C(
+                        tcl_dialect::TclVersion::V9_1,
+                    );
+                    assert_eq!(
+                        ExecutedScriptSource::from_original_word_value(
+                            parent.clone(),
+                            0,
+                            word,
+                            value,
+                            wrong_protocol,
+                        )
+                        .mapping,
+                        ExecutedScriptMapping::Materialised
+                    );
+                }
+                let changed = ExecutedScriptSource::from_original_word_value(
+                    parent,
+                    0,
+                    word,
+                    b"return DIFFERENT",
+                    protocol,
+                );
+                assert_eq!(changed.mapping, ExecutedScriptMapping::Materialised);
+                assert_eq!(changed.text.bytes(), b"return DIFFERENT");
+                let foreign = CommandAllocationSite {
+                    source: Arc::new(SourceOriginId::authored_image(
+                        tcl_lexer::SourceImage::document("catch {return OTHER}"),
+                    )),
+                    offset: 0,
+                };
+                assert_eq!(
+                    ExecutedScriptSource::from_original_word_value(
+                        foreign, 0, word, value, protocol,
+                    )
+                    .mapping,
+                    ExecutedScriptMapping::Materialised
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn inline_nested_script_mapping_retains_its_final_brace() {
+        let source = "catch {expr {1 + 2}} value";
+        let config = LexerConfig::for_dialect("tcl8.6");
+        let (_, word) = operand(source, config);
+        let body = "expr {1 + 2}";
+        let base = ExecutedScriptSource::literal_word_base(source, &word, body, config).unwrap();
+        assert_eq!(&source[base as usize..base as usize + body.len()], body);
+        assert_eq!(source.as_bytes()[base as usize + body.len() - 1], b'}');
+        assert!(
+            ExecutedScriptSource::literal_word_base(source, &word, "expr {1 + 2", config).is_none()
+        );
+    }
+
+    #[test]
+    fn decoded_words_never_rebase_to_unmodified_authored_bytes() {
+        for (source, value, contiguous) in [
+            (r"catch {puts $literal}", "puts $literal", true),
+            (r#"catch "puts literal""#, "puts literal", true),
+            (r#"catch "puts \x41""#, "puts A", false),
+            (r#"catch "$body""#, "puts A", false),
+        ] {
+            let config = LexerConfig::default();
+            let (parent, word) = operand(source, config);
+            let script = ExecutedScriptSource::from_word(parent.clone(), 0, &word, value, config);
+            assert_eq!(script.text.bytes(), value.as_bytes());
+            assert_eq!(
+                matches!(script.mapping, ExecutedScriptMapping::Contiguous { .. }),
+                contiguous
+            );
+            if contiguous {
+                let start = usize::try_from(script.base()).unwrap();
+                assert_eq!(source.get(start..start + value.len()), Some(value));
+                assert_eq!(script.origin, parent.source);
+            } else {
+                assert_ne!(script.origin, parent.source);
+                assert_eq!(script.base(), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn list_body_uses_list_grammar_and_preserves_literal_dollar_bytes() {
+        let config = LexerConfig::default();
+        let source = r#"switch {x "puts $literal" y "puts \x41"}"#;
+        let (parent, word) = operand(source, config);
+        let value = r#"x "puts $literal" y "puts \x41""#;
+        let list = ExecutedScriptSource::from_word(parent.clone(), 0, &word, value, config);
+        let rules = WordValueRules::from_config(&config);
+        let literal = list.list_element(parent.clone(), 0, 1, rules).unwrap();
+        assert_eq!(literal.text.bytes(), b"puts $literal");
+        assert!(matches!(
+            literal.mapping,
+            ExecutedScriptMapping::Contiguous { .. }
+        ));
+        let escaped = list.list_element(parent, 0, 3, rules).unwrap();
+        assert_eq!(escaped.text.bytes(), b"puts A");
+        assert_eq!(escaped.mapping, ExecutedScriptMapping::Materialised);
+    }
+    #[test]
+    fn original_byte_body_keeps_native_channel_and_truthful_mapping() {
+        let source = tcl_lexer::SourceImage::native(b"catch {set x \xff\0tail}".as_slice());
+        let origin = Arc::new(SourceOriginId::authored_image(source.clone()));
+        let body = tcl_lexer::SourceImage::native(b"set x \xff\0tail".as_slice());
+        let retained =
+            ExecutedScriptSource::contiguous_image(Arc::clone(&origin), body.clone(), 7).unwrap();
+        assert_eq!(retained.text, body);
+        assert!(retained.try_text().is_err());
+        assert_eq!(retained.origin, origin);
+        assert_eq!(
+            retained.mapping,
+            ExecutedScriptMapping::Contiguous { base: 7 }
+        );
+        let parent = CommandAllocationSite {
+            source: origin,
+            offset: 0,
+        };
+        let evaluated = ExecutedScriptSource::materialised_image(parent, vec![0], body.clone());
+        assert_eq!(evaluated.text, body);
+        assert_eq!(evaluated.origin.source_image(), &body);
+        assert_eq!(evaluated.mapping, ExecutedScriptMapping::Materialised);
+        assert_ne!(evaluated.origin, retained.origin);
+    }
+
+    #[test]
+    fn document_origin_does_not_change_evaluated_body_parser_channel() {
+        let origin = Arc::new(SourceOriginId::authored(&Arc::from("catch {set x 1}")));
+        let retained = ExecutedScriptSource::contiguous(origin.clone(), "set x 1", 7).unwrap();
+        assert_eq!(
+            origin.source_image().channel(),
+            tcl_lexer::SourceChannel::Document
+        );
+        assert_eq!(
+            retained.text.channel(),
+            tcl_lexer::SourceChannel::NativeValue
+        );
+        assert_eq!(retained.origin, origin);
+    }
+}

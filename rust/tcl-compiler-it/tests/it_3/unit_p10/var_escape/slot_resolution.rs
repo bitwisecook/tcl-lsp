@@ -21,8 +21,10 @@
 
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::Script;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::var_escape::slot_resolution::*;
 use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
 use tcl_lexer::Span;
@@ -49,7 +51,7 @@ fn original_typed_slot_names_preserve_literal_data_under_actual_lookup_policy() 
         let registry = context.commands();
         let profile = registry.profile().unwrap();
         let source = "namespace eval N {}; proc p {} {set {$literal} 1; set {[literal]} 2; set {} 3; set N::x 4}";
-        let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+        let module = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
             source,
             registry.facts(),
             tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -78,7 +80,7 @@ fn typed_slot_data_refuses_changed_or_unowned_original_names() {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
     let profile = registry.profile().unwrap();
-    let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
         "proc p {} {set {$literal} 1}",
         registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -97,7 +99,8 @@ fn typed_slot_data_refuses_changed_or_unowned_original_names() {
     }
     assert!(assign_local_slots(&changed, &ProcEscapeSummary::default(), &[]).is_empty());
     let mut missing = procedure.body.clone();
-    missing.command_binding_sites = tcl_compiler::ir::CommandBindingSites::default();
+    missing.command_binding_sites =
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     assert!(assign_local_slots(&missing, &ProcEscapeSummary::default(), &[]).is_empty());
     let mut unowned = assign_const("$literal", "1");
     if let Statement::AssignConst { name_braced, .. } = &mut unowned {
@@ -125,7 +128,7 @@ fn actual_bytecode_frameless_handler_roles_preserve_other_local_slots() {
     let profile = registry.profile().unwrap();
     for head in ["list", "::list"] {
         let source = format!("proc p {{}} {{set x 1; {head} value}}");
-        let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+        let module = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
             &source,
             registry.facts(),
             tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -150,7 +153,7 @@ fn original_global_handler_does_not_supply_local_slot_frame() {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
     let profile = registry.profile().unwrap();
-    let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
         "set x 1; list value",
         registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -161,13 +164,8 @@ fn original_global_handler_does_not_supply_local_slot_frame() {
         .retained_source_tokens_for_statement(&module.top_level.statements[1])
         .unwrap();
     assert_eq!(
-        tokens
-            .source_binding
-            .as_ref()
-            .unwrap()
-            .variable_context
-            .frame_kind,
-        tcl_compiler::var_resolve::VariableFrameKind::Global
+        tokens.source_binding().unwrap().variable_context.frame_kind,
+        tcl_binding::var_resolve::VariableFrameKind::Global
     );
     assert!(assign_local_slots(&module.top_level, &ProcEscapeSummary::default(), &[]).is_empty());
 }
@@ -179,11 +177,11 @@ fn original_global_handler_does_not_supply_local_slot_frame() {
 fn authored_source_name_roles_cannot_donate_normal_slot_eligibility() {
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir("set x 1; puts value", registry.facts());
-    assert!(module.source_entry.native_entry.is_none());
+    let module = tcl_lowering::lowering::lower_to_ir("set x 1; puts value", registry.facts());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(matches!(
         &module.top_level.statements[1],
-        tcl_compiler::Statement::Call { .. }
+        tcl_binding::command_binding::ir::Statement::Call { .. }
     ));
     assert!(assign_local_slots(&module.top_level, &ProcEscapeSummary::default(), &[]).is_empty());
 }

@@ -123,6 +123,10 @@ const KNOWN_UNBACKED: &[(&str, &str)] = &[
         "TIP 745 (Tcl 9.1) IEEE remainder with low quotient bits; unsupported in runtime/rust",
     ),
     (
+        "tcl::clock::ConvertLocalToUTC",
+        "The Tcl 9 clock worker is not registered by the WASM runtime.",
+    ),
+    (
         "tcl::unsupported::grapheme",
         "Tcl 9.1.0 grapheme-cluster ensemble; requires UAX #29 segmentation tables absent from runtime/rust",
     ),

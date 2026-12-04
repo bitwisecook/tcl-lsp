@@ -23,10 +23,11 @@ use super::{
     BranchFold, BuiltinFoldInputs, EdgeRefinement, EnumeratedLoop, ModuleRun, SccpResult,
     TraceInputs, cfg_order, compute_predecessors,
 };
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::LatticeValue;
@@ -56,18 +57,18 @@ pub(super) use statements::typed_element_write_base;
 /// What a run must assume of the whole function when only the blocks an
 /// `executable` filter admits can run: the names it keeps overdefined
 /// ([`escaping_names`]) and whether a computed name may write or destroy any
-/// place ([`crate::dynamic_names::dynamic_name_barrier_in`]).
+/// place ([`tcl_binding::dynamic_names::dynamic_name_barrier_in`]).
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct RunHazards {
     escaping: HashSet<String>,
     computed_writes: bool,
-    caller_frame: crate::dynamic_names::DynamicNameBarrier,
+    caller_frame: tcl_binding::dynamic_names::DynamicNameBarrier,
 }
 
 impl RunHazards {
     pub(super) fn of(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> bool) -> Self {
         let trace = inputs.trace.with_callback_writes_as_traces();
-        let names = crate::dynamic_names::dynamic_name_barrier_in(
+        let names = tcl_binding::dynamic_names::dynamic_name_barrier_in(
             inputs.cfg,
             trace.registry,
             solve_lexer_config(trace),
@@ -84,7 +85,7 @@ impl RunHazards {
             computed_writes: names.writes
                 || names.destroys
                 || callback_writes_any(inputs.cfg, trace.deferred_writes, executable),
-            caller_frame: inputs.cfg.caller_frame_barrier_in(executable),
+            caller_frame: inputs.cfg.facts.caller_frame_barrier_in(executable),
         }
     }
 
@@ -107,7 +108,7 @@ impl RunHazards {
 /// does not hold is another function's, which may run.
 pub(super) fn callback_writes_any(
     cfg: &CfgFunction,
-    deferred: &crate::ir::DeferredWrites,
+    deferred: &tcl_binding::command_binding::ir::DeferredWrites,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> bool {
     if !deferred.any || deferred.any_sites.is_empty() {
@@ -118,13 +119,7 @@ pub(super) fn callback_writes_any(
         .iter()
         .filter(|(id, _)| !executable(id))
         .flat_map(|(_, block)| &block.statements)
-        .filter_map(|statement| {
-            statement
-                .tokens()?
-                .source_binding
-                .as_ref()?
-                .invocation_site()
-        })
+        .filter_map(|statement| statement.tokens()?.source_binding()?.invocation_site())
         .collect();
     deferred.any_beyond(|site| skipped.contains(site))
 }
@@ -196,7 +191,8 @@ pub(super) fn drive(mut solve: impl FnMut(&Round) -> Solved) -> SccpResult {
 pub(crate) struct SolveInputs<'a> {
     pub(crate) cfg: &'a CfgFunction,
     pub(crate) ssa: &'a SsaFunction,
-    pub(crate) param_constants: Option<&'a HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    pub(crate) param_constants:
+        Option<&'a HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     pub(crate) policy: FoldPolicy,
     pub(crate) extra_escaping: &'a HashSet<String>,
     pub(crate) trace: TraceInputs<'a>,
@@ -213,7 +209,7 @@ impl<'a> SolveInputs<'a> {
         escaping: &HashSet<String>,
     ) -> LatticeDriver<'a> {
         LatticeDriver::new(trace, self.folds, self.policy, escaping)
-            .with_cfg_metadata(&self.cfg.metadata_context)
+            .with_cfg_metadata(&self.cfg.facts.metadata_context)
             .in_module(self.cfg, self.module)
     }
 }
@@ -254,7 +250,7 @@ fn solve_lexer_config(trace: TraceInputs<'_>) -> tcl_lexer::LexerConfig {
     trace.existence.map_or_else(
         || {
             trace.source_metadata_input.map_or_else(
-                || crate::dynamic_names::lexer_config_for(trace.registry),
+                || tcl_binding::dynamic_names::lexer_config_for(trace.registry),
                 tcl_model::input::ResolvedAnalysisInput::lexer_config,
             )
         },
@@ -468,7 +464,7 @@ fn escaping_names(
     owned: Option<&HashSet<String>>,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> HashSet<String> {
-    let mut escaping = crate::var_observability::analyse_executable_var_observability(
+    let mut escaping = tcl_lowering::var_observability::analyse_executable_var_observability(
         cfg,
         trace.registry,
         executable,
@@ -505,7 +501,7 @@ struct RegionShape {
     /// exception edge that is no region entry.
     throwing: HashSet<BlockId>,
     /// The region entries, by the block that holds the body's first command.
-    pub(super) entries: HashMap<BlockId, Vec<crate::cfg::RegionEntry>>,
+    pub(super) entries: HashMap<BlockId, Vec<tcl_binding::command_binding::cfg::RegionEntry>>,
     /// The region entries' edges.
     entry_edges: HashSet<(BlockId, BlockId)>,
 }
@@ -523,7 +519,8 @@ impl RegionShape {
             .filter(|edge| !entry_edges.contains(edge))
             .map(|&(from, _)| from)
             .collect();
-        let mut entries: HashMap<BlockId, Vec<crate::cfg::RegionEntry>> = HashMap::new();
+        let mut entries: HashMap<BlockId, Vec<tcl_binding::command_binding::cfg::RegionEntry>> =
+            HashMap::new();
         for entry in &cfg.region_entries {
             entries.entry(entry.first).or_default().push(*entry);
         }
@@ -594,7 +591,7 @@ pub(super) struct Clobber {
 
 impl Clobber {
     /// The clobber a statement's computed-name facts state.
-    fn of_names(barrier: crate::dynamic_names::DynamicNameBarrier) -> Self {
+    fn of_names(barrier: tcl_binding::dynamic_names::DynamicNameBarrier) -> Self {
         Self {
             writes: barrier.writes,
             destroys: barrier.destroys,
@@ -722,13 +719,13 @@ pub(crate) fn is_externally_mutable(
 /// the names that escape the function, whether a dynamic variable trace may
 /// fire, and the fresh versions each marker for a call to code the module
 /// cannot see in the block gives the names live after it
-/// ([`crate::ssa::SsaFunction::value_clobbers`]).
+/// ([`tcl_lowering::ssa::SsaFunction::value_clobbers`]).
 #[derive(Clone, Copy)]
 pub(super) struct StatementInputs<'a> {
     pub(super) block: BlockId,
     pub(super) escaping: &'a HashSet<String>,
     pub(super) has_dynamic_variable_trace: bool,
-    pub(super) clobbers: Option<&'a crate::ssa::BlockValueClobbers>,
+    pub(super) clobbers: Option<&'a tcl_lowering::ssa::BlockValueClobbers>,
     /// The opaque `catch` bodies the enumeration may run, when the run has
     /// them.
     pub(super) catches: Option<CatchBodies<'a>>,
@@ -739,7 +736,7 @@ pub(super) struct StatementInputs<'a> {
 /// none of.
 #[derive(Clone, Copy)]
 pub(super) struct CatchBodies<'a> {
-    bodies: &'a HashMap<tcl_lexer::Span, crate::ir::Script>,
+    bodies: &'a HashMap<tcl_lexer::Span, tcl_binding::command_binding::ir::Script>,
     external: &'a dyn Fn(&str) -> bool,
 }
 

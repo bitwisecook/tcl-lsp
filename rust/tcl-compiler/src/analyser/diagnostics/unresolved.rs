@@ -27,8 +27,8 @@ use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
-use crate::command_binding::SourceCommandSlotPresence;
-use crate::signature_scan::types::SignatureCommandLookup;
+use tcl_binding::command_binding::SourceCommandSlotPresence;
+use tcl_binding::signature_scan::types::SignatureCommandLookup;
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
@@ -62,7 +62,7 @@ impl Analyser {
     /// End each `W123` whose call widens with the sentence that says so
     /// ([`widening_hint`]), decided by the fact the widening reads: the flow
     /// graph of `cu` puts the marker for a call to code the module cannot see
-    /// ([`crate::ir::SyntheticMarker::UnseenCall`]) over the call, at the top
+    /// ([`tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall`]) over the call, at the top
     /// level, in a `namespace eval` body and in a procedure's own frame
     /// alike. A report whose call no marker covers — one the graph does not
     /// lower where it is written, as an `uplevel #0` body's — ends as it was.
@@ -76,8 +76,8 @@ impl Analyser {
             .chain(cu.body_lowering_functions().map(|(_, function)| function))
             .flat_map(|unit| unit.cfg.blocks.values())
             .flat_map(|block| &block.statements)
-            .filter(|statement| crate::ssa::is_unseen_call_marker(statement))
-            .map(crate::ir::Statement::span)
+            .filter(|statement| tcl_lowering::ssa::is_unseen_call_marker(statement))
+            .map(tcl_binding::command_binding::ir::Statement::span)
             .collect();
         let widening: Vec<(tcl_lexer::Span, String)> = self
             .result
@@ -249,10 +249,10 @@ impl Analyser {
         &self,
         name: &str,
         range: tcl_lexer::Span,
-        lookup: crate::signature_scan::types::SignatureCommandLookup,
+        lookup: tcl_binding::signature_scan::types::SignatureCommandLookup,
         is_mathfunc_call: bool,
     ) -> SourceCommandSlotPresence {
-        use crate::command_binding::SourceCommandSlotPresence as Presence;
+        use tcl_binding::command_binding::SourceCommandSlotPresence as Presence;
         if name.starts_with('$') || name.starts_with('[') {
             return Presence::unavailable();
         }
@@ -283,7 +283,7 @@ impl Analyser {
                 })
         } else {
             match lookup {
-                crate::signature_scan::types::SignatureCommandLookup::InvocationHead => {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead => {
                     let selected = super::super::scope::selected_jim_method_body_span_at(
                         &self.result.global_scope,
                         offset,
@@ -301,15 +301,15 @@ impl Analyser {
                     selected
                         .unwrap_or_else(|| self.head_identities.diagnostic_slot_presence_at(offset))
                 }
-                crate::signature_scan::types::SignatureCommandLookup::ConsumedName { .. } => self
+                tcl_binding::signature_scan::types::SignatureCommandLookup::ConsumedName { .. } => self
                     .head_identities
                     .diagnostic_command_slot_presence_at(name, offset),
-                crate::signature_scan::types::SignatureCommandLookup::DeferredReference
-                | crate::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
-                | crate::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
+                tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference
+                | tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
+                | tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleDispatch {
                     ..
                 }
-                | crate::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
+                | tcl_binding::signature_scan::types::SignatureCommandLookup::PossibleConsumedName {
                     ..
                 } => Presence::unavailable(),
             }
@@ -333,9 +333,9 @@ impl Analyser {
     /// A selected authored class call supplies conditional source evidence.
     fn jim_call_has_source_evidence(
         &self,
-        invocation: &crate::signature_scan::types::SignatureCommandInvocation,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     ) -> bool {
-        use crate::registry_invocation::source_structure::{
+        use tcl_binding::registry_invocation::source_structure::{
             source_authored_jim_call_at, trace_jim_source_option,
         };
 
@@ -491,7 +491,7 @@ impl Analyser {
 
     fn emit_deleted_alias_target(
         &mut self,
-        invocation: &crate::signature_scan::types::SignatureCommandInvocation,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     ) {
         if invocation.lookup != SignatureCommandLookup::InvocationHead
             || invocation.is_mathfunc_call
@@ -526,7 +526,7 @@ impl Analyser {
     #[cfg(debug_assertions)]
     fn trace_unresolved_math_invocations(
         &self,
-        invocations: &[crate::signature_scan::types::SignatureCommandInvocation],
+        invocations: &[tcl_binding::signature_scan::types::SignatureCommandInvocation],
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_MATH_SUBJECT").is_some() {
             for invocation in invocations {
@@ -548,7 +548,7 @@ impl Analyser {
 
     fn unresolved_source_subject(
         &self,
-        invocation: &crate::signature_scan::types::SignatureCommandInvocation,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::DiagnosticSubject> {
         use super::super::{DiagnosticSubject, SourceUnresolvedMathFunctionSubject};
@@ -629,7 +629,7 @@ impl Analyser {
     ) -> Vec<super::super::diagnostic_registry::OriginalDiagnosticInvocation> {
         // naming.diagnostic.original-package-source-advice
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-package-source-advice.md
-        use crate::signature_scan::types::SignatureCommandLookup;
+        use tcl_binding::signature_scan::types::SignatureCommandLookup;
         let context = self.analysis_context();
         let mut offsets = HashSet::new();
         self.result
@@ -643,7 +643,7 @@ impl Analyser {
             .filter_map(|invocation| invocation.lookup.offset(invocation.range))
             .filter(|offset| offsets.insert(*offset))
             .filter_map(|offset| {
-                crate::registry_invocation::source_structure::source_registry_words_at(
+                tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                     &self.source,
                     &self.result,
                     offset,
@@ -662,7 +662,7 @@ impl Analyser {
         &self,
         invocations: &[super::super::diagnostic_registry::OriginalDiagnosticInvocation],
     ) -> Vec<(
-        crate::registry_invocation::source_structure::OriginalSourcePackageReference,
+        tcl_binding::registry_invocation::source_structure::OriginalSourcePackageReference,
         bool,
     )> {
         invocations
@@ -701,7 +701,7 @@ impl Analyser {
         let invocations = self.original_package_advice_invocations();
         let references = self.source_package_references(&invocations);
         let insert_offset =
-            crate::registry_invocation::source_structure::original_package_require_insert_offset(
+            tcl_binding::registry_invocation::source_structure::original_package_require_insert_offset(
                 &self.source,
                 &self.result,
             );

@@ -19,12 +19,12 @@
 //! Moved from `tcl-compiler/src/command_binding/source_name_lookup.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::SourceInvocationBinding;
 
 use tcl_core_types::ByteCommandSlot;
 use tcl_core_types::NameBytes;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
@@ -60,13 +60,13 @@ fn original(
         policy,
     )
     .unwrap();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     );
     let binding =
@@ -141,14 +141,14 @@ fn original_package_index_handlers_retain_each_genuine_registration_point() {
         for (source, head, expected, registration_from) in cases {
             let image = SourceImage::document(source);
             let bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     config,
                     registry.facts(),
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(dialect),
                         native_compilation:
-                            tcl_compiler::environment_ingress::authoring_native_compilation(),
+                            tcl_model::environment_ingress::authoring_native_compilation(),
                         ..Default::default()
                     },
                 );
@@ -201,7 +201,7 @@ fn original_package_index_unknown_entry_value_cannot_close_registration_argv() {
     let source = "set {auto_index(p\\u0000tail)} [list source [file join $dir p.tcl]]";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = LexerConfig::from_grammar(registry.profile().unwrap().grammar);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         config,
         registry.facts(),
@@ -209,14 +209,14 @@ fn original_package_index_unknown_entry_value_cannot_close_registration_argv() {
     assert!(bindings.original_completed_command_world().is_none());
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &SourceImage::document(source).source_map(),
         config,
         &segment,
     );
     bindings.stamp_original_tokens(&mut tokens);
     assert!(
-        tcl_compiler::registry_invocation::normal_transfer_invocation(
+        tcl_binding::registry_invocation::normal_transfer_invocation(
             registry.facts(),
             None,
             &tokens
@@ -225,7 +225,7 @@ fn original_package_index_unknown_entry_value_cannot_close_registration_argv() {
     );
     // Braced source retains the ASCII escape spelling in its array index;
     // it is a different producer from an evaluated counted-NUL name.
-    let native = tcl_compiler::registry_invocation::original_native_compiler_words(
+    let native = tcl_binding::registry_invocation::original_native_compiler_words(
         &SourceImage::document(source),
         tokens.words(),
         0,
@@ -321,13 +321,13 @@ fn original_receiver_lookup_searches_object_helpers_then_global() {
             )
             .unwrap();
             let bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     config,
                     registry.facts(),
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(dialect),
-                        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+                        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
                     },
                 );
             let binding = bindings.invocation_at_source(word, start);

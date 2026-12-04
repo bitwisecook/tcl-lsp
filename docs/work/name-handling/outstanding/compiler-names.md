@@ -19,7 +19,7 @@ Shared Arc completion-receipt experiment is applied but unaccepted. `/tmp/names-
 
 ## Review note — AuthoredSimulation structure admission (2026-10-29, held for independent review)
 
-Where: `rust/tcl-compiler/src/registry_invocation.rs` `authored_simulation_structure_is_supported` (~606); `SourceInvocationBinding::reached_in_closed_world` (command_binding.rs ~2235); `OriginalCompilationLookupAdvice::closed_authored_simulation_source_lookup` (declaration_layout.rs ~3198). Uncommitted on WORK.
+Where: `rust/tcl-binding/src/registry_invocation.rs` `authored_simulation_structure_is_supported` (~606); `SourceInvocationBinding::reached_in_closed_world` (command_binding.rs ~2235); `OriginalCompilationLookupAdvice::closed_authored_simulation_source_lookup` (declaration_layout.rs ~3198). Uncommitted on WORK.
 Predicate. Let `bodiless` mean that no selected role is Body, OpaqueScript, LoopVarList, ParamList or StaticVarList. Let `reached` mean that the binding has a lookup state in a world that is neither opaque nor unclosed, and that its proved handler target is registry-backed. A structure under AuthoredSimulation purpose is admitted only when (1) and (2) hold, plus the unchanged schema checks in (3):
 1. Either the declaration or compiler advice exists and passes `closed_authored_simulation_source_lookup`, or there is no advice and `reached` holds.
 2. Every word that must be simulated is static: a literal, braced literal or sole whole-scalar variable. For `reached && bodiless` that means only the head word and the role-bearing words; otherwise it means every word.
@@ -701,7 +701,7 @@ The run restarted from main at 15:06:56Z after coordinator Git CLEAR on fabfda18
 
 Post-rebase R1 public diagnosis PASSED at17:27:36Z: 1aggregate/54subcases, zero world mismatches, 14positive and40negative cases across Tcl8.6/9.0. All ten old positive mismatches now match, all fourteen new deferred negatives match, and every subcase passes the nonempty body-return inventory/original_lookup assertions. Build13m29s, harness254.76s, cargo0/logger0, no warnings/errors. Registry retention fact and three unexecuted registry tests were compiler-owned; names applied only the R1 consumer/aggregate assertions. Before/after manifests retain6510Rust/C/manifest inputs, with zero source changes while HEAD advanced de4455665→a1ddcd570 through the coordinator's HEAD/index-only checkpoint. This is source-continuity attribution for this diagnosis, not a full source-audit or zero-P2F admission. Source/provider/linked-library/executable receipts and complete cases are in compiler-names/g4-public-r1-*. The owned probe was removed, fresh artifacts preserved and lock handed to compiler C6 at17:27:36Z. Original canonical g4/ZZ/eight and LSP checks remain required after C6/coherent batch. The later coordinator batch now applies shared API/lint/OO/N01 plus dict-for changes as recorded in Resume; W210/N13 remain parked. Its typecheck/acceptance has not yet run.
 
-1. **R1 guardrail plus global hook guard** (`rust/tcl-compiler/src/command_binding.rs`). Coordinator rulings of 11:20Z and 12:50Z.
+1. **R1 guardrail plus global hook guard** (`rust/tcl-binding/src/command_binding.rs`). Coordinator rulings of 11:20Z and 12:50Z.
    - `command_world_closed_on_normal_return(target, facts)`. A handler without a closed receipt keeps the completed world only when it:
      - resolves to an unperturbed registry `Builtin` with no prefix;
      - has complete argument roles and a selected subcommand;

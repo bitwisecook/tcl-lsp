@@ -28,15 +28,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_registry::model::semantic::SemanticContext;
 
-use crate::cfg::BlockId;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{CommandTokens, Statement};
-use crate::registry_invocation::InvocationMetadataContext;
 use crate::representation_plan::{SharingState, VarStorage};
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::ssa::Symbol;
 use crate::types::{TypeLattice, TypeShape};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary, analyse_var_escape_cu_with_registry};
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_lowering::ssa::Symbol;
 
 mod authored_source;
 pub use authored_source::{
@@ -88,7 +88,7 @@ pub struct DirectCallSiteId {
     /// Genuine retained Module issuer, including the top-level body owner.
     pub module_id: tcl_core_types::ProcedureModuleId,
     /// Actual retained caller body; `None` denotes the top level.
-    pub body_id: Option<crate::ir::ProcedureId>,
+    pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Caller display, retained separately from body identity.
     pub function: String,
     /// CFG block identity.
@@ -104,7 +104,7 @@ pub struct DirectCallSiteId {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ProcedureIdentity {
     /// Exact Module-issued declaration identity, independent of its label.
-    pub id: crate::ir::ProcedureId,
+    pub id: tcl_binding::command_binding::ir::ProcedureId,
     /// Declaration display; no callable name or allocation authority.
     pub qualified_name: String,
     /// Definition source-span start.
@@ -119,7 +119,7 @@ pub struct SsaValueIdentity {
     /// Genuine retained Module issuer, including the top-level body owner.
     pub module_id: tcl_core_types::ProcedureModuleId,
     /// Actual retained body owning the local SSA namespace.
-    pub body_id: Option<crate::ir::ProcedureId>,
+    pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Body display; local symbols are joined through `body_id`.
     pub function: String,
     /// Function-local interned variable symbol.
@@ -176,7 +176,7 @@ impl CommonAotCoverageDecline {
 pub struct CommonAotProofPlan {
     environment: CommonAotEnvironment,
     direct_calls: BTreeMap<DirectCallSiteId, DirectProcDecision>,
-    declined_direct_callees: BTreeSet<crate::ir::ProcedureId>,
+    declined_direct_callees: BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
     semantic_calls: BTreeMap<DirectCallSiteId, SemanticCallDecision>,
     closed_program_coverage: ClosedProgramCoverageDecision,
     materialisable_slots: BTreeMap<SsaValueIdentity, MaterialisableSlotDecision>,
@@ -195,7 +195,7 @@ impl AotMetadataSelection {
         self,
         function: &'a FunctionUnit,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) -> Option<InvocationMetadataContext<'a>> {
         match self {
             Self::Standalone(context) => context.map(InvocationMetadataContext::from),
@@ -338,7 +338,10 @@ impl CommonAotProofPlan {
     /// must therefore treat a decline naming the same callee as proof that the
     /// selected sites do not exhaust its callers.
     #[must_use]
-    pub fn has_declined_direct_call_to(&self, callee: crate::ir::ProcedureId) -> bool {
+    pub fn has_declined_direct_call_to(
+        &self,
+        callee: tcl_binding::command_binding::ir::ProcedureId,
+    ) -> bool {
         self.declined_direct_callees.contains(&callee)
     }
 
@@ -382,7 +385,7 @@ impl CommonAotProofPlan {
     pub fn declared_argument_for_incoming_read(
         &self,
         procedure: &ProcedureIdentity,
-        read: &crate::ssa::SsaIncomingSlotRead,
+        read: &tcl_lowering::ssa::SsaIncomingSlotRead,
     ) -> Option<(&DeclaredArgumentIdentity, &DeclaredArgumentEvidence)> {
         self.declared_arguments
             .iter()
@@ -442,10 +445,11 @@ fn call_sites<'a>(
             if ssa_block.statements.get(index).is_none() {
                 continue;
             }
-            let original = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                &function.cfg.command_binding_sites,
-                statement,
-            );
+            let original =
+                tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                    &function.cfg.command_binding_sites,
+                    statement,
+                );
             let (command, args) = if let Statement::Call { command, args, .. } = statement {
                 (command.clone(), args.clone())
             } else {

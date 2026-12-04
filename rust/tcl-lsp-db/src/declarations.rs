@@ -31,8 +31,8 @@ pub struct FileOriginalProcedureFacts {
     pub(super) input: tcl_model::input::ResolvedAnalysisInput,
     image: tcl_lexer::SourceImage,
     declarations: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     >,
 }
@@ -51,8 +51,8 @@ impl FileOriginalProcedureFacts {
     #[must_use]
     pub fn declarations(
         &self,
-    ) -> &[tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ProcDef,
+    ) -> &[tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ProcDef,
     >] {
         &self.declarations
     }
@@ -66,15 +66,17 @@ pub fn file_original_procedure_facts(
 ) -> Option<Arc<FileOriginalProcedureFacts>> {
     let input = walked_document_input(db, file, config).ok()?;
     let analysis = file_analysis(db, file, config);
-    let (image, source_config) =
-        tcl_compiler::source_graph::current_analysis(file.text(db), &analysis)?;
+    let (image, source_config) = tcl_binding::command_binding::body_report::current_analysis(
+        file.text(db),
+        analysis.as_ref(),
+    )?;
     if analysis.resolved_input.as_ref() != Some(input.as_ref())
         || source_config != input.lexer_config()
     {
         return None;
     }
     let context = input.context_registry();
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         context.commands().facts(),
         &input,
         source_config,

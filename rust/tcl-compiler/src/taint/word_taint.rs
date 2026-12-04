@@ -22,10 +22,11 @@ use super::definition_taint::var_taint;
 use super::sink_warnings::static_word_expr_value;
 use super::substitution_taint::{retained_taint_substitution, substitution_word_taint};
 use super::{TaintColour, TaintCtx, TaintLattice, TaintProvenance};
-use crate::ssa::{Symbol, ValueKey};
-use crate::value_shapes::parse_command_substitution_with_config;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_lexer::{Lexer, SourceMap, Span, TokenType, backslash_subst_in};
+use tcl_lowering::ssa::{Symbol, ValueKey};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
 /// Infer the taint of an argument word from already-known per-variable
@@ -106,7 +107,7 @@ fn word_taint_step(word: &str, ctx: TaintCtx<'_>) -> WordTaintStep {
     // its compatibility text cannot invent a whole-word substitution.
     if let Some(source_word) = ctx.source_word {
         if let Some(nested) =
-            crate::word_subst::whole_word_command_tokens(source_word, ctx.lexer_config())
+            tcl_binding::word_subst::whole_word_command_tokens(source_word, ctx.lexer_config())
         {
             let Some(command) = nested.argv_texts.first() else {
                 return WordTaintStep::Done(TaintLattice::tainted());
@@ -320,7 +321,7 @@ pub(super) fn retained_word_source(
         module.source.clone()
     } else {
         let tokens = ctx.source_tokens?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         binding.original_argument_source_image(tokens)?.clone()
     };
     let span = if let Some(source_word) = ctx.source_word {
@@ -358,7 +359,7 @@ pub(super) fn original_component_read_taint<S: std::hash::BuildHasher>(
     };
     // A braced reference's access ends on its last inner character and the
     // component on its closer, so the two agree on the start and spelling.
-    let Some(access) = tokens.variable_accesses.iter().find(|access| {
+    let Some(access) = tokens.facts.variable_accesses.iter().find(|access| {
         access.source.span.start() == span.start() && access.original_spelling == spelling
     }) else {
         return TaintLattice::tainted();
@@ -370,7 +371,7 @@ pub(super) fn original_component_read_taint<S: std::hash::BuildHasher>(
             if Some(statement.statement.span().start()) != ctx.source_position {
                 continue;
             }
-            let point = crate::ssa::SsaSourceView::at_statement(ctx.ssa, *block, index);
+            let point = tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, *block, index);
             if let Some(read) = point.read_reference(&site, spelling) {
                 let current = (read.symbol, read.version);
                 if selected.is_some_and(|previous| previous != current) {

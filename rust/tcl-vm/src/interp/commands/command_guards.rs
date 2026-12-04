@@ -104,20 +104,28 @@ impl Vm {
     /// answer to "what did you register", which a spec's `runtime_backing`
     /// declaration is held to.
     ///
-    /// Every visible command is classified by what it is: a native handler
-    /// (the engine's own or an embedder's) or an engine-installed `TclOO`
-    /// root. A command a script defines is no backing. This VM embeds no Tcl
-    /// library, so nothing is reported as defined by one. Names are without a
-    /// leading `::`. This Unicode catalogue omits opaque byte names. Private
-    /// storage keys never become public command identities; counted lookup and
-    /// publication retain their exact names independently.
+    /// The report covers native handlers registered by the engine or an
+    /// embedder and engine-installed `TclOO` roots. Object-local dispatch
+    /// commands belong to their objects, outside the registry catalogue. This
+    /// VM embeds no Tcl library, so nothing is reported as defined by one.
+    /// Names are listed without a leading `::`. This Unicode catalogue omits
+    /// opaque byte names. Counted lookup and publication retain exact command
+    /// names independently of the private storage keys.
     #[must_use]
     pub fn backing_report(&self) -> Vec<(String, RegisteredBacking)> {
+        let object_dispatch: BTreeSet<_> = self.oo.my_command_generations().collect();
         let mut report: Vec<(String, RegisteredBacking)> = self
             .commands
             .iter()
             .filter_map(|(key, command)| {
                 let backing = match command {
+                    Command::Native(_)
+                        if self
+                            .visible_command_generation(key)
+                            .is_some_and(|generation| object_dispatch.contains(&generation)) =>
+                    {
+                        return None;
+                    }
                     Command::Builtin(_) | Command::Native(_) => RegisteredBacking::Builtin,
                     Command::Object(_) if self.registry_object_roots.contains_key(key) => {
                         RegisteredBacking::Object

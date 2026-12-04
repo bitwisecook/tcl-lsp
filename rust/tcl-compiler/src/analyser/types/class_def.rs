@@ -72,14 +72,15 @@ impl OriginalCountedBodyMethod {
 /// This source-only receipt establishes neither runtime installation nor member coverage.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalCountedClass {
-    pub(in super::super) body: std::sync::Arc<crate::registry_invocation::OriginalSourceScriptBody>,
+    pub(in super::super) body:
+        std::sync::Arc<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     pub(in super::super) initial_methods: Option<Vec<OriginalCountedBodyMethod>>,
 }
 
 impl OriginalCountedClass {
     /// Authenticated original definition body; no entry is implied.
     #[must_use]
-    pub fn body(&self) -> &crate::registry_invocation::OriginalSourceScriptBody {
+    pub fn body(&self) -> &tcl_binding::registry_invocation::OriginalSourceScriptBody {
         &self.body
     }
     /// Declarations in the initial written body only. Neither absence nor current members follow.

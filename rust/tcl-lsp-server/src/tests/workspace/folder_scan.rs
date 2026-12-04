@@ -23,8 +23,9 @@ use super::*;
 #[tokio::test(start_paused = true)]
 async fn workspace_symbol_waits_past_previous_deadlines_and_scan_gate() {
     let backend = test_backend();
-    *backend.workspace_folders.lock().await = vec![Uri::from_str("file:///workspace").unwrap()];
-    let scan = backend.workspace_scan_gate.lock().await;
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![Uri::from_str("file:///workspace").unwrap()];
+    let scan = backend.session.workspace.workspace_scan_gate.lock().await;
     let mut waiting = Box::pin(backend.wait_for_workspace_scan());
     assert!(
         std::future::poll_fn(|cx| std::task::Poll::Ready(std::future::Future::poll(
@@ -53,7 +54,11 @@ async fn workspace_symbol_waits_past_previous_deadlines_and_scan_gate() {
         .is_pending(),
         "a delayed scan must not produce an empty answer"
     );
-    backend.workspace_scan_ready.mark_complete();
+    backend
+        .session
+        .workspace
+        .workspace_scan_ready
+        .mark_complete();
     assert!(
         std::future::poll_fn(|cx| std::task::Poll::Ready(std::future::Future::poll(
             waiting.as_mut(),
@@ -73,22 +78,32 @@ async fn workspace_symbol_waits_past_previous_deadlines_and_scan_gate() {
 #[tokio::test]
 async fn workspace_symbol_readiness_waits_for_completion_and_releases_on_failure() {
     let backend = test_backend();
-    *backend.workspace_folders.lock().await = vec![Uri::from_str("file:///workspace").unwrap()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![Uri::from_str("file:///workspace").unwrap()];
     let mut waiting = Box::pin(backend.wait_for_workspace_scan());
     assert!(
         crate::rt::timeout(std::time::Duration::from_millis(20), &mut waiting)
             .await
             .is_err()
     );
-    backend.workspace_scan_ready.mark_complete();
+    backend
+        .session
+        .workspace
+        .workspace_scan_ready
+        .mark_complete();
     crate::rt::timeout(std::time::Duration::from_secs(5), waiting)
         .await
         .unwrap()
         .unwrap();
 
     let failed = test_backend();
-    *failed.workspace_folders.lock().await = vec![Uri::from_str("file:///workspace").unwrap()];
-    let guard = WorkspaceStartupGuard(&failed.workspace_scan_ready);
+    *failed.session.workspace.workspace_folders.lock().await =
+        vec![Uri::from_str("file:///workspace").unwrap()];
+    let guard = failed
+        .session
+        .workspace
+        .workspace_scan_ready
+        .startup_guard();
     let mut waiting = Box::pin(failed.wait_for_workspace_scan());
     assert!(
         crate::rt::timeout(std::time::Duration::from_millis(20), &mut waiting)
@@ -106,7 +121,8 @@ async fn workspace_symbol_readiness_waits_for_completion_and_releases_on_failure
 #[tokio::test]
 async fn workspace_symbol_readiness_releases_on_shutdown_and_cancellation() {
     let backend = test_backend();
-    *backend.workspace_folders.lock().await = vec![Uri::from_str("file:///workspace").unwrap()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![Uri::from_str("file:///workspace").unwrap()];
     let mut cancelled = Box::pin(backend.wait_for_workspace_scan());
     assert!(
         crate::rt::timeout(std::time::Duration::from_millis(20), &mut cancelled)

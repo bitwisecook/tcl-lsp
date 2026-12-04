@@ -25,10 +25,10 @@ use super::statements::{clobber_at_unseen_call, sccp_process_statements};
 use super::{
     BlockExit, CatchBodies, StatementInputs, SweepContext, SweepLifecycle, TerminatorInputs,
 };
-use crate::cfg::BlockId;
-use crate::ssa::ValueKey;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_lowering::ssa::ValueKey;
 use tcl_values::lattice::LatticeValue;
 
 impl SweepContext<'_> {
@@ -205,7 +205,7 @@ impl SweepContext<'_> {
 /// has not reached is skipped, as the value join skips it.
 fn record_phi_folded_types(
     values: &HashMap<ValueKey, LatticeValue>,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     incoming_exec: &[BlockId],
     driver: &LatticeDriver<'_>,
 ) {

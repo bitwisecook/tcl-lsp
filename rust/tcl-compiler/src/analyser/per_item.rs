@@ -231,14 +231,14 @@ pub struct DeferredBody {
     /// The whole-file command-mutation trust snapshot, attached by
     /// [`Analyser::fill_deferred_bodies`] to every deferred body whose text
     /// could fold a command substitution
-    /// ([`crate::const_subst::body_has_fold_candidate`]), and
+    /// ([`tcl_lowering::const_subst::body_has_fold_candidate`]), and
     /// `None` for every other body. The isolated pass folds only under this
     /// snapshot — its own body-only source cannot see a `rename` elsewhere
     /// in the file, so an absent snapshot means *distrust everything*.
     /// Canonical/sorted so it keys `tcl-lsp-db`'s `ItemBodyKey`: a rename
     /// appearing (or disappearing) anywhere in the file re-keys exactly the
     /// bodies whose folds it could affect.
-    pub command_trust: Option<std::sync::Arc<crate::command_binding::CommandTrustSnapshot>>,
+    pub command_trust: Option<std::sync::Arc<tcl_binding::command_binding::CommandTrustSnapshot>>,
     /// The ensemble `subcommand → resolved target` maps visible to this body
     /// — the entries of
     /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whose
@@ -342,7 +342,7 @@ impl Analyser {
         // Evaluated one gate at a time (rather than as one `||` chain) so the
         // telemetry can name which fired — these are checked in cheapest-first
         // order, so the split costs nothing.
-        let environment = crate::environment_ingress::resolve_environment(dialect);
+        let environment = tcl_model::environment_ingress::resolve_environment(dialect);
         let profile = environment.analyser_profile();
         let completeness = tcl_lexer::script_image_is_complete(
             &tcl_lexer::SourceImage::document(source),

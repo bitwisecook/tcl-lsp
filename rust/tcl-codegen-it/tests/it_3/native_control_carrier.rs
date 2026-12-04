@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::ir::{Module, Statement};
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_registry::CommandRegistry;
 
 // tcl-lsp — a language server and toolchain for Tcl
@@ -39,8 +39,9 @@ use tcl_registry::CommandRegistry;
 
 // Executable native control retains its compiler's original source vector.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::lowering::*;
+use tcl_lowering::lowering::*;
 use tcl_runtime_api::{CompileService, ScriptCompileTarget};
 
 const ORIGINAL_MATHOP_TEST: &str = "if {![llength [info commands ::tcl::mathop::+]]} {set marker UNAVAILABLE} else {llength [info commands ::tcl::mathop::+]}";
@@ -118,8 +119,7 @@ fn original_control_compiler_enters_the_original_expression_worklist() {
         };
         assert!(matches!(
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .unwrap()
                 .original_structured_compilation(tokens)
                 .unwrap()
@@ -161,7 +161,7 @@ fn original_control_carrier_rejects_changed_words_and_absent_compiler_entry() {
     else {
         panic!("retained control invocation");
     };
-    let original = tokens.source_binding.clone().unwrap();
+    let original = tokens.facts.source_binding.clone().unwrap();
     tokens.argv_texts[1] = "1".to_owned();
     assert!(original.original_structured_compilation(tokens).is_none());
     let mut unknown = entry.clone();
@@ -173,8 +173,7 @@ fn original_control_carrier_rejects_changed_words_and_absent_compiler_entry() {
             .tokens()
             .and_then(|tokens| {
                 tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .original_structured_compilation(tokens)
             })
             .is_none()
@@ -195,8 +194,7 @@ fn renamed_or_aliased_control_has_no_original_stock_compiler_carrier() {
         statement
             .tokens()
             .and_then(|tokens| tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_structured_compilation(tokens))
             .is_none(),
         "{source}"
@@ -220,8 +218,7 @@ fn replaced_control_preserves_initial_compiler_selection_for_runtime_replay() {
         .unwrap();
     assert!(matches!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .original_structured_compilation(tokens)
             .unwrap()

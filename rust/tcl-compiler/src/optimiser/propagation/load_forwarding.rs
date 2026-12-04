@@ -21,14 +21,14 @@
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, sccp_value_literal};
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 use tcl_values::expr::FoldPolicy;
 
 fn synthetic_forwarding_use(
     fu: &FunctionUnit,
-    use_site: &crate::def_use::UseSite,
+    use_site: &tcl_lowering::def_use::UseSite,
     index: usize,
     cell_name: &tcl_names::variable::VariableCellKey,
 ) -> bool {
@@ -53,13 +53,13 @@ fn synthetic_forwarding_use(
 /// closed on an unknown answer as well.
 fn compatibility_def_is_external(
     fu: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
-    symbol: crate::ssa::Symbol,
+    symbol: tcl_lowering::ssa::Symbol,
     names: &std::collections::HashSet<String>,
     trace: crate::sccp::TraceInputs<'_>,
 ) -> bool {
-    let external = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+    let external = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
         .externally_mutable_by(
             symbol,
             names,
@@ -79,7 +79,10 @@ fn compatibility_def_is_external(
 /// activation: the walk resolved the name through a `global`, `variable` or
 /// `upvar` link to a namespace table or another frame. The file's own frame
 /// has no activation, so this asks nothing of it.
-pub(super) fn cell_is_linked_outside_frame(fu: &FunctionUnit, symbol: crate::ssa::Symbol) -> bool {
+pub(super) fn cell_is_linked_outside_frame(
+    fu: &FunctionUnit,
+    symbol: tcl_lowering::ssa::Symbol,
+) -> bool {
     fu.body_id.is_some()
         && fu.ssa.cell_key(symbol).is_some_and(|key| {
             key.authored_spelling().is_none() && key.activation_identity().is_none()
@@ -118,11 +121,11 @@ pub(super) fn cell_is_linked_outside_frame(fu: &FunctionUnit, symbol: crate::ssa
 ///
 /// - `escaping` (this function's own [`analyse_var_observability`] plus
 ///   `extra_escaping` — the top-level's
-///   [`crate::var_observability::scan_module_global_names`] result, or an
+///   [`tcl_lowering::var_observability::scan_module_global_names`] result, or an
 ///   empty set for an ordinary procedure — plus `trace.traced_variables`,
-///   the registry-driven whole-module [`crate::ir::Module::traced_variables`]
+///   the registry-driven whole-module [`tcl_binding::command_binding::ir::Module::traced_variables`]
 ///   fact, and the names a callback script writes,
-///   [`crate::ir::Module::deferred_writes`]) via
+///   [`tcl_binding::command_binding::ir::Module::deferred_writes`]) via
 ///   [`crate::sccp::is_externally_mutable`] — the same guard SCCP
 ///   applies to its own lattice, so O102 (independent of the SCCP lattice)
 ///   stays consistent with it.
@@ -132,12 +135,12 @@ pub(super) fn cell_is_linked_outside_frame(fu: &FunctionUnit, symbol: crate::ssa
 ///   (precisely) and cross-block (conservatively).
 pub(super) fn run_load_forwarding(
     ctx: &mut PassContext<'_>,
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     fu: &crate::compilation_unit::FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
     trace: crate::sccp::TraceInputs<'_>,
 ) {
-    use crate::def_use::{DefKind, UseKind};
+    use tcl_lowering::def_use::{DefKind, UseKind};
 
     if fu.cfg.has_opaque_native_accesses() {
         return;
@@ -267,7 +270,7 @@ fn load_forward_message(code: DiagCode, var_name: &str) -> String {
 }
 
 fn load_forwarding_escaping<'a>(
-    module: &'a crate::ir::Module,
+    module: &'a tcl_binding::command_binding::ir::Module,
     fu: &'a FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
     trace: crate::sccp::TraceInputs<'a>,
@@ -286,12 +289,13 @@ fn load_forwarding_escaping<'a>(
         source_metadata_input: metadata.source_analysis_input(),
         ..trace
     };
-    let mut escaping = crate::var_observability::analyse_var_observability_with_metadata_context(
-        &fu.cfg,
-        trace.registry,
-        Some(metadata),
-    )
-    .escaping_var_names();
+    let mut escaping =
+        tcl_lowering::var_observability::analyse_var_observability_with_metadata_context(
+            &fu.cfg,
+            trace.registry,
+            Some(metadata),
+        )
+        .escaping_var_names();
     escaping.extend(extra_escaping.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
 
@@ -302,7 +306,7 @@ fn forwarding_literal(
     fu: &crate::compilation_unit::FunctionUnit,
     def_stmt: &Statement,
     cell_name: &tcl_names::variable::VariableCellKey,
-    version: crate::ssa::Version,
+    version: tcl_lowering::ssa::Version,
     policy: FoldPolicy,
 ) -> Option<(DiagCode, String)> {
     Some(match def_stmt {
@@ -333,7 +337,7 @@ fn forwarding_literal(
 /// reaching definition" forward unsound: `uplevel 1 {…}` / `uplevel #0 {…}`
 /// evaluates its body in a *different* frame (the caller's, or the absolute
 /// global one) and can reassign any name visible there, exactly like an
-/// opaque call. Independent of [`crate::ssa::SsaSourceView::externally_mutable_by`] (which
+/// opaque call. Independent of [`tcl_lowering::ssa::SsaSourceView::externally_mutable_by`] (which
 /// only catches `global`/`variable`/`upvar`/`trace`-*declared* aliasing): a
 /// plain proc-local variable with no alias/trace at all can still be mutated
 /// by a literal `uplevel #0 {…}` body a few lines later.
@@ -406,8 +410,8 @@ fn has_intervening_barrier(
 #[derive(Clone, Copy)]
 struct LoadForwardReport<'a> {
     pub(super) code: DiagCode,
-    pub(super) symbol: crate::ssa::Symbol,
-    pub(super) version: crate::ssa::Version,
+    pub(super) symbol: tcl_lowering::ssa::Symbol,
+    pub(super) version: tcl_lowering::ssa::Version,
     message: &'a str,
     literal: &'a str,
 }
@@ -415,7 +419,7 @@ struct LoadForwardReport<'a> {
 fn report_load_forward(
     ctx: &mut PassContext<'_>,
     fu: &crate::compilation_unit::FunctionUnit,
-    site: (crate::cfg::BlockId, usize),
+    site: (tcl_binding::command_binding::cfg::BlockId, usize),
     use_stmt: &Statement,
     report: LoadForwardReport<'_>,
 ) {
@@ -448,7 +452,7 @@ fn report_load_forward(
             if tokens.argv_kinds.get(i) == Some(&tcl_lexer::TokenType::Str) {
                 continue;
             }
-            let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, site.0, site.1);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, site.0, site.1);
             let Some(read) = view.read_word(word) else {
                 continue;
             };
@@ -470,9 +474,9 @@ fn report_load_forward(
     if emitted_applicable {
         return;
     }
-    let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, site.0, site.1);
+    let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, site.0, site.1);
     if !view.source_tokens().is_some_and(|tokens| {
-        tokens.variable_accesses.iter().any(|access| {
+        tokens.facts.variable_accesses.iter().any(|access| {
             view.read_reference(&access.source, &access.original_spelling)
                 .is_some_and(|read| read.symbol == symbol && read.version == Some(version))
         })

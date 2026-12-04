@@ -26,7 +26,7 @@ use super::constant_substitution::visit_call_tokens;
 use super::return_folds::original_return_value_replacement;
 use super::{render_propagation_word, sccp_constants_from};
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 
@@ -37,14 +37,15 @@ pub(super) struct OoFrame {
 }
 
 fn oo_frame_for(
-    method: &crate::ir::MethodDef,
-    mutations: &crate::command_binding::ModuleCommandMutations,
-    world: &crate::command_binding::OriginalCompletedCommandWorld,
+    method: &tcl_binding::command_binding::ir::MethodDef,
+    mutations: &tcl_binding::command_binding::ModuleCommandMutations,
+    world: &tcl_binding::command_binding::OriginalCompletedCommandWorld,
 ) -> Option<OoFrame> {
     // Relative `self` can be shadowed in a receiver-selected namespace.
     // The natural `[self class]` spelling deliberately remains unchanged
     // until the original command target is proved for that method frame.
-    if mutations.has_runtime_selected_frames() || method.kind == crate::ir::MethodKind::ClassMethod
+    if mutations.has_runtime_selected_frames()
+        || method.kind == tcl_binding::command_binding::ir::MethodKind::ClassMethod
     {
         return None;
     }
@@ -61,7 +62,7 @@ fn oo_frame_for(
 /// This applies `elimination.rs`'s escaping model to the propagation
 /// lattice.  `elimination.rs` already knows that a `TclOO` instance variable
 /// escapes the method frame — it feeds
-/// [`crate::ir::MethodDef::instance_vars`] through the same channel iRules
+/// [`tcl_binding::command_binding::ir::MethodDef::instance_vars`] through the same channel iRules
 /// cross-event state uses, so a state-mutating `set ivar …` is never deleted
 /// as a dead store.  The propagation lattice needs the same model, or this
 /// walk can only carry an empty constants map.
@@ -78,14 +79,14 @@ fn oo_frame_for(
 /// What survives the projection is provably method-local: a name the class
 /// never declares as state, never aliased by `variable` / `my variable` /
 /// `upvar` / `global` inside the body (the per-function
-/// [`crate::var_observability`] scan SCCP runs covers those), and not under a
+/// [`tcl_lowering::var_observability`] scan SCCP runs covers those), and not under a
 /// trace.  A `my …` / `next` / `[self …]` dispatch is then no longer a barrier
 /// for it: object state is the only thing such a dispatch can reach, and every
 /// name that names object state has already left the map.
 pub(super) fn oo_method_constants(
     ctx: &PassContext<'_>,
     cu: &CompilationUnit,
-    body_id: &crate::ir::ProcedureId,
+    body_id: &tcl_binding::command_binding::ir::ProcedureId,
     frame: &OoFrame,
     allow_locals: bool,
 ) -> std::collections::HashMap<String, String> {
@@ -129,7 +130,7 @@ pub(super) fn oo_method_constants(
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
                 .and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 ),
             traced_variables: &cu.ir_module.traced_variables,
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
@@ -142,7 +143,7 @@ pub(super) fn oo_method_constants(
             source_metadata_input: fu
                 .invocation_metadata_context_for_module(registry, &cu.ir_module)
                 .and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 ),
             mutations: &ctx.command_mutations,
             dialect: ctx.dialect,
@@ -175,6 +176,7 @@ pub(super) fn run_oo_method_folds(ctx: &mut PassContext<'_>, cu: &CompilationUni
     };
     let Some(bindings) = cu
         .ir_module
+        .facts
         .retained_source_bindings
         .as_deref()
         .filter(|bindings| bindings.matches_module(&cu.ir_module, registry))
@@ -183,7 +185,9 @@ pub(super) fn run_oo_method_folds(ctx: &mut PassContext<'_>, cu: &CompilationUni
     };
     let Some(world) = bindings
         .positioned_for_module(&cu.ir_module, registry)
-        .and_then(crate::command_binding::SourceCommandBindings::original_completed_command_world)
+        .and_then(
+            tcl_binding::command_binding::SourceCommandBindings::original_completed_command_world,
+        )
     else {
         return;
     };
@@ -198,7 +202,8 @@ pub(super) fn run_oo_method_folds(ctx: &mut PassContext<'_>, cu: &CompilationUni
         .map(|registry| super::super::method_barrier::compute(&cu.ir_module, registry));
     // Sorted so the emitted rewrite order is deterministic across runs
     // (`ir_module.methods` is a `HashMap`).
-    let mut qnames: Vec<&crate::ir::ProcedureId> = cu.ir_module.methods.keys().collect();
+    let mut qnames: Vec<&tcl_binding::command_binding::ir::ProcedureId> =
+        cu.ir_module.methods.keys().collect();
     qnames.sort();
     for qname in qnames {
         let Some(method) = cu.ir_module.methods.get(qname) else {
@@ -214,7 +219,7 @@ pub(super) fn run_oo_method_folds(ctx: &mut PassContext<'_>, cu: &CompilationUni
 }
 
 /// `depth` is the nesting level of `script` — see
-/// [`super::super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_oo_script(
     ctx: &mut PassContext<'_>,
     cu: &CompilationUnit,
@@ -223,7 +228,8 @@ fn walk_oo_script(
     constants: &std::collections::HashMap<String, String>,
     depth: u32,
 ) {
-    if super::super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
         return;
     }
     for stmt in &script.statements {
@@ -335,8 +341,10 @@ fn visit_oo_frame_folds(
     let Some(registry) = ctx.registry else {
         return;
     };
-    let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    );
     let Some(calls) = retained_substitution_calls(tokens, &cu.ir_module, registry) else {
         return;
     };
@@ -389,8 +397,10 @@ fn try_oo_frame_return_fold(
     let Some(tokens) = tokens else {
         return;
     };
-    let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    );
     let Some(calls) = retained_substitution_calls(tokens, &cu.ir_module, registry) else {
         return;
     };

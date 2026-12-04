@@ -28,21 +28,21 @@ This question is a Rust readonly consumer contract. No executed native observati
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/receiver_identity.rs](../../../../rust/tcl-lsp-core/src/receiver_identity.rs), `original_own_method_metadata`: Join the canonical own-table worker through its independently retained object allocation and actual entry declaration.
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `temporal_query`: Preserve the own-object entry and dispatch-generation receipt separately from declaration side and class metadata.
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `candidate_for_analysis`: Reselect the exact own configuration and worker under complete current source and grammar currency.
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `candidate`: Check the independent indexed URI source/configuration before returning the sealed readonly own-object candidate.
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `OriginalDeclarationIdentity::for_object_method`: Seal a readonly own-object identity with its complete original configuration, allocation, canonical source worker and URI; no class table or replacement geometry is supplied.
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `OriginalDeclarationIdentity::for_member_candidate`: Reuse the canonical class-or-object member owner for wire locators and source navigation.
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs), `edges`: Select genuine source queries directly and carry the independently owned own-object worker into source call edges and reference locations.
-- Keep own and sibling/class declarations separate, distinguish opaque keys with UI inventories cleared, and refuse changed source/configuration. [`original_own_object_candidates_keep_allocation_and_canonical_worker_without_class_tables`](../../../../rust/tcl-lsp-core-it/tests/core_units/method_symbol_own.rs#L36)
-- Reselect replacement own workers by canonical site under the same object allocation; private or unknown current entries cannot borrow an exported class worker. [`original_own_object_generation_and_private_entries_block_class_advice`](../../../../rust/tcl-lsp-core-it/tests/core_units/method_symbol_own.rs#L85)
-- Retain independent URI ownership, verify readonly handles against the current full image, enumerate lenses, and select actual own-worker references. [`original_own_object_identity_keeps_uri_currency_and_wire_reselection`](../../../../rust/tcl-lsp-core-it/tests/core_units/original_declaration/own_object_identity_tests.rs#L23)
-- Prepare and group source calls/references under the actual own-object worker, with stale source withdrawal. [`original_own_object_calls_and_references_keep_the_canonical_object_worker`](../../../../rust/tcl-lsp-core-it/tests/core_units/original_call_hierarchy.rs#L29)
+- [rust/tcl-ide-names/src/receiver_identity.rs](../../../../rust/tcl-ide-names/src/receiver_identity.rs), `original_own_method_metadata`: Join the canonical own-table worker through its independently retained object allocation and actual entry declaration.
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs), `temporal_query`: Preserve the own-object entry and dispatch-generation receipt separately from declaration side and class metadata.
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs), `candidate_for_analysis`: Reselect the exact own configuration and worker under complete current source and grammar currency.
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs), `candidate`: Check the independent indexed URI source/configuration before returning the sealed readonly own-object candidate.
+- [rust/tcl-ide-model/src/source_declaration.rs](../../../../rust/tcl-ide-model/src/source_declaration.rs), `OriginalDeclarationIdentity::for_object_method`: Seal a readonly own-object identity with its complete original configuration, allocation, canonical source worker and URI; no class table or replacement geometry is supplied.
+- [rust/tcl-ide-names/src/declarations.rs](../../../../rust/tcl-ide-names/src/declarations.rs#L291), `member_candidate_identity`: Reuse the canonical class-or-object member owner for wire locators and source navigation.
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs), `edges`: Select genuine source queries directly and carry the independently owned own-object worker into source call edges and reference locations.
+- Keep own and sibling/class declarations separate, distinguish opaque keys with UI inventories cleared, and refuse changed source/configuration. [`original_own_object_candidates_keep_allocation_and_canonical_worker_without_class_tables`](../../../../rust/tcl-lsp-it/tests/core_units/method_symbol_own.rs#L36)
+- Reselect replacement own workers by canonical site under the same object allocation; private or unknown current entries cannot borrow an exported class worker. [`original_own_object_generation_and_private_entries_block_class_advice`](../../../../rust/tcl-lsp-it/tests/core_units/method_symbol_own.rs#L85)
+- Retain independent URI ownership, verify readonly handles against the current full image, enumerate lenses, and select actual own-worker references. [`original_own_object_identity_keeps_uri_currency_and_wire_reselection`](../../../../rust/tcl-lsp-it/tests/core_units/original_declaration/own_object_identity_tests.rs#L23)
+- Prepare and group source calls/references under the actual own-object worker, with stale source withdrawal. [`original_own_object_calls_and_references_keep_the_canonical_object_worker`](../../../../rust/tcl-lsp-it/tests/core_units/original_call_hierarchy.rs#L29)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/receiver_identity.rs](../../../../rust/tcl-lsp-core/src/receiver_identity.rs)
-- [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs)
-- [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs)
-- [rust/tcl-lsp-core/src/original_call_hierarchy.rs](../../../../rust/tcl-lsp-core/src/original_call_hierarchy.rs)
+- [rust/tcl-ide-names/src/receiver_identity.rs](../../../../rust/tcl-ide-names/src/receiver_identity.rs)
+- [rust/tcl-ide-names/src/method_symbol.rs](../../../../rust/tcl-ide-names/src/method_symbol.rs)
+- [rust/tcl-ide-names/src/declarations.rs](../../../../rust/tcl-ide-names/src/declarations.rs#L291)
+- [rust/tcl-ide-nav/src/original_call_hierarchy.rs](../../../../rust/tcl-ide-nav/src/original_call_hierarchy.rs)

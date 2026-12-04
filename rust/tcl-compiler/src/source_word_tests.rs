@@ -89,8 +89,11 @@ mod expression_source_tests {
             let command =
                 tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                     .remove(0);
-            let words =
-                crate::ir::CommandTokens::from_segmented(&SourceMap::new(source), config, &command);
+            let words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                &SourceMap::new(source),
+                config,
+                &command,
+            );
             let word = words.word_exprs.last().unwrap();
             let extent = component_or_wrapper_extent(source, word);
             assert_eq!(&source[extent.as_range()], expected, "{source}");
@@ -112,7 +115,7 @@ mod expression_source_tests {
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, base, config)
                 .remove(0);
-        let words = crate::ir::CommandTokens::from_segmented(
+        let words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &SourceMap::new(source).with_base(base, 0, 0),
             config,
             &command,
@@ -146,7 +149,7 @@ mod expression_source_tests {
                     source, base, config,
                 )
                 .remove(0);
-                let words = crate::ir::CommandTokens::from_segmented(
+                let words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                     &SourceMap::new(source).with_base(base, 0, 0),
                     config,
                     &command,
@@ -185,11 +188,14 @@ mod expression_source_tests {
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let words =
-            crate::ir::CommandTokens::from_segmented(&SourceMap::new(source), config, &command);
+        let words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+            &SourceMap::new(source),
+            config,
+            &command,
+        );
         let outer = words.word_exprs.last().unwrap();
         let (spelling, site) = outer.sole_command_substitution().unwrap();
-        let nested = crate::word_subst::nested_command_words(spelling, site, config).unwrap();
+        let nested = tcl_binding::word_subst::nested_command_words(spelling, site, config).unwrap();
         let inner = nested.word_exprs.last().unwrap();
         let extent = inner.original_written_span(source).unwrap();
         assert_eq!(&source[extent.as_range()], "[puts $payload]");
@@ -201,7 +207,7 @@ mod expression_source_tests {
             offset: nested.word_exprs[0].source().span.start(),
         };
         assert_eq!(
-            crate::registry_invocation::native_compiler_replay_source(&nested, &replay_site,)
+            tcl_binding::registry_invocation::native_compiler_replay_source(&nested, &replay_site,)
                 .as_deref(),
             Some("string tolower [puts $payload]")
         );
@@ -264,7 +270,7 @@ mod original_quoted_extent_tests {
                         &source, base, config,
                     )
                     .remove(0);
-                    let words = crate::ir::CommandTokens::from_segmented(
+                    let words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                         &SourceMap::new(&source).with_base(base, 0, 0),
                         config,
                         &command,
@@ -276,13 +282,14 @@ mod original_quoted_extent_tests {
                         "{dialect}: {source}"
                     );
                     if base == 0 {
-                        let original = crate::registry_invocation::original_native_compiler_words(
-                            &tcl_lexer::SourceImage::document(&source),
-                            words.words(),
-                            0,
-                            config,
-                        )
-                        .expect("complete original quoted vector");
+                        let original =
+                            tcl_binding::registry_invocation::original_native_compiler_words(
+                                &tcl_lexer::SourceImage::document(&source),
+                                words.words(),
+                                0,
+                                config,
+                            )
+                            .expect("complete original quoted vector");
                         assert_eq!(original.last().unwrap().bytes(), written.as_bytes());
                     }
                 }
@@ -298,8 +305,11 @@ mod original_quoted_extent_tests {
             let command =
                 tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                     .remove(0);
-            let words =
-                crate::ir::CommandTokens::from_segmented(&SourceMap::new(source), config, &command);
+            let words = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                &SourceMap::new(source),
+                config,
+                &command,
+            );
             let word = words.word_exprs.last().unwrap();
             let WordExpr::Expand { word: inner, .. } = word else {
                 panic!("original expansion wrapper");
@@ -312,7 +322,7 @@ mod original_quoted_extent_tests {
                 &source[inner.source().span.as_range()],
                 r#""prefix ${value} suffix""#
             );
-            let original = crate::registry_invocation::original_native_compiler_words(
+            let original = tcl_binding::registry_invocation::original_native_compiler_words(
                 &tcl_lexer::SourceImage::document(source),
                 words.words(),
                 0,

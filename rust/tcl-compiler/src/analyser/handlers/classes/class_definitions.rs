@@ -19,9 +19,10 @@
 //! Class creation calls and `oo::define`: the class each records and the walk of its definition body.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::ClassDef;
 use super::super::qualify;
 use super::{InjectedMember, ManufacturerLayout, ResolvedClassCreation};
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::{command_binding, declarations, registry_invocation, signature_scan};
 use tcl_lexer::Token;
 use tcl_model::class_def::MetaclassProvenance;
 
@@ -33,20 +34,25 @@ pub(in super::super) fn original_class_definition_body_in_analysis(
     offset: u32,
     token: Token,
     grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
-) -> Option<std::sync::Arc<crate::registry_invocation::OriginalSourceScriptBody>> {
+) -> Option<std::sync::Arc<registry_invocation::OriginalSourceScriptBody>> {
     let input = analysis.resolved_input.as_ref()?;
     let context = input.context_registry();
-    let original = crate::registry_invocation::source_structure::source_registry_words_at(
-        source, analysis, offset,
-    );
+    let original =
+        registry_invocation::source_structure::source_registry_words_at(source, analysis, offset);
     let words = match original {
         Some(words)
-            if matches!(words.source(), crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(_)) => words,
-        original => crate::registry_invocation::source_structure::source_class_declaration_at(
+            if matches!(
+                words.source(),
+                registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(_)
+            ) =>
+        {
+            words
+        }
+        original => registry_invocation::source_structure::source_class_declaration_at(
             source, analysis, offset,
         )
         .and_then(|declaration| {
-            crate::registry_invocation::source_structure::source_transition_words_from_advice(
+            registry_invocation::source_structure::source_transition_words_from_advice(
                 source,
                 input.lexer_config(),
                 &context,
@@ -72,7 +78,7 @@ pub(in super::super) fn original_class_definition_body_in_analysis(
 impl Analyser {
     fn retain_manufactured_class_declaration(
         &mut self,
-        original_name: Option<&crate::signature_scan::original_name::SourceOriginalNameOccurrence>,
+        original_name: Option<&signature_scan::original_name::SourceOriginalNameOccurrence>,
         qualified: String,
         class: ClassDef,
         scope_path: &[usize],
@@ -129,12 +135,12 @@ impl Analyser {
                 .head_identities
                 .invocation_at_source(cmd_name, start)
                 .runtime_reachability()
-                == crate::command_binding::SourceRuntimeReachability::NotEntered
+                == command_binding::SourceRuntimeReachability::NotEntered
     }
 
     /// Handle `oo::class create NAME ?BODY?` — record the class.
     ///
-    /// Records a [`super::super::super::types::ClassDef`] in ``result.all_classes``
+    /// Records a [`tcl_binding::declarations::ClassDef`] in ``result.all_classes``
     /// (walking the body when present to populate method / mixin /
     /// superclass info) so consumers see the class in the workspace
     /// index. Returns `true` when the command shape matched.
@@ -208,18 +214,18 @@ impl Analyser {
             )
             .or_else(|| self.original_provider_class_name(arg_tokens[layout.name_arg].span));
         let source_name = original_name.as_ref().and_then(|original| {
-            crate::signature_scan::scope::SignatureSourceCommand::object_from_key(
+            signature_scan::scope::SignatureSourceCommand::object_from_key(
                 &self.declaration_namespace_scope(scope_path)?,
                 original.name_input(),
             )
         });
         let qualified = source_name
             .as_ref()
-            .and_then(crate::signature_scan::scope::SignatureSourceCommand::reported_full_name)
+            .and_then(signature_scan::scope::SignatureSourceCommand::reported_full_name)
             .unwrap_or_else(|| qualify(&ns_prefix, raw_name));
         let simple = source_name
             .as_ref()
-            .and_then(crate::signature_scan::scope::SignatureSourceCommand::simple_name)
+            .and_then(signature_scan::scope::SignatureSourceCommand::simple_name)
             .unwrap_or_else(|| crate::naming::key_tail(&qualified).to_string());
         let name_span = arg_tokens[layout.name_arg].span;
         // **W314** — the class name has no absolute written form.
@@ -228,13 +234,13 @@ impl Analyser {
         let body_span = body_tok_opt.map_or(name_span, |t| t.span);
         let doc = std::mem::take(&mut self.last_comment);
         let metaclass_lookup = self.declaration_name_policy().and_then(|policy| {
-            crate::signature_scan::scope::SignatureSourceLookup::new(
+            signature_scan::scope::SignatureSourceLookup::new(
                 policy,
                 self.declaration_namespace_scope(scope_path)?,
                 cmd_name.to_owned(),
             )
         });
-        let mut class = super::super::super::types::ClassDef {
+        let mut class = declarations::ClassDef {
             source_name,
             metaclass_lookup,
             name: simple,
@@ -301,7 +307,7 @@ impl Analyser {
 
     fn apply_original_created_class_body(
         &mut self,
-        class: &mut super::super::super::types::ClassDef,
+        class: &mut declarations::ClassDef,
         layout: &ManufacturerLayout,
         grammar: Option<&'static tcl_registry::definer::DefinitionBodyGrammar>,
         call: super::super::super::original_definer::ClassDefinerCall<'_>,
@@ -331,7 +337,7 @@ impl Analyser {
         offset: u32,
         token: Token,
         grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
-    ) -> Option<std::sync::Arc<crate::registry_invocation::OriginalSourceScriptBody>> {
+    ) -> Option<std::sync::Arc<registry_invocation::OriginalSourceScriptBody>> {
         original_class_definition_body_in_analysis(
             &self.source,
             &self.result,
@@ -453,7 +459,7 @@ impl Analyser {
         else {
             // An unjoined target still owns its lexical definition body. This
             // temporary holder is not published under an invented class key.
-            let mut holder = super::super::super::types::ClassDef {
+            let mut holder = declarations::ClassDef {
                 via_define: true,
                 ..Default::default()
             };
@@ -546,7 +552,7 @@ impl Analyser {
             .result
             .external_class_contributions
             .remove(&qualified)
-            .unwrap_or_else(|| super::super::super::types::ClassDef {
+            .unwrap_or_else(|| declarations::ClassDef {
                 name: crate::naming::key_tail(&qualified).to_owned(),
                 qualified_name: qualified.clone(),
                 name_span,
@@ -564,10 +570,10 @@ impl Analyser {
     fn oo_definition_source_class(
         &mut self,
         qualified: &str,
-        original: Option<&crate::command_binding::OriginalSourceClassDeclaration>,
+        original: Option<&command_binding::OriginalSourceClassDeclaration>,
         name_span: tcl_lexer::Span,
         body_span: tcl_lexer::Span,
-    ) -> super::super::super::types::ClassDef {
+    ) -> declarations::ClassDef {
         let canonical = original.and_then(|original| {
             original
                 .source_class(&self.result)
@@ -581,7 +587,7 @@ impl Analyser {
                     .then(|| self.result.all_classes.remove(qualified))
                     .flatten()
             })
-            .unwrap_or_else(|| super::super::super::types::ClassDef {
+            .unwrap_or_else(|| declarations::ClassDef {
                 name: crate::naming::key_tail(qualified).to_owned(),
                 qualified_name: qualified.to_owned(),
                 name_span,
@@ -620,7 +626,7 @@ impl Analyser {
     pub(in super::super::super) fn register_defined_class(
         &mut self,
         qualified: String,
-        class_def: super::super::super::types::ClassDef,
+        class_def: declarations::ClassDef,
         scope_path: &[usize],
     ) {
         let simple = class_def.name.clone();
@@ -636,7 +642,7 @@ impl Analyser {
     fn original_oo_configuration_class_declaration(
         &self,
         token: Token,
-    ) -> Option<crate::command_binding::OriginalSourceClassDeclaration> {
+    ) -> Option<command_binding::OriginalSourceClassDeclaration> {
         let configuration = self
             .result
             .original_class_configurations()
@@ -663,12 +669,11 @@ impl Analyser {
         if originals.next().is_some() {
             return None;
         }
-        let declaration =
-            crate::registry_invocation::source_structure::source_class_declaration_at(
-                &self.source,
-                &self.result,
-                original.declaration_site().offset,
-            )?;
+        let declaration = registry_invocation::source_structure::source_class_declaration_at(
+            &self.source,
+            &self.result,
+            original.declaration_site().offset,
+        )?;
         (declaration.source_class(&self.result)?.declaration_site() == original.declaration_site())
             .then_some(declaration)
     }
@@ -760,7 +765,7 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
         scope_path: &[usize],
-        class_def: &mut super::super::super::types::ClassDef,
+        class_def: &mut declarations::ClassDef,
     ) {
         let inline_form = self
             .definition_grammar("oo::define")

@@ -20,6 +20,7 @@
 
 use super::{InterproceduralAnalysis, ProcArgTrait, ProcIndex, ProcParameterSummary};
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Build a protective MAY index without choosing one colliding procedure.
 #[must_use]
@@ -41,9 +42,9 @@ pub fn build_proc_index_from_summaries(ia: &InterproceduralAnalysis) -> ProcInde
 /// Exact original call/formal/registry caller-link advice for diagnostics.
 /// This projection never publishes a runtime read or a store-removal licence.
 pub(crate) fn collect_positioned_call_by_name_reads(
-    cfg: &crate::cfg::Function,
+    cfg: &tcl_binding::command_binding::cfg::Function,
     registry: tcl_registry::facts::FactView<'_>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
 ) -> HashSet<String> {
     let bindings = identities.source_bindings_ref();
     let mut output = HashSet::new();
@@ -59,7 +60,7 @@ pub(crate) fn collect_positioned_call_by_name_reads(
                 .declaration_caller_alias_arguments(tokens, registry)
                 .unwrap_or_default(),
         );
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             continue;
         };
         if binding
@@ -75,7 +76,7 @@ pub(crate) fn collect_positioned_call_by_name_reads(
         let Some(config) = binding.original_lexer_config_for_tokens(tokens) else {
             continue;
         };
-        let Some(calls) = crate::word_subst::checked_lifted_calls(tokens, config) else {
+        let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(tokens, config) else {
             continue;
         };
         for call in calls {
@@ -149,10 +150,10 @@ fn scan_value_cmd_subst(text: &str, index: &ProcIndex, out: &mut HashSet<String>
 /// `AssignExpr` / `Return`.
 #[must_use]
 pub fn collect_call_by_name_reads(
-    cfg: &crate::cfg::Function,
+    cfg: &tcl_binding::command_binding::cfg::Function,
     index: &ProcIndex,
 ) -> HashSet<String> {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     let mut out = HashSet::new();
     if index.is_empty() {
         return out;
@@ -216,7 +217,7 @@ fn is_literal_var_name(word: &str) -> bool {
 /// demo::build {a b c}   → {nothing str no} …   — `options` exists, unassigned here
 /// ```
 ///
-/// The per-proc frame-effect summary ([`crate::cfg_builder::upvar_info`])
+/// The per-proc frame-effect summary ([`tcl_lowering::cfg_builder::upvar_info`])
 /// is built from one module, so it holds nothing at all for such a callee
 /// and the read looked like `W210` read-before-set.  The honest answer is
 /// that this unit cannot tell: the callee's body is not here.  So each
@@ -238,7 +239,7 @@ fn is_literal_var_name(word: &str) -> bool {
 ///   which is trusted per-name (so a same-file helper without an `upvar`
 ///   keeps its reads reporting). A head this unit can resolve is opaque all
 ///   the same where the flow graph marks the call as one to code the module
-///   cannot see ([`crate::ir::SyntheticMarker::UnseenCall`]): an alias of
+///   cannot see ([`tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall`]): an alias of
 ///   `upvar`, a rename's target, the unresolved-command handler reached by
 ///   another name.
 ///
@@ -247,12 +248,14 @@ fn is_literal_var_name(word: &str) -> bool {
 /// tables — no command name appears here.
 #[must_use]
 pub fn collect_opaque_callee_name_args(
-    cfg: &crate::cfg::Function,
+    cfg: &tcl_binding::command_binding::cfg::Function,
     resolvable: &dyn Fn(&str) -> bool,
 ) -> HashSet<String> {
     collect_positioned_opaque_callee_name_args(cfg, &|statement| match statement {
-        crate::ir::Statement::Call { command, .. }
-        | crate::ir::Statement::Barrier { command, .. } => resolvable(command),
+        tcl_binding::command_binding::ir::Statement::Call { command, .. }
+        | tcl_binding::command_binding::ir::Statement::Barrier { command, .. } => {
+            resolvable(command)
+        }
         _ => false,
     })
 }
@@ -262,8 +265,8 @@ pub fn collect_opaque_callee_name_args(
 /// body availability; a final display-name set cannot supply positioned lookup.
 #[must_use]
 pub fn collect_positioned_opaque_callee_name_args(
-    cfg: &crate::cfg::Function,
-    resolvable: &dyn Fn(&crate::ir::Statement) -> bool,
+    cfg: &tcl_binding::command_binding::cfg::Function,
+    resolvable: &dyn Fn(&tcl_binding::command_binding::ir::Statement) -> bool,
 ) -> HashSet<String> {
     collect_executable_opaque_callee_name_args(cfg, resolvable, &|_| true)
 }
@@ -272,11 +275,11 @@ pub fn collect_positioned_opaque_callee_name_args(
 /// admits: a call in a block that never runs binds nothing.
 #[must_use]
 pub fn collect_executable_opaque_callee_name_args(
-    cfg: &crate::cfg::Function,
-    resolvable: &dyn Fn(&crate::ir::Statement) -> bool,
-    executable: &dyn Fn(&crate::cfg::BlockId) -> bool,
+    cfg: &tcl_binding::command_binding::cfg::Function,
+    resolvable: &dyn Fn(&tcl_binding::command_binding::ir::Statement) -> bool,
+    executable: &dyn Fn(&tcl_binding::command_binding::cfg::BlockId) -> bool,
 ) -> HashSet<String> {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     let mut out = HashSet::new();
     for (id, block) in &cfg.blocks {
         if !executable(id) {
@@ -303,7 +306,7 @@ pub fn collect_executable_opaque_callee_name_args(
             let marked_unseen = block.statements[index + 1..]
                 .iter()
                 .take_while(|next| next.span() == stmt.span() && next.synthetic_marker().is_some())
-                .any(crate::ssa::is_unseen_call_marker);
+                .any(tcl_lowering::ssa::is_unseen_call_marker);
             if resolvable(stmt) && !marked_unseen {
                 continue;
             }

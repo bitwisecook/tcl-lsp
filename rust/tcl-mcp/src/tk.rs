@@ -20,29 +20,26 @@
 
 use crate::tools::{ToolResult, tool_error};
 use serde_json::{Value, json};
+use tcl_cli_support::tk_preview;
 
 /// Extract the same versioned Tk UI model consumed by the LSP preview.
 ///
 /// This tool accepts source because MCP requests are not attached to an open
 /// editor document. It never executes that source. Command identity, widget
 /// constructors, geometry managers, options, spans, and uncertainty all come
-/// from the shared tcl-lsp-core Tk preview analysis.
+/// from the shared IDE Tk preview model.
 pub fn tk_layout(args: &Value) -> ToolResult {
     let source: &str = &crate::tools::analysis_source(args);
     let dialect = args.get("dialect").and_then(Value::as_str).unwrap_or("tk");
     let Some(profile) = crate::environment::known_profile_for_dialect(dialect) else {
         return Err(json!({
             "error": format!("Unknown dialect '{dialect}'."),
-            "schema_version": tcl_lsp_core::tk_preview::TK_UI_SCHEMA_VERSION,
+            "schema_version": tk_preview::TK_UI_SCHEMA_VERSION,
         }));
     };
     let registry = tcl_spectcl::bundled::registry_for_dialect(profile.name);
-    serde_json::to_value(tcl_lsp_core::tk_preview::analyse_tk_ui(
-        source,
-        profile,
-        registry.facts(),
-    ))
-    .map_err(tool_error)
+    serde_json::to_value(tk_preview::analyse_tk_ui(source, profile, registry.facts()))
+        .map_err(tool_error)
 }
 
 #[cfg(test)]

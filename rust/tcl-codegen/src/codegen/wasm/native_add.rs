@@ -82,11 +82,11 @@ pub(super) fn select_retained(
         return None;
     }
     if !matches!(
-        tcl_compiler::native_compilation_admission::script_admission_plan(
+        tcl_binding::native_compilation_admission::script_admission_plan(
             &unit.ir_module.top_level,
-            tcl_compiler::native_compilation_admission::NativeCompilationAdmissionScope::Script,
+            tcl_binding::native_compilation_admission::NativeCompilationAdmissionScope::Script,
         ),
-        tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
+        tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
     ) {
         return None;
     }
@@ -282,7 +282,7 @@ struct Composition<'a> {
     common: &'a CommonAotProofPlan,
     coverage: Option<&'a ClosedProgramCoverageEvidence>,
     /// The integer proof per callee, since every call to one asks the same.
-    proofs: BTreeMap<tcl_compiler::ir::ProcedureId, NativeIntegerProof>,
+    proofs: BTreeMap<tcl_binding::command_binding::ir::ProcedureId, NativeIntegerProof>,
 }
 
 impl Composition<'_> {
@@ -575,7 +575,7 @@ fn operands(
 fn selected_integer_slot(
     common: &CommonAotProofPlan,
     function: &str,
-    value: tcl_compiler::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
         identity.function == function
@@ -700,8 +700,8 @@ pub(super) fn selected_native_operand_argument(
 
 fn selected_materialisable_int(
     common: &CommonAotProofPlan,
-    body_id: tcl_compiler::ir::ProcedureId,
-    value: tcl_compiler::ssa::ValueKey,
+    body_id: tcl_binding::command_binding::ir::ProcedureId,
+    value: tcl_lowering::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
         identity.body_id == Some(body_id)

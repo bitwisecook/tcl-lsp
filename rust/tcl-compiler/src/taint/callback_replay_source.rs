@@ -121,12 +121,12 @@ fn callback_replay_list_prefix(
         .zip(&invocation.evaluated_arguments)
     {
         match word {
-            crate::registry_invocation::EffectiveInvocationWord::Literal(value)
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value)
                 if presentation.as_deref() == Some(value.as_str()) =>
             {
                 elements.push(value.clone());
             }
-            crate::registry_invocation::EffectiveInvocationWord::KnownExpansion(values)
+            tcl_binding::registry_invocation::EffectiveInvocationWord::KnownExpansion(values)
                 if presentation.is_none() =>
             {
                 elements.extend(values.iter().cloned());

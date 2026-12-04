@@ -26,8 +26,9 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn last_receipt(
@@ -37,7 +38,7 @@ fn last_receipt(
     let config = analysis.resolved_input.as_ref()?.lexer_config();
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).pop()?;
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -168,13 +169,13 @@ fn unavailable_logical_source_requires_its_complete_positive_domain() {
         .pop()
         .unwrap();
     let realm = analysis.retained_command_realm().unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_ne!(&realm.invocation_at_source("", 0), binding);
     assert!(original_source_command_availability(source, &analysis, &tokens).is_some());
     let foreign = Analyser::new()
@@ -182,7 +183,7 @@ fn unavailable_logical_source_requires_its_complete_positive_domain() {
         .analyse(source, profile.name);
     assert!(original_source_command_availability(source, &foreign, &tokens).is_none());
     assert!(!receipt.matches_analysis(&foreign));
-    tokens.source_binding = Some(realm.invocation_at_source("", 0));
+    tokens.facts.source_binding = Some(realm.invocation_at_source("", 0));
     assert!(original_source_command_availability(source, &analysis, &tokens).is_none());
     let unknown = Analyser::new().analyse(source, "unknown-unavailability-domain");
     assert!(last_receipt(source, &unknown).is_none());

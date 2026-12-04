@@ -63,7 +63,7 @@ impl Analyser {
             return None;
         }
         let context = self.head_identities.source_metadata_context()?;
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             context.commands().facts(),
             input,
             self.file_lexer_config(),

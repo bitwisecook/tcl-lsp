@@ -21,6 +21,7 @@
 use super::super::state::Analyser;
 use super::super::types::Severity;
 use super::DispatchSite;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::diagnostic::CodeFix;
@@ -348,7 +349,7 @@ impl Analyser {
                 );
             }
             tokens.and_then(|tokens| {
-                crate::registry_invocation::original_source_command_availability(
+                tcl_binding::registry_invocation::original_source_command_availability(
                     &self.source,
                     &self.result,
                     &tokens,
@@ -439,13 +440,13 @@ impl Analyser {
         }
         let missing_read = || {
             let tokens = self.retained_invocation_tokens(head.span.start(), arguments)?;
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             let input = self.result.resolved_input.as_ref()?;
             let registry = self.registry.as_deref()?;
             let metadata =
                 binding.original_invocation_metadata_for_input(&tokens, input, registry.facts())?;
             let normal =
-                crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                     registry.facts(),
                     Some(metadata),
                     &tokens,
@@ -491,9 +492,9 @@ impl Analyser {
         }
         let constant_write = || {
             let tokens = self.retained_invocation_tokens(head.span.start(), arguments)?;
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             if binding.runtime_reachability()
-                != crate::command_binding::SourceRuntimeReachability::Reached
+                != tcl_binding::command_binding::SourceRuntimeReachability::Reached
                 || !binding.unobserved_native_dispatch()
             {
                 return None;
@@ -503,7 +504,7 @@ impl Analyser {
             let metadata =
                 binding.original_invocation_metadata_for_input(&tokens, input, registry.facts())?;
             let transfer =
-                crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                     registry.facts(),
                     Some(metadata),
                     &tokens,

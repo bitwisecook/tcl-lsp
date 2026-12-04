@@ -18,8 +18,8 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/switch_span_tests.rs` (item 264a, package P08).
 
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::Statement;
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -80,7 +80,7 @@ fn a_braced_case_list_decodes_its_elements_under_the_documents_escapes() {
     crate::install_surfaces();
     let pattern_under = |dialect: &str, source: &str| -> String {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+        let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
             source,
             registry.facts(),
             tcl_lexer::LexerConfig::for_profile(registry.profile()),

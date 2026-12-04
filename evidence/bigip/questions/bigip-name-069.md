@@ -303,7 +303,7 @@ its citation and a regression that reads the recorded lines.
     BIGIP-NAME-057 (c) measured a direct call of a top-level proc from inside
     an event (rejected, `undefined procedure`); a bare statement at the top
     level of the rule was not measured. The rule loader's refusal
-    (`rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs`)
+    (`rule_loader_rejection` in `rust/tcl-binding/src/command_binding/rule_declaration.rs`)
     covers a registry-backed head the loader refuses and an unknown literal
     head, not a head bound to the rule's own proc, so the walk enters such a
     call. Load each as its own rule and record ACCEPT or REJECT with the

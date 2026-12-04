@@ -20,8 +20,9 @@
 
 use super::{FlowDispatch, IrulesCheckWarning};
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{Script, Statement};
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::Span;
 
 /// The spans of the statements of `fu` that only blocks the solver proved
@@ -104,14 +105,14 @@ where
     let one = std::slice::from_ref;
     if let Some(region) = stmt
         .tokens()
-        .and_then(crate::ir::CommandTokens::evaluated_body)
+        .and_then(tcl_binding::command_binding::ir::CommandTokens::evaluated_body)
     {
         return Some(flow_step_region(region, states, fd, return_sink));
     }
     if let Some(tokens) = stmt.tokens()
         && fd.terminates.map_or_else(
             || {
-                !crate::registry_invocation::normal_handler_completion_route(
+                !tcl_binding::registry_invocation::normal_handler_completion_route(
                     fd.registry,
                     None,
                     tokens,
@@ -199,7 +200,7 @@ where
 /// Diagnostic projection of the same source-positioned region used by CFG
 /// construction. Possible entry retains the unchanged incoming alternative.
 fn flow_step_region<S, L, D>(
-    region: &crate::execution_region::EvaluatedBodyRegion,
+    region: &tcl_binding::execution_region::EvaluatedBodyRegion,
     states: &[S],
     fd: &mut FlowDispatch<'_, L, D>,
     mut return_sink: Option<&mut Vec<S>>,
@@ -210,10 +211,10 @@ where
     D: Fn(Vec<S>) -> Vec<S>,
 {
     use tcl_registry::native_compilation::PossibleBodyTopology;
-    if region.selection == crate::execution_region::RegionSelection::Never {
+    if region.selection == tcl_binding::execution_region::RegionSelection::Never {
         return states.to_vec();
     }
-    let mut next = if region.selection == crate::execution_region::RegionSelection::MaySkip
+    let mut next = if region.selection == tcl_binding::execution_region::RegionSelection::MaySkip
         || region.possible_bodies.is_some()
     {
         states.to_vec()
@@ -260,10 +261,10 @@ where
 }
 
 fn selected_region_phases<'a>(
-    region: &'a crate::execution_region::EvaluatedBodyRegion,
+    region: &'a tcl_binding::execution_region::EvaluatedBodyRegion,
     arguments: &[usize],
     selected: &[usize],
-) -> Vec<&'a crate::execution_region::ExecutionPhase> {
+) -> Vec<&'a tcl_binding::execution_region::ExecutionPhase> {
     selected
         .iter()
         .filter_map(|argument| {
@@ -276,7 +277,7 @@ fn selected_region_phases<'a>(
 }
 
 fn flow_region_phases<S, L, D>(
-    phases: &[&crate::execution_region::ExecutionPhase],
+    phases: &[&tcl_binding::execution_region::ExecutionPhase],
     states: &[S],
     fd: &mut FlowDispatch<'_, L, D>,
     mut return_sink: Option<&mut Vec<S>>,
@@ -289,7 +290,7 @@ where
     let mut continuing = states.to_vec();
     for phase in phases {
         let mut captured = Vec::new();
-        continuing = if phase.abrupt == crate::execution_region::RegionTarget::Exit {
+        continuing = if phase.abrupt == tcl_binding::execution_region::RegionTarget::Exit {
             walk_flow(&phase.script, &continuing, fd, Some(&mut captured))
         } else {
             walk_flow(&phase.script, &continuing, fd, return_sink.as_deref_mut())
@@ -303,7 +304,7 @@ where
 /// a feasible path, plus the no-match fall-through that keeps the incoming
 /// state.
 fn flow_step_switch<S, L, D>(
-    arms: &[crate::ir::SwitchArm],
+    arms: &[tcl_binding::command_binding::ir::SwitchArm],
     default_body: Option<&Script>,
     states: &[S],
     fd: &mut FlowDispatch<'_, L, D>,
@@ -336,7 +337,7 @@ where
 /// the incoming state.
 fn flow_step_try<S, L, D>(
     body: &Script,
-    handlers: &[crate::ir::TryHandler],
+    handlers: &[tcl_binding::command_binding::ir::TryHandler],
     finally_body: Option<&Script>,
     states: &[S],
     fd: &mut FlowDispatch<'_, L, D>,

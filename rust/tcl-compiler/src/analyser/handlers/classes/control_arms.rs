@@ -20,10 +20,10 @@
 
 use super::super::super::state::Analyser;
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
-use crate::command_binding::SourceOriginLexical;
-use crate::lowering::structured::{braced_word_flags, quoted_word_flags};
 use crate::value_transfer::{WordForm, literal_selection};
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::{Span, TokenType};
+use tcl_lowering::lowering::structured::{braced_word_flags, quoted_word_flags};
 use tcl_source::segment::SegmentedCommand;
 
 #[derive(Default)]
@@ -45,7 +45,7 @@ impl Analyser {
         depth: u32,
     ) -> Option<bool> {
         let context = self.retained_static_source_context()?;
-        let words = crate::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &arm.controller,
@@ -89,7 +89,7 @@ impl Analyser {
     ) -> Option<tcl_registry::registry::ControlArmSemantics> {
         let input = self.result.resolved_input.as_ref()?;
         let context = self.retained_static_source_context()?;
-        let words = crate::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &arm.controller,
@@ -113,7 +113,7 @@ impl Analyser {
     pub(in super::super) fn control_arm_body_index(&self, arm: &ControlArm) -> Option<usize> {
         let context = self.retained_static_source_context()?;
         let config = self.file_lexer_config();
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &self.cached_source_map(),
             config,
             &arm.controller,
@@ -137,7 +137,7 @@ impl Analyser {
         {
             return None;
         }
-        let words = crate::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &arm.controller,
@@ -146,7 +146,7 @@ impl Analyser {
             || words.origins().iter().enumerate().any(|(ordinal, origin)| {
                 // A proved dispatch states the head as its implementation;
                 // with no alias prefix it is still the written head word.
-                use crate::registry_invocation::InvocationWordOrigin as Origin;
+                use tcl_binding::registry_invocation::InvocationWordOrigin as Origin;
                 !(*origin == Origin::Written(ordinal)
                     || (ordinal == 0 && *origin == Origin::ResolvedHead))
             })
@@ -156,7 +156,7 @@ impl Analyser {
         let mut bodies = words
             .source_script_bodies_for(
                 &context,
-                crate::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
             )
             .into_iter()
             .chain(words.original_lambda_body_geometry(&context))
@@ -434,7 +434,7 @@ impl Analyser {
     ///
     /// The argument is one level removed from a body — a `{argList body ?ns?}`
     /// **list** — so a readable one contributes its *body element*'s span,
-    /// split by the shared [`crate::lambda_literal`] owner rather than
+    /// split by the shared [`tcl_binding::lambda_literal`] owner rather than
     /// re-segmented whole. A lambda whose
     /// body cannot be located at exact source offsets — a computed word, a
     /// malformed list, a body element that is not `{braced}` and so has its
@@ -471,7 +471,9 @@ impl Analyser {
                 .facts()
                 .control_arm_semantics(seg.name(), args, idx)
                 .and_then(|_| seg.arg_tokens().get(idx).copied())
-                .and_then(|token| crate::lambda_literal::split_lambda_literal(&self.source, token))
+                .and_then(|token| {
+                    tcl_binding::lambda_literal::split_lambda_literal(&self.source, token)
+                })
                 .and_then(|elements| elements.braced_body());
             if let Some(body_span) = body {
                 arms.push(ControlArm {
@@ -492,7 +494,7 @@ impl Analyser {
         depth: u32,
     ) -> Option<bool> {
         let context = self.retained_static_source_context()?;
-        let words = crate::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
             &self.result,
             &arm.controller,

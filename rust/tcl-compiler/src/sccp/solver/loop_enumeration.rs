@@ -23,10 +23,10 @@ use super::super::{EdgeRefinement, EnumeratedLoop};
 use super::CatchBodies;
 use super::refinements::{Narrowing, restore_values};
 use super::statements::held_value;
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, Existence, FactDomain, FactView,
 };
@@ -54,7 +54,7 @@ pub(super) fn enumerate_loops(
     existence_exits: Option<&HashMap<BlockId, Vec<Existence>>>,
     (driver, external): (&LatticeDriver<'_>, &dyn Fn(&str) -> bool),
 ) -> (Vec<EnumeratedLoop>, Vec<EdgeRefinement>) {
-    let mut loops: Vec<(BlockId, &crate::cfg::LoopNode)> = cfg
+    let mut loops: Vec<(BlockId, &tcl_binding::command_binding::cfg::LoopNode)> = cfg
         .loop_nodes
         .iter()
         .map(|(&end, node)| (end, node))
@@ -197,7 +197,7 @@ fn slot_of_existence(fact: Existence) -> Option<crate::static_loops::Slot> {
 /// `existence` is the rung's state before the marker. `None` for any other
 /// statement and for a body the enumeration does not run.
 pub(super) fn catch_body_answer(
-    (ssa_block, index): (&crate::ssa::SsaBlock, usize),
+    (ssa_block, index): (&tcl_lowering::ssa::SsaBlock, usize),
     (values, ssa): (&HashMap<ValueKey, LatticeValue>, &SsaFunction),
     (driver, catches): (&LatticeDriver<'_>, CatchBodies<'_>),
     existence: Option<&[Existence]>,
@@ -205,10 +205,11 @@ pub(super) fn catch_body_answer(
     use crate::static_loops::Slot;
     use crate::value_transfer::{DefAnswer, ExistenceStep};
     let marker = ssa_block.statements.get(index)?;
-    if !crate::ssa::is_arm_writes_marker(&marker.statement) {
+    if !tcl_lowering::ssa::is_arm_writes_marker(&marker.statement) {
         return None;
     }
-    let host = &ssa_block.statements[crate::ssa::arm_writes_host(&ssa_block.statements, index)?];
+    let host =
+        &ssa_block.statements[tcl_lowering::ssa::arm_writes_host(&ssa_block.statements, index)?];
     let body = catches.bodies.get(&host.statement.span())?;
     let mut state = crate::static_loops::LoopState::default();
     for (&symbol, &version) in marker.uses.iter().chain(&host.uses) {

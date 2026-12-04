@@ -18,6 +18,8 @@
 
 //! Fresh analysis seeds, the configured analyser and the dialect registry.
 
+use tcl_compiler::analyser::Analyser;
+
 use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]

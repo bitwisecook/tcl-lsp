@@ -28,12 +28,12 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::{Module, SourceIrulesEventBody};
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::command_binding::ir::{Module, SourceIrulesEventBody};
+use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
+use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
+use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
@@ -324,7 +324,8 @@ pub fn original_hosted_source_variable_references(
     let analysis = Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
-    let (image, retained_config) = tcl_compiler::source_graph::current_analysis(source, &analysis)?;
+    let (image, retained_config) =
+        tcl_binding::command_binding::body_report::current_analysis(source, &analysis)?;
     if retained_config != config || analysis.analysis_context_unavailable.is_some() {
         return None;
     }
@@ -452,7 +453,7 @@ fn excluded_source_bodies(
     vectors: &[(Span, OriginalRegistryWords)],
     context: &ContextRegistry,
 ) -> Vec<Span> {
-    use tcl_compiler::registry_invocation::OriginalSourceScriptPurpose;
+    use tcl_binding::registry_invocation::OriginalSourceScriptPurpose;
     vectors
         .iter()
         .flat_map(|(_, words)| {
@@ -532,7 +533,7 @@ fn source_event_roots(
         }
         let bodies = words.source_script_bodies_for(
             context,
-            tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
         );
         if bodies.len() != 1 {
             continue;
@@ -555,7 +556,7 @@ fn source_procedure_declarations(
 ) -> Option<Vec<(Vec<u8>, Span)>> {
     // naming.consumer.original-irules-source-context
     // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
-    use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+    use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
     let mut declarations = Vec::new();
     for declaration in analysis.original_vendor_procedure_declarations() {
         if !declaration.name_input().matches_source(image, config) {
@@ -733,7 +734,8 @@ impl OriginalIrulesSourceContext {
     ) -> Option<Self> {
         // Implementation contract: naming.consumer.original-irules-source-context
         // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
-        let (image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        let (image, config) =
+            tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         let retained = analysis.resolved_input.as_ref()?;
         if !retained.unit_profile().is_irules()
             || (!analysis.has_original_vendor_source_names()
@@ -802,7 +804,8 @@ impl OriginalIrulesSourceContext {
     pub fn from_source_analysis(source: &str, analysis: &AnalysisResult) -> Option<Self> {
         // Implementation contract: naming.consumer.original-irules-source-context
         // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
-        let (image, config) = tcl_compiler::source_graph::current_analysis(source, analysis)?;
+        let (image, config) =
+            tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
         let retained = analysis.resolved_input.as_ref()?;
         let context = retained.context_registry();
         let registry = analysis.resolved_registry()?;
@@ -891,7 +894,7 @@ impl OriginalIrulesSourceContext {
         analysis: &AnalysisResult,
         context: &ContextRegistry,
     ) -> bool {
-        tcl_compiler::source_graph::current_analysis(source, analysis)
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
             .is_some_and(|(image, config)| self.image == image && self.config == config)
             && self.context == *context.context()
             && self.registry == context.commands().snapshot().semantic_key()

@@ -40,12 +40,15 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::{ArgRole, ScriptTiming, Traits};
 
-use crate::ir::CommandTokens;
-use crate::ir::Module;
-use crate::ir::ProcedureId;
-use crate::ir::Script;
-use crate::ir::Statement;
-use crate::ir_helpers::CommandWord;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::for_each_statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::ir_helpers::CommandWord;
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -74,7 +77,7 @@ impl EagerInvocations {
             .collect();
         let walk = Walk {
             registry,
-            config: crate::dynamic_names::lexer_config_for(registry),
+            config: tcl_binding::dynamic_names::lexer_config_for(registry),
             known: &known,
             module: ir_module,
             units: &units,
@@ -104,14 +107,14 @@ impl EagerInvocations {
             walk.statement(stmt, &mut reach);
             load.note(stmt.span().start(), reach);
         };
-        crate::ir::for_each_statement(&ir_module.top_level, &mut |stmt| at(stmt));
+        for_each_statement(&ir_module.top_level, &mut |stmt| at(stmt));
         for (_, unit) in ir_module.body_lowerings() {
             if owner(unit.span).is_empty() {
-                crate::ir::for_each_statement(&unit.body, &mut |stmt| at(stmt));
+                for_each_statement(&unit.body, &mut |stmt| at(stmt));
             }
         }
         for method in ir_module.methods.values() {
-            crate::ir::for_each_statement(&method.body, &mut |stmt| at(stmt));
+            for_each_statement(&method.body, &mut |stmt| at(stmt));
         }
 
         // What each procedure's own runs reach: its body and the bodies
@@ -119,14 +122,14 @@ impl EagerInvocations {
         let mut bodies: HashMap<ProcedureId, Reach> = HashMap::new();
         for (id, procedure) in ir_module.procedures.iter() {
             let reach = bodies.entry(*id).or_default();
-            crate::ir::for_each_statement(&procedure.body, &mut |stmt| {
+            for_each_statement(&procedure.body, &mut |stmt| {
                 walk.statement(stmt, reach);
             });
         }
         for (_, unit) in ir_module.body_lowerings() {
             for owner in owner(unit.span) {
                 let reach = bodies.entry(owner).or_default();
-                crate::ir::for_each_statement(&unit.body, &mut |stmt| {
+                for_each_statement(&unit.body, &mut |stmt| {
                     walk.statement(stmt, reach);
                 });
             }
@@ -305,7 +308,7 @@ fn direct_definitions(
     points: &mut HashMap<ProcedureId, u32>,
 ) -> Option<u32> {
     let mut end: Option<u32> = None;
-    crate::ir::for_each_statement(script, &mut |statement| {
+    for_each_statement(script, &mut |statement| {
         if matches!(statement, Statement::Return { .. }) {
             let position = statement.span().start();
             end = Some(end.map_or(position, |old| old.min(position)));
@@ -368,7 +371,8 @@ struct Invocation<'w> {
 impl Walk<'_> {
     /// Original call receipts select reachability; nested statements are visited separately.
     fn statement(&self, stmt: &Statement, reach: &mut Reach) {
-        let substitutions = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
+        let substitutions =
+            tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
         reach.unnamed |= substitutions.opaque;
         for words in substitutions.all_commands() {
             self.recovered(words, reach);
@@ -456,7 +460,7 @@ impl Walk<'_> {
             reach.unnamed = true;
             return;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             reach.unnamed = true;
             return;
         };

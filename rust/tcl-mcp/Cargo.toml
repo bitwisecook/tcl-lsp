@@ -32,13 +32,24 @@ name = "tcl-mcp"
 path = "src/main.rs"
 
 [dependencies]
+tcl-binding = { path = "../tcl-binding" }
+tcl-session = { path = "../tcl-session" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-assist = { path = "../tcl-ide-assist" }
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-nav = { path = "../tcl-ide-nav" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-version = { path = "../tcl-version" }
 tcl-diagram = { path = "../tcl-diagram" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+tcl-ide-format = { path = "../tcl-ide-format" }
+tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-codegen = { path = "../tcl-codegen" }
 tcl-catalogue = { path = "../tcl-catalogue" }
@@ -68,9 +79,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 # Enables the request-local closure counter only while this crate's unit tests
 # are linked; normal `tcl-mcp` builds carry no instrumentation.
 tcl-irules = { path = "../tcl-irules", features = ["test-instrumentation"] }
-# The diagnostic-policy truth table, for the MCP pass over its rows
-# (src/tools.rs's `policy_tests` module); only this crate's tests build it.
-tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table", "transport-fixtures"] }
+tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 
 [lints]
 workspace = true

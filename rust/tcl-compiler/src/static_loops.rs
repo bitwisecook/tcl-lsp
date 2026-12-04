@@ -37,10 +37,10 @@ use tcl_registry::value_transfer::{
 };
 
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement};
 #[cfg(test)]
 use crate::naming::normalise_var_name;
 use crate::value_transfer::{LatticeDriver, StateStep, const_into_exact, exact_to_const};
+use tcl_binding::command_binding::ir::{Script, Statement};
 #[cfg(test)]
 use tcl_syntax::naming::is_static_variable_source_word;
 use tcl_values::expr::FoldPolicy;
@@ -172,7 +172,7 @@ pub fn summarise_for_statement(
     }
     let mut written = BTreeSet::new();
     for script in [init, next, body] {
-        if crate::ssa::nested_writes(script, semantics.registry, &mut written) {
+        if tcl_lowering::ssa::nested_writes(script, semantics.registry, &mut written) {
             return None;
         }
     }
@@ -437,7 +437,7 @@ impl Enumerator<'_> {
                                 .map_or("", String::as_str);
                             this.store(
                                 state,
-                                &crate::value_transfer::place_named(var),
+                                &tcl_binding::command_binding::source_word_plans::place_named(var),
                                 Slot::Value(ExactValue::from_literal(element)),
                             )?;
                         }
@@ -454,7 +454,7 @@ impl Enumerator<'_> {
     /// over `state` under the target's list rules.
     fn list_groups(
         &self,
-        iterators: &[crate::ir::ForeachIterator],
+        iterators: &[tcl_binding::command_binding::ir::ForeachIterator],
         state: &LoopState,
     ) -> Result<Vec<ListGroupRun>, DeclineReason> {
         iterators
@@ -725,7 +725,7 @@ impl Enumerator<'_> {
     /// `Str` rules, a bare or quoted word's escapes decoded under the `Esc`
     /// rules, as Tcl substitutes them, so `lappend r a\x41` appends `aA` —
     /// and a word that substitutes as written, read over the state. The one
-    /// rule [`crate::value_transfer::literal_token_value`] the lattice driver
+    /// rule [`tcl_lowering::word_values::literal_token_value`] the lattice driver
     /// and [`crate::value_transfer::LatticeDriver::word_in_state`] read too.
     fn source_word<'t>(&self, text: &'t str, braced: bool) -> (std::borrow::Cow<'t, str>, bool) {
         let kind = if braced {

@@ -18,18 +18,13 @@
 
 //! Building a `FunctionUnit`: the `build*` constructors and the shared full pipeline behind them (SSA, SCCP, derived artefacts).
 
-#[cfg(any(test, debug_assertions))]
-use super::SourceFunctionPhaseTrace;
 use super::{
     FunctionBuildInputs, FunctionLatticeInputs, FunctionUnit, MethodBodyFacts, ModuleAnalysisFacts,
     ModuleTraceFacts, ParamSeeds, UnitDialect,
 };
-use crate::cfg::Function as CfgFunction;
-use crate::def_use::{DefUseFacts, build_def_use_chains};
 use crate::rendered_properties::{RenderedValueProps, propagate_rendered_props_with_config};
 use crate::sccp::SccpResult;
 use crate::semantic_analysis::SemanticAnalysisBundle;
-use crate::ssa::{SsaFunction, ValueKey, build_ssa_with_context_for_entry_and_metadata};
 use crate::taint::{
     TaintGraph, TaintLattice, TaintPropagationInputs, TaintSourceContext,
     instance_classes_for_function, propagate_taints,
@@ -38,6 +33,10 @@ use crate::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_c
 use crate::types::TypeLattice;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
+use tcl_lowering::def_use::{DefUseFacts, build_def_use_chains};
+use tcl_lowering::ssa::{SsaFunction, ValueKey, build_ssa_with_context_for_entry_and_metadata};
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::AnalysisTier;
 
@@ -53,13 +52,13 @@ struct FullSccpInputs<'a> {
 
 struct FullSccpArtifacts {
     fold_policy: tcl_values::expr::FoldPolicy,
-    pub(super) dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    pub(super) dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     pub(super) sccp: SccpResult,
 }
 
 struct FullDerivedArtifacts {
     pub(super) sccp: SccpResult,
-    pub(super) dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    pub(super) dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier,
     pub(super) semantic_value_projection: Arc<crate::sccp::SemanticValueProjection>,
     pub(super) types: HashMap<ValueKey, TypeLattice>,
     pub(super) return_type: TypeLattice,
@@ -70,9 +69,9 @@ struct FullDerivedArtifacts {
 fn build_full_ssa_artifacts(
     cfg: &CfgFunction,
     inputs: FunctionBuildInputs<'_>,
-    #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
+    #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> (SsaFunction, DefUseFacts, tcl_values::expr::FoldPolicy) {
-    let entry = function_source_entry(cfg, inputs.entry_context);
+    let entry = tcl_lowering::ssa::function_source_entry(cfg, inputs.entry_context);
     let fold_policy = tcl_values::expr::FoldPolicy::for_retained_entry(
         inputs.registry,
         entry.invocation_dialect,
@@ -80,7 +79,7 @@ fn build_full_ssa_artifacts(
     )
     .with_expression_parser(entry.expression_parser);
     let metadata = inputs.source_metadata_input.and_then(|input| {
-        crate::registry_invocation::InvocationMetadataContext::for_source_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
             inputs.registry,
             input,
             inputs.config,
@@ -96,7 +95,7 @@ fn build_full_ssa_artifacts(
         entry,
         Some(inputs.params),
         metadata,
-        cfg.metadata_context.is_standalone(),
+        cfg.facts.metadata_context.is_standalone(),
     );
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase(1);
@@ -108,7 +107,7 @@ fn build_full_ssa_artifacts(
 
 fn build_full_sccp_artifacts(
     full: &FullSccpInputs<'_>,
-    #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
+    #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> FullSccpArtifacts {
     let FullSccpInputs {
         cfg,
@@ -119,7 +118,7 @@ fn build_full_sccp_artifacts(
         fold_policy,
     } = *full;
     let dynamic_names =
-        crate::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
+        tcl_binding::dynamic_names::dynamic_name_barrier(cfg, inputs.registry, inputs.config);
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase(3);
     let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
@@ -161,9 +160,12 @@ fn build_full_sccp_artifacts(
     let dynamic_names = if sccp.executable_blocks.len() == cfg.blocks.len() {
         dynamic_names
     } else {
-        crate::dynamic_names::dynamic_name_barrier_in(cfg, inputs.registry, inputs.config, |id| {
-            sccp.executable_blocks.contains(id)
-        })
+        tcl_binding::dynamic_names::dynamic_name_barrier_in(
+            cfg,
+            inputs.registry,
+            inputs.config,
+            |id| sccp.executable_blocks.contains(id),
+        )
     };
     FullSccpArtifacts {
         fold_policy,
@@ -181,7 +183,7 @@ fn propagate_full_type_artifacts(
     let type_metadata = TypePropagationMetadata {
         registry: inputs.registry,
         context: inputs.source_metadata_input.and_then(|input| {
-            crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                 inputs.registry,
                 input,
             )
@@ -218,7 +220,7 @@ fn build_full_derived_artifacts(
     inputs: FunctionBuildInputs<'_>,
     ssa: &SsaFunction,
     mut core: FullSccpArtifacts,
-    #[cfg(any(test, debug_assertions))] phase_trace: &mut SourceFunctionPhaseTrace,
+    #[cfg(any(test, debug_assertions))] phase_trace: &mut super::SourceFunctionPhaseTrace,
 ) -> FullDerivedArtifacts {
     let value_inputs = inputs.value_fact_inputs(core.fold_policy);
     let semantic_value_projection =
@@ -238,7 +240,7 @@ fn build_full_derived_artifacts(
             crate::sccp::ExistenceMetadataInputs {
                 registry: inputs.registry,
                 context: inputs.source_metadata_input.and_then(|input| {
-                    crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                    tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                         inputs.registry,
                         input,
                     )
@@ -329,7 +331,7 @@ impl FunctionUnit {
         registry: FactView<'_>,
         param_constants: Option<
             &std::collections::HashMap<
-                (String, crate::ssa::Version),
+                (String, tcl_lowering::ssa::Version),
                 tcl_values::lattice::LatticeValue,
             >,
         >,
@@ -358,7 +360,7 @@ impl FunctionUnit {
     /// per-function [`Self::build`] / [`Self::build_with_param_constants`]
     /// entry points default to an empty set (no object typing); the
     /// compilation-unit builders ([`Self::build_for`] and friends) source the
-    /// real set from [`crate::signature_scan`].
+    /// real set from [`tcl_binding::signature_scan`].
     ///
     /// `trace_facts` ([`ModuleTraceFacts`]) is the module-wide variable-trace
     /// fact, so a name traced by a *different* proc still forces SCCP to
@@ -374,7 +376,7 @@ impl FunctionUnit {
         dialect: UnitDialect<'_>,
         param_constants: Option<
             &std::collections::HashMap<
-                (String, crate::ssa::Version),
+                (String, tcl_lowering::ssa::Version),
                 tcl_values::lattice::LatticeValue,
             >,
         >,
@@ -391,7 +393,7 @@ impl FunctionUnit {
                 known_classes,
                 trace_facts,
                 analysis_context: &crate::value_transfer::AnalysisContextKey::detached(),
-                command_trust: &crate::command_binding::ModuleCommandMutations::default(),
+                command_trust: &tcl_binding::command_binding::ModuleCommandMutations::default(),
                 event_body: None,
             },
         )
@@ -462,7 +464,7 @@ impl FunctionUnit {
     /// The original script supplies no entered activation or Native frame grant.
     #[must_use]
     pub fn build_for_original_declaration_lattice(
-        body_id: crate::ir::ProcedureId,
+        body_id: tcl_ir::ProcedureId,
         name: &str,
         cfg: CfgFunction,
         params: &[String],
@@ -482,7 +484,8 @@ impl FunctionUnit {
             command_trust,
             event_body: _,
         } = inputs;
-        let entry = conditional_function_source_entry(&cfg, source_metadata_input);
+        let entry =
+            tcl_lowering::ssa::conditional_function_source_entry(&cfg, source_metadata_input);
         Self::build_full(
             name,
             cfg,
@@ -529,7 +532,8 @@ impl FunctionUnit {
             command_trust,
             event_body: _,
         } = inputs;
-        let entry = conditional_function_source_entry(&cfg, source_metadata_input);
+        let entry =
+            tcl_lowering::ssa::conditional_function_source_entry(&cfg, source_metadata_input);
         let no_extra_escaping = HashSet::new();
         Self::build_full(
             "::conditional_original_body",
@@ -560,7 +564,7 @@ impl FunctionUnit {
     /// analysis context: the per-procedure path of a unit build and of the
     /// memoised lattice, whose key carries the same context. The command
     /// trust the driver folds under is the context's own
-    /// [`crate::command_binding::CommandTrustSnapshot`], so a memoised unit
+    /// [`tcl_binding::command_binding::CommandTrustSnapshot`], so a memoised unit
     /// and a fresh one answer alike by construction, and a module whose
     /// bindings differ is a different key rather than a stale hit (#2164).
     #[must_use]
@@ -571,7 +575,7 @@ impl FunctionUnit {
         dialect: UnitDialect<'_>,
         param_constants: Option<
             &std::collections::HashMap<
-                (String, crate::ssa::Version),
+                (String, tcl_lowering::ssa::Version),
                 tcl_values::lattice::LatticeValue,
             >,
         >,
@@ -614,7 +618,7 @@ impl FunctionUnit {
     /// names is read from.
     #[must_use]
     pub(super) fn build_procedure_in_module(
-        (id, is_event_body, name): (crate::ir::ProcedureId, bool, &str),
+        (id, is_event_body, name): (tcl_ir::ProcedureId, bool, &str),
         cfg: CfgFunction,
         (params, param_constants): (&[String], ParamSeeds<'_>),
         dialect: UnitDialect<'_>,
@@ -665,7 +669,7 @@ impl FunctionUnit {
         known_classes: &HashSet<String>,
         extra_global_escaping: &HashSet<String>,
         trace_facts: ModuleTraceFacts<'_>,
-        command_trust: &crate::command_binding::ModuleCommandMutations,
+        command_trust: &tcl_binding::command_binding::ModuleCommandMutations,
         procedures: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     ) -> Self {
         let UnitDialect {
@@ -699,9 +703,9 @@ impl FunctionUnit {
     }
 
     /// Build a **`TclOO` method body**'s unit from its typed
-    /// [`crate::ir::MethodDef`], so the analyses see the method's own params
+    /// [`tcl_binding::command_binding::ir::MethodDef`], so the analyses see the method's own params
     /// *and* the class's instance variables (the cross-definition-block union
-    /// lowering computes — see [`crate::ir::MethodDef::instance_vars`]).
+    /// lowering computes — see [`tcl_binding::command_binding::ir::MethodDef::instance_vars`]).
     ///
     /// The instance-variable half feeds the existence fold (a class-level
     /// `variable x` binds `x` in every method frame with no binding command
@@ -713,17 +717,20 @@ impl FunctionUnit {
     pub fn build_for_method(
         name: impl Into<String>,
         cfg: CfgFunction,
-        method: (crate::ir::ProcedureId, &crate::ir::MethodDef),
+        method: (
+            tcl_ir::ProcedureId,
+            &tcl_binding::command_binding::ir::MethodDef,
+        ),
         dialect: UnitDialect<'_>,
         known_classes: &HashSet<String>,
         trace_facts: ModuleTraceFacts<'_>,
-        command_trust: &crate::command_binding::ModuleCommandMutations,
+        command_trust: &tcl_binding::command_binding::ModuleCommandMutations,
     ) -> Self {
         let (body_id, method) = method;
         let facts = Arc::new(MethodBodyFacts::from_method(method));
-        let mut entry_context = crate::var_resolve::ResolveContext::for_frame(
-            crate::var_resolve::VariableFrameKind::Local,
-            crate::var_resolve::BindingIdentity::Bound,
+        let mut entry_context = tcl_binding::var_resolve::ResolveContext::for_frame(
+            tcl_binding::var_resolve::VariableFrameKind::Local,
+            tcl_binding::var_resolve::BindingIdentity::Bound,
             None,
         );
         entry_context.instance_vars = if facts.original_source {
@@ -740,14 +747,14 @@ impl FunctionUnit {
             .body
             .execution_namespace(method.execution_namespace.clone())
         {
-            crate::ir::ExecutionNamespace::Exact(namespace) => {
+            tcl_ir::ExecutionNamespace::Exact(namespace) => {
                 entry_context.namespace.clone_from(&namespace);
                 entry_context.known_namespaces.insert(namespace);
             }
-            crate::ir::ExecutionNamespace::SourceContext(key) => {
+            tcl_ir::ExecutionNamespace::SourceContext(key) => {
                 entry_context = entry_context.with_namespace_identity(key);
             }
-            crate::ir::ExecutionNamespace::RuntimeSelected => entry_context.namespace_known = false,
+            tcl_ir::ExecutionNamespace::RuntimeSelected => entry_context.namespace_known = false,
         }
 
         if let Some(original) = &facts.original_receiver_context {
@@ -799,7 +806,7 @@ impl FunctionUnit {
     /// escaping-set because top-level names already live in the global frame,
     /// so a name never `global`-declared in the top-level body itself can still
     /// be reassigned by another procedure's own `global NAME` (see
-    /// [`crate::var_observability::scan_module_global_names`]). Every
+    /// [`tcl_lowering::var_observability::scan_module_global_names`]). Every
     /// per-procedure build passes an empty set via
     /// [`Self::build_with_param_constants_and_classes`].
     #[must_use]
@@ -809,7 +816,7 @@ impl FunctionUnit {
         inputs: FunctionBuildInputs<'_>,
     ) -> Self {
         #[cfg(any(test, debug_assertions))]
-        let mut phase_trace = SourceFunctionPhaseTrace::new();
+        let mut phase_trace = super::SourceFunctionPhaseTrace::new();
         let name = name.into();
         // Complexity guard (block-count half): a pathologically large body
         // would cost seconds of SSA + dataflow for near-zero findings, so skip
@@ -817,7 +824,7 @@ impl FunctionUnit {
         // the callers that have the body span (see `build_for_with_config`).
         // Backstop for every path through here — `build`, methods, and the
         // salsa `function_lattice` callbacks.
-        if crate::ssa::is_complexity_guarded(&cfg) {
+        if tcl_lowering::ssa::is_complexity_guarded(&cfg) {
             return Self::trivial_guarded(name, cfg)
                 .with_source_metadata(inputs.source_metadata_input, inputs.config);
         }
@@ -855,8 +862,10 @@ impl FunctionUnit {
         );
         #[cfg(any(test, debug_assertions))]
         phase_trace.finish(&cfg);
-        cfg.retain_math_invocations(&derived.sccp.required_math_invocations);
-        cfg.retain_expression_preparations(&derived.sccp.required_expression_preparations);
+        cfg.facts
+            .retain_math_invocations(&derived.sccp.required_math_invocations);
+        cfg.facts
+            .retain_expression_preparations(&derived.sccp.required_expression_preparations);
         Self {
             original_lattice_worker: None,
             original_lattice_callback_admission: None,
@@ -915,7 +924,7 @@ impl FunctionUnit {
             memory_ssa: None,
             // A guarded unit's lattices are all trivial and every per-proc
             // pass skips it, so the barrier stays clear (never consulted).
-            dynamic_names: crate::dynamic_names::DynamicNameBarrier::default(),
+            dynamic_names: tcl_binding::dynamic_names::DynamicNameBarrier::default(),
             complexity_guarded: true,
             tier: AnalysisTier::ComplexityGuarded,
             base_offset: 0,
@@ -950,89 +959,4 @@ fn extend_existence_folds(
             sccp.constant_branches.push(fold);
         }
     }
-}
-
-/// Explicit unknown-frame fallback for an original conditional child.
-/// Genuine child source points still select their own original context.
-pub(super) fn conditional_function_source_entry(
-    cfg: &CfgFunction,
-    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
-) -> crate::var_resolve::ResolveContext {
-    let mut entry = crate::var_resolve::ResolveContext::for_frame(
-        crate::var_resolve::VariableFrameKind::Unknown,
-        crate::var_resolve::BindingIdentity::Bound,
-        input.map(crate::command_binding::source_input_dialect),
-    );
-    entry.source_read_configuration = input.map_or(
-        crate::var_resolve::SourceReadConfiguration::Unavailable,
-        |input| crate::var_resolve::SourceReadConfiguration::Selected(input.lexer_config()),
-    );
-    entry.namespace_known = false;
-    if let Some(namespace) = cfg.namespace_context.as_deref() {
-        entry = entry.with_namespace_identity(namespace.clone());
-    }
-    entry
-}
-
-/// Preserve the actual retained activation before applying a method overlay.
-pub(crate) fn function_source_entry(
-    cfg: &CfgFunction,
-    entry_context: Option<&crate::var_resolve::ResolveContext>,
-) -> crate::var_resolve::ResolveContext {
-    let source_entry = cfg
-        .command_binding_sites
-        .iter()
-        .filter_map(|site| {
-            site.variable_context
-                .as_ref()
-                .map(|context| (site.span.start(), context))
-        })
-        .min_by_key(|(offset, _)| *offset)
-        .map(|(_, context)| context.as_ref());
-    let entry = if let Some(entered) =
-        entry_context.filter(|entry| entry.execution_name_policy.is_some())
-    {
-        entered.clone()
-    } else if let Some(source) = source_entry {
-        let mut entry = source.clone();
-        if let Some(overlay) = entry_context
-            && entry.execution_name_policy.is_none()
-        {
-            entry
-                .instance_vars
-                .extend(overlay.instance_vars.iter().cloned());
-            if !overlay.instance_owner.is_empty() {
-                entry.instance_owner.clone_from(&overlay.instance_owner);
-            }
-            if entry.execution.is_none() {
-                entry.execution = overlay.execution;
-            }
-            if entry.interpreter.is_none() {
-                entry.interpreter.clone_from(&overlay.interpreter);
-            }
-        }
-        entry
-    } else if let Some(entry) = entry_context {
-        entry.clone()
-    } else if !cfg.metadata_context.is_standalone()
-        || cfg.namespace_context.is_some()
-        || cfg.executed_source.is_some()
-        || !cfg.command_binding_sites.is_empty()
-        || cfg.blocks.values().any(|block| {
-            block.statements.iter().any(|statement| {
-                statement
-                    .tokens()
-                    .is_some_and(|tokens| !tokens.words().is_empty())
-            })
-        })
-    {
-        conditional_function_source_entry(cfg, cfg.metadata_context.source_analysis_input())
-    } else {
-        // Explicit source-absent Standalone model data keeps its own frame API.
-        crate::var_resolve::ResolveContext::for_function(&cfg.name)
-    };
-    cfg.namespace_context.as_deref().map_or_else(
-        || entry.clone(),
-        |key| entry.clone().with_namespace_identity(key.clone()),
-    )
 }

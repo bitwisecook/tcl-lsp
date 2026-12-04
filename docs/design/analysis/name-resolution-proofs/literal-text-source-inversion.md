@@ -30,7 +30,7 @@ This is a Rust implementation assertion; no native provider observation answers 
 
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `native_literal_source_text`: Require exact literal-channel retranslation, independently of source-word escapes and quoting.
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `native_source_literal_bytes`: Own the selected original input-channel translation used to verify proposed literal text.
-- [rust/tcl-lsp-core/src/completion/original_variables.rs](../../../../rust/tcl-lsp-core/src/completion/original_variables.rs), `reference_spelling`: Validate literal text again as one authentic executable variable reference with an independent index.
+- [rust/tcl-ide-assist/src/completion/original_variables.rs](../../../../rust/tcl-ide-assist/src/completion/original_variables.rs), `reference_spelling`: Validate literal text again as one authentic executable variable reference with an independent index.
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `backslash::tests::literal_text_inverse_roundtrips_actual_document_ingress_units` (linked): Invert retained C5 plain ingress units and refuse invalid bytes, unpaired surrogates and NativeValue modified-zero donation.
 
 ## Evidence

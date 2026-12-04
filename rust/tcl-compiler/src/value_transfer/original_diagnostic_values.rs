@@ -26,12 +26,15 @@ use tcl_registry::RegistrySnapshot;
 use tcl_registry::facts::FactView;
 
 use super::{ProvenReadFacts, StatementId, SubstitutionHost};
-use crate::cfg::BlockId;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{CommandTokens, Module, Statement};
-use crate::registry_invocation::InvocationMetadataContext;
 use crate::sccp::DiagnosticValueFacts;
-use crate::word_subst::LiftedCall;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_binding::word_subst::LiftedCall;
 
 /// Borrowed original Logical value contents, separate from executable facts.
 /// The only public value projection is checked UTF-8 text for source advice.
@@ -52,13 +55,14 @@ impl<'a> OriginalDiagnosticValues<'a> {
         registry: FactView<'_>,
     ) -> Option<Self> {
         module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .matches_module(module, registry)
             .then_some(())?;
         let metadata = function.invocation_metadata_context_for_module(registry, module)?;
         (module.original_invocation_source_purpose(registry, metadata)?
-            == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         function.has_original_semantic_value_owner().then_some(())?;
         let input = metadata.source_analysis_input()?;
@@ -112,22 +116,20 @@ impl<'a> OriginalDiagnosticValues<'a> {
         tokens: &'t CommandTokens,
     ) -> Option<InvocationMetadataContext<'t>> {
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(
                 tokens,
                 self.module,
                 self.registry.registry().facts(),
             )?;
         (tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_source_purpose(
                 tokens,
                 metadata,
                 self.registry.registry().facts(),
             )?
-            == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         let config = metadata.source_analysis_input()?.lexer_config();
         (config.nested().normalized() == self.function.source_lexer_config().nested().normalized())
@@ -136,7 +138,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
 
     fn original_calls(&self, tokens: &CommandTokens) -> Option<Vec<LiftedCall>> {
         let metadata = self.point_metadata(tokens)?;
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             metadata.source_analysis_input()?.lexer_config(),
             self.registry.registry().facts(),
@@ -192,7 +194,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
         // The value is read while constructing the written argv. A dynamic
         // option can leave the subsequent handler's expression roles unknown
         // without changing this original argument's lexical substitutions.
-        let calls = crate::word_subst::checked_original_argument_lifted_calls(
+        let calls = tcl_binding::word_subst::checked_original_argument_lifted_calls(
             tokens,
             self.registry.registry().facts(),
             self.point_metadata(tokens)?,
@@ -248,7 +250,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
     pub(crate) fn return_tokens(&self, block: BlockId) -> Option<CommandTokens> {
         matches!(
             self.function.cfg.blocks.get(&block)?.terminator,
-            Some(crate::cfg::Terminator::Return { .. })
+            Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
         )
         .then_some(())?;
         Some(

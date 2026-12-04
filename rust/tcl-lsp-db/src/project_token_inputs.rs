@@ -26,6 +26,7 @@ use super::{
 };
 use std::collections::HashSet;
 use std::sync::Arc;
+use tcl_ide_tokens::semantic_tokens::{NamedInstanceMap, TokenAnalysis, WorkspaceTokenFacts};
 
 pub(super) fn configuration_for_file(
     db: &dyn TclDb,
@@ -117,7 +118,7 @@ fn checked_file_source_roles_for_config(
     db: &dyn TclDb,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Option<Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles>>
+) -> Option<Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles>>
 {
     file_project_source_facts(db, file, config)?.roles.clone()
 }
@@ -127,7 +128,7 @@ fn checked_file_source_roles_for_config(
 pub fn project_named_instance_index_for_inputs(
     db: &dyn TclDb,
     project: Project,
-) -> Arc<tcl_lsp_core::semantic_tokens::NamedInstanceMap> {
+) -> Arc<NamedInstanceMap> {
     merge_project_named_instances(project_facts(db, project).unwrap_or_default())
 }
 
@@ -148,7 +149,6 @@ pub fn semantic_tokens_project_for_inputs(
         // document-level query does, rather than blanking.
         return crate::semantic_tokens(db, file, config);
     };
-    let registry = input.borrowed_context_registry().commands();
     let cu = document_compilation_unit_for(db, file, config);
     let analysis = file_analysis_incremental(db, file, config);
     if !analysis.matches_original_source_image(
@@ -174,17 +174,18 @@ pub fn semantic_tokens_project_for_inputs(
         .unwrap_or_default();
     let proc_roles = project_proc_var_index_for_inputs(db, project);
     let named_instances = project_named_instance_index_for_inputs(db, project);
-    tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
+    db.token_highlighter().full(
         file.text(db),
-        input.analyser_profile(),
-        registry.facts(),
         cu.as_deref(),
-        tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
-            classes: Some(&classes),
-            project_classes: Some(&class_cards),
-            proc_roles: Some(&proc_roles),
-            named_instances: Some(&named_instances),
-            analysis: Some(&analysis),
+        TokenAnalysis::Workspace {
+            facts: WorkspaceTokenFacts {
+                classes: Some(&classes),
+                project_classes: Some(&class_cards),
+                proc_roles: Some(&proc_roles),
+                named_instances: Some(&named_instances),
+                analysis: Some(&analysis),
+            },
+            standalone: None,
         },
     )
 }

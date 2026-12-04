@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/source_declared_command.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::registry_invocation::source_structure::source_declared_command_words;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::registry_invocation::source_structure::source_declared_command_words;
 
 fn last_command(source: &str, analysis: &AnalysisResult) -> tcl_source::segment::SegmentedCommand {
     tcl_source::segment::segment_commands_with_offset_and_config(
@@ -71,7 +71,7 @@ fn original_declared_words_keep_roles_provenance_and_direct_ordinals() {
 fn original_declared_script_bodies_keep_source_roles_without_timing_authority() {
     // naming.core.original-comment-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
-    use tcl_compiler::registry_invocation::OriginalSourceScriptPurpose;
+    use tcl_binding::registry_invocation::OriginalSourceScriptPurpose;
     crate::install_surfaces();
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub hold {?kind? script:body}\n# tcl-lsp: stubs-end\nhold {\n# café 😀 \\\nputs hidden\n}";
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
@@ -115,7 +115,7 @@ fn original_declared_script_bodies_keep_source_roles_without_timing_authority() 
 fn original_declared_script_bodies_refuse_dynamic_cooked_and_shadowed_geometry() {
     // naming.core.original-comment-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
-    use tcl_compiler::registry_invocation::OriginalSourceScriptPurpose;
+    use tcl_binding::registry_invocation::OriginalSourceScriptPurpose;
     crate::install_surfaces();
     for suffix in [
         "hold $script",
@@ -159,7 +159,7 @@ fn original_declared_words_refuse_replacements_and_builtin_trait_donation() {
             Some(vec![(0, tcl_registry::ArgRole::Value)])
         );
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
                 source, &analysis, &command
             )
             .is_none()
@@ -240,7 +240,7 @@ fn logical_receipt_at(
 fn original_declared_words_retain_qualified_and_nested_procedure_scope() {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
-    use tcl_compiler::command_binding::{
+    use tcl_binding::command_binding::{
         OriginalDeclaredSourceBodyFrame, OriginalDeclaredSourceObligation,
     };
     crate::install_surfaces();
@@ -276,7 +276,7 @@ fn original_declared_words_retain_qualified_and_nested_procedure_scope() {
                 .contains(&OriginalDeclaredSourceObligation::DeferredLogicalBodyApplicability)
         );
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            tcl_binding::registry_invocation::source_structure::source_registry_words(
                 &source, &analysis, &command
             )
             .is_none()
@@ -322,7 +322,7 @@ fn original_declared_body_scope_keeps_global_fallback_without_root_stamping() {
 fn original_declared_words_retain_static_namespace_source_ancestry() {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
-    use tcl_compiler::command_binding::OriginalDeclaredSourceBodyFrame;
+    use tcl_binding::command_binding::OriginalDeclaredSourceBodyFrame;
     crate::install_surfaces();
     for (definition, expected) in [
         ("namespace eval ::N {check {$value + 1}}", vec!["N"]),

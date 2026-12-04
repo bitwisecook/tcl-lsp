@@ -18,8 +18,10 @@
 
 //! `return` inside a spliced body: finding it, the one-shot loop that routes it and the stored result.
 
+use tcl_binding::command_binding::ir::{
+    CommandBindingSite, IfClause, Script, Statement, SwitchArm,
+};
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{CommandBindingSite, IfClause, Script, Statement, SwitchArm};
 use tcl_lexer::Span;
 
 // nested-return scanning

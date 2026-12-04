@@ -19,8 +19,8 @@
 //! Callback signature advice from retained source prefix and declaration headers.
 
 use crate::analyser::{ItemKind, SourceDeclarationSignature};
-use crate::command_binding::{OriginalCallbackPrefix, OriginalSourceCallbackProcedureTarget};
 use std::sync::Arc;
+use tcl_binding::command_binding::{OriginalCallbackPrefix, OriginalSourceCallbackProcedureTarget};
 use tcl_core_types::DiagCode;
 use tcl_lexer::{SourceChannel, Span};
 use tcl_model::procedure::SourceFormalCountOrigin;
@@ -75,7 +75,7 @@ impl SourceCallbackArityIssue {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceCallbackSignatureLookup {
     prefix: Arc<OriginalCallbackPrefix>,
-    original: Arc<crate::command_binding::OriginalSourceCallbackProcedureLookup>,
+    original: Arc<tcl_binding::command_binding::OriginalSourceCallbackProcedureLookup>,
     declaration: Option<SourceDeclarationSignature>,
 }
 impl SourceCallbackSignatureLookup {
@@ -85,7 +85,7 @@ impl SourceCallbackSignatureLookup {
     pub fn from_original_lookup(
         analysis: &crate::analyser::AnalysisResult,
         prefix: Arc<OriginalCallbackPrefix>,
-        original: Arc<crate::command_binding::OriginalSourceCallbackProcedureLookup>,
+        original: Arc<tcl_binding::command_binding::OriginalSourceCallbackProcedureLookup>,
     ) -> Option<Self> {
         let input = analysis.resolved_input.as_ref()?;
         let container = prefix.name_input().original_static_list_container()?;
@@ -134,7 +134,7 @@ impl SourceCallbackSignatureLookup {
         );
         let words = arguments
             .iter()
-            .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+            .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
             .collect::<Vec<_>>();
         tcl_registry::resolved_invocation::count_invocation_argv(
             tcl_registry::InvocationArguments::structured(&words),
@@ -143,7 +143,7 @@ impl SourceCallbackSignatureLookup {
     }
     /// Positioned registration-horizon source target or structured refusal.
     #[must_use]
-    pub fn original(&self) -> &crate::command_binding::OriginalSourceCallbackProcedureLookup {
+    pub fn original(&self) -> &tcl_binding::command_binding::OriginalSourceCallbackProcedureLookup {
         &self.original
     }
     /// Genuine original readonly prefix used by the receiving invocation.
@@ -201,14 +201,14 @@ impl SourceCallbackAritySubject {
     ) -> Option<Self> {
         // naming.source.original-callback-procedure-target
         // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
-        use crate::command_binding::OriginalSourceCallbackProcedureTargetKind as Kind;
+        use tcl_binding::command_binding::OriginalSourceCallbackProcedureTargetKind as Kind;
         let original = selection.original();
         let (declarations, captured, indeterminate) = if let Some(target) = original.target() {
             let declarations = match target.kind() {
                 Kind::LocalProcedure => vec![selection.declaration()?.clone()],
                 Kind::ExternalSourceName => {
                     let policy = target.target_input().native_input()?.policy();
-                    crate::signature_scan::scope::first_matching_byte_publications(
+                    tcl_binding::signature_scan::scope::first_matching_byte_publications(
                         policy,
                         std::slice::from_ref(target.source_slot()),
                         external_headers
@@ -377,5 +377,25 @@ fn signature_issue(
             })
         }
         SourceCallbackArgumentCounts::AtLeast(_) => None,
+    }
+}
+
+/// The analyser's own reading of the callback signature lookup it attached to
+/// a binding invocation record.
+pub trait InvocationCallbackSignature {
+    /// The attached callback signature lookup, when there is one.
+    fn callback_signature_lookup(&self) -> Option<&SourceCallbackSignatureLookup>;
+    /// The same lookup, shared.
+    fn callback_signature_lookup_arc(&self) -> Option<Arc<SourceCallbackSignatureLookup>>;
+}
+
+impl InvocationCallbackSignature
+    for tcl_binding::signature_scan::types::SignatureCommandInvocation
+{
+    fn callback_signature_lookup(&self) -> Option<&SourceCallbackSignatureLookup> {
+        self.original_callback_signature_lookup.as_ref()?.get()
+    }
+    fn callback_signature_lookup_arc(&self) -> Option<Arc<SourceCallbackSignatureLookup>> {
+        self.original_callback_signature_lookup.as_ref()?.get_arc()
     }
 }

@@ -25,8 +25,10 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::*;
 
 #[test]
 fn authored_declaration_coverage_keeps_completed_static_original_name() {
@@ -83,7 +85,7 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
     }
 }
 
-fn module(source: &str) -> tcl_compiler::ir::Module {
+fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         source,
@@ -94,7 +96,7 @@ fn module(source: &str) -> tcl_compiler::ir::Module {
     .ir_module
 }
 
-fn switch_tokens(module: &tcl_compiler::ir::Module) -> CommandTokens {
+fn switch_tokens(module: &tcl_binding::command_binding::ir::Module) -> CommandTokens {
     let mut pending = module
         .procedures
         .values()
@@ -124,12 +126,12 @@ fn authored_simulation_case_structure_retains_source_purpose_without_native_fram
     let tokens = switch_tokens(&module);
     let registry = module.resolved_registry();
     let context = InvocationMetadataContext::for_module(registry, &module).unwrap();
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.original_source_advice_purpose(&tokens, context, registry),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert_eq!(
         binding.native_compilation_admission_selection(),
         tcl_registry::native_compilation::NativeCompilationSelection::Generic

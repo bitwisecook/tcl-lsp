@@ -41,7 +41,7 @@ use tcl_registry::value_transfer::FactView;
 struct PhiUndefIndex<'a> {
     phi_def: &'a super::super::helpers::PhiDefMap,
     phi_block: &'a super::super::helpers::PhiBlockMap,
-    pub(super) killed: &'a FxHashSet<crate::def_use::StorageValueKey>,
+    pub(super) killed: &'a FxHashSet<tcl_lowering::def_use::StorageValueKey>,
     may_defs: &'a super::super::helpers::MayDefMap,
 }
 
@@ -69,7 +69,7 @@ impl Analyser {
         fu: &crate::compilation_unit::FunctionUnit,
         ctx: &ReturnUndefCtx<'_>,
     ) {
-        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+        use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
 
         // `defined_vars` / `considered` are used directly here; the remaining
         // sets are consulted by `return_read_fires_w210` through `ctx`.
@@ -109,14 +109,15 @@ impl Analyser {
         let mut reported: FxHashSet<String> = ctx.already_reported.iter().cloned().collect();
         // Deterministic block order for stable diagnostics (by BlockId =
         // creation order; the analyser re-sorts diagnostics by span/code).
-        let mut block_ids: Vec<crate::cfg::BlockId> = considered.iter().copied().collect();
+        let mut block_ids: Vec<tcl_binding::command_binding::cfg::BlockId> =
+            considered.iter().copied().collect();
         block_ids.sort_unstable();
 
         for bn in block_ids {
             let Some(cfg_block) = fu.cfg.blocks.get(&bn) else {
                 continue;
             };
-            let Some(crate::cfg::Terminator::Return {
+            let Some(tcl_binding::command_binding::cfg::Terminator::Return {
                 value,
                 expr,
                 braced,
@@ -128,7 +129,7 @@ impl Analyser {
             let Some(span) = cfg_block
                 .terminator
                 .as_ref()
-                .and_then(crate::cfg::Terminator::span)
+                .and_then(tcl_binding::command_binding::cfg::Terminator::span)
                 .map(|s| fu.abs_span(s))
             else {
                 continue;
@@ -152,7 +153,7 @@ impl Analyser {
                 reads.extend(scanner.scan_word(v, registry.facts()));
             }
             if let Some(e) = expr {
-                reads.extend(crate::var_refs::vars_in_expr(e, self.grammar()));
+                reads.extend(tcl_binding::var_refs::vars_in_expr(e, self.grammar()));
             }
 
             for name in reads {
@@ -202,8 +203,8 @@ impl Analyser {
     fn return_read_fires_w210(
         fu: &crate::compilation_unit::FunctionUnit,
         name: &str,
-        ver: crate::ssa::Version,
-        bn: crate::cfg::BlockId,
+        ver: tcl_lowering::ssa::Version,
+        bn: tcl_binding::command_binding::cfg::BlockId,
         phi_idx: &PhiUndefIndex<'_>,
         ctx: &ReturnUndefCtx<'_>,
         memo: &mut PhiUndefMemo,

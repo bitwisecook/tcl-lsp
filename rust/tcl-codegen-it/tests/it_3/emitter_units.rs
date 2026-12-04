@@ -21,7 +21,7 @@ use crate::body_identity::fixture_id;
 #[test]
 fn procedure_emission_keeps_body_geometry_separate_from_its_display_name() {
     use std::sync::Arc;
-    use tcl_compiler::ir::{Script, Statement};
+    use tcl_binding::command_binding::ir::{Script, Statement};
     use tcl_core_types::ByteNamespacePath;
     use tcl_names::command::{AllocationIncarnation, CommandAllocationSite};
     use tcl_names::namespace::SourceNamespaceKey;
@@ -41,7 +41,7 @@ fn procedure_emission_keeps_body_geometry_separate_from_its_display_name() {
         // A geometry-only artifact transport control supplies no native
         // token, original dispatch or compiler-admission receipt.
         let source = "proc p {} {return}";
-        let mut ir = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+        let mut ir = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
         let mut procedure = {
             let id = fixture_id(&ir.procedures, "::p");
             ir.procedures.remove(&id)
@@ -68,7 +68,7 @@ fn procedure_emission_keeps_body_geometry_separate_from_its_display_name() {
             braced: true,
         });
         let procedure_id = ir.retain_procedure(procedure);
-        let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
+        let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
             &ir,
             false,
             registry.facts(),
@@ -111,14 +111,14 @@ fn unavailable_procedure_namespace_keeps_the_original_declaration_call() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let source = "proc p {} {return VALUE}";
-    let mut ir = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
+    let mut ir = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
     let id = fixture_id(&ir.procedures, "::p");
     let tokens = ir
         .top_level
         .statements
         .iter()
         .find_map(|statement| match statement {
-            tcl_compiler::ir::Statement::Call { tokens, .. } => tokens.as_ref(),
+            tcl_binding::command_binding::ir::Statement::Call { tokens, .. } => tokens.as_ref(),
             _ => None,
         })
         .expect("actual original declaration call");
@@ -142,7 +142,7 @@ fn unavailable_procedure_namespace_keeps_the_original_declaration_call() {
     );
     ir.procedures.get_mut(&id).unwrap().body.namespace_context = None;
     let cfg =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
     let asm = tcl_codegen::codegen::emitter::codegen_module(&cfg, &ir, registry.facts())
         .expect("original source namespace");
     assert!(!asm.procedures.contains_key(&id));

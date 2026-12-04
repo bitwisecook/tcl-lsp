@@ -158,13 +158,13 @@ fn end_offset_applicability_requires_actual_module_availability() {
     let (_owner, native) = crate::unit_support::native_entry::captured_native_entry_with_owner(
         registry.profile().unwrap(),
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: registry
             .profile()
             .map(tcl_native_model::InvocationDialect::of_profile),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         native_entry: Some(std::sync::Arc::new(native)),
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let mut unit = CompilationUnit::build_with_context_registry(
         "set L {a b c}; lindex $L [expr {[llength $L] - 2}]",
@@ -261,6 +261,7 @@ fn closed_known_list_schedule_can_erase_only_the_redundant_read() {
             "{profile}: {candidate:?}; preparations={:?}; reads={:?}",
             cu.ir_module
                 .top_level
+                .facts
                 .expression_preparations
                 .iter()
                 .map(|proof| {
@@ -279,6 +280,7 @@ fn closed_known_list_schedule_can_erase_only_the_redundant_read() {
                 .unwrap()
                 .tokens()
                 .unwrap()
+                .facts
                 .variable_accesses
                 .iter()
                 .map(|read| {

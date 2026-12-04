@@ -22,11 +22,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::workspace::{entry_point_uri, resolve_source_edge};
 use crate::{Backend, DocumentState};
 
 use super::package_refinement::workspace_source_edges;
@@ -38,16 +38,16 @@ use super::{DiagSlot, IndexedDiagnosticChange};
 pub(in super::super) struct IndexedDiagnosticFacts {
     original_source: Option<core_workspace_index::WorkspaceDiagnosticSourceContext>,
     original_procs: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     >,
     original_classes: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ClassDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ClassDef,
         >,
     >,
-    original_publications: Vec<tcl_compiler::command_binding::OriginalCommandPublication>,
+    original_publications: Vec<tcl_binding::command_binding::OriginalCommandPublication>,
     pub(in super::super) procs: HashSet<(String, tcl_registry::Arity)>,
     pub(in super::super) classes: HashSet<String>,
     links: Vec<core_workspace_index::WorkspaceCommandLink>,
@@ -307,6 +307,7 @@ impl WorkspaceCommandQueries {
 /// Read-only dependency currency of one complete configured diagnostic pass.
 /// Original analysis input/image/Registry remain retained, not reconstructed
 /// from a report name. There is deliberately no runtime-body census here.
+#[derive(Clone)]
 pub(in super::super) struct OrphanCommandDependencies {
     pub(in super::super) uri: Uri,
     pub(in super::super) source: Arc<str>,
@@ -373,9 +374,9 @@ impl OrphanCommandDependencies {
         }
         // Keep the entire actual source input live; missing source ownership
         // cannot become a complete dependency result merely because it has rows.
-        tcl_compiler::source_graph::current_analysis(
+        tcl_binding::command_binding::body_report::current_analysis(
             &tcl_lexer::normalise_lone_cr(&document.text),
-            &self.analysis,
+            self.analysis.as_ref(),
         )
         .is_none()
     }
@@ -481,8 +482,8 @@ pub(in super::super) fn original_diagnostic_consumers(
         {
             if matches!(
                 invocation.lookup,
-                tcl_compiler::signature_scan::types::SignatureCommandLookup::DeferredReference
-                    | tcl_compiler::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
+                tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference
+                    | tcl_binding::signature_scan::types::SignatureCommandLookup::EnsembleTarget { .. }
             ) {
                 continue;
             }
@@ -595,7 +596,7 @@ pub(in super::super) fn source_diagnostic_consumers_with_sources(
 ) -> HashSet<String> {
     fn closure(
         initial: &str,
-        edges: &[tcl_lsp_core::source_graph::RunEdge],
+        edges: &[tcl_ide_names::source_graph::RunEdge],
         forward: bool,
     ) -> HashSet<String> {
         let mut seen: HashSet<String> = HashSet::new();
@@ -636,12 +637,12 @@ pub(in super::super) fn source_diagnostic_consumers_with_sources(
                 replaced.constants,
                 &index.imported_path_constants_for(&source.uri),
             )
-            .map(|child| tcl_lsp_core::source_graph::RunEdge {
+            .map(|child| tcl_ide_names::source_graph::RunEdge {
                 parent: source.uri.clone(),
                 child,
                 at: source.range.start(),
                 enclosing_body: source.enclosing_body,
-                kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             })
         }));
     }

@@ -30,11 +30,14 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-binding = { path = "../tcl-binding" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-model = { path = "../tcl-model" }
 tcl-values = { path = "../tcl-values" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-source = { path = "../tcl-source" }
+tcl-ide-f5 = { path = "../tcl-ide-f5" }
 # Loads workspace packs from SpecTcl text, installs their overlays and
 # publishes their hook plans as the server does; it sits beside
 # `tcl-lsp-db`, so these tests live here rather than in `tcl-lsp-db`, where
@@ -47,7 +50,10 @@ tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-cli-support = { path = "../tcl-cli-support" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
+tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }

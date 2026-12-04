@@ -19,7 +19,7 @@
 use super::body_identity::{fixture_id, fixture_id_if_present};
 
 pub struct FixtureEscapes {
-    pub module: tcl_compiler::ir::Module,
+    pub module: tcl_binding::command_binding::ir::Module,
     pub summaries: std::collections::HashMap<
         tcl_core_types::BodyFrameId,
         tcl_compiler::var_escape::ProcEscapeSummary,
@@ -28,7 +28,7 @@ pub struct FixtureEscapes {
 
 impl FixtureEscapes {
     pub fn new(
-        module: tcl_compiler::ir::Module,
+        module: tcl_binding::command_binding::ir::Module,
         summaries: std::collections::HashMap<
             tcl_core_types::BodyFrameId,
             tcl_compiler::var_escape::ProcEscapeSummary,

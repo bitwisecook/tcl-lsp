@@ -55,8 +55,9 @@ pub fn list_quoted_script_command(
     if tok.kind != TokenType::Cmd {
         return None;
     }
-    let seg =
-        crate::signature_scan::command_prefix::list_quoted_command_segment(registry, tok, text)?;
+    let seg = tcl_binding::signature_scan::command_prefix::list_quoted_command_segment(
+        registry, tok, text,
+    )?;
     drop_leading_word(&seg)
 }
 
@@ -64,11 +65,11 @@ pub fn list_quoted_script_command(
 /// and its selected source target. Captured alias arguments cannot borrow
 /// written spans. This supplies no execution, value object or entered frame.
 pub(crate) fn original_list_built_script_command(
-    words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
     producer: &SegmentedCommand,
 ) -> Option<SegmentedCommand> {
-    use crate::registry_invocation::InvocationWordOrigin;
-    use crate::registry_invocation::source_structure::OriginalRegistrySource;
+    use tcl_binding::registry_invocation::InvocationWordOrigin;
+    use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
     let OriginalRegistrySource::ProducedPrefix(prefix) = words.source() else {
         return None;
     };
@@ -76,12 +77,12 @@ pub(crate) fn original_list_built_script_command(
     let head = originals.first()?;
     let image = head.image();
     let config = head.config();
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(image),
         config,
         producer,
     );
-    let captured = crate::registry_invocation::original_native_compiler_words(
+    let captured = tcl_binding::registry_invocation::original_native_compiler_words(
         image,
         tokens.words(),
         producer.argv.first()?.span.start(),
@@ -112,7 +113,7 @@ pub fn list_build_effective_command(
     registry: FactView<'_>,
     seg: &SegmentedCommand,
 ) -> Option<SegmentedCommand> {
-    crate::signature_scan::command_prefix::list_build_is_literal(registry, seg)
+    tcl_binding::signature_scan::command_prefix::list_build_is_literal(registry, seg)
         .then(|| drop_leading_word(seg))
         .flatten()
 }

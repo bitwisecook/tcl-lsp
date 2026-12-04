@@ -23,8 +23,8 @@ use super::super::{
     BlockId, CfgFunction, ExprNode, TaintColour, TaintLattice, TaintWarning, reg_colour,
 };
 use super::sink_emission::sink_colour_mitigated;
-use crate::ssa::SsaFunction;
 use std::collections::{HashMap, HashSet};
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::facts::FactView;
 
 /// The validator guards of one function, read once per report.
@@ -48,7 +48,7 @@ impl<'a> ValidatorGuards<'a> {
             for successor in block
                 .terminator
                 .iter()
-                .flat_map(crate::cfg::Terminator::successors)
+                .flat_map(tcl_binding::command_binding::cfg::Terminator::successors)
             {
                 predecessors.entry(successor).or_default().push(id);
             }
@@ -77,7 +77,7 @@ impl<'a> ValidatorGuards<'a> {
         let mut current = Some(block);
         while let Some(at) = current {
             if let Some([guard]) = self.predecessors.get(&at).map(Vec::as_slice)
-                && let Some(crate::cfg::Terminator::Branch {
+                && let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
                     condition,
                     true_target,
                     false_target,
@@ -131,7 +131,7 @@ impl<'a> ValidatorGuards<'a> {
         shadowed: &HashSet<String, impl std::hash::BuildHasher>,
     ) -> Option<TaintColour> {
         let (command, args) =
-            crate::value_shapes::parse_command_substitution_with_config(text, self.config)?;
+            tcl_binding::word_subst::parse_command_substitution_with_config(text, self.config)?;
         if shadowed.contains(tcl_syntax::naming::without_leading_colons(&command)) {
             return None;
         }
@@ -151,7 +151,7 @@ impl<'a> ValidatorGuards<'a> {
     pub(in super::super) fn retain_unvalidated(
         &self,
         block: BlockId,
-        uses: &HashMap<crate::ssa::Symbol, u32>,
+        uses: &HashMap<tcl_lowering::ssa::Symbol, u32>,
         shadowed: &HashSet<String, impl std::hash::BuildHasher>,
         warnings: &mut Vec<TaintWarning>,
         from: usize,

@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
+use tcl_binding::command_binding::SourceCommandTransitionObligation;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_registry_words_at;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::SourceCommandTransitionObligation;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words_at;
 use tcl_model::input::ResolvedAnalysisInput;
 
 const PRIVATE: &str = include_str!(concat!(
@@ -85,14 +85,14 @@ fn absolute_member_alias_catalogue_retains_generic_source_metadata() {
                 config.nested(),
             )
             .remove(0);
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::from_image(&tcl_lexer::SourceImage::document(source)),
                 config,
                 &command,
             );
             realm.stamp_original_tokens(&mut tokens);
             assert!(
-                tcl_compiler::registry_invocation::normal_transfer_invocation(
+                tcl_binding::registry_invocation::normal_transfer_invocation(
                     input.borrowed_context_registry().commands().facts(),
                     None,
                     &tokens
@@ -100,7 +100,7 @@ fn absolute_member_alias_catalogue_retains_generic_source_metadata() {
                 .is_none()
             );
             assert!(
-                tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+                tcl_binding::registry_invocation::admitted_native_compiler_invocation(
                     input.borrowed_context_registry().commands().facts(),
                     None,
                     &tokens

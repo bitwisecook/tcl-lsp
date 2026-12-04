@@ -28,7 +28,7 @@
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn original_initial_table_selects_the_registered_handler() {
@@ -43,7 +43,7 @@ fn original_initial_table_selects_the_registered_handler() {
             "proc p {} {}",
             config,
             registry.facts(),
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 ..Default::default()
             },

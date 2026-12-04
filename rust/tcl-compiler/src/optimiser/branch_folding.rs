@@ -46,10 +46,10 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
-use crate::cfg::Terminator;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::sccp::{BranchFactKind, ConstantBranch};
+use tcl_binding::command_binding::cfg::Terminator;
 
 use super::helpers::expr_simplify::{
     OperandTypes, instcombine_expr_typed, operand_types, substitute_expr_constants_for_execution,
@@ -178,7 +178,7 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             inner,
             &constants,
             ctx.dialect,
-            &crate::native_numeric::SourceOperandProofs::new(),
+            &tcl_binding::native_numeric::SourceOperandProofs::new(),
         );
         let working = if sub.changed {
             sub.text.clone()
@@ -239,7 +239,7 @@ struct BranchConditionSource<'a> {
 fn branch_condition_source<'a>(
     source: &'a str,
     fu: &FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     expected: tcl_lexer::Span,
 ) -> Option<BranchConditionSource<'a>> {
     let edit_span = fu.cfg.terminator_source_edit_span(block)?;
@@ -352,9 +352,11 @@ fn original_branch_child_word(
     }
     let registry = ctx.registry?;
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
     let bindings =
-        crate::math_function_binding::ExpressionMathBindings::for_module_statement(module, span)?;
+        tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
+            module, span,
+        )?;
     bindings.original_expression_child_operand(
         registry,
         metadata,
@@ -581,12 +583,12 @@ mod tests {
 
     use tcl_lexer::Span;
 
-    use crate::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use crate::expr_ast::{BinOp, ExprNode};
     use crate::interprocedural::InterproceduralAnalysis;
     use crate::sccp::{ConstantBranch, SccpResult};
-    use crate::ssa::{SsaBlock, SsaFunction, Symbol};
+    use tcl_binding::command_binding::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
+    use tcl_lowering::ssa::{SsaBlock, SsaFunction, Symbol};
     use tcl_values::lattice::{ConstValue, LatticeValue};
 
     use super::super::PassContext;

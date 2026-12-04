@@ -20,7 +20,7 @@
 
 use super::super::state::Analyser;
 use super::{role_position, role_texts};
-use crate::registry_invocation::{load_trace_flag, load_trace_option};
+use tcl_binding::registry_invocation::{load_trace_flag, load_trace_option};
 use tcl_lexer::{Token, TokenType};
 
 impl Analyser {
@@ -42,7 +42,7 @@ impl Analyser {
     ///
     /// `cmd_tok` is the command-head token (the ``package``
     /// word).  The recorded
-    /// [`SignaturePackageRequire::range`](crate::signature_scan::types::SignaturePackageRequire::range)
+    /// [`SignaturePackageRequire::range`](tcl_binding::signature_scan::types::SignaturePackageRequire::range)
     /// uses its span so code-action / quick-fix UX points at the
     /// ``package`` keyword rather than at the ``require``
     /// subcommand word.
@@ -54,7 +54,7 @@ impl Analyser {
     fn original_package_operand(
         &self,
         token: Option<&Token>,
-    ) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
         let token = token?;
         let policy = self.declaration_name_policy()?;
         if let Some(input) = self
@@ -64,7 +64,7 @@ impl Analyser {
             return (input.policy() == policy
                 && !matches!(
                     input,
-                    crate::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(_)
+                    tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(_)
                 ))
             .then_some(input);
         }
@@ -75,7 +75,7 @@ impl Analyser {
             policy,
         )?;
         Some(
-            crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+            tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
                 original.name_input().clone(),
             ),
         )
@@ -84,9 +84,9 @@ impl Analyser {
     fn original_package_name(
         &self,
         token: Option<&Token>,
-    ) -> Option<crate::signature_scan::original_name::SourcePackageName> {
+    ) -> Option<tcl_binding::signature_scan::original_name::SourcePackageName> {
         self.original_package_operand(token)
-            .map(crate::signature_scan::original_name::SourcePackageName::from_input)
+            .map(tcl_binding::signature_scan::original_name::SourcePackageName::from_input)
     }
 
     /// Record an original package requirement and its independently selected
@@ -140,9 +140,8 @@ impl Analyser {
             .filter_map(|&(ordinal, role)| (role == ArgRole::Value).then_some(ordinal))
             .map(|ordinal| self.original_package_operand(arg_tokens.get(ordinal)))
             .collect();
-        self.result
-            .package_requires
-            .push(crate::signature_scan::types::SignaturePackageRequire {
+        self.result.package_requires.push(
+            tcl_binding::signature_scan::types::SignaturePackageRequire {
                 original_name,
                 original_requirements,
                 name: name_text,
@@ -152,8 +151,9 @@ impl Analyser {
                 range: cmd_tok.span,
                 conditional: self.conditional_depth > 0,
                 control_flow: self.control_flow_body_depth > 0,
-                origin: crate::signature_scan::types::PackageRequireOrigin::Source,
-            });
+                origin: tcl_binding::signature_scan::types::PackageRequireOrigin::Source,
+            },
+        );
     }
 
     /// Record ``package provide NAME ?VERSION?`` — the name and the version
@@ -178,7 +178,7 @@ impl Analyser {
         let version = args.get(2).cloned();
         self.result
             .package_provides
-            .push(super::super::types::PackageProvide {
+            .push(tcl_binding::declarations::PackageProvide {
                 original_name,
                 name,
                 version,
@@ -197,7 +197,7 @@ impl Analyser {
     /// roles `ifneeded` declares; the setter form is the one with a script.
     ///
     /// The script is not kept — see
-    /// [`PackageIfneeded`](super::super::types::PackageIfneeded) for why the
+    /// [`PackageIfneeded`](tcl_binding::declarations::PackageIfneeded) for why the
     /// bare fact of a registration is the useful part.
     ///
     /// Dispatched via
@@ -219,7 +219,7 @@ impl Analyser {
         let original_name = self.original_package_name(arg_tokens.get(1));
         self.result
             .package_ifneededs
-            .push(super::super::types::PackageIfneeded {
+            .push(tcl_binding::declarations::PackageIfneeded {
                 original_name,
                 name: args[1].clone(),
                 version: args[2].clone(),
@@ -346,7 +346,7 @@ impl Analyser {
             && load_trace_flag("eligible.safe-stack", None, self.safe_interp_stack.is_empty()))
         .then(|| {
             load_trace_option("capture", None,
-                crate::registry_invocation::source_structure::capture_original_project_source_load_at(
+                tcl_binding::registry_invocation::source_structure::capture_original_project_source_load_at(
                     &self.source,
                     &self.result,
                     cmd_tok.span.start(),
@@ -362,7 +362,7 @@ impl Analyser {
         if file_idx >= args.len() || file_idx >= arg_tokens.len() {
             self.result
                 .source_targets
-                .push(crate::signature_scan::types::SignatureSource {
+                .push(tcl_binding::signature_scan::types::SignatureSource {
                     original_project_source_load: None,
                     original_interpreter_source_load: None,
                     raw_path: String::new(),
@@ -429,7 +429,7 @@ impl Analyser {
         }
         self.result
             .source_targets
-            .push(crate::signature_scan::types::SignatureSource {
+            .push(tcl_binding::signature_scan::types::SignatureSource {
                 original_project_source_load,
                 raw_path: path,
                 range: st.span,
@@ -475,7 +475,7 @@ impl Analyser {
         arg_tokens: &[Token],
         written: usize,
         values: std::ops::Range<usize>,
-        form: super::super::types::AutoPathForm,
+        form: tcl_binding::declarations::AutoPathForm,
     ) {
         let Some(written) = args.get(written) else {
             return;
@@ -495,7 +495,7 @@ impl Analyser {
         }
         // An assignment with no value reads the path; it writes nothing. An
         // append of nothing still names the path as written.
-        if values.is_empty() && form == super::super::types::AutoPathForm::Assign {
+        if values.is_empty() && form == tcl_binding::declarations::AutoPathForm::Assign {
             return;
         }
         for i in values {
@@ -504,7 +504,7 @@ impl Analyser {
             };
             self.result
                 .auto_path_entries
-                .push(super::super::types::AutoPathEntry {
+                .push(tcl_binding::declarations::AutoPathEntry {
                     raw_path: args[i].clone(),
                     range: tok.span,
                     form,
@@ -534,10 +534,10 @@ impl Analyser {
         if let Some(tok) = arg_tokens.get(1) {
             self.result
                 .auto_path_entries
-                .push(super::super::types::AutoPathEntry {
+                .push(tcl_binding::declarations::AutoPathEntry {
                     raw_path: args[1].clone(),
                     range: tok.span,
-                    form: super::super::types::AutoPathForm::Assign,
+                    form: tcl_binding::declarations::AutoPathForm::Assign,
                 });
             self.result.record_unresolved_provider_effect();
         }

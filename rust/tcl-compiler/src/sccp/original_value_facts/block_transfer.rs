@@ -33,11 +33,11 @@ use super::{
     BranchFold, ExpressionEvaluationPoint, MathDependencies, MathFoldContext, SolverPurpose,
     StatementInputs, StoreInputs, TerminatorInputs,
 };
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::ir::Statement;
-use crate::math_function_binding::ExpressionMathBindings;
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_registry::facts::FactView;
 use tcl_values::lattice::LatticeValue;
 
@@ -51,10 +51,10 @@ fn observed_store_keys(
     let Some(points) = &ssa.point_contexts else {
         return HashSet::new();
     };
-    crate::place_bridge::def_places_at(statement, block, index, points, registry)
+    tcl_binding::place_bridge::def_places_at(statement, block, index, points, registry)
         .into_iter()
         .filter(|place| place.observed)
-        .filter_map(|place| crate::var_resolve::canonical_binding_value_key(&place))
+        .filter_map(|place| tcl_binding::var_resolve::canonical_binding_value_key(&place))
         .collect()
 }
 
@@ -77,20 +77,20 @@ fn statement_math_context<'a>(
         dependencies,
         incoming_reads: None,
         bindings: ExpressionMathBindings::for_origin(
-            &cfg.implicit_math_invocations,
+            &cfg.facts.implicit_math_invocations,
             cfg.statement_sources
                 .get(&(block, index))
                 .and_then(Option::as_deref),
             base,
         )
-        .with_preparations(&cfg.expression_preparations),
+        .with_preparations(&cfg.facts.expression_preparations),
     })
 }
 
 /// Widen only fresh scalar keys; original stores and read versions remain intact.
 fn widen_registry_clobbers(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    clobbers: Option<&crate::ssa::BlockValueClobbers>,
+    clobbers: Option<&tcl_lowering::ssa::BlockValueClobbers>,
     index: usize,
     folds: Option<BuiltinFoldInputs<'_>>,
 ) -> bool {
@@ -106,7 +106,7 @@ fn widen_registry_clobbers(
 
 pub(super) fn sccp_process_statements(
     values: &mut HashMap<ValueKey, LatticeValue>,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ssa: &SsaFunction,
     inputs: StatementInputs<'_>,
 ) -> bool {
@@ -127,7 +127,7 @@ pub(super) fn sccp_process_statements(
     for (index, stmt_ssa) in ssa_block.statements.iter().enumerate() {
         // Statement defs become live after its inputs and barrier effect.
         let registry_barrier = stmt_ssa.statement.synthetic_marker()
-            == Some(crate::ir::SyntheticMarker::RegistryBarrier);
+            == Some(tcl_binding::command_binding::ir::SyntheticMarker::RegistryBarrier);
         if registry_barrier {
             changed |= widen_registry_clobbers(values, clobbers, index, folds);
             continue;

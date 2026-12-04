@@ -29,7 +29,7 @@
 //! 2. `tcl_registry::const_fold`'s `dict` folders (`get`/`exists`/`size`/
 //!    `keys`/`values`/`create`/`merge`), reached here through the public
 //!    `run_const_fold` path the optimiser uses,
-//! 3. `tcl_compiler::const_subst`, the engine codegen and O129 fold a
+//! 3. `tcl_lowering::const_subst`, the engine codegen and O129 fold a
 //!    `[dict create …]` command substitution through.
 //!
 //! Three independent copies of the walk would drift from each other, and a
@@ -135,7 +135,7 @@ fn compiler_dict_create_fold(args: &[&str]) -> Option<String> {
     }
     let trusts = |_: &str| true;
     let lookup = |_: &str| None;
-    tcl_compiler::const_subst::ConstSubstCtx {
+    tcl_lowering::const_subst::ConstSubstCtx {
         registry: tcl_registry::default_registry().facts(),
         resolution_namespace: "::",
         // Independent registry folding supplies no original executable namespace.

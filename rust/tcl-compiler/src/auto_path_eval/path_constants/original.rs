@@ -20,7 +20,9 @@
 
 use super::{PathConstantAssignments, PathConstantValue, PathConstantWrite, Scope, effect_barrier};
 use crate::analyser::AnalysisResult;
-use crate::registry_invocation::source_structure::{OriginalRegistryWords, source_registry_words};
+use tcl_binding::registry_invocation::source_structure::{
+    OriginalRegistryWords, source_registry_words,
+};
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
 use tcl_registry::model::ContextRegistry;
 
@@ -30,10 +32,38 @@ struct PathSourceContext<'a> {
     context: &'a ContextRegistry,
 }
 
+/// Raw path assignments before a source cut's actual handler head. This omits
+/// the current `SourceLoad` barrier, never a preceding opaque/write barrier.
+/// Physical filename and genuine imported global homes remain host-owned;
+/// no runtime value, local-cell import or child-return continuity is granted.
+pub trait SourceCutPathAdvice {
+    /// The assignments before the handler, read from the cut's parent report.
+    fn path_advice_before_handler(
+        &self,
+        parent: &AnalysisResult,
+    ) -> Option<PathConstantAssignments>;
+}
+
+impl SourceCutPathAdvice
+    for tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut
+{
+    fn path_advice_before_handler(
+        &self,
+        parent: &AnalysisResult,
+    ) -> Option<PathConstantAssignments> {
+        let head = self.handler_head_word(parent)?;
+        path_constant_prefix_for_source_analysis(
+            head.image().try_text().ok()?,
+            parent,
+            head.span().start(),
+        )
+    }
+}
+
 /// Exact conditional path prefix selected by a checked source cut. This is
 /// raw source advice; physical filenames and conditional import homes remain
 /// separate caller obligations, never runtime variable values.
-pub(crate) fn path_constant_prefix_for_source_analysis(
+fn path_constant_prefix_for_source_analysis(
     source: &str,
     analysis: &AnalysisResult,
     head: u32,
@@ -41,7 +71,7 @@ pub(crate) fn path_constant_prefix_for_source_analysis(
     if let Some(region) = analysis.original_source_region() {
         return Some(region.path_inventory(analysis)?.before(head));
     }
-    crate::source_graph::current_analysis(source, analysis)?;
+    tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     let realm = analysis.retained_command_realm_arc()?;
     let image = SourceImage::document(source);
@@ -74,12 +104,19 @@ pub(crate) fn path_constant_prefix_for_source_analysis(
     Some(assignments.before(head))
 }
 
-impl crate::command_binding::OriginalSourceConditionalRegion {
+/// Path advice for a conditional source region, read from the report that
+/// issued it.
+pub trait ConditionalRegionPathInventory {
     /// Raw conditional path advice only from this issuer's actual remaining
     /// commands and checked namespace geometry. No whole inventory, native
     /// cell/value, completed child effect or import continuity is supplied.
-    #[must_use]
-    pub fn path_inventory(&self, analysis: &AnalysisResult) -> Option<PathConstantAssignments> {
+    fn path_inventory(&self, analysis: &AnalysisResult) -> Option<PathConstantAssignments>;
+}
+
+impl ConditionalRegionPathInventory
+    for tcl_binding::command_binding::OriginalSourceConditionalRegion
+{
+    fn path_inventory(&self, analysis: &AnalysisResult) -> Option<PathConstantAssignments> {
         let (commands, namespace) = self.original_path_commands(analysis)?;
         let namespace = namespace.advisory_key()?;
         let source = self.source_image().try_text().ok()?;

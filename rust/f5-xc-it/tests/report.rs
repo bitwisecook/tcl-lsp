@@ -25,7 +25,7 @@ use f5_xc::{
 };
 use serde_json::Value;
 use tcl_core_types::{DiagCode, Severity};
-use tcl_lsp_core::diagnostic_policy::Finding;
+use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_model::diagnostic::Producer;
 
 const IRULE: &str = "when HTTP_REQUEST {\n    if { [HTTP::uri] starts_with \"/api\" } {\n        pool api_pool\n    }\n}\n";

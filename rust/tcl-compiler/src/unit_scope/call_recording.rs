@@ -21,9 +21,12 @@
 use super::body_invocations::record_invocation_body_evidence;
 use super::scope_var_facts::{WordValues, word_values};
 use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame};
-use crate::ir::Statement;
 use crate::naming::is_dynamic_word;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, Traits};
 
@@ -58,8 +61,8 @@ use tcl_registry::{ArgRole, Traits};
 /// scanned as its own caller, or a computed head, whose dispatch the host's
 /// own scan enumerates or withdraws.
 pub(super) fn unseen_code_is_scanned_host(
-    func: &crate::cfg::Function,
-    block_id: crate::cfg::BlockId,
+    func: &tcl_binding::command_binding::cfg::Function,
+    block_id: tcl_binding::command_binding::cfg::BlockId,
     statements: &[Statement],
     marker: usize,
 ) -> bool {
@@ -74,8 +77,8 @@ pub(super) fn unseen_code_is_scanned_host(
         return true;
     }
     func.source_tokens_at(block_id, host)
-        .and_then(|tokens| tokens.source_binding.as_ref())
-        .and_then(crate::command_binding::SourceInvocationBinding::proved_target)
+        .and_then(|tokens| tokens.source_binding())
+        .and_then(tcl_binding::command_binding::SourceInvocationBinding::proved_target)
         .is_some_and(|target| {
             target.kind == tcl_names::command::BindingKind::Proc
                 && !target.registry_backed
@@ -89,7 +92,7 @@ pub(super) fn record_call_site_evidence(
     caller: &CallerFrame<'_>,
     command: &str,
     args: &[String],
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     depth: u32,
 ) {
     if tokens.is_some_and(|tokens| tokens.synthetic.is_some()) {
@@ -103,9 +106,9 @@ pub(super) fn record_call_site_evidence(
         record_unenumerable_targets(out, ctx);
         return;
     };
-    if tokens.source_binding.as_ref().is_some_and(|binding| {
+    if tokens.source_binding().is_some_and(|binding| {
         binding.runtime_reachability()
-            == crate::command_binding::SourceRuntimeReachability::NotEntered
+            == tcl_binding::command_binding::SourceRuntimeReachability::NotEntered
     }) {
         // Complete source execution coverage proves this dispatch was not
         // entered. Its independent compiler visitation still matters to
@@ -114,7 +117,7 @@ pub(super) fn record_call_site_evidence(
     }
     record_original_callback_callers(out, ctx, Some(tokens), context);
     if let Some(invocation) =
-        crate::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
             ctx.registry,
             context,
             tokens,
@@ -146,19 +149,19 @@ pub(super) fn record_call_site_evidence(
     }
     let invocation = context
         .filter(|metadata| {
-            tokens.source_binding.as_ref().and_then(|binding| {
+            tokens.source_binding().and_then(|binding| {
                 binding.original_invocation_source_purpose(tokens, *metadata, ctx.registry)
-            }) == Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            }) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
         })
         .and_then(|metadata| {
-            crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
                 ctx.registry,
                 metadata,
                 tokens,
             )
         })
         .or_else(|| {
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 ctx.registry,
                 context,
                 tokens,
@@ -166,9 +169,11 @@ pub(super) fn record_call_site_evidence(
         });
     let Some(invocation) = invocation else {
         if context
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input)
+            .and_then(
+                tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
+            )
             .is_some_and(|input| {
-                tokens.source_binding.as_ref().is_some_and(|binding| {
+                tokens.source_binding().is_some_and(|binding| {
                     binding
                         .original_source_procedure_argument_roles(tokens, input, ctx.registry)
                         .is_some()
@@ -187,10 +192,10 @@ pub(super) fn record_call_site_evidence(
 fn record_normal_user_procedure_call(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
-    tokens: &crate::ir::CommandTokens,
-    invocation: &crate::registry_invocation::NormalUserProcedureInvocation,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    invocation: &tcl_binding::registry_invocation::NormalUserProcedureInvocation,
 ) {
-    let Some(source) = tokens.source_binding.as_ref() else {
+    let Some(source) = tokens.source_binding() else {
         return;
     };
     let callee = source.lookup_command_word(&invocation.target);
@@ -241,8 +246,8 @@ fn record_source_target(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     args: IndirectArgs<'_>,
-    source: &crate::command_binding::SourceInvocationBinding,
-    target: &crate::command_binding::SourceCommandTarget,
+    source: &tcl_binding::command_binding::SourceInvocationBinding,
+    target: &tcl_binding::command_binding::SourceCommandTarget,
 ) {
     let local = ctx.module.source_procedure_for_target(target);
     if target.kind == tcl_names::command::BindingKind::Proc
@@ -285,9 +290,9 @@ fn record_invocation(
     caller: &CallerFrame<'_>,
     word: &str,
     args: IndirectArgs<'_>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
 ) {
-    if let Some(source) = tokens.and_then(|tokens| tokens.source_binding.as_ref())
+    if let Some(source) = tokens.and_then(|tokens| tokens.source_binding())
         && tokens.is_some_and(|tokens| tokens.argv_texts.first().is_some_and(|head| head == word))
     {
         // A selected native operation and later generic lookup are different
@@ -325,7 +330,7 @@ fn record_invocation(
             return;
         }
     };
-    let Some(source) = tokens.and_then(|tokens| tokens.source_binding.as_ref()) else {
+    let Some(source) = tokens.and_then(|tokens| tokens.source_binding()) else {
         record_unenumerable_targets(out, ctx);
         return;
     };
@@ -448,15 +453,15 @@ pub(super) fn record_unresolved_word_dispatch(
 /// [`tcl_registry::ArgRole::CommandPrefix`]
 /// ([`tcl_registry::model::DocumentCommandSurface::arg_indices_for_role`])
 /// and the rebinding forms from
-/// [`crate::alias::command_table_transitions`], so no command name appears
+/// [`tcl_model::alias::command_table_transitions`], so no command name appears
 /// here.  Covers the `CommandPrefix` forms for both the in-unit and the
 /// cross-unit scan.
 fn record_indirect_callers(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
-    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: Option<&crate::ir::CommandTokens>,
+    invocation: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
 ) {
     let args = invocation.arguments.as_slice();
     // Moving a binding invalidates source and destination names.
@@ -474,7 +479,7 @@ fn record_indirect_callers(
             return false;
         }
         let covered = tokens.zip(ctx.source_input).is_some_and(|(tokens, input)| {
-            tokens.source_binding.as_ref().is_some_and(|binding| {
+            tokens.source_binding().is_some_and(|binding| {
                 binding
                     .original_covered_alias_transition(
                         tokens,
@@ -506,8 +511,8 @@ fn record_indirect_callers(
 fn record_original_callback_callers(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
-    tokens: Option<&crate::ir::CommandTokens>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) {
     let Some(tokens) = tokens else {
         return;
@@ -522,13 +527,13 @@ fn record_original_callback_callers(
                 if let Some(procedure) = ctx.procedures.get(&id) {
                     out.record_opaque_body(id, &procedure.qualified_name);
                 }
-            } else if row.refusal() != Some(crate::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier) {
+            } else if row.refusal() != Some(tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier) {
                 record_unenumerable_targets(out, ctx);
             }
         }
     } else if metadata
         .and_then(|context| {
-            crate::registry_invocation::original_callback_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
                 ctx.registry,
                 context,
                 tokens,

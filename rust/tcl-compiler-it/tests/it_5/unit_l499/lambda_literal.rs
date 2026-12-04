@@ -35,7 +35,7 @@ fn original_lambda_geometry_uses_its_parent_selected_list_grammar() {
         )
         .unwrap();
         let lambda = &plan.commands[0].words[1];
-        let body = tcl_compiler::lambda_literal::split_original_lambda_literal(lambda)
+        let body = tcl_binding::lambda_literal::split_original_lambda_literal(lambda)
             .and_then(|elements| elements.braced_body())
             .and_then(|span| source.try_text().ok()?.get(span.as_range()));
         assert_eq!(body, expected);
@@ -65,23 +65,22 @@ fn original_lambda_decoding_retains_parent_native_units_without_cooked_geometry(
             recipe,
         )
         .unwrap();
-        let input =
-            tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
+        let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
         let decoded =
-            tcl_compiler::lambda_literal::split_original_lambda_literal_decoded(word, &input)
+            tcl_binding::lambda_literal::split_original_lambda_literal_decoded(word, &input)
                 .unwrap();
         assert_eq!(decoded.params, "");
         assert_eq!(decoded.body.as_deref(), Some("puts hi"));
         assert_eq!(decoded.namespace.as_deref(), Some("::N"));
         assert!(
-            tcl_compiler::lambda_literal::split_original_lambda_literal(word)
+            tcl_binding::lambda_literal::split_original_lambda_literal(word)
                 .unwrap()
                 .braced_body()
                 .is_none()
         );
         let foreign = &plan.commands[0].words[0];
         assert!(
-            tcl_compiler::lambda_literal::split_original_lambda_literal_decoded(foreign, &input)
+            tcl_binding::lambda_literal::split_original_lambda_literal_decoded(foreign, &input)
                 .is_none()
         );
         let astral = tcl_lexer::SourceImage::document("apply {{} {puts 😀}}");
@@ -98,10 +97,9 @@ fn original_lambda_decoding_retains_parent_native_units_without_cooked_geometry(
             recipe,
         )
         .unwrap();
-        let input =
-            tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
+        let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
         let decoded =
-            tcl_compiler::lambda_literal::split_original_lambda_literal_decoded(word, &input);
+            tcl_binding::lambda_literal::split_original_lambda_literal_decoded(word, &input);
         if dialect
             .tcl_version
             .is_some_and(|version| version < tcl_dialect::TclVersion::V9_0)

@@ -18,7 +18,7 @@
 
 use salsa::Setter as _;
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_lsp_core::semantic_tokens::SemanticTokens;
+use tcl_ide_tokens::SemanticTokens;
 use tcl_lsp_db::*;
 
 fn configuration(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
@@ -362,7 +362,7 @@ fn is_method(tokens: &SemanticTokens, source: &str, word: &str) -> bool {
     let offset = u32::try_from(source.rfind(word).unwrap()).unwrap();
     let target = tcl_lexer::LineIndex::new(source).position_at_utf16(offset, source);
     let kind = u32::try_from(
-        tcl_lsp_core::semantic_tokens::legend_token_types()
+        tcl_ide_tokens::legend_token_types()
             .iter()
             .position(|kind| *kind == "method")
             .unwrap(),

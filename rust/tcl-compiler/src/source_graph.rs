@@ -20,34 +20,13 @@
 //! These joins retain original source declarations and allocations. They supply
 //! no editable range, runtime dispatch, entered frame or completion receipt.
 
-use crate::analyser::{AnalysisResult, ProcDef};
-use crate::ir::{Module, Procedure, ProcedureId, SourceIrulesEventBody};
-use crate::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_lexer::{LexerConfig, SourceImage};
-
-/// Complete current analysis image and lexer configuration, without execution.
-#[must_use]
-pub fn current_analysis(
-    source: &str,
-    analysis: &AnalysisResult,
-) -> Option<(SourceImage, LexerConfig)> {
-    if analysis.original_source_region.is_some()
-        || analysis
-            .retained_command_realm()
-            .is_some_and(|realm| realm.source_bindings_ref().has_conditional_source_region())
-    {
-        return None;
-    }
-    let image = analysis.retained_command_realm()?.original_source_image()?;
-    if image.channel() != tcl_lexer::SourceChannel::Document || image.bytes() != source.as_bytes() {
-        return None;
-    }
-    let image = image.clone();
-    let config = analysis.body_lexer_config?;
-    analysis
-        .matches_original_source_image(&image, config)
-        .then_some((image, config))
-}
+use crate::analyser::AnalysisResult;
+use tcl_binding::command_binding::body_report::current_analysis;
+use tcl_binding::command_binding::ir::{Module, Procedure, ProcedureId, SourceIrulesEventBody};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_lexer::SourceImage;
 
 /// Conditional new-source publication proposal under the actual whole document
 /// and its source-transition owner. This supplies source collision advice only;
@@ -58,7 +37,7 @@ pub fn original_logical_publication_proposal(
     analysis: &AnalysisResult,
     template: &str,
     call: &str,
-) -> Option<crate::command_binding::OriginalSourcePublicationProposal> {
+) -> Option<tcl_binding::command_binding::OriginalSourcePublicationProposal> {
     let (image, config) = current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if !input.has_logical_source_name_context() || input.lexer_config() != config {
@@ -80,7 +59,7 @@ pub fn invocation_targets_declaration_in<T>(
     analysis: &AnalysisResult,
     declaration_source: &str,
     declaration_analysis: &AnalysisResult,
-    invocation: &crate::signature_scan::types::SignatureCommandInvocation,
+    invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
@@ -147,10 +126,10 @@ fn receiver_lookup_targets_declaration<T>(
     analysis: &AnalysisResult,
     image: &SourceImage,
     (input, lookup): (
-        &crate::signature_scan::scope::SignatureSourceNameInput,
-        &crate::command_binding::OriginalCommandLookup,
+        &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
+        &tcl_binding::command_binding::OriginalCommandLookup,
     ),
-    reference: Option<&crate::command_binding::SourceCommandReference>,
+    reference: Option<&tcl_binding::command_binding::SourceCommandReference>,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
@@ -192,7 +171,7 @@ fn receiver_lookup_targets_declaration<T>(
 /// This comparison issues no editing or native dispatch authority.
 #[must_use]
 pub fn reference_matches_declaration<T>(
-    reference: &crate::command_binding::SourceCommandReference,
+    reference: &tcl_binding::command_binding::SourceCommandReference,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
 ) -> bool {
@@ -244,7 +223,7 @@ pub fn procedure_body_for_declaration<'a>(
         .filter_map(|(id, procedure)| {
             (procedure.declaration_site.as_ref() == Some(declaration.declaration_site()))
                 .then_some(())?;
-            if let Some(card) = module.original_native_declaration_body_units.get(id) {
+            if let Some(card) = module.facts.original_native_declaration_body_units.get(id) {
                 let input = analysis.resolved_input.as_ref()?;
                 if module.source_metadata_input.as_ref() != Some(input)
                     || !module.procedure_ids.owns(*id)
@@ -267,10 +246,10 @@ pub fn procedure_body_for_declaration<'a>(
                 }
                 return Some((*id, procedure));
             }
-            if let Some(card) = module.original_logical_declaration_body_units.get(id) {
+            if let Some(card) = module.facts.original_logical_declaration_body_units.get(id) {
                 let input = analysis.resolved_input.as_ref()?;
                 let registry = analysis.resolved_registry()?;
-                let retained = module.retained_source_bindings.as_ref()?;
+                let retained = module.facts.retained_source_bindings.as_ref()?;
                 if !input.has_logical_source_name_context()
                     || module.source_metadata_input.as_ref() != Some(input)
                     || !card.matches_procedure(module, procedure)
@@ -298,11 +277,15 @@ pub fn procedure_body_for_declaration<'a>(
             if matches_original_logical_declaration(analysis, module, declaration, *id, procedure) {
                 return Some((*id, procedure));
             }
-            let owner = module.procedure_implementation_bodies.iter().find(|body| {
-                &body.allocation.site == declaration.declaration_site()
-                    && body.source == *executed
-                    && &body.namespace_key == namespace
-            })?;
+            let owner = module
+                .facts
+                .procedure_implementation_bodies
+                .iter()
+                .find(|body| {
+                    &body.allocation.site == declaration.declaration_site()
+                        && body.source == *executed
+                        && &body.namespace_key == namespace
+                })?;
             if let Some(allocation) = module
                 .original_declaration_body_units
                 .get(id)
@@ -330,7 +313,7 @@ fn matches_original_logical_declaration(
     };
     if !input.has_logical_source_name_context()
         || module.source_metadata_input.as_ref() != Some(input)
-        || procedure.body_kind != crate::ir::ProcedureBodyKind::Named
+        || procedure.body_kind != tcl_binding::command_binding::ir::ProcedureBodyKind::Named
         || !module.procedure_ids.owns(id)
         || !module
             .procedures
@@ -346,10 +329,9 @@ fn matches_original_logical_declaration(
     let Some((_, mut tokens)) = binding.original_recorded_command() else {
         return false;
     };
-    tokens.source_binding = Some(binding);
+    tokens.facts.source_binding = Some(binding);
     if tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.invocation_site())
         != Some(declaration.declaration_site())
     {
@@ -394,40 +376,42 @@ pub fn procedure_body_for_original_call<'a>(
     source: &str,
     analysis: &AnalysisResult,
     module: &'a Module,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(ProcedureId, &'a Procedure)> {
     module_matches_original_call(source, analysis, module, tokens, registry).then_some(())?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let ids = match binding.original_invocation_source_purpose(tokens, metadata, registry)? {
-        crate::command_binding::OriginalInvocationSourcePurpose::Logical => {
-            crate::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical => {
+            tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
                 tokens, module, registry,
             )?
             .into_iter()
             .map(|call| call.id())
             .collect::<Vec<_>>()
         }
-        crate::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
-            crate::registry_invocation::original_authored_procedure_calls_for_module(
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
                 tokens, module, registry,
             )?
             .into_iter()
             .map(|call| call.id())
             .collect::<Vec<_>>()
         }
-        crate::command_binding::OriginalInvocationSourcePurpose::Execution
-        | crate::command_binding::OriginalInvocationSourcePurpose::Standalone => {
+        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
+        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone => {
             let reference = binding.original_command_reference(tokens)?;
             let definition = reference
                 .linked_definition()
                 .or_else(|| reference.definition())?;
-            (definition.kind() == crate::command_binding::SourceCommandDefinitionKind::Procedure)
+            (definition.kind()
+                == tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure)
                 .then_some(())?;
             let (id, procedure) =
                 module.source_procedure_for_allocation(definition.allocation())?;
             module
+                .facts
                 .retained_source_bindings
                 .as_ref()?
                 .matches_original_procedure_summary(id, procedure)
@@ -449,11 +433,11 @@ pub fn registry_words_for_original_call(
     source: &str,
     analysis: &AnalysisResult,
     module: &Module,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     module_matches_original_call(source, analysis, module, tokens, registry).then_some(())?;
-    crate::registry_invocation::source_structure::original_registry_words_for_tokens(
+    tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
         source, analysis, tokens,
     )
 }
@@ -468,7 +452,7 @@ pub fn registry_words_for_original_substitution(
     module: &Module,
     operand: &tcl_lexer::NativeWord,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     let (image, config) = current_analysis(source, analysis)?;
     if module.source != image
         || module.lexer_config != config
@@ -480,6 +464,7 @@ pub fn registry_words_for_original_substitution(
             .as_ref()
             .is_some_and(|snapshot| snapshot.semantic_key() == registry.snapshot().semantic_key())
         || !module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_module(module, registry)
@@ -487,11 +472,11 @@ pub fn registry_words_for_original_substitution(
         return None;
     }
     let original =
-        crate::registry_invocation::source_structure::original_single_source_command_substitution(
+        tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution(
             operand,
         )?;
     let head = original.command().words.first()?;
-    let selected = crate::registry_invocation::source_structure::source_registry_words_at(
+    let selected = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         source,
         analysis,
         head.span().start(),
@@ -508,7 +493,7 @@ fn module_matches_original_call(
     source: &str,
     analysis: &AnalysisResult,
     module: &Module,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let Some((image, config)) = current_analysis(source, analysis) else {
@@ -525,7 +510,7 @@ fn module_matches_original_call(
             .as_ref()
             .is_some_and(|snapshot| snapshot.semantic_key() == registry.snapshot().semantic_key())
         && tokens.synthetic.is_none()
-        && tokens.source_binding.as_ref().is_some_and(|binding| {
+        && tokens.source_binding().is_some_and(|binding| {
             binding
                 .original_invocation_metadata_for_module(tokens, module, registry)
                 .is_some()
@@ -574,9 +559,12 @@ pub fn hosted_procedure_body_for_procedure<'a>(
     id: &ProcedureId,
     procedure: &Procedure,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<&'a crate::command_binding::OriginalHostedProcedureBody> {
+) -> Option<&'a tcl_binding::command_binding::OriginalHostedProcedureBody> {
     module.procedure_ids.owns(*id).then_some(())?;
-    let body = module.original_hosted_declaration_body_units.get(id)?;
+    let body = module
+        .facts
+        .original_hosted_declaration_body_units
+        .get(id)?;
     let current = module.body_units.get(id)?;
     body.matches_procedure(module, current, registry)
         .then_some(())?;
@@ -591,7 +579,9 @@ pub fn hosted_procedure_body_for_declaration<'a>(
     source: &str,
     analysis: &AnalysisResult,
     module: &'a Module,
-    declaration: &crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>,
+    declaration: &tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<
+        ProcDef,
+    >,
 ) -> Option<(ProcedureId, &'a Procedure)> {
     let (image, config) = current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
@@ -623,11 +613,14 @@ pub fn hosted_procedure_body_for_function<'a>(
     id: &ProcedureId,
     function: &crate::compilation_unit::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<&'a crate::command_binding::OriginalHostedProcedureBody> {
+) -> Option<&'a tcl_binding::command_binding::OriginalHostedProcedureBody> {
     (function.body_id == Some(*id)).then_some(())?;
     let procedure = module.body_units.get(id)?;
     function.invocation_metadata_context_for_module(registry, module)?;
-    let original = module.original_hosted_declaration_body_units.get(id)?;
+    let original = module
+        .facts
+        .original_hosted_declaration_body_units
+        .get(id)?;
     let retained = function.original_hosted_procedure_body.as_ref()?;
     std::sync::Arc::ptr_eq(original, retained).then_some(())?;
     hosted_procedure_body_for_procedure(module, id, procedure, registry)

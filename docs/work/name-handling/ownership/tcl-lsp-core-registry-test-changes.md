@@ -693,3 +693,12 @@ Orphaned test-only helpers and counters left by the move were removed without de
 ## Conformance target
 
 The fallback-disabled runs above stopped every conformance row in the engine setup (no usable reference interpreter), so the target was counted as not reading the registry. With the reference interpreters, jimsh and tclvm present and `TCL_REGISTRY_TEST_INSTALL` empty, a row panics with the missing-surface message, and in a full run the remaining rows fail on the poisoned registry cache mutex. The harness (`tests/conformance/`) moved unchanged to `tcl-lsp-core-it`, with the same row names; its `main` installs the shipped surfaces through the shared helper before the first registry read. No case or assertion was removed. Its 440 failing rows with the fallback disabled after the move are, by name, the 440 that failed at the parent commit with the fallback on (485 pass in both), and the per-engine agree/abstain/wrong tally is identical.
+
+## Formatter host boundary (item 289)
+
+The formatting tests retain their public source, fixture and command-registry
+assertions. Fresh-formatting calls supply the host analyser at the public
+boundary. The over-budget cases now fail if they invoke that callback, in
+addition to checking the unchanged source or absence of edits. The complete
+input case checks that analysis receives the selected registry and lexer
+configuration before checking the formatted document.

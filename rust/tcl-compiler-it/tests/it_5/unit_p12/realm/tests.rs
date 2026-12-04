@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::realm::*;
+use tcl_binding::realm::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::BindingKnowledge;
 use tcl_registry::model::SpecKey;
@@ -34,9 +34,8 @@ fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
         config,
     );
     let source = "::when HTTP_REQUEST {pool p}";
-    let realm =
-        tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
-            .unwrap();
+    let realm = tcl_binding::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
+        .unwrap();
     let loader = realm.invocation_at_source("::when", 0);
     assert_eq!(
         loader.invocation_realm(),
@@ -68,7 +67,7 @@ fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
     let mismatched =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, foreign, config);
     assert!(
-        tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &mismatched)
+        tcl_binding::realm::document_realm_bindings_for_fresh_hosted_source(source, &mismatched)
             .is_none()
     );
 }
@@ -94,15 +93,15 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
         config,
     );
     let source = "proc retained {} {set original VALUE}; retained";
-    let original = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(current.commands().facts(), config)
+    let original = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(current.commands().facts(), config)
             .with_resolved_analysis_input(input.clone()),
         source,
     );
     let realm = document_realm_bindings_for_module(&original, current.commands().facts()).unwrap();
     assert!(realm.matches_resolved_analysis_input(&input));
     let mut missing = original.clone();
-    missing.retained_source_bindings = None;
+    missing.facts.retained_source_bindings = None;
     assert!(document_realm_bindings_for_module(&missing, current.commands().facts()).is_none());
     missing = original.clone();
     missing.source_metadata_input = None;
@@ -111,9 +110,9 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
     let mut changed = original.clone();
     changed.source_metadata_input = Some(old_input.clone());
     assert!(document_realm_bindings_for_module(&changed, current.commands().facts()).is_none());
-    changed.source_entry.logical_source_input = Some(old_input.clone());
-    changed.source_entry.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+    changed.facts.source_entry.logical_source_input = Some(old_input.clone());
+    changed.facts.source_entry.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &old_input,
         ));
     assert!(document_realm_bindings_for_module(&changed, current.commands().facts()).is_none());
@@ -131,7 +130,7 @@ fn resolved_input_preserves_math_policy_without_catalogue_default() {
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
     crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let environment = tcl_compiler::environment_ingress::resolve_environment(name);
+        let environment = tcl_model::environment_ingress::resolve_environment(name);
         let profile = environment.analyser_profile();
         let context = environment
             .context_registry(&tcl_registry::model::KeyedVersions::default(), 0)
@@ -786,7 +785,7 @@ fn logical_namespace_map_for(source: &str) -> CommandBindingRealm {
             .default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::realm::document_realm_bindings_with_resolved_input(source, &input, None)
+    tcl_binding::realm::document_realm_bindings_with_resolved_input(source, &input, None)
 }
 
 #[test]
@@ -942,7 +941,7 @@ fn original_module_realm_matches_its_source_entry_realm_across_native_engine_pro
     let source = "namespace eval N {proc p {} {return OK}}; interp alias {} forwarding {} N::p; rename forwarding moved; moved";
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(engine).commands();
-        let module = tcl_compiler::lowering::lower_to_ir_with_config(
+        let module = tcl_lowering::lowering::lower_to_ir_with_config(
             source,
             registry.facts(),
             tcl_lexer::LexerConfig::default(),
@@ -952,7 +951,7 @@ fn original_module_realm_matches_its_source_entry_realm_across_native_engine_pro
             source,
             module.lexer_config,
             registry.facts(),
-            &module.source_entry,
+            &module.facts.source_entry,
         );
         assert_eq!(*projected, independent, "{engine}");
     }
@@ -969,15 +968,15 @@ fn ordinary_native_unknown_local_call_does_not_donate_global_lookup() {
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let (_owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let source_entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let source_entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_point(
             entry
                 .execution_point
                 .expect("captured actual execution point"),
         )),
         native_entry: Some(std::sync::Arc::new(entry)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let map = document_realm_bindings_with_source_entry(
         source,

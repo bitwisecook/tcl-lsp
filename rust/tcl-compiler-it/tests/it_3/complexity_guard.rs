@@ -26,10 +26,10 @@
 //! guard is sized well above legitimate hand-written code, so normal procs are
 //! unaffected. There are two independent halves:
 //!
-//!   * **block-count** — [`tcl_compiler::ssa::COMPLEXITY_GUARD_BLOCKS`] (`20_000)`:
-//!     applied by [`tcl_compiler::ssa::is_complexity_guarded`] over the CFG, and
+//!   * **block-count** — [`tcl_lowering::ssa::COMPLEXITY_GUARD_BLOCKS`] (`20_000)`:
+//!     applied by [`tcl_lowering::ssa::is_complexity_guarded`] over the CFG, and
 //!     as a backstop inside `FunctionUnit::build_*`.
-//!   * **body-bytes** — [`tcl_compiler::ssa::DEEP_ANALYSIS_BODY_BYTES`]
+//!   * **body-bytes** — [`tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES`]
 //!     (256 KiB): applied by the compilation-unit builder, which has the body
 //!     span; a flat generated command list is block-light (so the block half
 //!     never fires) yet byte-huge.
@@ -48,7 +48,7 @@
 //!   * The **block-count** half is exercised on a hand-rolled `cfg::Function`
 //!     chain, calling `is_complexity_guarded` / `build_ssa` directly:
 //!     [`chain_cfg`] builds a straight-line chain as a
-//!     [`tcl_compiler::cfg::Function`], and the assertions use
+//!     [`tcl_binding::command_binding::cfg::Function`], and the assertions use
 //!     `is_complexity_guarded` + `build_ssa`.
 //!   * The **byte** half is observed through diagnostics (`W123` suppression)
 //!     and through `CompilationUnit::build_for`; the per-proc unit it yields
@@ -71,9 +71,9 @@
 use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
-use tcl_compiler::cfg::{Block, Function, Terminator};
+use tcl_binding::command_binding::cfg::{Block, Function, Terminator};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ssa::{
+use tcl_lowering::ssa::{
     COMPLEXITY_GUARD_BLOCKS, DEEP_ANALYSIS_BODY_BYTES, build_ssa, is_complexity_guarded,
 };
 use tcl_registry::CommandRegistry;

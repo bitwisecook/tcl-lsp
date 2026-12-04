@@ -33,7 +33,7 @@ model is keyed by method name alone: two extensions may both register
 |---|---|
 | Which word is the handle / the method, and whether the call awaits a reply | `tcl_registry::remote_method`, hung off `CommandSpec::remote_method` |
 | Which original iRule words supply readonly ILX method/constructor candidates | `tcl_irules::ilx`, through the shared guarded source context |
-| Whether a variable handle read has an original constructor/setter association | `tcl_compiler::registry_invocation::source_remote_first_operand_associations` |
+| Whether a variable handle read has an original constructor/setter association | `tcl_binding::registry_invocation::source_remote_first_operand_associations` |
 | Which JavaScript registrations an extension source declares | `tcl_irules::ilx` |
 | Which extension source an `ILX::init PLUGIN EXTENSION` refers to | `tcl_lsp_core::ilx_navigation` |
 | Wire-level definition / hover / references | `tcl_lsp_server` (three thin tiers) |
@@ -303,9 +303,9 @@ registers the JavaScript reference provider as the desktop one does.
 - `rust/tcl-lib-irules/src/ilx__{init,call,notify}.rs` — the
   three specs that carry them.
 - `rust/tcl-irules/src/ilx.rs` — the Tcl walk and the JavaScript scanner.
-- `rust/tcl-lsp-core/src/ilx_navigation.rs` — workspace association,
+- `rust/tcl-ide-f5/src/ilx_navigation.rs` — workspace association,
   definition / hover / references.
-- `rust/tcl-lsp-core/src/config_ini.rs` — the `[iruleslx.*]` INI sections.
+- `rust/tcl-session/src/config_ini.rs` — the `[iruleslx.*]` INI sections.
 - `editors/vscode/src/ilxReferences.ts` — the client-side JavaScript
   reference provider.
 - `rust/tcl-lsp-server/tests/e2e/issue1707_ilx_methods.rs` — the end-to-end

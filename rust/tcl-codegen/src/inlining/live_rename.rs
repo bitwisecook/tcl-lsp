@@ -27,9 +27,9 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::ir::Script;
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_source::words::WordExpr;
 
@@ -64,7 +64,7 @@ pub(super) fn renamed_text(
                 .filter_map(|site| site.source_tokens.as_deref()),
         );
         for tokens in reads {
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let spelling = &access.original_spelling;
                 let renamed = super::rename::rename_reference(spelling, names, config);
                 if renamed == *spelling {

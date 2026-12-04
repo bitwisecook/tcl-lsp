@@ -25,8 +25,9 @@ use super::super::{CodegenCtx, Op, Operand};
 use super::{
     InlineBodyEmitter, detect_const_expr_error, is_inline_local_scalar_name, merge_return_operands,
 };
-use tcl_compiler::cfg::Function as CfgFunction;
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::Traits;
 use tcl_registry::hooks::InlineCodegenHookId;
 
@@ -63,13 +64,13 @@ impl CodegenCtx<'_> {
         let binding = self
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref());
+            .and_then(|tokens| tokens.source_binding());
         let dialect = binding
             .and_then(
-                tcl_compiler::command_binding::SourceInvocationBinding::native_compiler_dialect,
+                tcl_binding::command_binding::SourceInvocationBinding::native_compiler_dialect,
             )
             .unwrap_or_else(|| {
-                tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     self.registry,
                     self.dialect,
                     self.lexer_config(),
@@ -77,7 +78,7 @@ impl CodegenCtx<'_> {
             });
         let selection = binding.map_or(
             NativeCompilationSelection::Unknown,
-            tcl_compiler::command_binding::SourceInvocationBinding::native_compilation_admission_selection,
+            tcl_binding::command_binding::SourceInvocationBinding::native_compilation_admission_selection,
         );
         CatchInvocation {
             result_var_at: Some(1),
@@ -94,12 +95,12 @@ impl CodegenCtx<'_> {
         let dialect = self
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(
-                tcl_compiler::command_binding::SourceInvocationBinding::native_compiler_dialect,
+                tcl_binding::command_binding::SourceInvocationBinding::native_compiler_dialect,
             )
             .unwrap_or_else(|| {
-                tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                tcl_model::environment_ingress::authoring_invocation_dialect(
                     self.registry,
                     self.dialect,
                     self.lexer_config(),

@@ -20,8 +20,10 @@
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::Statement;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::events::EventRegistry;
@@ -70,7 +72,7 @@ pub fn find_hoistable_set_warnings(
         let Some(block) = fu.cfg.blocks.get(&fu.cfg.entry) else {
             continue;
         };
-        let contexts = crate::place_bridge::build_point_resolve_contexts_with_entry(
+        let contexts = tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
             &fu.cfg,
             event.body.conditional_entry(),
             registry,
@@ -79,7 +81,7 @@ pub fn find_hoistable_set_warnings(
             let Some((name, value)) = hoistable_literal_assignment(stmt, registry) else {
                 continue;
             };
-            let places = crate::place_bridge::def_places_with_continuation(
+            let places = tcl_binding::place_bridge::def_places_with_continuation(
                 stmt,
                 contexts.before_statement(fu.cfg.entry, index),
                 contexts.after_statement(fu.cfg.entry, index),
@@ -131,14 +133,14 @@ pub(super) fn event_mutation_counts(
         let tcl_core_types::Knowledge::Proven(event) = source.event(fu)? else {
             continue;
         };
-        let contexts = crate::place_bridge::build_point_resolve_contexts_with_entry(
+        let contexts = tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
             &fu.cfg,
             event.body.conditional_entry(),
             registry,
         );
         for (&id, block) in &fu.cfg.blocks {
             for (index, stmt) in block.statements.iter().enumerate() {
-                for place in crate::place_bridge::statement_mutation_places_with_continuation(
+                for place in tcl_binding::place_bridge::statement_mutation_places_with_continuation(
                     stmt,
                     contexts.before_statement(id, index),
                     contexts.after_statement(id, index),
@@ -158,21 +160,21 @@ fn hoistable_literal_assignment(
     registry: FactView<'_>,
 ) -> Option<(String, String)> {
     if let Some(tokens) = statement.tokens() {
-        let normal =
-            crate::registry_invocation::normal_representation_invocation(registry, None, tokens)?;
+        let normal = tcl_binding::registry_invocation::normal_representation_invocation(
+            registry, None, tokens,
+        )?;
         let assignment = normal.value_assignment()?;
         let dialect = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .variable_context
             .invocation_dialect?;
-        let value = crate::registry_invocation::effective_invocation_word(
+        let value = tcl_binding::registry_invocation::effective_invocation_word(
             &assignment.value,
             dialect.lexer_grammar.escapes,
             dialect.word_values,
         );
         return match value {
-            crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                 Some((assignment.name, value))
             }
             _ => None,

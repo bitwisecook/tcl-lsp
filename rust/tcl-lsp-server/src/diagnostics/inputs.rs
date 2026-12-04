@@ -125,7 +125,7 @@ impl Backend {
         let (disabled, non_ascii_mode) = self.resolved_analysis_settings(uri).await;
         let policy_layers = self.resolved_policy_layers(uri).await;
         let (pack_generation, pack_set) = {
-            let published = self.spec_packs.lock().await;
+            let published = self.session.packs.published.lock().await;
             (published.seq, Arc::clone(&published.packs))
         };
         let (registry, registry_is_current) = if registry_at_drain {
@@ -147,25 +147,21 @@ impl Backend {
         let (entry_points, folder_root) = self.w120_inheritance_config(uri).await;
         let data_group_root =
             super::f5_models::data_group_workspace_root(&self.workspace_folder_urls().await, uri);
-        let sidecar_revision = self
-            .fresh_analysis_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .revision();
+        let sidecar_revision = self.session.sidecar_revision();
         let mut inputs = DiagInputs {
             inputs_epoch: None,
             configuration_epoch: epoch,
             sidecar_revision,
             source_inputs_epoch: Arc::clone(&self.diag_inputs_epoch),
-            source_inputs_gate: Arc::clone(&self.analyser_inputs_gate),
+            source_inputs_gate: Arc::clone(&self.session.database.analyser_inputs_gate),
             source_path_admissions: Arc::clone(&self.source_path_admissions),
-            client: self.client.clone(),
+            client: self.session.client.clone(),
             diagnostic_publisher: Arc::clone(&self.diagnostic_publisher),
             registry,
             registry_at_drain,
             pack_seq: pack_generation,
             pack_set: Arc::clone(&pack_set),
-            spec_packs: Arc::clone(&self.spec_packs),
+            spec_packs: Arc::clone(&self.session.packs.published),
             disabled,
             policy_layers,
             extra_commands,
@@ -173,26 +169,26 @@ impl Backend {
             style_line_length,
             non_ascii_mode,
             script_encoding: self.declared_script_encoding(),
-            documents: Arc::clone(&self.documents),
+            documents: Arc::clone(&self.session.documents),
             diag_slots: Arc::clone(&self.diag_slots),
-            workspace_index: Arc::clone(&self.workspace_index),
-            rehomed_source_seeds: Arc::clone(&self.rehomed_source_seeds),
+            workspace_index: Arc::clone(&self.session.workspace.workspace_index),
+            rehomed_source_seeds: Arc::clone(&self.session.workspace.rehomed_source_seeds),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
-            package_resolver: Arc::clone(&self.package_resolver),
+            package_resolver: Arc::clone(&self.session.workspace.package_resolver),
             package_prefer: self.default_package_prefer().await,
             provider_dialects: provider_source::ProviderDialectSources::of(self),
             recovery_names: Arc::clone(&self.recovery_names),
             entry_points,
             folder_root,
             data_group_root,
-            db: Arc::clone(&self.db),
-            db_files: Arc::clone(&self.db_files),
-            db_project_members: Arc::clone(&self.db_project_members),
-            db_project: Arc::clone(&self.db_project),
-            class_factory_generation: Arc::clone(&self.class_factory_generation),
-            db_config: Arc::clone(&self.db_config),
-            folder_db_configs: Arc::clone(&self.folder_db_configs),
+            db: Arc::clone(&self.session.database.db),
+            db_files: Arc::clone(&self.session.database.db_files),
+            db_project_members: Arc::clone(&self.session.database.db_project_members),
+            db_project: Arc::clone(&self.session.database.db_project),
+            class_factory_generation: Arc::clone(&self.session.workspace.class_factory_generation),
+            db_config: Arc::clone(&self.session.database.db_config),
+            folder_db_configs: Arc::clone(&self.session.database.folder_db_configs),
             pull_diag_cache: Arc::clone(&self.pull_diag_cache),
             closed_diag_gen: Arc::clone(&self.closed_diag_gen),
             toggles: DiagToggles {
@@ -206,10 +202,10 @@ impl Backend {
             client_supports_pull: self
                 .client_supports_pull_diagnostics
                 .load(std::sync::atomic::Ordering::Relaxed),
-            store: Arc::clone(&self.store),
+            store: Arc::clone(&self.session.store),
         };
         let publication_is_current = {
-            let current = self.spec_packs.lock().await;
+            let current = self.session.packs.published.lock().await;
             current.seq == pack_generation && Arc::ptr_eq(&current.packs, &pack_set)
         };
         // A policy-clear receipt retains source and configuration currency
@@ -297,7 +293,7 @@ impl Backend {
     /// always right, and the only cost of a spurious call is one extra
     /// `diag_inputs` resolve on the next schedule.
     ///
-    /// `AcqRel` / `Acquire`, matching [`EditOrder`]: the writes this bump
+    /// `AcqRel` / `Acquire`, matching [`tcl_lsp_session::edit_order::EditOrder`]: the writes this bump
     /// announces are the config mutations that precede it, so a scheduler that
     /// observes the new epoch must also observe them.  Relaxed would let the two
     /// be reordered and reintroduce the window in miniature.

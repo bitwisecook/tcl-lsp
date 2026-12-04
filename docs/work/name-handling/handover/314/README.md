@@ -54,3 +54,11 @@ The original ledgers were restored and the gate passed again.
 The supply-chain audit passes. The batch exposed stale ownership and
 contract-evidence paths, which were updated. The batch rerun and
 integration comparisons are in progress. Items 289, 290, 293, 296 and 318 own exceptions in their areas.
+
+## Verification on 4 December 2026
+
+Workspace Clippy and all 50 xtask gates passed at `fe5044471947`.
+The three integration suites were compared by failing test name against
+`2e1941cd5480`. The four core, one database and two server failures
+seen only at the verification revision have follow-ups 566–569 in the
+[plan](../../plan.md).

@@ -15,13 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::place_bridge::*;
+use tcl_binding::var_resolve::ResolveContext;
+use tcl_binding::var_resolve::resolve_place;
+use tcl_binding::variable_bindings::build_point_resolve_contexts;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::place_bridge::*;
-use tcl_compiler::var_resolve::ResolveContext;
-use tcl_compiler::var_resolve::resolve_place;
-use tcl_compiler::variable_bindings::build_point_resolve_contexts;
 use tcl_names::place::Index;
 use tcl_names::place::LOCAL_NS;
 use tcl_names::place::Place;
@@ -104,10 +105,10 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let (_owner, captured) =
             crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             native_entry: Some(std::sync::Arc::new(captured)),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         };
         for (setup, head) in [
@@ -145,7 +146,7 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
                     let Some(tokens) = points.source_tokens_at(block, index) else {
                         continue;
                     };
-                    for child in tcl_compiler::word_subst::lifted_calls(
+                    for child in tcl_binding::word_subst::lifted_calls(
                         Some(tokens),
                         unit.ir_module.native_lexer_config(),
                     ) {
@@ -154,7 +155,7 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
                         }
                         let child_tokens = child.tokens.as_ref().unwrap();
                         assert!(
-                            child_tokens.source_binding.as_ref().is_some_and(|binding| {
+                            child_tokens.source_binding().is_some_and(|binding| {
                                 binding.proved_target().is_some_and(|target| {
                                     target.registry_backed
                                         && target.command.trim_start_matches("::") == "array"
@@ -219,7 +220,7 @@ fn body_output_selects_its_retargeted_normal_binding() {
     let mut after = before.clone();
     after.known_namespaces.insert("::static".to_owned());
     after.define_literal("::static::captured", "BOOM", registry.facts());
-    let target = tcl_compiler::var_resolve::resolve_literal_access(
+    let target = tcl_binding::var_resolve::resolve_literal_access(
         "::static::captured",
         &after,
         false,

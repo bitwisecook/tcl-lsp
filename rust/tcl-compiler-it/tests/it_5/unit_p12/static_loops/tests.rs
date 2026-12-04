@@ -19,12 +19,12 @@
 //! Moved from `tcl-compiler/src/static_loops.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Script;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::IfClause;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::SwitchArm;
+use tcl_binding::command_binding::ir::SwitchMode;
 use tcl_compiler::expr_parser::parse_expr;
-use tcl_compiler::ir::IfClause;
-use tcl_compiler::ir::SwitchArm;
-use tcl_compiler::ir::SwitchMode;
 use tcl_compiler::static_loops::*;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;

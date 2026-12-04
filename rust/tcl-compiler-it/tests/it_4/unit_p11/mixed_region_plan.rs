@@ -24,8 +24,8 @@ use tcl_compiler::executable_ir::ExecutableFunction;
 use tcl_compiler::executable_ir::ExecutableFunctionId;
 use tcl_compiler::executable_ir::ExecutableInstruction;
 use tcl_compiler::executable_ir::build_linear_executable_ir;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::mixed_region_plan::*;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::IntrinsicId;
 use tcl_registry::SemanticOperationId;
@@ -130,7 +130,7 @@ fn build_rejects_duplicate_node_keys_across_regions() {
 #[test]
 fn evaluated_wrapper_declines_whole_mixed_plan_before_phase_selection() {
     crate::install_surfaces();
-    let function = tcl_compiler::execution_region::evaluated_region_test_fixture();
+    let function = tcl_compiler::executable_ir::evaluated_region_test_fixture();
     assert_eq!(
         MixedRegionPlan::build(&function),
         Err(MixedPlanBuildError::UnsupportedEvaluatedRegion)

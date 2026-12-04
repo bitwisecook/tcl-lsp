@@ -30,13 +30,14 @@
 use tcl_registry::NativeOperandSelection;
 use tcl_registry::hooks::CodegenHookId;
 
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
 
 use super::super::Op;
 use super::super::Operand;
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Try to emit specialised bytecode for `cmd args...` via a typed registry
 /// hook. Returns `true` if the hook handled the command;
@@ -130,9 +131,9 @@ fn registry_codegen_hook(
     args: &[String],
 ) -> Option<(CodegenHookId, SiteBinding)> {
     if let Some(tokens) = ctx.invocation_tokens.as_deref()
-        && tokens.source_binding.is_some()
+        && tokens.facts.source_binding.is_some()
     {
-        let admitted = tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        let admitted = tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             ctx.registry,
             None,
             tokens,
@@ -257,7 +258,7 @@ fn uplevel_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let Some(tokens) = ctx.invocation_tokens.as_deref() else {
         return false;
     };
-    let Some(invocation) = tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+    let Some(invocation) = tcl_binding::registry_invocation::admitted_native_compiler_invocation(
         ctx.registry,
         None,
         tokens,
@@ -941,7 +942,7 @@ fn compiled_append_local_name(ctx: &CodegenCtx, variable: &str) -> Option<String
         .original_hook_argument(0)
         .and_then(|index| ctx.invocation_tokens.as_deref()?.words().get(index + 1));
     let direct = match source {
-        Some(word) => tcl_compiler::registry_invocation::compiled_local_name_value(
+        Some(word) => tcl_binding::registry_invocation::compiled_local_name_value(
             word,
             ctx.escapes,
             ctx.word_rules,
@@ -1460,7 +1461,7 @@ fn try_value_bytecoded_in_layout(
         if ctx
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(|binding| binding.admitted_inline_invocation())
             .is_none()
         {

@@ -269,7 +269,7 @@ fn document_requirements_from_analysis(
     registry: &tcl_registry::CommandRegistry,
     analysis: &tcl_compiler::analyser::AnalysisResult,
 ) -> (Vec<ResolvedRequirement>, Option<String>) {
-    if tcl_compiler::source_graph::current_analysis(source, analysis).is_none() {
+    if tcl_binding::command_binding::body_report::current_analysis(source, analysis).is_none() {
         return (Vec::new(), None);
     }
     if !analysis.allows_lexical_declaration_advice() {
@@ -365,9 +365,9 @@ fn refine_document_analysis(
     registry: &tcl_registry::CommandRegistry,
     analysis: &tcl_compiler::analyser::AnalysisResult,
 ) -> Option<tcl_compiler::analyser::AnalysisResult> {
-    tcl_compiler::source_graph::current_analysis(source, analysis)?;
+    tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
         input,
         input.lexer_config(),
@@ -397,7 +397,7 @@ fn refine_document_analysis(
         .with_file_path(Some(file.to_owned()))
         .with_resolved_input(input.clone())
         .analyse(&optimised, input.analyser_profile().name);
-    tcl_compiler::source_graph::current_analysis(&optimised, &refined)?;
+    tcl_binding::command_binding::body_report::current_analysis(&optimised, &refined)?;
     Some(refined)
 }
 
@@ -420,10 +420,10 @@ fn original_document_requirements(
             let input=raw.original_requirements.get(ordinal)?.as_ref()?;
             if Some(input.policy()) != policy { return None; }
             match input {
-                tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
-                | tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_) => {}
-                tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(_)
-                | tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalLogicalListField(_) => return None,
+                tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(_)
+                | tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalValue(_) => {}
+                tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(_)
+                | tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalLogicalListField(_) => return None,
             }
             let value=std::str::from_utf8(input.bytes()).ok()?;
             (value.is_ascii() && manifest_atom(value)).then(||value.to_owned())
@@ -814,7 +814,10 @@ mod tests {
             assert_eq!(refined.body_lexer_config, analysis.body_lexer_config);
             assert_eq!(refined.package_requires.len(), 1);
             assert_eq!(refined.package_requires[0].name, "json");
-            assert!(tcl_compiler::source_graph::current_analysis(source, &refined).is_some());
+            assert!(
+                tcl_binding::command_binding::body_report::current_analysis(source, &refined)
+                    .is_some()
+            );
             let (requirements, warning) =
                 document_requirements_from_analysis(source, "main.tcl", &registry, &analysis);
             assert!(warning.is_none());
@@ -826,7 +829,7 @@ mod tests {
         let older = package_source_analysis(source, "tcl8.4", registry.clone());
         assert_eq!(
             older.package_requires,
-            [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+            [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
         );
         assert!(
             document_requirements_from_analysis(source, "main.tcl", &registry, &older)
@@ -852,7 +855,7 @@ mod tests {
         missing.resolved_input = None;
         assert_ne!(
             missing.package_requires,
-            [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+            [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
         );
         let mut stale = analysis.clone();
         stale.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
@@ -1055,7 +1058,7 @@ mod tests {
             b"2.0"
         );
         assert!(raw.original_requirements[2].is_none());
-        let scan = tcl_compiler::signature_scan::extract_signatures(
+        let scan = tcl_binding::signature_scan::extract_signatures(
             source,
             analysis.resolved_registry().unwrap(),
         );

@@ -35,10 +35,10 @@ below both of them.
 > `tcl_lsp_core::diagnostic_report` — `document_report`,
 > `standalone_findings`, `brace_expr_hints` and `optimise_under_policy`;
 > `tcl_lsp_core::config_ini`; the truth table,
-> `diagnostic_policy::truth_table`; the `--show-suppressed` flag on
-> `tcl diag` and `tcl lint`; and the `suppressed` array on the MCP
-> diagnostic payloads. The modules' own docs are the compilable form of the
-> shapes below, which are sketches in the tree's names.
+> `tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table`; the
+> `--show-suppressed` flag on `tcl diag` and `tcl lint`; and the `suppressed`
+> array on the MCP diagnostic payloads. The modules' own docs are the compilable form
+> of the shapes below, which are sketches in the tree's names.
 
 ## Rules
 
@@ -81,7 +81,7 @@ and on neither `tcl-lsp-db` nor `tcl-lsp-server`, which sit above it. The
 style pass, the decode report, the SslicTcl projection and the code
 actions live there too.
 
-**tcl-lsp-core** — the step itself. `rust/tcl-lsp-core/src/diagnostic_policy.rs`
+**tcl-lsp-core** — the step itself. `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`
 holds the finding and its conversions, `PolicyBuilder`, `Policy`, `apply`
 and `Report`, the overlap table (`dialect_overlaps`), `WHOLE_FILE_CODES`
 and `FACT_CODES`. `rust/tcl-lsp-core/src/diagnostic_report.rs` holds the
@@ -92,8 +92,8 @@ byte-integrity pass and the SslicTcl projection — and applies the policy;
 (`brace_expr_hints`) and the compiler checks over one compilation unit, for
 a surface without the database; `optimise_under_policy` is the rewrite loop
 that applies only what the policy shows, admitted into the optimiser's own
-multipass loop. `rust/tcl-lsp-core/src/config_ini.rs`
-holds the INI parse, the three-layer merge, `DEFAULT_OFF_CODES` and the
+multipass loop. `rust/tcl-session/src/config_ini.rs`
+holds the INI parse, the three-layer merge and the
 readers of the global and project files (`global_layer`,
 `project_layer_for`). `rust/tcl-lsp-core/src/code_actions.rs` lifts fixes
 from the findings a `Report` shows (`code_actions`,
@@ -281,9 +281,9 @@ type, which is why `Producer` and the type are separate axes.
 | `tcl_compiler::analyser::Diagnostic` | `rust/tcl-compiler/src/analyser/types/diagnostic.rs` | one generic `From<Issued<E>>` for both compiler-side issuers: the finding reports the issuer's `Diagnostic` and keeps the issuer in `FindingData` |
 | `tcl_compiler::compiler_checks::Diagnostic` | `rust/tcl-compiler/src/compiler_checks.rs` | the same `From`; the check's same-span replacement is already its last fix, titled with the message and classified `RequiresReview` |
 | `tcl_compiler::optimiser::Optimisation` | `rust/tcl-compiler/src/optimiser/mod.rs` | `From` — `severity` is `Hint`, `replacement` / `group` / `hint_only` become `FindingData::Rewrite` |
-| `tcl_lsp_core::source_style::StyleDiagnostic` | `rust/tcl-lsp-core/src/source_style.rs` | conversion, not `From`: its `LspRange` needs the document's line index to become a `Span` |
-| `tcl_lsp_core::source_style` encoding findings | `rust/tcl-lsp-core/src/source_style/encoding_integrity.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |
-| `tcl_sslictcl::dsl::DslDiagnostic` | projected by `rust/tcl-lsp-core/src/sslictcl_diagnostics.rs` | the projection keeps its span and gains `producer: SslicTcl`; it filters nothing |
+| `tcl_lsp_core::source_style::StyleDiagnostic` | `rust/tcl-ide-diagnostics/src/source_style.rs` | conversion, not `From`: its `LspRange` needs the document's line index to become a `Span` |
+| `tcl_lsp_core::source_style` encoding findings | `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |
+| `tcl_sslictcl::dsl::DslDiagnostic` | projected by `rust/tcl-ide-sslictcl/src/lib.rs` | the projection keeps its span and gains `producer: SslicTcl`; it filters nothing |
 | `f5_xc::XcDiagnostic` | `rust/f5-xc/src/diagnostics.rs` | conversion on the XC side: `tcl-lsp-core` does not depend on `f5-xc`, and must not, so `f5-xc` holds the conversion and the shared crate stays below it |
 | `tcl_bigip::validator::ConfigDiagnostic` | `rust/tcl-bigip/src/validator.rs` | conversion in `tcl-lsp-core`, which already depends on `tcl-bigip`; its inclusive range end is normalised here rather than at each lift |
 
@@ -831,11 +831,10 @@ same way (§ Adapters).
 
 ## The truth table
 
-One table from `(program, policy)` to `Report`, in `tcl-lsp-core` beside
-`apply`, is the parity gate: `rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs`,
-compiled for that crate's tests and, through its `truth-table` feature, for
-the adapter crates' tests, which enable the feature from their
-`[dev-dependencies]`, so no shipped build carries it. Each row is a small
+The parity gate is a shared table from `(program, policy)` to `Report`.
+Adapter tests take `tcl-ide-diagnostics-fixtures` as a dev-dependency. The
+fixture runner uses `tcl-lsp-core`'s public policy and report APIs until item
+289 moves those APIs to `tcl-ide-diagnostics`. Each row is a small
 program, the configuration by slot — the global file, the editor slot and
 the project file — and what the editor's report holds for the codes the row
 names: shown, shown at a severity, suppressed for a reason, absent with the
@@ -882,14 +881,13 @@ row records one.
 
 1. **`Finding`, `Outcome`, `Reason`, `Report` in `tcl-lsp-core`**, with the
    conversions from every producer type in § The conversions: the module
-   `rust/tcl-lsp-core/src/diagnostic_policy.rs`, with the `From` impls
+   `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`, with the `From` impls
    beside it except the XC one in `rust/f5-xc/src/diagnostics.rs`.
    `XC100`–`XC301` are in the `diagnostic_codes!` table in
    `rust/tcl-core-types/src/diag_code.rs`, with their own `DiagSection`.
 2. **The INI parse and the three-layer merge** in
-   `rust/tcl-lsp-core/src/config_ini.rs`, with `DEFAULT_OFF_CODES`, the
-   per-code and severity readers and `parse_severity_value`, beside the
-   `Policy` builder.
+   `rust/tcl-session/src/config_ini.rs`. The policy builder resolves the
+   default-off seed and parses severity overrides.
 3. **`apply`.** The step order above, in `tcl-lsp-core`. No producer
    applies policy itself: `source_style::style_diagnostics`,
    `sslictcl_diagnostics::diagnostics` and
@@ -960,34 +958,33 @@ row records one.
 
 ## Anchors
 
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `Finding`, `Producer`,
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `Finding`, `Producer`,
   `Outcome`, `Reason`, `PolicyLayer`, `Report`, `NotRun`,
   `ApplicableRewrite`, `Policy`, `DocumentGates`, `PolicyBuilder`,
   `OptimiserPolicy`, `Overlap`, `OverlapOwner`, `OverlapScope`,
   `Directives`, `apply`, `dialect_overlaps`, `WHOLE_FILE_CODES`,
   `FACT_CODES`, `PRODUCED_WITHOUT_THE_OPTIMISER`
-- `rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs` — `Row`,
+- `rust/tcl-ide-diagnostics-fixtures/src/diagnostic_policy/truth_table.rs` — `Row`,
   `ROWS`, `Surface`, `Want`, `Expect`, `Defect`, `check`, `offered`,
   `core_report`
 - `rust/tcl-lsp-core/src/diagnostic_report.rs` — `document_report`,
   `DocumentSource`, `SourcePass`, `standalone_findings`,
   `StandaloneDocument`, `brace_expr_hints`, `optimise_under_policy`
-- `rust/tcl-lsp-core/src/config_ini.rs` — `Layer`, `settings_from_ini`,
+- `rust/tcl-session/src/config_ini.rs` — `Layer`, `settings_from_ini`,
   `insert_diagnostics`, `insert_diagnostic_severity`, `insert_optimiser`,
-  `insert_code_toggles`, `merge_settings`, `DEFAULT_OFF_CODES`,
-  `parse_severity_value`, `global_layer`, `project_layer_for`,
+  `insert_code_toggles`, `merge_settings`, `global_layer`, `project_layer_for`,
   `project_root_for`
 - `rust/tcl-lsp-core/src/code_actions.rs` — `code_actions`,
   `code_actions_in_program`
-- `rust/tcl-lsp-core/src/source_style.rs` — `style_diagnostics`,
+- `rust/tcl-ide-diagnostics/src/source_style.rs` — `style_diagnostics`,
   `StyleDiagnostic`, `StyleSeverity`, `StyleFix`, `DEFAULT_LINE_LENGTH`,
   `DEFAULT_LINE_ENDING`
 - `rust/tcl-lsp-core/src/source_decode.rs` —
   `encoding_integrity_diagnostics`, `DecodeReport`,
   `requires_abstention`, `should_abstain`
-- `rust/tcl-lsp-core/src/sslictcl_diagnostics.rs` — `diagnostics`,
+- `rust/tcl-ide-sslictcl/src/lib.rs` — `diagnostics`,
   `applies_to`, `SUPERSEDED_ANALYSER_CODES`
-- `rust/tcl-lsp-core/src/tcl_install.rs` — `user_config_path`,
+- `rust/tcl-ide-workspace/src/tcl_install.rs` — `user_config_path`,
   `project_config_path`, `PROJECT_CONFIG_FILENAME`
 - `rust/tcl-lsp-server/src/lib.rs` — `PolicyLayers`, `document_policy`,
   `lifted_report`, `published_report`, `published_findings`,

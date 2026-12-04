@@ -20,12 +20,13 @@
 
 use super::ExtraCallSiteScanContext;
 use super::unit_linkage::walk_module_scripts;
-use crate::ir::Module as IrModule;
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Whether [`build_extra_call_site_scan_contexts`] has anything to build for
 /// this module — and therefore whether its
-/// [`crate::cfg_builder::prepare_cfg_context`] must be computed.
+/// [`tcl_lowering::cfg_builder::prepare_cfg_context`] must be computed.
 ///
 /// A single predicate so the two builders that gate on it
 /// ([`crate::compilation_unit::CompilationUnit`]'s build and
@@ -40,7 +41,10 @@ pub(crate) fn needs_extra_call_site_scan_contexts(ir_module: &IrModule) -> bool 
     // caller list here just to test it for emptiness would be wasteful.
     let mut found = false;
     walk_module_scripts(ir_module, &mut |_, stmt| {
-        found |= matches!(stmt, crate::ir::Statement::UpFrame { .. });
+        found |= matches!(
+            stmt,
+            tcl_binding::command_binding::ir::Statement::UpFrame { .. }
+        );
     });
     found
 }
@@ -53,11 +57,11 @@ const UPFRAME_SCOPE_PREFIX: &str = "@upframe@";
 /// One `uplevel ?level? { … }` body the call-site scan visits as a caller.
 pub(super) struct UpFrameCaller<'a> {
     /// Actual retained frame namespace; unknown callers remain unavailable.
-    pub(super) execution_namespace: crate::ir::ExecutionNamespace,
+    pub(super) execution_namespace: tcl_binding::command_binding::ir::ExecutionNamespace,
     /// Synthetic, occurrence-unique variable-scope identity for its CFG.
     pub(super) scope: String,
     /// The lowered body.
-    pub(super) body: &'a crate::ir::Script,
+    pub(super) body: &'a tcl_binding::command_binding::ir::Script,
 }
 
 /// Collect each literal upframe body with its independently retained parent namespace.
@@ -65,9 +69,9 @@ pub(super) fn upframe_scan_bodies(ir_module: &IrModule) -> Vec<UpFrameCaller<'_>
     let mut out = Vec::new();
     collect_upframes(
         &ir_module.top_level,
-        &ir_module
-            .top_level
-            .execution_namespace(crate::ir::ExecutionNamespace::RuntimeSelected),
+        &ir_module.top_level.execution_namespace(
+            tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+        ),
         ir_module.resolved_registry(),
         &mut out,
     );
@@ -78,9 +82,9 @@ pub(super) fn upframe_scan_bodies(ir_module: &IrModule) -> Vec<UpFrameCaller<'_>
     {
         collect_upframes(
             &procedure.body,
-            &procedure
-                .body
-                .execution_namespace(crate::ir::ExecutionNamespace::RuntimeSelected),
+            &procedure.body.execution_namespace(
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+            ),
             ir_module.resolved_registry(),
             &mut out,
         );
@@ -97,13 +101,13 @@ pub(super) fn upframe_scan_bodies(ir_module: &IrModule) -> Vec<UpFrameCaller<'_>
 }
 
 pub(super) fn collect_upframes<'a>(
-    script: &'a crate::ir::Script,
-    parent_namespace: &crate::ir::ExecutionNamespace,
+    script: &'a tcl_binding::command_binding::ir::Script,
+    parent_namespace: &tcl_binding::command_binding::ir::ExecutionNamespace,
     registry: FactView<'_>,
     out: &mut Vec<UpFrameCaller<'a>>,
 ) {
     for statement in &script.statements {
-        if let crate::ir::Statement::UpFrame {
+        if let tcl_binding::command_binding::ir::Statement::UpFrame {
             frame_shift,
             absolute,
             body,
@@ -112,19 +116,18 @@ pub(super) fn collect_upframes<'a>(
         } = statement
         {
             let execution_namespace = if *frame_shift != 0 {
-                crate::ir::ExecutionNamespace::RuntimeSelected
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
             } else if *absolute {
                 tokens
                     .as_ref()
                     .and_then(|tokens| {
                         tokens
-                            .source_binding
-                            .as_ref()?
+                            .source_binding()?
                             .original_native_root_namespace_context(tokens, registry)
                     })
                     .map_or(
-                        crate::ir::ExecutionNamespace::RuntimeSelected,
-                        crate::ir::ExecutionNamespace::SourceContext,
+                        tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+                        tcl_binding::command_binding::ir::ExecutionNamespace::SourceContext,
                     )
             } else {
                 parent_namespace.clone()
@@ -166,7 +169,7 @@ pub(super) fn collect_upframes<'a>(
 /// [`needs_extra_call_site_scan_contexts`] says so).
 pub(crate) fn build_extra_call_site_scan_contexts(
     ir_module: &IrModule,
-    cfg_context: Option<&crate::cfg_builder::PreparedCfgContext>,
+    cfg_context: Option<&tcl_lowering::cfg_builder::PreparedCfgContext>,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExtraCallSiteScanContext> {
@@ -177,8 +180,8 @@ pub(crate) fn build_extra_call_site_scan_contexts(
     let Some(cfg_context) = cfg_context else {
         return Vec::new();
     };
-    let build = |qname: &str, body: &crate::ir::Script| {
-        crate::cfg_builder::build_cfg_function_with_prepared_context(
+    let build = |qname: &str, body: &tcl_binding::command_binding::ir::Script| {
+        tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
             qname,
             body,
             true,
@@ -197,10 +200,13 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             let execution_namespace = method.execution_namespace.clone();
             let requires_runtime_command_namespace = matches!(
                 &execution_namespace,
-                crate::ir::ExecutionNamespace::RuntimeSelected
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
             )
-                && crate::ir_helpers::requires_runtime_command_namespace(&method.body, registry);
-            let cfg = crate::cfg_builder::build_cfg_method_function_with_prepared_context(
+                && tcl_binding::ir_helpers::requires_runtime_command_namespace(
+                    &method.body,
+                    registry,
+                );
+            let cfg = tcl_lowering::cfg_builder::build_cfg_method_function_with_prepared_context(
                 &mqname,
                 &method.body,
                 execution_namespace.clone(),
@@ -219,9 +225,9 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             }
         })
         .chain(ir_module.body_lowerings().map(|(id, unit)| {
-            let execution_namespace = unit
-                .body
-                .execution_namespace(crate::ir::ExecutionNamespace::RuntimeSelected);
+            let execution_namespace = unit.body.execution_namespace(
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+            );
             ExtraCallSiteScanContext {
                 analysis_body: Some(*id),
                 cfg: build(&unit.qualified_name, &unit.body),
@@ -232,9 +238,9 @@ pub(crate) fn build_extra_call_site_scan_contexts(
         .chain(upframes.into_iter().map(|up| {
             let requires_runtime_command_namespace = matches!(
                 &up.execution_namespace,
-                crate::ir::ExecutionNamespace::RuntimeSelected
+                tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
             )
-                && crate::ir_helpers::requires_runtime_command_namespace(up.body, registry);
+                && tcl_binding::ir_helpers::requires_runtime_command_namespace(up.body, registry);
             ExtraCallSiteScanContext {
                 analysis_body: None,
                 cfg: build(&up.scope, up.body),

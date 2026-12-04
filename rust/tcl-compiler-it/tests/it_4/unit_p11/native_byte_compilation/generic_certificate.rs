@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::native_byte_compilation::*;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_native_model::InvocationDialect;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
@@ -51,7 +51,8 @@ fn original_generic_selection_precedes_inline_emitter_availability() {
         });
         entry.commands.push(target);
         let module = source_module(b"original_worker 1 {error BODY}", &entry);
-        let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+            &module.top_level.statements[0]
         else {
             panic!("original words");
         };
@@ -172,7 +173,7 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
         let entry = entry(version);
         for source in [b"{*}$command VALUE".as_slice(), b"{*}$command set x A"] {
             let module = source_module(source, &entry);
-            let tcl_compiler::ir::Statement::NativeCall { words, .. } =
+            let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
                 &module.top_level.statements[0]
             else {
                 panic!("original expanded command");
@@ -202,7 +203,7 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
         }
         for source in [b"{*}{set x} A".as_slice(), b"{*}{} set x A"] {
             let module = source_module(source, &entry);
-            let tcl_compiler::ir::Statement::NativeCall { words, .. } =
+            let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
                 &module.top_level.statements[0]
             else {
                 panic!("original projected command");

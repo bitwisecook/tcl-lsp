@@ -20,9 +20,10 @@
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
@@ -125,7 +126,7 @@ pub fn find_generic_static_name_warnings(
         let tcl_core_types::Knowledge::Proven(event) = event else {
             continue;
         };
-        let contexts = crate::place_bridge::build_point_resolve_contexts_with_entry(
+        let contexts = tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
             &fu.cfg,
             event.body.conditional_entry(),
             registry,
@@ -146,7 +147,7 @@ pub fn find_generic_static_name_warnings(
                     _ => continue,
                 };
                 let places =
-                    crate::place_bridge::def_places_at(stmt, bn, index, &contexts, registry);
+                    tcl_binding::place_bridge::def_places_at(stmt, bn, index, &contexts, registry);
                 for place in places {
                     if crate::side_effects::namespace_storage_scope_for_place(
                         &place,
@@ -155,7 +156,7 @@ pub fn find_generic_static_name_warnings(
                     {
                         continue;
                     }
-                    let Some(key) = crate::var_resolve::canonical_place_key(&place) else {
+                    let Some(key) = tcl_binding::var_resolve::canonical_place_key(&place) else {
                         continue;
                     };
                     // A single assignment's label reports that same operation. Multi-output
@@ -205,7 +206,7 @@ fn check_generic_static(
     if seen.contains(&root) {
         return;
     }
-    let Some(bare) = crate::var_resolve::namespace_variable_simple_name(place) else {
+    let Some(bare) = tcl_binding::var_resolve::namespace_variable_simple_name(place) else {
         return;
     };
     let pattern_name = if let Some(index) = &place.index {

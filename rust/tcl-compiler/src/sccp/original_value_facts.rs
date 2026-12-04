@@ -26,11 +26,11 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
-use crate::math_function_binding::ExpressionMathBindings;
-use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
 use tcl_values::expr::FoldPolicy;
 #[cfg(test)]
 use tcl_values::lattice::MAX_CONSTSET_SIZE;
@@ -94,9 +94,10 @@ pub struct ExpressionAnalysis {
     /// even an effect-free prepared tree cannot license deleting its producer.
     pub evaluation: tcl_values::expr::FoldEvaluation,
     /// Exact reached handlers consumed by the value calculation.
-    pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
+    pub required_math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
     /// Whole-expression entry proof, even when every function call was skipped.
-    pub required_expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    pub required_expression_preparations:
+        Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
 }
 
 impl SccpResult {
@@ -115,11 +116,11 @@ impl SccpResult {
     ) -> Option<ExpressionAnalysis> {
         let input = analysis_expression_input(cfg, ssa, point)?;
         let bindings = ExpressionMathBindings::for_origin(
-            &cfg.implicit_math_invocations,
+            &cfg.facts.implicit_math_invocations,
             input.origin,
             input.base,
         )
-        .with_preparations(&cfg.expression_preparations);
+        .with_preparations(&cfg.facts.expression_preparations);
         let bindings = match point {
             ExpressionEvaluationPoint::Branch { block } => {
                 materialised_branch_bindings(cfg, block, bindings)
@@ -149,7 +150,7 @@ impl SccpResult {
 struct AnalysisExpressionInput<'a> {
     expression: &'a ExprNode,
     base: Option<u32>,
-    uses: &'a HashMap<Symbol, crate::ssa::Version>,
+    uses: &'a HashMap<Symbol, tcl_lowering::ssa::Version>,
     origin: Option<&'a tcl_names::origin::ExecutedScriptSource>,
     source: SsaSourceView<'a>,
 }
@@ -209,7 +210,7 @@ fn analysis_expression_input<'a>(
 #[derive(Clone, Copy)]
 pub struct ValueFactInputs<'a> {
     /// Optional actual argument constants keyed by source parameter/version.
-    pub param_constants: Option<&'a HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    pub param_constants: Option<&'a HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     /// Exact target semantics and original expression axes.
     pub policy: FoldPolicy,
     /// Compatibility exposure only; positioned reads retain temporal worlds.
@@ -358,12 +359,12 @@ struct OwnedValueFactInputs {
     registry: tcl_registry::RegistrySnapshot,
     fold_registry: Option<tcl_registry::RegistrySnapshot>,
     policy: FoldPolicy,
-    param_constants: Option<HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     extra_escaping: HashSet<String>,
     traced_variables: BTreeSet<String>,
     has_dynamic_variable_trace: bool,
-    deferred_writes: crate::ir::DeferredWrites,
-    mutations: Option<crate::command_binding::ModuleCommandMutations>,
+    deferred_writes: tcl_binding::command_binding::ir::DeferredWrites,
+    mutations: Option<tcl_binding::command_binding::ModuleCommandMutations>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     defining_class: Option<String>,
     registry_engine: bool,
@@ -399,7 +400,7 @@ impl SemanticValueProjection {
         let key = registry.snapshot().semantic_key();
         input.source_metadata_input.as_ref() == Some(source)
             && input.registry.semantic_key() == key
-            && crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+            && tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                 registry, source,
             )
             .is_some()
@@ -507,7 +508,7 @@ struct SolvedValueFacts {
 #[derive(Clone, Copy)]
 struct StatementInputs<'a> {
     store: &'a StoreInputs<'a>,
-    clobbers: Option<&'a crate::ssa::BlockValueClobbers>,
+    clobbers: Option<&'a tcl_lowering::ssa::BlockValueClobbers>,
 }
 
 /// Evaluate each statement's defs for one block, widening across barriers.
@@ -549,8 +550,9 @@ struct MathDependencies {
     loops: std::cell::RefCell<
         HashMap<ExpressionEvaluationPoint, crate::static_loops::StaticLoopAnalysis>,
     >,
-    invocations: std::cell::RefCell<Vec<crate::command_binding::SourceMathInvocation>>,
-    preparations: std::cell::RefCell<Vec<crate::command_binding::SourceExpressionPreparation>>,
+    invocations: std::cell::RefCell<Vec<tcl_binding::command_binding::SourceMathInvocation>>,
+    preparations:
+        std::cell::RefCell<Vec<tcl_binding::command_binding::SourceExpressionPreparation>>,
 }
 
 #[derive(Clone, Copy)]

@@ -59,7 +59,7 @@ mod user_source_call_controls {
             assert!(subject.matches_source(source, &result));
             assert!(!subject.matches_source(&format!("{source} changed"), &result));
             assert!(subject.obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
             ));
             let complete = Analyser::new()
                 .with_resolved_input(input)

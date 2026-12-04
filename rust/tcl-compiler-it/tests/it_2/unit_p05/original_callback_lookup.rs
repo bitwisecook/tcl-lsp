@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/original_callback_lookup.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_registry::AppendedArity;
 use tcl_registry::ScriptLookupScope;
 use tcl_registry::native_compilation::NativeCompilationContext;
@@ -79,14 +79,17 @@ fn recorded_tokens(
     bindings: &SourceCommandBindings,
     source: &str,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let image = tcl_lexer::SourceImage::document(source);
     let segment =
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
             .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
     tokens
 }
@@ -104,7 +107,7 @@ fn prefix(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
     );
-    tokens.source_binding = Some(binding.clone());
+    tokens.facts.source_binding = Some(binding.clone());
     binding.original_callback_prefix(&tokens, written, registry.facts())
 }
 
@@ -203,13 +206,13 @@ fn original_callback_scope_refuses_foreign_vectors_and_installer_head_lookup() {
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
     );
-    tokens.source_binding = None;
+    tokens.facts.source_binding = None;
     assert!(
         binding
             .original_callback_prefix(&tokens, 2, registry.facts())
             .is_none()
     );
-    tokens.source_binding = Some(binding.clone());
+    tokens.facts.source_binding = Some(binding.clone());
     let callback = binding
         .original_callback_prefix(&tokens, 2, registry.facts())
         .unwrap();

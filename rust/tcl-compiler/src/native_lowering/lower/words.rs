@@ -22,11 +22,11 @@ use super::super::NativeLoweringDecline;
 use super::super::ir::{NativeOp, NativeType, NativeValueId};
 use super::super::representation::Representation;
 use super::{Lowerer, MAX_WORD_DEPTH};
-use crate::registry_invocation::{
+use crate::types::TypeShape;
+use tcl_binding::registry_invocation::{
     RegistryInvocationResolution, resolve_word_exprs,
     resolved_tokens_invocation_with_metadata_context,
 };
-use crate::types::TypeShape;
 use tcl_registry::NativeLowering;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::words::SourceSite;
@@ -254,20 +254,20 @@ pub(super) fn variable_place(
 
 /// The structured words of a `[…]` command substitution, recovered by the
 /// canonical segmenter over the recorded lexical extent
-/// ([`crate::word_subst::nested_command_words`] owns that recovery, so this
+/// ([`tcl_binding::word_subst::nested_command_words`] owns that recovery, so this
 /// tier plans the same words the analysis tier lifts).
 fn nested_words(
     spelling: &str,
     source: &SourceSite,
     config: tcl_lexer::LexerConfig,
 ) -> Result<Vec<WordExpr>, NativeLoweringDecline> {
-    crate::word_subst::nested_command_words(spelling, source, config)
+    tcl_binding::word_subst::nested_command_words(spelling, source, config)
         .map(|tokens| tokens.word_exprs)
         .map_err(|decline| match decline {
-            crate::word_subst::NestedWordsDecline::Unmodelled => {
+            tcl_binding::word_subst::NestedWordsDecline::Unmodelled => {
                 NativeLoweringDecline::UnmodelledCommandSubstitution
             }
-            crate::word_subst::NestedWordsDecline::NoWords => {
+            tcl_binding::word_subst::NestedWordsDecline::NoWords => {
                 NativeLoweringDecline::MissingCommandTokens
             }
         })

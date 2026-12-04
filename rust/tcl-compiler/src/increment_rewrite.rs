@@ -18,8 +18,10 @@
 
 //! Original physical read/store and native conversion schedule for increments.
 
-use crate::ir::{CommandTokens, Module, Script, Statement};
-use crate::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_registry::facts::FactView;
 
 /// A closed source edit, including any original literal normalization that
@@ -52,7 +54,7 @@ pub(crate) fn assess_increment_rewrite(
     registry: FactView<'_>,
     module: &Module,
 ) -> Option<SourceIncrementRewrite> {
-    use crate::registry_invocation::{
+    use tcl_binding::registry_invocation::{
         normal_transfer_invocation_with_metadata_context,
         resolved_tokens_invocation_with_metadata_context,
     };
@@ -65,7 +67,7 @@ pub(crate) fn assess_increment_rewrite(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !binding.unobserved_native_dispatch() {
         return None;
     }
@@ -99,17 +101,12 @@ pub(crate) fn assess_increment_rewrite(
     {
         return None;
     }
-    if !expression
-        .source_binding
-        .as_ref()?
-        .unobserved_native_dispatch()
-    {
+    if !expression.source_binding()?.unobserved_native_dispatch() {
         return None;
     }
     let preparation = expression
-        .source_binding
-        .as_ref()?
-        .expression_preparation(&script.expression_preparations)?;
+        .source_binding()?
+        .expression_preparation(&script.facts.expression_preparations)?;
     let schedule = preparation.witness.increment_expression_schedule()?;
     let normalisation = prove_integer_read_store(
         tokens,
@@ -148,29 +145,29 @@ fn original_increment_metadata<'a>(
     tokens: &'a CommandTokens,
     module: &'a Module,
     registry: FactView<'_>,
-) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
-    let owner = module.retained_source_bindings.as_deref()?;
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
+    let owner = module.facts.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry) {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     if config.nested().normalized() != module.lexer_config.nested().normalized() {
         return None;
     }
-    if module.source_entry.metadata_context.is_standalone()
+    if module.source_entry().metadata_context.is_standalone()
         && module.source_metadata_input.is_none()
     {
         if !owner.owns_original_tokens(tokens) {
             return None;
         }
         return module
-            .source_entry
+            .source_entry()
             .metadata_context
             .metadata_context(registry);
     }
     Some(
-        crate::registry_invocation::InvocationMetadataSelection::Retained(
+        tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(
             binding.original_invocation_metadata_for_module(tokens, module, registry)?,
         ),
     )
@@ -179,22 +176,23 @@ fn original_increment_metadata<'a>(
 /// A single retained read and the original setter select the same physical
 /// cell and contents origin; integer parsing uses its actual native policy.
 fn prove_integer_read_store(
-    tokens: &crate::ir::CommandTokens,
-    preparation: &crate::command_binding::SourceExpressionPreparation,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    preparation: &tcl_binding::command_binding::SourceExpressionPreparation,
     operand: &crate::expr_ast::ExprNode,
     amount: i64,
     dialect: tcl_native_model::InvocationDialect,
     registry: FactView<'_>,
 ) -> Option<OperandNormalisation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let (_, source) = preparation.original_variable_source(operand)?;
-    let mut accesses = tokens.variable_accesses.iter().filter(|access| {
+    let mut accesses = tokens.facts.variable_accesses.iter().filter(|access| {
         access.source == source
-            && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+            && matches!(&access.owner, tcl_binding::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
     });
     let read = accesses.next()?;
     if accesses.next().is_some()
-        || read.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed
+        || read.context_residual()
+            != tcl_binding::command_binding::SourceVariableReadResidual::Closed
     {
         return None;
     }
@@ -234,7 +232,7 @@ fn prove_integer_read_store(
 }
 
 fn prove_observed_integer_conversion(
-    observation: &crate::command_binding::SourceReadStoreObservation,
+    observation: &tcl_binding::command_binding::SourceReadStoreObservation,
     amount: i64,
     dialect: tcl_native_model::InvocationDialect,
     registry: FactView<'_>,
@@ -290,8 +288,8 @@ fn prove_observed_integer_conversion(
 /// variable reads or compiler receipts by coincident source offsets.
 fn prospective_increment(
     script: &Script,
-    tokens: &crate::ir::CommandTokens,
-    expression: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    expression: &tcl_binding::command_binding::ir::CommandTokens,
     name: &str,
     schedule: &tcl_registry::runtime_expr_validation::NativeIncrementExpressionSchedule<'_>,
     normalisation: OperandNormalisation,
@@ -303,7 +301,7 @@ fn prospective_increment(
         metadata,
         config,
     } = selection;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let increment_binding = binding.lookup_command_word("incr");
     let increment = increment_binding.proved_handler_target()?;
     if !increment_binding.unobserved_native_dispatch()
@@ -324,10 +322,7 @@ fn prospective_increment(
     if !matches!(conversion, Conversion::Unit(_))
         || matches!(normalisation, OperandNormalisation::RetainOriginal)
     {
-        let expected = expression
-            .source_binding
-            .as_ref()?
-            .proved_handler_target()?;
+        let expected = expression.source_binding()?.proved_handler_target()?;
         let proposed_expression = binding.lookup_command_word("expr");
         if !proposed_expression.unobserved_native_dispatch()
             || proposed_expression.proved_handler_target()? != expected
@@ -340,20 +335,22 @@ fn prospective_increment(
     let [segment] = segments.as_slice() else {
         return None;
     };
-    let mut proposed = crate::ir::CommandTokens::from_segmented(
+    let mut proposed = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(&replacement),
         config,
         segment,
     );
-    proposed.source_binding = Some(increment_binding);
-    let native = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry, metadata, &proposed,
-    )?;
+    proposed.facts.source_binding = Some(increment_binding);
+    let native =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry, metadata, &proposed,
+        )?;
     native.numeric_store_production()?;
     let outputs = native.mutation_places(&binding.variable_context, registry);
-    let original = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry, metadata, tokens,
-    )?;
+    let original =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry, metadata, tokens,
+        )?;
     if outputs != original.mutation_places(&binding.variable_context, registry)
         || !binding
             .sole_rhs_read_store_observations()?
@@ -383,15 +380,14 @@ fn prospective_increment(
 /// prospective invocation before this helper can construct source.
 fn retained_operand_normalisation(
     script: &Script,
-    expression: &crate::ir::CommandTokens,
+    expression: &tcl_binding::command_binding::ir::CommandTokens,
     schedule: &tcl_registry::runtime_expr_validation::NativeIncrementExpressionSchedule<'_>,
 ) -> Option<String> {
     let text = schedule.operand_normalisation()?;
     let source = format!("+{text}");
     let preparation = expression
-        .source_binding
-        .as_ref()?
-        .expression_preparation(&script.expression_preparations)?;
+        .source_binding()?
+        .expression_preparation(&script.facts.expression_preparations)?;
     let tcl_registry::runtime_expr_validation::ExpressionPreparationProof::Prepared(_) =
         tcl_registry::runtime_expr_validation::prepare_expression_witness(
             &source,

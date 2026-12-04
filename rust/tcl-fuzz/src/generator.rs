@@ -918,7 +918,7 @@ impl Gen {
     /// variable-held template.
     ///
     /// The compiler's SSA / dataflow treats these as whole-name-space
-    /// barriers (`tcl_compiler::dynamic_names`), which gates the
+    /// barriers (`tcl_binding::dynamic_names`), which gates the
     /// constant-branch fold and dead-store elimination feeding this backend's
     /// input IR — so the differential needs the shapes present to catch a VM
     /// that resolves a computed name differently from C Tcl.
@@ -960,7 +960,7 @@ impl Gen {
     /// and the one-frame forward `uplevel 1 [list callee …]`.
     ///
     /// The compiler summarises these per procedure
-    /// (`tcl_compiler::cfg_builder::upvar_info`) and applies the summary
+    /// (`tcl_lowering::cfg_builder::upvar_info`) and applies the summary
     /// at every call site, widening the caller's `defs` or raising a
     /// caller-frame barrier.  Both gate the constant-branch fold and
     /// dead-store elimination that feed this backend's input IR, so the

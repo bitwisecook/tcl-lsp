@@ -28,11 +28,11 @@ This is a Rust source-metadata/provenance contract. No C Tcl, Jim or BIG-IP exec
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/original_command_table.rs](../../../../rust/tcl-compiler/src/command_binding/original_command_table.rs), `original_targets_for_input`: Traverses the actual canonical table and alias allocation while retaining exact captured input lineage.
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_alias_prefix_inputs_follow_actual_allocations_and_held_values` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
+- [rust/tcl-binding/src/command_binding/original_command_table.rs](../../../../rust/tcl-binding/src/command_binding/original_command_table.rs), `original_targets_for_input`: Traverses the actual canonical table and alias allocation while retaining exact captured input lineage.
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_alias_prefix_inputs_follow_actual_allocations_and_held_values` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding/original_command_table.rs](../../../../rust/tcl-compiler/src/command_binding/original_command_table.rs)
-- [rust/tcl-compiler/src/command_binding/original_name_value.rs](../../../../rust/tcl-compiler/src/command_binding/original_name_value.rs)
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs)
+- [rust/tcl-binding/src/command_binding/original_command_table.rs](../../../../rust/tcl-binding/src/command_binding/original_command_table.rs)
+- [rust/tcl-binding/src/command_binding/original_name_value.rs](../../../../rust/tcl-binding/src/command_binding/original_name_value.rs)
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs)

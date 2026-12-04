@@ -23,14 +23,18 @@
 
 #[path = "../../tcl-compiler/tests/support/body_identity.rs"]
 mod body_identity;
+#[path = "../../tcl-codegen/tests/support/vm_compiled.rs"]
+mod vm_compiled;
 use body_identity::fixture_id;
 
 use std::collections::HashMap;
 
+use tcl_binding::command_binding::cfg::{
+    Block, BlockId, CfgModule, Function as CfgFunction, Terminator,
+};
+use tcl_binding::command_binding::ir::{Module as IrModule, Script, Statement};
 use tcl_codegen::codegen::{Op, codegen_function, codegen_module};
-use tcl_compiler::cfg::{Block, BlockId, CfgModule, Function as CfgFunction, Terminator};
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{Module as IrModule, Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -531,8 +535,8 @@ fn switch_glob_as_proc_tail_keeps_result_on_stack() {
     // A glob/regexp `switch` as a proc's last command must leave the
     // invoke result on TOS for the proc return — emitting a statement-level
     // POP underflows the stack.
-    use tcl_compiler::cfg_builder::build_cfg_codegen;
-    use tcl_compiler::lowering::lower_to_ir;
+    use tcl_lowering::cfg_builder::build_cfg_codegen;
+    use tcl_lowering::lowering::lower_to_ir;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default().project_for_profile(
@@ -569,8 +573,8 @@ fn foreach_synthetic_ops_carry_no_source_span() {
     // must be cleared after the body so they serialise as null `range` in the
     // explorer asm view, rather than inheriting the last body statement's
     // span (which would render them as clickable ranges on that statement).
-    use tcl_compiler::cfg_builder::build_cfg_codegen;
-    use tcl_compiler::lowering::lower_to_ir;
+    use tcl_lowering::cfg_builder::build_cfg_codegen;
+    use tcl_lowering::lowering::lower_to_ir;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default().project_for_profile(
@@ -601,8 +605,8 @@ fn foreach_synthetic_ops_carry_no_source_span() {
 
 #[test]
 fn switch_glob_emits_generic_invoke_not_jump_table() {
-    use tcl_compiler::cfg_builder::build_cfg_function;
-    use tcl_compiler::ir::{SwitchArm, SwitchMode};
+    use tcl_binding::command_binding::ir::{SwitchArm, SwitchMode};
+    use tcl_lowering::cfg_builder::build_cfg_function;
     crate::install_surfaces();
 
     let arm = |pat: &str| SwitchArm {
@@ -686,75 +690,13 @@ fn switch_glob_emits_generic_invoke_not_jump_table() {
 #[test]
 fn foreach_emits_native_opcodes() {
     crate::install_surfaces();
-    let mut cfg = CfgFunction::new("::top", "entry_0");
-    let entry = cfg.entry;
-    let header = cfg.intern_block("foreach_header_1");
-    cfg.blocks.insert(header, Block::new("foreach_header_1"));
-    let body = cfg.intern_block("foreach_body_1");
-    cfg.blocks.insert(body, Block::new("foreach_body_1"));
-    let end = cfg.intern_block("foreach_end_1");
-    cfg.blocks.insert(end, Block::new("foreach_end_1"));
-
-    cfg.blocks.get_mut(&entry).unwrap().terminator = Some(Terminator::Goto {
-        target: header,
-        span: None,
-    });
-    // foreach command is the single statement in the header block
-    cfg.blocks
-        .get_mut(&header)
-        .unwrap()
-        .statements
-        .push(Statement::Call {
-            span: sp(),
-            command: "foreach".into(),
-            canonical_command: None,
-            args: vec!["${lst}".into()],
-            defs: vec!["i".into()],
-            reads: vec![],
-            reads_own_defs: false,
-            safe_on_uninit: false,
-            tokens: None,
-            foreach_groups: None,
-        });
-    cfg.blocks.get_mut(&header).unwrap().terminator = Some(Terminator::Branch {
-        condition: ExprNode::Raw {
-            text: "<foreach>".into(),
-        },
-        true_target: body,
-        false_target: end,
-        span: None,
-        condition_base: None,
-    });
-    cfg.blocks
-        .get_mut(&body)
-        .unwrap()
-        .statements
-        .push(Statement::AssignConst {
-            span: sp(),
-            name: "r".into(),
-            name_braced: false,
-            value: "42".into(),
-            value_span: None,
-        });
-    cfg.blocks.get_mut(&body).unwrap().terminator = Some(Terminator::Goto {
-        target: header,
-        span: None,
-    });
-    cfg.blocks.get_mut(&end).unwrap().terminator = Some(Terminator::Return {
-        expr_base: None,
-        tokens: None,
-        value: None,
-        value_word: None,
-        span: None,
-        expr: None,
-        braced: false,
-    });
-
-    let registry = CommandRegistry::build_default().project_for_profile(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+    let top = vm_compiled::top_level("tcl8.6", "foreach i {1 2} {set r 42}");
+    assert!(
+        top.instructions
+            .iter()
+            .any(|instruction| matches!(instruction.op, Op::INVOKE_STK1 | Op::INVOKE_STK4))
     );
-
-    let asm = codegen_function(&cfg, &[], false, registry.facts());
+    let asm = vm_compiled::procedure("tcl8.6", "proc p {lst} {foreach i $lst {set r 42}}", "::p");
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(
         ops.contains(&Op::FOREACH_START),
@@ -771,120 +713,13 @@ fn foreach_emits_native_opcodes() {
 }
 
 #[test]
-// One linear hand-built CFG fixture plus its opcode assertions; splitting the
-// blocks across helpers would scatter the control-flow shape under test.
-#[allow(clippy::too_many_lines)]
 fn complex_foreach_body_emits_step_at_end() {
     crate::install_surfaces();
-    // Build a foreach whose body is a branch (if condition → break).
-    //   foreach_header_1 ─branch─→ foreach_body_1 (empty, if cond)
-    //                   ─else──→  foreach_end_1
-    //   foreach_body_1 ─branch(cond)─→ if_then_1 (break)
-    //                              └→ if_end_1 (goto foreach_header_1)
-    //   if_then_1 ─break command─→ foreach_end_1 (via loop_ctx)
-    //   foreach_end_1 ─→ return
-    let mut cfg = CfgFunction::new("::top", "entry_0");
-    let entry = cfg.entry;
-    let header = cfg.intern_block("foreach_header_1");
-    cfg.blocks.insert(header, Block::new("foreach_header_1"));
-    let body = cfg.intern_block("foreach_body_1");
-    cfg.blocks.insert(body, Block::new("foreach_body_1"));
-    let then = cfg.intern_block("if_then_1");
-    cfg.blocks.insert(then, Block::new("if_then_1"));
-    let if_end = cfg.intern_block("if_end_1");
-    cfg.blocks.insert(if_end, Block::new("if_end_1"));
-    let end = cfg.intern_block("foreach_end_1");
-    cfg.blocks.insert(end, Block::new("foreach_end_1"));
-
-    cfg.blocks.get_mut(&entry).unwrap().terminator = Some(Terminator::Goto {
-        target: header,
-        span: None,
-    });
-
-    // foreach header has the foreach statement.
-    cfg.blocks
-        .get_mut(&header)
-        .unwrap()
-        .statements
-        .push(Statement::Call {
-            span: sp(),
-            command: "foreach".into(),
-            canonical_command: None,
-            args: vec!["${lst}".into()],
-            defs: vec!["i".into()],
-            reads: vec![],
-            reads_own_defs: false,
-            safe_on_uninit: false,
-            tokens: None,
-            foreach_groups: None,
-        });
-    cfg.blocks.get_mut(&header).unwrap().terminator = Some(Terminator::Branch {
-        condition: ExprNode::Raw {
-            text: "<foreach>".into(),
-        },
-        true_target: body,
-        false_target: end,
-        span: None,
-        condition_base: None,
-    });
-
-    // Complex body: empty, branch terminator
-    cfg.blocks.get_mut(&body).unwrap().terminator = Some(Terminator::Branch {
-        condition: ExprNode::Var {
-            text: "$i".into(),
-            name: "i".into(),
-            start: 0,
-            end: 2,
-        },
-        true_target: then,
-        false_target: if_end,
-        span: None,
-        condition_base: None,
-    });
-
-    // if_then_1: a break statement
-    cfg.blocks
-        .get_mut(&then)
-        .unwrap()
-        .statements
-        .push(Statement::Call {
-            span: sp(),
-            command: "break".into(),
-            canonical_command: None,
-            args: vec![],
-            defs: vec![],
-            reads: vec![],
-            reads_own_defs: false,
-            safe_on_uninit: false,
-            tokens: None,
-            foreach_groups: None,
-        });
-    cfg.blocks.get_mut(&then).unwrap().terminator = Some(Terminator::Goto {
-        target: header,
-        span: None,
-    });
-
-    // if_end_1: no-op, loops back
-    cfg.blocks.get_mut(&if_end).unwrap().terminator = Some(Terminator::Goto {
-        target: header,
-        span: None,
-    });
-
-    cfg.blocks.get_mut(&end).unwrap().terminator = Some(Terminator::Return {
-        expr_base: None,
-        tokens: None,
-        value: None,
-        value_word: None,
-        span: None,
-        expr: None,
-        braced: false,
-    });
-
-    let registry = CommandRegistry::build_default().project_for_profile(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+    let asm = vm_compiled::procedure(
+        "tcl8.6",
+        "proc p {lst} {foreach i $lst {if {$i} {break}}}",
+        "::p",
     );
-
-    let asm = codegen_function(&cfg, &[], false, registry.facts());
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     assert!(
         ops.contains(&Op::FOREACH_START),
@@ -898,15 +733,13 @@ fn complex_foreach_body_emits_step_at_end() {
         ops.contains(&Op::FOREACH_END),
         "expected FOREACH_END, got {ops:?}"
     );
-    // The foreach_continue_N and foreach_break_N labels should be
-    // present in the label table, indicating we emitted them.
-    let has_continue_label = asm
-        .labels
-        .keys()
-        .any(|k| k.starts_with("foreach_continue_"));
-    let has_break_label = asm.labels.keys().any(|k| k.starts_with("foreach_break_"));
-    assert!(has_continue_label, "expected foreach_continue_N label");
-    assert!(has_break_label, "expected foreach_break_N label");
+    let start = ops.iter().position(|op| *op == Op::FOREACH_START).unwrap();
+    let step = ops.iter().position(|op| *op == Op::FOREACH_STEP).unwrap();
+    let end = ops.iter().position(|op| *op == Op::FOREACH_END).unwrap();
+    assert!(
+        start < step && step < end,
+        "unexpected foreach order: {ops:?}"
+    );
 }
 
 #[test]
@@ -1002,7 +835,7 @@ fn codegen_module_with_no_procs() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let ir_mod = tcl_compiler::lowering::lower_to_ir_for_bytecode("", registry.facts());
+    let ir_mod = tcl_lowering::lowering::lower_to_ir_for_bytecode("", registry.facts());
     let asm =
         codegen_module(&cfg_mod, &ir_mod, registry.facts()).expect("original source namespace");
     assert_eq!(asm.top_level.name, "::top");
@@ -1076,14 +909,14 @@ fn native_c86_ir(source: &str) -> IrModule {
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let entry = native_c86_entry();
-    tcl_compiler::lowering::lower_script_module_for_bytecode_with_options(
+    tcl_lowering::lowering::lower_script_module_for_bytecode_with_options(
         source,
         "::",
         registry.facts(),
         config,
         Some(profile),
         false,
-        Some(tcl_compiler::command_binding::SourceAnalysisOptions {
+        Some(tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_entry: Some(&entry),
             ..Default::default()
@@ -1095,7 +928,7 @@ fn native_c86_assembly(source: &str) -> tcl_bytecode::ModuleAsm {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let ir = native_c86_ir(source);
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir,
         false,
         registry.facts(),
@@ -1132,17 +965,17 @@ fn missing_expression_preparation_cannot_license_an_execution_fold() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let ir = native_c86_ir("expr {2 + 3}");
-    let mut cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+    let mut cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir,
         false,
         registry.facts(),
         config,
     );
     assert_ne!(
-        cfg.top_level.expression_preparations,
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        cfg.top_level.facts.expression_preparations,
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
-    cfg.top_level.expression_preparations.clear();
+    cfg.top_level.facts.expression_preparations.clear();
     let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert_eq!(
         module.top_level.native_compilation_preflight,
@@ -1166,14 +999,14 @@ fn codegen_retains_a_custom_profile_with_a_catalogue_name() {
     custom.display_name = "Retained custom Tcl interpreter";
     let custom = custom.intern();
     let config = tcl_lexer::LexerConfig::for_profile(Some(custom));
-    let ir = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+    let ir = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
         "set value 3",
         registry.facts(),
         config,
         Some(custom),
     );
     assert!(std::ptr::eq(ir.dialect_profile.unwrap(), custom));
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir,
         false,
         registry.facts(),

@@ -22,8 +22,9 @@ use super::container_elements::var_elements_effect_lattice;
 use super::literals::literal_type;
 use super::word_types::{lowered_expression_result_type, value_word_type};
 use super::{WordTypingCtx, return_type_for_command};
-use crate::ir::Statement;
 use crate::types::{Elements, TypeKind, TypeLattice, TypeShape, shape_join};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::variable::VariableCellTable;
 use tcl_registry::{TclType, VarWriteTyping};
 
@@ -83,9 +84,9 @@ fn normal_store_type_def<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
 ) -> Option<DefTyping> {
     if let Some(tokens) = stmt.tokens()
-        && let Some(binding) = tokens.source_binding.as_ref()
+        && let Some(binding) = tokens.source_binding()
         && let Some(normal) =
-            crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                 ctx.registry,
                 ctx.context,
                 tokens,
@@ -133,7 +134,7 @@ fn evaluate_call_type_def<S: std::hash::BuildHasher>(
     if stmt.tokens().is_some_and(|tokens| {
         matches!(
             tokens.synthetic,
-            Some(crate::ir::SyntheticMarker::IterationBindings(_))
+            Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_))
         )
     }) {
         let Statement::Call { foreach_groups, .. } = stmt else {
@@ -151,7 +152,7 @@ fn evaluate_call_type_def<S: std::hash::BuildHasher>(
     // `interp alias {} myset {} set` — is typed by the *real* command's
     // registry spec, not left as an unknown `Call` (OVERDEFINED).
     let proven = stmt.tokens().map(|_| {
-        crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
             ctx.registry,
             ctx.context,
             stmt,
@@ -222,7 +223,7 @@ fn written_call_type<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
     canon: &str,
     arg_refs: &[&str],
-    proven: Option<&crate::registry_invocation::ResolvedStatementInvocation>,
+    proven: Option<&tcl_binding::registry_invocation::ResolvedStatementInvocation>,
 ) -> DefTyping {
     let Statement::Call {
         defs,
@@ -235,7 +236,7 @@ fn written_call_type<S: std::hash::BuildHasher>(
     let resolved = tcl_registry::model::resolve_invocation_in_context(
         ctx.registry,
         ctx.context
-            .map(crate::registry_invocation::InvocationMetadataContext::context),
+            .map(tcl_binding::registry_invocation::InvocationMetadataContext::context),
         canon,
         arg_refs,
     );

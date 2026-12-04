@@ -19,7 +19,10 @@
 //! Compiler-owned bodies from an original live procedure compilation request.
 
 use crate::compile_service::BytecodeCompileService;
-use tcl_compiler::ir::{Module, Procedure, ProcedureBodyKind, ProcedureId, TopLevelKind};
+use tcl_binding::command_binding::ir::{
+    Module, Procedure, ProcedureBodyKind, ProcedureId, TopLevelKind,
+};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_runtime_api::{
     CompileError, NativeCompilationEntry, OriginalProcedureCompileRequest, ProcedureDispatch,
 };
@@ -77,7 +80,7 @@ impl NativeCompiledProcedure {
             Some(entry),
         );
         let mut module =
-            tcl_compiler::lowering::lower_original_procedure_bytes_module_for_bytecode_with_options(
+            tcl_lowering::lowering::lower_original_procedure_bytes_module_for_bytecode_with_options(
                 request,
                 registry,
                 config,
@@ -143,8 +146,8 @@ impl NativeCompiledProcedure {
             || self.request.target().source.len() != self.request.original_source().len()
             || !module.procedure_ids.owns(self.id)
             || module.source != self.module.source
-            || module.source_entry != self.module.source_entry
-            || module.source_entry.native_entry.as_deref() != Some(entry)
+            || module.facts.source_entry != self.module.facts.source_entry
+            || module.source_entry().native_entry.as_deref() != Some(entry)
             || module.source_metadata_input != self.module.source_metadata_input
             || module.lexer_config != self.module.lexer_config
             || module.native_namespace != self.module.native_namespace
@@ -155,8 +158,8 @@ impl NativeCompiledProcedure {
         {
             return None;
         }
-        let retained = module.retained_source_bindings.as_ref()?;
-        let original = self.module.retained_source_bindings.as_ref()?;
+        let retained = module.facts.retained_source_bindings.as_ref()?;
+        let original = self.module.facts.retained_source_bindings.as_ref()?;
         retained.positioned_for_module(module, registry)?;
         if !std::sync::Arc::ptr_eq(retained, original) {
             return None;

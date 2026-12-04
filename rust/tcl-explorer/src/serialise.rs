@@ -38,10 +38,10 @@ use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_compiler::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
-#[cfg(test)]
-use tcl_compiler::state_ssa::adapters::WorldRegionKind;
 use tcl_compiler::taint::taint_warning_report_for_cu;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
+#[cfg(test)]
+use tcl_lowering::state_ssa::adapters::WorldRegionKind;
 // See the note in `lib.rs`: the explorer resolves against the active pack set.
 
 use crate::ExplorerResult;
@@ -99,7 +99,7 @@ pub(crate) struct RetainedExplorerSource<'a> {
     input: &'a tcl_model::input::ResolvedAnalysisInput,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     config: LexerConfig,
-    realm: std::sync::Arc<tcl_compiler::realm::CommandBindingRealm>,
+    realm: std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
 }
 
 impl<'a> RetainedExplorerSource<'a> {
@@ -122,9 +122,9 @@ pub(crate) fn retained_explorer_source<'a>(
         return None;
     }
     let registry = module.registry_snapshot.as_ref()?.registry();
-    let realm = tcl_compiler::realm::document_realm_bindings_for_module(module, registry.facts())?;
+    let realm = tcl_binding::realm::document_realm_bindings_for_module(module, registry.facts())?;
     let input = module.source_metadata_input.as_ref()?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
         registry.facts(),
         module,
     )?;
@@ -256,7 +256,7 @@ fn snapshot_body_key(
     snapshot
         .unit
         .body_id
-        .map(tcl_compiler::ir::ProcedureId::reporting_key)
+        .map(tcl_binding::command_binding::ir::ProcedureId::reporting_key)
         .or_else(|| {
             std::ptr::eq(snapshot.unit, &raw const result.unit.top_level)
                 .then(|| root_body_key(result))

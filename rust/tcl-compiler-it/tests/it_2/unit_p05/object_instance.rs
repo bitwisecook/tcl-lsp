@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/object_instance.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_names::command::AllocationIncarnation;
 
 #[test]
@@ -116,7 +116,7 @@ fn native_visibility_metadata_preserves_the_actual_named_manufacturer() {
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Default::default()
                 },
             );

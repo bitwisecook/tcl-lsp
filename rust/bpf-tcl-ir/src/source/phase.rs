@@ -20,9 +20,9 @@
 
 use std::rc::Rc;
 
-use tcl_compiler::cfg::Function;
-use tcl_compiler::ir::SourceBpfModuleContext;
-use tcl_compiler::{Module, Script, Statement};
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::ir::SourceBpfModuleContext;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
 use tcl_registry::{CommandRegistry, RegistrySnapshot};
@@ -55,7 +55,7 @@ pub(crate) struct BpfPreparedFunction {
     registry: RegistrySnapshot,
     config: LexerConfig,
     _context: Rc<SourceBpfModuleContext>,
-    _effects: tcl_compiler::ir::SourceBpfClosedEffects,
+    _effects: tcl_binding::command_binding::ir::SourceBpfClosedEffects,
 }
 
 impl BpfPreparedFunction {
@@ -222,7 +222,7 @@ impl BpfSourceScript {
                 self.source.config,
             ));
         };
-        let function = tcl_compiler::cfg_builder::build_cfg_function_in_bpf_selected_scope(
+        let function = tcl_lowering::cfg_builder::build_cfg_function_in_bpf_selected_scope(
             name,
             &expanded,
             module,
@@ -262,7 +262,7 @@ fn diagnose_unclosed(
     registry: &CommandRegistry,
     config: LexerConfig,
 ) -> BpfError {
-    let function = tcl_compiler::cfg_builder::build_cfg_function_in_runtime_selected_scope(
+    let function = tcl_lowering::cfg_builder::build_cfg_function_in_runtime_selected_scope(
         name,
         script,
         false,
@@ -359,14 +359,14 @@ fn bind_original(
                             .checked_sub(source.base())
                             .ok_or_else(|| unavailable(span))?,
                     );
-                    tcl_compiler::rebase_script(body, -delta);
+                    tcl_ir::rebase::rebase_script(body, -delta);
                     let expected = child.lower(registry).top_level;
                     if *body != expected {
                         return Err(unavailable(span));
                     }
                     child.validate_script(body, registry, BpfDiag::OutOfSubset)?;
                     bind_original(body, &child, registry)?;
-                    tcl_compiler::rebase_script(body, delta);
+                    tcl_ir::rebase::rebase_script(body, delta);
                 }
                 if clauses.next().is_some() || else_body.is_some() {
                     return Err(unavailable(span));

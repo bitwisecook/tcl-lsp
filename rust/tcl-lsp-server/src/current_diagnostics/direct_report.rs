@@ -193,6 +193,7 @@ impl Backend {
     ) -> Result<ProducedDirectDiagnosticReport, DirectDiagnosticProductionFailure> {
         self.edits_settled().await;
         let is_open = self
+            .session
             .documents
             .lock("direct_diagnostic_readiness")
             .await
@@ -203,14 +204,21 @@ impl Backend {
                 .map_err(|_| DiagnosticUnavailable::Context)?;
         }
         let dialect = {
-            let docs = self.documents.lock("direct_diagnostic_source").await;
+            let docs = self
+                .session
+                .documents
+                .lock("direct_diagnostic_source")
+                .await;
             docs.get(uri)
                 .ok_or(DiagnosticUnavailable::NotOpen)?
                 .dialect
                 .clone()
         };
         let inputs = self
-            .diag_inputs(uri, tcl_lsp_core::profile_for_dialect(&dialect))
+            .diag_inputs(
+                uri,
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
+            )
             .await;
         let job = inputs
             .capture_job(uri)
@@ -239,7 +247,7 @@ impl Backend {
                         text: &job.text,
                         analysis_text: &analysis_text,
                         decode_report: job.decode_report.as_ref(),
-                        dialect: tcl_lsp_core::profile_for_dialect(&job.dialect),
+                        dialect: tcl_registry::model::ingress::profile_for_dialect(&job.dialect),
                         language_id: &job.language_id,
                         policy_layers: &inputs.policy_layers,
                     },
@@ -289,7 +297,7 @@ impl Backend {
     ) -> Result<Vec<tower_lsp_server::ls_types::Diagnostic>, DirectDiagnosticProductionFailure>
     {
         let analysis_text = tcl_lexer::normalise_lone_cr(&job.text);
-        let profile = tcl_lsp_core::profile_for_dialect(&job.dialect);
+        let profile = tcl_registry::model::ingress::profile_for_dialect(&job.dialect);
         let salsa_ctx = SalsaAnalysisCtx {
             db: &inputs.db,
             uri,
@@ -322,7 +330,7 @@ impl Backend {
         let cancellations =
             super::super::diagnostic_read_cancellation::DiagnosticReadCancellations::default();
         let base = Box::pin(super::super::compute_base_analysis_with_read_cancellations(
-            &inputs.client,
+            inputs.client.as_ref(),
             &salsa_ctx,
             &inputs.disabled,
             &inputs.extra_commands,
@@ -338,7 +346,7 @@ impl Backend {
         let produced = match Box::pin(
             super::super::compute_deep_diagnostic_report_with_read_cancellations(
                 uri,
-                &self.documents,
+                &self.session.documents,
                 &salsa_ctx,
                 &lift,
                 &path,

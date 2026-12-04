@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/var_escape/walker.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::lowering::lower_to_ir;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -305,7 +305,7 @@ fn original_scalar_owner_refusal_cannot_use_standalone_alias_hints() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let profile = registry.profile().unwrap();
-    let mut module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+    let mut module = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
         "proc p {} {set selector guessed_target; set protected 1; set original 1}",
         registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),

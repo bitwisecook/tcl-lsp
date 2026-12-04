@@ -23,14 +23,14 @@ use super::{
     IncomingSourcePathAdvice, InheritedSourceView, OriginalSourceViewAttempt,
     OriginalSourceViewDraft, PublishedOriginalSourceView,
 };
-use tcl_compiler::command_binding::OriginalSourcePointEntry;
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
+use tcl_binding::command_binding::OriginalSourcePointEntry;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tower_lsp_server::ls_types::Uri;
 
 impl super::super::super::FreshAnalysisDriver {
     pub(super) fn analyse_conditional_region(
         mut self: Box<Self>,
-        region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+        region: &tcl_binding::command_binding::OriginalSourceConditionalRegion,
         parent: &tcl_compiler::analyser::AnalysisResult,
         child_prefix: &tcl_compiler::analyser::AnalysisResult,
     ) -> DocumentSourceResult<Option<super::super::super::FreshAnalysisSeed>> {
@@ -132,7 +132,7 @@ impl Backend {
         if self
             .with_current_original_source_view(parent.id, |current| {
                 (current.draft.same_live_producer(&parent.draft)
-                    && point.matches_parent_analysis(&current.draft.producer.seed.analysis))
+                    && point.matches_parent_analysis(current.draft.producer.seed.analysis.as_ref()))
                 .then_some(())
             })
             .await?
@@ -154,7 +154,10 @@ impl Backend {
         driver.analyser = driver
             .analyser
             .with_resolved_input(parent.draft.producer.input.as_ref().clone());
-        if !point.configure_analyser(&parent.draft.producer.seed.analysis, &mut driver.analyser) {
+        if !driver
+            .analyser
+            .configure_for_source_point(&point, &parent.draft.producer.seed.analysis)
+        {
             return Ok(OriginalSourceViewAttempt::Unavailable);
         }
         let text = Arc::clone(&physical.source);

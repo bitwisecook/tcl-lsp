@@ -26,6 +26,7 @@ use super::{
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use crate::compilation_unit::ExistencePoint;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
@@ -33,7 +34,7 @@ impl Analyser {
     pub(super) fn static_read_alternatives<'a>(
         &self,
         fu: &'a crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
         unit: Option<&crate::compilation_unit::CompilationUnit>,
     ) -> Option<StaticReadUseScope<'a>> {
         let registry = self.profile_registry();
@@ -61,9 +62,9 @@ impl Analyser {
     pub(super) fn declared_read_flow_for_procedure(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
         original_image: &tcl_lexer::SourceImage,
-    ) -> Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>> {
+    ) -> Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>> {
         rbs_read_option(
             "function_flow",
             function_declaration_flow(
@@ -90,11 +91,11 @@ impl Analyser {
 
     pub(super) fn authored_read_advice_for_procedure(
         &self,
-        procedure: &crate::ir::Procedure,
-    ) -> Option<crate::script_binds::AuthoredProcedureReadAdvice> {
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+    ) -> Option<tcl_binding::script_binds::AuthoredProcedureReadAdvice> {
         rbs_read_option(
             "read_recipe",
-            crate::script_binds::authored_procedure_read_advice(
+            tcl_binding::script_binds::authored_procedure_read_advice(
                 &procedure.body.executed_source.as_ref().map_or_else(
                     || tcl_lexer::SourceImage::document(&self.source),
                     |source| source.origin.source_image().clone(),
@@ -130,9 +131,9 @@ impl Analyser {
     pub(super) fn declaration_potential_read_spans(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
-        declaration: &crate::script_binds::AuthoredProcedureReadAdvice,
-        report: &crate::command_binding::DeclarationFlowReport,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        declaration: &tcl_binding::script_binds::AuthoredProcedureReadAdvice,
+        report: &tcl_binding::command_binding::DeclarationFlowReport,
         ctx: &ReadBeforeSetCtx<'_>,
         proofs: DeclaredReadProofs<'_>,
     ) -> Option<std::collections::HashMap<String, tcl_lexer::Span>> {
@@ -177,9 +178,10 @@ impl Analyser {
             let guarded = !killed
                 && fu.ssa.blocks.iter().any(|(&block, data)| {
                     data.statements.iter().enumerate().any(|(index, _)| {
-                        let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                        let view =
+                            tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         view.source_tokens().is_some_and(|tokens| {
-                            tokens.variable_accesses.iter().any(|access| {
+                            tokens.facts.variable_accesses.iter().any(|access| {
                                 let original = fu.abs_span(access.source.span);
                                 original.start() <= span.start()
                                     && span.end() <= original.end()
@@ -208,9 +210,9 @@ impl Analyser {
     pub(super) fn conditional_read_spans_for_purpose(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
-        declaration: &crate::script_binds::AuthoredProcedureReadAdvice,
-        report: Option<&crate::command_binding::DeclarationFlowReport>,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        declaration: &tcl_binding::script_binds::AuthoredProcedureReadAdvice,
+        report: Option<&tcl_binding::command_binding::DeclarationFlowReport>,
         ctx: &ReadBeforeSetCtx<'_>,
         proofs: DeclaredReadProofs<'_>,
     ) -> Option<std::collections::HashMap<String, tcl_lexer::Span>> {
@@ -238,8 +240,8 @@ impl Analyser {
     fn original_declared_source_potential_reads(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
-        declaration: &crate::script_binds::AuthoredProcedureReadAdvice,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        declaration: &tcl_binding::script_binds::AuthoredProcedureReadAdvice,
         ctx: &ReadBeforeSetCtx<'_>,
         proofs: DeclaredReadProofs<'_>,
     ) -> Option<std::collections::HashMap<String, tcl_lexer::Span>> {
@@ -251,11 +253,11 @@ impl Analyser {
             (0..data.statements.len())
                 .chain(std::iter::once(usize::MAX))
                 .find_map(|index| {
-                    let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
-                        .source_tokens()?;
+                    let tokens =
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                            .source_tokens()?;
                     tokens
-                        .source_binding
-                        .as_ref()?
+                        .source_binding()?
                         .original_declared_procedure_read_occurrences(
                             tokens,
                             input,
@@ -289,9 +291,10 @@ impl Analyser {
             let guarded = !killed
                 && fu.ssa.blocks.iter().any(|(&block, data)| {
                     data.statements.iter().enumerate().any(|(index, _)| {
-                        let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                        let view =
+                            tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         view.source_tokens().is_some_and(|tokens| {
-                            tokens.variable_accesses.iter().any(|access| {
+                            tokens.facts.variable_accesses.iter().any(|access| {
                                 let original = fu.abs_span(access.source.span);
                                 original.start() <= span.start()
                                     && span.end() <= original.end()
@@ -318,16 +321,16 @@ impl Analyser {
 
     fn original_read_startup_readable(
         &self,
-        access: &crate::command_binding::SourceVariableAccess,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
         read_cell: Option<&tcl_names::variable::VariableCellKey>,
-        read_reference: Option<crate::ssa::SsaReadReference>,
+        read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
         killed: bool,
         ctx: &ReadBeforeSetCtx<'_>,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let incoming = access.context_alternatives().iter().all(|context| {
             let place = access.place_in_context(context, registry);
-            context.contents_origin(&place) == crate::var_resolve::ContentsOrigin::Incoming
+            context.contents_origin(&place) == tcl_binding::var_resolve::ContentsOrigin::Incoming
         });
         read_cell.is_some_and(|cell| {
             let version = read_reference.and_then(|read| read.version).unwrap_or(0);
@@ -347,7 +350,7 @@ impl Analyser {
     fn original_read_reference_was_killed(
         fu: &crate::compilation_unit::FunctionUnit,
         ctx: &ReadBeforeSetCtx<'_>,
-        read_reference: Option<crate::ssa::SsaReadReference>,
+        read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
     ) -> bool {
         read_reference.is_some_and(|read| {
             read.version.is_some_and(|version| {
@@ -364,8 +367,8 @@ impl Analyser {
     /// on). `index` is the statement, or `usize::MAX` for the terminator.
     fn read_is_proven_bound(
         fu: &crate::compilation_unit::FunctionUnit,
-        read_reference: Option<crate::ssa::SsaReadReference>,
-        block: crate::cfg::BlockId,
+        read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
+        block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
         let point = if index == usize::MAX {
@@ -403,11 +406,11 @@ impl Analyser {
                 continue;
             }
             for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
-                let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
-                for access in &tokens.variable_accesses {
+                for access in &tokens.facts.variable_accesses {
                     let Some(presence) = view
                         .read_contents_presence_alternatives_at(
                             &access.source,

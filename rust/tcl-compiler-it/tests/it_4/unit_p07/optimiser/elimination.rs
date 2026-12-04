@@ -33,7 +33,7 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::optimiser::Optimisation; // p07-parent-use
@@ -500,9 +500,9 @@ fn original_adce_keeps_actual_remote_stores_after_local_consumers_disappear() {
             .unwrap()
             .context_before(block, index)
             .unwrap();
-        let writes = tcl_compiler::place_bridge::def_places(statement, context, registry.facts());
+        let writes = tcl_binding::place_bridge::def_places(statement, context, registry.facts());
         assert!(writes.iter().any(|place| {
-                matches!(tcl_compiler::var_resolve::cell_key(place).root(), tcl_names::variable::VariableCellKey::Namespace { simple, .. }
+                matches!(tcl_binding::var_resolve::cell_key(place).root(), tcl_names::variable::VariableCellKey::Namespace { simple, .. }
                     if simple.as_bytes() == b"exported")
             }), "actual remote target retained for {engine}");
         let mut pass = PassContext::new(&unit.source, InterproceduralAnalysis::default());
@@ -961,7 +961,7 @@ fn opaque_native_reads_keep_named_stores_live_without_synthetic_uses() {
     let registry = registry();
     let mut unit = CompilationUnit::build_for("set retained VALUE", registry.facts(), false);
     let function = &mut unit.top_level;
-    let native = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
+    let native = tcl_binding::command_binding::ir::native_call_for_test(b"opaque \xff");
     function
         .cfg
         .blocks

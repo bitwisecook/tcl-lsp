@@ -19,7 +19,9 @@
 //! The caller inventory of original CFG statements and nested bodies under their retained owners.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 fn original_caller_fixture(source: &str, config: tcl_lexer::LexerConfig) -> IrModule {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
@@ -30,8 +32,8 @@ fn original_caller_fixture(source: &str, config: tcl_lexer::LexerConfig) -> IrMo
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     assert!(input.has_logical_source_name_context());
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
             input.borrowed_context_registry().commands().facts(),
             config,
         )
@@ -53,7 +55,7 @@ fn original_cfg_caller_inventory_keeps_consumed_expression_source_and_configurat
         "proc helper {mode} {return $mode}\nhelper FIXED\nset result [expr {[helper DIFFERENT]}]";
     let module = original_caller_fixture(source, config);
     assert!(fixture_id_if_present(&module.procedures, "::helper").is_some());
-    let cfg = tcl_compiler::cfg_builder::build_cfg(&module, false);
+    let cfg = tcl_lowering::cfg_builder::build_cfg(&module, false);
     assert!(
         cfg.top_level.blocks.iter().any(|(&block, data)| {
             data.statements.iter().enumerate().any(|(index, stmt)| {
@@ -72,5 +74,5 @@ fn original_cfg_caller_inventory_keeps_consumed_expression_source_and_configurat
     );
     assert_eq!(uniform(&current, "::helper", 0), None);
     assert_eq!(module.lexer_config, config);
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
 }

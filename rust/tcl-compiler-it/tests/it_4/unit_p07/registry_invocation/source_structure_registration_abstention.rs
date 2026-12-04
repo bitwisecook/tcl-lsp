@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/source_structure/registration_abstention.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext; // p07-parent-use
+use tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -28,9 +28,9 @@ use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryC
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 const TWO_ROWS: &str = "set auto_index(a) [list source [file join $dir a.tcl]]\nset auto_index(b) [list source [file join $dir b.tcl]]\n";
@@ -47,7 +47,7 @@ fn context(source: &str, version: tcl_dialect::TclVersion) -> OriginalSourceRegi
         ),
         config,
     );
-    OriginalSourceRegistryContext::capture_standalone_structure(source, input)
+    tcl_compiler::analyser::registry_context::capture_standalone_structure(source, input)
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn conditional_list_projection_matches_full_written_elements() {
             .map(|ordinal| {
                 assert_eq!(
                     schema.origins()[ordinal + 1],
-                    tcl_compiler::registry_invocation::InvocationWordOrigin::Written(ordinal + 1)
+                    tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal + 1)
                 );
                 schema.original_argument_word(ordinal).unwrap().clone()
             })
@@ -179,8 +179,10 @@ fn standalone_abstention_rejects_body_directive_shadow_and_malformed_inputs() {
     crate::install_surfaces();
     let version = tcl_dialect::TclVersion::V8_6;
     let prepared = context(TWO_ROWS, version);
-    let general =
-        OriginalSourceRegistryContext::capture(TWO_ROWS, prepared.editing_input().clone());
+    let general = tcl_compiler::analyser::registry_context::capture(
+        TWO_ROWS,
+        prepared.editing_input().clone(),
+    );
     assert!(
         general.standalone_schema_abstentions().is_none(),
         "general settings cannot claim structural settings"

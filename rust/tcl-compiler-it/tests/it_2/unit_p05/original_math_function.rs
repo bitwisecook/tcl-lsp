@@ -19,13 +19,13 @@
 //! Moved from `tcl-compiler/src/command_binding/original_math_function.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_registry::mathfunc::NativeMathFunctionDispatch;
 
 fn functions(
@@ -48,7 +48,7 @@ fn functions(
         source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },
@@ -109,7 +109,7 @@ fn original_math_navigation_retains_installed_allocation_and_operand_barriers() 
             .expect("installed function procedure");
         assert_eq!(
             definition.kind(),
-            tcl_compiler::command_binding::SourceCommandDefinitionKind::Procedure
+            tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure
         );
         assert_eq!(definition.allocation().site.offset, 0);
         assert!(call.registry_identity().is_none());
@@ -156,7 +156,7 @@ fn original_fixed_function_absence_retains_source_snapshot_without_command_name(
     // docs/design/analysis/name-resolution-proofs/original-implicit-function-slot-presence.md
     // Jim Pi() is a native syntax error, not a command-table call. This
     // source-only absence projection claims no executed operand topology.
-    use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    use tcl_binding::command_binding::SourceCommandSlotPresence as Presence;
     crate::install_surfaces();
     for environment in ["tcl8.4", "jim"] {
         let (bindings, registry, _image, config, calls) = functions("expr {Pi()}", environment);
@@ -176,7 +176,7 @@ fn original_fixed_function_absence_retains_source_snapshot_without_command_name(
                 config,
                 Span::new(6, 8),
             ),
-            [] as [tcl_compiler::command_binding::OriginalMathFunctionOccurrence; 0]
+            [] as [tcl_binding::command_binding::OriginalMathFunctionOccurrence; 0]
         );
         for source in [
             "expr {Pi([unknown])}",
@@ -204,7 +204,7 @@ fn original_function_lookup_keeps_absence_and_unknown_separate() {
     // docs/design/analysis/name-resolution-proofs/original-function-navigation.md
     // Native dispatch control: naming.expression.original-implicit-function-slot-presence
     // docs/design/analysis/name-resolution-proofs/original-implicit-function-slot-presence.md
-    use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    use tcl_binding::command_binding::SourceCommandSlotPresence as Presence;
     crate::install_surfaces();
     for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let (bindings, registry, _image, _config, calls) = functions("expr {Pi()}", name);
@@ -266,7 +266,7 @@ fn original_math_topology_is_exact_without_fabricating_head_words() {
             config,
             Span::new(0, 25)
         ),
-        [] as [tcl_compiler::command_binding::OriginalMathFunctionOccurrence; 0]
+        [] as [tcl_binding::command_binding::OriginalMathFunctionOccurrence; 0]
     );
     let changed = LexerConfig {
         strict_quoting: !config.strict_quoting,
@@ -279,7 +279,7 @@ fn original_math_topology_is_exact_without_fabricating_head_words() {
             changed,
             Span::new(0, 25)
         ),
-        [] as [tcl_compiler::command_binding::OriginalMathFunctionOccurrence; 0]
+        [] as [tcl_binding::command_binding::OriginalMathFunctionOccurrence; 0]
     );
     let wrong_registry =
         registry.project_for_profile(tcl_dialect::DialectProfile::find("tcl9.1").unwrap());
@@ -290,7 +290,7 @@ fn original_math_topology_is_exact_without_fabricating_head_words() {
             config,
             Span::new(0, 25)
         ),
-        [] as [tcl_compiler::command_binding::OriginalMathFunctionOccurrence; 0]
+        [] as [tcl_binding::command_binding::OriginalMathFunctionOccurrence; 0]
     );
     assert!(
         calls[0]
@@ -299,7 +299,7 @@ fn original_math_topology_is_exact_without_fabricating_head_words() {
     );
     assert_eq!(
         functions("expr {abs([bad}", "tcl8.6").4,
-        [] as [tcl_compiler::command_binding::OriginalMathFunctionOccurrence; 0]
+        [] as [tcl_binding::command_binding::OriginalMathFunctionOccurrence; 0]
     );
     for source in [
         "if {abs(-3)} {set x 1}",

@@ -19,6 +19,7 @@
 //! Function and unit reports: retained source owners, sink candidates, replay availability and deterministic order.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_owners() {
@@ -65,10 +66,10 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
         .unwrap();
     assert_eq!(
         procedure.body_kind,
-        tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+        tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
     );
     assert!(!unit.ir_module.procedures.contains_key(body));
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     let warnings = |unit: &tcl_compiler::compilation_unit::CompilationUnit,
                     registry: &CommandRegistry| {
         let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
@@ -93,7 +94,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
             .any(|warning| warning.code == DiagCode::T100)
     );
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     assert!(
         !warnings(&missing, registry)
             .iter()
@@ -142,7 +143,7 @@ fn whole_unit_warning_query_requires_its_retained_positioned_source_owner() {
         "the actual original source keeps its warning: {positive:?}"
     );
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     let mut changed = unit.clone();
     changed.ir_module.source = tcl_lexer::SourceImage::document("regexp -- fixed haystack");
     let mut missing_snapshot = unit.clone();
@@ -199,10 +200,10 @@ fn public_module_warning_projection_requires_matching_source_owners() {
     let registry = context.commands();
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
@@ -223,7 +224,7 @@ fn public_module_warning_projection_requires_matching_source_owners() {
         let traces = tcl_compiler::compilation_unit::ModuleTraceFacts {
             traced_variables: &unit.ir_module.traced_variables,
             has_dynamic_variable_trace: unit.ir_module.has_dynamic_variable_trace,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
         };
         find_taint_warnings_for_module_function(
             &unit.top_level,
@@ -420,7 +421,7 @@ fn required_replay_empty_success_differs_from_withdrawn_source_owner() {
     );
     assert!(current.replays.is_complete());
     let mut withdrawn = unit.clone();
-    withdrawn.ir_module.retained_source_bindings = None;
+    withdrawn.ir_module.facts.retained_source_bindings = None;
     let missing = taint_warning_report_for_cu(&withdrawn, registry.facts(), None);
     assert_eq!(
         missing.warnings,

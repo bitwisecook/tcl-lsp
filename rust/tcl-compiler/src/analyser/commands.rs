@@ -452,7 +452,7 @@ impl Analyser {
         &self,
         invocation_offset: u32,
         argument_tokens: &[Token],
-    ) -> Option<Arc<crate::ir::CommandTokens>> {
+    ) -> Option<Arc<tcl_binding::command_binding::ir::CommandTokens>> {
         // Implementation contract: naming.source.original-command-token-memo
         // docs/design/analysis/name-resolution-proofs/original-command-token-memo.md
         self.head_identities.retained_original_tokens(

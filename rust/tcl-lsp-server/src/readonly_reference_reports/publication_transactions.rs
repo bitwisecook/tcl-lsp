@@ -18,6 +18,8 @@
 
 //! The final transactions that publish a readonly answer only while its captured sources are current: documents, factory sources and library analyses.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::super::{Backend, DocumentPathAdmission, DocumentSourceResult};
 use super::{
     OriginalReadonlyReferenceDocument, ReadonlyPublicationInputs, ReadonlySavedSources,
@@ -33,7 +35,7 @@ impl Backend {
         documents: &[ReadonlySourceDocument],
         inputs_epoch: u64,
         factory_generation: u64,
-        revision: salsa::Revision,
+        revision: DatabaseRevision,
         caller: (&Uri, &super::super::DocumentState, u64),
         value: T,
     ) -> DocumentSourceResult<Option<T>> {
@@ -93,7 +95,7 @@ impl Backend {
             &admissions,
             (!saved_sources.is_empty()).then_some(saved_sources.as_slice()),
             |state| {
-                (tcl_lsp_db::database_revision(state.db) == revision
+                (revision.is_current(state.db)
                     && state
                         .uri_generations
                         .get(caller_uri)
@@ -229,17 +231,18 @@ impl Backend {
         mut publish: impl FnMut(&ReadonlySourceState<'_>, &Checked) -> Option<T>,
     ) -> DocumentSourceResult<ReadonlyTransaction<T>> {
         let (inputs_epoch, factory_generation) = epochs;
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
         let open = self
+            .session
             .documents
             .lock("readonly_reference_final_snapshot")
             .await;
-        let Ok(db) = self.db.try_lock() else {
+        let Ok(db) = self.session.database.db.try_lock() else {
             diagnostic.record("lease.db_busy", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.session.database.db_files.try_lock() else {
             diagnostic.record("lease.files_busy", &[]);
             return Ok(ReadonlyTransaction::CurrencyRefused);
         };
@@ -272,11 +275,11 @@ impl Backend {
             DocumentPathAdmission::with_current_sources(
                 admissions,
                 sources,
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || publish(&state, &checked),
             )
         } else {
-            DocumentPathAdmission::with_current(admissions, self.store.as_ref(), || {
+            DocumentPathAdmission::with_current(admissions, self.session.store.as_ref(), || {
                 publish(&state, &checked)
             })
         }?;
@@ -321,7 +324,7 @@ impl Backend {
         >,
     > {
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let mut analysed = Vec::new();
         for path in files {
             let Some(target_uri) = super::super::canonical_file_uri(path) else {
@@ -362,7 +365,7 @@ impl Backend {
         let mut admissions = Vec::new();
         for (uri, snapshot, analysis) in analysed {
             if snapshot.path_admission.is_none()
-                && self.store.workspace_source_inventory_provider()
+                && self.session.store.workspace_source_inventory_provider()
                     == super::super::vfs::WorkspaceSourceInventoryProvider::HostReported
                 && uri.scheme().as_str() == "file"
             {
@@ -376,8 +379,8 @@ impl Backend {
                 }
                 admissions.push(admission);
                 if let Some(path) = admission.path() {
-                    admission.check_current(self.store.as_ref())?;
-                    let Ok(bytes) = self.store.read(path) else {
+                    admission.check_current(self.session.store.as_ref())?;
+                    let Ok(bytes) = self.session.store.read(path) else {
                         return Ok(ReadonlyTransaction::PublishRefused);
                     };
                     let (text, _) = tcl_source_store::source_decode::decode_source_as(
@@ -415,9 +418,19 @@ impl Backend {
             },
             |_, ()| {
                 let _rehoming = self.rehoming_gate.try_lock().ok()?;
-                let mut index = self.workspace_index.try_write().ok()?;
-                let mut seeds = self.rehomed_source_seeds.try_lock().ok()?;
-                let mut autoloaded = self.autoloaded_library_uris.try_lock().ok()?;
+                let mut index = self.session.workspace.workspace_index.try_write().ok()?;
+                let mut seeds = self
+                    .session
+                    .workspace
+                    .rehomed_source_seeds
+                    .try_lock()
+                    .ok()?;
+                let mut autoloaded = self
+                    .session
+                    .workspace
+                    .autoloaded_library_uris
+                    .try_lock()
+                    .ok()?;
                 for (uri, _, analysis) in analysed {
                     index.replace_document(uri.as_str(), analysis.analysis());
                     seeds.remove(uri.as_str());

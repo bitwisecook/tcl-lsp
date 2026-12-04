@@ -55,7 +55,7 @@ fn per_call_ns(duration: Duration, calls: usize) -> f64 {
 }
 
 fn resolve_costs(dialect: &str) {
-    let environment = tcl_lsp_core::environment_for_dialect(dialect);
+    let environment = tcl_catalogue::environment_for_dialect(dialect);
     let context = environment.default_context_registry();
     let store = tcl_spectcl::bundled::registry_for_dialect(dialect);
     let names = context.visible_command_names();
@@ -96,7 +96,7 @@ fn resolve_costs(dialect: &str) {
     let start = Instant::now();
     for _ in 0..SELECT_ROUNDS {
         black_box(
-            tcl_lsp_core::environment_for_dialect(black_box(dialect)).default_context_registry(),
+            tcl_catalogue::environment_for_dialect(black_box(dialect)).default_context_registry(),
         );
     }
     let select = start.elapsed();
@@ -169,7 +169,7 @@ fn equivalence_costs() {
             println!("{file}: missing — run `cargo xtask gen-equivalence-packs`");
             continue;
         };
-        let native = tcl_lsp_core::environment_for_dialect(dialect)
+        let native = tcl_catalogue::environment_for_dialect(dialect)
             .default_context_registry()
             .visible_command_names();
         let pack = timed(&format!("SpecTcl {dialect}: evaluate pack"), || {

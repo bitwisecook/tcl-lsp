@@ -19,10 +19,12 @@
 //! Readonly original schemas and storage templates under authored simulation.
 
 use super::ProcedureIdentity;
-use crate::ir::{CommandTokens, Module, Statement, TopLevelKind};
-use crate::registry_invocation::original_structured_invocation_with_metadata_context;
 use crate::types::TypeLattice;
-use crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots;
+use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Statement, TopLevelKind};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context;
 use tcl_core_types::NameBytes;
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
@@ -162,18 +164,21 @@ impl OriginalAuthoredProgramSourcePlan {
     ) -> Result<Self, OriginalAuthoredProgramSourceDecline> {
         use OriginalAuthoredProgramSourceDecline as Decline;
         if !module
+            .facts
             .retained_source_bindings
             .as_deref()
             .is_some_and(|owner| owner.matches_module(module, registry))
-            || crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
-                .is_none()
+            || tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+                registry, module,
+            )
+            .is_none()
         {
             return Err(Decline::SourceOwnerUnavailable);
         }
-        if module.source_entry.native_entry.is_some()
-            || module.source_entry.hosted_execution_context.is_some()
+        if module.source_entry().native_entry.is_some()
+            || module.source_entry().hosted_execution_context.is_some()
             || module
-                .source_entry
+                .source_entry()
                 .options()
                 .execution_name_policy()
                 .and_then(tcl_syntax::naming::ExecutionNamePolicy::native_recipe)
@@ -182,7 +187,7 @@ impl OriginalAuthoredProgramSourcePlan {
             return Err(Decline::AuthoredPurposeUnavailable);
         }
         if module.top_level_kind != TopLevelKind::Script
-            || module.source_entry.compilation_scope
+            || module.source_entry().compilation_scope
                 != tcl_runtime_api::SourceCompilationScope::WholeModule
             || !module.top_level.is_authored_source()
         {
@@ -252,8 +257,8 @@ impl OriginalAuthoredProgramSourcePlan {
 }
 
 fn procedure_identity(
-    id: crate::ir::ProcedureId,
-    procedure: &crate::ir::Procedure,
+    id: tcl_binding::command_binding::ir::ProcedureId,
+    procedure: &tcl_binding::command_binding::ir::Procedure,
 ) -> ProcedureIdentity {
     ProcedureIdentity {
         id,
@@ -274,8 +279,7 @@ fn original_statement(
         .retained_source_tokens_for_statement(statement)
         .ok_or(Residual::StatementCarrierUnavailable)?;
     let metadata = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| {
             binding.original_invocation_metadata_for_module(tokens, module, registry)
         })
@@ -286,8 +290,7 @@ fn original_statement(
     let kind = match invocation.facts.operation {
         SemanticOperationId::StructuredLowering(LoweringHookId::Proc) => {
             let site = tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .ok_or(Residual::DeclarationUnavailable)?;
             let mut declarations = module
@@ -299,6 +302,7 @@ fn original_statement(
                 .ok_or(Residual::DeclarationUnavailable)?;
             if declarations.next().is_some()
                 || !module
+                    .facts
                     .retained_source_bindings
                     .as_deref()
                     .is_some_and(|owner| owner.matches_original_procedure_summary(*id, procedure))
@@ -339,8 +343,7 @@ fn original_storage_template(
         return None;
     }
     let namespace = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .declaration_operand_layout_advice(tokens)?
         .namespace()
         .clone();
@@ -348,7 +351,7 @@ fn original_storage_template(
     let literal =
         crate::type_infer::original_literal_argument_contents(registry, module, tokens, 1)?;
     let policy = module
-        .source_entry
+        .source_entry()
         .options()
         .execution_name_policy()?
         .native_recipe()?;
@@ -376,28 +379,27 @@ fn original_nested_procedures(
     tokens: &CommandTokens,
 ) -> Option<Vec<ProcedureIdentity>> {
     let metadata = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_module(tokens, module, registry)?;
     let config = metadata.source_analysis_input()?.lexer_config();
-    let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+    let calls = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens, config, registry, metadata,
     )?;
     let mut procedures = Vec::new();
     for call in calls {
         let child = call.tokens.as_ref()?;
         let child_metadata = child
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(child, module, registry)?;
         if original_structured_invocation_with_metadata_context(registry, child_metadata, child)
             .is_some()
         {
             continue;
         }
-        let targets = crate::registry_invocation::original_authored_procedure_calls_for_module(
-            child, module, registry,
-        )?;
+        let targets =
+            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
+                child, module, registry,
+            )?;
         for target in targets {
             if !target.accepts_arguments() {
                 return None;

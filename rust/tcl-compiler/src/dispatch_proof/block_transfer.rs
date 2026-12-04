@@ -25,16 +25,16 @@ use super::{
     TraceLedger, WorldContents, expr_world_hazard, normalise_name, scope_may_be_current,
     word_world_hazard,
 };
-use crate::cfg::BlockId;
-use crate::effect_ssa::{CallbackSummary, WorldStateIntentKind, project_effect_footprint};
 use crate::executable_ir::{
     ExecutableFunction, ExecutableInstruction, ExecutableTerminator, InvocationResolution,
 };
-use crate::ir::Statement;
-use crate::state_ssa::StateSite;
-use crate::state_ssa::adapters::{WorldRegion, WorldRegionKind, WorldSubjectScope};
 use crate::world_state_ssa::EdgeCompletion;
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::effect_ssa::{CallbackSummary, WorldStateIntentKind, project_effect_footprint};
+use tcl_lowering::state_ssa::StateSite;
+use tcl_lowering::state_ssa::adapters::{WorldRegion, WorldRegionKind, WorldSubjectScope};
 use tcl_registry::{
     CallbackKinds, CommandBindingTransition, DispatchDependencies, DispatchDependencyDomain,
     EffectFootprint, Reentrancy, StateTransition, StateTransitionCommit, StateTransitionFact,

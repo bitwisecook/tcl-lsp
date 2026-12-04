@@ -19,13 +19,13 @@
 //! Original alias-name templates, independently of executed variable links.
 
 use super::AnalysisResult;
-use crate::command_binding::SourceOriginalVariableFrame;
-use crate::signature_scan::scope::SignatureSourceNameInput;
-use crate::signature_scan::variable_symbol::{
+use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::SourceOriginalVariableFrame;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::variable_symbol::{
     OriginalVariableAliasAdvice, OriginalVariableAliasReceipt, OriginalVariableAliasTemplate,
     OriginalVariableSymbolReceiver, original_variable_alias_local_name,
 };
-use std::collections::{HashMap, HashSet};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::origin::ExecutedScriptMapping;
 
@@ -60,7 +60,7 @@ impl OriginalFrameCommandSites {
 
 fn extend_logical_alias_anchors(
     anchors: &mut Vec<SourceAliasAnchor>,
-    source_templates: &[crate::registry_invocation::OriginalLogicalAliasTemplateSource],
+    source_templates: &[tcl_binding::registry_invocation::OriginalLogicalAliasTemplateSource],
 ) {
     anchors.extend(source_templates.iter().map(|source| {
         let declaration = OriginalVariableAliasAdvice::from_receipt(source.relation());
@@ -79,7 +79,7 @@ fn original_alias_template(
     alias: &OriginalVariableAliasReceipt,
     frame: &SourceOriginalVariableFrame,
     direct: &mut OriginalFrameCommandSites,
-    source_templates: &[crate::registry_invocation::OriginalLogicalAliasTemplateSource],
+    source_templates: &[tcl_binding::registry_invocation::OriginalLogicalAliasTemplateSource],
 ) -> Option<OriginalVariableAliasTemplate> {
     let declaration = OriginalVariableAliasAdvice::from_receipt(alias);
     // An immediate top-level declaration can introduce a later source
@@ -171,33 +171,33 @@ impl AnalysisResult {
             let Some(frame) = frame else {
                 continue;
             };
-            let mut candidates =
-                self.original_variable_alias_receipts
-                    .iter()
-                    .chain(source_templates.iter().map(
-                        crate::registry_invocation::OriginalLogicalAliasTemplateSource::relation,
-                    ))
-                    .filter(|alias| {
-                        alias.frame() == &frame
-                            && alias.invocation_offset() <= anchor.span.start()
-                            && if let Some(scope) = &logical_scope {
-                                scope.matches_alias_template(
-                                    anchor.span,
-                                    &anchor.input,
-                                    anchor.receiver,
-                                    alias,
-                                )
-                            } else {
-                                bindings.original_variable_alias_template_matches_at_span(
-                                    anchor.span,
-                                    &anchor.input,
-                                    anchor.receiver,
-                                    alias,
-                                    config,
-                                )
-                            }
-                    })
-                    .collect::<Vec<_>>();
+            let mut candidates = self
+                .original_variable_alias_receipts
+                .iter()
+                .chain(source_templates.iter().map(
+                    tcl_binding::registry_invocation::OriginalLogicalAliasTemplateSource::relation,
+                ))
+                .filter(|alias| {
+                    alias.frame() == &frame
+                        && alias.invocation_offset() <= anchor.span.start()
+                        && if let Some(scope) = &logical_scope {
+                            scope.matches_alias_template(
+                                anchor.span,
+                                &anchor.input,
+                                anchor.receiver,
+                                alias,
+                            )
+                        } else {
+                            bindings.original_variable_alias_template_matches_at_span(
+                                anchor.span,
+                                &anchor.input,
+                                anchor.receiver,
+                                alias,
+                                config,
+                            )
+                        }
+                })
+                .collect::<Vec<_>>();
             candidates.sort_by_key(|alias| alias.invocation_offset());
             let Some(alias) = candidates.pop() else {
                 continue;
@@ -226,7 +226,7 @@ impl AnalysisResult {
     fn logical_alias_source_has_blocker(
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        realm: &crate::realm::CommandBindingRealm,
+        realm: &tcl_binding::realm::CommandBindingRealm,
         alias: &OriginalVariableAliasReceipt,
         span: Span,
     ) -> bool {

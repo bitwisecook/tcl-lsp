@@ -19,9 +19,7 @@
 //! Pure analyser helpers.
 //!
 //! Pure free functions used by handlers and diagnostic emitters
-//! across the analyser. `parse_param_list` is re-exported from
-//! `signature_scan::params` so the analyser can keep its imports
-//! flat.
+//! across the analyser.
 
 #[cfg(test)]
 use std::collections::HashMap;
@@ -31,11 +29,7 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::{SourceMap, Span, Token};
 use tcl_registry::Traits;
 
-use crate::ir::Statement;
-
-pub use crate::signature_scan::params::{
-    param_name_spans, param_name_spans_for_token, parse_param_list,
-};
+use tcl_binding::command_binding::ir::Statement;
 
 mod directives;
 mod known_commands;

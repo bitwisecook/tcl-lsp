@@ -25,18 +25,19 @@ use super::super::{
 };
 use super::TerminatorInputs;
 use super::refinements::{Narrowing, restore_values};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::lattice::LatticeValue;
 
 /// Defer using the optimiser's compatibility-wide SSA read view.
 pub(in super::super) fn branch_deferrable(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue>,
     ssa: &SsaFunction,
@@ -226,7 +227,7 @@ pub(super) fn settled_statements(
 }
 
 /// The `<cond>` statement before a branch carries what the condition's
-/// command substitutions may write ([`crate::ir::SyntheticMarker::Condition`]).
+/// command substitutions may write ([`tcl_binding::command_binding::ir::SyntheticMarker::Condition`]).
 /// When the shared engine decided the condition, every nested command it
 /// ran answered without a store — any other declines `StatefulNested` — so
 /// each definition the statement reads before it writes (a conditional
@@ -259,7 +260,8 @@ pub(in super::super) fn record_condition_preserves(
     else {
         return;
     };
-    let summarises_branch = tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition)
+    let summarises_branch = tokens.synthetic
+        == Some(tcl_binding::command_binding::ir::SyntheticMarker::Condition)
         && span.start() <= branch.start()
         && branch.end() <= span.end();
     if !summarises_branch {

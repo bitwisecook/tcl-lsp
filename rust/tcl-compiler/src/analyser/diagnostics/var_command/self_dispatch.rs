@@ -31,7 +31,10 @@ impl Analyser {
     /// and the `[self]`/`[self object]` self-receiver W308 check, so the two
     /// "what class is this dispatch inside" answers
     /// cannot drift apart.
-    fn enclosing_class_at_offset(&self, offset: u32) -> Option<&super::super::types::ClassDef> {
+    fn enclosing_class_at_offset(
+        &self,
+        offset: u32,
+    ) -> Option<&tcl_binding::declarations::ClassDef> {
         self.result.all_classes.values().find(|class_def| {
             let body = class_def.body_span;
             body.start() <= offset && offset <= body.end()
@@ -334,7 +337,7 @@ impl Analyser {
 
     pub(super) fn logical_receiver_method_inventory<'a>(
         &'a self,
-        root: &'a super::super::types::ClassDef,
+        root: &'a tcl_binding::declarations::ClassDef,
         reach: tcl_registry::definer::MethodReach,
     ) -> Option<(
         std::collections::BTreeSet<String>,
@@ -375,7 +378,7 @@ impl Analyser {
 
     fn logical_receiver_class_method_names(
         &self,
-        class: &super::super::types::ClassDef,
+        class: &tcl_binding::declarations::ClassDef,
         reach: tcl_registry::definer::MethodReach,
         names: &mut std::collections::BTreeSet<String>,
     ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
@@ -398,11 +401,12 @@ impl Analyser {
                 name_word.span(),
                 input.lexer_config(),
             )?;
-        let factory = crate::registry_invocation::source_structure::source_class_declaration_at(
-            &self.source,
-            &self.result,
-            factory_offset,
-        )?;
+        let factory =
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
+                &self.source,
+                &self.result,
+                factory_offset,
+            )?;
         if !factory
             .logical_source_class(&self.result)
             .is_some_and(|actual| std::ptr::eq(actual, class))
@@ -435,14 +439,14 @@ impl Analyser {
 
     fn logical_receiver_relation_providers<'a>(
         &'a self,
-        class: &'a super::super::types::ClassDef,
-    ) -> Option<Vec<&'a super::super::types::ClassDef>> {
-        use crate::command_binding::LogicalSourceClassRelationTarget as Target;
+        class: &'a tcl_binding::declarations::ClassDef,
+    ) -> Option<Vec<&'a tcl_binding::declarations::ClassDef>> {
+        use tcl_binding::command_binding::LogicalSourceClassRelationTarget as Target;
         // Original slot operations own final relation values; neither a
         // report superclass label nor registry name can select a provider.
         let mut relations: Vec<(
             tcl_registry::definer::RelationSlot,
-            Vec<&super::super::types::ClassDef>,
+            Vec<&tcl_binding::declarations::ClassDef>,
         )> = Vec::new();
         for statement in self
             .result

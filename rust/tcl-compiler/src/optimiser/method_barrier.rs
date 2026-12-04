@@ -33,17 +33,22 @@
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
-use crate::ir::{ExecutionNamespace, Module as IrModule, Script, Statement};
+use tcl_binding::command_binding::ir::{ExecutionNamespace, Module as IrModule, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 /// The computed barrier: which methods may propagate their private locals.
 pub(crate) struct MethodDispatchBarrier {
     bar_all: bool,
-    barred: HashSet<crate::ir::ProcedureId>,
+    barred: HashSet<tcl_binding::command_binding::ir::ProcedureId>,
 }
 
 impl MethodDispatchBarrier {
     /// Whether this issued method's provably-local variables may propagate.
-    pub(crate) fn allows_locals(&self, method: crate::ir::ProcedureId) -> bool {
+    pub(crate) fn allows_locals(
+        &self,
+        method: tcl_binding::command_binding::ir::ProcedureId,
+    ) -> bool {
         !self.bar_all && !self.barred.contains(&method)
     }
 
@@ -101,7 +106,9 @@ pub(crate) fn compute(ir: &IrModule, registry: FactView<'_>) -> MethodDispatchBa
         .map(String::as_str)
         .collect();
     for (body_id, m) in &ir.methods {
-        if crate::cfg_builder::upvar_info::method_reaches_caller_frame(ir, *body_id, registry) {
+        if tcl_lowering::cfg_builder::upvar_info::method_reaches_caller_frame(
+            ir, *body_id, registry,
+        ) {
             bad_classes.insert(m.class_name.as_str());
         }
     }
@@ -136,7 +143,7 @@ pub(crate) fn compute(ir: &IrModule, registry: FactView<'_>) -> MethodDispatchBa
     let comp_out = component_dispatch_closure(ir, &comp_of, &method_facts);
 
     // Bar each method whose reachable dispatch surface meets a bad class.
-    let mut barred: HashSet<crate::ir::ProcedureId> = HashSet::new();
+    let mut barred: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
     for (qname, facts) in &method_facts {
         let mut anywhere = facts.anywhere;
         let mut reach: HashSet<usize> = facts.comps.clone();
@@ -162,11 +169,12 @@ fn method_dispatch_facts(
     ir: &IrModule,
     registry: FactView<'_>,
     comp_of: &HashMap<String, usize>,
-    proc_facts: &HashMap<crate::ir::ProcedureId, DispatchFacts>,
-) -> HashMap<crate::ir::ProcedureId, DispatchFacts> {
+    proc_facts: &HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts>,
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts> {
     let metadata = dispatch_metadata(registry, ir);
 
-    let mut method_facts: HashMap<crate::ir::ProcedureId, DispatchFacts> = HashMap::new();
+    let mut method_facts: HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts> =
+        HashMap::new();
     for (qname, m) in &ir.methods {
         let own_comp = comp_of.get(m.class_name.as_str()).copied();
         let mut facts = DispatchFacts::default();
@@ -197,7 +205,7 @@ fn method_dispatch_facts(
 fn component_dispatch_closure(
     ir: &IrModule,
     comp_of: &HashMap<String, usize>,
-    method_facts: &HashMap<crate::ir::ProcedureId, DispatchFacts>,
+    method_facts: &HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts>,
 ) -> Vec<DispatchFacts> {
     let comp_count = comp_of.values().copied().max().map_or(0, |m| m + 1);
     let mut comp_out: Vec<DispatchFacts> = vec![DispatchFacts::default(); comp_count];
@@ -238,6 +246,7 @@ fn hierarchy_components(
     let index: HashMap<&str, usize> = classes.iter().enumerate().map(|(i, c)| (*c, i)).collect();
     for relation in &module.class_relations {
         let (declaring, candidates) = module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_for_module(module, registry)?
@@ -288,13 +297,16 @@ fn proc_dispatch_facts(
     ir: &IrModule,
     registry: FactView<'_>,
     comp_of: &HashMap<String, usize>,
-) -> HashMap<crate::ir::ProcedureId, DispatchFacts> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts> {
     let metadata = dispatch_metadata(registry, ir);
 
     // Direct facts + direct proc callees per proc.
-    let mut facts: HashMap<crate::ir::ProcedureId, DispatchFacts> = HashMap::new();
-    let mut callees: HashMap<crate::ir::ProcedureId, HashSet<crate::ir::ProcedureId>> =
+    let mut facts: HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts> =
         HashMap::new();
+    let mut callees: HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        HashSet<tcl_binding::command_binding::ir::ProcedureId>,
+    > = HashMap::new();
     for (id, proc) in &ir.procedures {
         let Some(namespace) = proc
             .body
@@ -305,7 +317,7 @@ fn proc_dispatch_facts(
             continue;
         };
         let mut f = DispatchFacts::default();
-        let mut c: HashSet<crate::ir::ProcedureId> = HashSet::new();
+        let mut c: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
         collect_dispatches(
             &proc.body,
             &ExecutionNamespace::exact(namespace),
@@ -327,7 +339,8 @@ fn proc_dispatch_facts(
     // Fixpoint over the (small) proc call graph.
     loop {
         let mut changed = false;
-        let names: Vec<crate::ir::ProcedureId> = facts.keys().copied().collect();
+        let names: Vec<tcl_binding::command_binding::ir::ProcedureId> =
+            facts.keys().copied().collect();
         for name in names {
             let callee_facts: Vec<DispatchFacts> = callees
                 .get(&name)
@@ -352,10 +365,10 @@ fn proc_dispatch_facts(
 struct ScanEnv<'a> {
     // Absence retains terminal supplied refusal; Standalone is the deliberately
     // unprofiled compatibility route.
-    metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>>,
     registry: FactView<'a>,
     comp_of: &'a HashMap<String, usize>,
-    proc_facts: &'a HashMap<crate::ir::ProcedureId, DispatchFacts>,
+    proc_facts: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts>,
     ir: &'a IrModule,
     own_comp: Option<usize>,
 }
@@ -363,37 +376,38 @@ struct ScanEnv<'a> {
 fn dispatch_metadata<'a>(
     registry: FactView<'_>,
     module: &'a IrModule,
-) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
+) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
     if module.source_metadata_input.is_none()
-        && module.source_entry.metadata_context.is_standalone()
-        && module.source_entry.native_entry.is_none()
-        && !module.source_entry.unknown_entry
+        && module.source_entry().metadata_context.is_standalone()
+        && module.source_entry().native_entry.is_none()
+        && !module.source_entry().unknown_entry
     {
         module
-            .source_entry
+            .source_entry()
             .metadata_context
             .metadata_context(registry)
     } else {
         if !module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .matches_module(module, registry)
         {
             return None;
         }
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
-            .map(crate::registry_invocation::InvocationMetadataSelection::Retained)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+            .map(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained)
     }
 }
 
 impl ScanEnv<'_> {
     fn original_substitutions(
         &self,
-        tokens: &crate::ir::CommandTokens,
-    ) -> Option<Vec<crate::word_subst::LiftedCall>> {
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    ) -> Option<Vec<tcl_binding::word_subst::LiftedCall>> {
         let metadata = self.metadata?.context();
         if let Some(metadata) = metadata.filter(|metadata| !metadata.is_standalone()) {
-            return crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            return tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens,
                 self.ir.lexer_config.nested(),
                 self.registry,
@@ -402,12 +416,12 @@ impl ScanEnv<'_> {
         }
         // Explicit standalone assistance retains its original catalogue route.
         let config = tokens.native_lexer_config(self.ir.lexer_config.nested());
-        crate::word_subst::checked_lifted_calls(tokens, config)?;
+        tcl_binding::word_subst::checked_lifted_calls(tokens, config)?;
         let surface = tcl_registry::model::DocumentCommandSurface::new(
             self.registry,
-            self.ir.source_entry.declared_commands.as_ref(),
+            self.ir.source_entry().declared_commands.as_ref(),
         );
-        Some(crate::word_subst::lifted_calls_with_surface(
+        Some(tcl_binding::word_subst::lifted_calls_with_surface(
             Some(tokens),
             config,
             &surface,
@@ -417,17 +431,18 @@ impl ScanEnv<'_> {
     fn substitutions(
         &self,
         statement: &Statement,
-    ) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    ) -> tcl_binding::ir_helpers::EvaluatedCommandSubstitutions {
         if self.ir.source_metadata_input.is_none()
-            && self.ir.source_entry.metadata_context.is_standalone()
+            && self.ir.source_entry().metadata_context.is_standalone()
         {
-            crate::ir_helpers::evaluated_command_substitutions(statement, self.registry)
+            tcl_binding::ir_helpers::evaluated_command_substitutions(statement, self.registry)
         } else {
-            crate::ir_helpers::evaluated_command_substitutions_with_metadata_context(
+            tcl_binding::ir_helpers::evaluated_command_substitutions_with_metadata_context(
                 statement,
                 self.registry,
-                self.metadata
-                    .and_then(crate::registry_invocation::InvocationMetadataSelection::context),
+                self.metadata.and_then(
+                    tcl_binding::registry_invocation::InvocationMetadataSelection::context,
+                ),
                 self.ir.lexer_config.nested(),
             )
         }
@@ -444,10 +459,10 @@ fn collect_dispatches(
     execution_namespace: &ExecutionNamespace,
     env: &ScanEnv<'_>,
     facts: &mut DispatchFacts,
-    callees: &mut HashSet<crate::ir::ProcedureId>,
+    callees: &mut HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     depth: u32,
 ) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         facts.anywhere = true;
         return;
     }
@@ -484,7 +499,7 @@ fn collect_dispatches(
             }
         }
         for (body, namespace) in
-            crate::ir_helpers::nested_execution_bodies(statement, execution_namespace)
+            tcl_binding::ir_helpers::nested_execution_bodies(statement, execution_namespace)
         {
             collect_dispatches(body, &namespace, env, facts, callees, depth + 1);
         }
@@ -495,12 +510,12 @@ fn collect_dispatches(
 }
 
 fn classify_tokens(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     env: &ScanEnv<'_>,
     facts: &mut DispatchFacts,
-    callees: &mut HashSet<crate::ir::ProcedureId>,
+    callees: &mut HashSet<tcl_binding::command_binding::ir::ProcedureId>,
 ) {
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         facts.anywhere = true;
         return;
     };
@@ -528,28 +543,28 @@ fn classify_tokens(
             // A registry widget's method may run configured callbacks.
             tcl_names::command::BindingKind::Instance { .. } => facts.anywhere = true,
             _ if target.registry_backed => {
-                let metadata = env
-                    .metadata
-                    .and_then(crate::registry_invocation::InvocationMetadataSelection::context);
+                let metadata = env.metadata.and_then(
+                    tcl_binding::registry_invocation::InvocationMetadataSelection::context,
+                );
                 let invocation = match metadata {
                     Some(metadata) => match binding.original_invocation_source_purpose(
                         tokens, metadata, env.registry,
                     ) {
-                        Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical) =>
-                            crate::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+                        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical) =>
+                            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
                                 env.registry, metadata, tokens,
                             ),
-                        Some(crate::command_binding::OriginalInvocationSourcePurpose::Execution
-                            | crate::command_binding::OriginalInvocationSourcePurpose::Standalone
-                        | crate::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation) =>
-                            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+                        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
+                            | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone
+                        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation) =>
+                            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                                 env.registry, Some(metadata), tokens,
                             ),
                         None => None,
                     },
-                    None if matches!(env.metadata, Some(crate::registry_invocation::InvocationMetadataSelection::Standalone)) =>
+                    None if matches!(env.metadata, Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Standalone)) =>
                         // The unprofiled standalone owner has no supplied receiver.
-                        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+                        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                             env.registry, None, tokens,
                         ),
                     None => None,
@@ -562,9 +577,9 @@ fn classify_tokens(
                     facts.anywhere = true;
                     continue;
                 }
-                if let Some(call) = crate::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
+                if let Some(call) = tcl_binding::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
                     env.registry,
-                    env.metadata.and_then(crate::registry_invocation::InvocationMetadataSelection::context),
+                    env.metadata.and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context),
                     tokens,
                 ) {
                     let selected = binding.lookup_command_word(&call.target);
@@ -604,10 +619,10 @@ fn classify_tokens(
 }
 
 fn record_procedure(
-    target: &crate::command_binding::SourceCommandTarget,
+    target: &tcl_binding::command_binding::SourceCommandTarget,
     env: &ScanEnv<'_>,
     facts: &mut DispatchFacts,
-    callees: &mut HashSet<crate::ir::ProcedureId>,
+    callees: &mut HashSet<tcl_binding::command_binding::ir::ProcedureId>,
 ) {
     let Some((id, _)) = env
         .ir

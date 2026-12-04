@@ -43,13 +43,13 @@ use crate::executable_ir::{
     OpaqueRegion, SourceCompatibilityDecline, StructuredRegion,
     build_linear_executable_ir_with_metadata_context,
 };
-use crate::ir::Script;
 use crate::mixed_region_plan::{MixedPlanBuildError, MixedRegionPlan};
-use crate::registry_invocation::InvocationMetadataContext;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::world_state_ssa::{
     ExecutableWorldStateSsa, WorldStateSsaDecline, build_executable_world_state_ssa,
 };
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_model::completion::CompletionObligations;
 
 /// Unforgeable authority carried by evidence produced inside common analysis.
@@ -110,15 +110,25 @@ impl RetainedSemanticMetadataContext {
 
 /// Source carrier rewrites remain private to the complete-bundle comparison.
 struct BodySemanticSourceTransport {
-    statements: Vec<(crate::ir::Statement, crate::ir::Statement)>,
-    tokens: std::collections::BTreeMap<u32, (crate::ir::CommandTokens, crate::ir::CommandTokens)>,
+    statements: Vec<(
+        tcl_binding::command_binding::ir::Statement,
+        tcl_binding::command_binding::ir::Statement,
+    )>,
+    tokens: std::collections::BTreeMap<
+        u32,
+        (
+            tcl_binding::command_binding::ir::CommandTokens,
+            tcl_binding::command_binding::ir::CommandTokens,
+        ),
+    >,
 }
 
 impl BodySemanticSourceTransport {
     fn new(mut original: Script, mut target_body: Script, delta: i64) -> Option<Self> {
-        let original_tokens = crate::command_binding::BodySourceProofs::from_body(&original).tokens;
+        let original_tokens =
+            tcl_binding::command_binding::BodySourceProofs::from_body(&original).tokens;
         let target_tokens =
-            crate::command_binding::BodySourceProofs::from_body(&target_body).tokens;
+            tcl_binding::command_binding::BodySourceProofs::from_body(&target_body).tokens;
         if original_tokens.len() != target_tokens.len() {
             return None;
         }
@@ -131,10 +141,10 @@ impl BodySemanticSourceTransport {
             .collect::<Option<std::collections::BTreeMap<_, _>>>()?;
         let mut original_statements = Vec::new();
         let mut target_statements = Vec::new();
-        crate::ir::for_each_script_mut(&mut original, &mut |script| {
+        tcl_binding::command_binding::ir::for_each_script_mut(&mut original, &mut |script| {
             original_statements.extend(script.statements.iter().cloned());
         });
-        crate::ir::for_each_script_mut(&mut target_body, &mut |script| {
+        tcl_binding::command_binding::ir::for_each_script_mut(&mut target_body, &mut |script| {
             target_statements.extend(script.statements.iter().cloned());
         });
         if original_statements.len() != target_statements.len() {
@@ -192,8 +202,8 @@ impl SemanticAnalysisBundle {
     pub(crate) fn matches_rebound_source(
         &self,
         target: &Self,
-        source: &crate::command_binding::AnalyticalBodyCorrespondence,
-        target_source: &crate::command_binding::AnalyticalBodyCorrespondence,
+        source: &tcl_binding::command_binding::AnalyticalBodyCorrespondence,
+        target_source: &tcl_binding::command_binding::AnalyticalBodyCorrespondence,
     ) -> bool {
         let Some((source, target_body, delta)) = source.semantic_source_bodies(target_source)
         else {

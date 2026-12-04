@@ -386,7 +386,7 @@ impl Analyser {
     pub(in super::super) fn current_method_context(
         &self,
         scope_path: &[usize],
-    ) -> Option<&super::super::types::OriginalLexicalMemberContext> {
+    ) -> Option<&tcl_binding::declarations::OriginalLexicalMemberContext> {
         let mut cursor = &self.result.global_scope;
         let mut found = None;
         for &index in scope_path {

@@ -28,8 +28,8 @@ No observation for this implementation question.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/place_bridge.rs](../../../../rust/tcl-compiler/src/place_bridge.rs), `element_writes_observed_with_contexts`: Delegate element observation to existing exact CFG-point read owners while retaining selected original child and actual registration context.
-- [rust/tcl-compiler/src/place_bridge.rs](../../../../rust/tcl-compiler/src/place_bridge.rs), `place_bridge::tests::element_observers_follow_original_renamed_and_aliased_array_reads` (linked): Fifteen source controls in five C authoring contexts independently require authentic Native registration ownership, actual selected original array child target, concrete whole-array read inventory and a real element store before point-aware observation. This is a compiler-source assertion, not native transcript replay.
+- [rust/tcl-binding/src/place_bridge.rs](../../../../rust/tcl-binding/src/place_bridge.rs), `element_writes_observed_with_contexts`: Delegate element observation to existing exact CFG-point read owners while retaining selected original child and actual registration context.
+- [rust/tcl-binding/src/place_bridge.rs](../../../../rust/tcl-binding/src/place_bridge.rs), `place_bridge::tests::element_observers_follow_original_renamed_and_aliased_array_reads` (linked): Fifteen source controls in five C authoring contexts independently require authentic Native registration ownership, actual selected original array child target, concrete whole-array read inventory and a real element store before point-aware observation. This is a compiler-source assertion, not native transcript replay.
 
 ## Exact original-source Compiler software outcomes
 

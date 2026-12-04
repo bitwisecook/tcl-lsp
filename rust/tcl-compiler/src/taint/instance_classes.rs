@@ -18,10 +18,12 @@
 
 //! Conditional receiver-class candidates from one retained source invocation.
 
-use super::{InstanceClassState, TaintSourceContext};
-use crate::ir::{CommandTokens, Statement};
-use crate::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
+use super::TaintSourceContext;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
+use tcl_model::class_factories::InstanceClassState;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
 
@@ -124,7 +126,7 @@ fn original_invocation(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if binding
         .original_lexer_config_for_tokens(tokens)?
         .nested()
@@ -134,7 +136,7 @@ fn original_invocation(
     {
         return None;
     }
-    crate::registry_invocation::original_callback_invocation_with_metadata_context(
+    tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
         registry, context, tokens,
     )
 }
@@ -146,7 +148,7 @@ fn source_schema<T>(
     invocation: &ResolvedStatementInvocation,
     apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
 ) -> Option<T> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let realm = binding.invocation_realm().or_else(|| {
         binding
             .declaration_operand_layout_advice(tokens)
@@ -253,7 +255,8 @@ fn bound_factory_value(
     };
     let index = invocation.effective.written_argument(usize::from(value))?;
     let word = tokens.words().get(index.checked_add(1)?)?;
-    let mut nested = crate::word_subst::whole_word_command_tokens(word, source.lexer_config())?;
+    let mut nested =
+        tcl_binding::word_subst::whole_word_command_tokens(word, source.lexer_config())?;
     nested.inherit_nested_bindings(tokens);
     let selected = original_invocation(registry, source, &nested)?;
     let class = selected_operation(registry, source, &nested, &selected)?.result_class?;
@@ -274,7 +277,7 @@ fn apply_original_substitutions(
         state.clear();
         return;
     };
-    let Some(calls) = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+    let Some(calls) = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         tokens,
         source.lexer_config(),
         registry,
@@ -353,7 +356,7 @@ pub(super) fn transfer_instance_statement(
     // The marker beside a call stands for that call's unseen frame effects.
     // The call's own retained invocation already applied its command-binding
     // transitions, and an unresolved one already cleared the map.
-    if crate::ssa::is_unseen_call_marker(statement) {
+    if tcl_lowering::ssa::is_unseen_call_marker(statement) {
         return;
     }
     if source.allows_nominal_metadata() {
@@ -417,7 +420,7 @@ fn invalidate_structural_instance_names(
     state: &mut InstanceClassState,
     statement: &Statement,
 ) -> bool {
-    let projection = crate::ir_helpers::structural_variable_write_projection(statement);
+    let projection = tcl_binding::ir_helpers::structural_variable_write_projection(statement);
     if projection.opaque_variable_frame {
         state.clear();
         return false;
@@ -503,7 +506,10 @@ fn standalone_transfer_instance_statement(
                 return;
             }
             if let Some((head, args)) =
-                crate::value_shapes::parse_command_substitution_with_config(value.trim(), config)
+                tcl_binding::word_subst::parse_command_substitution_with_config(
+                    value.trim(),
+                    config,
+                )
                 && let Some(class) = standalone_factory_class(registry, &head, &args)
             {
                 state.insert(name.clone(), HashSet::from([class.to_owned()]));
@@ -527,7 +533,7 @@ fn standalone_transfer_instance_lifecycle(
     args: &[String],
     registry: FactView<'_>,
 ) {
-    let transitions = crate::alias::command_table_transitions(registry, command, args);
+    let transitions = tcl_model::alias::command_table_transitions(registry, command, args);
     if transitions.touches_command_bindings() {
         for transition in transitions.command_bindings() {
             match transition {

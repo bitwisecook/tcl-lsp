@@ -19,6 +19,7 @@
 //! Callers in original argument words and terminators: argument counts, child roles and owner refusals.
 
 use super::*;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 #[test]
 fn original_argument_caller_phase_keeps_real_return_and_direct_argument_counts() {
@@ -41,7 +42,7 @@ fn original_argument_caller_phase_keeps_real_return_and_direct_argument_counts()
                     .source_tokens_at(block, index)
                     .is_some_and(|tokens| {
                         tokens.synthetic
-                            == Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments)
+                            == Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments)
                             && tokens
                                 .argv_texts
                                 .first()
@@ -149,7 +150,7 @@ fn original_direct_return_keeps_terminator_argv_without_captured_phase_marker() 
         .filter_map(|(&block, data)| {
             matches!(
                 data.terminator,
-                Some(tcl_compiler::cfg::Terminator::Return { .. })
+                Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
             )
             .then(|| function.source_tokens_at(block, usize::MAX))
             .flatten()
@@ -170,7 +171,10 @@ fn original_direct_return_keeps_terminator_argv_without_captured_phase_marker() 
             .values()
             .all(|data| data.statements.iter().all(|statement| {
                 statement.tokens().is_none_or(|tokens| {
-                    tokens.synthetic != Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments)
+                    tokens.synthetic
+                        != Some(
+                            tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments,
+                        )
                         || tokens
                             .argv_texts
                             .first()

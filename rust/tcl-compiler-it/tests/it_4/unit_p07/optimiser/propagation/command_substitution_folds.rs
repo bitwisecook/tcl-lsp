@@ -72,7 +72,7 @@ fn run_pass_with_mutations(source: &str) -> Vec<Optimisation> {
     // context without a registry is deliberately not propagated at all.
     ctx.registry = Some(reg.facts());
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations

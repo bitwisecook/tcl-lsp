@@ -195,7 +195,7 @@ pub(super) fn teardown_original(
     owner: &crate::interp::oo_cleanup::OriginalOoCleanup,
 ) -> Result<(), tcl_cmd_core::CmdError> {
     let mut first = owner.check_cleanup(vm).err();
-    let (command_key, namespace) = {
+    let (command_key, namespace, my_command) = {
         let state = owner.oo_mut(vm)?;
         (
             state.command_keys.remove(&obj_key),
@@ -203,6 +203,7 @@ pub(super) fn teardown_original(
                 .objects
                 .get(&obj_key)
                 .and_then(|object| object.namespace_token),
+            state.my_commands.remove(&obj_key),
         )
     };
     if let Some(command_key) = command_key
@@ -212,6 +213,11 @@ pub(super) fn teardown_original(
     }
     if let Some(namespace) = namespace
         && let Err(error) = owner.retire_namespace(vm, namespace)
+    {
+        first.get_or_insert(error);
+    }
+    if let Some(generation) = my_command
+        && let Err(error) = owner.retire_my_command(vm, generation)
     {
         first.get_or_insert(error);
     }

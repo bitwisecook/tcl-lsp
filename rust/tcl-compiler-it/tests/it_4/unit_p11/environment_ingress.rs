@@ -23,7 +23,7 @@ use crate::unit_support::native_entry::RetainedNativeFixture;
 use crate::unit_support::native_entry::captured_native_entry;
 use crate::unit_support::native_entry::captured_native_entry_with_owner;
 use std::sync::Arc;
-use tcl_compiler::environment_ingress::*;
+use tcl_model::environment_ingress::*;
 use tcl_registry::model::KeyedVersions;
 use tcl_registry::model::ingress::resolve_environment;
 
@@ -127,7 +127,7 @@ fn canonical_authoring_profile_has_an_independent_native_execution_default() {
 
 #[test]
 fn explicit_source_options_do_not_inherit_the_convenience_target() {
-    use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+    use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();

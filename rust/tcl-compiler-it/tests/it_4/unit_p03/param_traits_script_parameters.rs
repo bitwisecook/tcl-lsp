@@ -38,7 +38,7 @@ fn contract(params: &[&str], body: &str, deep: bool) -> HashMap<String, ScriptPa
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let formals = tcl_syntax::list::join_list(params);
     let source = tcl_syntax::list::join_list(["proc", "__trait_probe", &formals, body]);
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         registry.profile().expect("profiled generation"),
         registry.facts(),

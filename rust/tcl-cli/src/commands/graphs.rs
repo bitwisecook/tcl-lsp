@@ -28,13 +28,14 @@
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use tcl_binding::declarations::ProcDef;
+use tcl_cli_support::graphs;
 use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii, registry_for_dialect,
     write_text_output,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef};
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::graphs;
 
 use crate::cli::InputArgs;
 
@@ -65,7 +66,7 @@ struct SymbolsPayload {
 
 /// Project only current source cards; labels never select a declaration.
 fn original_symbol_entries(source: &str, analysis: &AnalysisResult) -> Vec<SymbolEntry> {
-    use tcl_lsp_core::document_symbols::{DocumentSymbol, SymbolKind};
+    use tcl_ide_symbols::document_symbols::{DocumentSymbol, SymbolKind};
     fn collect(
         source: &str,
         index: &LineIndex,
@@ -134,10 +135,10 @@ fn original_symbol_entries(source: &str, analysis: &AnalysisResult) -> Vec<Symbo
         }
     }
     let index = LineIndex::new(source);
-    let Some(procedures) = tcl_lsp_core::procedure_symbol::declarations(source, analysis) else {
+    let Some(procedures) = tcl_ide_names::procedure_symbol::declarations(source, analysis) else {
         return Vec::new();
     };
-    let cards = tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, analysis);
+    let cards = tcl_ide_symbols::document_symbols::document_symbols_from_analysis(source, analysis);
     let mut entries = Vec::new();
     collect(source, &index, &procedures, &cards, 0, false, &mut entries);
     entries

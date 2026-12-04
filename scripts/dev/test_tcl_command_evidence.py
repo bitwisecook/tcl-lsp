@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import tcl_command_evidence as ev  # noqa: E402
+import tcl_command_evidence as ev
 
 ANSI_SOURCE = """\
 int

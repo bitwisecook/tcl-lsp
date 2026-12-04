@@ -19,7 +19,8 @@
 //! The value a compiled site leaves where the bytecode compiler pushes a
 //! constant in place of the command it selected.
 
-use crate::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::native_compilation::NativeCompilationSelection;
 use tcl_registry::native_scalar_compilation::NativeScalarCompiledConstant;
 use tcl_registry::value_transfer::{ExactValueOrUnavailable, LiftedAnswer, RepresentationEvidence};
@@ -33,7 +34,7 @@ pub(super) fn compiled_constant(
     tokens: &CommandTokens,
     resolved: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<RepresentationEvidence> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if !matches!(
         binding.native_compilation_admission,
         Some(NativeCompilationSelection::Inline { .. })
@@ -51,7 +52,7 @@ pub(super) fn compiled_constant(
     let version = dialect.tcl_version?;
     let site = binding.invocation_site()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
-    let original = crate::registry_invocation::original_native_compiler_words(
+    let original = tcl_binding::registry_invocation::original_native_compiler_words(
         site.source.source_image(),
         tokens.words(),
         site.offset,

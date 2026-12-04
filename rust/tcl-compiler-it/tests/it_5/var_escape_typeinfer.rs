@@ -73,7 +73,6 @@ use escape_identity::FixtureEscapes;
 use std::collections::HashMap;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
 use tcl_compiler::var_escape::types::{
     Barrier, BarrierKind, EscapeFlags, EscapeReason, EscapeReasonKind,
@@ -82,6 +81,7 @@ use tcl_compiler::var_escape::{
     self, EscapeTag, LOCALS_ARRAY_CAP, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_var_escape,
     analyse_var_escape_cu, assign_local_slots, solve_interprocedural_escape,
 };
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -177,13 +177,13 @@ fn subst(template: &str, pairs: &[(&str, &str)]) -> Option<String> {
 
 fn var_escape_subst(template: &str, m: &HashMap<String, String>) -> Option<String> {
     let registry = tcl_registry::CommandRegistry::build_default();
-    let plan = tcl_compiler::value_transfer::literal_template_plan(
+    let plan = tcl_binding::command_binding::source_word_plans::literal_template_plan(
         registry.facts(),
         "subst",
         &["-nocommands", template],
-        |index| tcl_compiler::value_transfer::SourceWord::of(None, index == 1),
+        |index| tcl_binding::command_binding::source_word_plans::SourceWord::of(None, index == 1),
     )?;
-    tcl_compiler::subst_nocommands::subst_nocommands(template, &plan, m)
+    tcl_lowering::subst_nocommands::subst_nocommands(template, &plan, m)
 }
 
 // var_escape: escape via scope-crossing constructs
@@ -618,7 +618,7 @@ fn assign_local_slots_direct_api() {
 
 fn integration_info_invocation(
     source: &str,
-) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let context = static_context_for("tcl9.0");
     let unit = CompilationUnit::build_for_profile(
         source,
@@ -629,7 +629,7 @@ fn integration_info_invocation(
             .profile()
             .expect("fixture context retains its selected Tcl profile"),
     );
-    tcl_compiler::registry_invocation::resolved_statement_invocation_in_context(
+    tcl_binding::registry_invocation::resolved_statement_invocation_in_context(
         context,
         unit.ir_module.top_level.statements.first()?,
     )

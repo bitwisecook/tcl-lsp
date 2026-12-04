@@ -30,15 +30,20 @@
 #![forbid(unsafe_code)]
 
 pub mod chrome;
+pub mod diagnostics;
 pub mod difflib;
 pub mod environment;
+pub mod graphs;
 mod highlight;
 mod input;
+pub mod minify;
+pub mod optimise;
 mod output;
 pub mod prompt;
 pub mod secret_input;
 pub mod sink;
 pub mod spec_import;
+pub mod tk_preview;
 pub mod worker;
 
 pub use highlight::{highlight_ansi, highlight_html};

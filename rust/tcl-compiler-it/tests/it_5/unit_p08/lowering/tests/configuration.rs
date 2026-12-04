@@ -21,6 +21,7 @@
 //! Source ingress and options: retained inputs, module snapshots, complete logical sources and refused or changed profiles.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn borrowed_lowering_retains_exact_ingress_before_finalisation() {
@@ -50,7 +51,7 @@ fn runtime_procedure_target_retains_its_actual_activation() {
     let module = lowerer.lower_procedure_target("puts $x", "");
     let binding = module.top_level.statements[0]
         .tokens()
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
         .expect("positioned runtime procedure invocation");
     assert_eq!(
         binding.variable_frame,
@@ -85,6 +86,7 @@ fn returned_module_snapshots_retain_their_actual_source_owner() {
             _ => lowerer.lower_script_target(source, "::N"),
         };
         let owner = module
+            .facts
             .retained_source_bindings
             .as_ref()
             .expect("actual completed source");
@@ -147,12 +149,12 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
         );
     assert_eq!(
         unit.ir_module
-            .source_entry
+            .source_entry()
             .analyser_source_settings
             .as_ref(),
         Some(&settings)
     );
-    let entry = unit.ir_module.source_entry.clone();
+    let entry = unit.ir_module.source_entry().clone();
     let explicit =
         tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
             source,
@@ -161,7 +163,7 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
             input,
             &settings,
         );
-    assert_eq!(explicit.ir_module.source_entry, entry);
+    assert_eq!(explicit.ir_module.facts.source_entry, entry);
 }
 
 #[test]
@@ -182,10 +184,10 @@ fn explicit_equal_options_revoke_supplied_source_issuance() {
         .with_resolved_analysis_input(input);
     let source = "set value VALUE";
     let original = lowerer.lower(source);
-    let entry = original.source_entry.clone();
+    let entry = original.source_entry().clone();
     lowerer.set_source_analysis_options(entry.options());
     let explicit = lowerer.lower(source);
-    assert_eq!(explicit.source_entry, entry);
+    assert_eq!(explicit.facts.source_entry, entry);
 }
 
 #[test]
@@ -201,13 +203,16 @@ fn configured_source_ingress_retains_one_input_for_entry_and_module() {
         .as_ref()
         .expect("actual configured source input");
     assert_eq!(
-        module.source_entry.metadata_context.source_analysis_input(),
+        module
+            .source_entry()
+            .metadata_context
+            .source_analysis_input(),
         Some(input)
     );
-    assert!(module.source_entry.logical_source_input.is_none());
+    assert!(module.source_entry().logical_source_input.is_none());
     assert_eq!(
         module
-            .source_entry
+            .source_entry()
             .options()
             .execution_name_policy()
             .unwrap()
@@ -216,9 +221,10 @@ fn configured_source_ingress_retains_one_input_for_entry_and_module() {
             .authority(),
         tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(
         module
+            .facts
             .retained_source_bindings
             .as_ref()
             .unwrap()
@@ -269,11 +275,11 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     .expect("assignment retains its genuine original source");
     assert_eq!(literal.value(), "VALUE");
     assert_eq!(
-        module.source_entry.logical_source_input.as_ref(),
+        module.source_entry().logical_source_input.as_ref(),
         Some(&input)
     );
-    assert!(module.source_entry.native_entry.is_none());
-    assert!(module.source_entry.execution_name_policy.is_none());
+    assert!(module.source_entry().native_entry.is_none());
+    assert!(module.source_entry().execution_name_policy.is_none());
 
     let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
@@ -298,19 +304,19 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         .with_resolved_analysis_input(native.clone());
     let module = fresh.lower(source);
     assert!(fixture_id_if_present(&module.procedures, "::subject").is_some());
-    assert!(module.source_entry.logical_source_input.is_none());
-    assert!(module.source_entry.native_entry.is_none());
-    assert!(!module.source_entry.unknown_entry);
+    assert!(module.source_entry().logical_source_input.is_none());
+    assert!(module.source_entry().native_entry.is_none());
+    assert!(!module.source_entry().unknown_entry);
     let unknown =
-        tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&native);
+        tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&native);
     let mut absent = Lowerer::with_config(context.commands().facts(), native.lexer_config())
         .with_resolved_analysis_input(native.clone());
     absent.set_source_analysis_options(unknown.options());
     let module = absent.lower(source);
     assert!(fixture_id_if_present(&module.procedures, "::subject").is_none());
-    assert!(module.source_entry.logical_source_input.is_none());
-    assert!(module.source_entry.native_entry.is_none());
-    assert!(module.source_entry.unknown_entry);
+    assert!(module.source_entry().logical_source_input.is_none());
+    assert!(module.source_entry().native_entry.is_none());
+    assert!(module.source_entry().unknown_entry);
 }
 
 #[test]
@@ -342,10 +348,10 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
             fixture_id_if_present(&module.procedures, "::subject").is_some(),
             "{source}"
         );
-        assert!(module.source_entry.native_entry.is_none());
-        assert!(module.source_entry.execution_name_policy.is_none());
+        assert!(module.source_entry().native_entry.is_none());
+        assert!(module.source_entry().execution_name_policy.is_none());
         assert_eq!(
-            module.source_entry.logical_source_input.as_ref(),
+            module.source_entry().logical_source_input.as_ref(),
             Some(&input)
         );
     }
@@ -361,7 +367,7 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
             .expect("captured source declaration");
         assert_eq!(procedure.params, [] as [std::string::String; 0]);
         assert_eq!(procedure.params_raw, "");
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
     }
     let source = "rename proc ::α; ::α ::α args {return PAYLOAD}; ::α subject {} {}";
     let mut replaced = Lowerer::with_config(context.commands().facts(), input.lexer_config())
@@ -388,8 +394,8 @@ fn complete_source_input_declines_changed_unit_profile_without_authoring_fallbac
         .with_resolved_analysis_input(input.clone());
     let module = wrong.lower("puts VALUE");
     assert_eq!(module.source_metadata_input.as_ref(), Some(&input));
-    assert!(module.source_entry.unknown_entry);
-    assert!(module.source_entry.logical_source_input.is_none());
+    assert!(module.source_entry().unknown_entry);
+    assert!(module.source_entry().logical_source_input.is_none());
 }
 
 #[test]
@@ -428,7 +434,7 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
     // `incr` of an unset variable is safe from 8.5: the lowered statement
     // carries the selected context's answer.
     let incr_safe_on_uninit = |lowerer: Lowerer<'_>| {
-        let module = tcl_compiler::lowering::lower_to_ir_with(lowerer, "incr value");
+        let module = tcl_lowering::lowering::lower_to_ir_with(lowerer, "incr value");
         match &module.top_level.statements[0] {
             Statement::Incr { safe_on_uninit, .. } => *safe_on_uninit,
             other => panic!("expected Incr, got {other:?}"),

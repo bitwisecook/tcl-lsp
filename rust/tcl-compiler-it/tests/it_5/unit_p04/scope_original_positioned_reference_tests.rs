@@ -219,7 +219,7 @@ fn opaque_head_reference_uses_original_slot_and_allocation_after_ui_maps_are_cle
 // Implementation contract: naming.variable.trace-source-receiver-purpose
 // docs/design/analysis/name-resolution-proofs/trace-source-receiver-purpose.md
 fn original_trace_references_use_selected_subject_and_preserve_source_currency() {
-    use tcl_compiler::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
+    use tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
     use tcl_registry::resolved_invocation::VariableReceiverOperandForm::TraceSubject;
     crate::install_surfaces();
     let source = "set ::v\\uD800 1\ntrace info variable ::v\\uD800(k)\n";
@@ -269,7 +269,7 @@ fn original_trace_references_use_selected_subject_and_preserve_source_currency()
 // docs/design/analysis/name-resolution-proofs/trace-source-receiver-purpose.md
 fn original_trace_reference_aliases_and_unknown_scope_remain_independent() {
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
-    use tcl_compiler::signature_scan::variable_symbol::{
+    use tcl_binding::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
     use tcl_registry::resolved_invocation::VariableReceiverOperandForm::TraceSubject;

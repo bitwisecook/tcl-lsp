@@ -86,7 +86,7 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
     // Incremental and full consumers share the genuine registration-horizon
     // issuer. Empty bodies keep this control on the incremental fast path;
     // no isolated fragment can donate a target or suppress a known barrier.
-    use tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
+    use tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for (source, local, barrier) in [
@@ -120,7 +120,11 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
             let lookup = incremental
                 .command_invocations
                 .iter()
-                .filter_map(|row| row.original_callback_signature_lookup.as_ref())
+                .filter_map(|row| {
+                    tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                        row,
+                    )
+                })
                 .find(|lookup| lookup.prefix().name_input().bytes() == b"cb")
                 .unwrap_or_else(|| panic!("{dialect}: missing original callback lookup: {source}"));
             assert_eq!(lookup.declaration().is_some(), local, "{dialect}: {source}");
@@ -144,7 +148,11 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
             let complete_lookup = complete
                 .command_invocations
                 .iter()
-                .filter_map(|row| row.original_callback_signature_lookup.as_ref())
+                .filter_map(|row| {
+                    tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                        row,
+                    )
+                })
                 .find(|lookup| lookup.prefix().name_input().bytes() == b"cb")
                 .expect("full source owner supplies the same target/refusal");
             assert_eq!(lookup, complete_lookup, "{dialect}: {source}");

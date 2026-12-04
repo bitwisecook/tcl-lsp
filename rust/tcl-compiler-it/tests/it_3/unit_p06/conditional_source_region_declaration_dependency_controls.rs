@@ -18,8 +18,8 @@
 
 #[test]
 fn region_call_joins_only_the_actual_completed_child_declaration_owner() {
+    use tcl_binding::registry_invocation::source_structure::original_project_source_load_at;
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
     crate::install_surfaces();
     let source = "source child.tcl; helper";
     let parent = Analyser::new().analyse(source, "tcl8.6");
@@ -44,7 +44,7 @@ fn region_call_joins_only_the_actual_completed_child_declaration_owner() {
         .find(|call| call.original_words()[0].span().start() == offset)
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             source, &caller, offset
         )
         .is_none()

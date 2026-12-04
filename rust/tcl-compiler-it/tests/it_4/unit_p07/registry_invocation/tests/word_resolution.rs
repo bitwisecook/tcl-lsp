@@ -19,13 +19,14 @@
 //! Effective and registry words: alias composition, literals, compiled local names and dynamics.
 
 use super::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn alias_composition_preserves_original_evaluation_and_inserted_origins() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "interp alias {} inner {} list second\ninterp alias {} outer {} inner first\nouter $value",
         registry.facts(),
     );
@@ -71,7 +72,7 @@ fn document_target_composes_arguments_without_registry_semantics() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc custom {prefix value} {return $value}\ninterp alias {} invoke {} custom FIXED\ninvoke $value";
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         config,
         registry.facts(),
@@ -86,8 +87,7 @@ fn document_target_composes_arguments_without_registry_semantics() {
         effective_command_words(&tokens).expect("unique document procedure through alias");
     assert_eq!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .proved_target()
             .unwrap()

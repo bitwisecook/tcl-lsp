@@ -112,20 +112,20 @@ impl Analyser {
                     config,
                     cmd_tok.span,
                 )?;
-                let words = crate::registry_invocation::original_native_compiler_words(
+                let words = tcl_binding::registry_invocation::original_native_compiler_words(
                     &image,
                     tokens.words(),
                     cmd_tok.span.start(),
                     config,
                 )?;
-                return crate::registry_invocation::vendor_symbol_declaration_advice(
+                return tcl_binding::registry_invocation::vendor_symbol_declaration_advice(
                     &generation,
                     &tokens,
                     original.name_input(),
                     &words,
                 );
             }
-            crate::registry_invocation::original_symbol_declaration_advice(
+            tcl_binding::registry_invocation::original_symbol_declaration_advice(
                 generation.commands().facts(),
                 generation.as_ref(),
                 &tokens,
@@ -135,12 +135,13 @@ impl Analyser {
                 let namespace =
                     super::super::scope::scope_at(&self.result.global_scope, scope_path)
                         .and_then(|scope| scope.naming_scope.as_ref());
-                let metadata = crate::registry_invocation::original_conditional_registry_metadata(
-                    &generation,
-                    &tokens,
-                    head,
-                    namespace,
-                )?;
+                let metadata =
+                    tcl_binding::registry_invocation::original_conditional_registry_metadata(
+                        &generation,
+                        &tokens,
+                        head,
+                        namespace,
+                    )?;
                 let symbol = metadata.symbol_definition()?;
                 let supplied = metadata.original_words().len().checked_sub(1)?;
                 if usize::from(symbol.name_arg) >= supplied
@@ -151,7 +152,7 @@ impl Analyser {
                     return None;
                 }
                 Some(
-                    crate::registry_invocation::OriginalSymbolDeclarationAdvice {
+                    tcl_binding::registry_invocation::OriginalSymbolDeclarationAdvice {
                         command: metadata.command().to_owned(),
                         symbol,
                         traits: metadata.possible_traits(),
@@ -245,8 +246,9 @@ impl Analyser {
             presubstituted_args: false,
         };
         let original = self.original_diagnostic_invocation(&site)?;
-        let transitions = original
-            .with_schema(crate::registry_invocation::source_schema_queries::state_transitions)?;
+        let transitions = original.with_schema(
+            tcl_binding::registry_invocation::source_schema_queries::state_transitions,
+        )?;
         let mut values = Vec::new();
         let mut tokens = Vec::new();
         for index in 0..original.words().arguments().len() {

@@ -222,15 +222,15 @@ fn body_text_in_region_leaves_a_position_preserving_overlay_alone() {
 /// `debug_assert_spans_in_source` fires first on a test build; this catches
 /// the same fault from the outside, and names the statement when it does.
 fn assert_lowered_spans_are_sliceable(src: &str, dialect: &str) {
-    use tcl_compiler::ir::for_each_statement;
+    use tcl_binding::command_binding::ir::for_each_statement;
 
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let module = tcl_compiler::lowering::lower_to_ir_with_config(
+    let module = tcl_lowering::lowering::lower_to_ir_with_config(
         src,
         registry.facts(),
         tcl_lexer::LexerConfig::for_dialect(dialect),
     );
-    let check = |label: &str, script: &tcl_compiler::ir::Script| {
+    let check = |label: &str, script: &tcl_binding::command_binding::ir::Script| {
         for_each_statement(script, &mut |stmt| {
             let span = stmt.span();
             assert!(
@@ -320,15 +320,15 @@ fn a_compound_body_lowers_at_the_offsets_it_is_written_at() {
         ("eval {set x 1}x\n", false),
     ] {
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let module = tcl_compiler::lowering::lower_to_ir(src, registry.facts());
-        let scripts: Vec<&tcl_compiler::ir::Script> = if body_unit {
+        let module = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
+        let scripts: Vec<&tcl_binding::command_binding::ir::Script> = if body_unit {
             module.body_units.values().map(|unit| &unit.body).collect()
         } else {
             vec![&module.top_level]
         };
         let mut inner = Vec::new();
         for script in scripts {
-            tcl_compiler::ir::for_each_statement(script, &mut |stmt| {
+            tcl_binding::command_binding::ir::for_each_statement(script, &mut |stmt| {
                 if let Some(text) = src.get(stmt.span().as_range())
                     && text.starts_with("set")
                 {
@@ -365,7 +365,7 @@ fn a_substituted_body_word_is_not_lowered_at_its_written_offsets() {
     ] {
         assert_lowered_spans_are_sliceable(src, "tcl8.6");
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let module = tcl_compiler::lowering::lower_to_ir(src, registry.facts());
+        let module = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
         assert!(
             module.body_units.is_empty(),
             "a run-time body must register no body unit; {src:?} produced {:?}",
@@ -407,10 +407,13 @@ fn a_substituted_try_finally_or_handler_body_is_not_lowered_at_its_written_offse
         assert_lowered_spans_are_sliceable(src, "tcl8.6");
 
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let module = tcl_compiler::lowering::lower_to_ir(src, registry.facts());
+        let module = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
         let mut structured_try = false;
-        tcl_compiler::ir::for_each_statement(&module.top_level, &mut |stmt| {
-            structured_try |= matches!(stmt, tcl_compiler::ir::Statement::Try { .. });
+        tcl_binding::command_binding::ir::for_each_statement(&module.top_level, &mut |stmt| {
+            structured_try |= matches!(
+                stmt,
+                tcl_binding::command_binding::ir::Statement::Try { .. }
+            );
         });
         assert!(
             !structured_try,
@@ -432,10 +435,13 @@ fn a_literal_try_finally_or_handler_body_still_lowers() {
         assert_lowered_spans_are_sliceable(src, "tcl8.6");
 
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let module = tcl_compiler::lowering::lower_to_ir(src, registry.facts());
+        let module = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
         let mut structured_try = false;
-        tcl_compiler::ir::for_each_statement(&module.top_level, &mut |stmt| {
-            structured_try |= matches!(stmt, tcl_compiler::ir::Statement::Try { .. });
+        tcl_binding::command_binding::ir::for_each_statement(&module.top_level, &mut |stmt| {
+            structured_try |= matches!(
+                stmt,
+                tcl_binding::command_binding::ir::Statement::Try { .. }
+            );
         });
         assert!(
             structured_try,
@@ -454,7 +460,7 @@ fn a_literal_namespace_eval_body_still_registers_its_unit() {
         "namespace eval ::ns {set x 1}\n",
     ] {
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let module = tcl_compiler::lowering::lower_to_ir(src, registry.facts());
+        let module = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
         assert_eq!(
             module.body_units.len(),
             1,

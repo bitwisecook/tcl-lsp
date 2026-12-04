@@ -277,7 +277,7 @@ pub struct CmdCommandSite {
     /// Text of the bracketed command substitution (no brackets).
     pub cmd_text: String,
     /// Original nested invocation carriers stamped by the source owner.
-    pub commands: Vec<crate::ir::CommandTokens>,
+    pub commands: Vec<tcl_binding::command_binding::ir::CommandTokens>,
     /// Optional method name.
     pub method_name: Option<String>,
     /// Content span of the method-name word (delimiters trimmed), when
@@ -305,7 +305,7 @@ impl CmdCommandSite {
     /// per-field loop at the call site.
     pub(crate) fn rebase(&mut self, delta: u32) {
         for tokens in &mut self.commands {
-            crate::lattice_rebase::rebase_command_tokens(tokens, i64::from(delta));
+            tcl_ir::rebase::rebase_command_tokens(tokens, i64::from(delta));
         }
         self.cmd_span = shift_span(self.cmd_span, delta);
         self.method_span = self.method_span.map(|sp| shift_span(sp, delta));

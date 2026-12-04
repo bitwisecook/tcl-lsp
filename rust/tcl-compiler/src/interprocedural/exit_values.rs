@@ -21,8 +21,8 @@
 use super::SeedlessUnits;
 use super::return_summaries::statement_may_return;
 use super::transfer::ModuleProcedures;
-use crate::ir::ProcedureId;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_registry::value_transfer::ExactValue;
 
 /// The summaries' second stage: each pure procedure's own lattice, run with
@@ -36,7 +36,7 @@ use tcl_registry::value_transfer::ExactValue;
 /// fixed point, and a return that passes through a recursive call is
 /// computed.
 pub(super) fn seedless_returns(
-    ir_module: &crate::ir::Module,
+    ir_module: &tcl_binding::command_binding::ir::Module,
     units: SeedlessUnits<'_>,
     pure: &HashMap<ProcedureId, bool>,
     registry: tcl_registry::facts::FactView<'_>,
@@ -55,15 +55,16 @@ pub(super) fn seedless_returns(
             let source_metadata_input = fu
                 .invocation_metadata_context_for_module(registry, ir_module)
                 .and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 );
-            if source_metadata_input.is_none() && !fu.cfg.metadata_context.is_standalone() {
+            if source_metadata_input.is_none() && !fu.cfg.facts.metadata_context.is_standalone() {
                 return (*qname, None);
             }
             let dialect = source_metadata_input
                 .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
                 .or_else(|| {
                     fu.cfg
+                        .facts
                         .metadata_context
                         .is_standalone()
                         .then_some(dialect)
@@ -143,9 +144,9 @@ pub(crate) struct ExitReading<'a> {
 #[derive(Clone, Copy)]
 pub(crate) struct ExitBody<'b> {
     /// The flow graph.
-    pub(crate) cfg: &'b crate::cfg::Function,
+    pub(crate) cfg: &'b tcl_binding::command_binding::cfg::Function,
     /// Its SSA.
-    pub(crate) ssa: &'b crate::ssa::SsaFunction,
+    pub(crate) ssa: &'b tcl_lowering::ssa::SsaFunction,
 }
 
 impl<'b> ExitBody<'b> {
@@ -188,7 +189,7 @@ pub(crate) fn exit_value(
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
-    use crate::cfg::Terminator;
+    use tcl_binding::command_binding::cfg::Terminator;
     if !result.completion.is_decided() {
         return None;
     }
@@ -237,7 +238,7 @@ pub(crate) fn exit_value(
 /// shared expression route; a bare `return` (no word) gives none.
 fn return_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: tcl_binding::command_binding::cfg::BlockId,
     (value, braced, expr): (Option<&str>, bool, Option<&crate::expr_ast::ExprNode>),
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
@@ -247,7 +248,7 @@ fn return_value(
         return expr_value(fu, bn, node, result, reading);
     }
     let config = tcl_lexer::LexerConfig::from_grammar(reading.grammar);
-    if let Some(text) = crate::value_transfer::recorded_word_value(word, braced, &config) {
+    if let Some(text) = tcl_lowering::word_values::recorded_word_value(word, braced, &config) {
         return Some(ExactValue::from_literal(&text));
     }
     var_value(
@@ -279,9 +280,12 @@ fn return_value(
 /// through the empty `if`-body block back to the preceding `set x 1`.)
 fn fallthrough_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: tcl_binding::command_binding::cfg::BlockId,
     result: &crate::sccp::SccpResult,
-    preds: &HashMap<crate::cfg::BlockId, HashSet<crate::cfg::BlockId>>,
+    preds: &HashMap<
+        tcl_binding::command_binding::cfg::BlockId,
+        HashSet<tcl_binding::command_binding::cfg::BlockId>,
+    >,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     let mut executable_preds = preds
@@ -310,12 +314,12 @@ fn fallthrough_value(
 /// won't fold that path, never mis-folds it.
 fn tail_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
-    stmt: &crate::ir::Statement,
+    bn: tcl_binding::command_binding::cfg::BlockId,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     match stmt {
         Statement::ExprEval { expr, .. } => expr_value(fu, bn, expr, result, reading),
         Statement::AssignConst { name, .. }
@@ -353,7 +357,7 @@ fn tail_value(
 /// ([`crate::sccp::SccpResult::materialises`]).
 fn var_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: tcl_binding::command_binding::cfg::BlockId,
     name: &str,
     result: &crate::sccp::SccpResult,
 ) -> Option<ExactValue> {
@@ -395,14 +399,14 @@ fn var_value(
 /// past the target's integer tower.
 fn expr_value(
     fu: ExitBody<'_>,
-    bn: crate::cfg::BlockId,
+    bn: tcl_binding::command_binding::cfg::BlockId,
     expr: &crate::expr_ast::ExprNode,
     result: &crate::sccp::SccpResult,
     reading: ExitReading<'_>,
 ) -> Option<ExactValue> {
     let mut constants: HashMap<String, ExactValue> = HashMap::new();
     if let Some(ssa_block) = fu.ssa.blocks.get(&bn) {
-        for name in crate::var_refs::vars_in_expr(expr, reading.grammar) {
+        for name in tcl_binding::var_refs::vars_in_expr(expr, reading.grammar) {
             let Some(sym) = fu.ssa.var_symbol(&name) else {
                 continue;
             };

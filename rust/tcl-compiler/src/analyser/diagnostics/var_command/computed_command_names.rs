@@ -22,7 +22,9 @@ use super::{W307Ctx, W307FunctionRange};
 use crate::analyser::state::Analyser;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::BodyFrameId;
+use tcl_lowering::ssa::DiagnosticVersion;
 
 pub(super) fn w307_function_ranges(
     cu: &crate::compilation_unit::CompilationUnit,
@@ -97,7 +99,7 @@ impl Analyser {
             .declaration_formal_call_values(
                 offset,
                 registry.facts(),
-                &crate::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+                &tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                     self.result.resolved_input.as_ref(),
                 ),
             )
@@ -383,12 +385,13 @@ fn harvest_array_element_set_constants(
         for (&block, body) in &fu.cfg.blocks {
             for (index, _) in body.statements.iter().enumerate() {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        .source_tokens()
                 else {
                     continue;
                 };
                 for assignment in
-                    crate::registry_invocation::advisory_value_assignments_with_metadata_context(
+                    tcl_binding::registry_invocation::advisory_value_assignments_with_metadata_context(
                         registry,
                         Some(metadata),
                         tokens,
@@ -397,8 +400,8 @@ fn harvest_array_element_set_constants(
                     if tcl_syntax::naming::split_element_ref(&assignment.name).is_none() {
                         continue;
                     }
-                    if let crate::registry_invocation::EffectiveInvocationWord::Literal(value) =
-                        crate::registry_invocation::effective_invocation_word(
+                    if let tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) =
+                        tcl_binding::registry_invocation::effective_invocation_word(
                             &assignment.value,
                             fu.source_lexer_config().escapes,
                             rules,
@@ -428,12 +431,13 @@ pub(super) fn harvest_array_set_constants(
         for (&block, body) in &fu.cfg.blocks {
             for (index, _) in body.statements.iter().enumerate() {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        .source_tokens()
                 else {
                     continue;
                 };
                 let Some(invocation) =
-                    crate::registry_invocation::original_callback_invocation_with_metadata_context(
+                    tcl_binding::registry_invocation::original_callback_invocation_with_metadata_context(
                         context.commands().facts(),
                         metadata,
                         tokens,
@@ -497,7 +501,7 @@ fn harvest_dict_with_constants(
             };
             for (index, _) in block.statements.iter().enumerate() {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index)
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block_id, index)
                         .source_tokens()
                 else {
                     continue;
@@ -733,14 +737,15 @@ fn w307_precise_cmd_values(
 /// No represented SSA use, executed lookup or physical read is created.
 fn declaration_head_value_version(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: crate::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     offset: u32,
     name: &str,
-    symbol: crate::ssa::Symbol,
+    symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::ssa::Version> {
-    let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
+) -> Option<tcl_lowering::ssa::Version> {
+    let tokens =
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
     let head = tokens.words().first()?;
     if head.source().span.start() != offset {
         return None;
@@ -748,7 +753,7 @@ fn declaration_head_value_version(
     let tcl_source::words::WordExpr::Variable { spelling, .. } = head else {
         return None;
     };
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let reads = binding.declaration_read_occurrences(registry, tokens)?;
     let mut exact = reads.iter().filter(|read| {
         read.name() == name && read.source() == head.source() && read.spelling() == spelling

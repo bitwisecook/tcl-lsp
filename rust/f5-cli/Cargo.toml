@@ -44,7 +44,7 @@ tcl-bigip-io = { path = "../tcl-bigip-io" }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-irule-test = { path = "../tcl-irule-test" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 serde = { version = "1", features = ["derive"] }
@@ -65,7 +65,7 @@ rpassword = "7"
 # RUSTSEC-2026-0154 (unbounded 32-bit agent-frame allocation); the floor is kept
 # at the current release so a fresh resolve cannot land behind either; 0.65
 # also clears the advisory cargo-deny reports against 0.64.
-russh = "0.65"
+russh = "0.65.4"
 russh-sftp = "4"
 tokio = { version = "1", features = ["rt", "net", "io-util", "time"] }
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,

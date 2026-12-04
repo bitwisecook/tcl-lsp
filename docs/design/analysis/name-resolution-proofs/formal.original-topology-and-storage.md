@@ -42,8 +42,8 @@ Compiler conditional formal ingress and effects-only direct-slot identification.
 
 Rust assertions and native observations are separate. No Rust execution result is inferred from this record.
 
-- `command_binding::formal_topology::tests::original_formal_topology_keeps_counted_storage_and_native_list_extent` in `rust/tcl-compiler/src/command_binding/formal_topology.rs`: Original NativeValue ParamList preserves counted storage and independently selected list extent. (linked).
+- `command_binding::formal_topology::tests::original_formal_topology_keeps_counted_storage_and_native_list_extent` in `rust/tcl-binding/src/command_binding/formal_topology.rs`: Original NativeValue ParamList preserves counted storage and independently selected list extent. (linked).
 
-- `command_binding::formal_topology::tests::original_formals_bind_duplicate_default_rest_and_jim_setter_roles` in `rust/tcl-compiler/src/command_binding/formal_topology.rs`: Byte topology retains duplicate/default/rest/arity and Jim setter roles, rejecting dynamic/expanded ParamList keys. (linked).
+- `command_binding::formal_topology::tests::original_formals_bind_duplicate_default_rest_and_jim_setter_roles` in `rust/tcl-binding/src/command_binding/formal_topology.rs`: Byte topology retains duplicate/default/rest/arity and Jim setter roles, rejecting dynamic/expanded ParamList keys. (linked).
 
-- `command_binding::formal_topology::tests::decoded_formal_installation_uses_storage_keys_and_fresh_frame_only` in `rust/tcl-compiler/src/command_binding/formal_topology.rs`: Decoded opaque formal bytes install in an independent fresh activation; distinct bytes and missing policy cannot reuse that cell. (linked).
+- `command_binding::formal_topology::tests::decoded_formal_installation_uses_storage_keys_and_fresh_frame_only` in `rust/tcl-binding/src/command_binding/formal_topology.rs`: Decoded opaque formal bytes install in an independent fresh activation; distinct bytes and missing policy cannot reuse that cell. (linked).

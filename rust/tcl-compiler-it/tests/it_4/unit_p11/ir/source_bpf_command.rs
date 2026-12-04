@@ -19,7 +19,8 @@
 //! Moved from `tcl-compiler/src/ir/source_bpf_command.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::ir::*;
+use tcl_binding::command_binding::SourceBpfModuleBinding;
+use tcl_binding::command_binding::ir::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::SourceSegmentationPurpose;
@@ -31,9 +32,11 @@ use tcl_registry::bpf_op::BpfScalarWidth;
 use tcl_registry::bpf_op::BpfVerdictKind;
 use tcl_source::words::WordExpr;
 
-fn closed_phase_fixture(registry: &CommandRegistry) -> (Module, tcl_compiler::ir::Script) {
+fn closed_phase_fixture(
+    registry: &CommandRegistry,
+) -> (Module, tcl_binding::command_binding::ir::Script) {
     let config = LexerConfig::for_profile(registry.profile());
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         "accept",
         registry.facts(),
         config,
@@ -47,7 +50,7 @@ fn closed_phase_fixture(registry: &CommandRegistry) -> (Module, tcl_compiler::ir
         registry.facts(),
     )
     .unwrap();
-    let script = tcl_compiler::ir::Script::from_statements(vec![Statement::Call {
+    let script = tcl_binding::command_binding::ir::Script::from_statements(vec![Statement::Call {
         span: Span::empty(0),
         command: "accept".to_owned(),
         canonical_command: None,
@@ -73,7 +76,7 @@ fn closed_bpf_effects_keep_script_module_registry_and_config_current() {
         .closed_effects_for(&module, registry.facts(), &script, config)
         .unwrap();
     let build = |script, module, registry, config| {
-        tcl_compiler::cfg_builder::build_cfg_function_in_bpf_selected_scope(
+        tcl_lowering::cfg_builder::build_cfg_function_in_bpf_selected_scope(
             "generated-label",
             script,
             module,
@@ -117,18 +120,19 @@ fn closed_bpf_effects_refuse_missing_selection_and_effectful_conditions() {
             .closed_effects_for(&module, registry.facts(), &unselected, config)
             .is_none()
     );
-    let conditional = tcl_compiler::ir::Script::from_statements(vec![Statement::If {
-        span: Span::empty(0),
-        clauses: vec![tcl_compiler::ir::IfClause {
-            condition: tcl_compiler::parse_expr("[unknown]", None),
-            condition_span: Span::empty(0),
-            condition_base: None,
-            body: script,
-            body_span: Span::empty(0),
-        }],
-        else_body: None,
-        else_span: None,
-    }]);
+    let conditional =
+        tcl_binding::command_binding::ir::Script::from_statements(vec![Statement::If {
+            span: Span::empty(0),
+            clauses: vec![tcl_binding::command_binding::ir::IfClause {
+                condition: tcl_compiler::parse_expr("[unknown]", None),
+                condition_span: Span::empty(0),
+                condition_base: None,
+                body: script,
+                body_span: Span::empty(0),
+            }],
+            else_body: None,
+            else_span: None,
+        }]);
     assert!(
         context
             .closed_effects_for(&module, registry.facts(), &conditional, config)
@@ -145,7 +149,7 @@ struct Fixture {
 }
 
 fn fixture(source: &str, registry: &CommandRegistry) -> Fixture {
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         source,
         registry.facts(),
         LexerConfig::for_profile(registry.profile()),
@@ -183,7 +187,7 @@ fn install(fixture: &mut Fixture, registry: &CommandRegistry) -> bool {
 fn original_bpf_module_context_refuses_replaced_source_configuration_or_registry() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         "drop",
         registry.facts(),
         LexerConfig::for_profile(registry.profile()),
@@ -196,7 +200,7 @@ fn original_bpf_module_context_refuses_replaced_source_configuration_or_registry
         |module| module.source = SourceImage::native(module.source.bytes()),
         |module| module.lexer_config.strict_quoting = !module.lexer_config.strict_quoting,
         |module| module.registry_snapshot = None,
-        |module| module.retained_source_bindings = None,
+        |module| module.facts.retained_source_bindings = None,
     ] {
         let mut changed = module.clone();
         mutate(&mut changed);

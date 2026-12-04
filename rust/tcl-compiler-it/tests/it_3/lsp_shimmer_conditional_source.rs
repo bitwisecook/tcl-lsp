@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::SourceAnalysisEntry;
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::command_binding::SourceAnalysisEntry;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::shimmer::{ShimmerWarning, find_shimmer_warnings_for_cu};
 use tcl_core_types::DiagCode;

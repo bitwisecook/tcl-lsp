@@ -32,17 +32,18 @@ use super::{
     ModuleWideFacts, OriginalBodyCacheInputs, OriginalLoweringCaches, ProcedureBuildContext,
     UnitBuildOptions, UnitCallerScope, UnitDialect, optimiser_source_owner,
 };
-use crate::cfg::{CfgModule, Function as CfgFunction};
-use crate::cfg_builder::PreparedCfgContext;
-use crate::ir::Module as IrModule;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_lowering::cfg_builder::PreparedCfgContext;
 use tcl_registry::facts::FactView;
 
 pub(super) struct RetainedLoweredSource {
     pub(super) ir_module: IrModule,
     pub(super) cfg_module: CfgModule,
-    pub(super) tainted_global_writes: HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    pub(super) tainted_global_writes:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     pub(super) prepared_cfg_context: PreparedCfgContext,
     pub(super) integrity: std::cell::Cell<bool>,
 }
@@ -51,11 +52,11 @@ pub(super) struct RetainedLoweringInput<'a, 'b> {
     pub(super) source: &'a str,
     pub(super) options: UnitBuildOptions<'b>,
     pub(super) body_caches: OriginalBodyCacheInputs<'b>,
-    pub(super) entry: Option<&'b crate::command_binding::SourceAnalysisEntry>,
+    pub(super) entry: Option<&'b tcl_binding::command_binding::SourceAnalysisEntry>,
     pub(super) context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
     pub(super) input: Option<&'b tcl_model::input::ResolvedAnalysisInput>,
-    pub(super) source_body_cache: Option<&'b crate::lowering::SourceBodySyntaxCache<'b>>,
-    pub(super) standalone: Option<crate::lowering::StandaloneSourceInput<'b>>,
+    pub(super) source_body_cache: Option<&'b tcl_lowering::lowering::SourceBodySyntaxCache<'b>>,
+    pub(super) standalone: Option<tcl_lowering::lowering::StandaloneSourceInput<'b>>,
     pub(super) source_settings: Option<&'b Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
 }
 
@@ -113,15 +114,16 @@ pub(super) fn lower_retained_source(
 }
 
 struct RetainedModuleFacts<'a> {
-    pub(super) command_mutations: crate::command_binding::ModuleCommandMutations,
-    proc_binding_trust: crate::command_binding::ProcBindingTrustProjection,
+    pub(super) command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
+    proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
     pub(super) analysis_context: crate::value_transfer::AnalysisContextKey,
     pub(super) cfg_context: Option<&'a PreparedCfgContext>,
     call_site_constants: crate::unit_scope::CallSiteEvidence,
     linkage: tcl_registry::Traits,
     extra_callers: Vec<crate::unit_scope::ExtraCallSiteScanContext>,
     has_cross_file_evidence: bool,
-    pub(super) tainted_global_writes: HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    pub(super) tainted_global_writes:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     module_wide: ModuleWideFacts,
     pub(super) trace_facts: ModuleTraceFacts<'a>,
 }
@@ -131,7 +133,8 @@ struct RetainedModuleFactsInput<'a, 'b> {
     pub(super) options: UnitBuildOptions<'b>,
     pub(super) ir_module: &'a IrModule,
     pub(super) cfg_module: &'a CfgModule,
-    pub(super) tainted_global_writes: HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    pub(super) tainted_global_writes:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     prepared_cfg_context: &'a PreparedCfgContext,
     cache_available: bool,
 }
@@ -188,9 +191,10 @@ fn retained_module_facts<'a>(
 }
 
 struct RetainedBodyUnits {
-    pub(super) methods: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) source_body_cfgs: HashMap<crate::ir::ProcedureId, CfgFunction>,
-    pub(super) body_units: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub(super) methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) source_body_cfgs:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
+    pub(super) body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
 }
 
 fn build_retained_body_units(
@@ -253,7 +257,10 @@ fn build_top_level_and_procedures(
     input: RetainedProcedureBuildInputs<'_, '_, '_>,
     cache: Option<&mut ProcLatticeCache<'_>>,
     #[cfg(any(test, debug_assertions))] phase_trace: &mut SourcePipelineTrace,
-) -> (FunctionUnit, HashMap<crate::ir::ProcedureId, FunctionUnit>) {
+) -> (
+    FunctionUnit,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+) {
     let RetainedProcedureBuildInputs {
         ir_module,
         cfg_module,
@@ -318,13 +325,14 @@ struct RetainedUnitAssembly<'a> {
     pub(super) source: &'a str,
     pub(super) ir_module: IrModule,
     pub(super) cfg_module: CfgModule,
-    pub(super) command_mutations: crate::command_binding::ModuleCommandMutations,
+    pub(super) command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
     pub(super) source_class_facts: Option<Arc<RetainedSourceClassFacts>>,
     pub(super) top_level: FunctionUnit,
-    pub(super) procedures: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) methods: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) body_units: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) source_body_cfgs: HashMap<crate::ir::ProcedureId, CfgFunction>,
+    pub(super) procedures: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) source_body_cfgs:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
     pub(super) connection_scope: Option<crate::connection_scope::ConnectionScope>,
     pub(super) caller_scope: UnitCallerScope,
     pub(super) declared_commands: tcl_registry::model::DeclaredSurface,
@@ -372,7 +380,7 @@ fn assemble_retained_unit(input: RetainedUnitAssembly<'_>) -> CompilationUnit {
 struct RetainedAnalysisStage<'a> {
     facts: RetainedModuleFacts<'a>,
     pub(super) top_level: FunctionUnit,
-    pub(super) procedures: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub(super) procedures: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) transfers: crate::interprocedural::TransferSummaries,
     pub(super) body_units: RetainedBodyUnits,
 }
@@ -381,27 +389,28 @@ struct RetainedPostAnalysisInput<'a, 'b> {
     pub(super) ir_module: &'a IrModule,
     facts: RetainedModuleFacts<'a>,
     pub(super) top_level: FunctionUnit,
-    pub(super) procedures: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub(super) procedures: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) transfers: crate::interprocedural::TransferSummaries,
     pub(super) options: UnitBuildOptions<'b>,
     pub(super) body_units: RetainedBodyUnits,
 }
 
 struct RetainedPostAnalysis {
-    pub(super) command_mutations: crate::command_binding::ModuleCommandMutations,
-    proc_binding_trust: crate::command_binding::ProcBindingTrustProjection,
+    pub(super) command_mutations: tcl_binding::command_binding::ModuleCommandMutations,
+    proc_binding_trust: tcl_binding::command_binding::ProcBindingTrustProjection,
     pub(super) analysis_context: crate::value_transfer::AnalysisContextKey,
     call_site_constants: crate::unit_scope::CallSiteEvidence,
     linkage: tcl_registry::Traits,
     has_cross_file_evidence: bool,
     _extra_callers: Vec<crate::unit_scope::ExtraCallSiteScanContext>,
     module_wide: ModuleWideFacts,
-    _tainted_global_writes: HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    _tainted_global_writes: HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     pub(super) top_level: FunctionUnit,
-    pub(super) procedures: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) methods: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) body_units: HashMap<crate::ir::ProcedureId, FunctionUnit>,
-    pub(super) source_body_cfgs: HashMap<crate::ir::ProcedureId, CfgFunction>,
+    pub(super) procedures: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
+    pub(super) source_body_cfgs:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
     pub(super) connection_scope: Option<crate::connection_scope::ConnectionScope>,
     pub(super) transfers: crate::interprocedural::TransferSummaries,
 }
@@ -471,7 +480,8 @@ struct RetainedAnalysisStageInput<'a, 'b, 'borrow, 'callback> {
     pub(super) options: UnitBuildOptions<'b>,
     pub(super) ir_module: &'a IrModule,
     pub(super) cfg_module: &'a CfgModule,
-    pub(super) tainted_global_writes: HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    pub(super) tainted_global_writes:
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, HashSet<String>>,
     prepared_cfg_context: &'a PreparedCfgContext,
     cache: Option<&'borrow mut ProcLatticeCache<'callback>>,
 }
@@ -545,7 +555,7 @@ impl CompilationUnit {
         options: UnitBuildOptions<'_>,
         cache: Option<&mut ProcLatticeCache<'_>>,
         body_caches: OriginalBodyCacheInputs<'_>,
-        entry: Option<&crate::command_binding::SourceAnalysisEntry>,
+        entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
         context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
         (input, source_body_cache, standalone, source_settings): SourceSyntaxInputs<
             '_,

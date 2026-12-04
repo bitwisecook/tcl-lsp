@@ -22,9 +22,9 @@
 //! variable value, successful iteration, current command target or Native entry.
 
 use super::{Analyser, Span, Token, TokenType};
-use crate::command_binding::OriginalSourceAnalysisOwner;
-use crate::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
 use std::sync::Arc;
+use tcl_binding::command_binding::OriginalSourceAnalysisOwner;
+use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
 use tcl_names::namespace::SignatureNamespaceScope;
 
 // The lazy cell is per Analyser, never thread-local and never a report/cache field.
@@ -257,7 +257,7 @@ impl FiniteForeachProcedureName {
 // Observe only existing results; the original flag/filter/1024 quota remain shared.
 macro_rules! finite_some {
     ($stage:literal, $value:expr) => {
-        crate::registry_invocation::source_structure::trace_jim_source_option(
+        tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             concat!("analyser.finite.", $stage),
             $value,
         )?
@@ -265,7 +265,7 @@ macro_rules! finite_some {
 }
 macro_rules! finite_none {
     ($stage:literal) => {
-        crate::registry_invocation::source_structure::trace_jim_source_option(
+        tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             concat!("analyser.finite.", $stage),
             None,
         )
@@ -299,7 +299,7 @@ impl FiniteForeachProcedures {
         tokens: &[Token],
         policy: tcl_syntax::naming::NamePolicyProtocol,
     ) -> Option<crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation> {
-        use crate::registry_invocation::InvocationWordOrigin;
+        use tcl_binding::registry_invocation::InvocationWordOrigin;
         use tcl_registry::hooks::AnalyserHookId;
         let call = analyser.original_diagnostic_call_at(head, tokens)?;
         let (arguments, actual_tokens, _) = call.source_arguments()?;

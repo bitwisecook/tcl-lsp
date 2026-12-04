@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -75,7 +75,11 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
     let mut changed = unit.ir_module.top_level.clone();
     changed.statements[0].tokens_mut().unwrap().argv_texts[0] = "set".to_owned();
     let mut missing = unit.ir_module.top_level.clone();
-    missing.statements[0].tokens_mut().unwrap().source_binding = None;
+    missing.statements[0]
+        .tokens_mut()
+        .unwrap()
+        .facts
+        .source_binding = None;
     for body in [changed, missing] {
         let refused = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
             registry.facts(),

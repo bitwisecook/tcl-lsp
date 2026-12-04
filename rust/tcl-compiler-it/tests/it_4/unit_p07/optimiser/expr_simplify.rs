@@ -25,7 +25,8 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::optimiser::Optimisation; // p07-parent-use
 use tcl_compiler::optimiser::PassContext; // p07-parent-use
@@ -60,7 +61,7 @@ fn run_pass_with_mutations(source: &str) -> Vec<Optimisation> {
     ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     run(&mut ctx, &cu);
     ctx.optimisations
 }
@@ -103,7 +104,7 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
             .retained_source_tokens_for_statement(statement)
             .is_some()
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     let collect = |unit: &CompilationUnit| {
         let mut ctx = PassContext::with_dialect(
             &unit.source,
@@ -229,7 +230,7 @@ fn aliased_mathfunc_uses_actual_implicit_dispatch() {
     context.dialect = Some(profile);
     context.registry = Some(registry.facts());
     context.ir_module = Some(&cu.ir_module);
-    context.command_mutations = tcl_compiler::command_binding::scan_module_command_mutations(
+    context.command_mutations = tcl_binding::command_binding::scan_module_command_mutations(
         &cu.ir_module,
         registry.facts(),
     );

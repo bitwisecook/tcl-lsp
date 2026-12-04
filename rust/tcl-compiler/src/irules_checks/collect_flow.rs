@@ -25,14 +25,15 @@ use super::{
     IrulesCheckWarning, IrulesSourceQuery, PayloadCall, conditional_source_pairing_message,
     is_irules,
 };
-use crate::cfg_builder::build_cfg_with_registry_and_config;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::Statement;
-use crate::lowering::lower_to_ir_with_config;
 use crate::sccp::cfg_order;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::build_cfg_with_registry_and_config;
+use tcl_lowering::lowering::lower_to_ir_with_config;
 use tcl_registry::events::{
     CollectionReleaseRequirement, DataCollectionAction, EventRegistry, PayloadCollectionRequirement,
 };
@@ -133,7 +134,7 @@ fn scan_when_body_for_collect_flow(
 }
 
 fn retain_collection_source_obligations(
-    possible: &crate::registry_invocation::RegistryInvocationAssistance,
+    possible: &tcl_binding::registry_invocation::RegistryInvocationAssistance,
     state: &mut CollectFlowState,
 ) {
     if possible.unknown_residual {
@@ -158,7 +159,7 @@ struct CollectionEventSide<'a> {
 /// Missing supplied child source withdraws the whole pairing query: it is not
 /// evidence that a collect or release is absent.
 fn scan_selected_collection_side_body(
-    parent: &crate::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     written: usize,
     event_side: CollectionEventSide<'_>,
     state: &mut CollectFlowState,
@@ -172,10 +173,10 @@ fn scan_selected_collection_side_body(
     } = event_side;
     let registry = source.registry;
     if source.standalone {
-        let binding = parent.source_binding.as_ref()?;
+        let binding = parent.source_binding()?;
         let image = binding.invocation_site()?.source.source_image();
         let parent_config = binding.original_lexer_config_for_tokens(parent)?;
-        let words = crate::registry_invocation::original_native_compiler_words(
+        let words = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             parent.words(),
             parent.argv.first()?.start(),
@@ -230,7 +231,7 @@ fn classify_stmt_for_collect_flow(
 ) -> Option<()> {
     let CollectionEventSide { event, side } = event_side;
     let registry = source.registry;
-    if let crate::ir::OriginalArgvInventoryDisposition::EffectOnly(marker) =
+    if let tcl_binding::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(marker) =
         stmt.original_argv_inventory_disposition()
     {
         state
@@ -240,8 +241,7 @@ fn classify_stmt_for_collect_flow(
     }
     if let Some(tokens) = stmt.tokens() {
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_lexer_config_for_tokens(tokens)?;
         scan_nested_collection_words(
             tokens,
@@ -272,7 +272,7 @@ fn classify_stmt_for_collect_flow(
         _ => return Some(()),
     };
     let possible =
-        crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             registry,
             source.metadata(),
             parent,
@@ -326,11 +326,11 @@ fn classify_stmt_for_collect_flow(
 /// may select its execution grammar. Metadata and dispatch/effect admissions
 /// remain independent of this syntax purpose.
 fn scan_nested_collection_words(
-    parent: &crate::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     event_side: CollectionEventSide<'_>,
     state: &mut CollectFlowState,
     source: &IrulesSourceQuery<'_>,
-    body: Option<crate::ir::ProcedureId>,
+    body: Option<tcl_binding::command_binding::ir::ProcedureId>,
     parent_config: tcl_lexer::LexerConfig,
     base_offset: i64,
 ) -> Option<()> {
@@ -349,7 +349,7 @@ fn scan_nested_collection_words(
                 .push((body?, source.original_argv(tokens)?));
         }
         let possible =
-            crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 source.registry,
                 source.metadata(),
                 tokens,
@@ -379,8 +379,8 @@ fn scan_nested_collection_words(
 }
 
 fn collection_source_arguments(
-    tokens: &crate::ir::CommandTokens,
-    shape: &crate::registry_invocation::RegistryInvocationShape,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    shape: &tcl_binding::registry_invocation::RegistryInvocationShape,
     operation: tcl_registry::events::DataCollectionOperation,
     source: &IrulesSourceQuery<'_>,
 ) -> Option<Vec<String>> {
@@ -587,7 +587,7 @@ fn retain_handler_source_vectors(
         for stmt in &block.statements {
             if matches!(
                 stmt.original_argv_inventory_disposition(),
-                crate::ir::OriginalArgvInventoryDisposition::EffectOnly(_)
+                tcl_binding::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(_)
             ) {
                 continue;
             }
@@ -595,8 +595,7 @@ fn retain_handler_source_vectors(
                 continue;
             };
             tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_lexer_config_for_tokens(tokens)?;
             let children = source.argument_calls(tokens, config)?;
             state

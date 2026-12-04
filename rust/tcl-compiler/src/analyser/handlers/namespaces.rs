@@ -19,7 +19,7 @@
 //! `namespace eval`, `path`, `import`, `export`, `forget` and `unknown`.
 
 use super::super::state::Analyser;
-use crate::signature_scan::scope::SignatureNamespaceChild;
+use tcl_binding::signature_scan::scope::SignatureNamespaceChild;
 use tcl_dialect::model::{SpecSurface, surface_admits};
 use tcl_lexer::{Token, TokenType};
 
@@ -43,7 +43,7 @@ impl Analyser {
             // it has no independently retained input at the same source word.
             let here = self.command_resolution_namespace(scope_path);
             self.result.namespace_refs.push(
-                super::super::types::NamespaceRef::from_original(
+                tcl_binding::declarations::NamespaceRef::from_original(
                     self.declaration_namespace_scope(scope_path),
                     self.declaration_name_policy(),
                     resolved,
@@ -244,7 +244,7 @@ impl Analyser {
                 name.span,
                 body.span,
                 None,
-                crate::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Namespace,
+                tcl_binding::signature_scan::vendor_variable::VendorSourceVariableBodyKind::Namespace,
             );
         }
         if args.len() > 3 {
@@ -345,7 +345,7 @@ impl Analyser {
     ///
     /// The argument is a *list* of namespace names inside one word, so each
     /// element is additionally recorded as a
-    /// [`NamespaceRef`](super::super::types::NamespaceRef) at its own source span.
+    /// [`NamespaceRef`](tcl_binding::declarations::NamespaceRef) at its own source span.
     /// Whole-word `ArgRole`s cannot express that — the
     /// word as a whole is not one namespace name — so the split happens here,
     /// where the semantics are already modelled, using the shared Tcl list
@@ -381,7 +381,7 @@ impl Analyser {
                             )
                         })
                         .map(|occurrence| {
-                            crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+                            tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
                                 occurrence.name_input().clone(),
                             )
                         })
@@ -461,7 +461,7 @@ impl Analyser {
 
     fn record_original_namespace_path_element_refs(
         &mut self,
-        parent: &crate::signature_scan::scope::SignatureSourceNameInput,
+        parent: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
         parent_span: tcl_lexer::Span,
         scope_path: &[usize],
     ) -> Option<Vec<String>> {
@@ -482,7 +482,7 @@ impl Analyser {
             }
             let span = extent.unwrap_or(parent_span);
             self.result.namespace_refs.push(
-                super::super::types::NamespaceRef::from_original(
+                tcl_binding::declarations::NamespaceRef::from_original(
                     context.clone(),
                     Some(input.policy()),
                     report.unwrap_or(""),
@@ -497,7 +497,7 @@ impl Analyser {
         reports
     }
 
-    /// Record one [`NamespaceRef`](super::super::types::NamespaceRef) per element of
+    /// Record one [`NamespaceRef`](tcl_binding::declarations::NamespaceRef) per element of
     /// a `namespace path {…}` list, at the element's own source span.
     ///
     /// Non-declaring: a path entry *refers* to a namespace, it does not
@@ -557,7 +557,7 @@ impl Analyser {
                 continue;
             };
             self.result.namespace_refs.push(
-                super::super::types::NamespaceRef::from_original(
+                tcl_binding::declarations::NamespaceRef::from_original(
                     self.declaration_namespace_scope(scope_path),
                     self.declaration_name_policy(),
                     &text,
@@ -624,7 +624,7 @@ impl Analyser {
             let original = self
                 .original_source_namespace_operand(arg_tokens[idx].span, scope_path)
                 .and_then(|operand| {
-                    crate::signature_scan::original_name::SourceNamespacePattern::from_original(
+                    tcl_binding::signature_scan::original_name::SourceNamespacePattern::from_original(
                         operand,
                         tcl_syntax::naming::NativeNamePurpose::NamespaceImportPattern,
                         arg_tokens[idx].span,
@@ -710,7 +710,7 @@ impl Analyser {
             let original = self
                 .original_source_namespace_operand(arg_tokens[idx].span, scope_path)
                 .and_then(|operand| {
-                    crate::signature_scan::original_name::SourceNamespacePattern::from_original(
+                    tcl_binding::signature_scan::original_name::SourceNamespacePattern::from_original(
                         operand,
                         tcl_syntax::naming::NativeNamePurpose::NamespaceForgetPattern,
                         arg_tokens[idx].span,
@@ -873,7 +873,7 @@ impl Analyser {
         &self,
         span: tcl_lexer::Span,
         scope_path: &[usize],
-    ) -> Option<crate::signature_scan::original_name::SourceOriginalNamespaceOperand> {
+    ) -> Option<tcl_binding::signature_scan::original_name::SourceOriginalNamespaceOperand> {
         self.head_identities
             .original_namespace_operand_at_span_in_source(
                 &tcl_lexer::SourceImage::document(&self.source),
@@ -884,7 +884,7 @@ impl Analyser {
                 let original = self.original_static_source_name_at_span(span)?;
                 (original.name_input().policy() == self.declaration_name_policy()?)
                     .then_some(())?;
-                crate::signature_scan::original_name::SourceOriginalNamespaceOperand::from_conditional_declaration(
+                tcl_binding::signature_scan::original_name::SourceOriginalNamespaceOperand::from_conditional_declaration(
                     original,
                     self.conditional_source_namespace_scope(scope_path)?,
                 )
@@ -895,7 +895,7 @@ impl Analyser {
         &self,
         scope_path: &[usize],
     ) -> Option<tcl_names::namespace::SignatureNamespaceScope> {
-        use crate::signature_scan::scope::SignatureSourceNameInput;
+        use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
         let policy = self.declaration_name_policy()?;
         let image = tcl_lexer::SourceImage::document(&self.source);
         let mut selected = self.declaration_namespace_scope(&[])?;
@@ -928,7 +928,7 @@ impl Analyser {
         tokens: &[Token],
         scope_path: &[usize],
     ) {
-        use crate::signature_scan::original_name::SourceNamespaceExport;
+        use tcl_binding::signature_scan::original_name::SourceNamespaceExport;
         let mut operands = Vec::new();
         for token in tokens.iter().take(args.len()).skip(1) {
             let Some(operand) = self.original_source_namespace_operand(token.span, scope_path)

@@ -28,7 +28,13 @@ impl InliningCompilerSvc {
     fn compile_script_with_ir(
         target: ScriptCompileTarget<'_>,
         profile: &'static DialectProfile,
-    ) -> Result<(tcl_bytecode::ModuleAsm, tcl_compiler::ir::Module), CompileError> {
+    ) -> Result<
+        (
+            tcl_bytecode::ModuleAsm,
+            tcl_binding::command_binding::ir::Module,
+        ),
+        CompileError,
+    > {
         // The document a fresh interpreter of `profile` runs, as the service
         // lowers one: a module lowered with no entry has no source purpose,
         // and the inliner proves nothing about it.
@@ -42,7 +48,7 @@ impl InliningCompilerSvc {
             std::sync::Arc::clone(&context),
             config,
         );
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
             registry.facts(),
             &input,
             config,
@@ -52,7 +58,7 @@ impl InliningCompilerSvc {
         options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
         options.native_compilation.mode =
             tcl_native_model::native_compilation::NativeCompilationMode::BytecodeObject;
-        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
             .for_bytecode_backend()
             .with_resolved_analysis_input(input.clone());
@@ -67,7 +73,7 @@ impl InliningCompilerSvc {
 }
 
 fn compiled_body_at_declaration<'a>(
-    ir: &tcl_compiler::ir::Module,
+    ir: &tcl_binding::command_binding::ir::Module,
     module: &'a tcl_bytecode::ModuleAsm,
     declaration: usize,
     report_name: &str,
@@ -101,7 +107,7 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             target,
             registry.facts(),
             config,
@@ -139,7 +145,7 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             target,
             registry.facts(),
             config,
@@ -224,7 +230,7 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_vm::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_module_for_bytecode_with_options(
             target.source,
             target.namespace,
             registry.facts(),

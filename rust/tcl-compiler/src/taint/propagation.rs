@@ -22,14 +22,14 @@ use super::definition_taint::{colour_from_rendered, evaluate_taint_def_at};
 use super::registry_colours::reg_colour;
 use super::source_context::{TaintPropagationInputs, TaintSourceContext};
 use super::{TaintCtx, TaintLattice};
-use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ir::Statement;
 use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::{SccpResult, cfg_order};
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::facts::FactView;
 
 /// True when any procedure reachable from the current function (the
@@ -217,11 +217,12 @@ pub(crate) fn propagate_taints(
     // resolution in `interproc_call_taint` is O(1) rather than
     // O(procedures) per call site. The solve's summaries take
     // precedence (their key set).
-    let known_procs: Option<HashSet<crate::ir::ProcedureId>> = match (taint_summaries, interproc) {
-        (Some(s), _) => Some(s.keys().copied().collect()),
-        (None, Some(ia)) => Some(ia.procedures.keys().copied().collect()),
-        (None, None) => None,
-    };
+    let known_procs: Option<HashSet<tcl_binding::command_binding::ir::ProcedureId>> =
+        match (taint_summaries, interproc) {
+            (Some(s), _) => Some(s.keys().copied().collect()),
+            (None, Some(ia)) => Some(ia.procedures.keys().copied().collect()),
+            (None, None) => None,
+        };
     let ctx = TaintCtx {
         registry,
         ssa,
@@ -473,7 +474,7 @@ pub(super) fn seed_entry_taints(
 /// block. Returns `true` if any lattice value changed.
 fn propagate_phi_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     bn: BlockId,
     preds: &FxHashMap<BlockId, FxHashSet<BlockId>>,
     sccp: &SccpResult,
@@ -534,7 +535,7 @@ fn propagate_phi_taints(
 pub(super) fn propagate_statement_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     block_id: BlockId,
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
@@ -567,7 +568,7 @@ pub(super) fn propagate_statement_taints(
             };
             // A name an opaque `switch`'s arms may write keeps the taint it had
             // when no arm runs.
-            if crate::ssa::has_arm_may_defs(stmt)
+            if tcl_lowering::ssa::has_arm_may_defs(stmt)
                 && ssa_stmt.may_defs.contains(&var)
                 && let Some(before) = ssa_stmt
                     .uses

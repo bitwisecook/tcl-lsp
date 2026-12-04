@@ -73,8 +73,10 @@ pub struct Analyser {
     pub source: Arc<str>,
     /// Static original words from this walk's genuine complete command
     /// vectors. Missing or conflicting producers never use a display name.
-    pub(super) original_static_source_names:
-        HashMap<Span, Option<crate::signature_scan::original_name::SourceOriginalNameOccurrence>>,
+    pub(super) original_static_source_names: HashMap<
+        Span,
+        Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence>,
+    >,
     /// The resolved dialect profile — the ingest identity
     /// (dialect-profile-model.md §2.4). Set once at the top of
     /// [`Self::analyse`] from the caller's dialect string via
@@ -85,7 +87,7 @@ pub struct Analyser {
     pub profile: &'static tcl_dialect::DialectProfile,
     /// The grammar the **ingress** resolved for this document — the
     /// environment's
-    /// [`grammar`](crate::environment_ingress::DocumentEnvironment::grammar),
+    /// [`grammar`](tcl_model::environment_ingress::DocumentEnvironment::grammar),
     /// set beside [`Self::profile`] by [`Self::resolve_walk_environment`].
     /// `None` when the walk was set up from a profile directly (tests, and
     /// any host that hands the analyser a profile rather than a name), in
@@ -107,10 +109,10 @@ pub struct Analyser {
     pub(super) unit_profile: Option<&'static tcl_dialect::DialectProfile>,
     /// The resolved document environment: set beside [`Self::profile`] at
     /// each `analyse*` ingress by
-    /// [`crate::environment_ingress::resolve_environment`]. The profile
+    /// [`tcl_model::environment_ingress::resolve_environment`]. The profile
     /// above is *derived from* this resolution; availability queries go
     /// through [`Self::analysis_context`] rather than the profile.
-    pub(super) environment: Option<crate::environment_ingress::DocumentEnvironment>,
+    pub(super) environment: Option<tcl_model::environment_ingress::DocumentEnvironment>,
     /// The registry generation this walk reads — the per-context
     /// [`tcl_registry::model::ContextRegistry`] carrying both the
     /// availability context and the (possibly pack-overlaid) command
@@ -152,7 +154,7 @@ pub struct Analyser {
     pub last_comment: String,
     /// Genuine lexical definition parent during its member inventory only.
     pub(super) original_class_definition_body:
-        Option<Arc<crate::registry_invocation::OriginalSourceScriptBody>>,
+        Option<Arc<tcl_binding::registry_invocation::OriginalSourceScriptBody>>,
     /// Source-file path (for the LSP `Diagnostic.uri` field), or
     /// `None` when analysing in-memory text.
     pub file_path: Option<String>,
@@ -356,7 +358,8 @@ pub struct Analyser {
     /// Exact evaluated-body entry for a reanchored single-command list script.
     /// The display span remains authored; semantic origin and phase belong to
     /// the retained body invocation, rather than the list construction site.
-    pub evaluated_body_invocation: Option<(u32, crate::command_binding::SourceInvocationBinding)>,
+    pub evaluated_body_invocation:
+        Option<(u32, tcl_binding::command_binding::SourceInvocationBinding)>,
     /// Whether **E207** (nesting depth exceeds the analysis limit — see
     /// `commands::MAX_BODY_DEPTH`) has already been emitted for this walk.
     /// The depth cap trips once per nested body past the limit — on
@@ -421,7 +424,7 @@ pub struct Analyser {
     ///
     /// Populated once by [`Self::finalise_invocation_resolutions`] from the
     /// already-settled `command_invocations`, and consulted by
-    /// [`crate::command_binding::SourceInvocationBinding::selected_slot_presence`] when the call site under test is itself
+    /// [`tcl_binding::command_binding::SourceInvocationBinding::selected_slot_presence`] when the call site under test is itself
     /// nested inside a body: a proven invocation of the *enclosing*
     /// definition that ran before a later unconditional deletion means that
     /// invocation's own nested calls already resolved (`proc helper {}`,
@@ -650,13 +653,13 @@ pub struct Analyser {
     /// folding (a `rename` buried in a proc body later in the file can fire
     /// before an earlier `set`'s consumer runs). This oracle is the same
     /// whole-module, flow-insensitive
-    /// [`crate::command_binding::scan_module_command_mutations`] scan the
+    /// [`tcl_binding::command_binding::scan_module_command_mutations`] scan the
     /// optimiser's O129 fold gates on, built on first demand (the fold is
     /// attempted only for a `set VAR [cmd …]` whose head could actually
-    /// fold — see [`crate::const_subst::head_may_fold`]) and cached for the
+    /// fold — see [`tcl_lowering::const_subst::head_may_fold`]) and cached for the
     /// rest of the run. `None` = not built yet this run.
     pub(super) command_trust:
-        Option<std::sync::Arc<crate::command_binding::ModuleCommandMutations>>,
+        Option<std::sync::Arc<tcl_binding::command_binding::ModuleCommandMutations>>,
     /// The "known command" universe for unclosed-delimiter recovery: the
     /// active registry's names plus every proc / class / command-alias the
     /// document itself defines. Populated alongside `registry` at the top
@@ -688,7 +691,7 @@ pub struct Analyser {
     /// rather than a thread-local.
     pub declared_commands: Option<tcl_registry::model::DeclaredSurface>,
     /// The document's statically proven command-identity facts
-    /// ([`crate::realm`]) — which registry command each head spelling
+    /// ([`tcl_binding::realm`]) — which registry command each head spelling
     /// really names, folding in `namespace import`, `interp alias`, `rename`,
     /// and a built-in-shadowing `proc`.  Rebuilt alongside
     /// [`Self::registry`] at the top of every entry point so a per-proc
@@ -696,7 +699,7 @@ pub struct Analyser {
     /// bindings rather than their written spellings.  Empty
     /// outside an active analysis run, and for the overwhelmingly common
     /// document that binds nothing.
-    pub head_identities: crate::realm::CommandBindingRealm,
+    pub head_identities: tcl_binding::realm::CommandBindingRealm,
     /// Sorted byte offsets of every ``\n`` in [`Self::source`],
     /// precomputed at the top of [`Self::analyse`] /
     /// [`Self::analyse_chunked`] / [`Self::analyse_commands`] so
@@ -829,7 +832,7 @@ pub struct Analyser {
     /// `::tk::Megawidget` is a metaclass, so with no index it abstains and
     /// records nothing.  Each entry is the factory description
     /// the metaclass's *own* document derived
-    /// ([`super::types::ClassDef::factory`]), so the consuming walk classifies
+    /// ([`tcl_binding::declarations::ClassDef::factory`]), so the consuming walk classifies
     /// the call from a proved fact rather than its shape.  `None` — the
     /// default, and every single-file analysis — keeps the abstention exactly
     /// as it was.
@@ -905,8 +908,8 @@ pub struct Analyser {
     pub(super) prebuilt_realm: Option<Box<PrebuiltRealm>>,
     /// Driver-supplied execution entry shared by realm, lowering and diagnostics.
     pub(super) source_analysis_entry:
-        Option<std::sync::Arc<crate::command_binding::SourceAnalysisEntry>>,
-    source_region_override: Option<crate::command_binding::OriginalSourceConditionalRegion>,
+        Option<std::sync::Arc<tcl_binding::command_binding::SourceAnalysisEntry>>,
+    source_region_override: Option<tcl_binding::command_binding::OriginalSourceConditionalRegion>,
     /// When `Some`, an isolated proc-body analysis (the per-item path) records
     /// every qualified (`::` / `static::`) variable read that fell through to
     /// the (empty) enclosing global scope here, instead of dropping it.  The

@@ -39,7 +39,7 @@ fn branch_nested_sink_uses_retained_expression_and_read_owners() {
     );
 
     let mut detached = unit.clone();
-    detached.ir_module.retained_source_bindings = None;
+    detached.ir_module.facts.retained_source_bindings = None;
     let warnings = find_taint_warnings_for_cu(&detached, registry.facts(), Some(profile));
     assert!(
         warnings

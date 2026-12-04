@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tcl_lsp_core::code_actions as core_code_actions;
+use tcl_ide_edit::code_actions as core_code_actions;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use crate::diagnostics::{
@@ -78,7 +78,8 @@ impl Backend {
             });
             // JSON serialization escapes NUL and control characters. Each
             // descriptive string is at most 512 Unicode scalar values.
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::INFO, format!("[pack-notice-trace] {row}"))
                 .await;
         }
@@ -183,13 +184,17 @@ impl Backend {
         // files rejoin the installed pack publication and provider source at
         // the synchronous enqueue boundary below.
         let session_dialect = self.session_dialect().await;
-        let session_profile = tcl_lsp_core::profile_for_dialect(&session_dialect);
+        let session_profile = tcl_registry::model::ingress::profile_for_dialect(&session_dialect);
         let registry = overlays
             .iter()
             .find(|(profile, _)| profile.name == session_profile.name)
             .map(|(_, registry)| Arc::clone(registry));
         for uri in touched {
-            let docs = self.documents.lock("publish_spec_pack_notices").await;
+            let docs = self
+                .session
+                .documents
+                .lock("publish_spec_pack_notices")
+                .await;
             if let Some(document) = docs.get(&uri) {
                 let dialect = document.dialect.clone();
                 drop(docs);
@@ -201,7 +206,7 @@ impl Backend {
             };
             // Keep both the closed-document decision and the installed pack
             // generation through the final provider/source rejoin and enqueue.
-            let published = self.spec_packs.lock().await;
+            let published = self.session.packs.published.lock().await;
             if published.seq != seq || !Arc::ptr_eq(&published.packs, packs) {
                 continue;
             }
@@ -226,7 +231,7 @@ impl Backend {
                                 pack_seq: seq,
                                 packs,
                                 registry,
-                                store: self.store.as_ref(),
+                                store: self.session.store.as_ref(),
                             },
                             Vec::new(),
                             |diagnostics| {
@@ -262,13 +267,18 @@ impl Backend {
             let Some((origin, bytes)) = selected.pop() else {
                 return Ok(None);
             };
-            if self.store.validate_source_path_origin(origin).is_err() {
+            if self
+                .session
+                .store
+                .validate_source_path_origin(origin)
+                .is_err()
+            {
                 return Ok(None);
             }
             let Ok(source) = std::str::from_utf8(bytes) else {
                 return Ok(None);
             };
-            if !matches!(self.store.read_to_string(&notice.path), Ok(current) if current == source)
+            if !matches!(self.session.store.read_to_string(&notice.path), Ok(current) if current == source)
             {
                 return Ok(None);
             }
@@ -281,8 +291,10 @@ impl Backend {
             else {
                 return Ok(None);
             };
-            if admission.check_current(self.store.as_ref()).is_err()
-                || !matches!(self.store.read_to_string(&notice.path), Ok(current) if current.as_str() == source.as_ref())
+            if admission
+                .check_current(self.session.store.as_ref())
+                .is_err()
+                || !matches!(self.session.store.read_to_string(&notice.path), Ok(current) if current.as_str() == source.as_ref())
             {
                 return Ok(None);
             }
@@ -302,7 +314,7 @@ impl Backend {
                     .analyse_with_workspace_classes(
                         &uri,
                         source,
-                        tcl_lsp_core::profile_for_dialect("spectcl"),
+                        tcl_registry::model::ingress::profile_for_dialect("spectcl"),
                     )
                     .await?;
                 core_code_actions::ContextDiagnosticData::from_spec_pack_notice(subject, &analysis)

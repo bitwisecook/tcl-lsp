@@ -21,6 +21,7 @@
 use super::compilation_units::document_compilation_unit;
 use super::{SourceFile, TclDb};
 use std::sync::Arc;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::DeclaredSurface;
 
@@ -128,7 +129,7 @@ pub fn merged_workspace_procedure_declarations(
 #[salsa::tracked(returns(clone))]
 pub fn world_preserving_procedure_stubs(db: &dyn TclDb, file: SourceFile) -> Arc<Vec<String>> {
     let unit = document_compilation_unit(db, file);
-    let Some(bindings) = unit.ir_module.retained_source_bindings.as_deref() else {
+    let Some(bindings) = unit.ir_module.facts.retained_source_bindings.as_deref() else {
         return Arc::default();
     };
     let Some(grammar) = unit.ir_module.parameter_grammar() else {

@@ -100,6 +100,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::codegen::wasm::{
     SemanticOptimisationPassId, WasmCodegenPlan, WasmCompileOptions, compile_wasm,
 };
@@ -558,7 +559,7 @@ fn report_actual_native_admission(
     unit: &CompilationUnit,
     output: &tcl_codegen::codegen::wasm::WasmCompilation,
 ) {
-    use tcl_compiler::native_compilation_admission::{
+    use tcl_binding::native_compilation_admission::{
         NativeCompilationAdmissionScope, script_admission_plan,
     };
     eprintln!(
@@ -572,11 +573,14 @@ fn report_actual_native_admission(
             .is_some(),
         output.native.functions.len(),
         output.native.enabled,
-        unit.ir_module.source_entry.native_entry.is_some(),
-        unit.ir_module.source_entry.compiled_variable_provider,
-        unit.ir_module.source_entry.native_compilation,
-        unit.ir_module.original_native_declaration_body_units.len(),
-        unit.ir_module.retained_source_bindings.is_some(),
+        unit.ir_module.source_entry().native_entry.is_some(),
+        unit.ir_module.source_entry().compiled_variable_provider,
+        unit.ir_module.source_entry().native_compilation,
+        unit.ir_module
+            .facts
+            .original_native_declaration_body_units
+            .len(),
+        unit.ir_module.facts.retained_source_bindings.is_some(),
         unit.ir_module.source_metadata_input.is_some(),
     );
     eprintln!("CCG_WASM_PLAN {:?}", output.plan);

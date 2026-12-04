@@ -18,8 +18,7 @@
 
 //! Every per-URI cache borrowed as one group, and the retirement of a URI's state.
 
-use super::DocumentSourceResult;
-use super::path_admission::DocumentPathAdmission;
+use super::{DocumentPathAdmission, DocumentSourceResult};
 use crate::{
     AdmittedDiskBatch, Arc, Backend, BackendState, DiskRemovalPolicy, EnrichedRefreshAsked,
     HashMap, HashSet, Mutex, SemanticTokensCache, Uri, WorkspaceClassAnalysis, vfs,
@@ -35,13 +34,13 @@ use crate::{
 /// otherwise leaves one map uncleared behind a rename or a folder removal while
 /// every other retirement path clears it.
 struct PerUriCaches<'a> {
-    /// [`crate::BackendState::autoloaded_library_uris`] — keyed by `uri.as_str()`.
+    /// [`tcl_lsp_session::workspace_state::WorkspaceState::autoloaded_library_uris`] — keyed by `uri.as_str()`.
     pub(in super::super) autoloaded_library_uris: &'a Arc<Mutex<HashSet<String>>>,
-    /// [`crate::BackendState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
+    /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
     pub(in super::super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
-    /// [`crate::BackendState::last_semantic_tokens`].
+    /// [`crate::TokenState::last_semantic_tokens`].
     pub(in super::super) last_semantic_tokens: &'a SemanticTokensCache,
-    /// [`crate::BackendState::semantic_tokens_refresh_asked`].
+    /// [`crate::TokenState::semantic_tokens_refresh_asked`].
     pub(in super::super) semantic_tokens_refresh_asked: &'a EnrichedRefreshAsked,
     /// [`crate::BackendState::workspace_class_analyses`].
     pub(in super::super) workspace_class_analyses:
@@ -121,16 +120,9 @@ impl Backend {
     /// Borrow the per-URI caches as one group, classifying every other
     /// `Backend` field on the way past.
     ///
-    /// The `let BackendState { … }` below names **every** shared field, so adding one to
-    /// `BackendState` is a compile error here until the author has decided whether it
-    /// is keyed by a document URI.  That is deliberately stronger than grouping
-    /// the caches into an owned nested struct (the `DocumentRecords::clear`
-    /// technique this borrows, in `tcl-lsp-core`'s `workspace_index`): a nested
-    /// struct only catches a field added *inside* the group, whereas a new
-    /// per-URI map is by definition added to `BackendState` first, which is exactly
-    /// the case that must not slip through.  Moving the five fields into an
-    /// owned struct would also rewrite dozens of unrelated access sites for no
-    /// extra safety.
+    /// The exhaustive destructure classifies every shared field, including
+    /// fields in the session's owned state parts. A new field must identify
+    /// its retirement owner before this function compiles.
     ///
     /// The classification, by field:
     ///
@@ -151,72 +143,56 @@ impl Backend {
     ///   claim released by [`ConvergenceGuard`] on drop), and `workspace_index`
     ///   (URI-keyed, but the cross-document index — removed under its own write
     ///   lock, batched where the caller has several URIs).
+    /// - **Per-document settings owned by the host session.** Entries in
+    ///   `document_dialect_overrides` survive retirement and are cleared by
+    ///   the command that set them.
     /// - **Keyed by *folder* URI, not document URI** — untouched by a document
     ///   retirement: `workspace_folders`, `folder_dialects`, `folder_configs`,
     ///   `folder_db_configs`, `folder_db_config_tombstones`.
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
-    #[allow(clippy::too_many_lines)] // one binding per BackendState field, by design
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
+        Self::classify_per_uri_caches(self.state.as_ref());
+        PerUriCaches {
+            autoloaded_library_uris: &self.state.session.workspace.autoloaded_library_uris,
+            rehomed_source_seeds: &self.state.session.workspace.rehomed_source_seeds,
+            last_semantic_tokens: &self.state.session.tokens.last_semantic_tokens,
+            semantic_tokens_refresh_asked: &self.state.session.tokens.semantic_tokens_refresh_asked,
+            workspace_class_analyses: &self.state.workspace_class_analyses,
+        }
+    }
+
+    fn classify_per_uri_caches(state: &BackendState) {
+        Self::classify_session(&state.session);
         let BackendState {
             // The group.
-            autoloaded_library_uris,
-            rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
-            workspace_class_analyses,
+            session: _,
+            workspace_class_analyses: _,
             // Per-URI, owned by a dedicated path (see the doc comment).
-            documents: _,
             diag_slots: _,
-            workspace_index: _,
             original_declaration_registry: _,
-            db_files: _,
             source_path_admissions: _,
-            db_tombstones: _,
-            db_project_members: _,
             pull_diag_cache: _,
             closed_diag_gen: _,
             closed_diag_order: _,
-            semantic_tokens_convergence: _,
-            // Owned by the host session that installed it, not by any one
-            // document lifetime — cleared only by the command that set it.
-            document_dialect_overrides: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
-            external_pack_watch_globs: _,
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
-            pack_source_extensions: _,
             // Keyed by folder URI.
-            workspace_folders: _,
-            folder_dialects: _,
             folder_configs: _,
-            folder_db_configs: _,
-            folder_db_config_tombstones: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
-            client: _,
             diagnostic_publisher: _,
             document_transforms: _,
-            default_dialect: _,
-            default_dialect_explicit: _,
-            warned_session_dialect: _,
-            session_dialect_override: _,
-            config_reload: _,
             non_ascii_mode: _,
             disabled_diagnostics: _,
             diagnostics_exclude: _,
             policy_layers: _,
-            package_resolver: _,
             recovery_names: _,
-            workspace_scan_gate: _,
-            workspace_scan_ready: _,
             rehoming_gate: _,
             original_source_view_build_gate: _,
             original_source_views: _,
-            discovered_tcl: _,
-            editor_library_paths: _,
-            workspace_scan_max_files: _,
             package_prefer_latest_default: _,
             package_provides: _,
             script_encoding: _,
@@ -225,10 +201,8 @@ impl Backend {
             spec_pack_paths: _,
             workspace_trust: _,
             view_only_schemes: _,
-            spec_packs: _,
             spec_pack_reload: _,
             studio_sources: _,
-            spec_pack_reload_seq: _,
             bigip_version: _,
             declared_targets: _,
             generic_variable_patterns: _,
@@ -236,26 +210,14 @@ impl Backend {
             feature_toggles: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
-            // Not keyed by URI for retirement purposes: every hit is checked
-            // against its document's full input revision, and the LRU bound
-            // retires the rest.
-            fresh_analysis_cache: _,
-            analyser_inputs_gate: _,
             edit_barrier_stall_reported: _,
             optimiser_profile: _,
             line_length: _,
             style_line_length: _,
-            db: _,
-            db_project: _,
-            db_config: _,
             client_supports_pull_diagnostics: _,
             client_supports_relative_watch_patterns: _,
             conditional_variable_rename_supported: _,
-            environment_notice: _,
-            class_factory_generation: _,
-            semantic_tokens_refresh_pending: _,
             warm_task: _,
-            edit_order: _,
             watched_file_change_gate: _,
             disk_publication_gate: _,
             live_publication_advanced: _,
@@ -263,15 +225,72 @@ impl Backend {
             live_publication_generation: _,
             live_publication_uri_generations: _,
             live_publication_gate: _,
+        } = state;
+    }
+
+    fn classify_session<P>(
+        session: &crate::Session<crate::DocumentState, P, crate::SessionAnalysisCache>,
+    ) {
+        let crate::Session {
+            workspace:
+                tcl_lsp_session::workspace_state::WorkspaceState {
+                    autoloaded_library_uris: _,
+                    rehomed_source_seeds: _,
+                    workspace_index: _,
+                    package_resolver: _,
+                    discovered_tcl: _,
+                    editor_library_paths: _,
+                    workspace_scan_max_files: _,
+                    workspace_folders: _,
+                    workspace_scan_gate: _,
+                    workspace_scan_ready: _,
+                    class_factory_generation: _,
+                },
+            tokens:
+                crate::TokenState {
+                    last_semantic_tokens: _,
+                    semantic_tokens_refresh_asked: _,
+                    semantic_tokens_convergence: _,
+                    semantic_tokens_refresh_pending: _,
+                },
+            database:
+                crate::DbState {
+                    // Retired by the database's publication path.
+                    db_files: _,
+                    db_tombstones: _,
+                    db_project_members: _,
+                    // Keyed by folder URI.
+                    folder_db_configs: _,
+                    folder_db_config_tombstones: _,
+                    // Session-wide inputs and guards.
+                    analyser_inputs_gate: _,
+                    db: _,
+                    db_project: _,
+                    db_config: _,
+                },
+            dialects:
+                tcl_lsp_session::dialect_state::DialectState {
+                    // Owned by the host session that installed it.
+                    document_dialect_overrides: _,
+                    // Keyed by folder URI.
+                    folder_dialects: _,
+                    // Session-wide settings and warning state.
+                    default_dialect: _,
+                    default_dialect_explicit: _,
+                    warned_session_dialect: _,
+                    session_dialect_override: _,
+                },
+            documents: _,
+            client: _,
+            edit_order: _,
+            environment_notice: _,
             store: _,
-        } = self.state.as_ref();
-        PerUriCaches {
-            autoloaded_library_uris,
-            rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
-            workspace_class_analyses,
-        }
+            packs: _,
+            configuration_reload: _,
+            // Every hit checks the document's full input revision. The LRU
+            // bounds entries that are no longer read.
+            fresh_analysis_cache: _,
+        } = session;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry
@@ -295,7 +314,7 @@ impl Backend {
         }
         let retained = admissions.iter().map(Arc::as_ref).collect::<Vec<_>>();
         self.per_uri_caches()
-            .forget(uris, &retained, self.store.as_ref())
+            .forget(uris, &retained, self.session.store.as_ref())
             .await?;
         for (uri, admission) in uris.iter().zip(admissions) {
             self.evict_diag_slot(uri, admission).await?;
@@ -324,7 +343,7 @@ impl Backend {
         uri: &Uri,
         admission: Arc<DocumentPathAdmission>,
     ) -> DocumentSourceResult<()> {
-        admission.check_for(uri, self.store.as_ref())?;
+        admission.check_for(uri, self.session.store.as_ref())?;
         let batch = AdmittedDiskBatch {
             removal_admissions: vec![Arc::clone(&admission)],
             ..Default::default()
@@ -341,7 +360,7 @@ impl Backend {
             self.forget_uri_states(std::slice::from_ref(uri), std::slice::from_ref(&admission))
                 .await?;
         }
-        admission.check_for(uri, self.store.as_ref())?;
+        admission.check_for(uri, self.session.store.as_ref())?;
         self.clear_closed_diagnostics(uri).await;
         Ok(())
     }

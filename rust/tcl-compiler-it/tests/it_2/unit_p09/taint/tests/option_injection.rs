@@ -19,6 +19,7 @@
 //! T102: option positions, `--` terminators, tight spans, fixes, and calls reached through aliases and renames.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn source_option_context() -> std::sync::Arc<tcl_registry::model::ContextRegistry> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -421,7 +422,7 @@ fn t102_fires_through_a_rename() {
 fn native_source_option_warnings_keep_original_schema_and_terminator() {
     crate::install_surfaces();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
@@ -452,9 +453,12 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
             &input,
         )
         .with_interprocedural(registry.facts(), Some(profile));
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
+        assert!(unit.ir_module.source_entry().native_entry.is_none());
         assert_eq!(
-            unit.ir_module.original_native_declaration_body_units.len(),
+            unit.ir_module
+                .facts
+                .original_native_declaration_body_units
+                .len(),
             1
         );
         let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile));
@@ -467,13 +471,13 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
         );
         if expected {
             let mut missing = unit.clone();
-            missing.ir_module.retained_source_bindings = None;
+            missing.ir_module.facts.retained_source_bindings = None;
             assert!(
                 find_taint_warnings_for_cu(&missing, registry.facts(), Some(profile))
                     .iter()
                     .all(|warning| warning.code != DiagCode::T102)
             );
-            let foreign = tcl_compiler::environment_ingress::resolve_environment("tcl9.0")
+            let foreign = tcl_model::environment_ingress::resolve_environment("tcl9.0")
                 .default_context_registry();
             assert!(
                 find_taint_warnings_for_cu(&unit, foreign.commands().facts(), Some(profile))

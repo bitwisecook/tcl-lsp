@@ -22,43 +22,57 @@ The checker tables are derived from F5 source and stay outside the repository: t
 verdict only for the cells where it disagrees with the measured loader, and otherwise only whether a cell has a
 checker profile dependency (which list a cell falls in).
 """
+
 import argparse
 import collections
 import json
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     for a in ("oracle", "matrix", "registry", "out"):
         ap.add_argument("--" + a, required=True)
     a = ap.parse_args()
 
     oracle, oprof = {}, {}
-    for line in open(a.oracle):
-        f = line.rstrip("\n").split("\t")
-        if len(f) >= 3:
-            oracle[(f[0], f[1])] = f[2]
-            oprof[(f[0], f[1])] = f[3].strip() if len(f) > 3 else ""
-    mx = json.load(open(a.matrix))
+    with open(a.oracle) as _file_stream:
+        for line in _file_stream:
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 3:
+                oracle[(f[0], f[1])] = f[2]
+                oprof[(f[0], f[1])] = f[3].strip() if len(f) > 3 else ""
+    with open(a.matrix) as _json_stream:
+        mx = json.load(_json_stream)
     cmds = mx["commands"]
     loader = {}
     for e in mx["events"]:
-        inv = set(mx["invalid"].get(e, [])); warn = set(mx["invalid_warn"].get(e, []))
+        inv = set(mx["invalid"].get(e, []))
+        warn = set(mx["invalid_warn"].get(e, []))
         for i, c in enumerate(cmds):
-            loader[(e, c)] = "invalid" if i in inv else "invalid-warn" if i in warn else "valid"
+            loader[(e, c)] = (
+                "invalid" if i in inv else "invalid-warn" if i in warn else "valid"
+            )
     reg = {}
-    for line in open(a.registry):
-        r = json.loads(line)
-        if r.get("in_registry"):
-            reg[r["name"]] = set(r.get("legal_events") or [])
+    with open(a.registry) as _file_stream:
+        for line in _file_stream:
+            r = json.loads(line)
+            if r.get("in_registry"):
+                reg[r["name"]] = set(r.get("legal_events") or [])
 
     events = sorted(mx["events"])
     o_cmds = {c for _, c in oracle}
     common = sorted(set(cmds) & o_cmds & set(reg))
     rep: dict = {
         "inputs": {"oracle": a.oracle, "matrix": a.matrix, "registry": a.registry},
-        "events": len(events), "commands": {"matrix": len(cmds), "oracle": len(o_cmds), "registry": len(reg),
-                                            "common": len(common)},
+        "events": len(events),
+        "commands": {
+            "matrix": len(cmds),
+            "oracle": len(o_cmds),
+            "registry": len(reg),
+            "common": len(common),
+        },
         "only_in": {
             "matrix_not_oracle": sorted(set(cmds) - o_cmds),
             "matrix_not_registry": sorted(set(cmds) - set(reg)),
@@ -75,21 +89,40 @@ def main() -> int:
     ro_dis = collections.Counter()
     for c in common:
         for e in events:
-            o = oracle.get((e, c)); l = loader[(e, c)]; r = e in reg[c]
+            o = oracle.get((e, c))
+            l = loader[(e, c)]
+            r = e in reg[c]
             if o is None:
                 continue
             conf[(o, l, "legal" if r else "illegal")] += 1
             if o != l:
-                ol_dis.append({"event": e, "command": c, "oracle": o, "loader": l, "registry": "legal" if r else "illegal",
-                               "oracle_profiles": oprof[(e, c)]})
+                ol_dis.append(
+                    {
+                        "event": e,
+                        "command": c,
+                        "oracle": o,
+                        "loader": l,
+                        "registry": "legal" if r else "illegal",
+                        "oracle_profiles": oprof[(e, c)],
+                    }
+                )
             if r and l == "invalid":
                 rl_perm.append({"event": e, "command": c})
             if not r and loads(l):
-                (rl_strict_prof if oprof[(e, c)] else rl_strict_noprof).append({"event": e, "command": c, "loader": l})
+                (rl_strict_prof if oprof[(e, c)] else rl_strict_noprof).append(
+                    {"event": e, "command": c, "loader": l}
+                )
             if loads(o) != r:
-                ro_dis["registry-legal/oracle-invalid" if r else "registry-illegal/oracle-loads"] += 1
+                ro_dis[
+                    "registry-legal/oracle-invalid"
+                    if r
+                    else "registry-illegal/oracle-loads"
+                ] += 1
 
-    rep["confusion"] = [{"oracle": k[0], "loader": k[1], "registry": k[2], "cells": v} for k, v in sorted(conf.items())]
+    rep["confusion"] = [
+        {"oracle": k[0], "loader": k[1], "registry": k[2], "cells": v}
+        for k, v in sorted(conf.items())
+    ]
     rep["cells"] = sum(conf.values())
     rep["oracle_vs_loader"] = {"disagree": len(ol_dis), "cells": ol_dis}
 
@@ -98,17 +131,28 @@ def main() -> int:
         return [{key: k, "cells": v} for k, v in g.most_common()]
 
     rep["registry_vs_loader"] = {
-        "registry_legal_loader_invalid": {"count": len(rl_perm), "by_command": group(rl_perm, "command"),
-                                          "by_event": group(rl_perm, "event"), "cells": rl_perm},
+        "registry_legal_loader_invalid": {
+            "count": len(rl_perm),
+            "by_command": group(rl_perm, "command"),
+            "by_event": group(rl_perm, "event"),
+            "cells": rl_perm,
+        },
         "registry_illegal_loader_loads_with_profile_dep": {
-            "count": len(rl_strict_prof), "by_command": group(rl_strict_prof, "command"),
-            "by_event": group(rl_strict_prof, "event"), "cells": rl_strict_prof},
+            "count": len(rl_strict_prof),
+            "by_command": group(rl_strict_prof, "command"),
+            "by_event": group(rl_strict_prof, "event"),
+            "cells": rl_strict_prof,
+        },
         "registry_illegal_loader_loads_no_profile_dep": {
-            "count": len(rl_strict_noprof), "by_command": group(rl_strict_noprof, "command"),
-            "by_event": group(rl_strict_noprof, "event"), "cells": rl_strict_noprof},
+            "count": len(rl_strict_noprof),
+            "by_command": group(rl_strict_noprof, "command"),
+            "by_event": group(rl_strict_noprof, "event"),
+            "cells": rl_strict_noprof,
+        },
     }
     rep["registry_vs_oracle"] = dict(ro_dis)
-    json.dump(rep, open(a.out, "w"), separators=(",", ":"))
+    with open(a.out, "w") as _json_stream:
+        json.dump(rep, _json_stream, separators=(",", ":"))
     print("cells", rep["cells"], "common commands", len(common), "events", len(events))
     print("oracle vs loader disagreements", len(ol_dis))
     print("registry legal / loader invalid", len(rl_perm))

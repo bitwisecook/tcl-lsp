@@ -34,9 +34,9 @@ No BIG-IP appliance result is attached for this precise native source question.
 
 ## Consumer bindings
 
-- `original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement` (linked): Refuse replacement when an upvar alias store changes the selected original cell. This source consumer assertion is independent of the recorded native shell outcomes. [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs)
+- `original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement` (linked): Refuse replacement when an upvar alias store changes the selected original cell. This source consumer assertion is independent of the recorded native shell outcomes. [rust/tcl-lsp-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-it/tests/core_units/refactor.rs)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/file](../../../../rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/file)
-- [rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/stdin](../../../../rust/tcl-lsp-core/tests/data/native_inline_variable_semantics/stdin)
+- [rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/file](../../../../rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/file)
+- [rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/stdin](../../../../rust/tcl-lsp-it/tests/data/native_inline_variable_semantics/stdin)

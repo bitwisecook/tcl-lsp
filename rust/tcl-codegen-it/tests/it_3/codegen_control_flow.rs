@@ -19,10 +19,10 @@
 use tcl_codegen::codegen::{CodegenCtx, Op};
 use tcl_lexer::Span;
 
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_codegen::codegen::Operand;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function as CfgFunction;
-use tcl_compiler::ir::Statement;
 use tcl_registry::CommandRegistry;
 use tcl_registry::Traits;
 

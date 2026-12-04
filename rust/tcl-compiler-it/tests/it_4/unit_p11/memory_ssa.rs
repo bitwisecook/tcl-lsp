@@ -16,9 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashMap;
-use tcl_compiler::cfg::BlockId;
-use tcl_compiler::memory_ssa::*;
-use tcl_compiler::ssa::SsaFunction;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::place_bridge::is_clobber;
+use tcl_lowering::memory_ssa::*;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 
@@ -26,7 +27,7 @@ use tcl_registry::model::semantic::SemanticContext;
 fn opaque_native_call_retains_unknown_accesses_without_invented_named_definitions() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let native = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
+    let native = tcl_binding::command_binding::ir::native_call_for_test(b"opaque \xff");
     assert!(native.has_opaque_native_accesses());
     assert!(is_clobber(&native, registry.facts(), Some(test_context())));
     assert!(statement_has_wildcard_aliasing(
@@ -35,14 +36,14 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
         Some(test_context())
     ));
     assert_eq!(
-        tcl_compiler::ssa::defs_of_with_registry(&native, Some(registry.facts())),
+        tcl_lowering::ssa::defs_of_with_registry(&native, Some(registry.facts())),
         [] as [std::string::String; 0]
     );
-    let mut scanner = tcl_compiler::var_refs::VarReferenceScanner::new(
-        tcl_compiler::var_refs::VarScanOptions::default(),
+    let mut scanner = tcl_binding::var_refs::VarReferenceScanner::new(
+        tcl_binding::var_refs::VarScanOptions::default(),
     );
     assert_eq!(
-        tcl_compiler::ssa::uses_of(&native, &mut scanner, registry.facts()),
+        tcl_lowering::ssa::uses_of(&native, &mut scanner, registry.facts()),
         [] as [std::string::String; 0]
     );
     assert!(native.source_edit_span().is_none());
@@ -52,26 +53,26 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
         registry.profile()
     ));
 
-    let mut context = tcl_compiler::var_resolve::ResolveContext::for_function("::f");
+    let mut context = tcl_binding::var_resolve::ResolveContext::for_function("::f");
     assert_eq!(
-        tcl_compiler::place_bridge::read_places(&native, &context, registry.facts()),
+        tcl_binding::place_bridge::read_places(&native, &context, registry.facts()),
         [tcl_names::place::unknown_top()]
     );
     assert_eq!(
-        tcl_compiler::place_bridge::statement_mutation_places(&native, &context, registry.facts()),
+        tcl_binding::place_bridge::statement_mutation_places(&native, &context, registry.facts()),
         [tcl_names::place::unknown_top()]
     );
     assert!(!context.dynamic_bindings);
-    tcl_compiler::variable_bindings::transfer_statement(&mut context, &native, registry.facts());
+    tcl_binding::variable_bindings::transfer_statement(&mut context, &native, registry.facts());
     assert!(context.dynamic_bindings);
     let ssa = make_ssa_with_entry_stmts(vec![native.clone()]);
     let memory = build_memory_ssa(&ssa, registry.facts(), Some(test_context()));
     assert!(memory.has_wildcard_aliasing);
     assert_eq!(memory.count_clobbers, 1);
     assert_eq!(memory.count_defs, 0);
-    let script = tcl_compiler::ir::Script {
+    let script = tcl_binding::command_binding::ir::Script {
         statements: vec![native],
-        ..tcl_compiler::ir::Script::default()
+        ..tcl_binding::command_binding::ir::Script::default()
     };
     assert!(matches!(
         tcl_compiler::executable_ir::build_linear_executable_ir(
@@ -92,12 +93,15 @@ fn test_context() -> SemanticContext {
     SemanticContext::for_environment("tcl8.6")
 }
 
-fn literal_tokens(command: &str, args: &[String]) -> tcl_compiler::ir::CommandTokens {
+fn literal_tokens(
+    command: &str,
+    args: &[String],
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let words: Vec<String> = std::iter::once(command.to_owned())
         .chain(args.iter().cloned())
         .collect();
     let span = tcl_lexer::Span::new(0, 0);
-    tcl_compiler::ir::CommandTokens {
+    tcl_binding::command_binding::ir::CommandTokens {
         argv: vec![span; words.len()],
         argv_texts: words.clone(),
         word_exprs: words
@@ -112,11 +116,7 @@ fn literal_tokens(command: &str, args: &[String]) -> tcl_compiler::ir::CommandTo
         all_tokens: vec![span; args.len().saturating_add(1)],
         expand_word: None,
         synthetic: None,
-        evaluated_body: None,
-        source_binding: None,
-        nested_bindings: std::sync::Arc::default(),
-        variable_accesses: Vec::new(),
-        hosted_taint_context: None,
+        facts: tcl_binding::command_binding::ir_facts::InvocationBinding::default(),
         source_bpf_command: None,
     }
 }
@@ -193,7 +193,7 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
         Some(test_context())
     ));
     let native_registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let native = tcl_compiler::lowering::lower_to_ir("namespace current", native_registry.facts());
+    let native = tcl_lowering::lowering::lower_to_ir("namespace current", native_registry.facts());
     assert!(!is_clobber(
         &native.top_level.statements[0],
         native_registry.facts(),
@@ -230,9 +230,9 @@ fn is_clobber_resolves_code_evaluating_subcommands() {
         Some(test_context())
     ));
 }
-use tcl_compiler::Statement;
-use tcl_compiler::ssa::SsaBlock;
-use tcl_compiler::ssa::SsaStatement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::SsaBlock;
+use tcl_lowering::ssa::SsaStatement;
 
 fn make_ssa_with_entry_stmts(stmts: Vec<Statement>) -> SsaFunction {
     let mut ssa_stmts: Vec<SsaStatement> = Vec::new();
@@ -358,8 +358,8 @@ fn build_memory_ssa_empty_function() {
         CommandRegistry::build_default().facts(),
         Some(test_context()),
     );
-    assert_eq!(m.alias_sets, [] as [tcl_compiler::memory_ssa::AliasSet; 0]);
-    assert_eq!(m.memory_ops, [] as [tcl_compiler::memory_ssa::MemoryOp; 0]);
+    assert_eq!(m.alias_sets, [] as [tcl_lowering::memory_ssa::AliasSet; 0]);
+    assert_eq!(m.memory_ops, [] as [tcl_lowering::memory_ssa::MemoryOp; 0]);
     assert_eq!(m.count_defs, 0);
     assert_eq!(m.count_uses, 0);
     assert_eq!(m.count_clobbers, 0);
@@ -389,7 +389,7 @@ fn build_memory_ssa_emits_clobber_for_upframe() {
         span: tcl_lexer::Span::new(0, 0),
         frame_shift: 1,
         absolute: false,
-        body: tcl_compiler::ir::Script::new(),
+        body: tcl_binding::command_binding::ir::Script::new(),
         tokens: None,
     };
     assert!(is_clobber(
@@ -578,12 +578,13 @@ fn argument_boundary_omits_outer_dispatch_but_retains_nested_and_missing_read_ef
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .pop()
                 .unwrap();
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,
         );
-        tokens.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments);
+        tokens.synthetic =
+            Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments);
         let mut statement = call(segment.name(), &[]);
         if let Statement::Call {
             tokens: retained,

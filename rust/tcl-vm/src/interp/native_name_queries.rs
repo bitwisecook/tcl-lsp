@@ -329,10 +329,25 @@ impl Vm {
             let selected =
                 self.native_jim_command_from_original_in_context(&namespace, original)?;
             caller.current_for_value(self, original)?;
-            let Some((_, Command::Proc(procedure))) = selected else {
-                let name = caller.read(self, original)?.to_vec();
-                caller.check(self)?;
-                return Ok(tcl_runtime_api::ProcBodyValueQuery::NotProcedure(name));
+            let procedure = match selected {
+                Some((_, Command::Proc(procedure))) => procedure,
+                other => {
+                    let name = caller.read(self, original)?.to_vec();
+                    caller.check(self)?;
+                    let message = if other.is_none() {
+                        tcl_runtime_api::NativeJimAliasLookupFailure::MissingCommand.message(&name)
+                    } else {
+                        [
+                            b"command \"",
+                            tcl_core_types::c_string_extent(&name),
+                            b"\" is not a procedure",
+                        ]
+                        .concat()
+                    };
+                    return Err(CmdError::new_bytes(message).with_native_string_result(
+                        tcl_syntax::native_string::NativeStringProtocol::Jim084,
+                    ));
+                }
             };
             let declaration = procedure.declaration();
             let node = self.selected_original_jim_node(original).ok_or(

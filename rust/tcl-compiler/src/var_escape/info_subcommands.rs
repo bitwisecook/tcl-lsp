@@ -21,7 +21,7 @@
 #[cfg(test)]
 pub(crate) fn original_info_invocation(
     source: &str,
-) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
+) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let registry = context.commands();
     let unit = crate::compilation_unit::CompilationUnit::build_for_profile(
@@ -34,11 +34,11 @@ pub(crate) fn original_info_invocation(
             .profile()
             .expect("fixture context retains its selected Tcl profile"),
     );
-    let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
         registry.facts(),
         &unit.ir_module,
     )?;
-    crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
+    tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
         registry.facts(),
         Some(metadata),
         unit.ir_module.top_level.statements.first()?,

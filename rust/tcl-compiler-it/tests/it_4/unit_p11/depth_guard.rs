@@ -52,7 +52,7 @@ fn proved_structured_bodies_fit_the_shared_stack_budget() {
         )
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -63,7 +63,7 @@ fn proved_structured_bodies_fit_the_shared_stack_budget() {
             // structured body, not only return a shallow opaque barrier.
             let mut script = &module.top_level;
             let mut count = 0;
-            while let Some(tcl_compiler::ir::Statement::Foreach { body, .. }) =
+            while let Some(tcl_binding::command_binding::ir::Statement::Foreach { body, .. }) =
                 script.statements.first()
             {
                 count += 1;
@@ -92,19 +92,19 @@ fn source_bindings_with_computed_conditions_fit_the_shared_stack_budget() {
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
             let bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     &source,
                     tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
                     registry.facts(),
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                             tcl_dialect::TclVersion::V9_0,
                         )),
-                        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+                        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
                     },
                 );
             drop(bindings);
-            tcl_compiler::lowering::lower_to_ir_with_dialect(
+            tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -134,9 +134,7 @@ fn nested_constant_if(levels: usize) -> String {
 /// Body levels the package-index source survey enters, counted through
 /// its retained-body lineage, on a thread of the shared walk budget.
 fn package_survey_entered_levels(levels: usize) -> usize {
-    use tcl_compiler::registry_invocation::source_structure::{
-        OriginalPackageIndexRetainedBody, OriginalPackageIndexSourceSurvey,
-    };
+    use tcl_binding::registry_invocation::source_structure::OriginalPackageIndexRetainedBody;
     let source = nested_constant_if(levels);
     std::thread::Builder::new()
         .stack_size(
@@ -147,7 +145,11 @@ fn package_survey_entered_levels(levels: usize) -> usize {
             let registry = tcl_registry::CommandRegistry::build_default();
             let config =
                 tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-            let root = OriginalPackageIndexSourceSurvey::capture(&source, registry.facts(), config);
+            let root = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+                &source,
+                registry.facts(),
+                config,
+            );
             let whole =
                 tcl_lexer::Span::new(0, u32::try_from(source.len()).expect("source fits u32"));
             let mut body: Option<OriginalPackageIndexRetainedBody> = None;
@@ -285,15 +287,15 @@ fn the_source_walk_cap_fits_its_stack_budget() {
         .spawn(move || {
             let binding_registry = tcl_registry::CommandRegistry::build_default();
             let _bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     &source,
                     tcl_lexer::LexerConfig::default(),
                     binding_registry.facts(),
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                             tcl_dialect::TclVersion::V9_0,
                         )),
-                        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+                        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
                     },
                 );
             let diagnostics = tcl_compiler::analyser::Analyser::new()
@@ -301,8 +303,8 @@ fn the_source_walk_cap_fits_its_stack_budget() {
                 .diagnostics
                 .len();
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir(&source, registry.facts());
-            let cfg = tcl_compiler::cfg_builder::build_cfg(&module, false);
+            let module = tcl_lowering::lowering::lower_to_ir(&source, registry.facts());
+            let cfg = tcl_lowering::cfg_builder::build_cfg(&module, false);
             let blocks: usize = cfg.top_level.blocks.len()
                 + cfg
                     .procedures
@@ -331,13 +333,13 @@ fn the_source_walk_cap_fits_its_stack_budget() {
 fn lower_on_budget_thread<T: Send + 'static>(
     stack: u32,
     source: String,
-    inspect: impl FnOnce(&tcl_compiler::ir::Module) -> T + Send + 'static,
+    inspect: impl FnOnce(&tcl_binding::command_binding::ir::Module) -> T + Send + 'static,
 ) -> T {
     std::thread::Builder::new()
         .stack_size(usize::try_from(stack).expect("stack budget fits usize"))
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
@@ -371,7 +373,8 @@ fn cap_deep_structured_if_ir_clones_and_compares_within_the_budget() {
     let (depth, equal) = lower_on_budget_thread(MIN_SOURCE_WALK_STACK, source, |module| {
         let mut depth = 0;
         let mut script = &module.top_level;
-        while let Some(tcl_compiler::ir::Statement::If { clauses, .. }) = script.statements.first()
+        while let Some(tcl_binding::command_binding::ir::Statement::If { clauses, .. }) =
+            script.statements.first()
         {
             depth += 1;
             script = &clauses[0].body;
@@ -429,7 +432,7 @@ fn unrelated_command_observer_keeps_structured_bodies_within_stack_budget() {
         )
         .spawn(move || {
             let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+            let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
                 &source,
                 registry.facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -437,13 +440,13 @@ fn unrelated_command_observer_keeps_structured_bodies_within_stack_budget() {
             );
             let mut script = &module.top_level;
             let mut count = 0;
-            if let Some(tcl_compiler::ir::Statement::Foreach { body, .. }) =
+            if let Some(tcl_binding::command_binding::ir::Statement::Foreach { body, .. }) =
                 script.statements.last()
             {
                 count += 1;
                 script = body;
             }
-            while let Some(tcl_compiler::ir::Statement::Foreach { body, .. }) =
+            while let Some(tcl_binding::command_binding::ir::Statement::Foreach { body, .. }) =
                 script.statements.first()
             {
                 count += 1;

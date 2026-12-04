@@ -335,7 +335,7 @@ pub enum NativeFunctionId {
     /// Module entry script, independent of any procedure named `::top`.
     TopLevel,
     /// One retained procedure body.
-    Procedure(crate::ir::ProcedureId),
+    Procedure(tcl_binding::command_binding::ir::ProcedureId),
 }
 
 /// One exact compiled subject and its separate presentation label.

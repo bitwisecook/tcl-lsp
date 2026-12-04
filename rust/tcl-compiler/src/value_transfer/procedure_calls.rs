@@ -22,15 +22,16 @@ use super::argument_words::OperandSource;
 use super::lattice_inputs::{Words, const_to_exact, exact_to_lattice};
 use super::{
     ArgWord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs, ScriptRun,
-    binding_of, bound_to, literal_words, named_defs, place_named, record_binding, waiting,
+    binding_of, bound_to, literal_words, named_defs, record_binding, waiting,
 };
-use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{DefValues, FoldTrust, RaisedDefs};
-use crate::ssa::{SsaFunction, ValueKey};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::source_word_plans::place_named;
 use tcl_lexer::LexerConfig;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 use tcl_registry::InvocationWordKind;
 use tcl_registry::value_transfer::{
     AnalysisInputs, AnalysisTier, BindingIdentity, BindingKind, CompletionOutcome, DeclineReason,
@@ -309,7 +310,7 @@ impl<'a> LatticeDriver<'a> {
     /// from, whose partial writes no summary states.
     pub(crate) fn procedure_answer<S: std::hash::BuildHasher>(
         &self,
-        (block, index): (&crate::ssa::SsaBlock, usize),
+        (block, index): (&tcl_lowering::ssa::SsaBlock, usize),
         values: &HashMap<ValueKey, LatticeValue, S>,
         ssa: &SsaFunction,
     ) -> Option<DefValues> {
@@ -418,9 +419,9 @@ impl<'a> LatticeDriver<'a> {
         &self,
         (module, callee): (
             &crate::interprocedural::ModuleProcedures<'a>,
-            &crate::ir::ProcedureId,
+            &tcl_binding::command_binding::ir::ProcedureId,
         ),
-        (block, index): (&crate::ssa::SsaBlock, usize),
+        (block, index): (&tcl_lowering::ssa::SsaBlock, usize),
         (cooked, places): (&[ArgWord<'_>], &PlaceSteps),
         (values, ssa): (&HashMap<ValueKey, LatticeValue, S>, &SsaFunction),
     ) -> Option<CallRerun> {
@@ -490,7 +491,7 @@ impl<'a> LatticeDriver<'a> {
         &self,
         (module, callee): (
             &crate::interprocedural::ModuleProcedures<'a>,
-            &crate::ir::ProcedureId,
+            &tcl_binding::command_binding::ir::ProcedureId,
         ),
         arguments: &[Option<ExactValue>],
         seeds: &[(Option<ExactValue>, Existence)],
@@ -726,7 +727,7 @@ impl<'a> LatticeDriver<'a> {
 }
 
 pub(super) fn effective_procedure_arguments(
-    effective: &crate::registry_invocation::EffectiveCommandWords,
+    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
     literals: Vec<Option<String>>,
 ) -> Vec<ArgWord<'_>> {
     effective

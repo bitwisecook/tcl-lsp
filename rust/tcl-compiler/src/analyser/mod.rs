@@ -43,6 +43,7 @@ pub use authenticated_report::{
     AnalysisReportComparison, AnalysisReportUnavailable, AuthenticatedAnalysisReport,
 };
 
+mod body_report;
 pub mod bounds_checks;
 pub mod class_hierarchy;
 /// Object→class binding lattice and dispatch resolver. Experimental: not
@@ -68,6 +69,7 @@ pub mod param_traits;
 pub mod per_item;
 mod provider_definition;
 pub mod recovery;
+pub mod registry_context;
 pub mod scope;
 pub mod snapshot;
 pub mod source_integrity;
@@ -99,17 +101,17 @@ pub use diagnostic_registry::{
     RegistrySourceDiagnosticSubject,
 };
 pub use diagnostic_subject::{
-    DiagnosticSubject, ObjectSourceAritySubject, RegisteredInstanceSourceDiagnosticKind,
-    RegisteredInstanceSourceDiagnosticSubject, SourceCallbackArgumentCounts,
-    SourceCallbackArityIssue, SourceCallbackAritySubject, SourceCallbackSignatureLookup,
-    SourcePrivateTclNamespaceObligation, SourcePrivateTclNamespaceSubject,
-    SourceUnresolvedCommandSubject, SourceUnresolvedMathFunctionSubject,
-    SourceUserCallAritySubject,
+    DiagnosticSubject, InvocationCallbackSignature, ObjectSourceAritySubject,
+    RegisteredInstanceSourceDiagnosticKind, RegisteredInstanceSourceDiagnosticSubject,
+    SourceCallbackArgumentCounts, SourceCallbackArityIssue, SourceCallbackAritySubject,
+    SourceCallbackSignatureLookup, SourcePrivateTclNamespaceObligation,
+    SourcePrivateTclNamespaceSubject, SourceUnresolvedCommandSubject,
+    SourceUnresolvedMathFunctionSubject, SourceUserCallAritySubject,
 };
 pub use interp_visibility::{
     ConditionalInterpreterVisibilitySubject, InterpreterVisibilityObligation,
     OriginalInterpreterSourceDomain, OriginalInterpreterSourceLoad,
-    SourceInterpreterVisibilitySnapshot,
+    SourceInterpreterVisibilitySnapshot, SourceTargetInterpreterLoad,
 };
 pub use scope::{
     VariableAliasLink, command_resolution_namespace_at, implicit_command_namespace_path_at,
@@ -122,9 +124,8 @@ pub use source_integrity::bidi_control_diagnostics;
 pub use state::{Analyser, NonAsciiMode};
 pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
 pub use types::{
-    AnalysisResult, ClassDef, DefinedSymbol, Diagnostic, LogicalSourceObjectMembers, MethodDef,
-    ObjectMemberState, ObjectMethodDef, ProcDef, QualifiedVarRef, Scope, Severity, StubFlags,
-    UnknownProcInfo,
+    AnalysisResult, Diagnostic, LogicalSourceObjectMembers, ObjectMemberState, Scope, Severity,
+    StubFlags, UnknownProcInfo,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

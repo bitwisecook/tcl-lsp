@@ -87,11 +87,13 @@ mod native_compiled_fixture;
 
 use crate::body_identity;
 use body_identity::{fixture_id, fixture_id_if_present};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[path = "../../../tcl-compiler/tests/support/analysis_body_identity.rs"]
 mod analysis_body_identity;
 use analysis_body_identity::original_body_for_analysis;
 
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_codegen::inlining::{
     InlineDecision, InliningProfitability, SMALL_BODY_THRESHOLD, classify_proc, count_statements,
     inline_module, inlining_profitability,
@@ -101,7 +103,6 @@ use tcl_compiler::inline_uplevel::{
     PassthroughShape, body_has_frame_reach, detect_passthrough_candidates,
     detect_static_passthrough, inline_uplevel_passthrough,
 };
-use tcl_compiler::ir::{Module, Statement};
 use tcl_compiler::var_escape::{
     ProcEscapeSummary, analyse_var_escape, analyse_var_escape_with_registry,
 };
@@ -183,7 +184,7 @@ fn assign_pairs(stmts: &[Statement]) -> Vec<(String, String)> {
 /// The escape summary for one proc (for `classify_proc`).
 fn summary_for(
     summaries: &std::collections::HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
-    id: tcl_compiler::ir::ProcedureId,
+    id: tcl_binding::command_binding::ir::ProcedureId,
 ) -> Option<&ProcEscapeSummary> {
     summaries.get(&tcl_core_types::BodyFrameId::Body(id))
 }
@@ -1388,7 +1389,7 @@ fn readonly_source_profitability_does_not_grant_executable_inlining() {
         ),
     ] {
         let module = authored_module_for(&source);
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
         let (id, procedure) =
             original_body_for_analysis(&module, label).expect("actual readonly source body");
         let summaries = analyse_var_escape(&module, true);
@@ -1411,14 +1412,14 @@ fn actual_compiled_procedure_rejects_foreign_modified_and_retired_custody() {
     let (id, procedure) = actual.body();
     assert_eq!(
         procedure.body_kind,
-        tcl_compiler::ir::ProcedureBodyKind::Installed
+        tcl_binding::command_binding::ir::ProcedureBodyKind::Installed
     );
     assert!(procedure.publication.is_none());
     assert!(procedure.declaration_site.is_none());
     assert_eq!(procedure.params_raw, "");
     assert_eq!(
         actual.module().top_level.statements,
-        [] as [tcl_compiler::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
     assert_eq!(actual.module().body_units.len(), 1);
     assert!(actual.refuses_module(foreign.module()));
@@ -1433,7 +1434,7 @@ fn actual_compiled_procedure_rejects_foreign_modified_and_retired_custody() {
         .clear();
     assert!(actual.refuses_module(&changed));
     let mut wrong_issuer = actual.module().clone();
-    wrong_issuer.procedure_ids = tcl_compiler::ir::ProcedureIdIssuer::default();
+    wrong_issuer.procedure_ids = tcl_binding::command_binding::ir::ProcedureIdIssuer::default();
     assert!(actual.refuses_module(&wrong_issuer));
     actual.drop_owner();
     assert!(actual.refuses_module(actual.module()));
@@ -1455,7 +1456,7 @@ fn native_observed_add_arguments_do_not_authorize_generic_body_relocation() {
         &["3", "4"],
     );
     let module = fixture.module();
-    assert!(module.source_entry.native_entry.is_some());
+    assert!(module.source_entry().native_entry.is_some());
     let summaries = analyse_var_escape(module, true);
     let (id, procedure) = fixture.body();
     let escape = summary_for(&summaries, id).unwrap();

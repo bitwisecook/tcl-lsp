@@ -37,8 +37,8 @@
 //! access, transition, or callback means the source is not a no-runtime eBPF
 //! region and must be declined.
 
+use tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved;
 use tcl_compiler::executable_ir::InvocationResolution;
-use tcl_compiler::registry_invocation::OwnedInvocationResolutionUnresolved;
 use tcl_compiler::semantic_analysis::{ExecutableAnalysisAvailability, SemanticAnalysisBundle};
 use tcl_compiler::target_contract::{
     LegalisationDecision, LegalisationFailure, LegalisationRequirements, LegalisationStrategy,

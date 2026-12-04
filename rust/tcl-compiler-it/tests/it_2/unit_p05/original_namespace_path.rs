@@ -21,8 +21,8 @@
 
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_dialect::TclVersion;
 
 fn analyse(source: &str, version: TclVersion) -> SourceCommandBindings {
@@ -34,7 +34,7 @@ fn analyse(source: &str, version: TclVersion) -> SourceCommandBindings {
         context.commands().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         },
     )

@@ -29,10 +29,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::value_transfer::{DependencyEvidence, ExactValue, FactDomain, FactView};
 use tcl_registry::value_transfer::{Existence, NumericValue};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaBlock, SsaFunction, SsaSourceView, Symbol, ValueKey};
 use crate::value_transfer::{AnalysisContextKey, LatticeDriver};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_lowering::ssa::{SsaBlock, SsaFunction, SsaSourceView, Symbol, ValueKey};
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue, MAX_CONSTSET_SIZE};
 
@@ -121,7 +121,7 @@ fn branch_has_pending_operands(
     grammar: tcl_dialect::LexerGrammar,
 ) -> bool {
     let mut pending = false;
-    for name in crate::var_refs::vars_in_expr(condition, grammar) {
+    for name in tcl_binding::var_refs::vars_in_expr(condition, grammar) {
         let (symbol, version) = if source.is_positioned() {
             let Some(read) = source.read_spelling(&name) else {
                 return false;
@@ -418,9 +418,10 @@ impl SelectionRecord {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SccpResult {
     /// Original native math dependencies, independent of numerical knowledge.
-    pub required_math_invocations: Vec<crate::command_binding::SourceMathInvocation>,
+    pub required_math_invocations: Vec<tcl_binding::command_binding::SourceMathInvocation>,
     /// Actual expression entry preparations retained by producer proofs.
-    pub required_expression_preparations: Vec<crate::command_binding::SourceExpressionPreparation>,
+    pub required_expression_preparations:
+        Vec<tcl_binding::command_binding::SourceExpressionPreparation>,
     /// Per-SSA-value lattice entry.
     pub values: HashMap<ValueKey, LatticeValue>,
     /// Blocks reachable from `cfg.entry` under current assumptions.
@@ -451,7 +452,7 @@ pub struct SccpResult {
     /// the place held before the statement. The definition holds that
     /// version's value and exists exactly when it does, so a read of one
     /// whose prior version is unset is a read before set.
-    pub preserved: HashMap<ValueKey, crate::ssa::Version>,
+    pub preserved: HashMap<ValueKey, tcl_lowering::ssa::Version>,
     /// The statements the solver proved certainly raise where a handler is
     /// thrown to, as `(block, index)` (`DefValues::Raised`): such a
     /// statement's definitions hold what the stores that ran left, and the
@@ -664,9 +665,9 @@ impl SccpResult {
     /// leaves to the rung's fact a read past the guard's region.
     #[must_use]
     pub fn guarded(&self, ssa: &SsaFunction, name: &str, block: BlockId) -> bool {
-        self.existence_guards
-            .iter()
-            .any(|(place, entered)| place == name && crate::loops::dominates(ssa, *entered, block))
+        self.existence_guards.iter().any(|(place, entered)| {
+            place == name && tcl_lowering::loops::dominates(ssa, *entered, block)
+        })
     }
 
     /// The name of the place a key's symbol stands for: an SSA variable, or
@@ -745,7 +746,7 @@ impl SccpResult {
 ///
 /// `trace` bundles the registry-driven whole-module trace facts this
 /// function consults in addition to its own intra-procedural
-/// [`crate::var_observability`] lattice — see [`TraceInputs`]. A caller
+/// [`tcl_lowering::var_observability`] lattice — see [`TraceInputs`]. A caller
 /// with no `Module` in hand (a standalone unit test) passes an empty
 /// `BTreeSet` and `false`, behaviourally identical to "nothing is traced".
 #[must_use]
@@ -758,7 +759,7 @@ impl SccpResult {
 pub fn sccp(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     trace: TraceInputs<'_>,
 ) -> SccpResult {
@@ -777,10 +778,10 @@ pub fn sccp(
 /// use versions' lattice values, which only ever move down the lattice
 /// (`Unknown → Const → Overdefined`), and nested-substitution recursion is
 /// bounded by the engine's structural depth cap
-/// (`crate::const_subst`).
+/// (`tcl_lowering::const_subst`).
 ///
 /// Carries the whole-module command-mutation trust fact
-/// ([`crate::command_binding::ModuleCommandMutations`]) — a renamed /
+/// ([`tcl_binding::command_binding::ModuleCommandMutations`]) — a renamed /
 /// aliased / shadowed head must never fold with builtin semantics — and is
 /// therefore what *every* resolved head's declared value transfer is gated
 /// on (`crate::value_transfer`'s driver, under the stance [`Self::trust`]
@@ -797,7 +798,7 @@ pub struct BuiltinFoldInputs<'a> {
     /// helpers need only this one bundle.
     pub registry: tcl_registry::facts::FactView<'a>,
     /// Whole-module `rename` / `interp alias` / shadowing-`proc` trust scan.
-    pub mutations: &'a crate::command_binding::ModuleCommandMutations,
+    pub mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// Resolved dialect profile for versioned folds; `None` when unavailable.
     pub dialect: Option<&'static tcl_dialect::DialectProfile>,
     /// Proven defining class of the enclosing `TclOO` instance-method frame
@@ -822,20 +823,20 @@ pub struct BuiltinFoldInputs<'a> {
 /// How much of the whole-module mutation summary gates a builtin fold.
 ///
 /// The two answers differ only on
-/// [`crate::command_binding::ModuleCommandMutations`]'s unbounded `dynamic`
+/// [`tcl_binding::command_binding::ModuleCommandMutations`]'s unbounded `dynamic`
 /// top; on every *named* subject — a shadowing `proc`, a `rename`, an alias,
 /// an opaque import — they agree, which is what keeps one call from carrying
 /// two answers within one statement (#2164).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FoldTrust {
     /// Everything
-    /// [`crate::command_binding::ModuleCommandMutations::trusts`] clears,
+    /// [`tcl_binding::command_binding::ModuleCommandMutations::trusts`] clears,
     /// the `dynamic` top included: nothing folds once *any* binding
     /// transition in the module is unbounded. The stance for a fold that
     /// becomes a source rewrite.
     WholeModule,
     /// What the module's own observed bindings clear
-    /// ([`crate::command_binding::ModuleCommandMutations::observed_binding_is_the_builtin`]).
+    /// ([`tcl_binding::command_binding::ModuleCommandMutations::observed_binding_is_the_builtin`]).
     /// The stance for the shared per-unit value lattice, which answers "what
     /// does this call evaluate to given the definitions this module holds"
     /// and must not lose every fold to one unresolved command head.
@@ -851,23 +852,23 @@ pub struct TraceInputs<'a> {
     /// Actual supplied source availability and lexer axes.
     pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     /// Resolves the variable-trace grammar for the intra-procedural
-    /// [`crate::var_observability`] lattice `sccp` builds internally.
+    /// [`tcl_lowering::var_observability`] lattice `sccp` builds internally.
     pub registry: tcl_registry::facts::FactView<'a>,
-    /// [`crate::ir::Module::traced_variables`] — every literal variable
+    /// [`tcl_binding::command_binding::ir::Module::traced_variables`] — every literal variable
     /// name targeted anywhere in the module by a
     /// `Traits::ESTABLISHES_VARIABLE_TRACE` subcommand; also catches a
     /// trace installed by a *called* proc, invisible to the
     /// single-`CfgFunction` `var_observability` view.
     pub traced_variables: &'a BTreeSet<String>,
-    /// [`crate::ir::Module::has_dynamic_variable_trace`] — set when any
+    /// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`] — set when any
     /// such subcommand targets a non-literal (dynamic) name, in which case
     /// *every* variable is potentially traced.
     pub has_dynamic_variable_trace: bool,
-    /// [`crate::ir::Module::deferred_writes`] — the names the callback
+    /// [`tcl_binding::command_binding::ir::Module::deferred_writes`] — the names the callback
     /// scripts of the module write. Each is externally mutable in every
     /// function, as a traced name is, and a callback that writes a computed
     /// name makes every variable so.
-    pub deferred_writes: &'a crate::ir::DeferredWrites,
+    pub deferred_writes: &'a tcl_binding::command_binding::ir::DeferredWrites,
     /// The analysis context's memo identity for this run — the registry
     /// and overlay generations, the module's command-binding evidence, the
     /// tier, and the evaluator revision — when the caller carries one; a
@@ -898,8 +899,8 @@ impl TraceInputs<'_> {
     /// never run.
     pub(crate) fn writes_any_variable_in(
         &self,
-        cfg: &crate::cfg::Function,
-        executable: &dyn Fn(&crate::cfg::BlockId) -> bool,
+        cfg: &tcl_binding::command_binding::cfg::Function,
+        executable: &dyn Fn(&tcl_binding::command_binding::cfg::BlockId) -> bool,
     ) -> bool {
         self.has_dynamic_variable_trace
             || callback_writes_any(cfg, self.deferred_writes, executable)
@@ -942,7 +943,7 @@ pub struct ExistenceEntry<'a> {
     /// The formal parameter names: bound as scalars on entry.
     pub params: &'a [String],
     /// A `TclOO` method body's instance variables
-    /// ([`crate::ir::MethodDef::instance_vars`]): linked on entry, bound
+    /// ([`tcl_binding::command_binding::ir::MethodDef::instance_vars`]): linked on entry, bound
     /// exactly when object state holds them.
     pub object_state: Option<&'a HashSet<String>>,
     /// Whether the body is the document's initial global frame, the
@@ -1001,8 +1002,8 @@ impl CallerPlaces {
 /// still be reassigned mid-run by any *other* procedure's own `global NAME;
 /// set NAME …` — a plain call, with nothing textually resembling an alias
 /// from the top level's point of view, and therefore invisible to the
-/// per-function [`crate::var_observability`] scan `sccp` runs internally.
-/// [`crate::var_observability::scan_module_global_names`] computes the
+/// per-function [`tcl_lowering::var_observability`] scan `sccp` runs internally.
+/// [`tcl_lowering::var_observability::scan_module_global_names`] computes the
 /// whole-module fact this closes the gap with; every other caller passes an
 /// empty set (via plain [`sccp`]) and gets identical behaviour to before.
 #[must_use]
@@ -1010,7 +1011,7 @@ impl CallerPlaces {
 pub fn sccp_with_extra_escaping(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     extra_escaping: &HashSet<String>,
     trace: TraceInputs<'_>,
@@ -1037,7 +1038,7 @@ pub fn sccp_with_extra_escaping(
 pub fn sccp_with_builtin_folds(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     extra_escaping: &HashSet<String>,
     trace: TraceInputs<'_>,
@@ -1060,11 +1061,13 @@ pub fn sccp_with_builtin_folds(
 #[derive(Clone, Copy)]
 pub(crate) enum AnalysisBody {
     TopLevel,
-    Procedure(crate::ir::ProcedureId),
+    Procedure(tcl_binding::command_binding::ir::ProcedureId),
 }
 
 impl AnalysisBody {
-    pub(crate) const fn procedure_id(self) -> Option<crate::ir::ProcedureId> {
+    pub(crate) const fn procedure_id(
+        self,
+    ) -> Option<tcl_binding::command_binding::ir::ProcedureId> {
         match self {
             Self::TopLevel => None,
             Self::Procedure(id) => Some(id),

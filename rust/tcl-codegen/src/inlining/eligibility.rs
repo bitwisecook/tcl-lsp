@@ -19,7 +19,7 @@
 //! Which procedure bodies may be spliced: namespace invariance, splice-eligible statements and the parameterised (v3) rules.
 
 use super::{InliningSummaries, MAX_INLINING_WALK_DEPTH, frame};
-use tcl_compiler::ir::{CommandTokens, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Script, Statement};
 
 // splice-eligibility
 
@@ -62,7 +62,7 @@ pub(super) fn stmt_is_splice_eligible(
     defs.is_empty()
         && command_is_namespace_invariant(command, callee_qname, tokens, summaries)
         && tcl_registry::traits::is_splice_safe(invocation.facts.traits)
-        && tcl_compiler::word_subst::checked_lifted_calls(tokens, source.config)
+        && tcl_binding::word_subst::checked_lifted_calls(tokens, source.config)
             .is_some_and(|calls| calls.is_empty())
 }
 
@@ -274,7 +274,7 @@ fn v3_script_eligible(
     summaries: &InliningSummaries<'_>,
     source: frame::SourceContext<'_>,
 ) -> bool {
-    if tcl_compiler::native_compilation_admission::script_requires_admission(script) {
+    if tcl_binding::native_compilation_admission::script_requires_admission(script) {
         return false;
     }
     for stmt in &script.statements {

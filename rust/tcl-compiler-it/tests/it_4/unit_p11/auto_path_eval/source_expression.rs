@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::auto_path_eval::*;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 use tcl_lexer::NativeWord;
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -174,11 +174,11 @@ fn original_auto_path_plans_split_completed_assignment_values_only() {
             Some(expression)
         );
         report.form = match entry.form {
-            tcl_compiler::analyser::types::AutoPathForm::Assign => {
-                tcl_compiler::analyser::types::AutoPathForm::Append
+            tcl_binding::declarations::AutoPathForm::Assign => {
+                tcl_binding::declarations::AutoPathForm::Append
             }
-            tcl_compiler::analyser::types::AutoPathForm::Append => {
-                tcl_compiler::analyser::types::AutoPathForm::Assign
+            tcl_binding::declarations::AutoPathForm::Append => {
+                tcl_binding::declarations::AutoPathForm::Assign
             }
         };
         assert!(capture_source_auto_path_expression(&analysis, &report).is_none());

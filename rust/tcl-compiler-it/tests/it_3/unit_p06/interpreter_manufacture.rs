@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/interpreter_manufacture.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::SourceCommandSlotPresence;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandSlotPresence;
 
 #[test]
 fn interpreter_factory_installs_only_the_actual_parent_slot() {

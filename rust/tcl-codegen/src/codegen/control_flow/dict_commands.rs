@@ -129,7 +129,7 @@ impl CodegenCtx<'_> {
         // The original braced operand supplies body coordinates and child
         // compiler receipts. A separately lowered string supplies neither.
         if self.invocation_tokens.as_deref().is_some_and(|tokens| {
-            tokens.source_binding.is_some()
+            tokens.facts.source_binding.is_some()
                 && self.authored_inline_body_base(body_text, 3).is_none()
         }) {
             // `TclCompileDictForCmd` compiles any body, its loop variables
@@ -267,7 +267,7 @@ impl CodegenCtx<'_> {
         let names = is_two_plain_names(vars_text)?;
         if !self.compiles_locals()
             || self.invocation_tokens.as_deref().is_some_and(|tokens| {
-                tokens.source_binding.is_some()
+                tokens.facts.source_binding.is_some()
                     && self.authored_inline_body_base(body_text, 3).is_none()
             })
         {
@@ -423,7 +423,7 @@ impl CodegenCtx<'_> {
         }
         let body_operand = rest.len();
         if self.invocation_tokens.as_deref().is_some_and(|tokens| {
-            tokens.source_binding.is_some()
+            tokens.facts.source_binding.is_some()
                 && self
                     .authored_inline_body_base(body_text, body_operand)
                     .is_none()
@@ -521,7 +521,7 @@ impl CodegenCtx<'_> {
             return false;
         }
         if self.invocation_tokens.as_deref().is_some_and(|tokens| {
-            tokens.source_binding.is_some()
+            tokens.facts.source_binding.is_some()
                 && self.authored_inline_body_base(body_text, 2).is_none()
         }) {
             // As `emit_dict_update`: `TclCompileDictWithCmd` compiles any body.

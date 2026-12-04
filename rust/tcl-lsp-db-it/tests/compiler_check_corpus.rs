@@ -114,7 +114,7 @@ fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
     assert!(class.inheritance_unknown && class.member_set_incomplete);
     assert!(class.factory.is_none());
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+        tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
             source, &analysis, 20_371
         )
         .is_none()

@@ -39,10 +39,10 @@ use tcl_cli_support::{
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::codegen::format::format_module_asm_named;
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect;
 use tcl_compiler::optimiser::{apply_optimisations, optimise_with_dialect};
+use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect;
 use tcl_registry::CommandRegistry;
 
 use crate::cli::InputArgs;
@@ -73,7 +73,7 @@ fn lower_disassembly_document(
     source: &str,
     registry: &CommandRegistry,
     dialect: &'static tcl_dialect::DialectProfile,
-) -> tcl_compiler::ir::Module {
+) -> tcl_binding::command_binding::ir::Module {
     lower_to_ir_for_bytecode_with_dialect(
         source,
         registry.facts(),
@@ -170,6 +170,7 @@ pub fn run_compwasm(
 #[cfg(test)]
 mod original_disassembly_document_tests {
     use super::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
     #[test]
     fn document_adapter_keeps_root_and_non_root_bom_roles_for_actual_dialects() {
@@ -225,7 +226,7 @@ mod original_disassembly_document_tests {
             let later = statements[1].tokens().expect("original later command");
             assert_eq!(later.argv_texts[0], "\u{feff}probe", "{name}");
             assert_eq!(&source[later.argv[0].as_range()], "\u{feff}probe", "{name}");
-            assert!(module.source_entry.native_entry.is_none(), "{name}");
+            assert!(module.source_entry().native_entry.is_none(), "{name}");
         }
     }
 
@@ -258,6 +259,6 @@ mod original_disassembly_document_tests {
             .tokens()
             .expect("non-root mark retained");
         assert_eq!(later.argv_texts[0], "\u{feff}probe");
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
     }
 }

@@ -115,10 +115,10 @@ fn namespace_directive_metadata_keeps_actual_availability_and_source_config() {
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let make = |context: std::sync::Arc<tcl_registry::model::ContextRegistry>| {

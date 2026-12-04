@@ -18,9 +18,7 @@
 
 //! Typed statements over the lattice: calls, `incr`, `expr`, loop headers, `catch` ends and embedded substitutions.
 
-use super::argument_words::{
-    OperandSource, amount_word, call_arguments, typed_node_commands, view_of, word_of,
-};
+use super::argument_words::{OperandSource, amount_word, call_arguments, typed_node_commands};
 use super::lattice_inputs::Words;
 use super::{
     ArgWord, CatchEndRecord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs,
@@ -28,14 +26,15 @@ use super::{
 };
 use crate::codegen_helpers::split_list_values;
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{
     DefValues, RaisedDefs, extract_foreach_elements, resolve_foreach_list_via_lattice,
 };
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::source_word_plans::{view_of, word_of};
 use tcl_lexer::LexerConfig;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::{
     BinderName, BindingKind, CompletionOutcome, Existence, InvocationLayout, IterableKind,
@@ -50,7 +49,7 @@ mod plans_and_selections;
 
 impl LatticeDriver<'_> {
     /// Hand the driver the function's flattened `catch` regions.
-    pub(crate) fn catch_ends(&self, cfg: &crate::cfg::Function) {
+    pub(crate) fn catch_ends(&self, cfg: &tcl_binding::command_binding::cfg::Function) {
         *self.catch_ends.borrow_mut() = cfg
             .catch_ends
             .iter()
@@ -76,10 +75,10 @@ impl LatticeDriver<'_> {
     /// `None` for every other statement.
     pub(crate) fn evaluate_catch_end<S: std::hash::BuildHasher>(
         &self,
-        (block, index): (&crate::ssa::SsaBlock, usize),
+        (block, index): (&tcl_lowering::ssa::SsaBlock, usize),
         values: &HashMap<ValueKey, LatticeValue, S>,
         ssa: &SsaFunction,
-        exit_of: impl FnOnce(crate::cfg::BlockId) -> Option<Vec<Existence>>,
+        exit_of: impl FnOnce(tcl_binding::command_binding::cfg::BlockId) -> Option<Vec<Existence>>,
     ) -> Option<DefValues> {
         if index != 0 {
             return None;

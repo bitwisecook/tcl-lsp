@@ -15,8 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::*;
 use tcl_names::command::BindingKind;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
@@ -71,14 +72,14 @@ fn nested_generic_pid_keeps_the_original_list_length_admission() {
         );
     }
     let segments = tcl_source::segment::segment_commands(source);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         tcl_lexer::LexerConfig::default(),
         &segments[0],
     );
     analysis.stamp_original_tokens(&mut tokens);
     let nested = tokens
-        .nested_bindings
+        .nested_bindings()
         .iter()
         .find(|(offset, _)| *offset == 12)
         .expect("exact original llength carrier");
@@ -240,7 +241,7 @@ fn public_info_replacement_during_argv_preserves_selected_exists_operation() {
         if version == tcl_dialect::TclVersion::V8_4 {
             assert_eq!(
                 binding.compiled_candidates,
-                [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+                [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
             );
             assert!(
                 binding
@@ -317,7 +318,7 @@ fn escaped_head_compilation_uses_the_native_release_boundary() {
         if version < tcl_dialect::TclVersion::V8_6 {
             assert_eq!(
                 binding.compiled_candidates,
-                [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+                [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
             );
             assert!(
                 binding
@@ -352,7 +353,7 @@ fn ensemble_compiler_selection_requires_its_original_private_implementation() {
     let binding = analysis.invocation_at_source("info", offset);
     assert_eq!(
         binding.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     let lookup = tcl_registry::native_compilation::NativeCompilationSpec {
         grammar: tcl_registry::native_compilation::NativeCompilationGrammar::InfoExists,
@@ -398,7 +399,7 @@ fn unknown_compiler_keeps_possible_body_inventory_and_may_stores() {
             .is_some_and(|target| target.registry_backed)
     );
     assert!(binding.proved_execution_target().is_none());
-    let flag = tcl_compiler::var_resolve::canonical_literal_variable_key(
+    let flag = tcl_binding::var_resolve::canonical_literal_variable_key(
         "flag",
         &binding.variable_context,
         registry.facts(),
@@ -455,7 +456,7 @@ fn direct_entry_uses_late_lookup_after_argv() {
     let proof = analysis.invocation_at_source("set", 0);
     assert_eq!(
         proof.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(
         proof
@@ -508,7 +509,7 @@ fn computed_head_does_not_acquire_a_compiler_hook_from_its_value() {
     .invocation_at_source("$c", offset);
     assert_eq!(
         proof.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     assert!(proof.may_use_live_dispatch);
     assert!(

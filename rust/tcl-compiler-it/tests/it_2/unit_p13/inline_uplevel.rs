@@ -19,10 +19,10 @@
 //! Moved from `tcl-compiler/src/inline_uplevel.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
 use tcl_compiler::inline_uplevel::*;
-use tcl_compiler::ir::{Module, Script, Statement};
-use tcl_compiler::lowering::Lowerer;
-use tcl_compiler::lowering::lower_to_ir_with;
+use tcl_lowering::lowering::Lowerer;
+use tcl_lowering::lowering::lower_to_ir_with;
 use tcl_registry::CommandRegistry;
 
 fn reg() -> CommandRegistry {
@@ -37,16 +37,16 @@ fn lower_to_ir(source: &str, registry: &CommandRegistry) -> Module {
         registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         unknown_entry: false,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
     });
     lower_to_ir_with(lowerer, source)
 }
 
-fn fixture_id(module: &Module, display: &str) -> tcl_compiler::ir::ProcedureId {
+fn fixture_id(module: &Module, display: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let mut matching = module
         .procedures
         .iter()
@@ -424,6 +424,7 @@ fn rewriter_requires_the_retained_authored_implementation_allocation() {
         let target = &mut tokens
             .as_mut()
             .unwrap()
+            .facts
             .source_binding
             .as_mut()
             .unwrap()
@@ -530,12 +531,12 @@ fn rewriter_uses_the_original_positioned_owner_and_stops_before_writes_on_refusa
     ] {
         let original = lower_to_ir(source, &registry);
         assert!(!detect_passthrough_candidates(&original, registry.facts()).is_empty());
-        assert!(original.retained_source_bindings.is_some());
+        assert!(original.facts.retained_source_bindings.is_some());
         let mut accepted = original.clone();
         inline_uplevel_passthrough(&mut accepted, registry.facts());
         assert_eq!(count_blocks(&accepted.top_level), 1);
         let mut missing = original.clone();
-        missing.retained_source_bindings = None;
+        missing.facts.retained_source_bindings = None;
         let mut changed_source = original.clone();
         changed_source.source = tcl_lexer::SourceImage::document("set counter WRONG");
         let mut changed_grammar = original.clone();

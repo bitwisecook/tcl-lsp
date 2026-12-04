@@ -93,7 +93,7 @@ pub fn logical_completion_unit(
     );
     assert!(input.has_logical_source_name_context());
     let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, dialect);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()

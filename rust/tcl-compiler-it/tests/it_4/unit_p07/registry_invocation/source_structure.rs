@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::source_structure::*;
 
 fn original_selector_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
@@ -181,16 +182,16 @@ fn original_source_schema_keeps_named_selector_and_handler_argument_shape() {
         panic!("one original wrapper");
     };
     let realm = analysis.retained_command_realm().unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.named_invocation().is_some());
     let context = input.context_registry();
-    let handler_advice = tcl_compiler::registry_invocation::registry_invocation_assistance(
+    let handler_advice = tcl_binding::registry_invocation::registry_invocation_assistance(
         context.commands().facts(),
         None,
         &tokens,
@@ -203,12 +204,12 @@ fn original_source_schema_keeps_named_selector_and_handler_argument_shape() {
             .effective()
             .origins
             .get(1),
-        Some(&tcl_compiler::registry_invocation::InvocationWordOrigin::Written(2))
+        Some(&tcl_binding::registry_invocation::InvocationWordOrigin::Written(2))
     );
     let words = source_registry_words(source, &analysis, command).unwrap();
     assert_eq!(
         words.origins().get(1),
-        Some(&tcl_compiler::registry_invocation::InvocationWordOrigin::Written(1))
+        Some(&tcl_binding::registry_invocation::InvocationWordOrigin::Written(1))
     );
     assert_eq!(
         words.original_argument_word(0),
@@ -478,7 +479,7 @@ fn selected_captured_values_keep_the_original_declaration_producer() {
             source_registry_words(source, &analysis, commands.last().unwrap()).expect(profile);
         assert!(matches!(
             words.origins().get(1),
-            Some(tcl_compiler::registry_invocation::InvocationWordOrigin::BindingPrefix(0))
+            Some(tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(0))
         ));
         assert!(
             words.operands()[0].is_none(),
@@ -776,7 +777,7 @@ fn original_standalone_source_context_keeps_conditional_bodies_and_alias_order()
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let syntax = OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         assert!(syntax.words(&commands[1]).is_none());
@@ -814,7 +815,7 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let syntax = OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         for (ordinal, body) in [(3, "puts first"), (4, "puts second")] {
@@ -838,8 +839,10 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
             "interp alias {} pick {} switch; interp alias {} pick {}; pick subject {default {puts stale}}",
             "interp alias {} pick {} switch; proc pick args {return other}; pick subject {default {puts stale}}",
         ] {
-            let syntax =
-                OriginalSourceRegistryContext::capture(changed, syntax.editing_input().clone());
+            let syntax = tcl_compiler::analyser::registry_context::capture(
+                changed,
+                syntax.editing_input().clone(),
+            );
             let commands =
                 tcl_source::segment::segment_commands_with_offset_and_config(changed, 0, config);
             assert!(syntax.words(commands.last().unwrap()).is_none());
@@ -858,7 +861,7 @@ fn original_standalone_source_context_keeps_nested_unknown_selector_source_only(
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-    let syntax = OriginalSourceRegistryContext::capture(source, input);
+    let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
     let start = source.find("switch").unwrap();
     let end = source.rfind(']').unwrap();
     let command = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -872,7 +875,7 @@ fn original_standalone_source_context_keeps_nested_unknown_selector_source_only(
         .expect("physical case grammar survives an unknown selector value");
     assert!(matches!(
         words.arguments().first(),
-        Some(tcl_compiler::registry_invocation::EffectiveInvocationWord::Dynamic)
+        Some(tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic)
     ));
     let original_selector = words
         .operands()
@@ -926,7 +929,7 @@ fn original_deferred_source_schema_keeps_future_entry_and_current_lookup_distinc
             panic!("future syntax cannot become selected document lookup");
         };
         assert!(metadata.obligations().contains(
-            &tcl_compiler::command_binding::OriginalCatalogueSourceObligation::UnknownFutureEntry,
+            &tcl_binding::command_binding::OriginalCatalogueSourceObligation::UnknownFutureEntry,
         ));
         let context = analysis.resolved_input.as_ref().unwrap().context_registry();
         assert_eq!(
@@ -997,12 +1000,12 @@ fn selected_source_roles_retain_procedure_grammar_under_the_actual_context() {
             "{dialect}"
         );
         let parameters = words.operands()[1].as_ref().unwrap();
-        let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,
         );
-        let native = tcl_compiler::registry_invocation::original_native_compiler_words(
+        let native = tcl_binding::registry_invocation::original_native_compiler_words(
             &tcl_lexer::SourceImage::document(source),
             tokens.words(),
             0,
@@ -1088,11 +1091,11 @@ fn original_hosted_source_schema_keeps_controls_and_unknown_single_slots() {
     let call = source_registry_words(source, &analysis, &commands[0]).unwrap();
     assert!(matches!(
         call.arguments()[0],
-        tcl_compiler::registry_invocation::EffectiveInvocationWord::ByteLiteral(_)
+        tcl_binding::registry_invocation::EffectiveInvocationWord::ByteLiteral(_)
     ));
     assert!(matches!(
         call.arguments()[2],
-        tcl_compiler::registry_invocation::EffectiveInvocationWord::Dynamic
+        tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic
     ));
     assert_eq!(
         call.with_source_schema(&context, selected_rule_procedure_operand),
@@ -1100,12 +1103,12 @@ fn original_hosted_source_schema_keeps_controls_and_unknown_single_slots() {
     );
     assert!(matches!(
         call.arguments()[0],
-        tcl_compiler::registry_invocation::EffectiveInvocationWord::ByteLiteral(_)
+        tcl_binding::registry_invocation::EffectiveInvocationWord::ByteLiteral(_)
     ));
     let pool = source_registry_words(source, &analysis, &commands[1]).unwrap();
     assert!(matches!(
         pool.arguments()[0],
-        tcl_compiler::registry_invocation::EffectiveInvocationWord::Dynamic
+        tcl_binding::registry_invocation::EffectiveInvocationWord::Dynamic
     ));
     assert_eq!(
         pool.with_source_schema(&context, |schema| schema.words.arguments().exact_argv_len()),

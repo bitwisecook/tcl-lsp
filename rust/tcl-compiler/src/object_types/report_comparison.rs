@@ -21,8 +21,10 @@
 use super::{ObjectFactOwner, ObjectHandleFacts, ObjectScopeReceiver, OwnerSpan};
 use crate::analyser::AnalysisResult;
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ModuleDefinitionScripts;
+use tcl_binding::command_binding::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::{BodyFrameId, Knowledge, ProcedureModuleId};
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -208,9 +210,9 @@ impl ObjectReportSource {
 
 #[cfg(test)]
 fn trace_declaration_cardinality(
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     id: ProcedureId,
-    procedure: &crate::ir::Procedure,
+    procedure: &tcl_binding::command_binding::ir::Procedure,
     total: usize,
 ) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_REPORT_DECLARATIONS").is_none() {
@@ -264,7 +266,7 @@ fn trace_declaration_cardinality(
 }
 
 fn retain_body_coordinates(
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     image: &SourceImage,
     registry: FactView<'_>,
     coordinates: &mut HashSet<BodyCoordinate>,
@@ -319,7 +321,7 @@ fn retain_body_coordinates(
             return None;
         }
     }
-    for id in module.original_definition_scripts.keys() {
+    for id in module.facts.original_definition_scripts.keys() {
         let source = module.original_definition_script_source(*id, registry)?;
         let span = source.declaration_span();
         let original = image.bytes().get(span.as_range())?;
@@ -519,10 +521,15 @@ impl ObjectHandleFacts {
             || image.try_text().ok() != Some(unit.source.as_str())
             || module.source_metadata_input.as_ref() != Some(input)
             || module.native_lexer_config() != input.lexer_config()
-            || module.source_entry.native_entry.is_some()
-            || (module.source_entry.unknown_entry && !versioned_source)
-            || module.source_entry.metadata_context.source_analysis_input() != Some(input)
+            || module.source_entry().native_entry.is_some()
+            || (module.source_entry().unknown_entry && !versioned_source)
             || module
+                .source_entry()
+                .metadata_context
+                .source_analysis_input()
+                != Some(input)
+            || module
+                .facts
                 .retained_source_bindings
                 .as_ref()
                 .is_none_or(|held| !held.matches_module(module, registry))

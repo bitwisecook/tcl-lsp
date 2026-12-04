@@ -24,8 +24,9 @@ use super::{
     LocalFacts, MAX_INTERPROCEDURAL_WALK_DEPTH, MethodSummary, ObjectTypeMap, ProcFixpoints,
     ProcSummary, ReturnKind, ScanCtx, arity_from_names,
 };
-use crate::ir::ProcedureId;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::side_effects::EffectRegion;
 
 /// Summarise `TclOO` method bodies into [`MethodSummary`] entries.
@@ -40,14 +41,14 @@ use tcl_model::side_effects::EffectRegion;
 /// method is forced impure (we can't prove which body a dispatch
 /// runs).
 pub(super) fn build_method_summaries(
-    ir_module: &crate::ir::Module,
+    ir_module: &tcl_binding::command_binding::ir::Module,
     known: &HashSet<ProcedureId>,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    identities: &crate::realm::CommandBindingRealm,
+    identities: &tcl_binding::realm::CommandBindingRealm,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     procs: ProcFixpoints<'_>,
-) -> HashMap<crate::ir::ProcedureId, MethodSummary> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, MethodSummary> {
     let ProcFixpoints {
         pure,
         effect_reads,
@@ -60,10 +61,11 @@ pub(super) fn build_method_summaries(
     // seed the resolver with both procs and method names.
     let method_known = known.clone();
 
-    let source_input =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, ir_module)
-            .and_then(crate::registry_invocation::InvocationMetadataContext::source_analysis_input);
-    let mut out: HashMap<crate::ir::ProcedureId, MethodSummary> =
+    let source_input = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry, ir_module,
+    )
+    .and_then(tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input);
+    let mut out: HashMap<tcl_binding::command_binding::ir::ProcedureId, MethodSummary> =
         HashMap::with_capacity(ir_module.methods.len());
     for (id, method) in &ir_module.methods {
         let mqname = method.reporting_label();
@@ -186,23 +188,23 @@ pub(super) fn build_method_summaries(
 /// Scan one method body's facts into the shared accumulators for
 /// [`build_method_summaries`]: the local-purity / call / effect scan, the
 /// fall-through return, and the instance-variable writes. Called once for
-/// the primary [`crate::ir::MethodDef`] and once per retained replacement
+/// the primary [`tcl_binding::command_binding::ir::MethodDef`] and once per retained replacement
 /// body, so the summary joins over every body a dispatch may run.
 #[derive(Clone, Copy)]
 struct MethodScan<'a> {
     method_known: &'a HashSet<ProcedureId>,
     pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) dialect: Option<&'static tcl_dialect::DialectProfile>,
-    pub(super) identities: &'a crate::realm::CommandBindingRealm,
+    pub(super) identities: &'a tcl_binding::realm::CommandBindingRealm,
     /// The document's own command declarations — see [`ProcScan::declared`].
     pub(super) declared: Option<&'a tcl_registry::model::DeclaredSurface>,
     pub(super) source_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
-    pub(super) source_procedures: &'a crate::ir::ProcedureInventory,
-    pub(super) source_module: &'a crate::ir::Module,
+    pub(super) source_procedures: &'a tcl_binding::command_binding::ir::ProcedureInventory,
+    pub(super) source_module: &'a tcl_binding::command_binding::ir::Module,
 }
 
 fn scan_method_body_facts(
-    body_def: &crate::ir::MethodDef,
+    body_def: &tcl_binding::command_binding::ir::MethodDef,
     scan: MethodScan<'_>,
     facts: &mut LocalFacts,
     written_ivars: &mut HashSet<String>,
@@ -220,8 +222,8 @@ fn scan_method_body_facts(
     let params: HashSet<String> = body_def.params.iter().cloned().collect();
     if matches!(
         body_def.execution_namespace,
-        crate::ir::ExecutionNamespace::RuntimeSelected
-    ) && crate::ir_helpers::requires_runtime_command_namespace(&body_def.body, registry)
+        tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
+    ) && tcl_binding::ir_helpers::requires_runtime_command_namespace(&body_def.body, registry)
     {
         // A TclOO receiver namespace can contain an object-local command that
         // shadows every relative fallback considered below. Preserve useful
@@ -277,7 +279,7 @@ fn scan_method_body_facts(
 /// Original object writes are selected from actual operand/context owners.
 /// Missing normal binding evidence remains a hazard, never a private local.
 fn original_method_has_outward_write(
-    script: &crate::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     registry: tcl_registry::facts::FactView<'_>,
     source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> bool {
@@ -294,7 +296,7 @@ fn original_method_has_outward_write(
         for statement in &script.statements {
             let tokens = script.retained_source_tokens_for_statement(statement);
             if let Some(names) = tokens.and_then(|tokens| {
-                crate::registry_invocation::possible_variable_name_operands_with_metadata_context(
+                tcl_binding::registry_invocation::possible_variable_name_operands_with_metadata_context(
                     registry, metadata, tokens,
                 )
             }) {
@@ -308,10 +310,10 @@ fn original_method_has_outward_write(
                     let Some(tokens) = tokens else {
                         return true;
                     };
-                    let Some(binding) = tokens.source_binding.as_ref() else {
+                    let Some(binding) = tokens.source_binding() else {
                         return true;
                     };
-                    let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                    let Some(normal) = tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                         registry, metadata, tokens,
                     ) else {
                         return true;
@@ -345,13 +347,13 @@ fn original_method_has_outward_write(
 /// Candidate name operands identify possible instance-write hazards, even
 /// when receiver lookup prevents a Must handler or physical destination proof.
 fn collect_possible_instance_var_writes(
-    script: &crate::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     ivars: &HashSet<String>,
     registry: tcl_registry::facts::FactView<'_>,
     source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
     out: &mut HashSet<String>,
 ) {
-    use crate::registry_invocation::EffectiveInvocationWord;
+    use tcl_binding::registry_invocation::EffectiveInvocationWord;
     let Some(context) = source_input.map(tcl_model::input::ResolvedAnalysisInput::context_registry)
     else {
         out.extend(ivars.iter().cloned());
@@ -365,7 +367,7 @@ fn collect_possible_instance_var_writes(
         }
         for statement in &script.statements {
             if let Some(names) = statement.tokens().and_then(|tokens| {
-                crate::registry_invocation::possible_variable_name_operands_with_metadata_context(
+                tcl_binding::registry_invocation::possible_variable_name_operands_with_metadata_context(
                     registry, metadata, tokens,
                 )
             }) {
@@ -413,12 +415,12 @@ fn collect_possible_instance_var_writes(
 /// delete a state mutation).
 #[allow(clippy::too_many_lines)] // the depth-cap check adds a few lines over the threshold
 pub(super) fn collect_instance_var_writes(
-    script: &crate::ir::Script,
+    script: &tcl_binding::command_binding::ir::Script,
     ivars: &HashSet<String>,
     out: &mut HashSet<String>,
     depth: u32,
 ) {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     if MAX_INTERPROCEDURAL_WALK_DEPTH.exceeded(depth) {
         return;
     }
@@ -428,7 +430,8 @@ pub(super) fn collect_instance_var_writes(
             | Statement::AssignExpr { .. }
             | Statement::AssignValue { .. }
             | Statement::Incr { .. } => {
-                let projection = crate::ir_helpers::structural_variable_write_projection(stmt);
+                let projection =
+                    tcl_binding::ir_helpers::structural_variable_write_projection(stmt);
                 if projection.opaque_variable_frame {
                     out.extend(ivars.iter().cloned());
                 }
@@ -439,7 +442,7 @@ pub(super) fn collect_instance_var_writes(
             Statement::Call { defs, tokens, .. }
                 if tokens
                     .as_ref()
-                    .is_none_or(|tokens| tokens.source_binding.is_none()) =>
+                    .is_none_or(|tokens| tokens.facts.source_binding.is_none()) =>
             {
                 for d in defs {
                     check_ivar_write(d, ivars, out);

@@ -245,7 +245,7 @@ fn assert_profile_reference_shapes(
     profile: &str,
     config: tcl_lexer::LexerConfig,
     rules: tcl_syntax::word_rules::WordValueRules,
-    uses: &HashMap<Symbol, crate::ssa::Version>,
+    uses: &HashMap<Symbol, tcl_lowering::ssa::Version>,
     values: &HashMap<ValueKey, LatticeValue>,
     ssa: &SsaFunction,
 ) {

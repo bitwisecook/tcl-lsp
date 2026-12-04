@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
     "diagnostic_goldens", Path(__file__).with_name("diagnostic-goldens.py")
@@ -119,6 +122,46 @@ class DiffTests(unittest.TestCase):
         base = capture(self.dir / "base", {"a.tcl": [], "b.tcl": [diagnostic(1, "W1")]})
         head = capture(self.dir / "head", {"a.tcl": []})
         self.assertEqual(run_diff(base, head)[0], 1)
+
+    def test_cli_validation_summary_is_compared_with_the_exit_present(self) -> None:
+        for name, input_count in (("base", 1), ("head", 2)):
+            directory = self.dir / name
+            directory.mkdir()
+
+            def run(argv: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+                if argv[1] == "validate":
+                    payload = {"ok": True, "inputs": input_count, "errors": []}
+                else:
+                    payload = []
+                return subprocess.CompletedProcess(argv, 0, json.dumps(payload), "")
+
+            with (
+                patch.object(goldens.subprocess, "run", run),
+                redirect_stderr(io.StringIO()),
+            ):
+                rows = goldens.capture_cli(
+                    "tcl", [Path(ROOT) / "a.tcl"], ["auto"], ROOT
+                )
+            goldens.write_capture(directory / "cli.jsonl", rows)
+
+        code, out = run_diff(self.dir / "base", self.dir / "head")
+        self.assertEqual(code, 1)
+        before, after = [json.loads(line[1:]) for line in out.splitlines()]
+        self.assertEqual(before["verb"], "validate")
+        self.assertEqual(before["result"], {"ok": True, "inputs": 1})
+        self.assertEqual(after["result"], {"ok": True, "inputs": 2})
+
+    def test_duplicate_golden_records_are_rejected(self) -> None:
+        base = capture(self.dir / "base", {"a.tcl": [diagnostic(1, "W100")]})
+        head = capture(self.dir / "head", {"a.tcl": [diagnostic(1, "W100")]})
+        path = head / "cli.jsonl"
+        with path.open("a", encoding="utf-8") as duplicate:
+            duplicate.write(goldens.record("cli", "diag", "auto", "a.tcl", []) + "\n")
+        error = io.StringIO()
+        with redirect_stderr(error):
+            code = goldens.main(["diff", str(base), str(head)])
+        self.assertEqual(code, 2)
+        self.assertIn(f"{path}:2: duplicate golden record", error.getvalue())
 
     def test_a_listed_difference_passes(self) -> None:
         base = capture(self.dir / "base", {"a.tcl": [diagnostic(1, "W100", "before")]})

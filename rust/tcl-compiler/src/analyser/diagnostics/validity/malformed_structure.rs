@@ -55,7 +55,7 @@ pub(in crate::analyser) fn emit_invalid_formal_parameter_list_diagnostics(
         if !is_literal_list_word(params, token) {
             continue;
         }
-        let Err(error) = crate::signature_scan::params::parse_param_list_strict_in(
+        let Err(error) = tcl_binding::signature_scan::params::parse_param_list_strict_in(
             params,
             analyser.word_rules(),
             grammar,
@@ -166,9 +166,9 @@ pub(in crate::analyser) fn emit_invalid_lambda_parameter_list_diagnostics(
         let Some(params) = fields.first() else {
             continue;
         };
-        let Err(error) =
-            crate::signature_scan::params::parse_param_list_strict_in(params, word_rules, grammar)
-        else {
+        let Err(error) = tcl_binding::signature_scan::params::parse_param_list_strict_in(
+            params, word_rules, grammar,
+        ) else {
             continue;
         };
         let span = super::super::super::utils::full_word_span(*token, &analyser.source);

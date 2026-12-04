@@ -21,6 +21,7 @@
 //! Literal bodies held in locals: propagation into `eval` and `uplevel`, retention and invalidation.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn const_prop_uplevel_resolves_set_var_body() {
@@ -219,5 +220,5 @@ fn local_body_literal_quiet_logical_source_retains_factory_names_and_bodies() {
         .and_then(|id| module.procedures.get(&id))
         .expect("genuine quiet Logical source retains the original child");
     assert_eq!(child.body_source.as_deref(), Some("return original"));
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
 }

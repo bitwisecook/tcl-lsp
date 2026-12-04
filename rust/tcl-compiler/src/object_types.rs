@@ -47,9 +47,8 @@
 
 mod original_collection_sources;
 pub use original_collection_sources::{
-    OriginalCollectionElementSource, OriginalCollectionReceiverPath,
-    OriginalObjectCollectionSourceCandidates, OriginalObjectCollectionSources,
-    original_object_collection_sources_at,
+    OriginalObjectCollectionSources, original_object_collection_sources_at,
+    original_project_receiver_class_in_unit,
 };
 
 use std::collections::{HashMap, HashSet};
@@ -58,7 +57,9 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{MethodKind, ProcedureId};
+use tcl_binding::command_binding::ir::{MethodKind, ProcedureId};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::BodyFrameId;
 
 mod constructor_harvest;
@@ -141,7 +142,7 @@ pub struct ObjectHandleRead {
     /// Current class of the actual object allocation reaching this read.
     pub classes: HashSet<String>,
     /// Allocation, producing class incarnation, and current OO dispatch receipt.
-    pub instance: crate::command_binding::SourceObjectInstanceProof,
+    pub instance: tcl_binding::command_binding::SourceObjectInstanceProof,
 }
 
 /// Physical read of an SSA value carrying an inferred object class. The read
@@ -150,12 +151,12 @@ pub struct ObjectHandleRead {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PhysicalObjectTypeReadEvidence {
     source: tcl_source::words::SourceSite,
-    evaluation: crate::command_binding::SourceVariableEvaluationOwner,
+    evaluation: tcl_binding::command_binding::SourceVariableEvaluationOwner,
     unit: String,
     frame: BodyFrameId,
     variable: String,
     place: tcl_names::place::Place,
-    value: crate::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
     class: String,
 }
 
@@ -168,7 +169,7 @@ impl PhysicalObjectTypeReadEvidence {
 
     /// Actual evaluation reaching this read, distinct from lexical containment.
     #[must_use]
-    pub fn evaluation(&self) -> &crate::command_binding::SourceVariableEvaluationOwner {
+    pub fn evaluation(&self) -> &tcl_binding::command_binding::SourceVariableEvaluationOwner {
         &self.evaluation
     }
 
@@ -198,7 +199,7 @@ impl PhysicalObjectTypeReadEvidence {
 
     /// Represented SSA contents read at this physical boundary.
     #[must_use]
-    pub const fn value(&self) -> crate::ssa::ValueKey {
+    pub const fn value(&self) -> tcl_lowering::ssa::ValueKey {
         self.value
     }
 
@@ -297,7 +298,7 @@ impl ObjectHandleFacts {
     #[must_use]
     pub fn normal_procedure_result(
         &self,
-        target: &crate::command_binding::SourceCommandTarget,
+        target: &tcl_binding::command_binding::SourceCommandTarget,
     ) -> Option<&crate::types::TypeLattice> {
         (target.kind == tcl_names::command::BindingKind::Proc).then_some(())?;
         self.normal_procedure_results
@@ -311,7 +312,7 @@ impl ObjectHandleFacts {
         &self,
         frame: BodyFrameId,
         source: &tcl_source::words::SourceSite,
-        evaluation: &crate::command_binding::SourceVariableEvaluationOwner,
+        evaluation: &tcl_binding::command_binding::SourceVariableEvaluationOwner,
     ) -> Option<&PhysicalObjectTypeReadEvidence> {
         let mut proofs = self.physical_type_reads.iter().filter(|proof| {
             proof.frame == frame && &proof.source == source && &proof.evaluation == evaluation
@@ -347,7 +348,7 @@ impl ObjectHandleFacts {
         &self,
         offset: u32,
         var: &str,
-    ) -> Option<&crate::command_binding::SourceObjectInstanceProof> {
+    ) -> Option<&tcl_binding::command_binding::SourceObjectInstanceProof> {
         let mut reads = self.proven_reads.iter().filter(|read| {
             read.variable == var && read.span.start() <= offset && offset <= read.span.end()
         });
@@ -539,8 +540,10 @@ fn build_facts_gated(
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> (ObjectHandleFacts, LatticeStats) {
     let owners = OwnerIndex::build(cu, mode);
-    let context =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    let context = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    );
     let mut sink = FactSink {
         facts: ObjectHandleFacts::default(),
         owners: &owners,
@@ -560,7 +563,7 @@ fn build_facts_gated(
     // callable publication and SSA proof.
     for (name, procedure) in cu.ir_module.original_source_procedure_bodies() {
         if context.is_some_and(
-            crate::registry_invocation::InvocationMetadataContext::permits_logical_source_names,
+            tcl_binding::registry_invocation::InvocationMetadataContext::permits_logical_source_names,
         ) || !cu.procedures.contains_key(name)
         {
             harvest_script_factories(
@@ -626,7 +629,7 @@ fn proven_object_reads(
 ) -> (Vec<ObjectHandleRead>, Vec<PhysicalObjectTypeReadEvidence>) {
     let mut candidates: HashMap<
         (Span, String),
-        Option<crate::command_binding::SourceObjectInstanceProof>,
+        Option<tcl_binding::command_binding::SourceObjectInstanceProof>,
     > = HashMap::new();
     let mut physical = Vec::new();
     let document_origin = cu
@@ -641,11 +644,11 @@ fn proven_object_reads(
     {
         for (&block, cfg_block) in &fu.cfg.blocks {
             for index in (0..cfg_block.statements.len()).chain(std::iter::once(usize::MAX)) {
-                let source = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let source = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = source.source_tokens() else {
                     continue;
                 };
-                for access in &tokens.variable_accesses {
+                for access in &tokens.facts.variable_accesses {
                     let Some(dialect) = access.variable_context.invocation_dialect else {
                         continue;
                     };
@@ -680,16 +683,14 @@ fn proven_object_reads(
                     // Numeric document offsets cannot select a read in an independently
                     // materialised script, even when its bytes/variable spelling agree.
                     if tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .and_then(|binding| binding.source_origin())
                         != document_origin
                     {
                         continue;
                     }
                     let instance = tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .filter(|binding| binding.retains_object_instance_at_dispatch(access))
                         .and_then(|_| access.proved_object_instance())
                         .cloned();
@@ -722,18 +723,18 @@ fn proven_object_reads(
 }
 
 fn physical_object_type_read(
-    access: &crate::command_binding::SourceVariableAccess,
-    reference: crate::ssa::SsaReadReference,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
+    reference: tcl_lowering::ssa::SsaReadReference,
     unit: &str,
     frame: Option<BodyFrameId>,
     variable: &str,
     class: &str,
     registry: FactView<'_>,
 ) -> Option<PhysicalObjectTypeReadEvidence> {
-    if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed
+    if access.context_residual() != tcl_binding::command_binding::SourceVariableReadResidual::Closed
         || matches!(
             access.owner,
-            crate::command_binding::SourceVariableEvaluationOwner::Unspecified
+            tcl_binding::command_binding::SourceVariableEvaluationOwner::Unspecified
         )
     {
         return None;
@@ -742,7 +743,7 @@ fn physical_object_type_read(
         .context_alternatives()
         .iter()
         .map(|context| {
-            crate::var_resolve::resolve_substitution_access(
+            tcl_binding::var_resolve::resolve_substitution_access(
                 &access.original_spelling,
                 context,
                 registry,
@@ -806,6 +807,7 @@ impl OwnerIndex {
                 ObjectScopeReceiver::Instance
             };
             let class_owner = method
+                .facts
                 .original_receiver_context
                 .as_deref()
                 .and_then(|context| context.declaring_allocation())
@@ -891,7 +893,7 @@ impl OwnerIndex {
 struct FactSink<'a> {
     facts: ObjectHandleFacts,
     owners: &'a OwnerIndex,
-    metadata_context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    metadata_context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     source_analysis: Option<&'a crate::analyser::AnalysisResult>,
     mode: FactMode,
     /// Whether the harvest saw an argument that could be a bracketed registry
@@ -942,15 +944,16 @@ impl FactSink<'_> {
 /// in — the scope a `$var` read in it resolves against.
 #[derive(Clone, Copy)]
 struct ScanContext<'a> {
-    ctor_params: &'a HashMap<&'a str, Vec<(ProcedureId, &'a crate::ir::MethodDef)>>,
+    ctor_params:
+        &'a HashMap<&'a str, Vec<(ProcedureId, &'a tcl_binding::command_binding::ir::MethodDef)>>,
     out: &'a HashMap<String, HashSet<String>>,
     by_scope: Option<&'a HashMap<(ObjectFactOwner, String), HashSet<String>>>,
     owners: &'a OwnerIndex,
     registry: FactView<'a>,
-    metadata_context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    metadata_context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     source_analysis: Option<&'a crate::analyser::AnalysisResult>,
     unit: BodyFrameId,
-    tokens: Option<&'a crate::ir::CommandTokens>,
+    tokens: Option<&'a tcl_binding::command_binding::ir::CommandTokens>,
 }
 
 /// Map every variable that holds an object *collection* — a `List`/`Dict`

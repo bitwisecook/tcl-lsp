@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
+use tcl_binding::command_binding::ir::SyntheticMarker;
+use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::SyntheticMarker;
-use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// Native CFG controls retain actual selected availability independently
@@ -42,7 +42,7 @@ fn native_source_input(config: tcl_lexer::LexerConfig) -> ResolvedAnalysisInput 
 fn supplied_unit(
     source: &str,
     input: &ResolvedAnalysisInput,
-    entry: Option<&tcl_compiler::command_binding::SourceAnalysisEntry>,
+    entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
 ) -> CompilationUnit {
     CompilationUnit::build_with_analysis_input(
         source,
@@ -73,10 +73,10 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
     let profile = input.unit_profile();
     let (_native_owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = supplied_unit(
@@ -104,14 +104,14 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
         })
         .expect("actual foreach argv boundary");
     let mut withdrawn = function.cfg.clone();
-    withdrawn.metadata_context = OwnedInvocationMetadataContext::Unavailable;
-    let points = tcl_compiler::variable_bindings::build_point_resolve_contexts(
+    withdrawn.facts.metadata_context = OwnedInvocationMetadataContext::Unavailable;
+    let points = tcl_binding::variable_bindings::build_point_resolve_contexts(
         &withdrawn,
         &withdrawn.name,
         registry.facts(),
     );
     assert!(
-        tcl_compiler::place_bridge::read_places_at(
+        tcl_binding::place_bridge::read_places_at(
             statement,
             block,
             index,
@@ -121,7 +121,7 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
         .iter()
         .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
     );
-    let ssa = tcl_compiler::ssa::build_ssa_with_config(&withdrawn, registry.facts(), config);
+    let ssa = tcl_lowering::ssa::build_ssa_with_config(&withdrawn, registry.facts(), config);
     assert!(ssa.has_opaque_native_accesses());
     let scalar = &ssa.blocks[&block].statements[index];
     let retained = ssa
@@ -130,11 +130,11 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
     assert!(scalar.uses.contains_key(&retained));
     assert!(scalar.quoted_uses.contains(&retained));
     let cells =
-        tcl_compiler::cell_state_ssa::build_cell_state_ssa(&withdrawn, &points, registry.facts())
+        tcl_lowering::cell_state_ssa::build_cell_state_ssa(&withdrawn, &points, registry.facts())
             .unwrap();
     assert!(cells.operations().iter().any(|operation| matches!(
         operation,
-        tcl_compiler::state_ssa::StateOp::Clobber(_)
+        tcl_lowering::state_ssa::StateOp::Clobber(_)
     ) && operation.location().kind
         == tcl_names::place::PlaceKind::Unknown));
 }
@@ -151,10 +151,10 @@ fn original_return_argument_source_is_retained_at_the_return_point() {
     let profile = input.unit_profile();
     let (_native_owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = supplied_unit("proc p {} {return [list VALUE]}; p", &input, Some(&entry));
@@ -164,7 +164,7 @@ fn original_return_argument_source_is_retained_at_the_return_point() {
         .blocks
         .iter()
         .find_map(|(&block, body)| match &body.terminator {
-            Some(tcl_compiler::cfg::Terminator::Return {
+            Some(tcl_binding::command_binding::cfg::Terminator::Return {
                 tokens: Some(tokens),
                 value: Some(_),
                 ..

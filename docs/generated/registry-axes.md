@@ -21,38 +21,38 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | clause_grammar | the case-list query names the fallthrough arm | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | a switch case list's fallthrough arm and body marker |
 | clause_grammar | the clause plan names the trap handler | `rust/tcl-compiler/src/lowering/structured.rs` | 1 | site | try's trap clause |
 | command | the definition-body query identifies a procedure definition | `rust/tcl-codegen/src/codegen/wasm/native_add/retained_publication.rs` | 1 | site | the WASM publisher admits only a procedure definition |
-| command | the substitution option table offers the hardening edit | `rust/tcl-lsp-core/src/code_actions/context_diagnostics.rs` | 1 | site | the hardening edit rewrites subst's own option word |
+| command | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 1 | site | the hardening edit rewrites subst's own option word |
 | command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs` | 3 | site | tokenless legacy fold; the tokened path asks the registry |
 | command | the tokenless SCCP caller is retired | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs` | 1 | site | tokenless legacy fold; the tokened path asks the registry |
-| definition_body | member metadata carries a typed kind | `rust/tcl-lsp-core/src/method_symbol.rs` | 1 | site | an Itcl class-body proc member's recorded kind |
-| definition_body | member metadata carries a typed kind | `rust/tcl-lsp-core/src/original_member_rename.rs` | 1 | site | a native classmethod row's recorded kind |
-| definition_body | member metadata carries a typed visibility | `rust/tcl-compiler/src/analyser/class_hierarchy/original_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
-| definition_body | member metadata carries a typed visibility | `rust/tcl-lsp-core/src/call_hierarchy/logical_source.rs` | 1 | site | TclOO member visibility as the declaration records it |
-| definition_body | the definition-body grammar exposes lifecycle members | `rust/tcl-lsp-core/src/hover/original_registry.rs` | 2 | site | TclOO lifecycle member keywords |
+| definition_body | member metadata carries a typed kind | `rust/tcl-ide-edit/src/original_member_rename.rs` | 1 | site | a native classmethod row's recorded kind |
+| definition_body | member metadata carries a typed kind | `rust/tcl-ide-names/src/method_symbol.rs` | 1 | site | an Itcl class-body proc member's recorded kind |
+| definition_body | member metadata carries a typed visibility | `rust/tcl-binding/src/command_binding/class_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
+| definition_body | member metadata carries a typed visibility | `rust/tcl-ide-nav/src/call_hierarchy/logical_source.rs` | 1 | site | TclOO member visibility as the declaration records it |
+| definition_body | the definition-body grammar exposes lifecycle members | `rust/tcl-ide-assist/src/hover/original_registry.rs` | 2 | site | TclOO lifecycle member keywords |
 | definition_body | the definition-body grammar exposes property accessors | `rust/tcl-compiler/src/analyser/oo/member_effects.rs` | 3 | site | property accessor keywords of the class body |
-| definition_body | the snit definition grammar marks callable members | `rust/tcl-compiler/src/command_binding/snit_definition.rs` | 1 | site | snit member keywords that define a callable |
+| definition_body | the snit definition grammar marks callable members | `rust/tcl-binding/src/command_binding/snit_definition.rs` | 1 | site | snit member keywords that define a callable |
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs` | 1 | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/tcl-bigip/src/tls.rs` | 1 | site | the file scheme belongs to the URI grammar and the borrowed path selects supplied material |
 | irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the literal sentinel admitted by BigipPropertySpec::allow_none |
 | irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the name key in the member FQDN block |
 | irreducible | never | `rust/tcl-bigip/src/value/address.rs` | 2 | site | wildcard spellings belong to this address-value grammar |
+| irreducible | never | `rust/tcl-binding/src/command_binding/original_command_table.rs` | 1 | site | a field label of the command-table trace, not the namespace command |
+| irreducible | never | `rust/tcl-binding/src/command_binding/root_owner_work.rs` | 5 | file | work-stage labels of the root owner's trace, not Tcl words |
+| irreducible | never | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs` | 2 | site | selects which calls a debug trace logs |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers/definition_warnings.rs` | 1 | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs` | 1 | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/original_command_table.rs` | 1 | site | a field label of the command-table trace, not the namespace command |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/root_owner_work.rs` | 5 | file | work-stage labels of the root owner's trace, not Tcl words |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs` | 2 | site | selects which calls a debug trace logs |
 | irreducible | never | `rust/tcl-diagram/src/graph.rs` | 12 | file | the diagram IR's own node kinds and branch labels, not Tcl words |
-| irreducible | never | `rust/tcl-lsp-core/src/formatting/config.rs` | 1 | site | an editor-settings spelling for `tclLsp.formatting.docstringStyle` (a stub-placement choice), not a Tcl clause-grammar keyword; "body" here coincides with the registry's `ArgRole::Body` word by English spelling only |
-| irreducible | never | `rust/tcl-lsp-core/src/formatting/docstring.rs` | 1 | site | `args` here is a proc's own *formal parameter* name (Tcl's variadic-last-parameter convention, checked against the signature this stub is generated from), not a call to `info args`; the spelling coincides with `info`'s subcommand by coincidence only |
-| irreducible | never | `rust/tcl-lsp-core/src/minify/symbol_map.rs` | 2 | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
-| irreducible | never | `rust/tcl-lsp-core/src/refactor/datagroup.rs` | 1 | site | same proposal-template boundary |
-| irreducible | never | `rust/tcl-lsp-core/src/refactor/datagroup.rs` | 1 | site | this renderer accepts the literal proposal template syntax. The actual-document route independently validates each original arm's selected Set/Return operation before calling it; these spellings establish no command identity or effects |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens/command_roles.rs` | 1 | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens/command_roles.rs` | 1 | site | this function only runs for a computed head with no selected invocation, so there is no per-command `EndsOptions` row here to read |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens/object_dispatch.rs` | 1 | site | `oo::object`'s own `SUBCOMMANDS` doc comment spells out why this is `destroy` alone: it is "the [only] exported method" reachable through an instance's public name (`new` and `create` are class-level, not instance methods, despite being registered on the same command); no trait yet distinguishes instance-exported from class-level registry subcommands generically, so asking that query would take a new registry concept, not a mechanical read of an existing one |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens/object_dispatch.rs` | 1 | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens/object_dispatch.rs` | 1 | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
-| irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens/object_dispatch.rs` | 1 | site | same reason as this loop's other "--" check above |
+| irreducible | never | `rust/tcl-ide-edit/src/refactor/datagroup.rs` | 1 | site | same proposal-template boundary |
+| irreducible | never | `rust/tcl-ide-edit/src/refactor/datagroup.rs` | 1 | site | this renderer accepts the literal proposal template syntax. The actual-document route independently validates each original arm's selected Set/Return operation before calling it; these spellings establish no command identity or effects |
+| irreducible | never | `rust/tcl-ide-format/src/formatting/config.rs` | 1 | site | an editor-settings spelling for `tclLsp.formatting.docstringStyle` (a stub-placement choice), not a Tcl clause-grammar keyword; "body" here coincides with the registry's `ArgRole::Body` word by English spelling only |
+| irreducible | never | `rust/tcl-ide-format/src/formatting/docstring.rs` | 1 | site | `args` here is a proc's own *formal parameter* name (Tcl's variadic-last-parameter convention, checked against the signature this stub is generated from), not a call to `info args`; the spelling coincides with `info`'s subcommand by coincidence only |
+| irreducible | never | `rust/tcl-ide-format/src/minify/symbol_map.rs` | 2 | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
+| irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/command_roles.rs` | 1 | site | same reason as this function's other "--" check above: no `CommandSpec` exists for this head |
+| irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/command_roles.rs` | 1 | site | this function only runs for a computed head with no selected invocation, so there is no per-command `EndsOptions` row here to read |
+| irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | `oo::object`'s own `SUBCOMMANDS` doc comment spells out why this is `destroy` alone: it is "the [only] exported method" reachable through an instance's public name (`new` and `create` are class-level, not instance methods, despite being registered on the same command); no trait yet distinguishes instance-exported from class-level registry subcommands generically, so asking that query would take a new registry concept, not a mechanical read of an existing one |
+| irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
+| irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
+| irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | same reason as this loop's other "--" check above |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | same primitive-syntax reason |
 | irreducible | never | `rust/tcl-source-store/src/file_uri.rs` | 4 | file | a URI scheme and a home-directory marker, not Tcl words |
@@ -62,7 +62,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | options | the getter's option table marks the normalising flag | `rust/tcl-compiler/src/rendered_properties.rs` | 1 | site | the HTTP getter's normalising flag |
 | options | the option table marks the force flag | `rust/tcl-syntax/src/naming/native.rs` | 1 | site | the native name policy's force flag |
 | options | the return option table drives the emitter | `rust/tcl-codegen/src/codegen/control_flow/catch_command.rs` | 3 | site | return's -code/-level options in codegen |
-| options | the substitution option table offers the hardening edit | `rust/tcl-lsp-core/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
+| options | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
 | options | the switch option table selects the match mode | `rust/tcl-compiler/src/lowering/structured.rs` | 5 | site | switch's match-mode options |
 | special_vars | the snit definition grammar declares its implicit variables | `rust/tcl-compiler/src/analyser/oo/snit.rs` | 1 | site | snit's implicit type variable in a typemethod body |
 | special_vars | the special-variable table marks the package search path | `rust/tcl-compiler/src/analyser/handlers/code_loading.rs` | 1 | site | the auto_path special variable |
@@ -75,7 +75,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -109,6 +109,10 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-bigip/src/value/port_set.rs` | 1 |
 | `rust/tcl-bigip/src/value/snat_mode.rs` | 4 |
 | `rust/tcl-bigip/src/wireshark_profile.rs` | 5 |
+| `rust/tcl-binding/src/signature_scan/ctx.rs` | 1 |
+| `rust/tcl-binding/src/signature_scan/factory.rs` | 1 |
+| `rust/tcl-binding/src/signature_scan/handlers.rs` | 1 |
+| `rust/tcl-binding/src/signature_scan/params.rs` | 1 |
 | `rust/tcl-cli/src/commands/diff.rs` | 1 |
 | `rust/tcl-cli/src/commands/graphs.rs` | 1 |
 | `rust/tcl-cli/src/commands/help.rs` | 1 |
@@ -129,7 +133,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/analyser/tk_checks.rs` | 1 |
 | `rust/tcl-compiler/src/inline_uplevel.rs` | 1 |
 | `rust/tcl-compiler/src/interprocedural.rs` | 1 |
-| `rust/tcl-compiler/src/ir.rs` | 2 |
 | `rust/tcl-compiler/src/irules_checks.rs` | 3 |
 | `rust/tcl-compiler/src/lowering/mod.rs` | 9 |
 | `rust/tcl-compiler/src/lowering_hooks.rs` | 2 |
@@ -138,10 +141,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/optimiser/propagation.rs` | 2 |
 | `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
 | `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/ctx.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/factory.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/handlers.rs` | 1 |
-| `rust/tcl-compiler/src/signature_scan/params.rs` | 1 |
 | `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 9 |
 | `rust/tcl-compiler/src/unit_scope.rs` | 1 |
@@ -150,19 +149,18 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-diagram/src/attach.rs` | 2 |
 | `rust/tcl-expr/src/expr/mathfunc.rs` | 4 |
 | `rust/tcl-expr/src/expr/parser.rs` | 15 |
+| `rust/tcl-ide-assist/src/completion.rs` | 2 |
+| `rust/tcl-ide-assist/src/hover.rs` | 2 |
+| `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` | 3 |
+| `rust/tcl-ide-edit/src/refactor/inline_proc.rs` | 2 |
+| `rust/tcl-ide-edit/src/refactor/switch_to_dict.rs` | 1 |
+| `rust/tcl-ide-nav/src/call_hierarchy.rs` | 4 |
+| `rust/tcl-ide-symbols/src/document_symbols.rs` | 1 |
+| `rust/tcl-ide-views/src/tk_preview.rs` | 1 |
+| `rust/tcl-ide-workspace/src/package_resolver.rs` | 1 |
+| `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |
 | `rust/tcl-irules/src/lib.rs` | 26 |
-| `rust/tcl-lsp-core/src/call_hierarchy.rs` | 4 |
-| `rust/tcl-lsp-core/src/completion.rs` | 2 |
-| `rust/tcl-lsp-core/src/config_ini.rs` | 4 |
-| `rust/tcl-lsp-core/src/diagnostic_policy.rs` | 1 |
-| `rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs` | 2 |
-| `rust/tcl-lsp-core/src/document_symbols.rs` | 1 |
-| `rust/tcl-lsp-core/src/hover.rs` | 2 |
-| `rust/tcl-lsp-core/src/package_resolver.rs` | 1 |
-| `rust/tcl-lsp-core/src/refactor/inline_proc.rs` | 2 |
-| `rust/tcl-lsp-core/src/refactor/switch_to_dict.rs` | 1 |
-| `rust/tcl-lsp-core/src/tk_preview.rs` | 1 |
 | `rust/tcl-mcp/src/bigip.rs` | 1 |
 | `rust/tcl-mcp/src/irule_gen.rs` | 10 |
 | `rust/tcl-mcp/src/irule_test.rs` | 20 |

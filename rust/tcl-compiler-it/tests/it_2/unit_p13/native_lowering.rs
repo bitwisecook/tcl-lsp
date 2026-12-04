@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeMap;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
@@ -89,7 +90,7 @@ fn original_boolean_unit(
     original_boolean_unit_with_compilation(
         source,
         environment,
-        tcl_compiler::environment_ingress::authoring_native_compilation(),
+        tcl_model::environment_ingress::authoring_native_compilation(),
     )
 }
 
@@ -120,15 +121,15 @@ fn original_boolean_unit_with_compilation(
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert_eq!(native.execution_point, environment.point());
     assert!(native.execution_point.is_some());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: compilation,
         native_entry: Some(std::sync::Arc::new(native)),
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let unit = CompilationUnit::build_with_analysis_input(
         source,
@@ -149,7 +150,7 @@ fn original_boolean_unit_with_compilation(
 fn lower_original_boolean_unit(
     unit: &CompilationUnit,
     registry: &CommandRegistry,
-    module: &tcl_compiler::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
 ) -> Result<(NativeFunction, FunctionReport), FunctionDecline> {
     let facts = &unit.top_level.semantic_facts;
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_NATIVE_BOOLEAN_SOURCE").is_some() {
@@ -170,15 +171,23 @@ fn lower_original_boolean_unit(
                 let inline = statement.tokens();
                 let retained = script.retained_source_tokens_for_statement(statement);
                 let (kind, reason) = match statement {
-                    tcl_compiler::ir::Statement::Call { .. } => ("Call", None),
-                    tcl_compiler::ir::Statement::Barrier { reason, .. } => {
+                    tcl_binding::command_binding::ir::Statement::Call { .. } => ("Call", None),
+                    tcl_binding::command_binding::ir::Statement::Barrier { reason, .. } => {
                         ("Barrier", Some(reason.as_str()))
                     }
-                    tcl_compiler::ir::Statement::NativeCall { .. } => ("NativeCall", None),
-                    tcl_compiler::ir::Statement::If { .. } => ("If", None),
-                    tcl_compiler::ir::Statement::AssignConst { .. } => ("AssignConst", None),
-                    tcl_compiler::ir::Statement::AssignValue { .. } => ("AssignValue", None),
-                    tcl_compiler::ir::Statement::AssignExpr { .. } => ("AssignExpr", None),
+                    tcl_binding::command_binding::ir::Statement::NativeCall { .. } => {
+                        ("NativeCall", None)
+                    }
+                    tcl_binding::command_binding::ir::Statement::If { .. } => ("If", None),
+                    tcl_binding::command_binding::ir::Statement::AssignConst { .. } => {
+                        ("AssignConst", None)
+                    }
+                    tcl_binding::command_binding::ir::Statement::AssignValue { .. } => {
+                        ("AssignValue", None)
+                    }
+                    tcl_binding::command_binding::ir::Statement::AssignExpr { .. } => {
+                        ("AssignExpr", None)
+                    }
                     _ => ("Other", None),
                 };
                 eprintln!(
@@ -200,7 +209,7 @@ fn lower_original_boolean_unit(
         panic!(
             "actual source builds executable IR; retained availability={:?}; module metadata current={}; function metadata current={}; module grammar={:?}; function grammar={:?}",
             facts.executable(),
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry.facts(), module)
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry.facts(), module)
                 .is_some(),
             unit.top_level
                 .invocation_metadata_context_for_module(registry.facts(), module)
@@ -268,7 +277,7 @@ fn outcomes(report: &FunctionReport, instruction: &str) -> Vec<StatementOutcome>
 fn defined_original_argv(
     function: &NativeFunction,
 ) -> Vec<(
-    tcl_compiler::ir::ProcedureId,
+    tcl_binding::command_binding::ir::ProcedureId,
     &[tcl_compiler::native_lowering::ir::NativeValueId],
 )> {
     all_ops(function)
@@ -766,15 +775,15 @@ fn empty_source_with_withdrawn_metadata_or_unknown_history_cannot_use_standalone
     for unknown_entry in [false, true] {
         let mut module = unit.ir_module.clone();
         module.source = tcl_lexer::SourceImage::document("");
-        module.retained_source_bindings = None;
+        module.facts.retained_source_bindings = None;
         module.source_metadata_input = None;
-        module.source_entry.native_entry = None;
-        module.source_entry.metadata_context = if unknown_entry {
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Standalone
+        module.facts.source_entry.native_entry = None;
+        module.facts.source_entry.metadata_context = if unknown_entry {
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone
         } else {
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable
         };
-        module.source_entry.unknown_entry = unknown_entry;
+        module.facts.source_entry.unknown_entry = unknown_entry;
         let (function, _) = lower_original_boolean_unit(&unit, context.commands(), &module)
             .expect("withdrawn source keeps the existing generic argv path");
         assert_eq!(
@@ -844,7 +853,7 @@ fn loop_counters_read_from_the_cell_take_the_dynamic_fast_path() {
 #[test]
 fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
     use std::sync::Arc;
-    use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
+    use tcl_binding::native_compilation_admission::NativeCompilationAdmission;
     use tcl_names::command::CommandAllocationSite;
     use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
     crate::install_surfaces();
@@ -991,7 +1000,7 @@ fn original_boolean_lowering_keeps_reached_operand_purposes_and_c84_left_identit
             tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
                 frame: tcl_registry::native_compilation::NativeCompilationFrame::ScriptCode,
-                ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                ..tcl_model::environment_ingress::authoring_native_compilation()
             },
         );
         let (function, _) = lower_original_boolean_unit(&unit, context.commands(), &unit.ir_module)
@@ -1081,15 +1090,22 @@ fn original_boolean_lowering_refuses_missing_point_or_changed_actual_source_owne
         original_boolean_unit("if {$condition} {set result yes}", "tcl8.6");
     assert!(lower_original_boolean_unit(&unit, context.commands(), &unit.ir_module).is_ok());
     let mut missing_entry = unit.ir_module.clone();
-    missing_entry.source_entry.native_entry = None;
+    missing_entry.facts.source_entry.native_entry = None;
     let mut missing_point = unit.ir_module.clone();
-    std::sync::Arc::make_mut(missing_point.source_entry.native_entry.as_mut().unwrap())
-        .execution_point = None;
+    std::sync::Arc::make_mut(
+        missing_point
+            .facts
+            .source_entry
+            .native_entry
+            .as_mut()
+            .unwrap(),
+    )
+    .execution_point = None;
     let mut missing_input = unit.ir_module.clone();
     missing_input.source_metadata_input = None;
     let mut missing_entry_input = unit.ir_module.clone();
-    missing_entry_input.source_entry.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+    missing_entry_input.facts.source_entry.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut changed_grammar = unit.ir_module.clone();
     changed_grammar.lexer_config.braced_var = tcl_lexer::BracedVarStyle::Tcl9Nesting;
     let mut foreign = unit.ir_module.clone();
@@ -1250,7 +1266,7 @@ fn original_increment_amount_keeps_braced_data_and_actual_scalar_reads_separate(
                     .flat_map(|block| &block.instructions)
                     .any(|instruction| matches!(instruction,
                         tcl_compiler::executable_ir::ExecutableInstruction::ExecuteLowered(operation)
-                            if matches!(operation.statement, tcl_compiler::ir::Statement::Incr { .. })
+                            if matches!(operation.statement, tcl_binding::command_binding::ir::Statement::Incr { .. })
                                 && operation.original_tokens.is_some()
                     )),
                 "{environment}: actual original lowered increment"
@@ -1295,7 +1311,7 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
             tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
                 frame: tcl_registry::native_compilation::NativeCompilationFrame::ScriptCode,
-                ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                ..tcl_model::environment_ingress::authoring_native_compilation()
             },
         );
         assert_eq!(unit.ir_module.top_level.statements.len(), 3);
@@ -1304,19 +1320,22 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
                 .top_level
                 .statements
                 .iter()
-                .all(|statement| matches!(statement, tcl_compiler::ir::Statement::If { .. }))
+                .all(|statement| matches!(
+                    statement,
+                    tcl_binding::command_binding::ir::Statement::If { .. }
+                ))
         );
         let script = &unit.ir_module.top_level;
         let last = script
             .retained_source_tokens_for_statement(script.statements.last().unwrap())
             .unwrap();
-        let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             context.commands().facts(),
             &unit.ir_module,
         )
         .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
                 context.commands().facts(),
                 metadata,
                 last
@@ -1336,7 +1355,7 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
             .retained_source_tokens_for_statement(direct_script.statements.first().unwrap())
             .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                 direct_context.commands().facts(),
                 &direct.ir_module
             )
@@ -1367,7 +1386,7 @@ fn original_native_definition_keeps_runtime_guard_separate_from_dispatch_proof()
         };
         let point = unit
             .ir_module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .unwrap()
@@ -1397,7 +1416,7 @@ fn original_native_descriptor_queries_refuse_a_module_without_retained_bindings(
         let (_owner, context, unit) = original_boolean_unit(source, environment);
         let registry = context.commands();
         let mut missing = unit.ir_module.clone();
-        missing.retained_source_bindings = None;
+        missing.facts.retained_source_bindings = None;
         // Without its retained source bindings the child `expr` stays a
         // generic nested invocation.
         let (function, _) = lower_original_boolean_unit(&unit, registry, &missing).unwrap();
@@ -1504,7 +1523,7 @@ fn original_root_colon_definition_preserves_evaluated_publication_operand() {
         assert_eq!(original_constant(&function, argv[3]), "return ORIGINAL");
         let point = unit
             .ir_module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .and_then(|entry| entry.execution_point)

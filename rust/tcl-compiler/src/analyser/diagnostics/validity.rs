@@ -191,7 +191,10 @@ impl UserResolutionFacts {
 /// Family advice retains the Native canonical definer and explicitly Logical
 /// source model as separate admission paths. A report-map default alone grants
 /// neither family classification nor current object dispatch.
-pub(super) fn is_tcloo_source_class(analyser: &Analyser, class: &super::types::ClassDef) -> bool {
+pub(super) fn is_tcloo_source_class(
+    analyser: &Analyser,
+    class: &tcl_binding::declarations::ClassDef,
+) -> bool {
     if class.source_name_ambiguous.is_observed() {
         return false;
     }
@@ -217,9 +220,11 @@ pub(super) fn is_tcloo_source_class(analyser: &Analyser, class: &super::types::C
     let Some(input) = analysis.resolved_input.as_ref() else {
         return false;
     };
-    crate::command_binding::OriginalSourceClassDeclaration::from_class(source, analysis, record)
-        .and_then(|declaration| declaration.grammar(&input.context_registry()))
-        .is_some_and(|grammar| grammar.profile.has_native_definition_workers())
+    tcl_binding::command_binding::OriginalSourceClassDeclaration::from_class(
+        source, analysis, record,
+    )
+    .and_then(|declaration| declaration.grammar(&input.context_registry()))
+    .is_some_and(|grammar| grammar.profile.has_native_definition_workers())
 }
 
 #[cfg(test)]

@@ -28,9 +28,9 @@ dependencies = [
 
 [[package]]
 name = "allocator-api2"
-version = "0.2.21"
+version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
+checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "anyhow"
@@ -192,9 +192,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cc"
-version = "1.11.3"
+version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
+checksum = "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -434,11 +434,12 @@ name = "f5-xc"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-syntax",
@@ -462,9 +463,9 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.15"
+version = "0.1.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "fluent-uri"
@@ -715,9 +716,9 @@ dependencies = [
 
 [[package]]
 name = "ipnet"
-version = "2.12.2"
+version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
 name = "itoa"
@@ -727,9 +728,9 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jiff"
-version = "1.0.2"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5e77cbfb9fff4798e283c2d69dff39fc2c45e7da017e5ce95b654e46ea41236"
+checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
  "jiff-core",
  "jiff-static",
@@ -745,18 +746,18 @@ dependencies = [
 
 [[package]]
 name = "jiff-core"
-version = "1.0.1"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6b46a105a9874634dd96231021526bf24ca04955a5998c59a9c7666e634b7b8"
+checksum = "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "jiff-static"
-version = "1.0.2"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9067a0b23e5be3147d56b2dcf652b18e6b1364caca93fb157653b6fbcab23a9"
+checksum = "27b729c549d3efb5855b3c80b0ee8ee1850d56330a127382fe2760965741c1f3"
 dependencies = [
  "jiff-core",
  "proc-macro2",
@@ -878,9 +879,9 @@ dependencies = [
 
 [[package]]
 name = "nix"
-version = "0.31.4"
+version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -1312,9 +1313,9 @@ dependencies = [
 
 [[package]]
 name = "salsa"
-version = "0.28.6"
+version = "0.28.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71bb6122eeb456512d11ce279cbe1eb5f6e2a23f7082ef5f2fb1ad72e9c85533"
+checksum = "bd5148601955971930fd37496e45eb2edc0be3e2281b9d8d63eead691ce8914b"
 dependencies = [
  "boxcar",
  "crossbeam-queue",
@@ -1336,15 +1337,15 @@ dependencies = [
 
 [[package]]
 name = "salsa-macro-rules"
-version = "0.28.6"
+version = "0.28.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bc5f7bf0901845dbf61e7f7ce586f74209a7621a7c30c453cecab9b92b15969"
+checksum = "3cb73471a56622d81575f106a5da1c807d5d01b0e48ac31196dd1becfe8ec976"
 
 [[package]]
 name = "salsa-macros"
-version = "0.28.6"
+version = "0.28.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d6dcd603d6a99b0aefabac0961957a9311ae7fb57db233ec631ef47526ada9b"
+checksum = "4eee1f33b33ff39441c4d5487e442fd7347b0505030ee69b1bb7c79c2a6a1d79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1439,9 +1440,9 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.11.1"
+version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -1584,6 +1585,34 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tcl-dialect",
+]
+
+[[package]]
+name = "tcl-binding"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint 0.5.1",
+ "num-integer",
+ "num-traits",
+ "rustc-hash",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1873,11 +1902,13 @@ name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ir",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
@@ -1900,11 +1931,13 @@ dependencies = [
  "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-binding",
  "tcl-bytecode-tables",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-expr",
+ "tcl-ir",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
@@ -1928,6 +1961,7 @@ name = "tcl-diagram"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-irules",
@@ -2000,6 +2034,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-dialect",
@@ -2047,11 +2082,299 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-assist"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-edit"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-f5"
+version = "0.1.0"
+dependencies = [
+ "fluent-uri",
+ "rustc-hash",
+ "tcl-bigip",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-edit",
+ "tcl-ide-model",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+]
+
+[[package]]
+name = "tcl-ide-format"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
+name = "tcl-ide-model"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.2.17",
+ "serde",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-names"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-nav"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-sslictcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-sslictcl",
+]
+
+[[package]]
+name = "tcl-ide-symbols"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-tokens"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-views"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ide-workspace"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde_json",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-ir"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "tcl-irules"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -3746,32 +4069,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-core"
+name = "tcl-lsp-commands"
 version = "0.1.0"
 dependencies = [
- "fluent-uri",
- "getrandom 0.2.17",
- "regex",
- "rustc-hash",
- "serde",
+ "f5-xc",
  "serde_json",
  "tcl-bigip",
- "tcl-cmd-core",
+ "tcl-bigip-query",
  "tcl-compiler",
- "tcl-core-types",
+ "tcl-diagram",
  "tcl-dialect",
- "tcl-irules",
+ "tcl-explorer",
+ "tcl-ide-diagnostics",
+ "tcl-ide-views",
  "tcl-lexer",
  "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
  "tcl-registry",
- "tcl-source",
- "tcl-source-store",
- "tcl-sslictcl",
- "tcl-syntax",
- "tcl-values",
 ]
 
 [[package]]
@@ -3779,45 +4092,102 @@ name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
  "salsa",
+ "tcl-binding",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
  "tcl-model",
  "tcl-registry",
  "tcl-syntax",
 ]
 
 [[package]]
+name = "tcl-lsp-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-ide-diagnostics",
+ "tcl-ide-edit",
+ "tcl-ide-sslictcl",
+ "tcl-lexer",
+ "tcl-lsp-session",
+ "tokio",
+]
+
+[[package]]
+name = "tcl-lsp-documents"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-ide-model",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-source-store",
+]
+
+[[package]]
+name = "tcl-lsp-navigation"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-assist",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-lexer",
+ "tcl-lsp-session",
+]
+
+[[package]]
 name = "tcl-lsp-server"
 version = "0.1.0"
 dependencies = [
- "f5-xc",
  "futures-util",
- "gloo-timers",
- "js-sys",
- "salsa",
+ "ls-types",
  "serde",
  "serde_json",
  "sha2",
- "tcl-bigip",
- "tcl-bigip-query",
+ "tcl-binding",
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
- "tcl-diagram",
  "tcl-dialect",
- "tcl-explorer",
+ "tcl-ide-assist",
+ "tcl-ide-diagnostics",
+ "tcl-ide-edit",
+ "tcl-ide-f5",
+ "tcl-ide-format",
+ "tcl-ide-model",
+ "tcl-ide-names",
+ "tcl-ide-nav",
+ "tcl-ide-sslictcl",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-core",
+ "tcl-lsp-commands",
  "tcl-lsp-db",
+ "tcl-lsp-diagnostics",
+ "tcl-lsp-documents",
+ "tcl-lsp-navigation",
+ "tcl-lsp-session",
+ "tcl-lsp-workspace",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
  "tcl-registry",
+ "tcl-session",
  "tcl-source",
  "tcl-source-store",
  "tcl-spectcl",
@@ -3826,7 +4196,6 @@ dependencies = [
  "tokio",
  "tower",
  "tower-lsp-server",
- "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -3843,9 +4212,54 @@ dependencies = [
  "tcl-source-store",
  "tcl-spectcl",
  "tower",
- "tower-lsp-server",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "tcl-lsp-session"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "gloo-timers",
+ "js-sys",
+ "ls-types",
+ "salsa",
+ "serde_json",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-model",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-ide-workspace",
+ "tcl-lexer",
+ "tcl-lsp-db",
+ "tcl-model",
+ "tcl-registry",
+ "tcl-session",
+ "tcl-source-store",
+ "tokio",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "tcl-lsp-workspace"
+version = "0.1.0"
+dependencies = [
+ "ls-types",
+ "tcl-binding",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-ide-workspace",
+ "tcl-lsp-documents",
+ "tcl-lsp-session",
+ "tcl-registry",
+ "tcl-session",
+ "tcl-source",
+ "tcl-source-store",
+ "tcl-spectcl",
 ]
 
 [[package]]
@@ -3960,6 +4374,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-session"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-source"
 version = "0.1.0"
 dependencies = [
@@ -3998,6 +4423,7 @@ name = "tcl-spectcl"
 version = "0.1.0"
 dependencies = [
  "rustc-hash",
+ "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",

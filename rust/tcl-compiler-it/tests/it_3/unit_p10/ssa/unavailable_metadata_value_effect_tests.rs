@@ -21,11 +21,11 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_resolve::ResolveContext; // p10-parent-use
+use tcl_binding::var_resolve::ResolveContext; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_registry::CommandRegistry; // p10-parent-use
@@ -45,8 +45,8 @@ fn unavailable_write_and_delete_fence_held_values_without_changing_standalone() 
         tcl_lexer::LexerConfig::default(),
     );
     let mut unavailable_cfg = unit.top_level.cfg.clone();
-    unavailable_cfg.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+    unavailable_cfg.facts.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut entry = ResolveContext::for_function("::top");
     entry.define_literal("x", "held-before-unknown-effects", registry.facts());
     let unavailable = build_ssa_with_context(
@@ -138,8 +138,8 @@ fn unavailable_branch_command_fences_values_live_after_the_terminator() {
         tcl_lexer::LexerConfig::default(),
     );
     let mut cfg = unit.top_level.cfg.clone();
-    cfg.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+    cfg.facts.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut entry = ResolveContext::for_function("::top");
     entry.define_literal("x", "held-before-branch-command", registry.facts());
     let ssa = build_ssa_with_context(
@@ -155,7 +155,7 @@ fn unavailable_branch_command_fences_values_live_after_the_terminator() {
         .find(|(_, data)| {
             matches!(
                 data.terminator.as_ref(),
-                Some(tcl_compiler::cfg::Terminator::Branch { .. })
+                Some(tcl_binding::command_binding::cfg::Terminator::Branch { .. })
             )
         })
         .expect("the command expression remains the original CFG branch");
@@ -187,8 +187,8 @@ fn unavailable_return_command_fences_values_live_in_exception_handler() {
         tcl_lexer::LexerConfig::default(),
     );
     let mut cfg = unit.top_level.cfg.clone();
-    cfg.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+    cfg.facts.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut entry = ResolveContext::for_function("::top");
     entry.define_literal("x", "held-before-return-command", registry.facts());
     let ssa = build_ssa_with_context(
@@ -204,7 +204,7 @@ fn unavailable_return_command_fences_values_live_in_exception_handler() {
         .find(|(_, data)| {
             matches!(
                 data.terminator.as_ref(),
-                Some(tcl_compiler::cfg::Terminator::Return { .. })
+                Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
             )
         })
         .expect("the return command remains an original CFG terminator");
@@ -243,8 +243,8 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
         tcl_lexer::LexerConfig::default(),
     );
     let cfg = &unit.top_level.cfg;
-    assert!(cfg.metadata_context.is_standalone());
-    let reads_x = |ssa: &tcl_compiler::ssa::SsaFunction| {
+    assert!(cfg.facts.metadata_context.is_standalone());
+    let reads_x = |ssa: &tcl_lowering::ssa::SsaFunction| {
         ssa.blocks
             .values()
             .flat_map(|block| &block.statements)
@@ -255,7 +255,7 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
                     .any(|&symbol| ssa.var_name(symbol) == "x")
             })
     };
-    let standalone = tcl_compiler::ssa::build_ssa_with_config(
+    let standalone = tcl_lowering::ssa::build_ssa_with_config(
         cfg,
         registry.facts(),
         tcl_lexer::LexerConfig::default(),
@@ -265,9 +265,9 @@ fn no_profile_standalone_keeps_legacy_registry_variable_roles() {
         "explicit no-profile Standalone keeps registry variable-read roles"
     );
     let mut unavailable_cfg = cfg.clone();
-    unavailable_cfg.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
-    let unavailable = tcl_compiler::ssa::build_ssa_with_config(
+    unavailable_cfg.facts.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+    let unavailable = tcl_lowering::ssa::build_ssa_with_config(
         &unavailable_cfg,
         registry.facts(),
         tcl_lexer::LexerConfig::default(),

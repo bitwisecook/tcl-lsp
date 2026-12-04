@@ -18,10 +18,12 @@
 
 //! Conditional transfer queries over one unchanged original Logical source world.
 
-use crate::command_binding::OriginalInvocationSourcePurpose;
-use crate::command_binding::{ExecutedScriptWords, SourceOriginLexical};
-use crate::ir::{CommandTokens, Module, Procedure, Script, Statement};
-use crate::registry_invocation::{
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
+use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::{ExecutedScriptWords, SourceOriginLexical};
+use tcl_binding::registry_invocation::{
     EffectiveCommandWords, InvocationMetadataContext, ResolvedStatementInvocation,
 };
 use tcl_lexer::LexerConfig;
@@ -34,7 +36,7 @@ pub(crate) use native::NativeValueRefusal;
 /// A selected source call and its same-owner effective operands. Neither the
 /// declaration nor this conditional join establishes Native Normal completion.
 pub(crate) struct ProcedureCall<'a> {
-    pub(crate) id: crate::ir::ProcedureId,
+    pub(crate) id: tcl_binding::command_binding::ir::ProcedureId,
     pub(crate) procedure: &'a Procedure,
     pub(crate) arguments: EffectiveCommandWords,
 }
@@ -83,8 +85,7 @@ impl OriginalSummaryScript {
     pub(crate) fn command_at(&self, offset: u32) -> Option<&CommandTokens> {
         let mut found = self.commands.iter().filter(|tokens| {
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .is_some_and(|site| site.offset == offset)
         });
@@ -115,7 +116,7 @@ fn runs_another_frame(body: &Script, namespace: &tcl_names::namespace::SourceNam
                 Statement::Block {
                     namespace: inner, ..
                 } if *inner != namespace => return true,
-                _ => pending.extend(crate::ir_helpers::nested_bodies(statement)),
+                _ => pending.extend(tcl_binding::ir_helpers::nested_bodies(statement)),
             }
         }
     }
@@ -124,7 +125,7 @@ fn runs_another_frame(body: &Script, namespace: &tcl_names::namespace::SourceNam
 
 /// The frame of a release unit's procedure body and the namespace it runs in.
 struct AuthoredFrame {
-    frame: crate::command_binding::SourceOriginalVariableFrame,
+    frame: tcl_binding::command_binding::SourceOriginalVariableFrame,
     namespace: tcl_names::namespace::SignatureNamespaceScope,
 }
 
@@ -132,7 +133,7 @@ pub(super) struct SourceSummaryContext<'a> {
     module: &'a Module,
     registry: FactView<'a>,
     config: LexerConfig,
-    realm: crate::realm::CommandBindingRealm,
+    realm: tcl_binding::realm::CommandBindingRealm,
     /// The source model the module was read under: the Logical survey, or a
     /// release unit's authored simulation. Every original query answers only
     /// under this purpose.
@@ -149,6 +150,7 @@ impl<'a> SourceSummaryContext<'a> {
             || module.has_dynamic_trace
             || !module.traced_commands.is_empty()
             || !module
+                .facts
                 .retained_source_bindings
                 .as_ref()?
                 .matches_module(module, registry)
@@ -160,15 +162,16 @@ impl<'a> SourceSummaryContext<'a> {
             InvocationMetadataContext::for_module(registry, module)?,
         )?;
         let bindings = module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_for_module(module, registry)?;
         let realm = match purpose {
             OriginalInvocationSourcePurpose::Logical => {
-                crate::realm::original_logical_realm_from_source_bindings(bindings)?
+                tcl_binding::realm::original_logical_realm_from_source_bindings(bindings)?
             }
             OriginalInvocationSourcePurpose::AuthoredSimulation => {
-                crate::realm::original_authored_realm_from_source_bindings(
+                tcl_binding::realm::original_authored_realm_from_source_bindings(
                     bindings,
                     module.source_metadata_input.as_ref()?,
                 )?
@@ -188,14 +191,17 @@ impl<'a> SourceSummaryContext<'a> {
     /// frame a summary describes: under the Logical survey always; for a
     /// release unit, only where every command of the body carries the
     /// declaration's frame, not a caller's activation or a join of several.
-    pub(super) fn walked_in_declared_frame(&self, id: &crate::ir::ProcedureId) -> bool {
+    pub(super) fn walked_in_declared_frame(
+        &self,
+        id: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> bool {
         if self.logical() {
             return true;
         }
         let declared = || {
             let procedure = self.procedure(id)?;
             let frame =
-                crate::command_binding::SourceOriginalVariableFrame::from_authored_procedure(
+                tcl_binding::command_binding::SourceOriginalVariableFrame::from_authored_procedure(
                     procedure,
                     self.module.source_metadata_input.as_ref()?,
                 )?;
@@ -204,8 +210,7 @@ impl<'a> SourceSummaryContext<'a> {
                 .iter()
                 .all(|tokens| {
                     tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .is_some_and(|binding| &binding.variable_frame == frame.frame())
                 })
                 .then_some(())
@@ -223,11 +228,15 @@ impl<'a> SourceSummaryContext<'a> {
         self.registry
     }
 
-    pub(super) fn procedure(&self, id: &crate::ir::ProcedureId) -> Option<&'a Procedure> {
+    pub(super) fn procedure(
+        &self,
+        id: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<&'a Procedure> {
         self.module.procedure_ids.owns(*id).then_some(())?;
         let procedure = self.module.procedures.get(id)?;
         (self
             .module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_original_procedure_summary(*id, procedure))
@@ -238,7 +247,10 @@ impl<'a> SourceSummaryContext<'a> {
     /// also entered it from a caller, as its declared frame runs it: a
     /// statement of either is the procedure's. The lattice reads the first,
     /// the summary the second.
-    fn bodies(&self, id: &crate::ir::ProcedureId) -> Option<Vec<&'a Script>> {
+    fn bodies(
+        &self,
+        id: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<Vec<&'a Script>> {
         let procedure = self.procedure(id)?;
         let mut bodies = vec![&procedure.body];
         if let Some(declared) = self.module.declared_frame_bodies.get(id) {
@@ -252,7 +264,7 @@ impl<'a> SourceSummaryContext<'a> {
     /// else the module's. Its declaration is the module's procedure.
     pub(super) fn declared_frame_procedure(
         &self,
-        id: &crate::ir::ProcedureId,
+        id: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<&'a Procedure> {
         let procedure = self.procedure(id)?;
         Some(
@@ -270,7 +282,7 @@ impl<'a> SourceSummaryContext<'a> {
         if self.logical() {
             return self.variable_operands().metadata(tokens);
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata =
             binding.original_invocation_metadata_for_module(tokens, self.module, self.registry)?;
         (binding.original_invocation_source_purpose(tokens, metadata, self.registry)?
@@ -282,7 +294,7 @@ impl<'a> SourceSummaryContext<'a> {
         if self.logical() {
             return self.variable_operands().operation(tokens);
         }
-        crate::registry_invocation::original_source_model_operation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::original_source_model_operation_invocation_with_metadata_context(
             self.registry,
             self.metadata(tokens)?,
             tokens,
@@ -320,7 +332,7 @@ impl<'a> SourceSummaryContext<'a> {
         ) -> Option<T>,
     ) -> Option<T> {
         let operation = self.operation(tokens)?;
-        let realm = tokens.source_binding.as_ref()?.invocation_realm()?;
+        let realm = tokens.source_binding()?.invocation_realm()?;
         operation.with_metadata_schema(self.registry, self.metadata(tokens)?, realm, |schema| {
             apply(&operation, schema)
         })
@@ -329,13 +341,13 @@ impl<'a> SourceSummaryContext<'a> {
     pub(super) fn procedure_call(&self, tokens: &CommandTokens) -> Option<ProcedureCall<'a>> {
         self.metadata(tokens)?;
         let calls = if self.logical() {
-            crate::registry_invocation::original_logical_procedure_calls_for_module(
+            tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
                 tokens,
                 self.module,
                 self.registry,
             )?
         } else {
-            crate::registry_invocation::original_authored_procedure_calls_for_module(
+            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
                 tokens,
                 self.module,
                 self.registry,
@@ -364,8 +376,9 @@ impl<'a> SourceSummaryContext<'a> {
 
     fn variable_operands(
         &self,
-    ) -> crate::registry_invocation::source_structure::OriginalLogicalVariableOperands<'_> {
-        crate::registry_invocation::source_structure::OriginalLogicalVariableOperands::borrowing(
+    ) -> tcl_binding::registry_invocation::source_structure::OriginalLogicalVariableOperands<'_>
+    {
+        tcl_binding::registry_invocation::source_structure::OriginalLogicalVariableOperands::borrowing(
             self.module,
             self.registry,
             &self.realm,
@@ -382,7 +395,7 @@ impl<'a> SourceSummaryContext<'a> {
                 .variable_operands()
                 .original_argument_word(tokens, written);
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let site = binding.invocation_site()?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         let original = site
@@ -421,10 +434,11 @@ impl<'a> SourceSummaryContext<'a> {
         let procedure = owner?;
         let namespace = procedure.body.namespace_context.as_deref()?;
         Some(AuthoredFrame {
-            frame: crate::command_binding::SourceOriginalVariableFrame::from_authored_procedure(
-                procedure,
-                self.module.source_metadata_input.as_ref()?,
-            )?,
+            frame:
+                tcl_binding::command_binding::SourceOriginalVariableFrame::from_authored_procedure(
+                    procedure,
+                    self.module.source_metadata_input.as_ref()?,
+                )?,
             namespace: tcl_names::namespace::SignatureNamespaceScope::C(
                 namespace.source_artifact_path()?,
             ),
@@ -449,7 +463,7 @@ impl<'a> SourceSummaryContext<'a> {
                     Statement::Block {
                         namespace: inner, ..
                     } if *inner != namespace => {}
-                    _ => pending.extend(crate::ir_helpers::nested_bodies(statement)),
+                    _ => pending.extend(tcl_binding::ir_helpers::nested_bodies(statement)),
                 }
             }
         }
@@ -464,7 +478,7 @@ impl<'a> SourceSummaryContext<'a> {
         written: usize,
     ) -> Option<(
         tcl_lexer::Span,
-        crate::signature_scan::scope::SignatureSourceNameInput,
+        tcl_binding::signature_scan::scope::SignatureSourceNameInput,
         AuthoredFrame,
     )> {
         let frame = self.authored_frame(tokens)?;
@@ -473,14 +487,15 @@ impl<'a> SourceSummaryContext<'a> {
         let policy = tcl_native_model::InvocationDialect::of_profile(input.unit_profile())
             .authored_name_policy()?;
         let purpose =
-            crate::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
+            tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
                 input, None, policy,
             );
-        let name =
-            crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(purpose.key(
+        let name = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+            purpose.key(
                 &word,
                 tcl_syntax::word_rules::WordValueRules::from_config(&word.config()),
-            )?);
+            )?,
+        );
         Some((word.span(), name, frame))
     }
 
@@ -492,13 +507,13 @@ impl<'a> SourceSummaryContext<'a> {
     /// frame (an `uplevel` body, a `namespace eval` block), have none.
     pub(super) fn authored_outer_writes(
         &self,
-        id: &crate::ir::ProcedureId,
-    ) -> Option<Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>>
+        id: &tcl_binding::command_binding::ir::ProcedureId,
+    ) -> Option<Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>>
     {
-        use crate::cfg_builder::global_write_info::{
+        use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+        use tcl_lowering::cfg_builder::global_write_info::{
             insert_source_write, logical_alias_targets_global,
         };
-        use crate::signature_scan::variable_symbol::SignatureSourceVariableSlot;
         (!self.logical()).then_some(())?;
         let module = self.module;
         if module.has_dynamic_trace
@@ -526,7 +541,7 @@ impl<'a> SourceSummaryContext<'a> {
         }
         let mut aliases: Vec<(
             tcl_core_types::NameBytes,
-            Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
+            Vec<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
         )> = Vec::new();
         let mut writes = Vec::new();
         for (tokens, (_, declared)) in &footprints {
@@ -643,9 +658,9 @@ impl<'a> SourceSummaryContext<'a> {
     fn authored_registry_words(
         &self,
         tokens: &CommandTokens,
-    ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
-        crate::registry_invocation::source_structure::original_registry_words_for_supplied_tokens(
-            crate::realm::document_realm_bindings_for_module(self.module, self.registry)?.as_ref(),
+    ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
+        tcl_binding::registry_invocation::source_structure::original_registry_words_for_supplied_tokens(
+            tcl_binding::realm::document_realm_bindings_for_module(self.module, self.registry)?.as_ref(),
             self.module.source_metadata_input.as_ref()?,
             tokens,
         )
@@ -656,17 +671,18 @@ impl<'a> SourceSummaryContext<'a> {
         tokens: &CommandTokens,
         written: usize,
         form: tcl_registry::resolved_invocation::VariableReceiverOperandForm,
-    ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
         if self.logical() {
             return self
                 .variable_operands()
                 .argument_source_place(tokens, written, form);
         }
         let (span, input, frame) = self.authored_argument(tokens, written)?;
-        crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_authored_procedure_source(
+        tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_authored_procedure_source(
             span,
             input,
-            crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::Operand(form),
+            tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::Operand(form),
             false,
             frame.frame,
             frame.namespace,
@@ -678,7 +694,7 @@ impl<'a> SourceSummaryContext<'a> {
         tokens: &CommandTokens,
         alias: &tcl_registry::VariableCellAliasTransition,
     ) -> Option<tcl_core_types::NameBytes> {
-        use crate::registry_invocation::DeclarationVariableAliasPurpose as Purpose;
+        use tcl_binding::registry_invocation::DeclarationVariableAliasPurpose as Purpose;
         use tcl_registry::VariableAliasTarget as Target;
         if self.logical() {
             return self.variable_operands().alias_local(tokens, alias);
@@ -694,14 +710,17 @@ impl<'a> SourceSummaryContext<'a> {
             Target::Namespace { .. } => Purpose::NamespaceUpvar,
             Target::CallerSelectedFrame { .. } => Purpose::Upvar,
         };
-        crate::signature_scan::variable_symbol::original_variable_alias_local_name(&input, purpose)
+        tcl_binding::signature_scan::variable_symbol::original_variable_alias_local_name(
+            &input, purpose,
+        )
     }
 
     pub(super) fn alias_source_place(
         &self,
         tokens: &CommandTokens,
         alias: &tcl_registry::VariableCellAliasTransition,
-    ) -> Option<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence> {
+    ) -> Option<tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>
+    {
         use tcl_registry::VariableAliasTarget as Target;
         if self.logical() {
             return self.variable_operands().alias_source_place(tokens, alias);
@@ -723,12 +742,13 @@ impl<'a> SourceSummaryContext<'a> {
         let (span, input, frame) = self.authored_argument(tokens, target)?;
         let words = self.authored_registry_words(tokens)?;
         let analysis_input = self.module.source_metadata_input.as_ref()?;
-        let operands = crate::registry_invocation::OriginalSourceVariableAliasOperands::capture(
-            words.clone(),
-            analysis_input.borrowed_context_registry(),
-        )?;
+        let operands =
+            tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands::capture(
+                words.clone(),
+                analysis_input.borrowed_context_registry(),
+            )?;
         let purpose =
-            crate::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
+            tcl_binding::signature_scan::original_name::OriginalSourceNamePurpose::for_analysis_input(
                 analysis_input,
                 None,
                 input.policy(),
@@ -741,12 +761,12 @@ impl<'a> SourceSummaryContext<'a> {
             &frame.namespace,
             purpose,
         )?;
-        crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_original_input(
+        tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::from_original_input(
             span,
             input,
             namespace,
-            crate::signature_scan::variable_symbol::OriginalVariableSymbolPurpose::NamespaceStorage,
-            crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
+            tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolPurpose::NamespaceStorage,
+            tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
             true,
         )
     }
@@ -758,19 +778,20 @@ impl<'a> SourceSummaryContext<'a> {
     ) -> Option<tcl_registry::resolved_invocation::VariableReceiverOperandForm> {
         let operation = self.operation(tokens)?;
         let words = if self.logical() {
-            crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
+            tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_module(
                 self.module, self.registry, tokens,
             )?
         } else {
             self.authored_registry_words(tokens)?
         };
-        let operands = crate::registry_invocation::OriginalSourceVariableAliasOperands::capture(
-            words,
-            self.module
-                .source_metadata_input
-                .as_ref()?
-                .borrowed_context_registry(),
-        )?;
+        let operands =
+            tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands::capture(
+                words,
+                self.module
+                    .source_metadata_input
+                    .as_ref()?
+                    .borrowed_context_registry(),
+            )?;
         let transitions = operation.facts.state_transitions.declared()?;
         let mut found = None;
         for fact in transitions.facts() {
@@ -828,7 +849,7 @@ impl<'a> SourceSummaryContext<'a> {
             self.metadata(&tokens)?;
             for written in 1..tokens.words().len() {
                 let Some(advice) =
-                    crate::registry_invocation::original_expression_operand_advice_for_word(
+                    tcl_binding::registry_invocation::original_expression_operand_advice_for_word(
                         self.registry,
                         &tokens,
                         written,
@@ -886,7 +907,7 @@ impl<'a> SourceSummaryContext<'a> {
         if site.provenance != tcl_source::words::Provenance::Source {
             return None;
         }
-        let original = &parent.source_binding.as_ref()?.invocation_site()?.source;
+        let original = &parent.source_binding()?.invocation_site()?.source;
         let spelling = original
             .source_image()
             .try_text()
@@ -895,7 +916,7 @@ impl<'a> SourceSummaryContext<'a> {
         if spelling.strip_prefix('[')?.strip_suffix(']')? != script {
             return None;
         }
-        let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        let calls = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             parent,
             self.config.nested(),
             self.registry,
@@ -934,7 +955,7 @@ impl<'a> SourceSummaryContext<'a> {
         if !matches!(word, tcl_source::words::WordExpr::BracedLiteral { .. }) {
             return None;
         }
-        let source = &parent.source_binding.as_ref()?.invocation_site()?.source;
+        let source = &parent.source_binding()?.invocation_site()?.source;
         let base = tcl_names::origin::ExecutedScriptSource::literal_word_base(
             source.source_image().try_text().ok()?,
             word,
@@ -947,7 +968,7 @@ impl<'a> SourceSummaryContext<'a> {
             let mut pending = self.bodies(id)?;
             while let Some(body) = pending.pop() {
                 for statement in &body.statements {
-                    let children = crate::ir_helpers::nested_bodies(statement);
+                    let children = tcl_binding::ir_helpers::nested_bodies(statement);
                     if body.retained_source_tokens_for_statement(statement) == Some(parent) {
                         for child in &children {
                             if child.statements.is_empty() {
@@ -962,7 +983,7 @@ impl<'a> SourceSummaryContext<'a> {
                                 let tokens =
                                     child.retained_source_tokens_for_statement(statement)?;
                                 self.metadata(tokens)?;
-                                let site = tokens.source_binding.as_ref()?.invocation_site()?;
+                                let site = tokens.source_binding()?.invocation_site()?;
                                 if &site.source != source
                                     || site.offset < base
                                     || site.offset >= end
@@ -995,7 +1016,7 @@ impl<'a> SourceSummaryContext<'a> {
     }
 
     pub(super) fn children(&self, tokens: &CommandTokens) -> Option<Vec<CommandTokens>> {
-        crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+        tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             self.config.nested(),
             self.registry,
@@ -1014,7 +1035,7 @@ impl<'a> SourceSummaryContext<'a> {
     /// statement cannot manufacture that owner from its reporting head or span.
     pub(super) fn statement_tokens(
         &self,
-        body_id: Option<crate::ir::ProcedureId>,
+        body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
         let Some(id) = body_id else {
@@ -1036,7 +1057,7 @@ impl<'a> SourceSummaryContext<'a> {
                     && let Some(tokens) = script.retained_source_tokens_for_statement(original)
                 {
                     self.metadata(tokens)?;
-                    if tokens.source_binding.as_ref()?.invocation_site()?.offset
+                    if tokens.source_binding()?.invocation_site()?.offset
                         != statement.span().start()
                         || statement.tokens().is_some_and(|current| current != tokens)
                     {
@@ -1047,7 +1068,7 @@ impl<'a> SourceSummaryContext<'a> {
                     }
                     found = Some(tokens.clone());
                 }
-                pending.extend(crate::ir_helpers::nested_bodies(original));
+                pending.extend(tcl_binding::ir_helpers::nested_bodies(original));
             }
         }
         found
@@ -1055,7 +1076,7 @@ impl<'a> SourceSummaryContext<'a> {
 
     pub(super) fn body_commands(
         &self,
-        qname: &crate::ir::ProcedureId,
+        qname: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<Vec<CommandTokens>> {
         let procedure = self.declared_frame_procedure(qname)?;
         let mut commands = Vec::new();
@@ -1067,14 +1088,12 @@ impl<'a> SourceSummaryContext<'a> {
                 }
                 let tokens = script.retained_source_tokens_for_statement(statement)?;
                 self.metadata(tokens)?;
-                if tokens.source_binding.as_ref()?.invocation_site()?.offset
-                    != statement.span().start()
-                {
+                if tokens.source_binding()?.invocation_site()?.offset != statement.span().start() {
                     return None;
                 }
                 commands.push(tokens.clone());
                 commands.extend(self.children(tokens)?);
-                pending.extend(crate::ir_helpers::nested_bodies(statement));
+                pending.extend(tcl_binding::ir_helpers::nested_bodies(statement));
             }
         }
         Some(commands)
@@ -1109,7 +1128,7 @@ fn in_place_control_commands(procedure: &Procedure) -> Vec<CommandTokens> {
                 statement,
                 Statement::UpFrame { .. } | Statement::Block { .. }
             ) {
-                pending.extend(crate::ir_helpers::nested_bodies(statement));
+                pending.extend(tcl_binding::ir_helpers::nested_bodies(statement));
             }
         }
     }

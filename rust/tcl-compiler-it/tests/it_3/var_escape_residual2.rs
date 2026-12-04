@@ -68,13 +68,13 @@
 use std::collections::HashMap;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::ssa::Version;
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
 use tcl_compiler::var_escape::{
     BarrierKind, EscapeReasonKind, EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME,
     analyse_cfg_function, analyse_var_escape, analyse_var_escape_cu,
 };
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -88,7 +88,7 @@ fn registry() -> &'static CommandRegistry {
 
 enum EscapeSource {
     Unit(Box<CompilationUnit>),
-    Ir(Box<tcl_compiler::Module>),
+    Ir(Box<tcl_binding::command_binding::ir::Module>),
 }
 
 /// Flow-sensitive CFG/SSA escape summaries (codegen's frame-analysis path),
@@ -99,7 +99,7 @@ struct EscapeSummaries {
 }
 
 impl EscapeSummaries {
-    fn module(&self) -> &tcl_compiler::Module {
+    fn module(&self) -> &tcl_binding::command_binding::ir::Module {
         match &self.source {
             EscapeSource::Unit(unit) => &unit.ir_module,
             EscapeSource::Ir(module) => module,
@@ -148,8 +148,8 @@ impl EscapeSummaries {
         if matches!(&self.source, EscapeSource::Unit(_)) {
             assert!(matches!(
                 body.body_kind,
-                tcl_compiler::ir::ProcedureBodyKind::Named
-                    | tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                tcl_binding::command_binding::ir::ProcedureBodyKind::Named
+                    | tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             ));
         }
         tcl_core_types::BodyFrameId::Body(*id)

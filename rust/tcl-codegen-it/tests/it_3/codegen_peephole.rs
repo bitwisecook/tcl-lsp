@@ -363,8 +363,8 @@ fn fixup_top_level_removes_generic_tagged() {
     // A top-level generic invoke keeps no command boundary of its own:
     // tclsh 8.6 compiles `foo` as `push1 "foo"; invokeStk1 1; done`.
     let registry = CommandRegistry::build_default();
-    let ir = tcl_compiler::lowering::lower_to_ir("foo", registry.facts());
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&ir, true);
+    let ir = tcl_lowering::lowering::lower_to_ir("foo", registry.facts());
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&ir, true);
     let top = tcl_codegen::codegen::codegen_module(&cfg, &ir, registry.facts())
         .expect("original source")
         .top_level;

@@ -32,4 +32,29 @@ the VM, and the Rust runtime.
 
 ## State on 3 December 2026
 
-Survey recorded before the test moves. Item 289 provides the owner APIs.
+The local integration branch renames the old host to `tcl-lsp-it`, keeps
+the conformance target and row names, and moves the SpecTcl formatter and
+notice-to-action tests into `spectcl_boundaries`. The loader retains its
+cold and warm geometry checks. Per-feature partitioning and the named
+outcome comparison remain pending.
+
+## State on 4 December 2026
+
+The cross-feature tests, Tcl evidence corpus and receipt ownership now live in `tcl-lsp-it`. The native test shards and the dedicated conformance runner name the new package. The full suite comparison is pending.
+
+The exact `1a63110b` run completed every native integration target.
+All 925 conformance cases retain their prior failure-name set, and the
+three pack-boundary cases passed. The broader public core targets add
+16 failing names and lose one relative to `fe504447`. Items 574–581
+track the new names. The database and server add none against the
+same base. [Full comparison](../289/README.md#completed-native-integration-comparison-on-4-december-2026)
+
+The hosted license check caught abbreviated notices under the new
+integration crate paths. The moved fixtures and extracted source now
+carry the repository's canonical notice. Compared with `2e1941cd`,
+the license checker reports 80 inherited failures and zero additional
+failing paths.
+
+The required licence notice put the moved minifier test facade one line
+over the 2,000-line limit. Its existing `original` module moved into
+`minify/original.rs`. The module and test names stay the same.

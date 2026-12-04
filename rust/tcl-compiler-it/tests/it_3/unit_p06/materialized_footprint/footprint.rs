@@ -19,6 +19,7 @@
 //! Materialized footprints and installer projections: aliases, availability and stale owners.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
@@ -56,7 +57,7 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
         (InvocationRealm::RuleLoader, false),
         (InvocationRealm::InterpreterRuntime, true),
     ] {
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             invocation_realm: realm,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()
@@ -79,7 +80,7 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
         let tokens = script
             .retained_source_tokens_for_statement(script.statements.last().unwrap())
             .unwrap();
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert_eq!(binding.invocation_realm(), Some(realm));
     }
 }

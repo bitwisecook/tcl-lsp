@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/signature_scan/vendor_variable.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::signature_scan::vendor_variable::*;
+use tcl_binding::signature_scan::vendor_variable::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_registry::resolved_invocation::VariableReceiverOperandForm;
@@ -33,7 +33,7 @@ fn assert_vendor_advice_survives_report_maps(
 ) {
     assert_eq!(
         analysis.original_variable_symbols,
-        [] as [tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
+        [] as [tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
     );
     let saved: Vec<_> = analysis
         .original_vendor_variable_advice()
@@ -180,7 +180,7 @@ fn vendor_event_and_root_source_advice_do_not_select_runtime_domains() {
     }
     assert_eq!(
         analysis.original_variable_symbols,
-        [] as [tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
+        [] as [tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
     );
     for profile in ["f5-iapps", "f5-tmsh"] {
         let analysis = tcl_compiler::analyser::Analyser::new().analyse("set root 1", profile);

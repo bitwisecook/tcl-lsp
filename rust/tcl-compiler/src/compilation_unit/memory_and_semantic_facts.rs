@@ -41,7 +41,7 @@ impl FunctionUnit {
     pub fn with_memory_ssa_with_metadata_context(
         mut self,
         registry: tcl_registry::facts::FactView<'_>,
-        context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+        context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     ) -> Self {
         self.memory_ssa = Some(self.memory_ssa_for_metadata(registry, context));
         self
@@ -50,18 +50,18 @@ impl FunctionUnit {
     fn memory_ssa_for_metadata(
         &self,
         registry: FactView<'_>,
-        context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    ) -> crate::memory_ssa::MemorySsaFunction {
+        context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    ) -> tcl_lowering::memory_ssa::MemorySsaFunction {
         let fallback;
         let points = if let Some(points) = &self.ssa.point_contexts {
             points
         } else {
-            fallback = crate::variable_bindings::build_point_resolve_contexts(
+            fallback = tcl_binding::variable_bindings::build_point_resolve_contexts(
                 &self.cfg, &self.name, registry,
             );
             &fallback
         };
-        crate::memory_ssa::build_memory_ssa_with_cfg_with_metadata_context(
+        tcl_lowering::memory_ssa::build_memory_ssa_with_cfg_with_metadata_context(
             &self.cfg, &self.ssa, points, registry, context,
         )
     }
@@ -77,7 +77,7 @@ impl FunctionUnit {
         self,
         registry: FactView<'_>,
         context: Option<SemanticContext>,
-        script: &crate::ir::Script,
+        script: &tcl_binding::command_binding::ir::Script,
     ) -> Self {
         self.with_semantic_analysis(
             registry,
@@ -99,7 +99,7 @@ impl FunctionUnit {
         mut self,
         registry: FactView<'_>,
         context: Option<SemanticContext>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&tcl_binding::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
         self.semantic_facts = script.map_or_else(
@@ -123,7 +123,7 @@ impl FunctionUnit {
     pub fn with_retained_semantic_analysis(
         mut self,
         registry: FactView<'_>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&tcl_binding::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
         self.semantic_facts = self.retained_semantic_facts(
@@ -138,7 +138,7 @@ impl FunctionUnit {
     fn retained_semantic_facts(
         &self,
         registry: FactView<'_>,
-        script: Option<&crate::ir::Script>,
+        script: Option<&tcl_binding::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
     ) -> SemanticAnalysisBundle {
@@ -153,8 +153,8 @@ impl FunctionUnit {
 
     fn semantic_facts_with_metadata(
         registry: FactView<'_>,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-        script: Option<&crate::ir::Script>,
+        metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+        script: Option<&tcl_binding::command_binding::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
     ) -> SemanticAnalysisBundle {

@@ -35,12 +35,12 @@ fn captured_read_summary(
     let mut summary = Vec::new();
     for (block, body) in &function.ssa.blocks {
         for index in 0..body.statements.len() {
-            let view = tcl_compiler::ssa::SsaSourceView::at_statement(&function.ssa, *block, index);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&function.ssa, *block, index);
             let Some(tokens) = view.source_tokens() else {
                 summary.push(format!("{block:?}/{index}: no carrier"));
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let read = view.read_reference(&access.source, &access.original_spelling);
                 let semantic = read.and_then(|read| {
                     read.version
@@ -50,7 +50,7 @@ fn captured_read_summary(
                     .context_alternatives()
                     .iter()
                     .map(|context| {
-                        let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                        let place = tcl_binding::var_resolve::resolve_substitution_access(
                             &access.original_spelling,
                             context,
                             registry.facts(),
@@ -115,7 +115,7 @@ fn reselected_alias_reads_use_the_actual_statement_cell() {
     for (block, body) in &function.ssa.blocks {
         for (index, statement) in body.statements.iter().enumerate() {
             let Some(invocation) =
-                tcl_compiler::registry_invocation::normal_statement_representation(
+                tcl_binding::registry_invocation::normal_statement_representation(
                     registry.facts(),
                     None,
                     &statement.statement,
@@ -135,7 +135,7 @@ fn reselected_alias_reads_use_the_actual_statement_cell() {
             {
                 continue;
             }
-            let read = tcl_compiler::ssa::SsaSourceView::at_statement(&function.ssa, *block, index)
+            let read = tcl_lowering::ssa::SsaSourceView::at_statement(&function.ssa, *block, index)
                 .read_word(word)
                 .expect("proved selected alias read");
             assert!(read.version.is_some_and(|version| version > 0));
@@ -473,7 +473,7 @@ fn an_unknown_or_replaced_constructor_cannot_donate_native_range_representation(
     let unit = CompilationUnit::build_for(source, registry.facts(), false);
     let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry.facts());
     assert!(!warnings.is_empty(), "actual authoring entry: {warnings:?}");
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         ..Default::default()
     };
@@ -513,11 +513,10 @@ fn an_unknown_abstract_input_does_not_close_the_result_store() {
     crate::install_surfaces();
     // Entered by an embedding host that registers its own native commands:
     // its object types may carry conversion hooks that run anything.
-    let result =
-        tcl_compiler::command_binding::SourceAnalysisEntry::analyse_in_extensible_host_for_test(
-            "proc f {lst} {set x [llength $lst]; lindex $x 0}",
-            "tcl9.1",
-        );
+    let result = tcl_compiler::analyser::Analyser::analyse_in_extensible_host_for_test(
+        "proc f {lst} {set x [llength $lst]; lindex $x 0}",
+        "tcl9.1",
+    );
     let shimmers: Vec<_> = result
         .diagnostics
         .iter()
@@ -1357,6 +1356,26 @@ fn no_shimmer_iterating_an_lsearch_all_result() {
     assert!(
         on_hits.is_empty(),
         "lsearch -all returns a list of indices: {on_hits:?}"
+    );
+}
+
+/// An element of an `lsearch -all` result is an index, so `lindex` reads it
+/// as one without converting a string.
+#[test]
+fn no_shimmer_indexing_with_an_lsearch_all_element_2575() {
+    crate::install_surfaces();
+    let src = "proc f {map} {\n\
+                   foreach index [lsearch -all $map *Series*] {\n\
+                   lappend cmd [lindex $map $index]\n\
+                   }\n\
+                   return $cmd\n\
+                   }";
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
+    let warnings = use_site_shimmers(&cu, &registry());
+    let on_index: Vec<_> = warnings.iter().filter(|w| w.variable == "index").collect();
+    assert!(
+        on_index.is_empty(),
+        "lsearch -all yields indices: {on_index:?}"
     );
 }
 

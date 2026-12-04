@@ -25,7 +25,7 @@ use super::return_routing::{
 use super::rewrite::{Site, Tail};
 use super::{InlineSpec, MAX_INLINING_WALK_DEPTH, heads, rename};
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::ir::{CommandBindingSite, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir::{CommandBindingSite, Procedure, Script, Statement};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -38,7 +38,7 @@ pub(super) struct InlineExpansion {
     pub(super) command_binding_sites: Vec<CommandBindingSite>,
     pub(super) procedure_bindings: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// The call a live splice falls back to.
-    pub(super) splice: Option<tcl_compiler::ir::SpliceSite>,
+    pub(super) splice: Option<tcl_binding::command_binding::ir::SpliceSite>,
 }
 
 impl InlineExpansion {
@@ -177,7 +177,7 @@ pub(super) fn splice_call_site(
         .with_namespace_context(
             tokens
                 .as_ref()
-                .and_then(tcl_compiler::registry_invocation::compiled_namespace_context),
+                .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
         ),
     );
     Some(expansion)
@@ -253,7 +253,7 @@ fn splice_v3(
     let splice = replaced.as_ref().and_then(|_| {
         let first = renamed_body.statements.first()?.span();
         let last = renamed_body.statements.last()?.span();
-        Some(tcl_compiler::ir::SpliceSite {
+        Some(tcl_binding::command_binding::ir::SpliceSite {
             call_span: span,
             body_region: Span::new(first.start(), last.end()),
             words: (0..=args_len(call))
@@ -583,7 +583,7 @@ fn verbatim_live_expansion(
     let (words, _) = evaluated_words(call, cid)?;
     let first = body.statements.first()?.span();
     let last = body.statements.last()?.span();
-    let splice = tcl_compiler::ir::SpliceSite {
+    let splice = tcl_binding::command_binding::ir::SpliceSite {
         call_span: call.span(),
         body_region: Span::new(first.start(), last.end()),
         words: vec![word_slot(cid, 0)],

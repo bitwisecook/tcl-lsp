@@ -19,6 +19,7 @@
 //! W250: instantiating an `oo::abstract` class.
 
 use crate::analyser::state::Analyser;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 
 impl Analyser {
@@ -27,7 +28,7 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
         span: tcl_lexer::Span,
         #[cfg(test)] trace_state: (bool, &impl Fn(&str, Option<u32>, bool)),
     ) -> Option<crate::analyser::types::Diagnostic> {
@@ -38,10 +39,10 @@ impl Analyser {
             trace(
                 "w250.source_binding",
                 Some(span.start()),
-                tokens.source_binding.is_some(),
+                tokens.facts.source_binding.is_some(),
             );
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let owned =
             binding.original_invocation_metadata_for_module(tokens, &cu.ir_module, registry);
         #[cfg(test)]
@@ -54,7 +55,7 @@ impl Analyser {
         }
         owned?;
         let image = &cu.ir_module.source;
-        let original = crate::registry_invocation::original_native_compiler_words(
+        let original = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             tokens.words(),
             binding.invocation_site()?.offset,
@@ -128,7 +129,7 @@ impl Analyser {
             return;
         };
         let registry = input.borrowed_context_registry().commands();
-        let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
             registry.facts(),
             &cu.ir_module,
         );
@@ -172,7 +173,8 @@ impl Analyser {
         {
             return;
         }
-        let diagnostic = |tokens: &crate::ir::CommandTokens, span: tcl_lexer::Span| {
+        let diagnostic = |tokens: &tcl_binding::command_binding::ir::CommandTokens,
+                          span: tcl_lexer::Span| {
             self.abstract_source_instantiation_diagnostic(
                 cu,
                 registry.facts(),
@@ -196,7 +198,8 @@ impl Analyser {
                 // original evaluated words through the shared substitution
                 // owner; no string reparse or AssignValue-only branch can
                 // preserve all nested invocation identities.
-                for call in crate::word_subst::lifted_calls(Some(tokens), cu.ir_module.lexer_config)
+                for call in
+                    tcl_binding::word_subst::lifted_calls(Some(tokens), cu.ir_module.lexer_config)
                 {
                     if let Some(tokens) = call.tokens
                         && let Some(diag) = diagnostic(&tokens, fu.abs_span(call.span))

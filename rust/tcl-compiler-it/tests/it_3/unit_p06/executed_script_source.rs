@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_lexer::LexerConfig;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptMapping;
@@ -34,7 +34,7 @@ fn operand(source: &str, config: LexerConfig) -> (CommandAllocationSite, WordExp
         .into_iter()
         .next()
         .unwrap();
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &command,

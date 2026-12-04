@@ -20,6 +20,7 @@
 
 use super::{CompilationUnit, UnitBuildOptions};
 use std::sync::Arc;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// Original complete source-build request, issued by the actual source pipeline.
@@ -33,7 +34,7 @@ struct SourceBuildInputs {
     ingress: OriginalSourceBuildIngress,
     image: tcl_lexer::SourceImage,
     input: tcl_model::input::ResolvedAnalysisInput,
-    entry: crate::command_binding::SourceAnalysisEntry,
+    entry: tcl_binding::command_binding::SourceAnalysisEntry,
     registry: tcl_registry::RegistrySnapshot,
     analysis_context: crate::value_transfer::AnalysisContextKey,
     defer_top_level: bool,
@@ -95,7 +96,7 @@ impl OriginalOptimiserPreparedUnit {
             ingress,
             image: unit.ir_module.source.clone(),
             input: input.clone(),
-            entry: unit.ir_module.source_entry.clone(),
+            entry: unit.ir_module.source_entry().clone(),
             registry: options.registry.snapshot(),
             analysis_context: analysis_context.clone(),
             defer_top_level: options.defer_top_level,
@@ -229,7 +230,7 @@ impl CompilationUnit {
         }
         let object_types = crate::object_types::object_handle_classes(self, registry);
         let Some(identities) =
-            crate::realm::document_realm_bindings_for_module(&self.ir_module, registry)
+            tcl_binding::realm::document_realm_bindings_for_module(&self.ir_module, registry)
         else {
             return false;
         };
@@ -336,7 +337,7 @@ impl OriginalInterproceduralTaintRequest {
     #[must_use]
     pub fn body_capsule(
         &self,
-        body: crate::ir::ProcedureId,
+        body: tcl_binding::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<crate::body_analysis_capsule::BodyAnalysisCapsule> {
         crate::body_analysis_capsule::BodyAnalysisCapsule::retain(
@@ -347,7 +348,7 @@ impl OriginalInterproceduralTaintRequest {
     }
     pub(super) fn accepts(
         &self,
-        body: crate::ir::ProcedureId,
+        body: tcl_binding::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
         report: &crate::body_analysis_capsule::OriginalInterproceduralTaintReport,
     ) -> bool {
@@ -361,6 +362,13 @@ impl OriginalOptimiserSourceOrigin {
     /// immutable request and from the rebuilt CU's own token attachment.
     pub(crate) fn same_request_allocation(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// This request's allocation identity, for binding's same-request check.
+    pub(crate) fn request_identity(
+        &self,
+    ) -> tcl_binding::command_binding::OriginalSourceRequestIdentity {
+        tcl_binding::command_binding::OriginalSourceRequestIdentity::of_allocation(self.0.clone())
     }
 
     pub(crate) fn analysis_context(&self) -> &crate::value_transfer::AnalysisContextKey {
@@ -380,7 +388,7 @@ impl OriginalOptimiserSourceOrigin {
         registry: FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
-    ) -> Option<Arc<crate::command_binding::SourceAnalysisEntry>> {
+    ) -> Option<Arc<tcl_binding::command_binding::SourceAnalysisEntry>> {
         self.matches_source_request(source, registry, input, external)
             .then(|| Arc::new(self.0.entry.clone()))
     }

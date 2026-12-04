@@ -27,9 +27,9 @@ use std::sync::{Arc, Mutex};
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_dialect::DialectProfile;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_vm::CompileService;
 
 /// A `Write` sink over a shared byte buffer — used for both the main

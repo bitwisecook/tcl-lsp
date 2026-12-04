@@ -298,11 +298,11 @@ fn a_handler_branching_on_dialect_commands_reaches_no_unseen_code() {
         .values()
         .flat_map(|block| &block.statements)
         .filter_map(|stmt| match stmt {
-            tcl_compiler::ir::Statement::Call {
+            tcl_binding::command_binding::ir::Statement::Call {
                 tokens: Some(tokens),
                 ..
             }
-            | tcl_compiler::ir::Statement::Barrier {
+            | tcl_binding::command_binding::ir::Statement::Barrier {
                 tokens: Some(tokens),
                 ..
             } => tokens.synthetic,
@@ -1453,7 +1453,7 @@ fn irule4004_cross_event_write_is_not_hoistable() {
 #[test]
 fn irule4004_counts_writes_in_complexity_guarded_events() {
     crate::install_surfaces();
-    let padding = "x".repeat(tcl_compiler::ssa::DEEP_ANALYSIS_BODY_BYTES);
+    let padding = "x".repeat(tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES);
     let source = format!(
         "when HTTP_REQUEST {{ set state 0 }}\n\
              when HTTP_RESPONSE {{ # {padding}\n set state 1 }}"

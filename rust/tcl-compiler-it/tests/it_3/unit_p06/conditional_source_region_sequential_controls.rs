@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
+use tcl_binding::registry_invocation::source_structure::original_project_source_load_at;
 
 #[test]
 fn sequential_tail_returns_to_the_same_original_prefix_without_reanalysis() {
@@ -92,7 +92,7 @@ fn twelve_literal_source_hops_return_only_through_the_original_live_chain() {
             format!("source hop{}.tcl", index + 1)
         };
         let mut analyser = tcl_compiler::analyser::Analyser::new();
-        assert!(point.configure_analyser(&analysis, &mut analyser));
+        assert!(analyser.configure_for_source_point(&point, &analysis));
         let child = analyser
             .analyse_with_source_point_entry(&next, "tcl8.6", &point)
             .unwrap();

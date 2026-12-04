@@ -33,7 +33,7 @@ use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::logical_formals::*;
+use tcl_binding::registry_invocation::logical_formals::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -200,13 +200,13 @@ fn logical_formal_alpha_closure_keeps_observers_aliases_and_unknowns_outside() {
     let source = "proc p {longleft longleft} {return $longleft}";
     assert_eq!(
         original_logical_procedure_bindings(source, &analyse(source)).unwrap(),
-        [] as [tcl_compiler::registry_invocation::logical_formals::OriginalLogicalProcedureBindings;
+        [] as [tcl_binding::registry_invocation::logical_formals::OriginalLogicalProcedureBindings;
             0]
     );
     let source = r#"proc p {longleft} "return\u0020$longleft""#;
     assert_eq!(
         original_logical_procedure_bindings(source, &analyse(source)).unwrap(),
-        [] as [tcl_compiler::registry_invocation::logical_formals::OriginalLogicalProcedureBindings;
+        [] as [tcl_binding::registry_invocation::logical_formals::OriginalLogicalProcedureBindings;
             0]
     );
 }

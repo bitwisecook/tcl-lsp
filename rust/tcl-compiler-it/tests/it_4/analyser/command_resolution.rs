@@ -92,11 +92,11 @@ mod package_require {
             Analyser::new()
                 .analyse("package provide mylib 1.0", D)
                 .package_requires,
-            [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+            [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
         );
         assert_eq!(
             Analyser::new().analyse("set x 42", D).package_requires,
-            [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+            [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
         );
     }
 }

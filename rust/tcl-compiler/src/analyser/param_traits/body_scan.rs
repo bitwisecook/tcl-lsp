@@ -23,9 +23,9 @@ use super::command_traits::scan_command;
 use super::{
     Aliases, ArgumentValues, MAX_DEPTH, ScanCtx, TraitScanEnv, infer_param_traits_deep_at_depth,
 };
-use crate::cfg_builder::frame_effects::DirectCallerEffects;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::{LexerConfig, TokenType};
+use tcl_lowering::cfg_builder::frame_effects::DirectCallerEffects;
 use tcl_model::procedure::{ProcArgTrait, ScriptParameter};
 use tcl_registry::arg_role::ArgRole;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -85,7 +85,7 @@ fn scan_segment<'p>(
     aliases: &mut Aliases<'p>,
     depth: u8,
 ) -> (
-    Option<Box<crate::registry_invocation::InvocationBodyAssistance>>,
+    Option<Box<tcl_binding::registry_invocation::InvocationBodyAssistance>>,
     Aliases<'p>,
     ArgumentValues<'p>,
 ) {
@@ -101,7 +101,7 @@ fn scan_segment<'p>(
     let values = ctx.argument_values(source, seg, aliases);
     if depth < MAX_DEPTH {
         let config = ctx.config.nested();
-        let tokens = crate::ir::CommandTokens::from_segmented(
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             seg,
@@ -109,7 +109,7 @@ fn scan_segment<'p>(
         if let Some(words) = tokens
             .original_words_match_argv_text()
             .then(|| {
-                crate::registry_invocation::original_native_compiler_words(
+                tcl_binding::registry_invocation::original_native_compiler_words(
                     &tcl_lexer::SourceImage::document(source),
                     tokens.words(),
                     seg.span.start(),
@@ -297,12 +297,12 @@ fn deep_lambda_parts(
     seg: &tcl_source::segment::SegmentedCommand,
     ctx: &ScanCtx<'_, '_>,
     idx: usize,
-    selected_lambda: Option<crate::registry_invocation::OriginalSourceScriptBody>,
+    selected_lambda: Option<tcl_binding::registry_invocation::OriginalSourceScriptBody>,
 ) -> Option<(Vec<tcl_model::procedure::ParamDef>, String, u32)> {
     let parts = if let Some(body) = selected_lambda {
         let (params_text, body_text) =
             selected_logical_lambda_texts(source, ctx.source_base, &body, ctx.config)?;
-        let parameter_defs = crate::signature_scan::params::parse_param_list(
+        let parameter_defs = tcl_binding::signature_scan::params::parse_param_list(
             params_text,
             tcl_syntax::word_rules::WordValueRules::from_config(&ctx.config),
         );
@@ -326,12 +326,12 @@ fn deep_lambda_parts(
         if tok.kind != tcl_lexer::TokenType::Str {
             return None;
         }
-        let elems = crate::lambda_literal::split_lambda_literal(source, tok)?;
+        let elems = tcl_binding::lambda_literal::split_lambda_literal(source, tok)?;
         let body_span = elems.body?;
         let body_text = source.get(body_span.start() as usize..body_span.end() as usize)?;
         let params_text = source.get(elems.params.start() as usize..elems.params.end() as usize)?;
         (
-            crate::signature_scan::params::parse_param_list(
+            tcl_binding::signature_scan::params::parse_param_list(
                 params_text,
                 tcl_syntax::word_rules::WordValueRules::from_config(&ctx.config),
             ),
@@ -347,7 +347,7 @@ fn deep_lambda_parts(
 fn scan_deep_lambda<'p>(
     source: &str,
     seg: &tcl_source::segment::SegmentedCommand,
-    view: Option<&crate::registry_invocation::InvocationBodyAssistance>,
+    view: Option<&tcl_binding::registry_invocation::InvocationBodyAssistance>,
     ctx: &ScanCtx<'p, '_>,
     traits: &mut HashMap<&'p str, HashSet<ProcArgTrait>>,
     (idx, depth): (usize, u8),
@@ -462,14 +462,14 @@ pub(super) fn selected_lambda_source(
         .then_some(())?;
     let input = analysis.resolved_input.as_ref()?;
     let context = input.context_registry();
-    let words = crate::registry_invocation::source_structure::source_registry_words_at(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         document,
         analysis,
         command_offset,
     )?;
     let selected = words.with_source_schema(
         &context,
-        crate::registry_invocation::source_schema_queries::lambda_call,
+        tcl_binding::registry_invocation::source_schema_queries::lambda_call,
     )??;
     if selected.lambda_argument != argument {
         return None;
@@ -479,7 +479,7 @@ pub(super) fn selected_lambda_source(
     if !(2..=3).contains(&fields.len()) {
         return None;
     }
-    let parameters = crate::signature_scan::params::parse_param_list(
+    let parameters = tcl_binding::signature_scan::params::parse_param_list(
         fields.first()?.value(),
         tcl_syntax::word_rules::WordValueRules::from_config(&config),
     );
@@ -501,7 +501,7 @@ pub(super) fn selected_lambda_source(
 /// Only an ordinary value binding forwards the original outer input. Defaults,
 /// variadic list construction and Jim caller links have different value owners.
 fn lambda_input_bindings<'p>(
-    view: Option<&crate::registry_invocation::InvocationBodyAssistance>,
+    view: Option<&tcl_binding::registry_invocation::InvocationBodyAssistance>,
     lambda: usize,
     parameters: &[tcl_model::procedure::ParamDef],
     values: &ArgumentValues<'p>,
@@ -593,7 +593,7 @@ fn scan_deep_expression<'p>(
 fn scan_deep_body<'p>(
     body_text: &str,
     token: &tcl_lexer::Token,
-    original_body: Option<&crate::registry_invocation::OriginalSourceScriptBody>,
+    original_body: Option<&tcl_binding::registry_invocation::OriginalSourceScriptBody>,
     ctx: &ScanCtx<'p, '_>,
     traits: &mut HashMap<&'p str, HashSet<ProcArgTrait>>,
     aliases: &Aliases<'p>,
@@ -635,11 +635,11 @@ fn scan_deep_body<'p>(
 fn selected_logical_lambda_texts<'a>(
     source: &'a str,
     source_base: Option<u32>,
-    body: &crate::registry_invocation::OriginalSourceScriptBody,
+    body: &tcl_binding::registry_invocation::OriginalSourceScriptBody,
     config: LexerConfig,
 ) -> Option<(&'a str, &'a str)> {
     let container = body.original_container();
-    let fields = crate::lambda_literal::split_original_lambda_literal(container)?;
+    let fields = tcl_binding::lambda_literal::split_original_lambda_literal(container)?;
     if container.config() != config || fields.braced_body() != Some(body.content_span()) {
         return None;
     }

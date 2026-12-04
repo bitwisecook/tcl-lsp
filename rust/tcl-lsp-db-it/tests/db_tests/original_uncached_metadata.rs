@@ -2,8 +2,8 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 //
 // This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU Affero General Public License as published
-// by the Free Software Foundation, either version 3 of the License, or
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
 // This program is distributed in the hope that it will be useful,
@@ -174,6 +174,6 @@ fn uncached_compiler_advice_preserves_original_diagnostic_context() {
         original.registry().semantic_key(),
         context.commands().snapshot().semantic_key()
     );
-    let finding = tcl_lsp_core::diagnostic_policy::Finding::from(branch.clone());
+    let finding = tcl_ide_diagnostics::diagnostic_policy::Finding::from(branch.clone());
     assert_eq!(finding.original_compiler_diagnostic(), Some(branch));
 }

@@ -51,9 +51,10 @@ fn authored_fixture_lookup_keeps_actual_body_owner_without_publication() {
     ));
     let procedure = unit.original_procedure_for_body(id).expect("original card");
     assert!(procedure.publication.is_none());
-    assert!(procedure.body.native_compilation_admission.is_none());
+    assert!(procedure.body.facts.native_compilation_admission.is_none());
     assert!(
         unit.ir_module
+            .facts
             .original_native_declaration_body_units
             .is_empty()
     );
@@ -71,6 +72,7 @@ fn authored_fixture_lookup_refuses_duplicate_reporting_labels() {
     );
     assert_eq!(
         unit.ir_module
+            .facts
             .original_authored_declaration_body_units
             .len(),
         2
@@ -85,12 +87,12 @@ fn prepare_cfg_context_retains_same_tailed_body_parameters() {
     let src = "namespace eval ::a { proc x {p1} { set q $p1 } }
 namespace eval ::b { proc x {p2 extra} { set q $p2 } }
 ";
-    let m = tcl_compiler::lowering::lower_to_ir_with_config(
+    let m = tcl_lowering::lowering::lower_to_ir_with_config(
         src,
         reg.facts(),
         tcl_lexer::LexerConfig::default(),
     );
-    let (_, proc_params, _, _, _) = tcl_compiler::cfg_builder::prepare_cfg_context(&m);
+    let (_, proc_params, _, _, _) = tcl_lowering::cfg_builder::prepare_cfg_context(&m);
     let a = fixture_id(&m.procedures, "::a::x");
     let b = fixture_id(&m.procedures, "::b::x");
     assert_ne!(a, b);
@@ -122,7 +124,7 @@ fn prepared_binding_mutation_projection_matches_compatibility_scan() {
     );
     assert_eq!(
         cu.command_mutations,
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts()),
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts()),
     );
 }
 

@@ -1129,26 +1129,26 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2550 |
-| cadence-eda-tcl | 1165 |
-| expect | 2500 |
+| bpf | 2577 |
+| cadence-eda-tcl | 1193 |
+| expect | 2521 |
 | f5-bigip | 1 |
-| f5-iapps | 991 |
+| f5-iapps | 1019 |
 | f5-irules | 1046 |
-| f5-tmsh | 972 |
-| intel-quartus-eda-tcl | 2553 |
-| mentor-eda-tcl | 2797 |
-| microchip-libero-eda-tcl | 2735 |
-| spectcl | 2648 |
-| sslictcl | 2588 |
-| synopsys-eda-tcl | 2702 |
-| tcl8.4 | 942 |
-| tcl8.5 | 2328 |
-| tcl8.6 | 2486 |
-| tcl9.0 | 2526 |
-| tcl9.1 | 2537 |
-| tk | 2700 |
-| xilinx-eda-tcl | 3266 |
+| f5-tmsh | 1000 |
+| intel-quartus-eda-tcl | 2568 |
+| mentor-eda-tcl | 2818 |
+| microchip-libero-eda-tcl | 2750 |
+| spectcl | 2675 |
+| sslictcl | 2615 |
+| synopsys-eda-tcl | 2723 |
+| tcl8.4 | 970 |
+| tcl8.5 | 2343 |
+| tcl8.6 | 2507 |
+| tcl9.0 | 2553 |
+| tcl9.1 | 2564 |
+| tk | 2744 |
+| xilinx-eda-tcl | 3281 |
 
 ## Hand-written command knowledge outside the registry
 
@@ -1156,23 +1156,24 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 
 | Axis | Site | Waiver | Reason |
 |---|---|---|---|
-| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1297` | site | the W230–W232 index positions await an index-argument role on the registry |
-| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
-| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
-| irreducible | `rust/tcl-compiler/src/optimiser/propagation/command_substitution_folds.rs:292` | site | names the reported |
+| arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1298` | site | the W230–W232 index positions await an index-argument role on the registry |
+| irreducible | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
+| irreducible | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
+| irreducible | `rust/tcl-compiler/src/optimiser/propagation/command_substitution_folds.rs:297` | site | names the reported |
 | irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:317` | site | tokenless legacy expression policy. |
 | irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:322` | site | tokenless legacy fold, as above. |
 | irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:349` | site | tokenless legacy expression policy. |
-| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs:491` | site | the tokenless legacy caller has |
+| irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/definition_values.rs:495` | site | the tokenless legacy caller has |
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/bounds_checks.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`, `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs`, `rust/tcl-compiler/src/analyser/diagnostics/usage.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/cfg_builder/mod.rs`, `rust/tcl-compiler/src/command_binding.rs`, `rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/dataflow_graph.rs`, `rust/tcl-compiler/src/interprocedural.rs`, `rust/tcl-compiler/src/interprocedural/transfer.rs`, `rust/tcl-compiler/src/intervals.rs`, `rust/tcl-compiler/src/ir_helpers.rs`, `rust/tcl-compiler/src/lib.rs`, `rust/tcl-compiler/src/optimiser/chain_fold.rs`, `rust/tcl-compiler/src/optimiser/propagation.rs`, `rust/tcl-compiler/src/sccp.rs`, `rust/tcl-compiler/src/shimmer/commit.rs`, `rust/tcl-compiler/src/shimmer/mod.rs`, `rust/tcl-compiler/src/specialise_factories.rs`, `rust/tcl-compiler/src/static_loops.rs`, `rust/tcl-compiler/src/uri_split.rs`, `rust/tcl-compiler/src/value_transfer.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-compiler/src/word_subst.rs`, `rust/tcl-lsp-core/src/document_links.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/bounds_checks.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`, `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs`, `rust/tcl-compiler/src/analyser/diagnostics/usage.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/auto_path_eval.rs`, `rust/tcl-compiler/src/cfg_builder/mod.rs`, `rust/tcl-binding/src/command_binding.rs`, `rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/dataflow_graph.rs`, `rust/tcl-compiler/src/interprocedural.rs`, `rust/tcl-compiler/src/interprocedural/transfer.rs`, `rust/tcl-compiler/src/intervals.rs`, `rust/tcl-binding/src/ir_helpers.rs`, `rust/tcl-compiler/src/lib.rs`, `rust/tcl-compiler/src/optimiser/chain_fold.rs`, `rust/tcl-compiler/src/optimiser/propagation.rs`, `rust/tcl-compiler/src/sccp.rs`, `rust/tcl-compiler/src/shimmer/commit.rs`, `rust/tcl-compiler/src/shimmer/mod.rs`, `rust/tcl-compiler/src/specialise_factories.rs`, `rust/tcl-compiler/src/static_loops.rs`, `rust/tcl-compiler/src/uri_split.rs`, `rust/tcl-compiler/src/value_transfer.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-binding/src/word_subst.rs`, `rust/tcl-ide-nav/src/document_links.rs`.
 
 Every other scanned file with an unwaived recogniser-shaped site, and its count, which is the pin in `rust/xtask/src/value_transfers.rs`. The count may only fall: a pin is lowered beside the review that removes or waives the file's sites, and the ledger in `docs/design/compiler/value-transfers-migration.md` names that review or axis migration.
 
 | File | Unwaived sites |
 |---|---|
+| `rust/tcl-binding/src/var_scoping.rs` | 1 |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 |
 | `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 2 |
@@ -1182,7 +1183,6 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 2 |
 | `rust/tcl-compiler/src/var_escape/handlers.rs` | 1 |
-| `rust/tcl-compiler/src/var_scoping.rs` | 1 |
 | `rust/tcl-irules/src/lib.rs` | 1 |
 | `rust/tcl-mcp/src/irule_gen.rs` | 1 |
 | `rust/tcl-mcp/src/irule_test.rs` | 1 |

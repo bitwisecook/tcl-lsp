@@ -44,9 +44,9 @@ fn fixture(
     input: &tcl_model::input::ResolvedAnalysisInput,
     native: &Arc<tcl_runtime_api::NativeCompilationEntry>,
 ) -> Analyser {
-    let entry = Arc::from(tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = Arc::from(tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::SuppliedSource(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::SuppliedSource(
                 Box::new(input.clone()),
             ),
         native_entry: Some(Arc::clone(native)),

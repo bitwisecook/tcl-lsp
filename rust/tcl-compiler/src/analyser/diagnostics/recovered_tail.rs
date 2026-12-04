@@ -31,7 +31,8 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::TokenType;
 
 use crate::analyser::Analyser;
-use crate::analyser::types::{Diagnostic, ProcDef, Severity};
+use crate::analyser::types::{Diagnostic, Severity};
+use tcl_binding::declarations::ProcDef;
 use tcl_source::segment::SegmentedCommand;
 
 impl Analyser {

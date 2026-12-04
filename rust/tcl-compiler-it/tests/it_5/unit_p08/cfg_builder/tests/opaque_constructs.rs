@@ -53,7 +53,7 @@ fn straight_line_catch_lowers_to_real_blocks() {
                         matches!(
                             s,
                             Statement::Call { tokens: Some(tokens), defs, .. }
-                                if tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::CapturedCatchOutputs)
+                                if tokens.synthetic == Some(tcl_binding::command_binding::ir::SyntheticMarker::CapturedCatchOutputs)
                                     && defs.iter().any(|d| d == "result")
                         )
                     })
@@ -139,7 +139,7 @@ fn straight_line_catch_script() -> Script {
 fn an_opaque_catch_states_what_its_body_writes_as_may_definitions_ahead_of_the_call() {
     crate::install_surfaces();
     let module = lower_module("set g 5\ncatch { if {[gets stdin] eq {q}} { set g 0 } } msg opts\n");
-    let definitions = tcl_compiler::ir_helpers::defs_from_ir_script(&module.top_level);
+    let definitions = tcl_binding::ir_helpers::defs_from_ir_script(&module.top_level);
     assert!(definitions.ends_with(&["msg".to_owned(), "opts".to_owned()]));
     let analysis = build_cfg(&module, false);
     assert!(analysis.top_level.blocks.values().any(|block| {
@@ -147,7 +147,7 @@ fn an_opaque_catch_states_what_its_body_writes_as_may_definitions_ahead_of_the_c
             statement,
             Statement::Call { defs, tokens: Some(tokens), .. }
                 if defs == &["msg", "opts"]
-                    && tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::CapturedCatchOutputs)
+                    && tokens.synthetic == Some(tcl_binding::command_binding::ir::SyntheticMarker::CapturedCatchOutputs)
         ))
     }));
 

@@ -444,9 +444,9 @@ fn static_namespace_effects_share_regions_across_spellings_and_aliases() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let dialect = Some(tcl_dialect::DialectProfile::irules());
-    let mut context = tcl_compiler::var_resolve::ResolveContext::default();
+    let mut context = tcl_binding::var_resolve::ResolveContext::default();
     context.known_namespaces.insert("::static".to_owned());
-    let target = tcl_compiler::var_resolve::resolve_place(
+    let target = tcl_binding::var_resolve::resolve_place(
         "::static::counter",
         &context,
         false,
@@ -486,11 +486,11 @@ fn special_variable_effects_follow_root_cells_and_aliases() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let profile = Some(tcl_dialect::DialectProfile::find("tcl8.6").expect("profile"));
-    let mut context = tcl_compiler::var_resolve::ResolveContext::default();
+    let mut context = tcl_binding::var_resolve::ResolveContext::default();
     context.known_namespaces.insert("::named".to_owned());
     for (name, alias) in [("::auto_path", "search_path"), ("::env", "environment")] {
         let target =
-            tcl_compiler::var_resolve::resolve_place(name, &context, false, registry.facts());
+            tcl_binding::var_resolve::resolve_place(name, &context, false, registry.facts());
         context.alias_bindings.insert(alias, target);
     }
     for (name, expected) in [

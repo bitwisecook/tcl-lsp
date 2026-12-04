@@ -19,7 +19,7 @@
 //! `defs_of`: assignments, calls, dynamic targets and the barrier forms the registry describes.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// Loop-header barriers resolve via the registry's `loop_list_header`
 /// flag — the ensemble-rewritten spellings work, and a user proc that

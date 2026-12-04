@@ -171,10 +171,14 @@ impl Analyser {
         // computed at most once (it lowers the whole file).
         let mut deferred = deferred;
         if let Some(registry) = self.registry.clone() {
-            let mut trust: Option<std::sync::Arc<crate::command_binding::CommandTrustSnapshot>> =
-                None;
+            let mut trust: Option<
+                std::sync::Arc<tcl_binding::command_binding::CommandTrustSnapshot>,
+            > = None;
             for db in &mut deferred {
-                if crate::const_subst::body_has_fold_candidate(&db.body_text, registry.facts()) {
+                if tcl_lowering::const_subst::body_has_fold_candidate(
+                    &db.body_text,
+                    registry.facts(),
+                ) {
                     if trust.is_none() {
                         trust = self
                             .whole_file_command_trust()
@@ -266,7 +270,7 @@ impl Analyser {
         };
         self.var_command_sites
             .extend(candidates.into_iter().filter(|site| {
-                crate::registry_invocation::source_structure::source_class_instance_words_at(
+                tcl_binding::registry_invocation::source_structure::source_class_instance_words_at(
                     &self.source,
                     &self.result,
                     site.cmd_span.start(),

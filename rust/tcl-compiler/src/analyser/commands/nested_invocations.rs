@@ -19,6 +19,7 @@
 //! Invocations inside a command's words: `[...]` substitutions, expression operands and math functions, and the scanners that collect their heads.
 
 use super::super::state::Analyser;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
 use tcl_registry::ArgRole;
 use tcl_source::cst::descend::descend_token;
@@ -44,7 +45,7 @@ pub(super) struct CollectedHead {
     pub(super) name: String,
     pub(super) span: Span,
     pub(super) argc: Option<usize>,
-    pub(super) callback: Option<crate::command_binding::OriginalCallbackPrefix>,
+    pub(super) callback: Option<tcl_binding::command_binding::OriginalCallbackPrefix>,
     pub(super) ensemble: Option<(String, Span)>,
 }
 
@@ -240,7 +241,7 @@ impl Analyser {
             // registry's `BUILDS_COMMAND_PREFIX` reading — and that command
             // installs the handler when it resolves to the hook `namespace
             // unknown` is stamped with: no spelling is compared here.
-            let Some(words) = crate::registry_invocation::source_structure::source_produced_command_prefix_words_in(
+            let Some(words) = tcl_binding::registry_invocation::source_structure::source_produced_command_prefix_words_in(
                 &self.source,
                 &input,
                 &self.head_identities,
@@ -447,15 +448,15 @@ impl Analyser {
             let original_name_input = callback.as_ref().map(|prefix| prefix.name_input().clone());
             let callback_arity = callback
                 .as_ref()
-                .and_then(crate::command_binding::OriginalCallbackPrefix::appended_arity);
+                .and_then(tcl_binding::command_binding::OriginalCallbackPrefix::appended_arity);
             let callback_baked_args = callback.as_ref().map_or(
                 0,
-                crate::command_binding::OriginalCallbackPrefix::baked_argument_count,
+                tcl_binding::command_binding::OriginalCallbackPrefix::baked_argument_count,
             );
             let lookup = if callback.is_some() {
-                crate::signature_scan::types::SignatureCommandLookup::DeferredReference
+                tcl_binding::signature_scan::types::SignatureCommandLookup::DeferredReference
             } else {
-                crate::signature_scan::types::SignatureCommandLookup::InvocationHead
+                tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead
             };
             let rename_safe = callback.is_none() || original_lookup.is_some();
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
@@ -474,7 +475,7 @@ impl Analyser {
                 self.record_or_defer_ensemble_subcommand(&resolved, &sub, sub_span, head, sub_argc);
             }
             self.result.command_invocations.push(
-                crate::signature_scan::types::SignatureCommandInvocation {
+                tcl_binding::signature_scan::types::SignatureCommandInvocation {
                     original_callback_signature_lookup: None,
                     original_callback_prefix: callback.clone().map(std::sync::Arc::new),
                     original_lookup,
@@ -533,8 +534,9 @@ impl Analyser {
                 + u32::try_from(name.len()).expect("token length fits in u32 for in-memory source");
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
             self.result.command_invocations.push(
-                crate::signature_scan::types::SignatureCommandInvocation {
-                    lookup: crate::signature_scan::types::SignatureCommandLookup::InvocationHead,
+                tcl_binding::signature_scan::types::SignatureCommandInvocation {
+                    lookup:
+                        tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead,
                     original_callback_signature_lookup: None,
                     original_callback_prefix: None,
                     original_lookup: None,
@@ -627,10 +629,10 @@ fn nested_source_words(
     sm: &SourceMap<'_>,
     analysis: &super::super::types::AnalysisResult,
     segment: &SegmentedCommand,
-) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     // naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
-    crate::registry_invocation::source_structure::source_registry_words(
+    tcl_binding::registry_invocation::source_structure::source_registry_words(
         sm.source(),
         analysis,
         segment,
@@ -642,7 +644,7 @@ pub(super) fn nested_source_bodies(
     analysis: &super::super::types::AnalysisResult,
     segment: &SegmentedCommand,
     config: LexerConfig,
-    purpose: crate::registry_invocation::OriginalSourceScriptPurpose,
+    purpose: tcl_binding::registry_invocation::OriginalSourceScriptPurpose,
 ) -> Vec<SegmentedCommand> {
     let Some(words) = nested_source_words(sm, analysis, segment) else {
         return Vec::new();
@@ -678,7 +680,7 @@ pub(super) fn nested_source_bodies(
 }
 
 fn collected_original_callback(
-    prefix: crate::command_binding::OriginalCallbackPrefix,
+    prefix: tcl_binding::command_binding::OriginalCallbackPrefix,
 ) -> Option<CollectedHead> {
     let (name, span) = prefix.reported_source_head()?;
     Some(CollectedHead {
@@ -705,7 +707,8 @@ pub(super) fn nested_source_prefixes(
     let Some(offset) = segment.argv.first().map(|head| head.span.start()) else {
         return Vec::new();
     };
-    let mut tokens = crate::ir::CommandTokens::from_segmented(sm, config, segment);
+    let mut tokens =
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(sm, config, segment);
     let Some(realm) = analysis.retained_command_realm() else {
         return Vec::new();
     };
@@ -719,14 +722,14 @@ pub(super) fn nested_source_prefixes(
                 let Some(native_input) = words.original_argument_value_input(argument) else { continue; };
                 let Some(word) = native_input.original_word_key().map(tcl_names::word::SignatureSourceNameKey::original_word) else { continue; };
                 let original = match argument.checked_add(1).and_then(|ordinal| words.origins().get(ordinal)) {
-                    Some(crate::registry_invocation::InvocationWordOrigin::Written(written)) => tokens.source_binding.as_ref()
+                    Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) => tokens.source_binding()
                         .and_then(|binding| binding.original_callback_prefix_in_context(&tokens, *written, &context)),
                     _ => None,
                 };
-                let prefix = original.or_else(|| crate::command_binding::OriginalCallbackPrefix::from_original_static_operand(
+                let prefix = original.or_else(|| tcl_binding::command_binding::OriginalCallbackPrefix::from_original_static_operand(
                     word, &facts, argument, dialect));
                 let prefix = prefix.map(|prefix| {
-                    crate::registry_invocation::source_structure::source_callback_prefix_at(
+                    tcl_binding::registry_invocation::source_structure::source_callback_prefix_at(
                         sm.source(), analysis, offset, &prefix,
                     ).unwrap_or(prefix)
                 });
@@ -737,7 +740,7 @@ pub(super) fn nested_source_prefixes(
         }).unwrap_or_default();
     }
     let Some(instance) =
-        crate::registry_invocation::source_structure::source_registered_instance_words_at(
+        tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at(
             sm.source(),
             analysis,
             offset,
@@ -750,10 +753,10 @@ pub(super) fn nested_source_prefixes(
         let Some(dialect) = schema.words.arguments().dialect() else { return Vec::new(); };
         schema.authored_source_command_prefix_arguments().unwrap_or_default().into_iter().filter_map(|(argument, appended)| {
             instance.argument_input(argument)?.native_input()?;
-            let prefix = crate::command_binding::OriginalCallbackPrefix::from_original_static_operand(
+            let prefix = tcl_binding::command_binding::OriginalCallbackPrefix::from_original_static_operand(
                 instance.argument_word(argument)?, &facts, argument, dialect)?;
             (prefix.appended_arity() == Some(appended)).then_some(())?;
-            let prefix = crate::registry_invocation::source_structure::source_callback_prefix_at(
+            let prefix = tcl_binding::registry_invocation::source_structure::source_callback_prefix_at(
                 sm.source(), analysis, offset, &prefix,
             ).unwrap_or(prefix);
             collected_original_callback(prefix)
@@ -791,7 +794,7 @@ fn record_command_invocations(
         analysis,
         seg,
         config,
-        crate::registry_invocation::OriginalSourceScriptPurpose::Syntax,
+        tcl_binding::registry_invocation::OriginalSourceScriptPurpose::Syntax,
     ) {
         record_command_invocations(sm, analysis, &inner, config, out, expr_tokens);
     }

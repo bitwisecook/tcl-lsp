@@ -35,7 +35,10 @@ fn pure_getter_method_is_summarised_pure() {
     assert!(m.base.pure, "read-only getter should be pure: {:?}", m.base);
     assert!(m.writes_instance_vars.is_empty());
     assert_eq!(m.class_name, "::C");
-    assert_eq!(m.method_kind, tcl_compiler::ir::MethodKind::Method);
+    assert_eq!(
+        m.method_kind,
+        tcl_binding::command_binding::ir::MethodKind::Method
+    );
 }
 
 #[test]

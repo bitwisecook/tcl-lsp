@@ -39,6 +39,7 @@ use super::option_injection::emit_option_injection;
 use super::pattern_operands::emit_regexp_pattern_warnings;
 use super::sink_emission::emit_sink_warnings;
 use super::source_reads::SourceWarningMetadata;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Classify every command substitution in the statement's written argument
@@ -51,7 +52,7 @@ fn emit_original_argument_substitution_warnings<
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
 ) {
     let stmt = &ssa_stmt.statement;
@@ -64,7 +65,7 @@ fn emit_original_argument_substitution_warnings<
     let Some(metadata) = context.source.metadata else {
         return;
     };
-    let Some(children) = crate::word_subst::checked_original_argument_lifted_calls(
+    let Some(children) = tcl_binding::word_subst::checked_original_argument_lifted_calls(
         parent,
         context.registry,
         metadata,
@@ -98,7 +99,7 @@ pub(in super::super) fn emit_statement_warnings<
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
     command_head_ctx: Option<CommandHeadContext<'_>>,
 ) {
@@ -199,7 +200,7 @@ pub(in super::super) fn emit_statement_warnings<
     );
 
     if let Some(tokens) = tokens
-        && tokens.source_binding.is_some()
+        && tokens.facts.source_binding.is_some()
     {
         emit_bound_invocation_warnings(tokens, ssa_stmt, taints, warnings, source, context);
         return;
@@ -239,7 +240,7 @@ fn emit_bound_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Build
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
 ) {
     // A proved wrapper's argument boundary is where its substituted words
@@ -338,7 +339,7 @@ fn emit_sink_candidates<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
 
 type RetainedSinkCandidate = (
     String,
-    crate::registry_invocation::EffectiveCommandWords,
+    tcl_binding::registry_invocation::EffectiveCommandWords,
     Option<SourceWarningMetadata>,
 );
 
@@ -368,7 +369,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
 ) -> (Vec<RetainedSinkCandidate>, bool) {
     let mut candidates = Vec::new();
     if let Some(invocation) =
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             context.registry,
             context.source.metadata,
             tokens,
@@ -380,7 +381,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
             None,
         ));
     } else if let Some(assistance) =
-        crate::registry_invocation::registry_invocation_assistance_with_metadata_context(
+        tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
             context.registry,
             context.source.metadata,
             tokens,
@@ -393,8 +394,8 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
                 .map(|shape| (shape.command, shape.effective, None)),
         );
     }
-    let native_source = tokens.source_binding.as_ref().is_some_and(
-        super::super::super::command_binding::SourceInvocationBinding::has_original_native_source_command,
+    let native_source = tokens.source_binding().is_some_and(
+        tcl_binding::command_binding::SourceInvocationBinding::has_original_native_source_command,
     );
     // Present Native source ownership is terminal, independently of reached argv.
     if candidates.is_empty() && native_source {
@@ -402,7 +403,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
             context.source.module(),
             context.source.body_id(),
             context.source.metadata,
-        ) && let Some(selected) = crate::registry_invocation::native_source_taint_invocation(
+        ) && let Some(selected) = tcl_binding::registry_invocation::native_source_taint_invocation(
             context.registry, metadata, module, body, tokens,
         ) {
             candidates.push((
@@ -414,7 +415,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
     } else if candidates.is_empty()
         && context.source.module().is_some()
         && let Some(assistance) =
-            crate::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
+            tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
                 context.registry,
                 context.source.metadata,
                 tokens,
@@ -433,7 +434,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
         candidates.push(candidate);
     }
     if let Some(hosted) =
-        crate::registry_invocation::hosted_source_taint_invocation(context.registry, tokens)
+        tcl_binding::registry_invocation::hosted_source_taint_invocation(context.registry, tokens)
             .filter(|_| context.source.metadata.is_some() && !native_source)
     {
         candidates.push((
@@ -447,10 +448,11 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
     if !native_source
         && context.source.allows_nominal_metadata()
         && context.source.module().is_some()
-        && let Some(selected) = crate::registry_invocation::AuthoredSourceTaintInvocation::capture(
-            tokens,
-            context.registry,
-        )
+        && let Some(selected) =
+            tcl_binding::registry_invocation::AuthoredSourceTaintInvocation::capture(
+                tokens,
+                context.registry,
+            )
     {
         let command = selected.command().to_owned();
         let effective = selected.effective().clone();
@@ -473,15 +475,12 @@ fn withdrawn_world_sink_candidate<H: std::hash::BuildHasher>(
     tokens: &CommandTokens,
     context: &SinkWarningContext<'_, H>,
 ) -> Option<RetainedSinkCandidate> {
-    let binding = tokens
-        .source_binding
-        .as_ref()
-        .filter(|binding| binding.unknown)?;
+    let binding = tokens.source_binding().filter(|binding| binding.unknown)?;
     let bare = tcl_syntax::naming::without_leading_colons(binding.withdrawn_world_head.as_deref()?);
     if context.shadowed_builtins.contains(bare) || context.registry.get(bare).is_none() {
         return None;
     }
-    let effective = crate::registry_invocation::written_command_words(tokens);
+    let effective = tcl_binding::registry_invocation::written_command_words(tokens);
     Some((bare.to_owned(), effective, None))
 }
 
@@ -513,7 +512,7 @@ fn withdrawn_world_writes<S: std::hash::BuildHasher>(
 }
 
 fn names_withdrawn_world_head(tokens: &CommandTokens, command: &str) -> bool {
-    tokens.source_binding.as_ref().is_some_and(|binding| {
+    tokens.source_binding().is_some_and(|binding| {
         binding.unknown
             && binding
                 .withdrawn_world_head
@@ -530,7 +529,7 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
     statement: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     context: &SinkWarningContext<'_, H>,
 ) {
     if !context.source.allows_nominal_metadata() && context.source.metadata.is_none() {
@@ -544,10 +543,10 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
     for (command, effective, source_metadata) in candidates {
         let original_reads = (!context.source.allows_nominal_metadata())
             .then(|| {
-                crate::registry_invocation::original_source_taint_read_operands(
+                tcl_binding::registry_invocation::original_source_taint_read_operands(
                     context.registry,
                     context.source.metadata?,
-                    source,
+                    source.source_tokens(),
                     tokens,
                 )
             })
@@ -610,7 +609,7 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     registry: FactView<'_>,
     (config, grammar): (tcl_lexer::LexerConfig, tcl_dialect::LexerGrammar),
 ) -> bool {
@@ -713,9 +712,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     // safe) proc as the builtin sink/source. Whatever the shadowing proc
     // itself does is covered separately by interprocedural taint analysis.
     if shadowed_builtins.contains(command)
-        && tokens
-            .and_then(|tokens| tokens.source_binding.as_ref())
-            .is_none()
+        && tokens.and_then(|tokens| tokens.source_binding()).is_none()
     {
         return;
     }

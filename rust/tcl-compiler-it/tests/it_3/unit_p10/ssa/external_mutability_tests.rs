@@ -19,15 +19,16 @@
 // p10-parent-use
 // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_resolve::canonical_variable_key;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::var_resolve::canonical_variable_key;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -78,7 +79,7 @@ fn named_external_dependencies_use_actual_point_bindings_and_ignore_display_labe
                     .map(|context| canonical_variable_key("view", context, registry.facts())),
                 source
                     .source_tokens()
-                    .and_then(|tokens| tokens.source_binding.as_ref())
+                    .and_then(|tokens| tokens.source_binding())
                     .map(|binding| canonical_variable_key(
                         "view",
                         &binding.variable_context,

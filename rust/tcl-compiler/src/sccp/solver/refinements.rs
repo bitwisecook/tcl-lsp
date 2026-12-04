@@ -23,12 +23,13 @@ use super::existence::linked_elsewhere;
 use super::frame_clobbers::place_base;
 use super::statements::held_value;
 use super::{ExistenceRun, is_externally_mutable};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, DomainFact, ExactValue, Existence, FactDomain, FactView,
 };
@@ -148,7 +149,7 @@ impl<'a> Readings<'a> {
             config: self.config,
             policy: self.policy,
             trusted: self.trusted,
-            existence: crate::existence_query::QueryReading::for_cfg(
+            existence: tcl_binding::existence_query::QueryReading::for_cfg(
                 self.cfg,
                 self.registry,
                 self.config,
@@ -168,7 +169,7 @@ fn local_existence_test(
     }
     let query = reading.existence.in_expr(node)?;
     (!query.negated
-        && query.kind == crate::existence_query::ExistenceKind::AnyVariable
+        && query.kind == tcl_binding::existence_query::ExistenceKind::AnyVariable
         && simple_local_name(&query.var))
     .then_some(query.var)
 }
@@ -243,7 +244,7 @@ fn last_remaining_existence_test(
             matches!(stmt,
                 Statement::Call { defs, tokens: Some(tokens), .. }
                     if defs.is_empty()
-                        && tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition))
+                        && tokens.synthetic == Some(tcl_binding::command_binding::ir::SyntheticMarker::Condition))
         }) {
             return None;
         }
@@ -320,7 +321,7 @@ fn last_remaining_existence_test(
 
 /// The version of `symbol` `block` leaves: its exit version, or the entry's
 /// for a place the function never defines.
-fn exit_version(ssa: &SsaFunction, block: BlockId, symbol: Symbol) -> crate::ssa::Version {
+fn exit_version(ssa: &SsaFunction, block: BlockId, symbol: Symbol) -> tcl_lowering::ssa::Version {
     ssa.blocks
         .get(&block)
         .and_then(|ssa_block| ssa_block.exit_versions.get(&symbol))

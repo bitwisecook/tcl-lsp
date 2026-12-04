@@ -17,17 +17,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::signature_scan::scope::{SignatureSourceCommand, SignatureSourceLookup};
+use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceLookup};
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_syntax::naming::NamePolicyProtocol;
 
+/// The class's `TclOO` object publication, named through the original word
+/// `written` lexed under the policy's escapes.
 fn source_class(
     policy: NamePolicyProtocol,
     scope: &SignatureNamespaceScope,
     written: &str,
 ) -> ClassDef {
+    let config = tcl_lexer::LexerConfig {
+        escapes: policy.string_protocol().escape_syntax(),
+        ..tcl_lexer::LexerConfig::default()
+    };
+    let plan = tcl_lexer::native_script_words_in(
+        tcl_lexer::SourceImage::document(written),
+        tcl_lexer::Span::new(0, u32::try_from(written.len()).unwrap()),
+        config,
+    )
+    .unwrap();
+    let key = tcl_names::word::SignatureSourceNameKey::from_original_native_word(
+        &plan.commands[0].words[0],
+        tcl_syntax::word_rules::WordValueRules::from_config(&config),
+        policy,
+    )
+    .unwrap();
     ClassDef {
-        source_name: SignatureSourceCommand::object_in_context(policy, scope, written),
+        source_name: SignatureSourceCommand::object_from_key(scope, &key),
         ..ClassDef::default()
     }
 }

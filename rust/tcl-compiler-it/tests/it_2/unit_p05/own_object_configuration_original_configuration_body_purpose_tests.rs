@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/own_object_configuration.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn original_own_object_configuration_keeps_body_bom_and_parent_policy_separate() {
@@ -54,7 +54,7 @@ fn original_own_object_configuration_keeps_body_bom_and_parent_policy_separate()
                 source,
                 config,
                 registry.facts(),
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),

@@ -20,7 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::value_transfer::*;

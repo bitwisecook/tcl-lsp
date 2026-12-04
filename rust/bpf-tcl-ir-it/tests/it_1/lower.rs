@@ -18,8 +18,8 @@
 
 use bpf_tcl_ir::ir::{Inst, ProgType};
 use bpf_tcl_ir::{BpfDiag, compile_module, lower_function};
-use tcl_compiler::Statement;
-use tcl_compiler::cfg::{Function, Terminator};
+use tcl_binding::command_binding::cfg::{Function, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 
 /// End-to-end companion to the direct `map_*` checks above: an
 /// unsupported operator reaching `lower_expr` through a real compile

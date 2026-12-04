@@ -38,7 +38,7 @@ fn extracts_oo_class_methods() {
     let mut keys: Vec<String> = m
         .methods
         .values()
-        .map(tcl_compiler::ir::MethodDef::reporting_label)
+        .map(tcl_binding::command_binding::ir::MethodDef::reporting_label)
         .collect();
     keys.sort();
     assert_eq!(
@@ -56,7 +56,7 @@ fn extracts_oo_class_methods() {
     assert_eq!(get.class_name, "::Counter");
     assert_eq!(
         get.execution_namespace,
-        tcl_compiler::ir::ExecutionNamespace::RuntimeSelected,
+        tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected,
         "TclOO resolves relative commands in the runtime receiver namespace"
     );
     // `variable n` in the class body is an in-scope instance var
@@ -217,9 +217,12 @@ fn snit_type_bodies_produce_method_units() {
     assert_eq!(bark.kind, MethodKind::Method);
     assert_eq!(
         bark.execution_namespace,
-        tcl_compiler::ir::ExecutionNamespace::exact("::Dog")
+        tcl_binding::command_binding::ir::ExecutionNamespace::exact("::Dog")
     );
-    assert_ne!(bark.body.statements, [] as [tcl_compiler::ir::Statement; 0]);
+    assert_ne!(
+        bark.body.statements,
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
+    );
     for implicit in ["self", "selfns", "type", "options", "name"] {
         assert!(
             bark.instance_vars.contains(implicit),
@@ -279,7 +282,7 @@ fn itcl_class_bodies_produce_method_units() {
     assert_eq!(toast.params, vec!["n".to_string()]);
     assert_eq!(
         toast.execution_namespace,
-        tcl_compiler::ir::ExecutionNamespace::exact("::Toaster")
+        tcl_binding::command_binding::ir::ExecutionNamespace::exact("::Toaster")
     );
     for name in ["this", "crumbs", "heat"] {
         assert!(

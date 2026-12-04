@@ -39,17 +39,19 @@
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use tcl_binding::command_binding::ir;
 use tcl_registry::facts::FactView;
 
 use tcl_registry::Arity;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::ProcedureId;
-use crate::ssa::ValueKey;
 use crate::taint::{
     LocalInstanceClasses, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
     instance_classes_for_function,
 };
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 
 mod call_flows;
 mod summary_fixpoint;
@@ -186,7 +188,7 @@ pub struct ProcTaintSummary {
     /// Original selected formal topology, when the Module issuer reborrowed it.
     /// This is syntax/binding structure only; it grants no activation.
     pub source_formals:
-        Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
+        Option<tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
     /// Production summaries require source formals; absent topology is unknown.
     pub source_formals_required: bool,
 }
@@ -220,7 +222,7 @@ impl ProcTaintSummary {
         qname: &str,
         params: &[String],
         source_formals: Option<
-            crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+            tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
         >,
     ) -> Self {
         let Some(formals) = source_formals
@@ -240,7 +242,7 @@ impl ProcTaintSummary {
         qname: &str,
         params: &[String],
         source_formals: Option<
-            crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+            tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
         >,
     ) -> Self {
         let tainted = TaintLattice::tainted();
@@ -271,11 +273,11 @@ impl ProcTaintSummary {
 
 fn formal_names_match(
     report_names: &[String],
-    formals: &crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+    formals: &tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
 ) -> bool {
     let mut seen = HashSet::new();
     match formals {
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
             formals,
         ) => {
             report_names.len() == formals.parameters().len()
@@ -287,7 +289,7 @@ fn formal_names_match(
                             && seen.insert(formal.name.as_slice().to_vec())
                     })
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
             formals,
         ) => {
             report_names.len() == formals.parameters().len()
@@ -299,7 +301,7 @@ fn formal_names_match(
                             && seen.insert(formal.name.as_bytes().to_vec())
                     })
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
             formals,
         ) => {
             report_names.len() == formals.parameters().len()
@@ -314,7 +316,7 @@ fn formal_names_match(
 }
 
 fn source_formal_arity(
-    formals: &crate::signature_scan::formal_parameters::SourceProcedureFormalTopology,
+    formals: &tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology,
 ) -> Option<Arity> {
     let shape = formals.argument_count_shape();
     let min = u16::try_from(shape.minimum).ok()?;
@@ -328,7 +330,7 @@ fn source_formal_arity(
 }
 
 fn authored_formal_argument_taints(
-    formals: &crate::registry_invocation::AuthoredProcedureFormalTopology,
+    formals: &tcl_binding::registry_invocation::AuthoredProcedureFormalTopology,
     arguments: &[TaintLattice],
 ) -> Option<Vec<(String, TaintLattice)>> {
     use tcl_syntax::formal_params::FormalByteArgumentBinding as Binding;
@@ -373,7 +375,7 @@ fn source_formal_argument_taints(
     }
     let mut bound = vec![TaintLattice::clean(); formals.len()];
     match formals {
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Native(
             formals,
         ) => {
             for binding in formals.bindings(args.len()).ok()? {
@@ -405,7 +407,7 @@ fn source_formal_argument_taints(
                 }
             }
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
             formals,
         ) => {
             let shape = formals.argument_count_shape();
@@ -433,7 +435,7 @@ fn source_formal_argument_taints(
                 return None;
             }
         }
-        crate::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
+        tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Authored(
             formals,
         ) => {
             return authored_formal_argument_taints(formals, args);
@@ -520,9 +522,10 @@ struct ProcSummaryInputs<'a> {
     registry: FactView<'a>,
     interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'a>,
-    source_formals: Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
-    known: &'a HashSet<crate::ir::ProcedureId>,
-    summaries: &'a HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    source_formals:
+        Option<tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology>,
+    known: &'a HashSet<ir::ProcedureId>,
+    summaries: &'a HashMap<ir::ProcedureId, ProcTaintSummary>,
 }
 
 /// Per-body solved taints and the separate actual top-level solve.
@@ -531,9 +534,9 @@ pub struct InterprocTaintResult {
     /// Taints for the top-level script.
     pub top_taints: HashMap<ValueKey, TaintLattice>,
     /// Per-procedure taints, keyed by qualified name.
-    pub proc_taints: HashMap<crate::ir::ProcedureId, HashMap<ValueKey, TaintLattice>>,
+    pub proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>>,
     /// Converged return summaries the taints were solved under.
-    pub summaries: HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
+    pub summaries: HashMap<ir::ProcedureId, ProcTaintSummary>,
 }
 
 impl InterprocTaintResult {
@@ -564,9 +567,9 @@ impl InterprocTaintResult {
 /// Update a callee's accumulated entry taints with an incoming argument tuple.
 /// Returns `true` when any parameter's entry taint grew.
 fn update_entry(
-    summaries: &HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
-    entry_taints: &mut HashMap<crate::ir::ProcedureId, HashMap<String, TaintLattice>>,
-    callee: &crate::ir::ProcedureId,
+    summaries: &HashMap<ir::ProcedureId, ProcTaintSummary>,
+    entry_taints: &mut HashMap<ir::ProcedureId, HashMap<String, TaintLattice>>,
+    callee: &ir::ProcedureId,
     args: &[TaintLattice],
 ) -> bool {
     let Some(summary) = summaries.get(callee) else {
@@ -745,8 +748,8 @@ pub fn solve_interprocedural_taints_with(
     solve_interprocedural_taints_with_context(cu, registry, dialect, interproc, infer_fn, None)
 }
 
-fn ordered_taint_procedure_ids(cu: &CompilationUnit) -> Vec<&crate::ir::ProcedureId> {
-    let mut proc_names: Vec<&crate::ir::ProcedureId> = cu
+fn ordered_taint_procedure_ids(cu: &CompilationUnit) -> Vec<&ir::ProcedureId> {
+    let mut proc_names: Vec<&ir::ProcedureId> = cu
         .ir_module
         .original_source_procedure_bodies()
         .filter_map(|(id, _)| cu.function_for_body(Some(*id)).map(|_| id))
@@ -782,7 +785,7 @@ fn solve_interprocedural_taints_with_context(
     // Procedures in deterministic (sorted) order, and the name set — both consumed
     // by the entry-taint worklist below.
     let proc_names = ordered_taint_procedure_ids(cu);
-    let known: HashSet<crate::ir::ProcedureId> = summaries.keys().copied().collect();
+    let known: HashSet<ir::ProcedureId> = summaries.keys().copied().collect();
 
     // Top-level taints under the converged summaries.
     let top_instance_classes = instance_classes_for_function(
@@ -807,17 +810,15 @@ fn solve_interprocedural_taints_with_context(
     // re-propagating each callee until a fixpoint. Every proc is seeded into
     // the queue (so each is propagated at least once, with its accumulated —
     // initially empty — entry taints).
-    let mut entry_taints: HashMap<crate::ir::ProcedureId, HashMap<String, TaintLattice>> =
-        HashMap::new();
-    let mut proc_taints: HashMap<crate::ir::ProcedureId, HashMap<ValueKey, TaintLattice>> =
-        HashMap::new();
+    let mut entry_taints: HashMap<ir::ProcedureId, HashMap<String, TaintLattice>> = HashMap::new();
+    let mut proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>> = HashMap::new();
     for qname in &proc_names {
         entry_taints.insert(**qname, HashMap::new());
         proc_taints.insert(**qname, HashMap::new());
     }
 
-    let mut queue: VecDeque<crate::ir::ProcedureId> = proc_names.iter().map(|q| **q).collect();
-    let mut queued: HashSet<crate::ir::ProcedureId> = queue.iter().copied().collect();
+    let mut queue: VecDeque<ir::ProcedureId> = proc_names.iter().map(|q| **q).collect();
+    let mut queued: HashSet<ir::ProcedureId> = queue.iter().copied().collect();
 
     // Initial flows from the top level.
     let initial_flows = resolve_call_flows(
@@ -839,8 +840,8 @@ fn solve_interprocedural_taints_with_context(
     // The entry-taint worklist re-propagates a procedure every time one of its
     // callers' argument taints move, so its CFG-derived indices are built once
     // per procedure and cached rather than once per dequeue.
-    let mut graphs: HashMap<crate::ir::ProcedureId, TaintGraph<'_>> = HashMap::new();
-    let mut instance_classes_by_proc: HashMap<crate::ir::ProcedureId, LocalInstanceClasses> =
+    let mut graphs: HashMap<ir::ProcedureId, TaintGraph<'_>> = HashMap::new();
+    let mut instance_classes_by_proc: HashMap<ir::ProcedureId, LocalInstanceClasses> =
         HashMap::new();
 
     while let Some(qname) = queue.pop_front() {

@@ -40,20 +40,18 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::Statement;
 use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_values::lattice::LatticeValue;
 
-use super::hints::{
-    ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion,
-    is_numeric_compatible,
-};
+use super::hints::{ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion};
 use super::span::def_range_map;
 use super::{ShimmerWarning, type_name};
+use tcl_model::commit_state::is_numeric_compatible;
 
 macro_rules! sh21_trace {
     ($($argument:tt)*) => {
@@ -140,7 +138,7 @@ pub(crate) fn find_use_site_shimmers_with_context(
                 folded,
                 loop_facts: &loop_facts,
 
-                source: crate::ssa::SsaSourceView::at_statement(ssa, block_id, index),
+                source: tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block_id, index),
                 array_syms: &array_syms,
                 commit: &commit_walker,
                 in_loop,
@@ -169,7 +167,7 @@ struct UseSiteCtx<'a> {
     /// reads the representation its route constructed.
     folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
     loop_facts: &'a LoopFacts,
-    source: crate::ssa::SsaSourceView<'a>,
+    source: tcl_lowering::ssa::SsaSourceView<'a>,
     /// Array-base symbols excluded from shimmer reporting (FP-SH-13) — a
     /// conflated `arr(a)`/`arr(b)` symbol can hold either element's intrep.
     array_syms: &'a HashSet<Symbol>,
@@ -243,7 +241,7 @@ impl LoopFacts {
                     facts.record_use_targets(
                         stmt,
                         context,
-                        crate::ssa::SsaSourceView::at_statement(ssa, id, index),
+                        tcl_lowering::ssa::SsaSourceView::at_statement(ssa, id, index),
                     );
                 }
             }
@@ -265,7 +263,7 @@ impl LoopFacts {
     ///   `use_targets` short of the two distinct targets `effective_in_loop`
     ///   needs, downgrading a genuinely per-iteration conversion to a one-time
     ///   one. `use_site::check_lifted_calls` and `commit::push_lifted_reads`
-    ///   consult the same [`crate::word_subst::lifted_calls`] owner, and so
+    ///   consult the same [`tcl_binding::word_subst::lifted_calls`] owner, and so
     ///   does this.
     /// - **Braced words are inert.** A `Statement::Call`'s `args` are
     ///   *de-braced*, so `lindex {$x} 0` would look like a live `$x` here even
@@ -280,7 +278,7 @@ impl LoopFacts {
         &mut self,
         stmt: &Statement,
         context: super::ShimmerContext<'_>,
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
     ) {
         let registry = context.registry();
         if let Some(invocation) = context.statement(stmt) {
@@ -293,7 +291,7 @@ impl LoopFacts {
             }
             _ => return,
         };
-        for lifted in crate::word_subst::lifted_calls(tokens, context.config()) {
+        for lifted in tcl_binding::word_subst::lifted_calls(tokens, context.config()) {
             if let Some(tokens) = &lifted.tokens
                 && let Some(invocation) = context.invocation(tokens)
             {
@@ -307,9 +305,9 @@ impl LoopFacts {
     /// argument positions in `inert`.
     fn record_invocation(
         &mut self,
-        invocation: &crate::registry_invocation::NormalRepresentationInvocation,
+        invocation: &tcl_binding::registry_invocation::NormalRepresentationInvocation,
         inert: &[usize],
-        source: crate::ssa::SsaSourceView<'_>,
+        source: tcl_lowering::ssa::SsaSourceView<'_>,
         registry: FactView<'_>,
     ) {
         for (i, word) in invocation
@@ -365,7 +363,7 @@ struct InvocationSite<'a> {
     /// Source spelling, for the warning's `command` field and message.
     command: &'a str,
     /// Argument words.
-    invocation: &'a crate::registry_invocation::NormalRepresentationInvocation,
+    invocation: &'a tcl_binding::registry_invocation::NormalRepresentationInvocation,
     /// Effective argument expressions retain each individual reference site.
     words: &'a [tcl_source::words::WordExpr],
     /// Per-argument absolute spans, index-aligned with `args`, when
@@ -707,18 +705,18 @@ fn emit_use_site_warning(
 /// Check every `[cmd …]` nested in `tokens`' words as its own invocation.
 ///
 /// Reads the segmenter's structured
-/// [`word_exprs`](crate::ir::CommandTokens::word_exprs) rather than the flat
+/// [`word_exprs`](tcl_binding::command_binding::ir::CommandTokens::word_exprs) rather than the flat
 /// argument text, because the two are indistinguishable there: `puts [lindex $x 0]`
 /// and `puts {[lindex $x 0]}` both arrive as the argument text `[lindex $x 0]`,
 /// and only the braced one is a literal Tcl never runs. See
-/// [`crate::word_subst`].
+/// [`tcl_binding::word_subst`].
 fn check_lifted_calls(
     ctx: &mut UseSiteCtx<'_>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     fallback_span: Span,
 ) {
     let config = ctx.context.config();
-    for lifted in crate::word_subst::lifted_calls(tokens, config) {
+    for lifted in tcl_binding::word_subst::lifted_calls(tokens, config) {
         let Some(tokens) = &lifted.tokens else {
             continue;
         };
@@ -851,7 +849,7 @@ fn check_incr_var(ctx: &mut UseSiteCtx<'_>, var: &str, span: Span, uses: &HashMa
         ctx,
         var,
         span,
-        crate::ssa::SsaReadReference {
+        tcl_lowering::ssa::SsaReadReference {
             symbol: sym,
             version: Some(ver),
         },
@@ -863,7 +861,7 @@ fn check_incr_read(
     ctx: &mut UseSiteCtx<'_>,
     var: &str,
     span: Span,
-    read: crate::ssa::SsaReadReference,
+    read: tcl_lowering::ssa::SsaReadReference,
     word: Option<&tcl_source::words::WordExpr>,
 ) {
     let sym = read.symbol;

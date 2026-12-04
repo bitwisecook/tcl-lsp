@@ -19,7 +19,7 @@
 //! Moved from `rust/tcl-compiler/src/lowering/structured/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 fn reg() -> CommandRegistry {
@@ -181,7 +181,7 @@ fn case_does_not_lower_under_9() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
-    let m = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let m = tcl_lowering::lowering::lower_to_ir_with_dialect(
         "case abc in a* {puts A}",
         registry.facts(),
         tcl_lexer::LexerConfig::default(),
@@ -341,7 +341,7 @@ fn try_trap_pattern_projection_uses_the_release_escape_grammar() {
     // error-code prefix and therefore must follow the lowerer's profile.
     let source = r#"try {} trap "A \U0001F600" {m o} {}"#;
     let pattern = |dialect| {
-        let module = tcl_compiler::lowering::lower_to_ir_with_config(
+        let module = tcl_lowering::lowering::lower_to_ir_with_config(
             source,
             reg().facts(),
             tcl_lexer::LexerConfig::for_dialect(dialect),
@@ -384,11 +384,11 @@ fn try_dash_handler_body_is_fallthrough() {
     // The fallthrough handler carries no statements of its own.
     assert_eq!(
         handlers[0].body.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
     assert_ne!(
         handlers[1].body.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 
@@ -407,7 +407,7 @@ fn try_braced_dash_handler_body_is_fallthrough() {
     assert!(handlers[0].fallthrough);
     assert_eq!(
         handlers[0].body.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 
@@ -454,7 +454,7 @@ fn try_quoted_dash_handler_body_is_fallthrough() {
     assert!(handlers[0].fallthrough);
     assert_eq!(
         handlers[0].body.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 

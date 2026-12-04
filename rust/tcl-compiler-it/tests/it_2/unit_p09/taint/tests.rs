@@ -39,7 +39,7 @@ mod src_scope {
     pub use std::collections::HashSet;
     pub use std::fmt::Write as _;
 
-    pub use tcl_compiler::ir::Statement;
+    pub use tcl_binding::command_binding::ir::Statement;
 
     pub use tcl_compiler::taint::*;
 
@@ -69,10 +69,10 @@ fn retained_warning_unit_for(
 ) -> (tcl_vm::Vm, tcl_compiler::compilation_unit::CompilationUnit) {
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
@@ -257,7 +257,7 @@ mod arg_var_names_vs_vars_in_word {
             HashSet::from(["p".to_owned()])
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("$p", registry.facts())
+            tcl_binding::var_refs::vars_in_word("$p", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             HashSet::from(["p".to_owned()])
@@ -276,7 +276,7 @@ mod arg_var_names_vs_vars_in_word {
             want
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("${dir}/$file", registry.facts())
+            tcl_binding::var_refs::vars_in_word("${dir}/$file", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             want
@@ -294,7 +294,7 @@ mod arg_var_names_vs_vars_in_word {
             HashSet::from(["x".to_owned()])
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("[foo $x]", registry.facts())
+            tcl_binding::var_refs::vars_in_word("[foo $x]", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             HashSet::from(["x".to_owned()])
@@ -312,7 +312,7 @@ mod arg_var_names_vs_vars_in_word {
             "arg_var_names must keep catching the nested index variable"
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("$arr($cmd)", registry.facts())
+            tcl_binding::var_refs::vars_in_word("$arr($cmd)", registry.facts())
                 .into_iter()
                 .collect::<HashSet<_>>(),
             HashSet::from(["arr".to_owned(), "cmd".to_owned()]),
@@ -336,7 +336,7 @@ mod arg_var_names_vs_vars_in_word {
             "an escaped \\$ must not be read as a variable reference"
         );
         assert_eq!(
-            tcl_compiler::var_refs::vars_in_word("\\$notavar", registry.facts()).len(),
+            tcl_binding::var_refs::vars_in_word("\\$notavar", registry.facts()).len(),
             0
         );
     }

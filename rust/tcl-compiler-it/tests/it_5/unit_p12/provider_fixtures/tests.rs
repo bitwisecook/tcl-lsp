@@ -21,7 +21,8 @@
 
 use crate::unit_support::provider_fixtures::Provider;
 use crate::unit_support::provider_fixtures::entry;
-use tcl_compiler::command_binding::SourceAnalysisEntry;
+use tcl_binding::command_binding::SourceAnalysisEntry;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
@@ -46,7 +47,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
         let selected = entry(registry, &[provider]);
         let source = format!("package require {package}\n{call}");
         let offset = u32::try_from(source.find(call).unwrap()).unwrap();
-        let loaded = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let loaded = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             config,
             registry.facts(),
@@ -59,7 +60,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
                 .is_some_and(|target| target.registry_backed),
             "{source}"
         );
-        let unselected = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+        let unselected = tcl_binding::command_binding::SourceCommandBindings::analyse(
             &source,
             config,
             registry.facts(),
@@ -70,7 +71,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
                 .proved_execution_target()
                 .is_none()
         );
-        let unloaded = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let unloaded = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             call,
             config,
             registry.facts(),
@@ -85,7 +86,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
         let replaced_source =
             format!("package require {package}\nproc {command} args {{return ordinary}}\n{call}");
         let replaced_offset = u32::try_from(replaced_source.rfind(call).unwrap()).unwrap();
-        let replaced = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let replaced = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &replaced_source,
             config,
             registry.facts(),
@@ -119,11 +120,11 @@ fn compilation_unit_retains_the_explicit_provider_entry() {
         &selected,
     );
     assert_eq!(
-        cu.ir_module.source_entry.trusted_package_loaders,
+        cu.ir_module.source_entry().trusted_package_loaders,
         selected.trusted_package_loaders
     );
     assert_eq!(
-        cu.ir_module.source_entry.invocation_dialect,
+        cu.ir_module.source_entry().invocation_dialect,
         selected.invocation_dialect
     );
 }
@@ -137,7 +138,7 @@ fn snit_installed_dependencies_are_checked_after_the_real_loader_replacement() {
     // the same replacement after loading withdraws the installed recipe.
     let source = "namespace eval ::snit {}; proc ::snit::Comp.Compile args {error PRELOAD-OLD}; package require snit; snit::type ::Counter {method bump {} {return 1}}; Counter create mine";
     let offset = u32::try_from(source.rfind("Counter create").unwrap()).unwrap();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
         registry.facts(),
@@ -172,7 +173,7 @@ fn snit_dispatcher_recipe_is_conditional_nominal_and_dependency_guarded() {
     ] {
         let source = format!("{declaration}{prelude}Counter create mine");
         let offset = u32::try_from(source.rfind("Counter create").unwrap()).unwrap();
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             config,
             registry.facts(),
@@ -200,7 +201,7 @@ fn snit_dispatcher_recipe_is_conditional_nominal_and_dependency_guarded() {
         .definition_dispatchers
         .clear();
     for supplied in [None, Some(&unattested)] {
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             config,
             registry.facts(),
@@ -222,7 +223,7 @@ fn snit_immediate_definition_callbacks_do_not_receive_dispatcher_receipts() {
     let selected = entry(registry, &[Provider::Snit]);
     let source = "package require snit\nsnit::type ::Counter {typeconstructor {error BOOM}}\nCounter create mine";
     let offset = u32::try_from(source.rfind("Counter create").unwrap()).unwrap();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
         registry.facts(),
@@ -253,7 +254,7 @@ fn snit_shorthand_excludes_actual_declared_and_builtin_type_methods() {
             "package require snit\nsnit::type ::Counter {{typemethod custom {{}} {{return 3}}}}\nCounter {arguments}"
         );
         let offset = u32::try_from(source.rfind("Counter ").unwrap()).unwrap();
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
             registry.facts(),

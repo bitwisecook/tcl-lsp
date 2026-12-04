@@ -19,12 +19,12 @@
 //! Source-may definitions and clobber receipts: source identity, changed maps and versions reaching post-join observers.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 fn assert_source_may_identity(
     function: &tcl_compiler::compilation_unit::FunctionUnit,
     symbol: Symbol,
-    variable: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    variable: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) {
     assert!(function.ssa.cell_key(symbol).is_none());
     assert_eq!(
@@ -216,7 +216,7 @@ fn assert_original_source_may_joins(source: &str, minimum_calls: usize, has_loop
                             .uses_of(symbol, version)
                             .iter()
                             .any(|use_site| {
-                                use_site.kind == tcl_compiler::def_use::UseKind::PhiIncoming
+                                use_site.kind == tcl_lowering::def_use::UseKind::PhiIncoming
                                     && use_site.phi_version == phi.version
                                     && use_site.class == UseClass::Quoted
                             })
@@ -263,7 +263,7 @@ fn assert_original_source_may_joins(source: &str, minimum_calls: usize, has_loop
                     .uses_of(symbol, exit)
                     .iter()
                     .any(|use_site| {
-                        use_site.kind == tcl_compiler::def_use::UseKind::Terminator
+                        use_site.kind == tcl_lowering::def_use::UseKind::Terminator
                             && use_site.block == body.name
                             && use_site.class == UseClass::Quoted
                     })

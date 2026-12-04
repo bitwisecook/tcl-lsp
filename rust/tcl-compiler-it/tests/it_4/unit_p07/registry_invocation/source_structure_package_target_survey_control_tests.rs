@@ -27,10 +27,10 @@ use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 fn control(source: &str) -> Option<OriginalPackageIndexControl> {
     let config = tcl_lexer::LexerConfig::default();
-    let survey = OriginalPackageIndexSourceSurvey::capture(
+    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
         source,
         CommandRegistry::build_default().facts(),
         config,

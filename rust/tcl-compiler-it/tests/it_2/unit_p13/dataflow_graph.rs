@@ -21,14 +21,14 @@
 
 use std::collections::BTreeSet;
 use std::collections::HashMap as Map;
-use tcl_compiler::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_compiler::dataflow_graph::*;
-use tcl_compiler::def_use::build_def_use_chains;
-use tcl_compiler::ir::Statement;
 use tcl_compiler::sccp::sccp;
-use tcl_compiler::ssa::SsaFunction;
-use tcl_compiler::ssa::{SsaBlock, SsaStatement};
 use tcl_lexer::Span;
+use tcl_lowering::def_use::build_def_use_chains;
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 use tcl_values::expr::FoldPolicy;
 
 fn assign_const_ssa(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -> SsaStatement {
@@ -70,7 +70,7 @@ fn extract_node_per_def_with_sccp_lattice() {
     let mut cfg = CfgFunction::new("::top", "entry");
     let entry_id = cfg.entry;
     cfg.blocks.get_mut(&entry_id).unwrap().terminator =
-        Some(tcl_compiler::cfg::Terminator::Return {
+        Some(tcl_binding::command_binding::cfg::Terminator::Return {
             expr_base: None,
             tokens: None,
             value: None,
@@ -98,7 +98,7 @@ fn extract_node_per_def_with_sccp_lattice() {
             registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },

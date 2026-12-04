@@ -19,6 +19,7 @@
 //! Reads and stores under logical source metadata: literal names, quiet scalar mutations, dictionary scopes and conditional store symbols.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
@@ -32,8 +33,7 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
         .top_level
         .retained_source_tokens_for_statement(&statements[1])
         .expect("original scalar update source words")
-        .source_binding
-        .as_ref()
+        .source_binding()
         .unwrap()
         .variable_context;
     assert_eq!(
@@ -45,8 +45,7 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
         .top_level
         .retained_source_tokens_for_statement(&statements[2])
         .expect("original post-update source words")
-        .source_binding
-        .as_ref()
+        .source_binding()
         .unwrap()
         .variable_context;
     assert!(
@@ -123,7 +122,7 @@ fn readonly_logical_roles_retain_source_reads_without_normal_or_native_ownership
     let (_context, unit) = logical_metadata_fixture("info exists {}; info exists {$name}");
     for statement in &unit.ir_module.top_level.statements {
         let tokens = statement.tokens().unwrap();
-        let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
+        let variables = &tokens.source_binding().unwrap().variable_context;
         assert!(variables.interpreter.is_none());
         assert!(variables.execution.is_none());
     }
@@ -145,7 +144,7 @@ fn quiet_logical_scalar_mutations_keep_original_names_without_numeric_or_normal_
         let tokens = script
             .retained_source_tokens_for_statement(statement)
             .expect("original consumed or direct source words");
-        let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
+        let variables = &tokens.source_binding().unwrap().variable_context;
         assert!(variables.interpreter.is_none());
         assert!(variables.execution.is_none());
         assert!(
@@ -171,8 +170,7 @@ fn empty_dictionary_scope_source_phases_keep_original_names_and_unknown_alias_co
         .unwrap();
     assert_eq!(
         before
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .variable_context
             .literal_value("protected", registry.facts()),
@@ -190,7 +188,7 @@ fn empty_dictionary_scope_source_phases_keep_original_names_and_unknown_alias_co
     let tokens = script
         .retained_source_tokens_for_statement(script.statements.last().unwrap())
         .unwrap();
-    let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
+    let variables = &tokens.source_binding().unwrap().variable_context;
     assert!(
         variables
             .literal_value("protected", registry.facts())
@@ -294,7 +292,7 @@ fn caller_frame_opaque_at(
         block.statements.iter().any(|statement| {
             statement.statement.span().start() == start
                 && statement.statement.synthetic_marker()
-                    == Some(tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque)
+                    == Some(tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque)
         })
     })
 }

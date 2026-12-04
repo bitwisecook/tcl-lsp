@@ -26,13 +26,14 @@ use super::{
     TaintCascadeCallback,
 };
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ssa::ValueKey;
 use crate::taint::{
     TaintGraph, TaintLattice, TaintPropagationInputs, TaintSourceContext,
     instance_classes_for_function, propagate_taints,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::facts::FactView;
 
 impl FunctionUnit {
@@ -91,7 +92,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn original_interproc_taints_for_body(
         &self,
-        body: Option<crate::ir::ProcedureId>,
+        body: Option<tcl_binding::command_binding::ir::ProcedureId>,
         registry: FactView<'_>,
         analysis: &InterproceduralAnalysis,
     ) -> Option<HashMap<ValueKey, TaintLattice>> {
@@ -99,7 +100,7 @@ impl CompilationUnit {
         let source = TaintSourceContext::for_module_function(registry, &self.ir_module, function);
         source.metadata_context()?;
         source.module()?;
-        let owner = self.ir_module.retained_source_bindings.as_deref()?;
+        let owner = self.ir_module.facts.retained_source_bindings.as_deref()?;
         if analysis.global_instance_class_owner.as_deref() != Some(owner)
             || analysis.global_instance_class_input.as_ref()
                 != self.ir_module.source_metadata_input.as_ref()
@@ -143,7 +144,7 @@ impl CompilationUnit {
         // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
         // cb` instance-method callback becomes a call-graph / reachability edge.
         let Some(identities) =
-            crate::realm::document_realm_bindings_for_module(&self.ir_module, registry)
+            tcl_binding::realm::document_realm_bindings_for_module(&self.ir_module, registry)
         else {
             self.interproc = None;
             return self;
@@ -291,7 +292,7 @@ impl CompilationUnit {
         let mut original_callbacks = true;
 
         let Some(identities) =
-            crate::realm::document_realm_bindings_for_module(&self.ir_module, registry)
+            tcl_binding::realm::document_realm_bindings_for_module(&self.ir_module, registry)
         else {
             self.interproc = None;
             return self;
@@ -329,8 +330,10 @@ impl CompilationUnit {
         // Compute each procedure's taints (memoised via `taint_cb`, or fresh on a
         // miss) before mutating, so the immutable `&self.procedures` borrow the
         // fallback needs doesn't overlap the write-back.
-        let mut new_taints: Vec<(crate::ir::ProcedureId, Arc<HashMap<ValueKey, TaintLattice>>)> =
-            Vec::with_capacity(self.procedures.len() + self.body_units.len());
+        let mut new_taints: Vec<(
+            tcl_binding::command_binding::ir::ProcedureId,
+            Arc<HashMap<ValueKey, TaintLattice>>,
+        )> = Vec::with_capacity(self.procedures.len() + self.body_units.len());
         for (qname, fu) in self.procedures.iter().chain(self.body_units.iter()) {
             if self.original_procedure_for_body(*qname).is_none() {
                 continue;

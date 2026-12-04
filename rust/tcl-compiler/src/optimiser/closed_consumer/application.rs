@@ -27,7 +27,7 @@ use tcl_registry::facts::FactView;
 use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal;
 
 use crate::compilation_unit::CompilationUnit;
-use crate::const_subst::{ConstSubstCtx, SelectedConstFold};
+use tcl_lowering::const_subst::{ConstSubstCtx, SelectedConstFold};
 use tcl_source::words::WordExpr;
 
 /// Maximum accepted UTF-8 source bytes for request selection.
@@ -59,7 +59,7 @@ impl SelectedApplicationFold {
     /// spelt, under the same release rule the ordinary fold applies.
     #[must_use]
     pub fn admits_answer(&self, value: &str) -> bool {
-        !crate::const_subst::folded_literal_reads_apart(value, self.release)
+        !tcl_lowering::const_subst::folded_literal_reads_apart(value, self.release)
     }
 }
 
@@ -94,14 +94,15 @@ pub fn select_application_folds(
         return Err(ClosedSourceRefusal::Source);
     }
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
             .ok_or(ClosedSourceRefusal::Source)?;
     let mut selected = Vec::new();
     for statement in &module.top_level.statements {
         // The ordinary O129 visitor's sites only.
         if !matches!(
             statement,
-            crate::ir::Statement::Call { .. } | crate::ir::Statement::AssignValue { .. }
+            tcl_binding::command_binding::ir::Statement::Call { .. }
+                | tcl_binding::command_binding::ir::Statement::AssignValue { .. }
         ) {
             continue;
         }
@@ -130,7 +131,7 @@ pub fn select_application_folds(
                 namespace_context: call
                     .tokens
                     .as_ref()
-                    .and_then(crate::registry_invocation::compiled_namespace_context),
+                    .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
                 version: None,
                 defining_class: None,
                 trusts: &|_| false,
@@ -139,7 +140,7 @@ pub fn select_application_folds(
             };
             if let Some(request) = context.select_retained_call_with_metadata_context(
                 call,
-                crate::const_subst::RetainedCalls::in_module(&calls, module),
+                tcl_lowering::const_subst::RetainedCalls::in_module(&calls, module),
                 metadata,
             ) {
                 selected.push(SelectedApplicationFold {
@@ -205,7 +206,7 @@ impl ApplicationRewritePlan {
                 .get(span.clone())
                 .ok_or(ClosedSourceRefusal::Source)?;
             if !fold.admits_answer(value)
-                || crate::const_subst::folded_literal_reads_apart(
+                || tcl_lowering::const_subst::folded_literal_reads_apart(
                     value,
                     tcl_dialect::TclVersion::V9_1,
                 )
@@ -363,16 +364,16 @@ fn candidate_inventory(
         return Err(ClosedSourceRefusal::Budget);
     }
     let metadata =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
             .ok_or(ClosedSourceRefusal::Source)?;
     let mut commands = Vec::new();
     let mut scalars: Vec<String> = Vec::new();
     for statement in &module.top_level.statements {
         if !matches!(
             statement,
-            crate::ir::Statement::Call { .. }
-                | crate::ir::Statement::AssignValue { .. }
-                | crate::ir::Statement::AssignConst { .. }
+            tcl_binding::command_binding::ir::Statement::Call { .. }
+                | tcl_binding::command_binding::ir::Statement::AssignValue { .. }
+                | tcl_binding::command_binding::ir::Statement::AssignConst { .. }
         ) {
             return Err(ClosedSourceRefusal::Source);
         }
@@ -386,7 +387,7 @@ fn candidate_inventory(
             return Err(ClosedSourceRefusal::Source);
         };
         let invocation =
-            crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
                 tokens,

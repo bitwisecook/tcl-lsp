@@ -130,7 +130,8 @@ fn original_callback_diagnostics_keep_the_public_typed_subject() {
         .expect("the original callback prefix has a source signature");
     assert_eq!(&file.text(&db)[diagnostic.span.as_range()], "cb");
     assert_eq!(
-        tcl_lsp_core::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap()["subject"]["purpose"],
+        tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap()["subject"]
+            ["purpose"],
         "signature"
     );
 }

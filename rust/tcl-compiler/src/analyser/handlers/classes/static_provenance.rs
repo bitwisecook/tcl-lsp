@@ -19,9 +19,10 @@
 //! The literal environment of a dominating statement prefix and the static values of words, commands and procedure results under it.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::ProcDef;
 use super::MAX_UNKNOWN_BODY_DEPTH;
-use crate::signature_scan::params::bind_proc_formals;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::params::bind_proc_formals;
 use tcl_lexer::Span;
 use tcl_source::segment::SegmentedCommand;
 
@@ -366,7 +367,7 @@ impl Analyser {
             .strip_prefix('"')
             .and_then(|s| s.strip_suffix('"'))
             .unwrap_or(trimmed);
-        if let Some((head, args)) = crate::value_shapes::parse_command_substitution_with_config(
+        if let Some((head, args)) = tcl_binding::word_subst::parse_command_substitution_with_config(
             unquoted,
             self.file_lexer_config().nested(),
         ) {
@@ -551,7 +552,7 @@ impl Analyser {
         {
             return false;
         }
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &Self::source_map(
                 &self.source,
                 &self.cached_line_index,
@@ -562,8 +563,7 @@ impl Analyser {
         );
         self.head_identities.stamp_original_tokens(&mut tokens);
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.proved_execution_target())
             .is_some_and(|target| {
                 target.registry_backed
@@ -626,7 +626,7 @@ impl Analyser {
                 continue;
             }
             let Some(original) =
-                crate::registry_invocation::source_structure::source_registry_words(
+                tcl_binding::registry_invocation::source_structure::source_registry_words(
                     &self.source,
                     &self.result,
                     &seg,
@@ -651,23 +651,23 @@ impl Analyser {
                 .resolved_input
                 .as_ref()
                 .expect("checked original source input");
-            let metadata = crate::registry_invocation::InvocationMetadataContext::for_source_input(
-                registry.facts(),
-                input,
-                self.file_lexer_config(),
-                Some(input.unit_profile()),
-            );
+            let metadata =
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
+                    registry.facts(),
+                    input,
+                    self.file_lexer_config(),
+                    Some(input.unit_profile()),
+                );
             let overlap = |subject: &tcl_registry::TransitionSubject| {
                 let word = original.original_argument_word(subject.argument_index()?)?;
-                crate::dynamic_names::original_command_name_overlap(word, query, metadata).or_else(
-                    || {
+                tcl_binding::dynamic_names::original_command_name_overlap(word, query, metadata)
+                    .or_else(|| {
                         // Outside the Logical domain no fragment of a
                         // computed word is read: it may name anything.
                         (!input.has_logical_source_name_context()).then(|| {
-                            crate::dynamic_names::release_command_name_overlap(word, query)
+                            tcl_binding::dynamic_names::release_command_name_overlap(word, query)
                         })
-                    },
-                )
+                    })
             };
             for transition in transitions.command_bindings() {
                 match transition {
@@ -722,7 +722,7 @@ impl Analyser {
         self.result
             .matches_original_source_image(&tcl_lexer::SourceImage::document(&self.source), config)
             .then_some(())?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &Self::source_map(
                 &self.source,
                 &self.cached_line_index,
@@ -732,7 +732,7 @@ impl Analyser {
             segment,
         );
         self.head_identities.stamp_original_tokens(&mut tokens);
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let target = binding.proved_execution_target()?;
         if target.registry_backed
             || target.kind != tcl_names::command::BindingKind::Proc

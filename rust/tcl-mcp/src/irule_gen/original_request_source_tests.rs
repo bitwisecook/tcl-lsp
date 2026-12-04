@@ -60,7 +60,9 @@ fn original_request_context_keeps_retained_unit_profile_and_current_source() {
         let changed = tcl_compiler::analyser::Analyser::new()
             .with_resolved_input(changed_input)
             .analyse(source, analyser.name);
-        assert!(tcl_compiler::source_graph::current_analysis(source, &changed).is_some());
+        assert!(
+            tcl_binding::command_binding::body_report::current_analysis(source, &changed).is_some()
+        );
         assert!(!current.matches_current(source, &changed, &input.context_registry()));
     }
     let mut missing = analysis.clone();

@@ -21,18 +21,18 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use ls_types::{Diagnostic, Uri};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
+use crate::client_sink::ClientSink;
 use crate::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass, DiagnosticUnavailable};
 use crate::documents::DocumentStore;
 use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
 use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{DocumentState, fresh_analysis_cache, vfs};
+use crate::{DocumentState, vfs};
 
 use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
 use super::pull::next_pull_diag_result_id;
@@ -43,13 +43,13 @@ use super::{DiagCurrency, DiagInputs, DiagSlot, IssuedDiagnosticPublication, Pul
 /// one call so the early-return paths and the final publish all deliver through
 /// the same currency-guarded channel.
 pub(in super::super) struct DeliveryCtx<'a> {
-    pub(in super::super) sidecar_revision: Arc<fresh_analysis_cache::SidecarRevision>,
+    pub(in super::super) sidecar_revision: Arc<tcl_lsp_session::db_state::SidecarRevision>,
     pub(in super::super) inputs_epoch: Option<u64>,
     pub(in super::super) configuration_epoch: u64,
     pub(in super::super) source_inputs_epoch: Arc<std::sync::atomic::AtomicU64>,
     pub(in super::super) source_inputs_gate: Arc<tokio::sync::RwLock<()>>,
     pub(in super::super) diagnostic_pass: Option<&'a Arc<DiagnosticPass>>,
-    pub(in super::super) client: &'a Client,
+    pub(in super::super) client: &'a dyn ClientSink,
     pub(in super::super) diagnostic_publisher: &'a Arc<DiagnosticPublisher>,
     pub(in super::super) documents: &'a Arc<DocumentStore>,
     /// Where the APL sibling-`implementation` read gets its bytes — see
@@ -168,8 +168,8 @@ impl DeliveryCtx<'_> {
     fn publish_with_pack_notices<R>(
         &self,
         published: Option<&PublishedPackSet>,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
-        publish: impl FnOnce(Vec<tower_lsp_server::ls_types::Diagnostic>) -> R,
+        diagnostics: Vec<Diagnostic>,
+        publish: impl FnOnce(Vec<Diagnostic>) -> R,
     ) -> R {
         let (Some(published), Some(packs), Some(registry)) =
             (published, self.pack_set, self.registry)
@@ -196,9 +196,9 @@ impl DeliveryCtx<'_> {
     fn publish_with_required_sources<R>(
         &self,
         published: Option<&PublishedPackSet>,
-        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diagnostics: Vec<Diagnostic>,
         required: &WorkspaceDiagnosticSources,
-        publish: impl FnOnce(Vec<tower_lsp_server::ls_types::Diagnostic>) -> R,
+        publish: impl FnOnce(Vec<Diagnostic>) -> R,
     ) -> Option<R> {
         if let (Some(published), Some(packs), Some(registry)) =
             (published, self.pack_set, self.registry)
@@ -237,31 +237,25 @@ impl DeliveryCtx<'_> {
     /// Production publishers complete their pass from the issued result id
     /// ([`Self::delivered_current_report`]); this boolean form is the tests'.
     #[cfg(test)]
-    pub(in super::super) async fn deliver_if_current(
-        &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
-    ) -> bool {
+    pub(in super::super) async fn deliver_if_current(&self, diags: Vec<Diagnostic>) -> bool {
         self.delivered_current_report(diags).await.is_some()
     }
 
     #[cfg(test)]
-    async fn delivered_current_report(
-        &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
-    ) -> Option<String> {
+    async fn delivered_current_report(&self, diags: Vec<Diagnostic>) -> Option<String> {
         self.delivered_report_with_inputs(diags, true).await
     }
 
     pub(in super::super) async fn delivered_non_tcl_report(
         &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diags: Vec<Diagnostic>,
     ) -> Option<String> {
         self.delivered_report_with_inputs(diags, false).await
     }
 
     async fn delivered_report_with_inputs(
         &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diags: Vec<Diagnostic>,
         sidecar_required: bool,
     ) -> Option<String> {
         let publication = {
@@ -296,7 +290,7 @@ impl DeliveryCtx<'_> {
     /// complete deep set, never the reduced fast tier).
     pub(in super::super) async fn deliver_fast_tier_if_current(
         &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diags: Vec<Diagnostic>,
     ) -> Option<tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome>> {
         if self.client_supports_pull {
             return None;
@@ -333,7 +327,7 @@ impl DeliveryCtx<'_> {
     /// only be awaited after the document guard is released.
     pub(in super::super) async fn cache_and_enqueue(
         &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diags: Vec<Diagnostic>,
     ) -> IssuedDiagnosticPublication {
         self.cache_and_enqueue_with_sources(diags, None, None)
             .await
@@ -342,7 +336,7 @@ impl DeliveryCtx<'_> {
 
     pub(super) async fn cache_and_enqueue_with_sources(
         &self,
-        diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
+        diags: Vec<Diagnostic>,
         workspace_sources: Option<&Arc<WorkspaceDiagnosticSources>>,
         source_context: Option<DiagnosticSourceContext<'_>>,
     ) -> Option<IssuedDiagnosticPublication> {
@@ -368,7 +362,7 @@ impl DeliveryCtx<'_> {
         } else {
             None
         };
-        let commit = |diags: Vec<tower_lsp_server::ls_types::Diagnostic>| {
+        let commit = |diags: Vec<Diagnostic>| {
             pull_cache.insert(
                 self.uri.clone(),
                 PullDiagEntry {
@@ -417,7 +411,7 @@ impl DiagInputs {
             source_inputs_epoch: Arc::clone(&self.source_inputs_epoch),
             source_inputs_gate: Arc::clone(&self.source_inputs_gate),
             diagnostic_pass,
-            client: &self.client,
+            client: self.client.as_ref(),
             diagnostic_publisher: &self.diagnostic_publisher,
             documents: &self.documents,
             store: &self.store,

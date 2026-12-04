@@ -18,9 +18,10 @@
 
 //! Loop argument and binding stages do not invent opaque callee arguments.
 
+use tcl_binding::command_binding::ir::SyntheticMarker;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::SyntheticMarker;
 use tcl_core_types::DiagCode;
 
 #[test]
@@ -291,6 +292,6 @@ fn opaque_callee_names_exclude_actual_loop_stages_and_keep_real_unknown_calls() 
             !unseen_arguments.contains("x"),
             "{source}: {unseen_arguments:?}"
         );
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
+        assert!(unit.ir_module.source_entry().native_entry.is_none());
     }
 }

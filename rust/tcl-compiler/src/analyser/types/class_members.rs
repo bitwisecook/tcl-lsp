@@ -19,9 +19,9 @@
 //! Per-object member state: the folded `oo::objdefine` effects on one
 //! receiver binding.
 
-use super::MethodDef;
 use super::logical_object_members::LogicalSourceObjectMemberState;
 use std::collections::HashMap;
+use tcl_binding::declarations::MethodDef;
 
 /// Effective **per-object member state** for one receiver binding — the
 /// durable home for `oo::objdefine` effects, folded in source

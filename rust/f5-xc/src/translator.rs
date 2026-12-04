@@ -18,7 +18,7 @@
 
 //! Core iRule → F5 XC static translator.
 //!
-//! Walks the IR produced by [`lower_to_ir`](tcl_compiler::lowering::lower_to_ir)
+//! Walks the IR produced by `tcl_lowering::lowering::lower_to_ir`
 //! and builds an [`XCTranslationResult`] mapping iRule constructs to
 //! XC-native equivalents (routes, service policies, header actions, origin
 //! pools).
@@ -27,11 +27,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
+use tcl_binding::command_binding::ir::Module;
+#[cfg(test)]
+use tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::Module;
-#[cfg(test)]
-use tcl_compiler::registry_invocation::source_structure::original_single_source_command_substitution;
 use tcl_core_types::DiagCode;
 #[cfg(test)]
 use tcl_lexer::SourceImage;
@@ -343,7 +343,7 @@ pub fn translate_irule_for_document(
     if analysis.analysis_context_unavailable.is_some() || unit.source != source {
         return None;
     }
-    tcl_compiler::source_graph::current_analysis(source, analysis)?;
+    tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if !input.unit_profile().is_irules() {
         return None;

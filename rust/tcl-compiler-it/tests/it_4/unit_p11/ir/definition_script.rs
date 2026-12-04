@@ -19,10 +19,11 @@
 //! Moved from `tcl-compiler/src/ir/definition_script.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ModuleDefinitionScripts;
+use tcl_binding::command_binding::ir::*;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::*;
 use tcl_lexer::SourceImage;
 
 fn original_module(source: &str) -> Module {
@@ -72,9 +73,10 @@ fn original_definition_script_retains_issued_whole_source_without_body_or_frame_
 
     let mut moved = module.clone();
     let issued = moved.procedure_ids.allocate();
-    moved
-        .original_definition_scripts
-        .insert(issued, module.original_definition_scripts[&id].clone());
+    moved.facts.original_definition_scripts.insert(
+        issued,
+        module.facts.original_definition_scripts[&id].clone(),
+    );
     assert!(
         moved
             .original_definition_script_source(issued, registry)
@@ -82,8 +84,9 @@ fn original_definition_script_retains_issued_whole_source_without_body_or_frame_
     );
     let mut foreign = original_module(source);
     foreign
+        .facts
         .original_definition_scripts
-        .insert(id, module.original_definition_scripts[&id].clone());
+        .insert(id, module.facts.original_definition_scripts[&id].clone());
     assert!(
         foreign
             .original_definition_script_source(id, registry)
@@ -97,7 +100,7 @@ fn original_definition_script_retains_issued_whole_source_without_body_or_frame_
             .is_none()
     );
     let mut changed = module.clone();
-    changed.source_entry.unknown_entry = true;
+    changed.facts.source_entry.unknown_entry = true;
     assert!(
         changed
             .original_definition_script_source(id, registry)

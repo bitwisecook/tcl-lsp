@@ -26,11 +26,13 @@ use super::{
     FactMode, FactSink, ObjectFlowEdge, ObjectHandleFacts, OwnerIndex, ScanContext, frame_for_unit,
 };
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::MethodCoordinate;
-use crate::ir::MethodKind;
-use crate::ir::ProcedureId;
-use crate::ir::Statement;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::MethodCoordinate;
+use tcl_binding::command_binding::ir::MethodKind;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::BodyFrameId;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
@@ -54,9 +56,14 @@ pub(super) fn propagate_object_flow(
         .iter()
         .map(|(id, procedure)| (*id, procedure.params.as_slice()))
         .collect();
-    let ctor_params: HashMap<&str, Vec<(ProcedureId, &crate::ir::MethodDef)>> = {
-        let mut constructors: HashMap<&str, Vec<(ProcedureId, &crate::ir::MethodDef)>> =
-            HashMap::new();
+    let ctor_params: HashMap<
+        &str,
+        Vec<(ProcedureId, &tcl_binding::command_binding::ir::MethodDef)>,
+    > = {
+        let mut constructors: HashMap<
+            &str,
+            Vec<(ProcedureId, &tcl_binding::command_binding::ir::MethodDef)>,
+        > = HashMap::new();
         for (id, method) in &cu.ir_module.methods {
             if method.kind == MethodKind::Constructor {
                 constructors
@@ -155,11 +162,12 @@ struct FlowIndex<'a> {
     /// class, for the `set b [$a make]` method-return edge.
     method_returns: HashMap<ProcedureId, &'a str>,
     method_coordinates: HashMap<MethodCoordinate, Vec<ProcedureId>>,
-    pub(super) module: &'a crate::ir::Module,
+    pub(super) module: &'a tcl_binding::command_binding::ir::Module,
     /// Proc qualified name → parameter names.
     proc_params: HashMap<ProcedureId, &'a [String]>,
     /// Class qualified name → (constructor unit key, constructor parameters).
-    ctor_params: HashMap<&'a str, Vec<(ProcedureId, &'a crate::ir::MethodDef)>>,
+    ctor_params:
+        HashMap<&'a str, Vec<(ProcedureId, &'a tcl_binding::command_binding::ir::MethodDef)>>,
 }
 
 /// One type-propagation edge's product: the classes `name` gains, and the unit
@@ -216,8 +224,10 @@ fn scan_flow_edges(
     index: &FlowIndex,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> Vec<Binding> {
-    let metadata_context =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    let metadata_context = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    );
     let ctor_params = &index.ctor_params;
     let resolve_ctor_class =
         |head: &str| -> Option<String> { ctor_params.contains_key(head).then(|| head.to_owned()) };
@@ -261,7 +271,7 @@ fn scan_flow_edges(
         .original_source_procedure_bodies()
         .filter(|(name, _)| {
             metadata_context.is_some_and(
-                crate::registry_invocation::InvocationMetadataContext::permits_logical_source_names,
+                tcl_binding::registry_invocation::InvocationMetadataContext::permits_logical_source_names,
             ) || !cu.procedures.contains_key(*name)
         })
         .map(|(id, procedure)| (BodyFrameId::Body(*id), &procedure.body))
@@ -362,14 +372,16 @@ fn scan_flow_statement(
             // the *callee*, which is where the name lives.
             if let Some(target) = ctx
                 .tokens
-                .and_then(|tokens| tokens.source_binding.as_ref())
-                .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target)
+                .and_then(|tokens| tokens.source_binding())
+                .and_then(
+                    tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
+                )
                 .filter(|target| target.kind == tcl_names::command::BindingKind::Proc)
                 && let Some((id, _)) = index.module.source_procedure_for_target(target)
                 && let Some(params) = proc_params.get(&id)
                 && let Some(effective) = ctx
                     .tokens
-                    .and_then(crate::registry_invocation::effective_command_words)
+                    .and_then(tcl_binding::registry_invocation::effective_command_words)
             {
                 emit_proc_param_bindings(id, params, &effective.words[1..], ctx, bindings);
             }
@@ -399,9 +411,9 @@ fn scan_substitution_constructor_edges(
                 continue;
             };
             for child in children {
-                if child.source_binding.as_ref().is_none_or(|binding| {
+                if child.source_binding().is_none_or(|binding| {
                     binding.runtime_reachability()
-                        == crate::command_binding::SourceRuntimeReachability::NotEntered
+                        == tcl_binding::command_binding::SourceRuntimeReachability::NotEntered
                 }) {
                     continue;
                 }
@@ -435,7 +447,7 @@ struct ReturnEdges<'a, 'b> {
     procs: &'b HashMap<ProcedureId, String>,
     pub(super) methods: &'b HashMap<ProcedureId, &'a str>,
     coordinates: &'b HashMap<MethodCoordinate, Vec<ProcedureId>>,
-    pub(super) module: &'a crate::ir::Module,
+    pub(super) module: &'a tcl_binding::command_binding::ir::Module,
 }
 
 /// The edges an assignment can carry — aliasing (`set A $B`), proc return
@@ -466,9 +478,8 @@ fn scan_assign_edges(
         return;
     };
     let target = nested
-        .source_binding
-        .as_ref()
-        .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target);
+        .source_binding()
+        .and_then(tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target);
     // Return flow follows the retained implementation token, independently
     // of its written spelling or present command slot.
     if let Some(class) = target
@@ -601,13 +612,12 @@ pub(super) fn emit_ctor_param_bindings(
         return;
     };
     let Some((target, entry, payload_from)) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.constructor_entry(ctx.registry))
     else {
         return;
     };
-    let Some(effective) = crate::registry_invocation::effective_command_words(tokens) else {
+    let Some(effective) = tcl_binding::registry_invocation::effective_command_words(tokens) else {
         return;
     };
     let Some(ctor_args) = effective.words.get(1 + payload_from..) else {
@@ -702,7 +712,7 @@ pub(super) fn arg_classes(arg: &WordExpr, ctx: ScanContext) -> Option<EdgeClasse
 }
 
 fn unique_original_value_word<'a>(
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     compatibility: &str,
 ) -> Option<&'a WordExpr> {
     let mut matching = tokens
@@ -730,12 +740,12 @@ pub(super) fn deref_arg_var<'a>(word: &'a WordExpr, ctx: ScanContext<'_>) -> Opt
 
 fn literal_source_word(
     word: &WordExpr,
-    parent: &crate::ir::CommandTokens,
+    parent: &tcl_binding::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
 ) -> Option<String> {
     let config =
         parent.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile()));
-    let value = crate::registry_invocation::effective_invocation_word(
+    let value = tcl_binding::registry_invocation::effective_invocation_word(
         word,
         config.escapes,
         tcl_syntax::word_rules::WordValueRules::from_config(&config),

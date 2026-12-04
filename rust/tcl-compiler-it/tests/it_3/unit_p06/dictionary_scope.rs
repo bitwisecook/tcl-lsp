@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/dictionary_scope.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 
 fn bindings(source: &str) -> SourceCommandBindings {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");

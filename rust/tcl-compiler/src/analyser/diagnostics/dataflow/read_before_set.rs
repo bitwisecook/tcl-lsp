@@ -28,6 +28,7 @@ use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use crate::compilation_unit::ExistencePoint;
 use std::collections::HashSet;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{Existence, FactView};
 
@@ -57,18 +58,20 @@ fn place_fact(
 /// function metadata. A spelling or reporting name cannot select this policy.
 fn destroys_variable(
     fu: &crate::compilation_unit::FunctionUnit,
-    site: &crate::def_use::UseSite,
+    site: &tcl_lowering::def_use::UseSite,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::registry_invocation::NormalTransferInvocation> {
+) -> Option<tcl_binding::registry_invocation::NormalTransferInvocation> {
     let block = fu.cfg.block_id(&site.block)?;
     let index = usize::try_from(site.statement_index).ok()?;
     let metadata = fu.invocation_metadata_context(registry)?;
-    let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
-    let selected = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        tokens,
-    )?;
+    let tokens =
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
+    let selected =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            tokens,
+        )?;
     selected
         .variable_traits()
         .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
@@ -78,7 +81,7 @@ fn destroys_variable(
 /// Declaration source advice and a separately sealed possible static lookup.
 #[derive(Clone, Copy)]
 struct W210DeclarationReads<'a> {
-    advice: Option<&'a crate::script_binds::AuthoredProcedureReadAdvice>,
+    advice: Option<&'a tcl_binding::script_binds::AuthoredProcedureReadAdvice>,
     statics: Option<&'a StaticReadUseScope<'a>>,
     pub(super) scope_aliases: &'a HashSet<String>,
 }
@@ -122,7 +125,7 @@ impl Analyser {
     pub(in super::super) fn emit_read_before_set_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: Option<&crate::ir::Procedure>,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
     ) -> HashSet<String> {
         if rbs_trace_enabled() {
@@ -152,7 +155,7 @@ impl Analyser {
             let potential = ir_proc.and_then(|procedure| {
                 let declaration = rbs_read_option(
                     "read_recipe",
-                    crate::script_binds::authored_procedure_read_advice(
+                    tcl_binding::script_binds::authored_procedure_read_advice(
                         &original_image,
                         procedure,
                         &self.result,
@@ -226,10 +229,10 @@ impl Analyser {
     fn collect_declared_chain_read_spans<'a, 'b>(
         &mut self,
         fu: &'a crate::compilation_unit::FunctionUnit,
-        ir_proc: Option<&'b crate::ir::Procedure>,
+        ir_proc: Option<&'b tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
         exists_guards: &[super::super::helpers::ExistenceGuard],
-        declaration_advice: Option<&crate::script_binds::AuthoredProcedureReadAdvice>,
+        declaration_advice: Option<&tcl_binding::script_binds::AuthoredProcedureReadAdvice>,
         w210_min: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) -> (Option<StaticReadUseScope<'a>>, HashSet<&'b str>) {
         let params_owned: HashSet<&str> = match ir_proc {
@@ -264,7 +267,7 @@ impl Analyser {
         declaration: W210DeclarationReads<'_>,
         w210_min: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
-        use crate::def_use::DefKind;
+        use tcl_lowering::def_use::DefKind;
 
         // W210 fires **once per variable**, at the earliest read-before-set.
         // The def-use walk below
@@ -438,13 +441,13 @@ impl Analyser {
     fn record_chain_w210_uses(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        chain: &crate::def_use::DefUseChain,
+        chain: &tcl_lowering::def_use::DefUseChain,
         ctx: &W210ChainCtx<'_>,
         declaration: W210DeclarationReads<'_>,
         w210_min: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
-        use crate::def_use::UseKind;
-        use crate::ir::Statement;
+        use tcl_binding::command_binding::ir::Statement;
+        use tcl_lowering::def_use::UseKind;
 
         let Some(physical_key) = fu.def_use.physical_value_key(&fu.ssa, chain.key) else {
             return;
@@ -466,7 +469,7 @@ impl Analyser {
             // reads nothing). The use exists so liveness stays conservative
             // about a word that may be evaluated later; it is not a read
             // here, so it can never be read-*before*-set.
-            if use_site.class == crate::ssa::UseClass::Quoted {
+            if use_site.class == tcl_lowering::ssa::UseClass::Quoted {
                 continue;
             }
             // A definition its statement left untouched holds the prior
@@ -519,7 +522,7 @@ impl Analyser {
                     let Some(span) = block
                         .terminator
                         .as_ref()
-                        .and_then(crate::cfg::Terminator::span)
+                        .and_then(tcl_binding::command_binding::cfg::Terminator::span)
                     else {
                         continue;
                     };
@@ -544,8 +547,8 @@ impl Analyser {
                 && matches!(
                     stmt_opt.and_then(Statement::synthetic_marker),
                     Some(
-                        crate::ir::SyntheticMarker::WordEffects(_)
-                            | crate::ir::SyntheticMarker::Condition
+                        tcl_binding::command_binding::ir::SyntheticMarker::WordEffects(_)
+                            | tcl_binding::command_binding::ir::SyntheticMarker::Condition
                     )
                 )
                 && defs.iter().any(|defined| defined == var)
@@ -556,7 +559,8 @@ impl Analyser {
                 continue;
             };
             let use_index = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
-            let source_view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index);
+            let source_view =
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index);
             if source_view.owns_activation_cell(symbol) == Some(false)
                 && !super::super::helpers::original_read_cells_at(
                     &fu.ssa,
@@ -577,7 +581,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            if use_site.class == crate::ssa::UseClass::Name
+            if use_site.class == tcl_lowering::ssa::UseClass::Name
                 && let Some(statement @ (Statement::AssignValue { .. } | Statement::Call { .. })) =
                     stmt_opt
                 && super::super::helpers::original_argument_use_has_no_read(
@@ -591,11 +595,11 @@ impl Analyser {
                 continue;
             }
             if let Ok(index) = usize::try_from(use_site.statement_index) {
-                let tokens =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, index).source_tokens();
+                let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, index)
+                    .source_tokens();
                 let array_read = tokens
                     .into_iter()
-                    .flat_map(|tokens| &tokens.variable_accesses)
+                    .flat_map(|tokens| &tokens.facts.variable_accesses)
                     .filter(|access| {
                         fu.ssa
                             .read_reference_at(
@@ -633,7 +637,8 @@ impl Analyser {
                 &self.source,
                 &self.result,
                 &self.analysis_context(),
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index).source_tokens(),
+                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index)
+                    .source_tokens(),
             ) {
                 continue;
             }
@@ -663,7 +668,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            if use_site.kind == crate::def_use::UseKind::VariableName
+            if use_site.kind == tcl_lowering::def_use::UseKind::VariableName
                 && stmt_opt.is_some_and(|stmt| {
                     substitution_unbinds(stmt, var, fu, self.profile_registry().facts())
                 })
@@ -706,7 +711,7 @@ impl Analyser {
                             prior.block == use_site.block
                                 && prior.statement_index >= 0
                                 && prior.statement_index < use_site.statement_index
-                                && prior.class != crate::ssa::UseClass::Quoted
+                                && prior.class != tcl_lowering::ssa::UseClass::Quoted
                         }))
                 {
                     continue;
@@ -777,14 +782,17 @@ impl Analyser {
                 && matches!(
                     block.terminator.as_ref(),
                     Some(
-                        crate::cfg::Terminator::Branch { .. }
-                            | crate::cfg::Terminator::Return { expr: Some(_), .. }
+                        tcl_binding::command_binding::cfg::Terminator::Branch { .. }
+                            | tcl_binding::command_binding::cfg::Terminator::Return {
+                                expr: Some(_),
+                                ..
+                            }
                     )
                 ) {
                 let original: Vec<_> = source_view
                     .source_tokens()
                     .into_iter()
-                    .flat_map(|tokens| &tokens.variable_accesses)
+                    .flat_map(|tokens| &tokens.facts.variable_accesses)
                     .filter(|access| {
                         source_view
                             .read_reference(&access.source, &access.original_spelling)
@@ -886,7 +894,7 @@ impl Analyser {
 fn suppress_declared_read_warnings(
     fu: &crate::compilation_unit::FunctionUnit,
     ctx: &ReadBeforeSetCtx<'_>,
-    report: Option<&crate::command_binding::DeclarationFlowReport>,
+    report: Option<&tcl_binding::command_binding::DeclarationFlowReport>,
     reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
 ) {
     let Some(report) = report else {
@@ -900,7 +908,7 @@ fn suppress_declared_read_warnings(
 }
 
 /// Synthetic effect statements have no original argv for a diagnostic anchor.
-fn statement_is_synthetic_effect(stmt: &crate::ir::Statement) -> bool {
+fn statement_is_synthetic_effect(stmt: &tcl_binding::command_binding::ir::Statement) -> bool {
     stmt.synthetic_marker().is_some()
 }
 
@@ -908,12 +916,12 @@ fn statement_is_synthetic_effect(stmt: &crate::ir::Statement) -> bool {
 /// owns the name in its own frame. This proves no executed store or successor
 /// value. Opaque foreign bodies retain their separate lexical suppression.
 pub(super) fn barrier_body_locally_sets(
-    stmt: Option<&crate::ir::Statement>,
+    stmt: Option<&tcl_binding::command_binding::ir::Statement>,
     var: &str,
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
     context: &tcl_registry::model::ContextRegistry,
-    original_tokens: Option<&crate::ir::CommandTokens>,
+    original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
 ) -> bool {
     let registry = context.commands();
     let Some(config) = analysis.body_lexer_config else {
@@ -922,18 +930,21 @@ pub(super) fn barrier_body_locally_sets(
     let Some(tokens) = original_tokens else {
         return false;
     };
-    if crate::registry_invocation::source_structure::original_segment_for_tokens(
+    if tcl_binding::registry_invocation::source_structure::original_segment_for_tokens(
         source, analysis, tokens,
     )
     .is_none()
     {
         return false;
     }
-    if !matches!(stmt, Some(crate::ir::Statement::Barrier { .. })) {
+    if !matches!(
+        stmt,
+        Some(tcl_binding::command_binding::ir::Statement::Barrier { .. })
+    ) {
         return false;
     }
     let Some(words) =
-        crate::registry_invocation::source_structure::original_registry_words_for_tokens(
+        tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
             source, analysis, tokens,
         )
     else {
@@ -942,13 +953,13 @@ pub(super) fn barrier_body_locally_sets(
     let Some(input) = analysis.resolved_input.as_ref() else {
         return false;
     };
-    let metadata = crate::registry_invocation::InvocationMetadataContext::for_source_input(
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
         registry.facts(),
         input,
         config,
         Some(input.unit_profile()),
     );
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let Some(footprint) =
@@ -963,7 +974,7 @@ pub(super) fn barrier_body_locally_sets(
     words
         .source_script_bodies_for(
             context,
-            crate::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+            tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
         )
         .iter()
         .any(|body| {
@@ -981,24 +992,26 @@ pub(super) fn barrier_body_locally_sets(
 /// or a `[...]` command substitution inside an assignment / argument).
 /// Such a reference is not a value read, so it must not raise W210.
 fn existence_query_cells(
-    stmt: &crate::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
     let Some(tokens) = stmt.tokens() else {
         return Vec::new();
     };
     let mut queries = Vec::new();
-    if let Some(query) = crate::existence_query::in_tokens_for_diagnostics_with_metadata_context(
-        tokens, registry, metadata,
-    ) {
+    if let Some(query) =
+        tcl_binding::existence_query::in_tokens_for_diagnostics_with_metadata_context(
+            tokens, registry, metadata,
+        )
+    {
         queries.push(query);
     }
-    for call in crate::word_subst::checked_lifted_calls(tokens, config).unwrap_or_default() {
+    for call in tcl_binding::word_subst::checked_lifted_calls(tokens, config).unwrap_or_default() {
         if let Some(nested) = call.tokens.as_ref()
             && let Some(query) =
-                crate::existence_query::in_tokens_for_diagnostics_with_metadata_context(
+                tcl_binding::existence_query::in_tokens_for_diagnostics_with_metadata_context(
                     nested, registry, metadata,
                 )
         {
@@ -1008,9 +1021,10 @@ fn existence_query_cells(
     queries
         .into_iter()
         .filter_map(|(query, context)| {
-            let place =
-                crate::var_resolve::resolve_literal_place(&query.var, &context, false, registry);
-            crate::var_resolve::canonical_place_key(&place)
+            let place = tcl_binding::var_resolve::resolve_literal_place(
+                &query.var, &context, false, registry,
+            );
+            tcl_binding::var_resolve::canonical_place_key(&place)
         })
         .collect()
 }
@@ -1018,19 +1032,19 @@ fn existence_query_cells(
 /// Variables an existence query inside a fused expression statement names
 /// (`set flag [expr {![info exists X]}]`): no value read either.
 fn expression_existence_cells(
-    stmt: &crate::ir::Statement,
-    parent: Option<&crate::ir::CommandTokens>,
+    stmt: &tcl_binding::command_binding::ir::Statement,
+    parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
     use crate::expr_ast::ExprNode;
-    let (crate::ir::Statement::AssignExpr {
+    let (tcl_binding::command_binding::ir::Statement::AssignExpr {
         expr,
         expr_base: Some(base),
         ..
     }
-    | crate::ir::Statement::ExprEval {
+    | tcl_binding::command_binding::ir::Statement::ExprEval {
         expr,
         expr_base: Some(base),
         ..
@@ -1047,14 +1061,14 @@ fn expression_existence_cells(
         match node {
             ExprNode::Command { .. } => {
                 if let Some((query, context)) =
-                    crate::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
+                    tcl_binding::existence_query::in_expr_for_diagnostics_at_with_metadata_context(
                         node, *base, parent, registry, config, metadata,
                     )
                 {
-                    let place = crate::var_resolve::resolve_literal_place(
+                    let place = tcl_binding::var_resolve::resolve_literal_place(
                         &query.var, &context, false, registry,
                     );
-                    cells.extend(crate::var_resolve::canonical_place_key(&place));
+                    cells.extend(tcl_binding::var_resolve::canonical_place_key(&place));
                 }
             }
             ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
@@ -1075,7 +1089,7 @@ fn expression_existence_cells(
 /// the registry declares `DESTROYS_VARIABLE` names it. Destroying is no read,
 /// so the host statement has no read-before-set of that name.
 fn substitution_unbinds(
-    stmt: &crate::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     var: &str,
     fu: &crate::compilation_unit::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
@@ -1084,12 +1098,12 @@ fn substitution_unbinds(
     else {
         return false;
     };
-    crate::word_subst::checked_lifted_calls(tokens, fu.source_lexer_config())
+    tcl_binding::word_subst::checked_lifted_calls(tokens, fu.source_lexer_config())
         .unwrap_or_default()
         .iter()
         .filter_map(|call| call.tokens.as_ref())
         .filter_map(|nested| {
-            crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
                 nested,
@@ -1109,11 +1123,11 @@ fn substitution_unbinds(
 /// True when a read of `var` is the word of an existence query in the
 /// statement itself (`info exists var`), which W210 never reports.
 fn is_existence_query_word(
-    stmt_opt: Option<&crate::ir::Statement>,
+    stmt_opt: Option<&tcl_binding::command_binding::ir::Statement>,
     cell: &tcl_names::variable::VariableCellKey,
     exists_guards: &[super::super::helpers::ExistenceGuard],
     fu: &crate::compilation_unit::FunctionUnit,
-    use_site: &crate::def_use::UseSite,
+    use_site: &tcl_lowering::def_use::UseSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let ssa = &fu.ssa;
@@ -1121,7 +1135,7 @@ fn is_existence_query_word(
         return false;
     };
     let index = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
-    if use_site.kind == crate::def_use::UseKind::VariableName
+    if use_site.kind == tcl_lowering::def_use::UseKind::VariableName
         && let Some(stmt) = stmt_opt
         && (existence_query_cells(
             stmt,
@@ -1133,7 +1147,7 @@ fn is_existence_query_word(
         .any(|query| query == cell)
             || expression_existence_cells(
                 stmt,
-                crate::ssa::SsaSourceView::at_statement(ssa, use_id, index).source_tokens(),
+                tcl_lowering::ssa::SsaSourceView::at_statement(ssa, use_id, index).source_tokens(),
                 registry,
                 fu.source_lexer_config(),
                 fu.invocation_metadata_context(registry),
@@ -1155,20 +1169,20 @@ fn is_existence_query_word(
 /// `lappend`/`dict set`/`append`) that defines `var`, or an `incr` of its own
 /// target (which initialises an unset var to 0 in Tcl 8.5+).
 fn use_site_safe_initialises(
-    stmt: Option<&crate::ir::Statement>,
+    stmt: Option<&tcl_binding::command_binding::ir::Statement>,
     fu: &crate::compilation_unit::FunctionUnit,
-    use_site: &crate::def_use::UseSite,
+    use_site: &tcl_lowering::def_use::UseSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let safe = match stmt {
         Some(
-            crate::ir::Statement::Call { safe_on_uninit, .. }
-            | crate::ir::Statement::Incr { safe_on_uninit, .. },
+            tcl_binding::command_binding::ir::Statement::Call { safe_on_uninit, .. }
+            | tcl_binding::command_binding::ir::Statement::Incr { safe_on_uninit, .. },
         ) => *safe_on_uninit,
         _ => false,
     };
-    if !safe || use_site.kind != crate::def_use::UseKind::VariableName {
+    if !safe || use_site.kind != tcl_lowering::def_use::UseKind::VariableName {
         return false;
     }
     let Some(block) = fu.cfg.block_id(&use_site.block) else {
@@ -1179,7 +1193,7 @@ fn use_site_safe_initialises(
     };
     super::super::helpers::original_definition_places(fu, block, index, registry)
         .iter()
-        .any(|place| crate::var_resolve::canonical_place_key(place).as_ref() == Some(cell))
+        .any(|place| tcl_binding::var_resolve::canonical_place_key(place).as_ref() == Some(cell))
 }
 
 /// Compute W213's diagnostic span and quick fix for an `unset` of a
@@ -1192,7 +1206,7 @@ fn use_site_safe_initialises(
 /// zero-width insertion — turning `unset x` into `unset -nocomplain x`.
 fn w213_span_and_fix(
     fu: &crate::compilation_unit::FunctionUnit,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     var: &str,
     span: tcl_lexer::Span,
 ) -> (tcl_lexer::Span, Vec<tcl_model::diagnostic::CodeFix>) {

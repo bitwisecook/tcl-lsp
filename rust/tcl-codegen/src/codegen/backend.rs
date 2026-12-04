@@ -26,8 +26,8 @@
 
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction};
-use tcl_compiler::ir::Module as IrModule;
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Module as IrModule;
 
 use super::emitter::{codegen_function, codegen_module};
 use super::{FunctionAsm, ModuleAsm};

@@ -19,10 +19,12 @@
 //! Original invocation metadata for a module, function or point, and the owners it refuses.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallback() {
-    use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+    use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
     crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
@@ -40,14 +42,14 @@ fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallb
     );
     let module = &standalone.ir_module;
     assert!(module.source_metadata_input.is_none());
-    assert!(module.source_entry.metadata_context.is_standalone());
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().metadata_context.is_standalone());
+    assert!(module.source_entry().native_entry.is_none());
     let script = &module.top_level;
     let tokens = script
         .retained_source_tokens_for_statement(&script.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
             registry.facts(),
             None,
             tokens
@@ -57,9 +59,10 @@ fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallb
     for change in 0..4 {
         let mut changed = module.clone();
         match change {
-            0 => changed.source_entry.unknown_entry = true,
+            0 => changed.facts.source_entry.unknown_entry = true,
             1 => {
-                changed.source_entry.metadata_context = OwnedInvocationMetadataContext::Unavailable;
+                changed.facts.source_entry.metadata_context =
+                    OwnedInvocationMetadataContext::Unavailable;
             }
             2 => changed.lexer_config.strict_quoting = !changed.lexer_config.strict_quoting,
             3 => changed.source = tcl_lexer::SourceImage::document("set value CHANGED"),
@@ -82,7 +85,7 @@ fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallb
     let supplied = unit("set value ORIGINAL", &context);
     let mut missing = supplied.ir_module.clone();
     missing.source_metadata_input = None;
-    missing.source_entry.metadata_context = OwnedInvocationMetadataContext::Standalone;
+    missing.facts.source_entry.metadata_context = OwnedInvocationMetadataContext::Standalone;
 }
 
 #[test]
@@ -99,7 +102,7 @@ fn original_point_metadata_keeps_unknown_lookup_and_changed_vector_separate() {
     let tokens = script
         .retained_source_tokens_for_statement(&script.statements[0])
         .unwrap();
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.unknown || binding.may_be_absent);
     let mut changed = tokens.clone();
     changed.word_exprs.pop();
@@ -121,7 +124,7 @@ fn original_function_point_metadata_retains_input_without_granting_module_or_nor
     let tokens = script
         .retained_source_tokens_for_statement(&script.statements[0])
         .unwrap();
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.unknown || binding.may_be_absent);
     let mut changed = unit.ir_module.clone();
     changed.top_level_namespace = "::changed".into();

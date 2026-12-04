@@ -19,7 +19,7 @@ from pathlib import Path
 import lab
 
 SOURCES = {
-    "frame-local-name-geometry": r'''proc run_case {label formals body argv} {
+    "frame-local-name-geometry": r"""proc run_case {label formals body argv} {
     set createCode [catch [list proc observed $formals $body] result]
     set invokeCode unavailable
     if {$createCode == 0} {
@@ -41,8 +41,8 @@ run_case empty_local_shadow {} {set {} LOCAL; return ${}} {}
 puts [list global_empty_after ${}]
 run_case empty_does_not_inherit_global {} {return ${}} {}
 unset {}
-''',
-    "ssa-empty-read-write-names": r'''proc run {label body} {
+""",
+    "ssa-empty-read-write-names": r"""proc run {label body} {
  set code [catch [list uplevel 1 $body] result]
  puts [list $label $code $result]
 }
@@ -51,8 +51,8 @@ run empty_foreach {foreach {{}} {VALUE} {set saved ${}}; set saved}
 run dollar_dict_with {set {$name} {key VALUE}; dict with {$name} {set saved $key}; set saved}
 run empty_dict_with {set {} {key VALUE}; dict with {} {set saved $key}; set saved}
 run literal_dollar_foreach {foreach {{$name}} {VALUE} {set saved ${$name}}; set saved}
-''',
-    "original-formal-name-source": r'''proc p {first {"as" ""} {third value}} {return FIRST}
+""",
+    "original-formal-name-source": r"""proc p {first {"as" ""} {third value}} {return FIRST}
 puts [list defaults_and_quoted [info args p]]
 proc p "other {last default}" {return SECOND}
 puts [list quoted_parent [info args p]]
@@ -60,7 +60,7 @@ proc p "first\x20second" {return VALUE}
 puts [list escaped_parent [info args p]]
 proc p {"as" value extra} {return 1}
 puts [list quoted_marker [info args p]]
-''',
+""",
 }
 
 QUESTIONS = {
@@ -68,19 +68,32 @@ QUESTIONS = {
         "`experiments/name-handling/f5/questions/frame-local-name-geometry.md`: does an empty procedure-local name shadow "
         "an empty global without changing it; does an unbound procedure read of `${}` ignore an existing empty global; are "
         "an empty formal, a `$name` formal and a `name` formal accepted and which local does each body read; is a relative "
-        "`inner::value` name activation-local or namespace-owned? The compiler's frame-local name model needs the F5 answer."),
+        "`inner::value` name activation-local or namespace-owned? The compiler's frame-local name model needs the F5 answer."
+    ),
     "ssa-empty-read-write-names": (
         "`experiments/name-handling/f5/questions/ssa-empty-read-write-names.md`: can `set`/`incr` access the empty variable "
         "name (does the captured result equal 5); does `foreach` with a literal empty name bind the value read by `${}`; does "
         "`dict with` preserve the literal `{$name}` and the empty name; does `foreach` keep `{$name}` distinct from `name`? "
-        "The SSA builder's handling of empty and literal-dollar names needs the F5 answer."),
+        "The SSA builder's handling of empty and literal-dollar names needs the F5 answer."
+    ),
     "original-formal-name-source": (
         "`experiments/name-handling/f5/questions/original-formal-name-source.md`: what exact decoded parameter names does "
         "`info args` report for each quoted, defaulted or escaped formal-list form, and does a repeated definition affect "
-        "only the current command?"),
+        "only the current command?"
+    ),
 }
 
-CTXS = ["tmm", "cli", "iapp", "icall", "cli-hex", "iapp-hex", "icall-hex", "tclsh8.4", "tclsh8.5"]
+CTXS = [
+    "tmm",
+    "cli",
+    "iapp",
+    "icall",
+    "cli-hex",
+    "iapp-hex",
+    "icall-hex",
+    "tclsh8.4",
+    "tclsh8.5",
+]
 
 
 def adapt(src: str) -> str:
@@ -88,27 +101,36 @@ def adapt(src: str) -> str:
 
 
 def tmm_rule(src: str) -> str:
-    inner = ('proc bq_emit {label value} { regsub -all {[\\r\\n]+} $value { / } value; '
-             'log local0. "BQ|tmm[TMM::cmp_unit]|[incr ::bq_seq]|$label|$value" }\nset ::bq_seq 0\n' + adapt(src))
+    inner = (
+        "proc bq_emit {label value} { regsub -all {[\\r\\n]+} $value { / } value; "
+        'log local0. "BQ|tmm[TMM::cmp_unit]|[incr ::bq_seq]|$label|$value" }\nset ::bq_seq 0\n'
+        + adapt(src)
+    )
     hexs = inner.encode().hex()
-    return ("when RULE_INIT {\n    set bq_src [binary format H* " + hexs + "]\n"
-            "    set bq_c [catch {uplevel #0 $bq_src} bq_r]\n"
-            "    regsub -all {[\\r\\n]+} $bq_r { / } bq_r\n"
-            "    log local0. \"BQ|tmm[TMM::cmp_unit]|end|$bq_c|$bq_r\"\n}")
+    return (
+        "when RULE_INIT {\n    set bq_src [binary format H* " + hexs + "]\n"
+        "    set bq_c [catch {uplevel #0 $bq_src} bq_r]\n"
+        "    regsub -all {[\\r\\n]+} $bq_r { / } bq_r\n"
+        '    log local0. "BQ|tmm[TMM::cmp_unit]|end|$bq_c|$bq_r"\n}'
+    )
 
 
 def hex_body(src: str, ctx: str) -> str:
     """The adapted source carried as hexadecimal and evaluated at the global level; the context's emitter is
     defined before it. Used where the unchanged source was refused by the context's load-time checks."""
-    return ("set bq_src [binary format H* " + adapt(src).encode().hex() + "]\n"
-            "set bq_c [catch {uplevel #0 $bq_src} bq_r]\nbq_emit end \"$bq_c|$bq_r\"")
+    return (
+        "set bq_src [binary format H* " + adapt(src).encode().hex() + "]\n"
+        'set bq_c [catch {uplevel #0 $bq_src} bq_r]\nbq_emit end "$bq_c|$bq_r"'
+    )
 
 
 def run(name: str, ctx: str) -> dict:
     if ctx.endswith("-hex"):
         base = ctx[:-4]
         body = hex_body(SOURCES[name], base)
-        r = {"cli": lab.run_cli, "iapp": lab.run_iapp, "icall": lab.run_icall}[base](body)
+        r = {"cli": lab.run_cli, "iapp": lab.run_iapp, "icall": lab.run_icall}[base](
+            body
+        )
         r["context"] = base
         r["variant"] = "hex"
         return r
@@ -122,8 +144,12 @@ def run(name: str, ctx: str) -> dict:
             mark = lab.log_mark()
             rc, out = lab.load(res["script"])
             res["load"] = [{"rc": rc, "out": out}]
-            import time; time.sleep(2)
-            res["log"] = sorted({l[l.find("BQ|"):] for l in lab.log_since(mark, "BQ|tmm")})
+            import time
+
+            time.sleep(2)
+            res["log"] = sorted(
+                {l[l.find("BQ|") :] for l in lab.log_since(mark, "BQ|tmm")}
+            )
         finally:
             res["cleanup"] = lab.delete(("ltm rule", n))
         return res
@@ -133,7 +159,7 @@ def run(name: str, ctx: str) -> dict:
         return lab.run_iapp(src + "\nbq_emit done 1")
     if ctx == "icall":
         return lab.run_icall(src + "\nbq_emit done 1")
-    return lab.run_tclsh(ctx[len("tclsh"):], src + "\nbq_emit done 1")
+    return lab.run_tclsh(ctx[len("tclsh") :], src + "\nbq_emit done 1")
 
 
 def main() -> int:

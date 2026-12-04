@@ -22,8 +22,13 @@ use super::call_recording::{
     record_call_site_evidence, record_unenumerable_targets, unseen_code_is_scanned_host,
 };
 use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame, CallerScopeId};
-use crate::cfg::Function as CfgFunction;
-use crate::ir::Statement;
+use tcl_binding::command_binding::cfg;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
+use tcl_binding::command_binding::ir;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// A marker that widens the caller frame for, or states the substitution
 /// effects of, the host statement beside it, which performs (and is scanned
@@ -32,10 +37,7 @@ fn accompanies_a_scanned_host(statement: &Statement) -> bool {
     statement.tokens().is_some_and(|tokens| {
         matches!(
             tokens.synthetic,
-            Some(
-                crate::ir::SyntheticMarker::CallerFrameOpaque
-                    | crate::ir::SyntheticMarker::WordEffects(_)
-            )
+            Some(ir::SyntheticMarker::CallerFrameOpaque | ir::SyntheticMarker::WordEffects(_))
         )
     })
 }
@@ -72,14 +74,14 @@ pub(super) fn scan_cfg_callers<'a>(
             _ => None,
         };
         let caller = CallerFrame {
-            metadata_owner: &func.metadata_context,
+            metadata_owner: &func.facts.metadata_context,
             scope,
             params: declared.map_or(&[][..], |p| p.params.as_slice()),
             callers_tracked: declared.is_some() || scope == CallerScopeId::TopLevel,
         };
         let standalone = ctx.source_input.is_none()
-            && ctx.module.source_entry.metadata_context.is_standalone()
-            && func.metadata_context.is_standalone();
+            && ctx.module.source_entry().metadata_context.is_standalone()
+            && func.facts.metadata_context.is_standalone();
         let config = ctx.module.lexer_config;
         for (&block_id, block) in &func.blocks {
             for (index, stmt) in block.statements.iter().enumerate() {
@@ -92,7 +94,7 @@ pub(super) fn scan_cfg_callers<'a>(
                 if accompanies_a_scanned_host(stmt) {
                     continue;
                 }
-                if crate::ssa::is_unseen_call_marker(stmt)
+                if tcl_lowering::ssa::is_unseen_call_marker(stmt)
                     && unseen_code_is_scanned_host(func, block_id, &block.statements, index)
                 {
                     continue;
@@ -105,9 +107,11 @@ pub(super) fn scan_cfg_callers<'a>(
                 }
                 if standalone {
                     // Explicit compatibility uses local scalar syntax only.
-                    for lifted in
-                        crate::word_subst::lifted_calls_with_surface(tokens, config, &ctx.surface())
-                    {
+                    for lifted in tcl_binding::word_subst::lifted_calls_with_surface(
+                        tokens,
+                        config,
+                        &ctx.surface(),
+                    ) {
                         record_call_site_evidence(
                             out,
                             ctx,
@@ -135,7 +139,7 @@ pub(super) fn scan_cfg_callers<'a>(
                 );
             } else if matches!(
                 block.terminator,
-                Some(crate::cfg::Terminator::Return {
+                Some(cfg::Terminator::Return {
                     tokens: None,
                     value: None,
                     value_word: None,
@@ -143,22 +147,21 @@ pub(super) fn scan_cfg_callers<'a>(
                     expr: None,
                     ..
                 })
-            ) || (matches!(
-                block.terminator,
-                Some(crate::cfg::Terminator::Branch { .. })
-            ) && block.statements.iter().any(|statement| {
-                statement.tokens().is_some_and(|tokens| {
-                    matches!(
-                        tokens.synthetic,
-                        Some(crate::ir::SyntheticMarker::IterationBindings(_))
-                    )
-                })
-            })) {
+            ) || (matches!(block.terminator, Some(cfg::Terminator::Branch { .. }))
+                && block.statements.iter().any(|statement| {
+                    statement.tokens().is_some_and(|tokens| {
+                        matches!(
+                            tokens.synthetic,
+                            Some(ir::SyntheticMarker::IterationBindings(_))
+                        )
+                    })
+                }))
+            {
                 // An implicit exit and typed frozen iterator boundary do not
                 // evaluate another original command or substitution.
             } else if matches!(
                 block.terminator,
-                Some(crate::cfg::Terminator::Return { .. } | crate::cfg::Terminator::Branch { .. })
+                Some(cfg::Terminator::Return { .. } | cfg::Terminator::Branch { .. })
             ) {
                 // The CFG owner is the sole carrier door, including consumed
                 // expression conditions and returns. A failed consensus does
@@ -176,18 +179,18 @@ pub(super) fn record_original_lifted_call_sites(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&ir::CommandTokens>,
 ) {
     let inventory = (|| {
         let tokens = tokens?;
-        if !crate::place_bridge::evaluates_arguments(tokens) {
+        if !tcl_binding::place_bridge::evaluates_arguments(tokens) {
             return Some(Vec::new());
         }
-        if tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments) {
+        if tokens.synthetic == Some(ir::SyntheticMarker::EvaluatedArguments) {
             let metadata = ctx
                 .original_argument_metadata(tokens, caller.metadata_owner)
                 .ok()??;
-            let mut calls = crate::word_subst::checked_original_argument_lifted_calls(
+            let mut calls = tcl_binding::word_subst::checked_original_argument_lifted_calls(
                 tokens,
                 ctx.registry,
                 metadata,
@@ -199,11 +202,10 @@ pub(super) fn record_original_lifted_call_sites(
                 let child = call.tokens.as_ref()?;
                 let metadata = ctx.original_metadata(child, caller.metadata_owner).ok()??;
                 let config = child
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .original_lexer_config_for_tokens(child)?;
                 for nested in
-                    crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+                    tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                         child,
                         config,
                         ctx.registry,
@@ -226,7 +228,7 @@ pub(super) fn record_original_lifted_call_sites(
         let metadata = ctx
             .original_metadata(tokens, caller.metadata_owner)
             .ok()??;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         let input = metadata.source_analysis_input()?;
         if binding
@@ -235,7 +237,7 @@ pub(super) fn record_original_lifted_call_sites(
         {
             // An authenticated original procedure call evaluates lexical
             // argument substitutions; braces cannot become expression roles.
-            let mut calls = crate::word_subst::checked_lifted_calls(tokens, config)?;
+            let mut calls = tcl_binding::word_subst::checked_lifted_calls(tokens, config)?;
             for call in &mut calls {
                 let child = call.tokens.as_mut()?;
                 child.inherit_nested_bindings(tokens);
@@ -243,7 +245,7 @@ pub(super) fn record_original_lifted_call_sites(
             }
             Some(calls)
         } else {
-            crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+            tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens,
                 config,
                 ctx.registry,
@@ -275,14 +277,14 @@ pub(super) fn record_original_lifted_call_sites(
 ///
 /// A fused `AssignExpr`, `ExprEval` or `Incr` keeps a parsed expression or an
 /// amount string in place of a `CommandTokens`, so
-/// [`crate::word_subst::lifted_calls_with_surface`] above sees nothing at all
+/// [`tcl_binding::word_subst::lifted_calls_with_surface`] above sees nothing at all
 /// in it. `set r [expr {[id 9]}]` and `incr t [id 9]` therefore contributed no
 /// evidence, and a lone visible `id 7` read as `id`'s complete caller set:
 /// O100 folded `return $v` to `return 7` and tclsh 8.6.18's `7 9` became
 /// `7 7` (#2118).
 ///
 /// The surfaces are the same ones
-/// [`crate::ir_helpers::evaluated_command_substitution_surfaces`] names for
+/// [`tcl_binding::ir_helpers::evaluated_command_substitution_surfaces`] names for
 /// the variable-effect walk — the two disagreeing about which commands a
 /// statement runs is the underlying defect.
 fn record_surface_call_sites(
@@ -298,14 +300,16 @@ fn record_surface_call_sites(
         }
         | Statement::ExprEval {
             expr, expr_base, ..
-        } => crate::word_subst::lifted_calls_in_expr(expr, *expr_base, config, &ctx.surface()),
+        } => {
+            tcl_binding::word_subst::lifted_calls_in_expr(expr, *expr_base, config, &ctx.surface())
+        }
         // The amount has no retained word, so a braced `{[f]}` — which runs
         // nothing — is read as a surface too. Over-reporting a caller only
         // retracts evidence; under-reporting one invents agreement.
         Statement::Incr {
             amount: Some(amount),
             ..
-        } => crate::word_subst::lifted_calls_in_text(amount, None, config, &ctx.surface()),
+        } => tcl_binding::word_subst::lifted_calls_in_text(amount, None, config, &ctx.surface()),
         _ => return,
     };
     for mut lifted in lifted {
@@ -334,24 +338,24 @@ fn record_terminator_call_sites(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     config: tcl_lexer::LexerConfig,
-    terminator: Option<&crate::cfg::Terminator>,
-    source_tokens: Option<&crate::ir::CommandTokens>,
+    terminator: Option<&cfg::Terminator>,
+    source_tokens: Option<&ir::CommandTokens>,
 ) {
     let parent = match terminator {
-        Some(crate::cfg::Terminator::Return { tokens, .. }) => tokens.as_deref().or(source_tokens),
+        Some(cfg::Terminator::Return { tokens, .. }) => tokens.as_deref().or(source_tokens),
         _ => source_tokens,
     };
     let lifted = match terminator {
-        Some(crate::cfg::Terminator::Return {
+        Some(cfg::Terminator::Return {
             value_word, expr, ..
         }) => {
-            let mut lifted = crate::word_subst::lifted_calls_in_word(
+            let mut lifted = tcl_binding::word_subst::lifted_calls_in_word(
                 value_word.as_ref(),
                 config,
                 &ctx.surface(),
             );
             if let Some(expr) = expr {
-                lifted.extend(crate::word_subst::lifted_calls_in_expr(
+                lifted.extend(tcl_binding::word_subst::lifted_calls_in_expr(
                     expr,
                     None,
                     config,
@@ -360,18 +364,17 @@ fn record_terminator_call_sites(
             }
             lifted
         }
-        Some(crate::cfg::Terminator::Branch {
+        Some(cfg::Terminator::Branch {
             condition,
             condition_base,
             ..
-        }) => crate::word_subst::lifted_calls_in_expr(
+        }) => tcl_binding::word_subst::lifted_calls_in_expr(
             condition,
             *condition_base,
             config,
             &ctx.surface(),
         ),
-        Some(crate::cfg::Terminator::Goto { .. } | crate::cfg::Terminator::Complete { .. })
-        | None => return,
+        Some(cfg::Terminator::Goto { .. } | cfg::Terminator::Complete { .. }) | None => return,
     };
     for mut lifted in lifted {
         if let (Some(nested), Some(parent)) = (&mut lifted.tokens, parent) {

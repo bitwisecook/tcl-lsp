@@ -103,8 +103,9 @@ pub struct NativeValue {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NativeFunction {
     /// Exact admission contract inherited from executable IR.
-    pub native_compilation_admission:
-        Option<std::sync::Arc<crate::native_compilation_admission::NativeCompilationAdmission>>,
+    pub native_compilation_admission: Option<
+        std::sync::Arc<tcl_binding::native_compilation_admission::NativeCompilationAdmission>,
+    >,
     /// Values indexed by [`NativeValueId`].
     pub values: Vec<NativeValue>,
     /// Blocks in executable block order.
@@ -680,7 +681,7 @@ pub enum NativeOp {
         /// Dispatch proof or independently validated runtime candidate.
         dispatch: DefinitionDispatch,
         /// Internal compiled-body selection key, never a publication operand.
-        entry_key: crate::ir::ProcedureId,
+        entry_key: tcl_binding::command_binding::ir::ProcedureId,
         /// Already evaluated original arguments, including the command head.
         argv: Vec<NativeValueId>,
     },

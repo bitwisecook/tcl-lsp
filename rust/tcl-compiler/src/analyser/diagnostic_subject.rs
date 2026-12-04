@@ -20,15 +20,15 @@
 
 mod callback;
 pub use callback::{
-    SourceCallbackArgumentCounts, SourceCallbackArityIssue, SourceCallbackAritySubject,
-    SourceCallbackSignatureLookup,
+    InvocationCallbackSignature, SourceCallbackArgumentCounts, SourceCallbackArityIssue,
+    SourceCallbackAritySubject, SourceCallbackSignatureLookup,
 };
 
-use crate::command_binding::{
+use std::sync::Arc;
+use tcl_binding::command_binding::{
     OriginalMathFunctionOccurrence, SourceCommandSlotPresence, SourceInvocationBinding,
 };
-use crate::signature_scan::types::SignatureCommandInvocation;
-use std::sync::Arc;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_syntax::{naming::NamePolicyProtocol, word_rules::WordValueRules};
@@ -163,19 +163,19 @@ pub enum RegisteredInstanceSourceDiagnosticKind {
 /// Original instance source ownership retained independently of display text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisteredInstanceSourceDiagnosticSubject {
-    words: Arc<crate::command_binding::OriginalSourceRegisteredInstanceWords>,
+    words: Arc<tcl_binding::command_binding::OriginalSourceRegisteredInstanceWords>,
     kind: RegisteredInstanceSourceDiagnosticKind,
 }
 impl RegisteredInstanceSourceDiagnosticSubject {
     pub(crate) fn new(
-        words: Arc<crate::command_binding::OriginalSourceRegisteredInstanceWords>,
+        words: Arc<tcl_binding::command_binding::OriginalSourceRegisteredInstanceWords>,
         kind: RegisteredInstanceSourceDiagnosticKind,
     ) -> Self {
         Self { words, kind }
     }
     /// Actual original instance argv, factory, handle and applicability.
     #[must_use]
-    pub fn words(&self) -> &crate::command_binding::OriginalSourceRegisteredInstanceWords {
+    pub fn words(&self) -> &tcl_binding::command_binding::OriginalSourceRegisteredInstanceWords {
         &self.words
     }
     /// Independent diagnostic source purpose, without runtime selection.
@@ -192,7 +192,7 @@ pub enum ObjectSourceAritySubject {
     /// A genuine original class factory and its selected construction argv.
     Constructor(Arc<super::types::OriginalConstructorArityAdvice>),
     /// A selected next-chain helper and its original declaring method body.
-    LexicalNext(Arc<super::types::OriginalLexicalNextCall>),
+    LexicalNext(Arc<tcl_binding::declarations::OriginalLexicalNextCall>),
 }
 
 /// Typed semantic subject supplied by the genuine diagnostic emitter.
@@ -207,7 +207,7 @@ pub enum DiagnosticSubject {
     /// Source declaration-owned object signature, without dispatch authority.
     ObjectSourceArity(Arc<ObjectSourceAritySubject>),
     /// Original source availability metadata, without an admitted handler schema.
-    CommandAvailability(Arc<crate::registry_invocation::OriginalSourceCommandAvailability>),
+    CommandAvailability(Arc<tcl_binding::registry_invocation::OriginalSourceCommandAvailability>),
     /// Authored document/workspace source contract, without builtin inheritance.
     DeclaredSource(Arc<super::DeclaredSourceDiagnosticSubject>),
     /// Conditional registered instance syntax with exact factory ownership.
@@ -226,9 +226,9 @@ pub enum DiagnosticSubject {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum OriginalUserCallOwner {
-    NativeSource(crate::command_binding::OriginalSourceProcedureCall),
-    Logical(crate::command_binding::OriginalLogicalProcedureCall),
-    Reached(crate::command_binding::formal_topology::ReachedProcedureCall),
+    NativeSource(tcl_binding::command_binding::OriginalSourceProcedureCall),
+    Logical(tcl_binding::command_binding::OriginalLogicalProcedureCall),
+    Reached(tcl_binding::command_binding::formal_topology::ReachedProcedureCall),
 }
 
 /// An original user procedure signature and its written source argv. A
@@ -238,7 +238,7 @@ enum OriginalUserCallOwner {
 pub struct SourceUserCallAritySubject {
     original: OriginalUserCallOwner,
     arity: tcl_registry::Arity,
-    obligations: Vec<crate::command_binding::SourceCommandTransitionObligation>,
+    obligations: Vec<tcl_binding::command_binding::SourceCommandTransitionObligation>,
 }
 
 impl SourceUserCallAritySubject {
@@ -270,8 +270,8 @@ impl SourceUserCallAritySubject {
         analysis: &super::AnalysisResult,
         offset: u32,
     ) -> Option<Self> {
-        use crate::command_binding::SourceCommandTransitionObligation as Obligation;
-        use crate::registry_invocation::source_structure::{
+        use tcl_binding::command_binding::SourceCommandTransitionObligation as Obligation;
+        use tcl_binding::registry_invocation::source_structure::{
             source_logical_procedure_call_at, source_original_procedure_call_at,
             source_reached_procedure_call_at,
         };
@@ -353,7 +353,9 @@ impl SourceUserCallAritySubject {
     }
     /// Source applicability remains independent of a runtime invocation.
     #[must_use]
-    pub fn obligations(&self) -> &[crate::command_binding::SourceCommandTransitionObligation] {
+    pub fn obligations(
+        &self,
+    ) -> &[tcl_binding::command_binding::SourceCommandTransitionObligation] {
         &self.obligations
     }
     /// Explicit Logical source model, independently of Native source recipes.
@@ -393,7 +395,7 @@ pub struct SourcePrivateTclNamespaceSubject {
     head: tcl_lexer::NativeWord,
     input: tcl_model::input::ResolvedAnalysisInput,
     offset: u32,
-    selected: Option<crate::registry_invocation::source_structure::OriginalRegistryWords>,
+    selected: Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
     classified_name: String,
     call: tcl_registry::private_tcl_namespaces::PrivateTclNamespaceCall,
 }
@@ -402,7 +404,7 @@ impl SourcePrivateTclNamespaceSubject {
         head: tcl_lexer::NativeWord,
         input: tcl_model::input::ResolvedAnalysisInput,
         offset: u32,
-        selected: Option<crate::registry_invocation::source_structure::OriginalRegistryWords>,
+        selected: Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
         classified_name: String,
         call: tcl_registry::private_tcl_namespaces::PrivateTclNamespaceCall,
     ) -> Self {
@@ -430,7 +432,7 @@ impl SourcePrivateTclNamespaceSubject {
     #[must_use]
     pub fn selected_source_words(
         &self,
-    ) -> Option<&crate::registry_invocation::source_structure::OriginalRegistryWords> {
+    ) -> Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
         self.selected.as_ref()
     }
     /// Source policy spelling, never a runtime key or lookup request.

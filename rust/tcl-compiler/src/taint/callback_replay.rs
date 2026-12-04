@@ -31,9 +31,10 @@ use super::{
     UnavailableTaintReplay, UnavailableTaintReplayReason, dialect_to_point,
     instance_classes_for_function,
 };
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
@@ -100,19 +101,20 @@ fn fresh_callback_replay_names(source: &str) -> (String, String) {
 
 fn retained_callback_list_builder(
     registry: FactView<'_>,
-    metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     parent: &CommandTokens,
     span: Span,
 ) -> Option<CallbackListBuilder> {
     let input = metadata.source_analysis_input()?;
     metadata.matches_registry(registry).then_some(())?;
-    let parent_binding = parent.source_binding.as_ref()?;
+    let parent_binding = parent.source_binding()?;
     parent_binding.original_argument_metadata_for_input(parent, input, registry)?;
     let parent_site = parent_binding.invocation_site()?;
-    let mut candidates =
-        crate::word_subst::checked_original_argument_lifted_calls(parent, registry, metadata)?
-            .into_iter()
-            .filter(|candidate| candidate.span == span);
+    let mut candidates = tcl_binding::word_subst::checked_original_argument_lifted_calls(
+        parent, registry, metadata,
+    )?
+    .into_iter()
+    .filter(|candidate| candidate.span == span);
     let child = candidates.next()?;
     if candidates.next().is_some() {
         return None;
@@ -121,7 +123,7 @@ fn retained_callback_list_builder(
     if !tokens.original_words_match_argv_text() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     binding.original_argument_metadata_for_input(&tokens, input, registry)?;
     let site = binding.invocation_site()?;
     if !std::sync::Arc::ptr_eq(&parent_site.source, &site.source)
@@ -143,11 +145,12 @@ fn retained_callback_list_builder(
     {
         return None;
     }
-    let invocation = crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        &tokens,
-    )?;
+    let invocation =
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            &tokens,
+        )?;
     // The retained effective vectors below start after the command head.
     // Until they carry the selected operand slice, only offset-zero result
     // contracts have an exact correspondence to that full vector.
@@ -277,11 +280,12 @@ fn collect_statement_callback_candidates(
         ),
         _ => return,
     };
-    let resolved = crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
-        registry,
-        source.metadata,
-        stmt,
-    );
+    let resolved =
+        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
+            registry,
+            source.metadata,
+            stmt,
+        );
     if resolved.is_none() {
         return;
     }
@@ -519,14 +523,14 @@ impl CallbackReplayInsertions {
 /// cannot cloud its definition, and earlier user definitions still resolve.
 pub(super) fn insert_callback_replays(
     source: &str,
-    top_level: &[crate::ir::Statement],
+    top_level: &[tcl_binding::command_binding::ir::Statement],
     replays: &[(CallbackReplaySource, Span, String)],
 ) -> (String, CallbackReplaySpans, CallbackReplayInsertions) {
     let source_end = u32::try_from(source.len()).unwrap_or(u32::MAX);
     let anchor = |callback: Span| {
         top_level
             .iter()
-            .map(crate::ir::Statement::span)
+            .map(tcl_binding::command_binding::ir::Statement::span)
             .find(|span| span.start() <= callback.start() && callback.start() < span.end())
             .map_or(source_end, Span::start)
             .min(source_end)
@@ -585,11 +589,11 @@ pub(super) fn callback_replay_unit(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     injected: &str,
 ) -> Option<crate::compilation_unit::CompilationUnit> {
-    let input =
-        crate::registry_invocation::InvocationMetadataContext::for_module(registry, &cu.ir_module)
-            .and_then(
-                crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
-            )?;
+    let input = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry,
+        &cu.ir_module,
+    )
+    .and_then(tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input)?;
     Some(
         crate::compilation_unit::CompilationUnit::build_with_analysis_input(
             injected,

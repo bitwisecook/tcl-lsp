@@ -35,11 +35,11 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
 
 use crate::expr_ast::ExprNode;
-use crate::ir::Script;
-use crate::ir::Statement;
-use crate::ir::SwitchMode;
-use crate::registry_invocation::InvocationMetadataContext;
-pub use crate::registry_invocation::{
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::SwitchMode;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+pub use tcl_binding::registry_invocation::{
     OwnedInvocationResolutionUnresolved, RegistryInvocationResolution as InvocationResolution,
 };
 use tcl_source::words::NodeId;
@@ -223,10 +223,10 @@ pub struct GenericInvoke {
     pub original_words: Vec<WordExpr>,
     /// Point-specific dispatch proof after original argument substitution.
     /// Explicit unknown/absence is never replaced by written-head metadata.
-    pub source_binding: Option<crate::command_binding::SourceInvocationBinding>,
+    pub source_binding: Option<tcl_binding::command_binding::SourceInvocationBinding>,
     /// Post-binding words and origins for semantic argument-role projection.
     /// These are facts, not a second argv evaluation sequence.
-    pub effective_words: Option<crate::registry_invocation::EffectiveCommandWords>,
+    pub effective_words: Option<tcl_binding::registry_invocation::EffectiveCommandWords>,
     /// Stable source-semantic node that originated this command.
     pub node: NodeId,
     /// Full command source site and provenance.
@@ -257,7 +257,10 @@ impl GenericInvoke {
                     .enumerate()
                     .skip(1)
                     .all(|(index, origin)| {
-                        *origin == crate::registry_invocation::InvocationWordOrigin::Written(index)
+                        *origin
+                            == tcl_binding::registry_invocation::InvocationWordOrigin::Written(
+                                index,
+                            )
                     })
         })
     }
@@ -285,7 +288,7 @@ pub struct LoweredOperation {
     pub statement: Statement,
     /// Whole original command words retained by the actual Script statement.
     /// Missing source ownership cannot be reconstructed from the name field.
-    pub original_tokens: Option<std::sync::Arc<crate::ir::CommandTokens>>,
+    pub original_tokens: Option<std::sync::Arc<tcl_binding::command_binding::ir::CommandTokens>>,
     /// Stable source-semantic node that originated the operation.
     pub node: NodeId,
     /// Full source site and provenance.
@@ -613,7 +616,7 @@ pub struct EvaluatedRegionCompletion {
     /// Original invocation and wrapper-owned effects/completion contract.
     pub invocation: GenericInvoke,
     /// Proved shared phase/completion plan.
-    pub region: crate::execution_region::EvaluatedBodyRegion,
+    pub region: tcl_binding::execution_region::EvaluatedBodyRegion,
     /// First phase block; targets must decline before entering this block.
     pub entry: ExecutableBlockId,
 }
@@ -849,9 +852,9 @@ impl ExecutableBlock {
 // This owner supplies source effects only, never a handler or entered cell.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct OriginalExecutableArgvSource {
-    tokens: crate::ir::CommandTokens,
+    tokens: tcl_binding::command_binding::ir::CommandTokens,
     words: Vec<tcl_lexer::NativeWord>,
-    metadata: crate::registry_invocation::OwnedInvocationMetadataContext,
+    metadata: tcl_binding::registry_invocation::OwnedInvocationMetadataContext,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -863,7 +866,7 @@ struct OriginalExecutableWordSource {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum OriginalExpressionEffectOwner {
-    Source(std::sync::Arc<crate::ir::CommandTokens>),
+    Source(std::sync::Arc<tcl_binding::command_binding::ir::CommandTokens>),
     TrapPrefix,
 }
 
@@ -878,8 +881,9 @@ struct OriginalExpressionCommandEffect {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecutableFunction {
     /// Native compilation boundary shared with the source and CFG artifacts.
-    pub native_compilation_admission:
-        Option<std::sync::Arc<crate::native_compilation_admission::NativeCompilationAdmission>>,
+    pub native_compilation_admission: Option<
+        std::sync::Arc<tcl_binding::native_compilation_admission::NativeCompilationAdmission>,
+    >,
     /// Function identity that owns every block and value ID in this function.
     pub id: ExecutableFunctionId,
     /// First block to execute.
@@ -949,7 +953,7 @@ impl ExecutableFunction {
             let owner = &retained.owner;
             if matches!(
                 owner.metadata,
-                crate::registry_invocation::OwnedInvocationMetadataContext::Unavailable
+                tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable
             ) {
                 return None;
             }
@@ -989,7 +993,7 @@ impl ExecutableFunction {
         }
         match (&retained.owner, retained.runs_commands) {
             (Some(OriginalExpressionEffectOwner::Source(tokens)), Some(effect))
-                if tokens.source_binding.is_some() =>
+                if tokens.facts.source_binding.is_some() =>
             {
                 Some(OriginalCommandEffect::Known(effect))
             }
@@ -1125,7 +1129,7 @@ fn build_executable_ir_with_metadata_context(
     executable.original_expression_command_effects =
         Some(builder.original_expression_command_effects);
     executable.native_compilation_admission =
-        crate::native_compilation_admission::retained_script_admission(script);
+        tcl_binding::native_compilation_admission::retained_script_admission(script);
     debug_assert!(
         executable.validate().is_ok(),
         "compatibility builder emitted invalid executable IR: {:?}",
@@ -1136,3 +1140,56 @@ fn build_executable_ir_with_metadata_context(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+#[must_use]
+/// An executable function whose one invocation carries a captured
+/// lifecycle region, for the region and native-lowering tests.
+pub fn evaluated_region_test_fixture() -> ExecutableFunction {
+    use tcl_binding::command_binding::ir::Statement;
+    use tcl_binding::execution_region::{
+        EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection,
+    };
+    use tcl_lowering::lowering::lower_to_ir;
+    use tcl_registry::CommandRegistry;
+    use tcl_registry::model::semantic::SemanticContext;
+    use tcl_source::words::SourceSite;
+    let registry = CommandRegistry::build_default();
+    let mut script =
+        lower_to_ir("tcltest::test n d -body {return answer}", registry.facts()).top_level;
+    let region = EvaluatedBodyRegion::captured_lifecycle(
+        SourceSite::source(script.statements[0].span()),
+        lower_to_ir("set x 1", registry.facts()).top_level,
+        lower_to_ir("return answer", registry.facts()).top_level,
+        lower_to_ir("unset x", registry.facts()).top_level,
+        RegionSelection::MaySkip,
+        vec![ExecutionRegionDependency::Implementation(
+            "fixture-contract".into(),
+        )],
+    );
+    match &mut script.statements[0] {
+        Statement::Call {
+            tokens: Some(tokens),
+            ..
+        }
+        | Statement::Barrier {
+            tokens: Some(tokens),
+            ..
+        } => {
+            *tokens =
+                tcl_binding::command_binding::ir_facts::CommandTokensBinding::with_evaluated_body(
+                    tokens.clone(),
+                    region,
+                );
+        }
+        _ => panic!("expected runtime invocation"),
+    }
+    build_linear_executable_ir(
+        registry.facts(),
+        Some(SemanticContext::for_environment("tcl8.6")),
+        ExecutableFunctionId::new(0),
+        &script,
+    )
+    .unwrap()
+}

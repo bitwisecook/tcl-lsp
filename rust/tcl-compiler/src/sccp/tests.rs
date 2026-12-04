@@ -25,8 +25,8 @@ mod lattice;
 mod solver;
 mod statements;
 
-use crate::cfg::{Block, BlockId, Function, Terminator};
 use crate::expr_ast::ExprNode;
+use tcl_binding::command_binding::cfg::{Block, BlockId, Function, Terminator};
 
 /// Intern `name` and insert a fresh block; returns its [`BlockId`].
 fn block(f: &mut Function, name: &str) -> BlockId {
@@ -63,9 +63,9 @@ fn literal(text: &str) -> ExprNode {
 
 // Driver.
 
-use crate::ir::Statement;
-use crate::ssa::{SsaBlock, SsaStatement};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::{SsaBlock, SsaStatement};
 
 /// A block-less SSA function used purely as a variable-name interner for
 /// the hand-built statement / lattice tests.

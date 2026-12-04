@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/signature_scan/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::signature_scan::*;
+use tcl_binding::signature_scan::*;
 
 #[test]
 fn complete_document_signature_ingress_keeps_root_and_nested_bom_roles_dialect_aware() {

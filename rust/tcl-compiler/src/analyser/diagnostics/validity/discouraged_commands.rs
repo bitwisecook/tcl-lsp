@@ -291,14 +291,14 @@ impl Analyser {
             // Genuine source declarations are positive suppression advice;
             // report QName/alias maps do not manufacture a call target.
             let declared = if input.has_logical_source_name_context() {
-                crate::registry_invocation::source_structure::source_logical_procedure_call_at(
+                tcl_binding::registry_invocation::source_structure::source_logical_procedure_call_at(
                     &self.source,
                     &self.result,
                     offset,
                 )
                 .is_some()
             } else {
-                crate::registry_invocation::source_structure::source_original_procedure_call_at(
+                tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
                     &self.source,
                     &self.result,
                     offset,
@@ -315,7 +315,7 @@ impl Analyser {
                     == tcl_core_types::Knowledge::Proven(());
             if declared
                 || own_command
-                || crate::registry_invocation::source_structure::source_class_instance_words_at(
+                || tcl_binding::registry_invocation::source_structure::source_class_instance_words_at(
                     &self.source,
                     &self.result,
                     offset,
@@ -337,7 +337,7 @@ impl Analyser {
                     return false;
                 };
                 let Some(words) =
-                    crate::registry_invocation::source_structure::source_registry_words_at(
+                    tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                         &self.source,
                         &self.result,
                         offset,

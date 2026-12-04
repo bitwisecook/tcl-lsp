@@ -107,13 +107,15 @@ impl Analyser {
             }
             self.result
                 .source_targets
-                .push(crate::signature_scan::types::SignatureSource {
+                .push(tcl_binding::signature_scan::types::SignatureSource {
                     raw_path,
                     range,
                     is_literal,
                     site_namespace: self.command_resolution_namespace(scope_path),
                     original_project_source_load: None,
-                    original_interpreter_source_load: Some(Arc::new(original)),
+                    original_interpreter_source_load: Some(
+                        tcl_binding::signature_scan::types::ProducerAdvice::new(Arc::new(original)),
+                    ),
                 });
         }
     }
@@ -128,7 +130,7 @@ pub struct OriginalInterpreterSourceLoad {
     invocation: Vec<NativeWord>,
     path: NativeWord,
     pub(super) declared_receiver:
-        Option<Arc<crate::command_binding::SourceDeclaredReceiverBodyEntry>>,
+        Option<Arc<tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry>>,
     pub(super) source_receiver_declaration:
         Option<Arc<super::super::types::OriginalSourceReceiverBodyDeclaration>>,
 }
@@ -139,7 +141,7 @@ impl OriginalInterpreterSourceLoad {
     #[must_use]
     pub fn declared_receiver_body(
         &self,
-    ) -> Option<&crate::command_binding::SourceDeclaredReceiverBodyEntry> {
+    ) -> Option<&tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry> {
         self.declared_receiver.as_deref()
     }
     /// Selected original method-body declaration without a native class or
@@ -194,5 +196,23 @@ impl OriginalInterpreterSourceLoad {
                 .invocation
                 .iter()
                 .all(|word| word.image() == image && word.config() == input.lexer_config())
+    }
+}
+
+/// The analyser's own reading of the child source-load advice it attached to
+/// a binding `source` record.
+pub trait SourceTargetInterpreterLoad {
+    /// The attached child source-load advice, when there is one.
+    fn interpreter_source_load(&self) -> Option<&OriginalInterpreterSourceLoad>;
+    /// The same advice, shared.
+    fn interpreter_source_load_arc(&self) -> Option<Arc<OriginalInterpreterSourceLoad>>;
+}
+
+impl SourceTargetInterpreterLoad for tcl_binding::signature_scan::types::SignatureSource {
+    fn interpreter_source_load(&self) -> Option<&OriginalInterpreterSourceLoad> {
+        self.original_interpreter_source_load.as_ref()?.get()
+    }
+    fn interpreter_source_load_arc(&self) -> Option<Arc<OriginalInterpreterSourceLoad>> {
+        self.original_interpreter_source_load.as_ref()?.get_arc()
     }
 }

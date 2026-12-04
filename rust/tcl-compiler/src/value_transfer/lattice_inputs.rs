@@ -19,11 +19,12 @@
 //! `LatticeInputs`: the analyser's inputs over the SCCP lattice at one statement, and the lattice-to-exact conversions.
 
 use super::argument_words::OperandSource;
-use super::{LatticeInputs, place_named, record_binding};
+use super::{LatticeInputs, record_binding};
 use crate::expr_ast::ExprNode;
-use crate::ssa::ValueKey;
 use std::cell::RefCell;
+use tcl_binding::command_binding::source_word_plans::{place_named, word_parts};
 use tcl_lexer::{LexerConfig, Span};
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, BindingIdentity, BindingKind, BodyRegion, CompletionOutcome,
     DeclineReason, DomainFact, EvalAnswer, EvalRoute, EvaluationState, ExactValue,
@@ -717,51 +718,4 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         }
         FactView::Exact(ExactValue::from_literal_bytes(bytes), None)
     }
-}
-
-/// A substituted word's structure: its literal runs (decoded), variable
-/// reads and script regions, each with its span in the word.
-pub(super) fn word_parts(text: &str, config: LexerConfig) -> Result<Vec<WordPart>, DeclineReason> {
-    use tcl_lexer::word_parts::{SubstFlags, WordPart as Part, decompose_spanned};
-    let span = |start: usize, end: usize| {
-        Span::new(
-            u32::try_from(start).unwrap_or(u32::MAX),
-            u32::try_from(end).unwrap_or(u32::MAX),
-        )
-    };
-    decompose_spanned(text.as_bytes(), SubstFlags::default(), config)
-        .into_iter()
-        .map(|spanned| {
-            let at = span(spanned.start, spanned.end);
-            match spanned.part {
-                Part::Text(run) => Ok(WordPart::Literal {
-                    span: at,
-                    text: String::from_utf8(run.into_owned())
-                        .map_err(|_| DeclineReason::NotText)?,
-                }),
-                Part::Variable(reference) => {
-                    let base = std::str::from_utf8(reference.name)
-                        .map_err(|_| DeclineReason::NotText)?
-                        .to_owned();
-                    let element = match variable_name(&reference)? {
-                        name if name == base => None,
-                        name => Some(name[base.len() + 1..name.len() - 1].to_owned()),
-                    };
-                    Ok(WordPart::VariableRead {
-                        span: at,
-                        name: base,
-                        element,
-                    })
-                }
-                Part::Command(script) => Ok(WordPart::Script {
-                    span: at,
-                    script: std::str::from_utf8(script)
-                        .map_err(|_| DeclineReason::NotText)?
-                        .to_owned(),
-                }),
-                Part::Expression(_) => Err(DeclineReason::Unsupported),
-                Part::ParseError(_) => Err(DeclineReason::WrongRepresentation),
-            }
-        })
-        .collect()
 }

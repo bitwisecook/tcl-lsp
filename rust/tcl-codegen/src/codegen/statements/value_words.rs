@@ -23,7 +23,8 @@ use super::super::helpers::{SubstPart, parse_subst_template};
 use super::super::values::split_array_ref;
 use super::super::{CodegenCtx, Op, Operand};
 use super::has_escaped_subst_marker;
-use tcl_compiler::word_subst::whole_word_command_tokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::whole_word_command_tokens;
 use tcl_source::words::WordExpr;
 
 impl CodegenCtx<'_> {
@@ -370,7 +371,7 @@ impl CodegenCtx<'_> {
     pub(in super::super) fn nested_command_tokens(
         &self,
         word: Option<&WordExpr>,
-    ) -> Option<tcl_compiler::ir::CommandTokens> {
+    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
         let mut nested = whole_word_command_tokens(word?, self.lexer_config())?;
         // Re-parsing preserves the original word's source address, but does
         // not itself carry the selected nested callable. Only the owning
@@ -390,7 +391,7 @@ impl CodegenCtx<'_> {
     fn try_emit_whole_cmd_subst_with_tokens(
         &mut self,
         value: &str,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> bool {
         let start = self.instructions.len();
         let emitted = self.with_invocation_tokens(tokens, |ctx| {
@@ -405,7 +406,7 @@ impl CodegenCtx<'_> {
     fn try_emit_whole_cmd_subst_inner(
         &mut self,
         value: &str,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> bool {
         if value.contains("\\[") || value.contains("\\]") || value.contains("{*}") {
             return false;

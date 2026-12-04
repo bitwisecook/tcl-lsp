@@ -25,6 +25,8 @@ use super::parameter_observations::note_original_command_params;
 use super::substitution_calls::scan_value_substitutions;
 use super::{LocalFacts, ProcArgTrait, ScanCtx};
 use std::collections::{BTreeSet, HashSet};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_model::side_effects::EffectRegion;
 
 /// Project alias identities from the same resolved transition facts as the
@@ -32,7 +34,7 @@ use tcl_model::side_effects::EffectRegion;
 /// this consumer only records which caller parameters and visible cells a
 /// transition can reach.
 fn scan_resolved_aliases(
-    resolved: &crate::registry_invocation::ResolvedStatementInvocation,
+    resolved: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
     defs: &[String],
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
@@ -141,21 +143,23 @@ fn scan_resolved_aliases(
 /// Project normal physical writes without licensing native execution. The
 /// selected handler may still carry a compiler-error or unknown completion.
 pub(super) fn scan_normal_visible_writes(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
     let Some(context) = ctx.metadata_context() else {
         return;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return;
     };
-    let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        ctx.registry,
-        Some(context.as_ref().into()),
-        tokens,
-    ) else {
+    let Some(normal) =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            ctx.registry,
+            Some(context.as_ref().into()),
+            tokens,
+        )
+    else {
         return;
     };
     facts.writes_global |= normal
@@ -176,21 +180,23 @@ pub(super) fn scan_normal_visible_writes(
 /// state: `set ::seen` and `[set ::seen]` read the global as `$::seen` does
 /// (#2332). An unnamed or dynamic place is an unknown read.
 pub(super) fn scan_normal_visible_reads(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
     let Some(context) = ctx.metadata_context() else {
         return;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return;
     };
-    let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        ctx.registry,
-        Some(context.as_ref().into()),
-        tokens,
-    ) else {
+    let Some(normal) =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            ctx.registry,
+            Some(context.as_ref().into()),
+            tokens,
+        )
+    else {
         return;
     };
     // Every named operand is a local linked to the place a parameter names
@@ -264,7 +270,7 @@ pub(super) fn scan_candidate_method_callbacks(
 /// Whole installer, builder, frame descriptor and declaration geometry retain
 /// their own obligations; receiver labels never select a callback procedure.
 fn scan_positioned_candidate_callbacks(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -289,7 +295,7 @@ fn scan_positioned_candidate_callbacks(
 /// Successful handler entry can contribute a possible call edge without
 /// withdrawing a compiler or completion obligation from its statement.
 fn scan_normal_procedure_caller(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -297,7 +303,7 @@ fn scan_normal_procedure_caller(
         return;
     };
     if let Some(call) =
-        crate::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
             ctx.registry,
             Some(context.as_ref().into()),
             tokens,
@@ -312,11 +318,11 @@ fn scan_normal_procedure_caller(
 
 /// Possible call edges are independent of the later strict effect proof.
 fn scan_positioned_reachability(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return;
     };
     scan_normal_procedure_caller(tokens, ctx, facts);
@@ -327,13 +333,13 @@ fn scan_positioned_reachability(
         .as_ref()
         .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     {
-        crate::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,
         )
     } else {
-        crate::registry_invocation::original_authored_procedure_calls_for_module(
+        tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,
@@ -348,7 +354,7 @@ fn scan_positioned_reachability(
     }
     if let Some(context) = ctx.metadata_context()
         && let Some((reads, writes)) =
-            crate::registry_invocation::possible_normal_handler_effect_regions_with_metadata_context(
+            tcl_binding::registry_invocation::possible_normal_handler_effect_regions_with_metadata_context(
                 ctx.registry,
                 Some(context.as_ref().into()),
                 tokens,
@@ -387,8 +393,8 @@ fn scan_positioned_reachability(
 }
 
 pub(super) fn scan_positioned_registry_facts(
-    resolved: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: &crate::ir::CommandTokens,
+    resolved: &tcl_binding::registry_invocation::ResolvedStatementInvocation,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     args: &[String],
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
@@ -398,7 +404,7 @@ pub(super) fn scan_positioned_registry_facts(
         return;
     };
     let Some((reads, writes)) =
-        crate::registry_invocation::possible_normal_handler_effect_regions_with_metadata_context(
+        tcl_binding::registry_invocation::possible_normal_handler_effect_regions_with_metadata_context(
             ctx.registry,
             Some(context.as_ref().into()),
             tokens,
@@ -426,11 +432,11 @@ pub(super) fn scan_positioned_registry_facts(
 
 /// Consume positioned implementation facts before assistance projections.
 pub(super) fn scan_positioned_invocation(
-    stmt: &crate::ir::Statement,
+    stmt: &tcl_binding::command_binding::ir::Statement,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) -> bool {
-    use crate::ir::Statement;
+    use tcl_binding::command_binding::ir::Statement;
     let (args, defs, tokens) = match stmt {
         Statement::Call {
             args,
@@ -445,7 +451,7 @@ pub(super) fn scan_positioned_invocation(
         } => (args, &[][..], tokens),
         _ => return false,
     };
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return false;
     };
     scan_positioned_reachability(tokens, ctx, facts);
@@ -453,7 +459,7 @@ pub(super) fn scan_positioned_invocation(
         scan_unproved_invocation(args, ctx, facts);
         return true;
     };
-    let Some(effective) = crate::registry_invocation::effective_command_words(tokens) else {
+    let Some(effective) = tcl_binding::registry_invocation::effective_command_words(tokens) else {
         scan_unproved_invocation(args, ctx, facts);
         return true;
     };
@@ -463,7 +469,7 @@ pub(super) fn scan_positioned_invocation(
     };
     // The exact point binding supersedes a whole-document assistance join.
     let positioned = ScanCtx {
-        identities: crate::realm::CommandBindingRealm::none(),
+        identities: tcl_binding::realm::CommandBindingRealm::none(),
         positioned_substitutions: true,
         current_tokens: Some(tokens),
         ..ctx
@@ -474,7 +480,7 @@ pub(super) fn scan_positioned_invocation(
             return true;
         };
         let Some(resolved) =
-            crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
                 ctx.registry,
                 Some(context.as_ref().into()),
                 stmt,
@@ -517,17 +523,17 @@ pub(super) fn scan_positioned_invocation(
 }
 
 pub(super) fn scan_retained_substitutions<'a>(
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'a>,
     facts: &mut LocalFacts,
 ) -> ScanCtx<'a> {
-    use crate::ir::Statement;
-    if let Some(tokens) = tokens.filter(|tokens| tokens.source_binding.is_some()) {
+    use tcl_binding::command_binding::ir::Statement;
+    if let Some(tokens) = tokens.filter(|tokens| tokens.facts.source_binding.is_some()) {
         let positioned = ScanCtx {
             positioned_substitutions: true,
             ..ctx
         };
-        for lifted in crate::word_subst::lifted_calls_with_surface(
+        for lifted in tcl_binding::word_subst::lifted_calls_with_surface(
             Some(tokens),
             tcl_lexer::LexerConfig::for_profile(ctx.dialect),
             &ctx.surface(),
@@ -558,7 +564,7 @@ pub(super) fn scan_retained_substitutions<'a>(
 }
 
 pub(super) fn scan_original_variable_read_effects(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -568,25 +574,25 @@ pub(super) fn scan_original_variable_read_effects(
         facts.effect_reads |= EffectRegion::GLOBAL_STATE | EffectRegion::UNKNOWN_STATE;
     };
     let Some(input) = ctx.source_input else {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
     };
-    let Some((binding, site, config)) = tokens.source_binding.as_ref().and_then(|binding| {
+    let Some((binding, site, config)) = tokens.source_binding().and_then(|binding| {
         Some((
             binding,
             binding.invocation_site()?,
             binding.original_lexer_config_for_tokens(tokens)?,
         ))
     }) else {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
     };
     let Some(image) = ctx.identities.original_source_image() else {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
@@ -614,7 +620,7 @@ pub(super) fn scan_original_variable_read_effects(
             .original_recorded_command()
             .is_some_and(|(_, original)| original.words() == tokens.words());
     if !corresponding {
-        if !tokens.variable_accesses.is_empty() {
+        if !tokens.facts.variable_accesses.is_empty() {
             unknown_read(facts);
         }
         return;
@@ -626,7 +632,7 @@ pub(super) fn scan_original_variable_read_effects(
     {
         if access.context_alternatives().is_empty()
             || access.context_residual()
-                != crate::command_binding::SourceVariableReadResidual::Closed
+                != tcl_binding::command_binding::SourceVariableReadResidual::Closed
         {
             unknown_read(facts);
         }

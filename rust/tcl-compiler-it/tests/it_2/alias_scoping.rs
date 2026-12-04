@@ -28,8 +28,8 @@
 //!     parsing).
 //!
 //! The relevant modules are
-//! [`tcl_compiler::var_scoping`] (the declaration-index grammar) and
-//! [`tcl_compiler::memory_ssa`] (the
+//! [`tcl_binding::var_scoping`] (the declaration-index grammar) and
+//! [`tcl_lowering::memory_ssa`] (the
 //! alias lattice — `alias_sets` and the union-find merge — driven off
 //! the same `var_scoping` helpers). The alias-escape lifecycle is observed
 //! through the analyser + `run_all_checks` diagnostic surface, exactly as
@@ -79,17 +79,17 @@
 //!     of scope for this `tcl-compiler` integration test and are not covered
 //!     here.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg_builder::build_cfg;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::memory_ssa::{MemorySsaFunction, build_memory_ssa};
-use tcl_compiler::ssa::build_ssa;
-use tcl_compiler::var_scoping::{
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::var_scoping::{
     global_declaration_indices, upvar_local_declaration_indices, variable_declaration_indices,
 };
+use tcl_compiler::analyser::Analyser;
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_lowering::cfg_builder::build_cfg;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::memory_ssa::{MemorySsaFunction, build_memory_ssa};
+use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;

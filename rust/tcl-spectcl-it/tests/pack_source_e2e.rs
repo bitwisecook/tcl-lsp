@@ -39,6 +39,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_codegen::compile_service::BytecodeCompileService;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::optimiser::manager::optimise_raw;
@@ -311,22 +312,21 @@ fn original_reference_evaluation(
     unit: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> Option<String> {
-    let mut candidates = unit
-        .ir_module
-        .procedures
-        .iter()
-        .chain(unit.ir_module.body_lowerings())
-        .filter(|(id, body)| {
-            body.qualified_name == "::p"
-                && matches!(
+    let mut candidates =
+        unit.ir_module
+            .procedures
+            .iter()
+            .chain(unit.ir_module.body_lowerings())
+            .filter(|(id, body)| {
+                body.qualified_name == "::p"
+                    && matches!(
                     body.body_kind,
-                    tcl_compiler::ir::ProcedureBodyKind::Named
-                        | tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
-                )
-                && unit
+                    tcl_binding::command_binding::ir::ProcedureBodyKind::Named
+                        | tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+                ) && unit
                     .original_procedure_for_body(**id)
                     .is_some_and(|original| std::ptr::eq(original, *body))
-        });
+            });
     let (id, body) = candidates.next()?;
     assert!(candidates.next().is_none(), "ambiguous original fixture p");
     assert!(unit.ir_module.procedure_ids.owns(*id));
@@ -339,11 +339,10 @@ fn original_reference_evaluation(
         "an unentered declaration does not acquire an executable stored value"
     );
     let input = unit.ir_module.source_metadata_input.as_ref()?;
-    let metadata =
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            registry.facts(),
-            input,
-        )?;
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+        registry.facts(),
+        input,
+    )?;
     // Locate this fixture's one original whole-word substitution. This is
     // lexical source geometry, not a NormalTransferInvocation or store receipt.
     let mut parents = body.body.statements.iter().flat_map(|statement| {
@@ -359,7 +358,7 @@ fn original_reference_evaluation(
         parents.next().is_none(),
         "one original whole-word substitution"
     );
-    let calls = tcl_compiler::word_subst::lifted_calls(Some(tokens), input.lexer_config().nested());
+    let calls = tcl_binding::word_subst::lifted_calls(Some(tokens), input.lexer_config().nested());
     let [child] = calls.as_slice() else {
         return None;
     };
@@ -375,12 +374,12 @@ fn original_reference_evaluation(
 /// Declared evaluation is deliberately independent of storing or replacing its
 /// result. Unknown arguments never become their original source spelling.
 fn original_literal_evaluation(
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: &CommandRegistry,
-    metadata: tcl_compiler::registry_invocation::InvocationMetadataContext<'_>,
+    metadata: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<String> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let target = binding
         .proved_handler_target()
         .filter(|target| target.registry_backed && target.prepended.is_empty())?;
@@ -395,7 +394,7 @@ fn original_literal_evaluation(
         .iter()
         .skip(1)
         .map(|word| {
-            let value = tcl_compiler::registry_invocation::effective_invocation_word(
+            let value = tcl_binding::registry_invocation::effective_invocation_word(
                 word,
                 dialect.lexer_grammar.escapes,
                 dialect.word_values,

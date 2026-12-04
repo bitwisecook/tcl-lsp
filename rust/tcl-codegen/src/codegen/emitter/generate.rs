@@ -28,10 +28,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_registry::InlineBodyErrorContext;
 
-use tcl_compiler::cfg::BodyErrorContext;
+use tcl_binding::command_binding::cfg::BodyErrorContext;
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_dialect::NumberSyntax;
 
 use super::super::CodegenCtx;
@@ -44,6 +44,7 @@ use super::ordering::{
 use super::try_blocks::{
     CatchRegionInfo, TryFinallyInfo, detect_catch_regions, detect_try_finally, is_catch_defs_marker,
 };
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 /// Per-block `(continue, break)` loop-target labels, innermost-first.
 /// Continue is `None` for a `for`-step block (continue propagates out).
@@ -271,7 +272,7 @@ fn emit_block_prologue(
     state: &mut GenerateState,
     fe: &ForeachData,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
 ) -> bool {
     if let Some(label) = state.command_boundary_end_labels.remove(bname) {
         ctx.place_label(&label);
@@ -345,7 +346,7 @@ fn emit_join_prologue(
     cfg: &CfgFunction,
     state: &mut GenerateState,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
 ) {
     // Pop incoming arm value at join blocks with work. Place any
     // pending startCommand end label *before* the pop so the
@@ -450,7 +451,7 @@ fn emit_foreach_body(
     fe: &ForeachData,
     cfg: &CfgFunction,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
 ) -> bool {
     if !fe.bodies.contains(bname) || fe.complex_body_blocks.contains(bname) {
         return false;
@@ -500,7 +501,7 @@ fn emit_block_statements(
     cfg: &CfgFunction,
     state: &mut GenerateState,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
 ) {
     // For-init blocks: the last statement before a Goto to a
     // for_header_N block is the for command's init clause. Wrap
@@ -513,7 +514,7 @@ fn emit_block_statements(
         .then(|| {
             blk.statements
                 .iter()
-                .position(tcl_compiler::ir::Statement::is_executable_invocation)
+                .position(tcl_binding::command_binding::ir::Statement::is_executable_invocation)
         })
         .flatten();
     let is_catch_end_block = state
@@ -575,12 +576,12 @@ fn emit_block_statements(
         // The label is placed by `emit_expr` in expressions.rs.
         // Keyed on the typed marker, not the `<cond>` spelling — that is a
         // legal Tcl command name a script may define and call (see
-        // `tcl_compiler::ir::SyntheticMarker`).
+        // `tcl_binding::command_binding::ir::SyntheticMarker`).
         if let Statement::Call { tokens, .. } = stmt
             && tokens
                 .as_ref()
                 .and_then(|t| t.synthetic)
-                .is_some_and(|m| m == tcl_compiler::ir::SyntheticMarker::Condition)
+                .is_some_and(|m| m == tcl_binding::command_binding::ir::SyntheticMarker::Condition)
         {
             open_branch_command(ctx, cfg, state, bname, blk);
             let cond_label = ctx.fresh_label("cmd_end");
@@ -636,7 +637,7 @@ fn emit_block_terminator(
     cfg: &CfgFunction,
     state: &mut GenerateState,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
     block_order: &[String],
     i: usize,
 ) {
@@ -665,7 +666,7 @@ fn emit_block_terminator_inner(
     cfg: &CfgFunction,
     state: &mut GenerateState,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
     block_order: &[String],
     i: usize,
 ) {
@@ -742,7 +743,7 @@ fn emit_block_terminator_inner(
 fn preserve_value_join_result(
     ctx: &mut CodegenCtx,
     cfg: &CfgFunction,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
     is_loop_end: bool,
 ) {
     let Some(Terminator::Goto { target, .. }) = &blk.terminator else {
@@ -754,7 +755,7 @@ fn preserve_value_join_result(
     let has_executable_statement = blk
         .statements
         .iter()
-        .any(tcl_compiler::ir::Statement::is_executable_invocation);
+        .any(tcl_binding::command_binding::ir::Statement::is_executable_invocation);
     if has_executable_statement && ctx.instructions.last().is_some_and(|i| i.op == Op::POP) {
         ctx.instructions.pop();
     } else if !has_executable_statement && !is_loop_end {
@@ -917,7 +918,10 @@ fn constant_true_if(
     cfg: &CfgFunction,
     term: &Terminator,
     numbers: NumberSyntax,
-) -> Option<(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId)> {
+) -> Option<(
+    tcl_binding::command_binding::cfg::BlockId,
+    tcl_binding::command_binding::cfg::BlockId,
+)> {
     let Terminator::Branch {
         condition,
         true_target,
@@ -947,7 +951,7 @@ fn open_branch_command(
     cfg: &CfgFunction,
     state: &mut GenerateState,
     bname: &str,
-    blk: &tcl_compiler::cfg::Block,
+    blk: &tcl_binding::command_binding::cfg::Block,
 ) {
     let Some(term @ Terminator::Branch { .. }) = &blk.terminator else {
         return;
@@ -1018,7 +1022,7 @@ fn finalize_function(
     block_order: &[String],
     loop_ctx: &LoopContext,
 ) -> FunctionAsm {
-    if let Some(failure) = cfg.native_compilation_failure.as_deref() {
+    if let Some(failure) = cfg.facts.native_compilation_failure.as_deref() {
         super::super::native_failure::retain_dependencies(ctx, failure);
     }
     ctx.drop_compiled_substitution_levels();
@@ -1206,7 +1210,7 @@ fn finalize_function(
                 && span.end() <= eval.region.end()
         })
     };
-    let compiled_here = |site: &tcl_compiler::cfg::InlineBodyErrorSite| {
+    let compiled_here = |site: &tcl_binding::command_binding::cfg::InlineBodyErrorSite| {
         !ctx.direct_commands.contains(&site.span)
             && !ctx.direct_body_commands.contains(&site.span)
             && if ctx.compiles_locals() && !compiled_apart(site.span) {
@@ -1274,15 +1278,17 @@ fn finalize_function(
         .collect();
 
     let native_compilation_failure = cfg
+        .facts
         .native_compilation_failure
         .as_deref()
         .and_then(super::super::native_failure::error);
     let native_compilation_preflight =
-        if cfg.native_compilation_failure.is_some() && native_compilation_failure.is_none() {
+        if cfg.facts.native_compilation_failure.is_some() && native_compilation_failure.is_none() {
             tcl_runtime_api::NativeCompilationPreflight::UnpresentedDefiniteFailure
         } else if ctx.native_dependency_refusal
             || (native_compilation_failure.is_none()
                 && cfg
+                    .facts
                     .native_compilation_admission
                     .as_ref()
                     .is_some_and(|admission| admission.provider_required))
@@ -1326,9 +1332,9 @@ fn finalize_function(
 
 fn retain_initial_dependencies(ctx: &mut CodegenCtx, cfg: &CfgFunction) {
     let preparations_retained =
-        ctx.retain_expression_preparations(&cfg.required_expression_preparations);
-    ctx.native_dependency_refusal =
-        !preparations_retained || !ctx.retain_math_invocations(&cfg.required_math_invocations);
+        ctx.retain_expression_preparations(&cfg.facts.required_expression_preparations);
+    ctx.native_dependency_refusal = !preparations_retained
+        || !ctx.retain_math_invocations(&cfg.facts.required_math_invocations);
     if ctx.native_dependency_refusal
         && tcl_dialect::trace_env::var("TCL_LSP_NATIVE_ADMISSION_DIAGNOSTIC").as_deref()
             == Ok("first-decline-v1")
@@ -1340,8 +1346,8 @@ fn retain_initial_dependencies(ctx: &mut CodegenCtx, cfg: &CfgFunction) {
             } else {
                 "expression-preparation"
             },
-            cfg.required_expression_preparations.len(),
-            cfg.required_math_invocations.len(),
+            cfg.facts.required_expression_preparations.len(),
+            cfg.facts.required_math_invocations.len(),
             cfg.executed_source.as_ref().map(|source| (
                 std::sync::Arc::as_ptr(&source.origin) as usize,
                 source.base(),
@@ -1399,7 +1405,7 @@ fn direct_regions(ctx: &CodegenCtx, cfg: &CfgFunction) -> Vec<tcl_lexer::Span> {
 /// # Panics
 /// Rejects an analysis graph containing [`Terminator::Complete`] before any
 /// instruction is emitted. Build execution graphs with
-/// [`tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config`]. Analysis
+/// [`tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config`]. Analysis
 /// completion summaries cannot replace runtime invocation continuations.
 pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
     // Completion summaries describe analysis reachability. Execution retains
@@ -1413,14 +1419,15 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
         "bytecode emission requires an execution CFG, not an analysis completion summary"
     );
     ctx.math_invocations
-        .clone_from(&cfg.implicit_math_invocations);
+        .clone_from(&cfg.facts.implicit_math_invocations);
     ctx.expression_preparations
-        .clone_from(&cfg.expression_preparations);
+        .clone_from(&cfg.facts.expression_preparations);
     ctx.math_table_prerequisite = cfg
+        .facts
         .native_compilation_failure
         .as_deref()
         .and_then(|failure| failure.math_table_prerequisite.clone());
-    if cfg.native_compilation_failure.is_some() {
+    if cfg.facts.native_compilation_failure.is_some() {
         // The retained compiler traversal ends at this rejection. Required
         // transforms and later source instructions never run at that entry;
         // its original prefix dependencies and unknown presentation remain.
@@ -1443,11 +1450,11 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
     // The retained source instance also covers procedure bodies whose parent
     // module contains commands; an empty module projection is insufficient.
     if ctx.instructions.is_empty()
-        && cfg.native_compilation_failure.is_none()
+        && cfg.facts.native_compilation_failure.is_none()
         && let Some(protocol @ tcl_syntax::native_string::NativeStringProtocol::C(_)) =
             ctx.source_string_protocol
         && cfg.executed_source.as_ref().is_some_and(|source| {
-            tcl_compiler::lowering::command_at_time_script_image(&source.text, ctx.lexer_config())
+            tcl_lowering::lowering::command_at_time_script_image(&source.text, ctx.lexer_config())
                 .is_ok_and(|script| script.commands.is_empty() && script.fatal_tail.is_none())
         })
     {
@@ -1498,8 +1505,9 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
             && let Some(block) = block.and_then(|block| cfg.blocks.get(&block))
         {
             let condition_owner = match &block.terminator {
-                Some(tcl_compiler::cfg::Terminator::Branch {
-                    span: Some(span), ..
+                Some(tcl_binding::command_binding::cfg::Terminator::Branch {
+                    span: Some(span),
+                    ..
                 }) => cfg.condition_owners.get(span).map(|owner| owner.command),
                 _ => None,
             };
@@ -1507,7 +1515,7 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
                 block
                     .statements
                     .iter()
-                    .map(tcl_compiler::ir::Statement::span)
+                    .map(tcl_binding::command_binding::ir::Statement::span)
                     .chain(condition_owner),
             );
         }
@@ -1534,7 +1542,7 @@ fn intern_dead_compiled_locals(
         return;
     }
     let predecessors = cfg.predecessors();
-    let mut stack: Vec<tcl_compiler::cfg::BlockId> = std::iter::once(cfg.entry)
+    let mut stack: Vec<tcl_binding::command_binding::cfg::BlockId> = std::iter::once(cfg.entry)
         .chain(
             cfg.blocks
                 .keys()
@@ -1542,7 +1550,7 @@ fn intern_dead_compiled_locals(
                 .filter(|block| predecessors.get(block).is_none_or(HashSet::is_empty)),
         )
         .collect();
-    let mut compiled: HashSet<tcl_compiler::cfg::BlockId> = HashSet::new();
+    let mut compiled: HashSet<tcl_binding::command_binding::cfg::BlockId> = HashSet::new();
     while let Some(block) = stack.pop() {
         if !compiled.insert(block) {
             continue;
@@ -1571,7 +1579,7 @@ fn intern_dead_compiled_locals(
         };
         stack.extend(successors);
     }
-    let mut dead: Vec<tcl_compiler::cfg::BlockId> = compiled
+    let mut dead: Vec<tcl_binding::command_binding::cfg::BlockId> = compiled
         .into_iter()
         .filter(|block| !laid_out.contains(cfg.block_name(*block)))
         .collect();
@@ -1618,7 +1626,7 @@ fn stamp_release_units(ctx: &mut CodegenCtx, cfg: &CfgFunction, block_order: &[S
     }
 
     let tree = BodyTree::new(cfg);
-    let mut starts: Vec<(usize, tcl_compiler::cfg::BlockId)> = block_order
+    let mut starts: Vec<(usize, tcl_binding::command_binding::cfg::BlockId)> = block_order
         .iter()
         .filter_map(|name| Some((*ctx.label_positions.get(name)?, cfg.block_id(name)?)))
         .collect();
@@ -1667,7 +1675,7 @@ fn stamp_release_units(ctx: &mut CodegenCtx, cfg: &CfgFunction, block_order: &[S
 /// The script bodies of a CFG function ([`CfgFunction::body_scripts`]) as
 /// they nest.
 struct BodyTree<'c> {
-    bodies: &'c [tcl_compiler::cfg::BodyScript],
+    bodies: &'c [tcl_binding::command_binding::cfg::BodyScript],
     /// How many other bodies enclose each body.
     depths: Vec<usize>,
 }
@@ -1685,7 +1693,11 @@ impl<'c> BodyTree<'c> {
         Self { bodies, depths }
     }
 
-    fn encloses(bodies: &[tcl_compiler::cfg::BodyScript], outer: usize, inner: usize) -> bool {
+    fn encloses(
+        bodies: &[tcl_binding::command_binding::cfg::BodyScript],
+        outer: usize,
+        inner: usize,
+    ) -> bool {
         outer != inner && bodies[outer].contains(bodies[inner].entry)
     }
 
@@ -1695,7 +1707,7 @@ impl<'c> BodyTree<'c> {
     }
 
     /// The innermost body `block` runs part of.
-    fn innermost(&self, block: tcl_compiler::cfg::BlockId) -> Option<usize> {
+    fn innermost(&self, block: tcl_binding::command_binding::cfg::BlockId) -> Option<usize> {
         (0..self.bodies.len())
             .filter(|&index| self.bodies[index].contains(block))
             .max_by_key(|&index| self.depths[index])
@@ -1723,7 +1735,7 @@ impl<'c> BodyTree<'c> {
     fn block_evaluated_directly(
         &self,
         ctx: &CodegenCtx,
-        block: tcl_compiler::cfg::BlockId,
+        block: tcl_binding::command_binding::cfg::BlockId,
     ) -> bool {
         self.innermost(block)
             .is_some_and(|index| self.evaluated_directly(ctx, index))
@@ -1779,7 +1791,10 @@ fn build_loop_targets(
 /// is not itself a `for_step_*` block. The init statement is the
 /// last executable one in the block; analysis-only markers do not own a
 /// source-command boundary.
-fn detect_for_init_last_stmt(cfg: &CfgFunction, blk: &tcl_compiler::cfg::Block) -> Option<usize> {
+fn detect_for_init_last_stmt(
+    cfg: &CfgFunction,
+    blk: &tcl_binding::command_binding::cfg::Block,
+) -> Option<usize> {
     let Terminator::Goto { target, .. } = blk.terminator.as_ref()? else {
         return None;
     };
@@ -1799,7 +1814,7 @@ fn detect_for_init_last_stmt(cfg: &CfgFunction, blk: &tcl_compiler::cfg::Block) 
     }
     blk.statements
         .iter()
-        .rposition(tcl_compiler::ir::Statement::is_executable_invocation)
+        .rposition(tcl_binding::command_binding::ir::Statement::is_executable_invocation)
 }
 
 /// Place `label` at the instruction immediately before a trailing
@@ -1817,7 +1832,11 @@ fn place_label_before_trailing_pop(ctx: &mut CodegenCtx, label: &str) {
 }
 
 /// Return `true` if the join block has work beyond a single fallthrough.
-fn block_has_work(cfg: &CfgFunction, blk: &tcl_compiler::cfg::Block, is_proc: bool) -> bool {
+fn block_has_work(
+    cfg: &CfgFunction,
+    blk: &tcl_binding::command_binding::cfg::Block,
+    is_proc: bool,
+) -> bool {
     if !blk.statements.is_empty() {
         return true;
     }

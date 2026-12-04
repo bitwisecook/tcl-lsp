@@ -10,6 +10,7 @@
  "formal_list_capture_rejects_an_unbalanced_list": "0 {1 {unmatched open brace in list} {}} {}",
  "hidden_options_follow_the_release_index_table": "0 {0 {::chosen 1} 0 {:: 2} 0 {:: 3} 1 {invalid hidden command name \"-namespace\"}} {}",
  "incr_of_a_missing_array_element_follows_the_release": "0 {0 1} {}",
+ "incr_of_a_missing_array_element_through_a_variable_name_follows_the_release": "0 {0 1 {0 1 1}} {}",
  "incr_of_a_missing_variable_follows_the_release": "0 {0 1} {}",
  "legacy_bareword_errors_name_the_function": "0 {1 {invalid bareword \"nope\"\nin expression \"nope\";\nshould be \"$nope\" or \"{nope}\" or \"nope(...)\" or ...} {TCL PARSE EXPR BAREWORD} 1 {invalid bareword \"abs\"\nin expression \"abs\";\nshould be \"$abs\" or \"{abs}\" or \"abs(...)\" or ...} {TCL PARSE EXPR BAREWORD}} {}",
  "native_wrong_arguments_message_names_the_usage": "0 {1 {wrong # args: should be \"upvar ?level? otherVar localVar ?otherVar localVar ...?\"} {TCL WRONGARGS}} {}",

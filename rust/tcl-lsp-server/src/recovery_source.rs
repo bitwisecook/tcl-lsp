@@ -19,16 +19,18 @@
 //! Conditional parser recognition for incomplete documents.
 
 use super::{
-    AnalysisResult, Arc, Backend, Client, CommandRegistry, ControlFlow, HashSet, Mutex,
-    NonAsciiMode, PackageResolver, Path, PathBuf, PreparedCompletenessInput,
-    ResourceAnalyserInputs, RwLock, SalsaAnalysisCtx, TrackedRwLock, core_workspace_index,
-    defined_original_commands_from_analysis, provider_source, report_analysis_worker_panic,
+    AnalysisResult, Arc, CommandRegistry, ControlFlow, HashSet, Mutex, NonAsciiMode,
+    PackageResolver, Path, PathBuf, PreparedCompletenessInput, ResourceAnalyserInputs, RwLock,
+    SalsaAnalysisCtx, TrackedRwLock, core_workspace_index, defined_original_commands_from_analysis,
+    provider_source, report_analysis_worker_panic,
 };
+use crate::client_sink::ClientSink;
 use crate::uri_norm::DocumentPath as _;
 use provider_source::{ProviderCaptureInputs, ProviderSourceUnavailable};
-use tcl_lsp_core::package_resolver::{
+use tcl_ide_workspace::package_resolver::{
     PackagePrefer, PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
 };
+use tcl_lsp_session::analyser_inputs::StandaloneAnalyserInputs;
 use tcl_model::input::ResolvedAnalysisInput;
 
 pub(super) struct RecoveryWidenCtx<'a> {
@@ -87,7 +89,7 @@ pub(super) struct RecoveryNameCache {
 }
 
 pub(super) async fn compute_recovery_analysis(
-    client: &Client,
+    client: &dyn ClientSink,
     ctx: &SalsaAnalysisCtx<'_>,
     disabled: &HashSet<String>,
     extra: &HashSet<String>,
@@ -111,13 +113,14 @@ pub(super) async fn compute_recovery_analysis(
         )
     };
     let analyser = untracked_analyser.unwrap_or_else(|| {
-        Backend::configured_analyser(
-            disabled.clone(),
+        StandaloneAnalyserInputs {
+            disabled: disabled.clone(),
             mode,
-            extra.clone(),
-            packs,
-            resource.clone(),
-        )
+            extra_commands: extra.clone(),
+            pack_key: packs,
+            resource: resource.clone(),
+        }
+        .into_analyser()
         .with_workspace_class_factories(factories.clone())
         .with_workspace_subclass_methods(subclasses.clone())
         .with_file_path(
@@ -163,13 +166,19 @@ pub(super) async fn compute_recovery_analysis(
         .map(|path| path.display().to_string());
     match crate::rt::spawn_blocking(move || {
         {
-            let mut analysis =
-                Backend::recovery_analyser(disabled, mode, widened.names, packs, resource)
-                    .with_file_path(path)
-                    .with_workspace_class_factories(factories)
-                    .with_workspace_subclass_methods(subclasses)
-                    .with_resolved_input(input)
-                    .analyse(&text, dialect.name);
+            let mut analysis = StandaloneAnalyserInputs {
+                disabled,
+                mode,
+                extra_commands: widened.names,
+                pack_key: packs,
+                resource,
+            }
+            .into_recovery_analyser()
+            .with_file_path(path)
+            .with_workspace_class_factories(factories)
+            .with_workspace_subclass_methods(subclasses)
+            .with_resolved_input(input)
+            .analyse(&text, dialect.name);
             // This guards negative closure only. Recognition labels do not
             // issue bindings, original source words or a Native body entry.
             analysis.has_dynamic_providers |= widened.incomplete;
@@ -192,10 +201,10 @@ pub(super) async fn widen_recovery_extra_commands(
     text: &str,
     analysis: &AnalysisResult,
 ) -> RecoveryNames {
-    let Some(input) =
-        tcl_compiler::source_graph::current_analysis(text, analysis).and_then(|(_, config)| {
+    let Some(input) = tcl_binding::command_binding::body_report::current_analysis(text, analysis)
+        .and_then(|(_, config)| {
             analysis.resolved_input.as_ref().filter(|input| {
-                tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
                     ctx.registry.facts(),
                     input,
                     config,
@@ -272,7 +281,7 @@ fn requirements(analysis: &AnalysisResult, prefer: PackagePrefer) -> Vec<Require
         .map(|required| {
             Requirement::from_source_requirement(
                 required,
-                tcl_lsp_core::package_resolver::package_prefer_at(
+                tcl_ide_workspace::package_resolver::package_prefer_at(
                     analysis,
                     required.range.start(),
                     prefer,

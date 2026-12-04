@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/signature_scan/formal_parameters.rs` (item 499): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::signature_scan::formal_parameters::*;
+use tcl_binding::signature_scan::formal_parameters::*;
 use tcl_names::word::SignatureSourceNameKey;
 
 #[test]

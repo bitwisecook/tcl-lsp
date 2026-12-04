@@ -19,9 +19,10 @@
 //! Moved from `tcl-compiler/src/command_binding/lifecycle_advice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::*;
 
 fn inventory(
     suffix: &str,
@@ -43,7 +44,7 @@ fn inventory_with_provider(
 ) {
     let registry = tcl_registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let loader = tcl_compiler::lowering::stock_body_provider_loader(
+    let loader = tcl_lowering::lowering::stock_body_provider_loader(
         tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
         None,
     )
@@ -55,7 +56,7 @@ fn inventory_with_provider(
         &source,
         config,
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()
                 .map(tcl_native_model::InvocationDialect::of_profile),
@@ -64,7 +65,7 @@ fn inventory_with_provider(
             } else {
                 &[]
             },
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -85,7 +86,7 @@ fn inventory_with_provider(
 fn scoped_lifecycle_coverage_keeps_declared_issuer_frame_and_original_source() {
     crate::install_surfaces();
     let (_bindings, tokens, _registry) = inventory("");
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding
             .proved_execution_target()
@@ -94,16 +95,16 @@ fn scoped_lifecycle_coverage_keeps_declared_issuer_frame_and_original_source() {
     );
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+        tcl_binding::command_binding::SourceRuntimeReachability::Reached
     );
 
     // An abrupt root keeps this independent declaration survey Conditional.
     // Its genuine source carrier must satisfy the scoped provider contract.
     let (bindings, tokens, _registry) = inventory("; return ROOT");
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+        tcl_binding::command_binding::SourceRuntimeReachability::Conditional
     );
     for phase in [
         SourceBodyPhase::Setup,
@@ -116,8 +117,12 @@ fn scoped_lifecycle_coverage_keeps_declared_issuer_frame_and_original_source() {
         );
     }
     let mut changed = tokens.clone();
-    changed.source_binding.as_mut().unwrap().variable_frame =
-        tcl_names::variable::VariableExecutionFrame::Global;
+    changed
+        .facts
+        .source_binding
+        .as_mut()
+        .unwrap()
+        .variable_frame = tcl_names::variable::VariableExecutionFrame::Global;
     changed = tokens.clone();
     changed.word_exprs.clear();
 }
@@ -127,8 +132,7 @@ fn missing_authored_lifecycle_provider_retains_unknown_phase_coverage() {
     crate::install_surfaces();
     let (bindings, tokens, _registry) = inventory_with_provider("", false);
     if let Some(site) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.invocation_site())
     {
         assert_eq!(
@@ -145,12 +149,7 @@ fn actual_lifecycle_coverage_and_unknown_world_cannot_donate_scoped_advice() {
     let (bindings, tokens, _registry) = inventory("; p");
     assert_eq!(
         bindings.lifecycle_phase_reachability_at(
-            tokens
-                .source_binding
-                .as_ref()
-                .unwrap()
-                .invocation_site()
-                .unwrap(),
+            tokens.source_binding().unwrap().invocation_site().unwrap(),
             SourceBodyPhase::Body,
         ),
         SourceBodyPhaseReachability::MayEntered

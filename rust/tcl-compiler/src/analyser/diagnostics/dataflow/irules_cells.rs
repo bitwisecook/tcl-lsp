@@ -75,7 +75,7 @@ impl Analyser {
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
         event: Option<&str>,
-        statement: &crate::ir::Statement,
+        statement: &tcl_binding::command_binding::ir::Statement,
         access: IrulesCellAccess,
         emitted: &mut FxHashSet<(DiagCode, u32, String)>,
     ) {
@@ -138,13 +138,13 @@ impl Analyser {
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
         event: Option<&str>,
-        statement: &crate::ir::Statement,
+        statement: &tcl_binding::command_binding::ir::Statement,
         place: &tcl_names::place::Place,
     ) -> Option<tcl_model::diagnostic::CodeFix> {
-        let (crate::ir::Statement::AssignConst { name, .. }
-        | crate::ir::Statement::AssignValue { name, .. }
-        | crate::ir::Statement::AssignExpr { name, .. }
-        | crate::ir::Statement::Incr { name, .. }) = statement
+        let (tcl_binding::command_binding::ir::Statement::AssignConst { name, .. }
+        | tcl_binding::command_binding::ir::Statement::AssignValue { name, .. }
+        | tcl_binding::command_binding::ir::Statement::AssignExpr { name, .. }
+        | tcl_binding::command_binding::ir::Statement::Incr { name, .. }) = statement
         else {
             return None;
         };
@@ -178,11 +178,11 @@ impl Analyser {
         event: &str,
         concerns: &std::collections::HashMap<crate::connection_scope::EventCell, HashSet<String>>,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) {
-        let points = crate::place_bridge::build_point_resolve_contexts_with_entry(
+        let points = tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
             &fu.cfg,
-            crate::connection_scope::event_resolve_context(event),
+            tcl_binding::var_resolve::event_resolve_context(event),
             registry,
         );
         let mut emitted = FxHashSet::default();
@@ -199,7 +199,7 @@ impl Analyser {
                 {
                     continue;
                 }
-                for place in crate::place_bridge::def_places(
+                for place in tcl_binding::place_bridge::def_places(
                     statement,
                     points.before_statement(id, index),
                     registry,
@@ -239,7 +239,7 @@ impl Analyser {
         event: &str,
         racy_cells: &HashSet<crate::connection_scope::EventCell>,
         registry: tcl_registry::facts::FactView<'_>,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
     ) {
         if self.disabled_diagnostics.contains("IRULE4005") {
             return;
@@ -248,9 +248,9 @@ impl Analyser {
         let points = if let Some(points) = &fu.ssa.point_contexts {
             points
         } else {
-            fallback_points = crate::place_bridge::build_point_resolve_contexts_with_entry(
+            fallback_points = tcl_binding::place_bridge::build_point_resolve_contexts_with_entry(
                 &fu.cfg,
-                crate::connection_scope::event_resolve_context(event),
+                tcl_binding::var_resolve::event_resolve_context(event),
                 registry,
             );
             &fallback_points
@@ -269,7 +269,7 @@ impl Analyser {
                 {
                     continue;
                 }
-                for place in crate::place_bridge::def_places(
+                for place in tcl_binding::place_bridge::def_places(
                     statement,
                     points.before_statement(id, index),
                     registry,
@@ -313,26 +313,27 @@ struct IrulesCellAccess {
 /// Value writes come from the shared place bridge. Binding declarations use
 /// the shared successful-continuation context and registry alias transition.
 fn irules_cell_accesses(
-    statement: &crate::ir::Statement,
-    before: &crate::var_resolve::ResolveContext,
-    after: &crate::var_resolve::ResolveContext,
+    statement: &tcl_binding::command_binding::ir::Statement,
+    before: &tcl_binding::var_resolve::ResolveContext,
+    after: &tcl_binding::var_resolve::ResolveContext,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<IrulesCellAccess> {
     let registry = context.commands();
-    let mut accesses: Vec<_> = crate::place_bridge::statement_mutation_places_with_continuation(
-        statement,
-        before,
-        after,
-        registry.facts(),
-    )
-    .into_iter()
-    .map(|place| IrulesCellAccess {
-        place,
-        import: None,
-        implicit_destruction: false,
-    })
-    .collect();
-    let crate::ir::Statement::Call {
+    let mut accesses: Vec<_> =
+        tcl_binding::place_bridge::statement_mutation_places_with_continuation(
+            statement,
+            before,
+            after,
+            registry.facts(),
+        )
+        .into_iter()
+        .map(|place| IrulesCellAccess {
+            place,
+            import: None,
+            implicit_destruction: false,
+        })
+        .collect();
+    let tcl_binding::command_binding::ir::Statement::Call {
         command,
         tokens: Some(tokens),
         ..
@@ -342,7 +343,7 @@ fn irules_cell_accesses(
     };
 
     let Some(normal) =
-        crate::registry_invocation::normal_transfer_invocation_in_context(context, tokens)
+        tcl_binding::registry_invocation::normal_transfer_invocation_in_context(context, tokens)
     else {
         return accesses;
     };
@@ -357,16 +358,16 @@ fn irules_cell_accesses(
             let Some(name) = normal.argument_literal(index) else {
                 continue;
             };
-            if crate::var_resolve::literal_namespace_access_origin(
+            if tcl_binding::var_resolve::literal_namespace_access_origin(
                 &name,
                 before,
                 registry.facts(),
                 tcl_registry::TraceOperation::Unset,
-            ) != crate::var_resolve::NamespaceAccessOrigin::CurrentFrame
+            ) != tcl_binding::var_resolve::NamespaceAccessOrigin::CurrentFrame
             {
                 continue;
             }
-            let target = crate::var_resolve::resolve_literal_access(
+            let target = tcl_binding::var_resolve::resolve_literal_access(
                 &name,
                 before,
                 false,
@@ -374,8 +375,8 @@ fn irules_cell_accesses(
                 tcl_registry::TraceOperation::Unset,
             );
             for access in &mut accesses {
-                if crate::var_resolve::cell_key(&access.place)
-                    == crate::var_resolve::cell_key(&target)
+                if tcl_binding::var_resolve::cell_key(&access.place)
+                    == tcl_binding::var_resolve::cell_key(&target)
                 {
                     access.implicit_destruction = true;
                 }
@@ -389,7 +390,7 @@ fn irules_cell_accesses(
         let Some(local) = alias.local.literal() else {
             continue;
         };
-        let place = crate::var_resolve::resolve_place(local, after, false, registry.facts());
+        let place = tcl_binding::var_resolve::resolve_place(local, after, false, registry.facts());
         let import = format!("{command} {local}");
         accesses.push(IrulesCellAccess {
             place,
@@ -403,9 +404,9 @@ fn irules_cell_accesses(
 /// Uncertain contents addresses retain their proved namespace-only domain.
 /// This diagnostic evidence supplies neither a physical cell nor a value definition.
 fn irules_possible_namespace_writes(
-    statement: &crate::ir::Statement,
-    before: &crate::var_resolve::ResolveContext,
-    after: &crate::var_resolve::ResolveContext,
+    statement: &tcl_binding::command_binding::ir::Statement,
+    before: &tcl_binding::var_resolve::ResolveContext,
+    after: &tcl_binding::var_resolve::ResolveContext,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<String> {
     let registry = context.commands();
@@ -414,7 +415,7 @@ fn irules_possible_namespace_writes(
     };
 
     let Some(normal) =
-        crate::registry_invocation::normal_transfer_invocation_in_context(context, tokens)
+        tcl_binding::registry_invocation::normal_transfer_invocation_in_context(context, tokens)
     else {
         return irules_possible_handler_namespace_writes(tokens, before, after, context);
     };
@@ -429,10 +430,10 @@ fn irules_possible_namespace_writes(
         .definition_names()
         .into_iter()
         .filter(|name| {
-            crate::var_resolve::resolve_place(name, state, false, registry.facts()).kind
+            tcl_binding::var_resolve::resolve_place(name, state, false, registry.facts()).kind
                 == tcl_names::place::PlaceKind::Unknown
-                && crate::var_resolve::possible_access_domain(name, state, registry.facts())
-                    == crate::var_resolve::PossibleVariableAccessDomain::NamespaceOnly
+                && tcl_binding::var_resolve::possible_access_domain(name, state, registry.facts())
+                    == tcl_binding::var_resolve::PossibleVariableAccessDomain::NamespaceOnly
         })
         .collect()
 }
@@ -441,14 +442,16 @@ fn irules_possible_namespace_writes(
 /// while a namespace-only destination hazard is still possible. This query
 /// creates neither a normal store nor a physical cell identity.
 fn irules_possible_handler_namespace_writes(
-    tokens: &crate::ir::CommandTokens,
-    before: &crate::var_resolve::ResolveContext,
-    after: &crate::var_resolve::ResolveContext,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    before: &tcl_binding::var_resolve::ResolveContext,
+    after: &tcl_binding::var_resolve::ResolveContext,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<String> {
     let registry = context.commands();
     let Some(possible) =
-        crate::registry_invocation::possible_variable_name_operands_in_context(context, tokens)
+        tcl_binding::registry_invocation::possible_variable_name_operands_in_context(
+            context, tokens,
+        )
     else {
         return Vec::new();
     };
@@ -465,16 +468,16 @@ fn irules_possible_handler_namespace_writes(
                 tcl_registry::native_compilation::VariableOperandBindingPhase::BodyProtocol => return None,
             };
             if destroys
-                && crate::var_resolve::literal_namespace_access_origin(
+                && tcl_binding::var_resolve::literal_namespace_access_origin(
                     name,
                     context,
                     registry.facts(),
                     tcl_registry::TraceOperation::Unset,
-                ) == crate::var_resolve::NamespaceAccessOrigin::CurrentFrame
+                ) == tcl_binding::var_resolve::NamespaceAccessOrigin::CurrentFrame
             {
                 return None;
             }
-            let place = crate::var_resolve::resolve_place(name, context, false, registry.facts());
+            let place = tcl_binding::var_resolve::resolve_place(name, context, false, registry.facts());
             if place.is_global()
                 && tcl_registry::f5::namespace_storage_domain(
                     tcl_registry::f5::BigIpExecutionContext::TmmIRule,
@@ -483,8 +486,8 @@ fn irules_possible_handler_namespace_writes(
             {
                 return None;
             }
-            (crate::var_resolve::possible_access_domain(name, context, registry.facts())
-                == crate::var_resolve::PossibleVariableAccessDomain::NamespaceOnly)
+            (tcl_binding::var_resolve::possible_access_domain(name, context, registry.facts())
+                == tcl_binding::var_resolve::PossibleVariableAccessDomain::NamespaceOnly)
                 .then(|| name.to_owned())
         })
         .collect()

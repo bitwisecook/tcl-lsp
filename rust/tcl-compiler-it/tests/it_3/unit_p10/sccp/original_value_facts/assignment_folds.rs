@@ -19,6 +19,7 @@
 //! Folding an assigned value word: literals, variable references, pure command substitutions and quoted or braced `expr`.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_values::expr::FoldPolicy;
 
 #[test]
@@ -96,14 +97,16 @@ fn quoted_expr_with_numeric_var_retains_known_contents() {
                 .collect::<Vec<_>>(),
             unit.ir_module
                 .top_level
+                .facts
                 .native_compilation_failure
                 .is_some(),
             unit.ir_module
                 .top_level
+                .facts
                 .native_compilation_admission
                 .is_some()
         );
-        let show = |binding: &tcl_compiler::command_binding::SourceInvocationBinding| {
+        let show = |binding: &tcl_binding::command_binding::SourceInvocationBinding| {
             format!(
                 "targets={:?} unknown={} absent={} residual={:?} handler={:?} bindings={} traces={} argv={:?} compiled={:?}",
                 binding
@@ -134,14 +137,14 @@ fn quoted_expr_with_numeric_var_retains_known_contents() {
                     "quoted expr point {:?} argv={:?} proof={:?}",
                     site.span,
                     tokens.argv_texts,
-                    tokens.source_binding.as_ref().map(show)
+                    tokens.source_binding().map(show)
                 );
-                for (offset, binding) in tokens.nested_bindings.iter() {
+                for (offset, binding) in tokens.nested_bindings() {
                     eprintln!("quoted expr nested {offset} {}", show(binding));
                 }
             }
         }
-        for proof in &unit.top_level.cfg.expression_preparations {
+        for proof in &unit.top_level.cfg.facts.expression_preparations {
             eprintln!(
                 "quoted expr preparation site={} base={} bytes={:?} axes={:?}",
                 proof.invocation.offset,

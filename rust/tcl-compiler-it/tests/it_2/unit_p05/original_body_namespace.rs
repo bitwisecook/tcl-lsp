@@ -31,10 +31,11 @@ use tcl_names::namespace::SourceNamespaceKey;
 // p05-parent-use
 // p05-parent-use
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::*;
+use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_model::input::ResolvedAnalysisInput;
 
 struct OriginalBodyFixture {
@@ -59,7 +60,7 @@ fn original_fixture(source: &str, environment: &str) -> OriginalBodyFixture {
     let entry = SourceAnalysisEntry {
         metadata_context: OwnedInvocationMetadataContext::for_source_input(Some(&input)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         native_entry: Some(Arc::new(native)),
         ..SourceAnalysisEntry::default()
     };
@@ -106,7 +107,7 @@ fn original_immediate_body_namespace_keeps_actual_native_conditional_and_error_p
             SourceNamespaceKey::from_native_entry(fixture.entry.native_entry.as_deref().unwrap())
                 .unwrap();
         assert_eq!(fixture.tokens.len(), 2);
-        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
             fixture.context.commands().facts(),
             config,
         )
@@ -128,14 +129,13 @@ fn original_immediate_body_namespace_keeps_actual_native_conditional_and_error_p
             assert_eq!(tokens.words().len(), 3);
             assert_eq!(
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .unwrap()
                     .original_lexer_config_for_tokens(tokens),
                 Some(config)
             );
             assert!(
-                !matches!(&child.statements[0], tcl_compiler::ir::Statement::Barrier { reason, .. }
+                !matches!(&child.statements[0], tcl_binding::command_binding::ir::Statement::Barrier { reason, .. }
                 if reason == "original body namespace context is unavailable")
             );
         }

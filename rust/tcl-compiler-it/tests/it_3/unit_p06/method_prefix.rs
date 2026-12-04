@@ -19,18 +19,18 @@
 //! Moved from `tcl-compiler/src/command_binding/method_prefix.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 fn captured(source: &str) -> Vec<SourceCapturedMethodPrefix> {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").unit_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         registry.facts(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );

@@ -24,10 +24,11 @@ use super::super::lattice_inputs::exact_to_lattice;
 use super::super::run_records::{answer_label, outcome_paths, reason_label, transfer_paths};
 use super::super::{
     DefAnswer, ExistenceStep, LatticeDriver, PathCompletion, completes_normally, element_place,
-    fact_to_lattice, place_named, widened,
+    fact_to_lattice, widened,
 };
 use crate::sccp::{DefValues, RaisedDefs};
-use crate::ssa::ValueKey;
+use tcl_binding::command_binding::source_word_plans::place_named;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::value_transfer::{
     AnalysisInputs, CommandSemantics, CompletionOutcome, DeclineReason, EvalRoute, EvaluatorOwner,
     FactDomain, InvocationOutcome, LiftedAnswer, OperandId, PlaceRef, StoreOutcome, TargetId,
@@ -450,7 +451,7 @@ impl LatticeDriver<'_> {
     /// Whether the trace owner says a trace may observe `place` or its base.
     fn may_be_traced(&self, place: &PlaceRef) -> bool {
         [place.name.as_str(), place.base()].into_iter().any(|name| {
-            crate::command_binding::trace_registrations::variable_may_be_traced(
+            tcl_binding::command_binding::trace_registrations::variable_may_be_traced(
                 &self.context.traced_variables,
                 self.context.has_dynamic_variable_trace,
                 name,

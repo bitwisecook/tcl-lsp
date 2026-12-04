@@ -20,7 +20,7 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::ir::Statement;
+        pub use tcl_binding::command_binding::ir::Statement;
 
         pub use tcl_compiler::shimmer::commit::*;
 
@@ -102,7 +102,7 @@ mod tests {
             registry: registry.facts(),
             context: tcl_compiler::shimmer::ShimmerContext::standalone(registry.facts()),
             ssa: &fu.ssa,
-            source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
+            source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
             values: &fu.sccp.values,
             folded: &fu.sccp.folded_types,
@@ -129,7 +129,7 @@ mod tests {
             registry: r.facts(),
             context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
-            source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
+            source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
             values: &fu.sccp.values,
             folded: &fu.sccp.folded_types,
@@ -174,7 +174,7 @@ mod tests {
             registry: r.facts(),
             context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
-            source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
+            source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
             values: &fu.sccp.values,
             folded: &fu.sccp.folded_types,
@@ -188,7 +188,7 @@ mod tests {
                     && args.first().map(String::as_str) == Some("size")
                 {
                     let source =
-                        tcl_compiler::ssa::SsaSourceView::at_statement(&fu.ssa, bid, index);
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, bid, index);
                     let sym = source.symbol("a").unwrap();
                     let ver = ss.uses[&sym];
                     let state = walker.state_of(sym, ver);
@@ -241,7 +241,7 @@ mod tests {
                 registry: registry.facts(),
                 context: tcl_compiler::shimmer::ShimmerContext::standalone(registry.facts()),
                 ssa: &function.ssa,
-                source: tcl_compiler::ssa::SsaSourceView::unpositioned(&function.ssa),
+                source: tcl_lowering::ssa::SsaSourceView::unpositioned(&function.ssa),
                 types: &function.types,
                 values: &function.sccp.values,
                 folded: &function.sccp.folded_types,
@@ -251,7 +251,7 @@ mod tests {
                 let mut walker = facts.walker(&context, block);
                 for (index, statement) in body.statements.iter().enumerate() {
                     if statement.statement.span().start() == last {
-                        let point = tcl_compiler::ssa::SsaSourceView::at_statement(
+                        let point = tcl_lowering::ssa::SsaSourceView::at_statement(
                             &function.ssa,
                             block,
                             index,
@@ -311,7 +311,7 @@ mod tests {
             registry: r.facts(),
             context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
-            source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
+            source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
             values: &fu.sccp.values,
             folded: &fu.sccp.folded_types,
@@ -338,7 +338,7 @@ mod tests {
             registry: r.facts(),
             context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
-            source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
+            source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
             values: &fu.sccp.values,
             folded: &fu.sccp.folded_types,

@@ -55,7 +55,7 @@ impl CodegenCtx<'_> {
         command: tcl_lexer::NativeScriptCommandWords,
         pending: &mut Vec<NativeEmissionTask>,
     ) {
-        use tcl_compiler::native_byte_compilation::{
+        use tcl_lowering::native_byte_compilation::{
             NativeByteCommandPlan, native_byte_command_plan,
         };
         let Some(first) = command.words.first() else {
@@ -188,7 +188,7 @@ impl CodegenCtx<'_> {
     fn schedule_native_named(
         &mut self,
         command: &tcl_lexer::NativeScriptCommandWords,
-        plan: &tcl_compiler::native_byte_compilation::NativeByteNamedInvocation,
+        plan: &tcl_lowering::native_byte_compilation::NativeByteNamedInvocation,
         pending: &mut Vec<NativeEmissionTask>,
     ) -> bool {
         use tcl_registry::native_compilation::NativeNamedInvocationProtocol;
@@ -279,7 +279,7 @@ impl CodegenCtx<'_> {
     fn schedule_native_registered(
         &mut self,
         command: &tcl_lexer::NativeScriptCommandWords,
-        plan: &tcl_compiler::native_byte_compilation::NativeByteRegisteredCommand,
+        plan: &tcl_lowering::native_byte_compilation::NativeByteRegisteredCommand,
         pending: &mut Vec<NativeEmissionTask>,
     ) -> bool {
         let Some(prepared) = self.prepare_native_registered(command, plan) else {
@@ -306,7 +306,7 @@ impl CodegenCtx<'_> {
     fn prepare_native_registered(
         &self,
         command: &tcl_lexer::NativeScriptCommandWords,
-        plan: &tcl_compiler::native_byte_compilation::NativeByteRegisteredCommand,
+        plan: &tcl_lowering::native_byte_compilation::NativeByteRegisteredCommand,
     ) -> Option<PreparedNativeRegistered> {
         use tcl_registry::native_compiler_words::NativeCompilerWords;
         let entry = self.native_entry?;
@@ -337,7 +337,7 @@ impl CodegenCtx<'_> {
                 compiler,
                 selected_worker: None,
                 nested_compilers: Vec::new(),
-                guard: tcl_compiler::registry_invocation::native_command_binding_guard(guard),
+                guard: tcl_binding::registry_invocation::native_command_binding_guard(guard),
             }
         });
         let instruction = plan.original_instruction(&command.words)?.clone();
@@ -381,7 +381,7 @@ impl CodegenCtx<'_> {
     }
 
     fn native_registered_guard(
-        plan: &tcl_compiler::native_byte_compilation::NativeByteRegisteredCommand,
+        plan: &tcl_lowering::native_byte_compilation::NativeByteRegisteredCommand,
     ) -> Option<tcl_registry::native_compilation::NativeCompilationGuard> {
         use tcl_registry::native_compilation::NativeCompilationSelection;
         let guard =
@@ -412,7 +412,7 @@ impl CodegenCtx<'_> {
     fn install_native_registered_boundary(
         &mut self,
         command: &tcl_lexer::NativeScriptCommandWords,
-        plan: &tcl_compiler::native_byte_compilation::NativeByteRegisteredCommand,
+        plan: &tcl_lowering::native_byte_compilation::NativeByteRegisteredCommand,
         boundary: NativeRegisteredBoundary,
         pending: &mut Vec<NativeEmissionTask>,
         operations: Vec<NativeEmissionTask>,

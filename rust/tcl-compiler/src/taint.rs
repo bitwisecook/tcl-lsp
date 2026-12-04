@@ -102,27 +102,29 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use tcl_core_types::{DiagCode, DiagFamily};
+use tcl_model::class_factories::InstanceClassState;
 use tcl_registry::facts::FactView;
 
 use bitflags::bitflags;
 use rustc_hash::FxHashSet;
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::Span;
 #[cfg(test)]
 use tcl_lexer::backslash_subst_in;
 use tcl_registry::{ArgRole, Traits};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
-use crate::value_shapes::{
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::word_subst::{
     parse_command_substitution_with_config, parse_command_substitution_with_spans_and_config,
 };
 use tcl_dialect::model::SurfaceQuery;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use tcl_model::diagnostic::CodeFix;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_source::words::WordExpr;
@@ -445,26 +447,30 @@ pub struct TaintReplaySourceSnapshot {
     image: tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,
     input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    entry: crate::command_binding::SourceAnalysisEntry,
-    owner: Option<std::sync::Arc<crate::command_binding::RetainedSourceModuleBindings>>,
+    entry: tcl_binding::command_binding::SourceAnalysisEntry,
+    owner: Option<std::sync::Arc<tcl_binding::command_binding::RetainedSourceModuleBindings>>,
     registry: Option<tcl_registry::RegistrySnapshot>,
 }
 
 impl TaintReplaySourceSnapshot {
-    fn for_module(module: &crate::ir::Module) -> Self {
+    fn for_module(module: &tcl_binding::command_binding::ir::Module) -> Self {
         Self {
             image: module.source.clone(),
             config: module.lexer_config,
             input: module.source_metadata_input.clone(),
-            entry: module.source_entry.clone(),
-            owner: module.retained_source_bindings.clone(),
+            entry: module.source_entry().clone(),
+            owner: module.facts.retained_source_bindings.clone(),
             registry: module.registry_snapshot.clone(),
         }
     }
 
     #[must_use]
     /// Check the complete current source entry and retained Registry owner.
-    pub fn matches_module(&self, module: &crate::ir::Module, registry: FactView<'_>) -> bool {
+    pub fn matches_module(
+        &self,
+        module: &tcl_binding::command_binding::ir::Module,
+        registry: FactView<'_>,
+    ) -> bool {
         self == &Self::for_module(module)
             && self
                 .owner
@@ -570,17 +576,6 @@ impl TaintWarningReport {
     }
 }
 
-/// Build the local receiver → class facts needed by object-method taint
-/// dispatch.
-///
-/// This is the same generic registry contract as the object-type pass, kept
-/// local to a function so the taint lattice does not inherit the object pass's
-/// intentionally scope-blind widening.  It recognises a literal naming
-/// factory (`ttk::entry .e`) and an assigned factory result (`set w
-/// [ttk::entry .e]`).  Conflicting bindings are retained as a set and the
-/// consumer above abstains unless that set is a singleton.
-pub(crate) type InstanceClassState = HashMap<String, HashSet<String>>;
-
 /// Receiver classes reaching each statement entry, keyed by source offset.
 ///
 /// Keeping the state at the program point (rather than an append-only history)
@@ -626,7 +621,8 @@ fn local_instance_classes_with_source(
         return LocalInstanceClasses::default();
     }
     let predecessors = cfg.predecessors();
-    let mut outputs: HashMap<crate::cfg::BlockId, InstanceClassState> = HashMap::new();
+    let mut outputs: HashMap<tcl_binding::command_binding::cfg::BlockId, InstanceClassState> =
+        HashMap::new();
     let mut changed = true;
     while changed {
         changed = false;
@@ -646,7 +642,7 @@ fn local_instance_classes_with_source(
                 joined
             };
             for statement in &block.statements {
-                let tokens = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                let tokens = tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                     &cfg.command_binding_sites,
                     statement,
                 );
@@ -680,16 +676,17 @@ fn local_instance_classes_with_source(
                 .at
                 .entry(statement.span().start())
                 .or_insert_with(|| state.clone());
-            let tokens = crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                &cfg.command_binding_sites,
-                statement,
-            );
+            let tokens =
+                tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                    &cfg.command_binding_sites,
+                    statement,
+                );
             transfer_instance_statement(&mut state, statement, registry, source, tokens);
         }
         if let Some(span) = block
             .terminator
             .as_ref()
-            .and_then(crate::cfg::Terminator::span)
+            .and_then(tcl_binding::command_binding::cfg::Terminator::span)
         {
             // Return values and branch conditions are evaluated after every
             // statement in the block. Interprocedural return-summary inference
@@ -728,7 +725,7 @@ pub(crate) fn instance_classes_for_function(
                     return false;
                 };
                 let input = source.metadata_context().and_then(
-                    crate::registry_invocation::InvocationMetadataContext::source_analysis_input,
+                    tcl_binding::registry_invocation::InvocationMetadataContext::source_analysis_input,
                 );
                 if producer != owner
                     || input.is_none()
@@ -739,7 +736,7 @@ pub(crate) fn instance_classes_for_function(
                 let mut observed = false;
                 for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
                     if let Some(tokens) =
-                        crate::ir::CommandBindingSites::unanimous_statement_source_tokens(
+                        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                             &cfg.command_binding_sites,
                             statement,
                         )
@@ -818,7 +815,7 @@ pub(crate) struct TaintCtx<'a> {
     /// [`Symbol`]-keyed `uses` / `taints` maps.
     pub(crate) ssa: &'a SsaFunction,
     pub(crate) interproc: Option<&'a InterproceduralAnalysis>,
-    pub(crate) known_procs: Option<&'a HashSet<crate::ir::ProcedureId>>,
+    pub(crate) known_procs: Option<&'a HashSet<tcl_binding::command_binding::ir::ProcedureId>>,
     pub(crate) dialect: Option<&'static tcl_dialect::DialectProfile>,
     pub(crate) source: TaintSourceContext<'a>,
     /// Colour-aware return summaries from the interprocedural taint
@@ -826,8 +823,12 @@ pub(crate) struct TaintCtx<'a> {
     /// present, calls to a known proc apply the full
     /// [`crate::taint_interproc::apply_proc_return_summary`] transfer
     /// instead of the conservative single-passthrough rule.
-    pub(crate) taint_summaries:
-        Option<&'a HashMap<crate::ir::ProcedureId, crate::taint_interproc::ProcTaintSummary>>,
+    pub(crate) taint_summaries: Option<
+        &'a HashMap<
+            tcl_binding::command_binding::ir::ProcedureId,
+            crate::taint_interproc::ProcTaintSummary,
+        >,
+    >,
     /// Local, registry-derived object receiver classes used to resolve a
     /// `TAINT_SOURCE` instance method (`.entry get`, `$widget get`).
     pub(crate) instance_classes: Option<&'a LocalInstanceClasses>,
@@ -974,7 +975,7 @@ struct CallbackReplayCandidate {
 #[derive(Clone)]
 struct CallbackListBuilder {
     source: String,
-    invocation: crate::registry_invocation::ResolvedStatementInvocation,
+    invocation: tcl_binding::registry_invocation::ResolvedStatementInvocation,
 }
 
 /// Each callback is an independently retained future procedure body.
@@ -988,7 +989,7 @@ struct CallbackReplaySource {
 struct CommandHeadContext<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'a>,
-    identities: &'a crate::realm::CommandBindingRealm,
+    identities: &'a tcl_binding::realm::CommandBindingRealm,
 }
 
 #[derive(Clone, Copy)]
@@ -997,7 +998,7 @@ struct SinkWarningContext<'a, H> {
     source: TaintSourceContext<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &'a HashSet<String, H>,
-    original_module: Option<&'a crate::ir::Module>,
+    original_module: Option<&'a tcl_binding::command_binding::ir::Module>,
     unavailable_replays: Option<&'a std::cell::RefCell<Vec<UnavailableTaintReplay>>>,
 }
 
@@ -1005,7 +1006,7 @@ struct SinkWarningContext<'a, H> {
 #[derive(Clone, Copy)]
 struct SourceWarningRead<'a> {
     metadata: &'a SourceWarningMetadata,
-    point: crate::ssa::SsaSourceView<'a>,
+    point: tcl_lowering::ssa::SsaSourceView<'a>,
 }
 
 /// Per-statement read context for the taint-warning emitters: the SSA
@@ -1057,7 +1058,7 @@ struct SinkCall<'a> {
     /// back to the whole-statement span.
     tokens: Option<&'a CommandTokens>,
     /// Candidate-specific lexical origins, including aliases; no effect/result proof.
-    effective: Option<&'a crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&'a tcl_binding::registry_invocation::EffectiveCommandWords>,
     /// Sealed conditional source read advice, independently of SSA cell authority.
     source_read: Option<SourceWarningRead<'a>>,
     /// First argument in the retained effective invocation for a sliced sink region.

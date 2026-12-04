@@ -52,17 +52,18 @@
 //! and [`Statement::AssignExpr`] whose expression has no
 //! command substitution.
 
-use crate::command_binding::SourceOriginLexical;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement};
+use tcl_binding::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
-use super::helpers::expr_simplify::expr_has_command_subst;
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
 use super::helpers::var_refs::bareword_occurrences;
 use super::{Optimisation, PassContext};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::expr_has_command_subst;
 
 /// Run the code-sinking pass.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
@@ -86,9 +87,9 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 }
 
 /// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return;
     }
     let stmts = &script.statements;
@@ -361,7 +362,7 @@ fn decision_branch_bodies(decision: &Statement) -> Vec<&Script> {
 /// `depth` is this recursion's own nesting level — independent of
 /// `walk_script`'s (a decision `walk_script` reached within its cap can
 /// still nest arbitrarily deeper below that point); past
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`] this stops descending and anchors at
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`] this stops descending and anchors at
 /// the current body's first using statement, same as the `using.len() != 1`
 /// case — a shallower-than-ideal sink target, not an unsound one.
 fn find_deepest_targets<'a>(
@@ -380,7 +381,7 @@ fn find_deepest_targets<'a>(
     let Some(&first) = using.first() else {
         return Vec::new();
     };
-    if using.len() == 1 && !super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if using.len() == 1 && !tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         let no_prior_redefine = !body.statements[..first]
             .iter()
             .any(|s| statement_defines_var(s, var));
@@ -509,7 +510,7 @@ fn script_redefines_sink_read(
 
 /// `depth` is this recursion's own nesting level (independent of
 /// `walk_script`'s — see [`find_deepest_targets`]'s doc comment). Past
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`], conservatively answers `true`
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`], conservatively answers `true`
 /// ("might redefine it") — this query gates whether a sink is *safe*
 /// (`sink_rhs_clobbered_by_decision`), so an unresolved deep answer must
 /// lean toward blocking the sink, never toward permitting one that could be
@@ -520,7 +521,9 @@ fn stmt_redefines_sink_read(
     depth: u32,
     braced_var: tcl_dialect::BracedVarStyle,
 ) -> bool {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || stmt.has_opaque_native_accesses() {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth)
+        || stmt.has_opaque_native_accesses()
+    {
         return true;
     }
     if stmt_defined_vars(stmt)
@@ -645,13 +648,14 @@ fn original_condition_reads_store_cell(
     }
     let registry = ctx.registry?;
     let tokens = script.retained_source_tokens_for_statement(store)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
-    let invocation = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        tokens,
-    )?;
+    let invocation =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            tokens,
+        )?;
     let context = match invocation.variable_binding_phase() {
         tcl_registry::native_compilation::VariableOperandBindingPhase::NormalContinuation => {
             binding.normal_variable_continuation()?
@@ -661,12 +665,12 @@ fn original_condition_reads_store_cell(
         }
         tcl_registry::native_compilation::VariableOperandBindingPhase::BodyProtocol => return None,
     };
-    if context.binding_identity != crate::var_resolve::BindingIdentity::Bound
+    if context.binding_identity != tcl_binding::var_resolve::BindingIdentity::Bound
         || context.execution_name_policy.is_none()
     {
         return None;
     }
-    let crate::var_resolve::SourceReadConfiguration::Selected(config) =
+    let tcl_binding::var_resolve::SourceReadConfiguration::Selected(config) =
         context.source_read_configuration
     else {
         return None;
@@ -679,13 +683,13 @@ fn original_condition_reads_store_cell(
         .iter()
         .filter_map(|place| {
             (place.cell.is_some() && !place.observed && !place.dynamic)
-                .then(|| crate::var_resolve::canonical_place_key(place))
+                .then(|| tcl_binding::var_resolve::canonical_place_key(place))
                 .flatten()
         })
         .collect::<Vec<_>>();
     for clause in clauses {
         let Some(bindings) =
-            crate::math_function_binding::ExpressionMathBindings::for_module_statement(
+            tcl_binding::math_function_binding::ExpressionMathBindings::for_module_statement(
                 module,
                 clause.condition_span,
             )
@@ -722,10 +726,9 @@ fn original_condition_source_read(
     let registry = ctx.registry?;
     let parent = script.retained_source_tokens_for_statement(decision)?;
     let metadata = parent
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_invocation_metadata_for_module(parent, module, registry)?;
-    let calls = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
+    let calls = tcl_binding::word_subst::checked_original_lifted_calls_with_metadata_context(
         parent,
         ctx.lexer_config(),
         registry,
@@ -733,7 +736,7 @@ fn original_condition_source_read(
     )?;
     for call in calls {
         let tokens = call.tokens.as_ref()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         binding.original_invocation_metadata_for_module(tokens, module, registry)?;
         let site = binding.invocation_site()?;
         let original = site.source.original_lexical_command(
@@ -753,7 +756,7 @@ fn original_condition_source_read(
         // Literal by-name reads are source MAY facts only. Their exact name
         // comes from the same selected original invocation, never call.command.
         if let Some(names) =
-            crate::registry_invocation::original_source_name_roles(registry, tokens)
+            tcl_binding::registry_invocation::original_source_name_roles(registry, tokens)
         {
             for &(argument, role) in names.roles() {
                 if role == tcl_registry::ArgRole::VarRead
@@ -765,7 +768,7 @@ fn original_condition_source_read(
                 }
             }
         }
-        if crate::ir_helpers::original_invocation_possible_name_writes(tokens, registry)
+        if tcl_binding::ir_helpers::original_invocation_possible_name_writes(tokens, registry)
             .is_some_and(|writes| writes.read_names.iter().any(|name| name == variable))
         {
             return Some(());
@@ -802,9 +805,12 @@ fn decision_condition_substitution_touches_var(
         return false;
     };
     clauses.iter().any(|clause| {
-        let embedded =
-            crate::ir_helpers::expression_command_substitutions(&clause.condition, registry, None);
-        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+        let embedded = tcl_binding::ir_helpers::expression_command_substitutions(
+            &clause.condition,
+            registry,
+            None,
+        );
+        let writes = tcl_binding::ir_helpers::variable_write_effects_from_commands(
             embedded.all_commands(),
             registry,
         );
@@ -814,7 +820,7 @@ fn decision_condition_substitution_touches_var(
         // `proc p {} {set x 1; if {[info exists x]} {puts $x}}` prints `1` on
         // tclsh 9.0.4, and the sunk form printed nothing, since the guard then
         // tests a variable the sunk store has not created yet.
-        let reads = crate::ir_helpers::variable_read_effects_from_commands(
+        let reads = tcl_binding::ir_helpers::variable_read_effects_from_commands(
             embedded.all_commands(),
             registry,
         );
@@ -924,7 +930,7 @@ fn script_uses_var(
 ///
 /// `depth` is this recursion's own nesting level (independent of
 /// `walk_script`'s — see [`find_deepest_targets`]'s doc comment). Past
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`], conservatively answers `true`
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`], conservatively answers `true`
 /// ("might use it") rather than descending further: every caller of this
 /// query uses a `true` answer to *decline* an optimisation (skip a sink, or
 /// treat a variable as still-needed), so an unresolved deep answer must
@@ -935,7 +941,7 @@ fn statement_uses_var(
     depth: u32,
     braced_var: tcl_dialect::BracedVarStyle,
 ) -> bool {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
     match stmt {
@@ -1205,7 +1211,7 @@ mod tests {
     /// `propagation`'s `has_intervening_barrier`.
     #[test]
     fn opaque_native_call_blocks_sinking_a_read_across_unknown_writes() {
-        let native = crate::ir::native_call_for_test(b"opaque \xff");
+        let native = tcl_binding::command_binding::ir::native_call_for_test(b"opaque \xff");
         let braced = tcl_dialect::BracedVarStyle::default();
         let sink = Statement::AssignValue {
             span: tcl_lexer::Span::new(0, 12),

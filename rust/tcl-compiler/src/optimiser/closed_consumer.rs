@@ -28,8 +28,9 @@ use tcl_runtime_api::closed_native_consumer::{
 
 use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_source::words::WordExpr;
 use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue};
 
@@ -153,8 +154,9 @@ pub fn prepare_closed_source(
         .source_metadata_input
         .as_ref()
         .ok_or(ClosedSourceRefusal::Source)?;
-    let context = crate::registry_invocation::retained_module_metadata_context(registry, module)
-        .ok_or(ClosedSourceRefusal::Source)?;
+    let context =
+        tcl_binding::registry_invocation::retained_module_metadata_context(registry, module)
+            .ok_or(ClosedSourceRefusal::Source)?;
     if !module.procedures.is_empty()
         || module.top_level.statements.is_empty()
         || module.top_level.statements.len() > MAX_CLOSED_COMMANDS
@@ -270,7 +272,7 @@ fn source_preparation_domain(
                         spelling,
                         source: site,
                     } => {
-                        let calls = crate::word_subst::lifted_calls(Some(&tokens), config);
+                        let calls = tcl_binding::word_subst::lifted_calls(Some(&tokens), config);
                         let [call] = calls.as_slice() else {
                             return Err(ClosedSourceRefusal::Source);
                         };
@@ -322,8 +324,8 @@ fn preparation_operation(
     if !matches!(words.first(), Some(WordExpr::Literal { .. })) {
         return Err(ClosedSourceRefusal::Source);
     }
-    let crate::registry_invocation::RegistryInvocationResolution::Resolved(facts) =
-        crate::registry_invocation::resolve_word_exprs_with_dialect(
+    let tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(facts) =
+        tcl_binding::registry_invocation::resolve_word_exprs_with_dialect(
             registry,
             None,
             words,
@@ -382,7 +384,7 @@ struct PlanBuilder<'a> {
 impl PlanBuilder<'_> {
     fn statement(
         &mut self,
-        script: &crate::ir::Script,
+        script: &tcl_binding::command_binding::ir::Script,
         statement: &Statement,
     ) -> Result<(), ClosedSourceRefusal> {
         use tcl_registry::IntrinsicId;
@@ -397,7 +399,7 @@ impl PlanBuilder<'_> {
             .retained_source_tokens_for_statement(statement)
             .ok_or(ClosedSourceRefusal::Source)?;
         let invocation =
-            crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 self.registry,
                 Some(self.context.as_ref().into()),
                 tokens,
@@ -481,7 +483,7 @@ impl PlanBuilder<'_> {
         use tcl_registry::hooks::LoweringHookId;
         let mut parser = tcl_syntax::expr::parser::ExprParseContext::for_profile(self.profile);
         parser.lexer_grammar = self.config.grammar_over(parser.lexer_grammar);
-        let expressions = crate::word_subst::lifted_source_expressions_with_metadata_context(
+        let expressions = tcl_binding::word_subst::lifted_source_expressions_with_metadata_context(
             Some(tokens),
             self.registry,
             Some(self.context.as_ref().into()),
@@ -516,14 +518,14 @@ impl PlanBuilder<'_> {
         if prepared.tree() != &expression.expression {
             return Err(ClosedSourceRefusal::Source);
         }
-        let calls = crate::word_subst::lifted_calls(Some(tokens), self.config);
+        let calls = tcl_binding::word_subst::lifted_calls(Some(tokens), self.config);
         let [call] = calls.as_slice() else {
             return Err(ClosedSourceRefusal::Source);
         };
         let child = call.tokens.as_ref().ok_or(ClosedSourceRefusal::Source)?;
         original_target(child)?;
         let child_invocation =
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 self.registry,
                 Some(self.context.as_ref().into()),
                 child,
@@ -599,8 +601,7 @@ pub fn optimise_closed_source<'owner, B: ClosedNativeBackend>(
 
 fn original_target(tokens: &CommandTokens) -> Result<(), ClosedSourceRefusal> {
     tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.proved_execution_target())
         .filter(|target| target.registry_backed)
         .map(|_| ())

@@ -32,9 +32,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
-use tcl_compiler::ssa::ValueKey;
 use tcl_compiler::taint::TaintLattice;
 use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
+use tcl_lowering::ssa::ValueKey;
 use tcl_registry::CommandRegistry;
 
 /// Actual compilation owner for a per-body interprocedural taint demand.
@@ -106,8 +106,8 @@ pub struct SummaryDepsKey<'db> {
 pub(super) fn summary_deps_key<'db>(
     db: &'db dyn TclDb,
     capsule: tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule,
-    summaries: &HashMap<tcl_compiler::ir::ProcedureId, ReturnTaintSummary>,
-    known: &HashSet<tcl_compiler::ir::ProcedureId>,
+    summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ReturnTaintSummary>,
+    known: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     dialect: &str,
 ) -> SummaryDepsKey<'db> {
     let inputs =
@@ -238,7 +238,7 @@ pub fn proc_taint_solve<'db>(
         registry,
         cu,
         &lattice_keys,
-        tcl_lsp_core::stated_profile_for_dialect(&dialect),
+        tcl_registry::model::ingress::stated_profile_for_dialect(&dialect),
     ))
 }
 
@@ -247,7 +247,7 @@ fn solve_checks_for_unit<'db>(
     dialect: &str,
     registry: &CommandRegistry,
     cu: CompilationUnit,
-    lattice_keys: &HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,
+    lattice_keys: &HashMap<tcl_binding::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
     dialect_opt: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Arc<CheckSolve> {
     let retained = Arc::new(cu);

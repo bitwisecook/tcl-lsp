@@ -121,18 +121,18 @@ fn stock_process_stdout_is_not_reissued_for_supplied_unknown_history() {
         context.clone(),
         config,
     );
-    let fresh = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
+    let fresh = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         context.commands().facts(),
         &input,
         config,
         Some(input.unit_profile()),
     );
     assert!(fresh.stock_tclsh_stdout.is_some());
-    let inherited = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let inherited = tcl_binding::command_binding::SourceAnalysisEntry {
         stock_tclsh_stdout: None,
         ..fresh.clone()
     };
-    let unknown = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let unknown = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         ..fresh
     };

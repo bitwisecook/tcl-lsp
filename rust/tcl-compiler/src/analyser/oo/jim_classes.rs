@@ -19,9 +19,9 @@
 //! Jim `class` definers, their member calls and the two-word `proc {CLASS member}` form.
 
 use super::super::state::Analyser;
-use super::super::types::{ClassDef, MethodDef};
 use super::{ClassBodyCtx, MemberForm};
-use crate::ir::MethodKind;
+use tcl_binding::command_binding::ir::MethodKind;
+use tcl_binding::declarations::{ClassDef, MethodDef};
 use tcl_lexer::Token;
 use tcl_registry::definer::DefinitionBodyGrammar;
 
@@ -36,14 +36,14 @@ struct OriginalJimClassLists {
 }
 
 fn original_two_word_proc_name(
-    declaration: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-        super::super::types::ProcDef,
+    declaration: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ProcDef,
     >,
 ) -> Option<(
-    crate::signature_scan::scope::SignatureSourceNameInput,
-    crate::signature_scan::scope::SignatureSourceNameInput,
+    tcl_binding::signature_scan::scope::SignatureSourceNameInput,
+    tcl_binding::signature_scan::scope::SignatureSourceNameInput,
 )> {
-    let input = crate::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         declaration.name_input().clone(),
     );
     let children = input.original_list_elements()?;
@@ -56,7 +56,7 @@ fn original_two_word_proc_name(
 fn insert_original_two_word_member(
     class_def: &mut ClassDef,
     member: &str,
-    proc: &super::super::types::ProcDef,
+    proc: &tcl_binding::declarations::ProcDef,
 ) {
     class_def.methods.insert(
         member.to_string(),
@@ -118,14 +118,14 @@ impl Analyser {
         } = call;
         let Some(authored) = cmd_tok
             .and_then(|token| {
-                crate::registry_invocation::source_structure::source_authored_jim_class_at(
+                tcl_binding::registry_invocation::source_structure::source_authored_jim_class_at(
                     &self.source,
                     &self.result,
                     token.span.start(),
                 )
             })
             .filter(|source| {
-                crate::registry_invocation::source_structure::trace_jim_source_option(
+                tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                     "ingress.arguments",
                     source.matches_arguments(args, arg_tokens).then_some(()),
                 )
@@ -195,7 +195,7 @@ impl Analyser {
 
     pub(in super::super) fn retained_source_advice_purpose(
         &self,
-    ) -> Option<crate::command_binding::OriginalInvocationSourcePurpose> {
+    ) -> Option<tcl_binding::command_binding::OriginalInvocationSourcePurpose> {
         let input = self
             .resolved_input
             .as_ref()
@@ -206,10 +206,11 @@ impl Analyser {
         }
         let context = self.analysis_context();
         let registry = context.commands();
-        let metadata = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            registry.facts(),
-            input,
-        )?;
+        let metadata =
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                registry.facts(),
+                input,
+            )?;
         self.head_identities
             .source_bindings_ref()
             .original_source_entry_purpose(
@@ -221,7 +222,7 @@ impl Analyser {
     }
 
     fn original_jim_class_lists(
-        original: &crate::command_binding::OriginalAuthoredJimClass,
+        original: &tcl_binding::command_binding::OriginalAuthoredJimClass,
     ) -> OriginalJimClassLists {
         OriginalJimClassLists {
             bases_dynamic: original.bases_unknown(),
@@ -274,7 +275,7 @@ impl Analyser {
                 .filter_map(|procedure| {
                     let (input, member) = original_two_word_proc_name(procedure)?;
                     let reference =
-                        crate::registry_invocation::source_structure::source_class_reference_at(
+                        tcl_binding::registry_invocation::source_structure::source_class_reference_at(
                             &self.source,
                             &self.result,
                             original.declaration().factory().site().offset,
@@ -291,7 +292,7 @@ impl Analyser {
             return;
         }
         if self.retained_source_advice_purpose()
-            != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+            != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
         {
             return;
         }
@@ -322,7 +323,7 @@ impl Analyser {
         &self,
         site_offset: u32,
     ) -> Option<(String, String)> {
-        use crate::registry_invocation::source_structure as structure;
+        use tcl_binding::registry_invocation::source_structure as structure;
         let construction =
             structure::source_handle_construction_at(&self.source, &self.result, site_offset)?;
         let offset = construction.construction().words.first()?.span().start();
@@ -361,14 +362,14 @@ impl Analyser {
         command_token: Token,
     ) -> bool {
         if let Some(call) =
-            crate::registry_invocation::source_structure::source_authored_jim_call_at(
+            tcl_binding::registry_invocation::source_structure::source_authored_jim_call_at(
                 &self.source,
                 &self.result,
                 command_token.span.start(),
             )
         {
             let Some(mut class) =
-                crate::registry_invocation::source_structure::trace_jim_source_option(
+                tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                     "jim.member.metadata",
                     call.metadata(&self.result).cloned(),
                 )
@@ -393,7 +394,7 @@ impl Analyser {
             if !grammar.profile.members_are_two_word_commands() {
                 return false;
             }
-            if crate::registry_invocation::source_structure::trace_jim_source_option(
+            if tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                 "jim.member.arguments",
                 super::super::original_definer::logical_arguments_match(
                     call.original_words(),
@@ -467,10 +468,12 @@ impl Analyser {
         if arg_tokens.len() != args.len() {
             return false;
         }
-        let Some(member) = crate::registry_invocation::source_structure::trace_jim_source_option(
-            "jim.member.row",
-            grammar.member(keyword),
-        ) else {
+        let Some(member) =
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
+                "jim.member.row",
+                grammar.member(keyword),
+            )
+        else {
             return false;
         };
         self.retain_original_inline_member_metadata(
@@ -524,16 +527,18 @@ impl Analyser {
     pub(in super::super) fn record_two_word_proc_member(
         &mut self,
         proc_name: &str,
-        proc: &super::super::types::ProcDef,
+        proc: &tcl_binding::declarations::ProcDef,
         scope_path: &[usize],
     ) {
-        let Some(purpose) = crate::registry_invocation::source_structure::trace_jim_source_option(
-            "jim.raw_member.purpose",
-            self.retained_source_advice_purpose(),
-        ) else {
+        let Some(purpose) =
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
+                "jim.raw_member.purpose",
+                self.retained_source_advice_purpose(),
+            )
+        else {
             return;
         };
-        if purpose != crate::command_binding::OriginalInvocationSourcePurpose::Logical {
+        if purpose != tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical {
             let original_offset =
                 self.result
                     .original_procedure_declarations()
@@ -554,14 +559,14 @@ impl Analyser {
                         && original.metadata().source_name == proc.source_name)
                         .then_some(())?;
                     let (input, member) =
-                        crate::registry_invocation::source_structure::trace_jim_source_option(
+                        tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                             "jim.raw_member.name_children",
                             original_two_word_proc_name(original),
                         )?;
                     let reference =
-                        crate::registry_invocation::source_structure::trace_jim_source_option(
+                        tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                             "jim.raw_member.class_reference",
-                            crate::registry_invocation::source_structure::source_class_reference_at(
+                            tcl_binding::registry_invocation::source_structure::source_class_reference_at(
                                 &self.source,
                                 &self.result,
                                 original.declaration_site().offset,
@@ -571,7 +576,7 @@ impl Analyser {
                     Some((reference, member, original.clone()))
                 });
             if let Some((reference, member, procedure)) =
-                crate::registry_invocation::source_structure::trace_jim_source_option(
+                tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                     "jim.raw_member.selected",
                     selected,
                 )
@@ -595,27 +600,27 @@ impl Analyser {
     fn record_authored_jim_procedure_members_at(
         &mut self,
         offset: u32,
-        expected: Option<&super::super::types::ProcDef>,
+        expected: Option<&tcl_binding::declarations::ProcDef>,
         scope_path: &[usize],
     ) -> bool {
         let Some(references) =
-            crate::registry_invocation::source_structure::trace_jim_source_option(
+            tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                 "jim.own_member.recipes",
-                crate::registry_invocation::source_structure::source_authored_jim_procedure_members_at(
+                tcl_binding::registry_invocation::source_structure::source_authored_jim_procedure_members_at(
                     &self.source, &self.result, offset,
                 ),
             )
         else {
             return false;
         };
-        let _ = crate::registry_invocation::source_structure::trace_jim_source_option(
+        let _ = tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
             "jim.own_member.recipes_nonempty",
             (!references.is_empty()).then_some(()),
         );
         let mut recorded = false;
         for reference in references {
             let Some(procedure) =
-                crate::registry_invocation::source_structure::trace_jim_source_option(
+                tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                     "jim.own_member.procedure",
                     reference.source_procedure(&self.result),
                 )
@@ -626,7 +631,7 @@ impl Analyser {
                 continue;
             }
             let Some(canonical) =
-                crate::registry_invocation::source_structure::trace_jim_source_option(
+                tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                     "jim.own_member.class",
                     reference.class_metadata(&self.result),
                 )
@@ -635,7 +640,7 @@ impl Analyser {
             };
             let mut class = canonical.clone();
             let Some(metadata) =
-                crate::registry_invocation::source_structure::trace_jim_source_option(
+                tcl_binding::registry_invocation::source_structure::trace_jim_source_option(
                     "jim.own_member.association",
                     self.original_authored_jim_procedure_member(
                         &reference,
@@ -660,10 +665,10 @@ impl Analyser {
 
     fn add_original_two_word_member(
         &mut self,
-        reference: &crate::command_binding::OriginalSourceClassReference,
-        member: &crate::signature_scan::scope::SignatureSourceNameInput,
-        procedure: &crate::signature_scan::original_name::SourceDeclarationMetadata<
-            super::super::types::ProcDef,
+        reference: &tcl_binding::command_binding::OriginalSourceClassReference,
+        member: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
+        procedure: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
         scope_path: &[usize],
     ) {
@@ -696,7 +701,7 @@ impl Analyser {
         &mut self,
         class_q: &str,
         member: &str,
-        proc: &super::super::types::ProcDef,
+        proc: &tcl_binding::declarations::ProcDef,
         scope_path: &[usize],
     ) {
         if !self

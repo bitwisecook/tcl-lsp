@@ -172,7 +172,7 @@ command instead.
 
 The master optimiser toggle (`tclLsp.optimiser.enabled` / `optimiser.enabled`)
 also controls O124.  Every one of these routes is decided in one place, the
-diagnostic policy step (`rust/tcl-lsp-core/src/diagnostic_policy.rs`): the
+diagnostic policy step (`rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`): the
 settings as its per-code decision (`OptimiserPolicy::disabled`), the inline
 comment as its directive step, and the master toggle as its optimiser gate.
 
@@ -207,7 +207,7 @@ comment as its directive step, and the master toggle as its optimiser gate.
 - `rust/tcl-core-types/src/diag_code.rs` — the `O124` row and its `Dce` category
 - `rust/tcl-compiler/src/interprocedural.rs` — the `ProcSummary` call graph the pass walks
 - `rust/tcl-compiler/src/optimiser/helpers/spans.rs` — `full_rewrite_span`
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply` (per-code and master toggles)
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply` (per-code and master toggles)
 - `editors/vscode/package.json` — VS Code toggle
 - `editors/jetbrains/src/main/kotlin/com/tcllsp/jetbrains/settings/` — JetBrains toggle (`optimiserO124`)
 

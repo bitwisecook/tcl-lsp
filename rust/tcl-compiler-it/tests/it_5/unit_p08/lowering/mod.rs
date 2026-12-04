@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::lowering`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::lowering`'s moved tests (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use std::collections::{HashMap, HashSet};
-pub(crate) use tcl_compiler::alias::CommandAliasMap;
-pub(crate) use tcl_compiler::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
-pub(crate) use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
-pub(crate) use tcl_compiler::ir::MethodKind;
-pub(crate) use tcl_compiler::ir::{
+pub(crate) use tcl_binding::command_binding::ir::MethodKind;
+pub(crate) use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement,
 };
-pub(crate) use tcl_compiler::lowering::*;
+pub(crate) use tcl_binding::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
+pub(crate) use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
 pub(crate) use tcl_lexer::TokenType;
+pub(crate) use tcl_lowering::lowering::*;
+pub(crate) use tcl_model::alias::CommandAliasMap;
 pub(crate) use tcl_registry::CommandRegistry;
 pub(crate) use tcl_registry::events::IrulesExecutionContext;
 pub(crate) use tcl_source::segment::SegmentedCommand;
@@ -52,14 +52,20 @@ pub(crate) trait UniqueMethodDisplay {
     fn unique_display(
         &self,
         label: &str,
-    ) -> Option<(tcl_compiler::ir::ProcedureId, &tcl_compiler::ir::MethodDef)>;
+    ) -> Option<(
+        tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::MethodDef,
+    )>;
 }
 
-impl UniqueMethodDisplay for tcl_compiler::ir::MethodInventory {
+impl UniqueMethodDisplay for tcl_binding::command_binding::ir::MethodInventory {
     fn unique_display(
         &self,
         label: &str,
-    ) -> Option<(tcl_compiler::ir::ProcedureId, &tcl_compiler::ir::MethodDef)> {
+    ) -> Option<(
+        tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::MethodDef,
+    )> {
         let mut matches = self
             .into_iter()
             .filter(|(_, method)| method.reporting_label() == label);

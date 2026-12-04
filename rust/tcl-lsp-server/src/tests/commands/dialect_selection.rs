@@ -118,7 +118,10 @@ async fn a_session_dialect_override_survives_a_config_pull() {
         .apply_global_config(&serde_json::json!({ "dialect": "tcl9.0" }))
         .await
         .unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
     // … and must leave the override in force.
     assert_eq!(
         backend.session_dialect().await,
@@ -144,7 +147,15 @@ async fn a_session_dialect_override_rejects_an_unknown_dialect() {
         .expect("override command")
         .expect("a reply");
     assert_eq!(reply["success"], serde_json::json!(false), "{reply}");
-    assert!(backend.session_dialect_override.lock().await.is_none());
+    assert!(
+        backend
+            .session
+            .dialects
+            .session_dialect_override
+            .lock()
+            .await
+            .is_none()
+    );
 }
 
 /// The override sits in the session-fallback tier, so it reaches a document
@@ -238,7 +249,15 @@ async fn a_document_dialect_override_is_released_by_a_null_argument() {
         "tcl8.6",
         "a cleared document resolves normally again",
     );
-    assert!(backend.document_dialect_overrides.lock().await.is_empty());
+    assert!(
+        backend
+            .session
+            .dialects
+            .document_dialect_overrides
+            .lock()
+            .await
+            .is_empty()
+    );
 }
 
 /// A missing URI and an unknown dialect are both reported rather than
@@ -262,5 +281,13 @@ async fn a_document_dialect_override_rejects_bad_arguments() {
         .expect("command")
         .expect("a reply");
     assert_eq!(unknown["success"], serde_json::json!(false), "{unknown}");
-    assert!(backend.document_dialect_overrides.lock().await.is_empty());
+    assert!(
+        backend
+            .session
+            .dialects
+            .document_dialect_overrides
+            .lock()
+            .await
+            .is_empty()
+    );
 }

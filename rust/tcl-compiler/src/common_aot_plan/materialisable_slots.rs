@@ -24,13 +24,14 @@ use super::closed_program_coverage::{
 use super::{CommonAotEnvironment, SsaValueIdentity};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
-use crate::ir::Procedure;
 use crate::representation_plan::{SharingState, VarStorage};
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use crate::ssa::ValueKey;
 use crate::types::{TypeLattice, TypeShape, type_join};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use tcl_binding::command_binding::ir::Procedure;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::ValueKey;
 use tcl_values::lattice::LatticeValue;
 
 /// One materialisable SSA slot authorised by common analysis.
@@ -67,7 +68,7 @@ pub enum MaterialisableSlotAuthority {
     SourceFormal {
         /// Original declaration, counted arguments and declaration compiler purpose.
         declaration: std::sync::Arc<
-            crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots,
+            tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots,
         >,
         /// Exact local activation represented by SSA.
         cell: tcl_names::variable::VariableCellKey,
@@ -188,7 +189,10 @@ fn ssa_value_keys(function: &FunctionUnit, proc_def: Option<&Procedure>) -> BTre
 pub(super) fn collect_materialisable_slots(
     unit: &CompilationUnit,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
-    propagated: &HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    propagated: &HashMap<
+        (tcl_binding::command_binding::ir::ProcedureId, usize),
+        Option<TypeLattice>,
+    >,
     config: SemanticOptimisationConfig,
     environment: CommonAotEnvironment,
     closed_program_coverage: &ClosedProgramCoverageDecision,
@@ -280,7 +284,8 @@ struct MaterialisableInputs<'a> {
     pub(super) summary: Option<&'a ProcEscapeSummary>,
     local_slots: &'a BTreeMap<String, u32>,
     sealed_cells: Option<&'a [tcl_names::variable::VariableCellKey]>,
-    pub(super) propagated: &'a HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    pub(super) propagated:
+        &'a HashMap<(tcl_binding::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
     intervals: &'a HashMap<ValueKey, Interval>,
     pub(super) enabled: bool,
     pub(super) environment: CommonAotEnvironment,
@@ -331,11 +336,11 @@ fn native_frame_slot_allocation(
 fn materialisable_slot_allocation(
     input: &MaterialisableInputs<'_>,
 ) -> Option<(u32, MaterialisableSlotAuthority)> {
-    use crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots;
+    use tcl_binding::command_binding::argument_slots::OriginalDeclaredProcedureArgumentSlots;
     use tcl_names::variable::VariableCellKey;
     let cell = input.function.ssa.cell_key(input.key.0)?;
     if std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level))
-        && input.unit.ir_module.source_entry.native_entry.is_some()
+        && input.unit.ir_module.source_entry().native_entry.is_some()
     {
         return native_frame_slot_allocation(input, cell);
     }

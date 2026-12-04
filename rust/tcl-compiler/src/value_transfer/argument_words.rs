@@ -19,17 +19,14 @@
 //! An invocation's arguments as source words: operand sources, call and case-list words, and the resolver's view over them.
 
 use super::ArgWord;
-use crate::ir::CommandTokens;
 use std::borrow::Cow;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::source_word_plans::word_of;
 use tcl_lexer::{LexerConfig, Span, TokenType};
+use tcl_lowering::word_values::{literal_token_value, recorded_word_value};
 use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::value_transfer::{
-    AnalysisInputs, CaseArms, FactDomain, FactView, InvocationLayout, OperandView,
-    ResolvedInvocationView,
-};
-use tcl_registry::{
-    ArgRole, InvocationWord, InvocationWordKind, ResolvedInvocation, SemanticOperationId,
-};
+use tcl_registry::value_transfer::{AnalysisInputs, CaseArms, FactDomain, FactView};
+use tcl_registry::{InvocationWord, InvocationWordKind, SemanticOperationId};
 use tcl_syntax::word_rules::WordValueRules;
 
 /// The commands a typed statement stands for: every registry command whose
@@ -56,72 +53,6 @@ pub(super) fn amount_word((text, braced): (&str, bool)) -> InvocationWord<'_> {
     } else {
         word_of(text)
     }
-}
-
-/// The source-word classification of one operand text: a literal unless
-/// it substitutes.
-pub(super) fn word_of(text: &str) -> InvocationWord<'_> {
-    if text.contains('$') || text.contains('[') {
-        InvocationWord::Dynamic
-    } else {
-        InvocationWord::Literal(text)
-    }
-}
-
-/// A single-token literal word's value as Tcl substitutes it: a bare or
-/// quoted word (`Esc`) under the document's escape grammar, a braced word
-/// (`Str`) with its backslash-newlines collapsed. The const-fold engine
-/// (`const_subst.rs`) cooks a literal word by this same rule, so a
-/// declared route and the engine read one value for one word; `None` for
-/// any other token kind. A word's raw spelling is not its value: `"a\tb"`
-/// is three characters and `{$x}` is not a read of `x`.
-pub(crate) fn literal_token_value<'t>(
-    text: &'t str,
-    kind: TokenType,
-    config: &LexerConfig,
-) -> Option<Cow<'t, str>> {
-    match kind {
-        TokenType::Esc => Some(tcl_lexer::backslash_subst_in(text, config.escapes)),
-        TokenType::Str => Some(WordValueRules::from_config(config).collapse_braced_word(text)),
-        _ => None,
-    }
-}
-
-/// The value of a word a case-list statement recorded as `text`, when the
-/// source states one: a braced word is its content with backslash-newlines
-/// collapsed; a bare or quoted word with nothing to substitute is its escapes
-/// decoded under the document's grammar; `None` for a word that substitutes.
-/// The one decoder of a recorded word, read by the selection's arguments
-/// ([`switch_arguments`]) and by the flattened `switch` chain's operands, so
-/// the two cannot read one word two ways: `a\nb` is three characters and
-/// `{a\b}` is three characters, whichever way the statement is analysed.
-pub(crate) fn recorded_word_value<'t>(
-    text: &'t str,
-    braced: bool,
-    config: &LexerConfig,
-) -> Option<Cow<'t, str>> {
-    if braced {
-        return Some(WordValueRules::from_config(config).collapse_braced_word(text));
-    }
-    (!substitutes(text)).then(|| tcl_lexer::backslash_subst_in(text, config.escapes))
-}
-
-/// Whether a bare or quoted word still has a substitution to make: a `$` or
-/// `[` that no backslash escapes, so `a\$b` is the literal `a$b`. A backslash
-/// escapes the byte after it, and all three bytes are ASCII, so walking bytes
-/// never splits a character.
-pub(super) fn substitutes(text: &str) -> bool {
-    let mut bytes = text.bytes();
-    while let Some(byte) = bytes.next() {
-        match byte {
-            b'\\' => {
-                bytes.next();
-            }
-            b'$' | b'[' => return true,
-            _ => {}
-        }
-    }
-    false
 }
 
 /// What the source says about how an operand's word substitutes, for the
@@ -309,7 +240,10 @@ pub(super) fn switch_arguments<'t>(
 /// site there names the same one — the canonical command a
 /// `Statement::Switch`, which keeps no resolved name of its own, was lowered
 /// for.
-pub(super) fn binding_at(cfg: &crate::cfg::Function, span: Span) -> Option<&str> {
+pub(super) fn binding_at(
+    cfg: &tcl_binding::command_binding::cfg::Function,
+    span: Span,
+) -> Option<&str> {
     let mut identities = cfg
         .command_binding_sites
         .iter()
@@ -338,65 +272,5 @@ pub(super) fn plan_clause_count(
             let elements = rules.split_list(&text).ok()?.len();
             elements.is_multiple_of(2).then_some(elements / 2)
         }
-    }
-}
-
-/// The resolver's projection of `resolved` over `texts`: the canonical
-/// names, the layout, and the operands with their kinds and roles. Roles
-/// come from the effective descriptor — the resolver over literal words,
-/// else the static roles — as the resolver's owned facts compute them.
-pub(crate) fn view_of<'a>(
-    resolved: &ResolvedInvocation<'_, '_>,
-    texts: &[&'a str],
-    words: &[InvocationWord<'a>],
-    layout: InvocationLayout<'a>,
-) -> ResolvedInvocationView<'a> {
-    let semantics = &resolved.semantics;
-    let offset = semantics.argument_offset;
-    let literals: Option<Vec<&str>> = words.iter().map(|w| w.literal()).collect();
-    let roles: Vec<(u8, ArgRole)> = if semantics.arg_role_layout_resolver.is_some()
-        || semantics.arg_role_count_resolver.is_some()
-    {
-        // A layout resolver reads the structured operands themselves
-        // (`unset ?-nocomplain? ?--? name…`), and a count resolver only how
-        // many there are (`scan string format ?varName …?`), so the roles
-        // are the registry's own projection of this invocation.
-        resolved.argument_roles().0
-    } else {
-        match (semantics.arg_role_resolver, literals) {
-            (Some(role_resolver), Some(literals)) => literals
-                .get(offset..)
-                .map_or_else(|| semantics.arg_roles.to_vec(), role_resolver),
-            _ => semantics.arg_roles.to_vec(),
-        }
-    };
-    let role_at = |index: usize| {
-        index
-            .checked_sub(offset)
-            .and_then(|i| u8::try_from(i).ok())
-            .and_then(|i| roles.iter().find(|(at, _)| *at == i).map(|(_, role)| *role))
-    };
-    let operands = texts
-        .iter()
-        .zip(words)
-        .enumerate()
-        .map(|(index, (text, word))| OperandView {
-            text,
-            kind: word.kind(),
-            role: role_at(index),
-        })
-        .collect();
-    ResolvedInvocationView {
-        canonical_command: resolved.canonical_command,
-        subcommand: match resolved.subcommand {
-            tcl_registry::SubcommandResolution::Exact(sub)
-            | tcl_registry::SubcommandResolution::UniquePrefix(sub) => Some(sub.canonical_name),
-            _ => None,
-        },
-        form: resolved.form.as_ref().map(|form| form.name),
-        layout,
-        operands,
-        argument_offset: offset,
-        arity: Some(semantics.arity),
     }
 }

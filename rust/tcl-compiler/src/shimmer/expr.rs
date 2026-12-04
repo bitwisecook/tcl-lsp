@@ -38,12 +38,12 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::lattice::LatticeValue;
 
@@ -118,7 +118,9 @@ pub(crate) fn find_expr_shimmers_with_context(
                     let mut ctx = ExprShimmerCtx {
                         types: block_types,
                         values,
-                        source: crate::ssa::SsaSourceView::at_statement(ssa, block_id, index),
+                        source: tcl_lowering::ssa::SsaSourceView::at_statement(
+                            ssa, block_id, index,
+                        ),
                         folded,
                         commit: &commit_walker,
                         stmt_span: *span,
@@ -134,7 +136,7 @@ pub(crate) fn find_expr_shimmers_with_context(
                 // `puts [expr {$d % 2}]`. The lowerer turns a *statement* `expr`
                 // into the node above but leaves a nested one as opaque
                 // argument text,
-                // so it is lifted and parsed here (see [`crate::word_subst`]).
+                // so it is lifted and parsed here (see [`tcl_binding::word_subst`]).
                 // Operands retain the nested expression's original source base
                 // and each read's actual place/version snapshot.
                 //
@@ -160,7 +162,9 @@ pub(crate) fn find_expr_shimmers_with_context(
                         let mut ctx = ExprShimmerCtx {
                             types: block_types,
                             values,
-                            source: crate::ssa::SsaSourceView::at_statement(ssa, block_id, index),
+                            source: tcl_lowering::ssa::SsaSourceView::at_statement(
+                                ssa, block_id, index,
+                            ),
                             folded,
                             commit: &commit_walker,
                             // The substitution's own extent, so the report
@@ -260,7 +264,7 @@ fn collect_terminator_shimmers(
     let mut ctx = ExprShimmerCtx {
         types: walk.types,
         values: walk.values,
-        source: crate::ssa::SsaSourceView::at_terminator(walk.ssa, walk.block_id),
+        source: tcl_lowering::ssa::SsaSourceView::at_terminator(walk.ssa, walk.block_id),
         folded: walk.folded,
         commit: walk.commit,
         stmt_span: span.unwrap_or_else(|| Span::new(0, 0)),
@@ -285,7 +289,7 @@ struct ExprShimmerCtx<'a> {
     /// a pure operand that is a valid instance of the required type converts for
     /// free, so it must not be flagged (see [`is_free_first_conversion`]).
     values: &'a HashMap<ValueKey, LatticeValue>,
-    source: crate::ssa::SsaSourceView<'a>,
+    source: tcl_lowering::ssa::SsaSourceView<'a>,
     folded: &'a HashMap<ValueKey, crate::value_transfer::FoldedType>,
     /// Committed-intrep state just before this statement ([`super::commit`]) —
     /// an operand whose value already committed a different intrep on every
@@ -294,11 +298,11 @@ struct ExprShimmerCtx<'a> {
     commit: &'a super::commit::CommitWalker<'a>,
     stmt_span: Span,
     /// Absolute source offset of the expression text's first byte, when it
-    /// is a verbatim source slice (see [`crate::ir::IfClause::condition_base`]).
+    /// is a verbatim source slice (see [`tcl_binding::command_binding::ir::IfClause::condition_base`]).
     /// Maps AST leaf offsets to absolute operand spans; `None` falls back to
     /// anchoring at `stmt_span`.
     expr_base: Option<u32>,
-    executed_source: Option<&'a crate::command_binding::ExecutedExpressionSource>,
+    executed_source: Option<&'a tcl_binding::command_binding::ExecutedExpressionSource>,
     in_loop: bool,
     seen: &'a mut HashSet<(Span, String)>,
     out: &'a mut Vec<ShimmerWarning>,
@@ -324,7 +328,7 @@ impl ExprShimmerCtx<'_> {
         )
     }
 
-    fn read_variable(&self, node: &ExprNode) -> Option<crate::ssa::SsaReadReference> {
+    fn read_variable(&self, node: &ExprNode) -> Option<tcl_lowering::ssa::SsaReadReference> {
         if let Some(source) = self.executed_source {
             self.source.read_executed_expression_variable(node, source)
         } else {

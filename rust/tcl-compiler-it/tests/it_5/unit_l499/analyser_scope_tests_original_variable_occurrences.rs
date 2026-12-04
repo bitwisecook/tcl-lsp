@@ -25,8 +25,8 @@ use tcl_compiler::analyser::Analyser;
 // Implementation contract: naming.variable.byte-cell-correspondence
 // docs/design/analysis/name-resolution-proofs/variable.byte-cell-correspondence.md
 fn qualified_variable_inputs_keep_document_units_and_producer_kind() {
+    use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
     crate::install_surfaces();
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "namespace eval N {}; set {::N::v\0tail} 1; puts ${::N::v\0tail}";
         let result = Analyser::new().analyse(source, dialect);

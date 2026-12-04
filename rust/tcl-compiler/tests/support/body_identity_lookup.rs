@@ -16,18 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::ir::ProcedureId;
+use tcl_binding::command_binding::ir::ProcedureId;
 
 pub trait FixtureBody {
     fn fixture_display(&self) -> &str;
 }
 
-impl FixtureBody for tcl_compiler::ir::Procedure {
+impl FixtureBody for tcl_binding::command_binding::ir::Procedure {
     fn fixture_display(&self) -> &str {
         &self.qualified_name
     }
 }
-impl FixtureBody for tcl_compiler::cfg::Function {
+impl FixtureBody for tcl_binding::command_binding::cfg::Function {
     fn fixture_display(&self) -> &str {
         &self.name
     }

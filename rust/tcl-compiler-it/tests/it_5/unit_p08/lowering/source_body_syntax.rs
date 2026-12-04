@@ -45,11 +45,11 @@ mod tests {
         source: &str,
         input: &tcl_model::input::ResolvedAnalysisInput,
         cache: &SourceBodySyntaxCache<'_>,
-    ) -> tcl_compiler::ir::Module {
+    ) -> tcl_binding::command_binding::ir::Module {
         // The cache serves unentered declarations, which need explicit unknown
         // history; no entry means a fresh interpreter that defines them.
         let entry =
-            tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(input);
+            tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(input);
         let mut lowerer = Lowerer::with_config(
             input.borrowed_context_registry().commands().facts(),
             input.lexer_config(),
@@ -57,18 +57,18 @@ mod tests {
         .with_resolved_analysis_input(input.clone())
         .with_source_body_syntax_cache(cache);
         lowerer.set_source_analysis_options(entry.options());
-        tcl_compiler::lowering::lower_to_ir_with(lowerer, source)
+        tcl_lowering::lowering::lower_to_ir_with(lowerer, source)
     }
 
     /// Each of the three declarations keeps its own body unit: one generic
     /// `puts` call with no executed source or native admission.
-    fn current_receipts(module: &tcl_compiler::ir::Module) {
-        assert_eq!(module.original_native_declaration_body_units.len(), 3);
-        for id in module.original_native_declaration_body_units.keys() {
+    fn current_receipts(module: &tcl_binding::command_binding::ir::Module) {
+        assert_eq!(module.facts.original_native_declaration_body_units.len(), 3);
+        for id in module.facts.original_native_declaration_body_units.keys() {
             assert!(module.procedure_ids.owns(*id));
             let procedure = module.body_units.get(id).unwrap();
             assert!(procedure.body.executed_source.is_none());
-            assert!(procedure.body.native_compilation_admission.is_none());
+            assert!(procedure.body.facts.native_compilation_admission.is_none());
             let [
                 Statement::Call {
                     command,
@@ -170,12 +170,15 @@ mod tests {
             "proc f {} {puts {*}{a b}}\n",
             "proc f {words} {puts {*}$words}\n",
         ] {
-            let module = tcl_compiler::lowering::lower_to_ir_with(
+            let module = tcl_lowering::lowering::lower_to_ir_with(
                 Lowerer::with_config(registry.facts(), tcl_lexer::LexerConfig::default())
                     .with_source_body_syntax_cache(&cache),
                 source,
             );
-            assert_eq!(module.original_authored_declaration_body_units.len(), 1);
+            assert_eq!(
+                module.facts.original_authored_declaration_body_units.len(),
+                1
+            );
             assert_eq!(
                 requests.replace(0),
                 0,
@@ -202,7 +205,7 @@ mod tests {
         ] {
             let module = build(source, &input, &cache);
             assert_eq!(
-                module.original_native_declaration_body_units.len(),
+                module.facts.original_native_declaration_body_units.len(),
                 1,
                 "{source}"
             );

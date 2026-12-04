@@ -213,7 +213,7 @@ The segmenter builds the CST once per region and derives from it; the
 lowerer re-segments each nested braced body it descends into
 (`segment_commands_with_offset_and_config`), which builds a CST for that
 region.  One scanner lexes for itself: `var_refs`
-(`rust/tcl-compiler/src/var_refs.rs`) lexes at base offset 0 — it extracts
+(`rust/tcl-binding/src/var_refs.rs`) lexes at base offset 0 — it extracts
 position-independent variable names — behind a bounded LRU keyed by scanned
 text and scan mode, shared across the SSA / GVN / interprocedural scanners and
 across documents.  There is no shared tokenisation memo.

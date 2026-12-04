@@ -29,8 +29,8 @@ use std::sync::{Arc, Mutex};
 use tcl_registry::facts::FactView;
 
 use super::{Analyser, AnalysisResult};
-use crate::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
 use crate::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
+use tcl_binding::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySnapshot;
@@ -229,6 +229,25 @@ impl ReportOutputCorrespondence<'_> {
         Arc::ptr_eq(left, self.left_owner) && Arc::ptr_eq(right, self.right_owner)
     }
 }
+impl tcl_binding::command_binding::body_report::ReportOutputPair
+    for ReportOutputCorrespondence<'_>
+{
+    fn analyses(
+        &self,
+    ) -> (
+        &dyn tcl_binding::command_binding::BodyReport,
+        &dyn tcl_binding::command_binding::BodyReport,
+    ) {
+        (self.left, self.right)
+    }
+    fn analysis_owners(
+        &self,
+        left: &Arc<OriginalSourceAnalysisOwner>,
+        right: &Arc<OriginalSourceAnalysisOwner>,
+    ) -> bool {
+        Self::analysis_owners(self, left, right)
+    }
+}
 
 // Borrowed current captures keep the same Result and original return path.
 fn trace_capture_result<T, E>(value: Result<T, E>, stage: &str) -> Result<T, E> {
@@ -290,7 +309,7 @@ impl ActualReportCapture {
             trace_capture_option(bindings.original_analysis_owner(), "capture.realm-owner")?;
         let module = &unit.ir_module;
         let positioned = trace_capture_option(
-            module.retained_source_bindings.as_ref(),
+            module.facts.retained_source_bindings.as_ref(),
             "capture.retained-module",
         )?;
         let module_bindings = trace_capture_option(

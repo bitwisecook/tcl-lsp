@@ -158,8 +158,8 @@ fn the_shared_lattice_declines_a_renamed_head() {
 /// declaration stays local.
 #[test]
 fn a_qualified_nested_cell_update_is_a_global_write() {
-    use tcl_compiler::cfg_builder::global_write_info::detect_global_write_procs;
-    use tcl_compiler::lowering::lower_to_ir;
+    use tcl_lowering::cfg_builder::global_write_info::detect_global_write_procs;
+    use tcl_lowering::lowering::lower_to_ir;
     crate::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
     for body in ["set y [incr ::hits]", "set y [expr {[incr ::hits] + 1}]"] {

@@ -193,10 +193,31 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// Tcl 8.6's `string repeat` uses `Tcl_GetIntFromObj`, while the other
+/// releases use the wider integer conversion modelled by command core.
+pub(crate) fn prepare_repeat_count(
+    vm: &mut Vm,
+    count: &Value,
+) -> Result<i64, tcl_cmd_core::CmdError> {
+    if vm.authored_numeric_context().is_none()
+        && vm.native_invocation_dialect().tcl_version == Some(tcl_dialect::TclVersion::V8_6)
+    {
+        let ops = crate::interp::native_numeric_ops::OriginalNumericOps::entered(vm)?;
+        return match ops.getter_value(
+            count,
+            tcl_syntax::scalar_getter::NativeScalarGetterKind::Int,
+        )? {
+            tcl_syntax::scalar_getter::NativeScalarGetterValue::Wide(value) => Ok(value),
+            _ => Err(tcl_syntax::value::ValueError::ScalarNumericInputUnavailable.into()),
+        };
+    }
+    tcl_cmd_core::string::prepare_repeat_count(vm, count)
+}
+
 /// Normalize once before charging the actual byte allocation. In particular,
 /// Jim's expression count cannot bypass the budget with an integer parse miss.
 fn string_repeat(vm: &mut Vm, s: &Value, count: &Value) -> Completion<Value> {
-    let n = match tcl_cmd_core::string::prepare_repeat_count(vm, count) {
+    let n = match prepare_repeat_count(vm, count) {
         Ok(n) => n,
         Err(error) => return crate::command::completion_from_cmd_error(vm, error),
     };

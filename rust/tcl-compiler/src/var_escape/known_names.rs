@@ -24,7 +24,8 @@
 
 use std::collections::HashSet;
 
-use crate::ir::{Script, Statement};
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Collect every variable name written, read, declared, or
 /// otherwise mentioned by *body*. The result seeds
@@ -77,12 +78,11 @@ fn visit(
         if let Some(tokens) = body.retained_source_tokens_for_statement(statement)
             && let Some(registry) = registry.or_else(|| {
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.retained_registry_for_tokens(tokens))
             })
             && let Some(source) =
-                crate::registry_invocation::original_source_name_roles(registry, tokens)
+                tcl_binding::registry_invocation::original_source_name_roles(registry, tokens)
         {
             inventory.unknown_residual |= source.has_unknown_residual();
             for &(argument, role) in source.roles() {
@@ -120,12 +120,13 @@ fn visit(
         if let Some(tokens) = body.retained_source_tokens_for_statement(statement)
             && let Some(registry) = registry.or_else(|| {
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.retained_registry_for_tokens(tokens))
             })
             && let Some(candidates) =
-                crate::registry_invocation::original_authored_body_name_candidates(tokens, registry)
+                tcl_binding::registry_invocation::original_authored_body_name_candidates(
+                    tokens, registry,
+                )
         {
             inventory.names.extend(candidates.names);
             inventory.unknown_residual |= candidates.unknown_residual;

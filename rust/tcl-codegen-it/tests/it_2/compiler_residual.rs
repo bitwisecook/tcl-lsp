@@ -82,13 +82,13 @@ mod common;
 use common::command_tokens;
 
 use tcl_codegen::codegen::{CodegenCtx, FunctionAsm, Op, Operand, codegen_module};
-use tcl_compiler::cfg_builder::build_cfg_codegen;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::var_escape::{
     EscapeTag, ProcEscapeSummary, analyse_var_escape, analyse_var_escape_cu,
 };
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -1185,7 +1185,7 @@ fn reg_static() -> &'static CommandRegistry {
 
 /// CFG/SSA (codegen frame-analysis) summaries, interprocedural on.
 struct EscapeSummaries {
-    module: tcl_compiler::Module,
+    module: tcl_binding::command_binding::ir::Module,
     by_body: HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
 }
 

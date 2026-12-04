@@ -18,10 +18,11 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/control_receiver_data_tests.rs` (item 264a, package P08).
 
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
-fn body(source: &str) -> tcl_compiler::ir::Module {
-    tcl_compiler::lowering::lower_to_ir(
+fn body(source: &str) -> tcl_binding::command_binding::ir::Module {
+    tcl_lowering::lowering::lower_to_ir(
         source,
         tcl_registry::CommandRegistry::build_default()
             .project_for_profile(

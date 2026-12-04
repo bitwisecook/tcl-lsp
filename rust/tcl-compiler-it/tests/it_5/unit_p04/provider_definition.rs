@@ -130,22 +130,22 @@ fn clay_inventory_cannot_supply_installation_or_transformed_method_bodies() {
     assert!(class.factory.is_none());
     assert!(class.inheritance_unknown && class.member_set_incomplete);
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+        tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
             source, &analysis, 0
         )
         .is_none()
     );
     let call = u32::try_from(source.find("::Probe new").unwrap()).unwrap();
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source, &analysis, call
         )
         .is_none()
     );
     let registry =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     assert!(
-        tcl_compiler::signature_scan::extract_signatures(source, registry.commands().facts())
+        tcl_binding::signature_scan::extract_signatures(source, registry.commands().facts())
             .classes
             .is_empty()
     );

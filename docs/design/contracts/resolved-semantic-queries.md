@@ -17,8 +17,8 @@ discriminating test guidance are in
 | Question | Owner and entry point | Required inputs |
 | --- | --- | --- |
 | Which qualified names are searched? | `tcl_syntax::naming::command_resolution_candidates`, `resolve_command_with` | Actual command namespace, namespace path, written name, command existence |
-| Which implementation can dispatch at this source invocation? | `tcl_compiler::command_binding::SourceCommandBindings::invocation_at_source` | Whole source instance, selected lexer grammar and registry, exact dispatch offset, explicit entry/loader contracts |
-| What identity should an editor project at an arbitrary position? | `tcl_compiler::realm::CommandBindingRealm::binding_at`, `head_words` | Document realm, source position; this projection is assistance evidence |
+| Which implementation can dispatch at this source invocation? | `tcl_binding::command_binding::SourceCommandBindings::invocation_at_source` | Whole source instance, selected lexer grammar and registry, exact dispatch offset, explicit entry/loader contracts |
+| What identity should an editor project at an arbitrary position? | `tcl_binding::realm::CommandBindingRealm::binding_at`, `head_words` | Document realm, source position; this projection is assistance evidence |
 | Which command can dispatch in executable control flow? | `analyse_command_binding`; executable `analyse_dispatch_stability` | Retained IR, joined entry and mutation facts, registry dependencies |
 | Which storage cell does this access touch? | `variable_bindings::build_point_resolve_contexts_with_entry`; `var_resolve::resolve_place` | Actual activation entry, CFG site, selected registry, reference syntax |
 | Which cell did a substitution read before later words changed aliases? | `CommandTokens::variable_access_for_site`; `PointResolveContexts::source_reads_at` | Exact retained reference site and the source owner's reached-read context |

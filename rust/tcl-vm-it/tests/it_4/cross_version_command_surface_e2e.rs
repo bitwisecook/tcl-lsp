@@ -41,9 +41,9 @@ use tcl_registry::special_vars::BootstrapDialect;
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
 use tcl_dialect::{DialectProfile, TclVersion};
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
 use tcl_vm::{Code, CompileError, CompileService, ProcedureCompileTarget, ProcedureDispatch};
 
 mod compile_service_profiles;

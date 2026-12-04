@@ -21,26 +21,17 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use ls_types::Uri;
+use tcl_lsp_diagnostics::admission::AnalysisAdmission;
+use tcl_lsp_diagnostics::scheduling::{retire_slot, stable_diagnostics_generation};
 use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
-use crate::protocol::bounded_client_request;
-use crate::tracked_locks::TrackedMutex;
 use crate::workspace::{EvidenceHandles, refresh_cross_file_evidence};
 
-use super::admission::AnalysisAdmission;
 use super::run::run_diagnostics_core;
 use super::{DiagInputs, DiagSlot};
-
-/// Debounce interval before a scheduled diagnostics run starts work.  A burst
-/// of keystrokes within this window collapses to a single analysis (the
-/// generation check supersedes earlier scheduled runs).  Small enough that
-/// diagnostics still feel immediate after typing stops.
-pub(in super::super) const DIAGNOSTICS_DEBOUNCE: std::time::Duration =
-    std::time::Duration::from_millis(50);
 
 /// How many times [`Backend::schedule_diagnostics_impl`] may re-read
 /// `diag_inputs` when the configuration moves while it is being read.
@@ -52,114 +43,6 @@ pub(in super::super) const DIAGNOSTICS_DEBOUNCE: std::time::Duration =
 /// unlikely: the resolve is discarded, the slot keeps its older stamp, and the
 /// next schedule therefore re-resolves.
 const DIAG_INPUTS_RESOLVE_ATTEMPTS: u32 = 4;
-
-/// Run the analyser + diagnostic lifts for one document and publish the result,
-/// off the LSP event loop.
-///
-/// The base analysis runs through the cancellable salsa
-/// `file_analysis_incremental` query: the per-item walk is memoised and a
-/// concurrent edit's `set_text` cancels an in-flight read at a per-item query
-/// boundary, so the diagnostics path needs no uncancellable direct-`analyse`
-/// detour to keep write contention from stalling it.
-/// Deliver a freshly-computed diagnostic set to the client.
-///
-/// The pull cache is always updated by the caller *before* this runs, so a
-/// `textDocument/diagnostic` request reflects the latest set either way. How
-/// the client is *notified* then depends on what it supports:
-///
-/// - **Pull-capable client** (`client_supports_pull`): don't push. Ask the
-///   client to re-pull via `workspace/diagnostic/refresh`; it then issues a
-///   `textDocument/diagnostic` and reads the cache we just primed. Pushing
-///   *and* pulling the same set makes such clients show every diagnostic
-///   twice; a refresh also covers cross-file (`crossFileResolution`)
-///   updates the client would otherwise not know to re-pull.
-/// - **Push-only client**: publish as before, the only channel it has.
-///
-/// This await runs only in [`DiagnosticPublisher`]'s single persistent
-/// consumer. The transport's backpressure is retained, but it can park only
-/// diagnostics delivery — never a global document/index guard or the request
-/// admission path. Do not detach an independent send per result: the mailbox's
-/// single-consumer order and latest-wins coalescing are the delivery invariant.
-pub(in super::super) async fn deliver_diagnostics(
-    client: &Client,
-    uri: &Uri,
-    diags: Vec<tower_lsp_server::ls_types::Diagnostic>,
-    version: Option<i32>,
-    client_supports_pull: bool,
-) {
-    if client_supports_pull {
-        // Best-effort: a client that advertised pull support is expected to
-        // honour the refresh, but a transport error here must not abort the
-        // worker (the primed cache still serves the next manual pull).
-        let _ = bounded_client_request(client.workspace_diagnostic_refresh()).await;
-    } else {
-        client
-            .publish_diagnostics(uri.clone(), diags, version)
-            .await;
-    }
-}
-
-/// Release the worker's claim on `uri`'s slot.
-///
-/// A slot whose `latest_inputs` were cleared belongs to a document that is no
-/// longer open ([`Backend::evict_diag_slot`] clears them on close), so the slot
-/// itself is dropped; an open document keeps its slot, with `running` cleared so
-/// the next edit starts a fresh worker.
-///
-/// Dropping the slot is what bounds closed-file state: keeping one for every
-/// URI ever scheduled would retain a [`DiagInputs`] — per-URI clones of the
-/// disabled / extra-command / severity-override / entry-point sets — for the
-/// process's life, so browsing a workspace would grow `diag_slots` without
-/// limit.  Retaining it buys nothing: `did_open` re-resolves the inputs
-/// unconditionally (`reschedule_diagnostics`), so a reopened document never
-/// reads them.
-pub(in super::super) fn retire_slot(slots: &mut HashMap<Uri, DiagSlot>, uri: &Uri) {
-    let Some(slot) = slots.get_mut(uri) else {
-        return;
-    };
-    if slot.latest_inputs.is_none() {
-        slots.remove(uri);
-    } else {
-        slot.running = false;
-    }
-}
-
-/// Wait until `uri`'s scheduled diagnostics generation has stayed unchanged
-/// for one full debounce window.  Returns that stable generation, or `None`
-/// when the slot disappeared or no longer has work.
-///
-/// When no work remains, this retires the worker's slot while still holding
-/// the slot-map lock.  That makes observing a clean slot and releasing its
-/// worker claim one transition: an edit that follows either sees a removed /
-/// non-running slot and starts a new worker, or is folded into the still-live
-/// worker before it makes that decision.
-pub(in super::super) async fn stable_diagnostics_generation(
-    slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>,
-    uri: &Uri,
-) -> Option<u64> {
-    loop {
-        let generation = {
-            let mut guard = slots.lock().await;
-            let (dirty, generation) = guard.get(uri).map(|slot| (slot.dirty, slot.generation))?;
-            if !dirty {
-                retire_slot(&mut guard, uri);
-                return None;
-            }
-            generation
-        };
-        crate::rt::sleep(DIAGNOSTICS_DEBOUNCE).await;
-        let mut guard = slots.lock().await;
-        let (dirty, current_generation) =
-            guard.get(uri).map(|slot| (slot.dirty, slot.generation))?;
-        if !dirty {
-            retire_slot(&mut guard, uri);
-            return None;
-        }
-        if current_generation == generation {
-            return Some(generation);
-        }
-    }
-}
 
 fn spawn_diagnostics_worker(slots: Arc<Mutex<HashMap<Uri, DiagSlot>>>, uri: Uri) {
     crate::rt::spawn(async move {
@@ -312,37 +195,6 @@ pub(in super::super) async fn reschedule_peers(
     }
 }
 
-/// Whether the cross-file refresh gave `uri` something that can actually
-/// change its own result.
-///
-/// Two independent facts qualify, and both distinguish "the project has
-/// something to say about this file" from "the project was enumerated and had
-/// nothing to add" — the latter cannot change the file's analysis, so it must
-/// not trigger a second, identical publish:
-///
-/// * its **call-site evidence** names a caller — what retracts an
-///   interprocedural fold;
-/// * the workspace's **class-factory index** is non-empty — a
-///   `Meta create Name …` in this file is recorded or abstained on depending
-///   on it, so a file that publishes before the index arrives publishes
-///   without the classes it manufactures.
-///
-/// Lock order is `db` → `db_files`.
-pub(in super::super) async fn refresh_can_change_result(
-    db: &TrackedMutex<tcl_lsp_db::TclDatabase>,
-    db_files: &TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    uri: &Uri,
-) -> bool {
-    let db = db.lock().await;
-    let files = db_files.lock().await;
-    files.get(uri).is_some_and(|f| {
-        f.external_call_sites(&*db)
-            .as_ref()
-            .is_some_and(|e| !e.is_empty())
-            || f.workspace_class_factories(&*db).is_some()
-    })
-}
-
 impl Backend {
     /// Release `uri`'s diagnostics slot when its document closes.
     ///
@@ -360,7 +212,7 @@ impl Backend {
         let mut slots = self.diag_slots.lock().await;
         let mut completion = self.diagnostic_publisher.completion.lock().await;
         admission.check_uri(uri)?;
-        DocumentPathAdmission::with_current(&[admission], self.store.as_ref(), || {
+        DocumentPathAdmission::with_current(&[admission], self.session.store.as_ref(), || {
             completion.remove(uri);
             if let Some(slot) = slots.get_mut(uri) {
                 if slot.running {
@@ -385,7 +237,11 @@ impl Backend {
     /// toggle.
     pub(in super::super) async fn reschedule_all_open_documents(&self) {
         let snapshot: Vec<(Uri, String)> = {
-            let docs = self.documents.lock("reschedule_all_open_documents").await;
+            let docs = self
+                .session
+                .documents
+                .lock("reschedule_all_open_documents")
+                .await;
             docs.iter()
                 .map(|(uri, doc)| (uri.clone(), doc.dialect.clone()))
                 .collect()
@@ -432,7 +288,7 @@ impl Backend {
         dialect: String,
         force_refresh: bool,
     ) {
-        let profile = tcl_lsp_core::profile_for_dialect(&dialect);
+        let profile = tcl_registry::model::ingress::profile_for_dialect(&dialect);
         // Resolve under an epoch that did not move while we were reading it.
         //
         // `diag_inputs` is a long chain of awaits over a dozen separate config

@@ -21,6 +21,7 @@
 use super::{FunctionUnit, original_lattice_worker};
 use std::collections::HashMap;
 use std::sync::Arc;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::facts::FactView;
 
 /// One procedure's **offset-0** baseline-lattice build request, handed to the
@@ -32,7 +33,7 @@ use tcl_registry::facts::FactView;
 /// it position-independently for ordinary procedures. Event requests also retain
 /// their full original descriptor, and the builder rebases the returned unit back to
 /// the procedure's real offset.  Carries exactly what
-/// [`crate::cfg_builder::build_cfg_function_with_upvars`] +
+/// [`tcl_lowering::cfg_builder::build_cfg_function_with_upvars`] +
 /// [`FunctionUnit::build`] consume: the offset-0 body, the qualified name, the
 /// parameter list, the module-wide upvar / proc-param context (so the rebuilt
 /// CFG is identical to the whole-module build's), and the analysis dialect.
@@ -40,13 +41,13 @@ pub struct LatticeRequest<'a> {
     pub(crate) original_worker_request:
         Option<&'a original_lattice_worker::OriginalLatticeRequestSeal>,
     /// Genuine lowered Module that issued this source body coordinate.
-    pub module: &'a crate::ir::Module,
+    pub module: &'a tcl_binding::command_binding::ir::Module,
     /// Exact current body for memo-result joins; neutral cached facts need no ID key.
-    pub body_id: crate::ir::ProcedureId,
+    pub body_id: tcl_binding::command_binding::ir::ProcedureId,
     /// Qualified procedure name (e.g. `::foo::bar`).
     pub qname: &'a str,
     /// The procedure body, normalised to offset 0.
-    pub body: &'a crate::ir::Script,
+    pub body: &'a tcl_binding::command_binding::ir::Script,
     /// Actual authored document whose retained carriers own the body proofs.
     pub source: &'a str,
     /// Original body base before lexical spans were normalised to zero.
@@ -56,23 +57,28 @@ pub struct LatticeRequest<'a> {
     /// Exact procedure body source, absent for unrepresented synthesised bodies.
     pub body_source: Option<&'a str>,
     /// Sealed original event descriptor; absent for ordinary procedures.
-    pub irules_event_body: Option<&'a Arc<crate::ir::SourceIrulesEventBody>>,
+    pub irules_event_body: Option<&'a Arc<tcl_binding::command_binding::ir::SourceIrulesEventBody>>,
     /// Complete module mutation obligations used by the lattice fold owner.
-    pub command_trust: &'a crate::command_binding::ModuleCommandMutations,
+    pub command_trust: &'a tcl_binding::command_binding::ModuleCommandMutations,
     /// The procedure's declared parameters.
     pub params: &'a [String],
-    /// Body-keyed caller-frame summaries from [`crate::cfg_builder::prepare_cfg_context`].
-    pub upvar_procs: &'a HashMap<crate::ir::ProcedureId, crate::cfg_builder::upvar_info::UpvarInfo>,
+    /// Body-keyed caller-frame summaries from [`tcl_lowering::cfg_builder::prepare_cfg_context`].
+    pub upvar_procs: &'a HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        tcl_lowering::cfg_builder::upvar_info::UpvarInfo,
+    >,
     /// Original parameter lists keyed by the same issued body IDs.
-    pub proc_params: &'a HashMap<crate::ir::ProcedureId, Vec<String>>,
+    pub proc_params: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
     /// Outer-place MAY summaries keyed by the same issued body IDs.
-    pub global_write_procs:
-        &'a HashMap<crate::ir::ProcedureId, crate::cfg_builder::global_write_info::GlobalWriteInfo>,
+    pub global_write_procs: &'a HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo,
+    >,
     /// Closed module command state used to resolve effective direct-call
     /// targets and `interp alias` argument prefixes.
-    pub command_bindings: &'a crate::command_binding::ModuleCommandBindings,
+    pub command_bindings: &'a tcl_binding::command_binding::ModuleCommandBindings,
     /// Actual original Module/source owner for procedure-effect selection.
-    pub procedure_summary_owners: &'a crate::cfg_builder::OriginalProcedureSummaryOwners,
+    pub procedure_summary_owners: &'a tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners,
     /// Complete original metadata input for the shared body CFG owner.
     /// Absence refuses metadata; labels cannot recreate availability or scope.
     pub source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
@@ -98,10 +104,10 @@ pub struct LatticeRequest<'a> {
     /// whole-unit fact, identical for every procedure, so it is folded into the
     /// memo key: adding or removing a class anywhere invalidates each
     /// procedure's lattice (a new class can change any body's constructor
-    /// typing).  Sourced from [`crate::signature_scan`] so the standalone and
+    /// typing).  Sourced from [`tcl_binding::signature_scan`] so the standalone and
     /// incremental builds derive an identical set from the same source.
     pub known_classes: &'a [String],
-    /// Literal variable-trace target names from [`crate::ir::Module::
+    /// Literal variable-trace target names from [`tcl_binding::command_binding::ir::Module::
     /// traced_variables`] (sorted, mirroring `known_classes`) — a
     /// whole-module fact SCCP's trace-safety gate needs (see
     /// [`crate::sccp::sccp`]).  Folded into the memo key like
@@ -118,7 +124,7 @@ pub struct LatticeRequest<'a> {
     /// context*). Folded into the memo key like `traced_variables`: a
     /// `rename` anywhere in the module re-keys every procedure's lattice.
     pub analysis_context: &'a crate::value_transfer::AnalysisContextKey,
-    /// [`crate::ir::Module::has_dynamic_variable_trace`] — `true` when a
+    /// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`] — `true` when a
     /// variable-trace install/remove call targets a non-literal name
     /// anywhere in the module, which SCCP must treat as "every variable is
     /// potentially traced". Whole-module, folded into the memo key
@@ -133,12 +139,12 @@ impl LatticeRequest<'_> {
     pub fn original_metadata_context(
         &self,
         registry: FactView<'_>,
-    ) -> crate::registry_invocation::OwnedInvocationMetadataContext {
-        use crate::registry_invocation::OwnedInvocationMetadataContext as Metadata;
+    ) -> tcl_binding::registry_invocation::OwnedInvocationMetadataContext {
+        use tcl_binding::registry_invocation::OwnedInvocationMetadataContext as Metadata;
         let Some(procedure) = self.original_source_procedure() else {
             return Metadata::Unavailable;
         };
-        let Some(retained) = self.module.retained_source_bindings.as_ref() else {
+        let Some(retained) = self.module.facts.retained_source_bindings.as_ref() else {
             return Metadata::Unavailable;
         };
         if self.lexer_config != self.module.lexer_config.nested().normalized()
@@ -157,13 +163,13 @@ impl LatticeRequest<'_> {
         {
             return Metadata::Unavailable;
         }
-        match &self.module.source_entry.metadata_context {
+        match &self.module.source_entry().metadata_context {
             Metadata::Standalone if self.source_metadata_input.is_none() => Metadata::Standalone,
             Metadata::Supplied(context) if self.source_metadata_input.is_none() => {
                 Metadata::Supplied(Arc::clone(context))
             }
             Metadata::SuppliedSource(original) => {
-                if crate::registry_invocation::InvocationMetadataContext::for_module(
+                if tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                     registry,
                     self.module,
                 )
@@ -186,7 +192,9 @@ impl LatticeRequest<'_> {
     /// Genuine original declaration in this request's current source and issuer.
     /// Independent declaration cards retain their purpose; no allocation follows.
     #[must_use]
-    pub fn original_source_procedure(&self) -> Option<&crate::ir::Procedure> {
+    pub fn original_source_procedure(
+        &self,
+    ) -> Option<&tcl_binding::command_binding::ir::Procedure> {
         (self.module.source.try_text().ok()? == self.source).then_some(())?;
         let procedure = self
             .module
@@ -201,7 +209,7 @@ impl LatticeRequest<'_> {
             return None;
         }
         let mut body = procedure.body.clone();
-        crate::lattice_rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
+        tcl_ir::rebase::rebase_script(&mut body, -i64::from(procedure.span.start()));
         (&body == self.body).then_some(procedure)
     }
 }
@@ -223,7 +231,7 @@ pub type ProcLatticeCache<'a> = dyn FnMut(&LatticeRequest<'_>) -> FunctionUnit +
 #[must_use]
 pub fn decode_param_constants(
     encoded: &[(String, u32, String)],
-) -> Option<HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>> {
+) -> Option<HashMap<(String, tcl_lowering::ssa::Version), tcl_values::lattice::LatticeValue>> {
     use tcl_values::lattice::{ConstValue, LatticeValue};
     if encoded.is_empty() {
         return None;

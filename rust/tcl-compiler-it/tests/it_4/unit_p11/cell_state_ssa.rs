@@ -19,17 +19,17 @@
 //! Moved from `tcl-compiler/src/cell_state_ssa.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
-use tcl_compiler::cell_state_ssa::*;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
-use tcl_compiler::state_ssa::CfgStatePosition;
-use tcl_compiler::state_ssa::StateClobber;
-use tcl_compiler::state_ssa::StateOp;
-use tcl_compiler::state_ssa::StateSite;
-use tcl_compiler::state_ssa::StateSsa;
-use tcl_compiler::variable_bindings::build_point_resolve_contexts;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::variable_bindings::build_point_resolve_contexts;
+use tcl_lowering::cell_state_ssa::*;
+use tcl_lowering::state_ssa::CfgStatePosition;
+use tcl_lowering::state_ssa::StateClobber;
+use tcl_lowering::state_ssa::StateOp;
+use tcl_lowering::state_ssa::StateSite;
+use tcl_lowering::state_ssa::StateSsa;
 use tcl_names::place::Place;
 use tcl_names::place::overlap;
 use tcl_registry::CommandRegistry;
@@ -56,7 +56,7 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
                 .iter()
                 .enumerate()
                 .find_map(|(index, statement)| {
-                    (!tcl_compiler::place_bridge::statement_destruction_places_with_continuation(
+                    (!tcl_binding::place_bridge::statement_destruction_places_with_continuation(
                         statement,
                         points.before_statement(block, index),
                         points.after_statement(block, index),
@@ -68,14 +68,14 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
         })
         .unwrap();
     let before = points.before_statement(block, index);
-    let selected = tcl_compiler::var_resolve::resolve_literal_access(
+    let selected = tcl_binding::var_resolve::resolve_literal_access(
         "x",
         before,
         false,
         registry.facts(),
         tcl_registry::TraceOperation::Unset,
     );
-    let unrelated = tcl_compiler::var_resolve::resolve_literal_access(
+    let unrelated = tcl_binding::var_resolve::resolve_literal_access(
         "untouched",
         before,
         false,
@@ -110,7 +110,7 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
         |operation| matches!(operation, StateOp::Def(definition) if at_unset(&definition.site))
     ));
     assert_eq!(
-        tcl_compiler::place_bridge::def_places_with_continuation(
+        tcl_binding::place_bridge::def_places_with_continuation(
             statement,
             before,
             points.after_statement(block, index),
@@ -142,7 +142,7 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
                 .iter()
                 .enumerate()
                 .find_map(|(index, statement)| {
-                    tcl_compiler::place_bridge::statement_destruction_places_with_continuation(
+                    tcl_binding::place_bridge::statement_destruction_places_with_continuation(
                         statement,
                         points.before_statement(block, index),
                         points.after_statement(block, index),
@@ -155,14 +155,14 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
         })
         .unwrap();
     let before = points.before_statement(block, index);
-    let retired = tcl_compiler::var_resolve::resolve_literal_access(
+    let retired = tcl_binding::var_resolve::resolve_literal_access(
         "alias",
         before,
         false,
         registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
-    let unrelated = tcl_compiler::var_resolve::resolve_literal_access(
+    let unrelated = tcl_binding::var_resolve::resolve_literal_access(
         "untouched",
         before,
         false,
@@ -173,7 +173,7 @@ fn whole_array_destruction_clobbers_retained_element_alias_without_touching_othe
         StateOp::Clobber(clobber) if matches!(&clobber.site, StateSite::Cfg(site)
             if site.block == block && matches!(site.position, CfgStatePosition::Statement {index: ordinal, ..} if usize::try_from(ordinal).ok() == Some(index)))
             && overlap(&clobber.location, &retired) && !overlap(&clobber.location, &unrelated))));
-    let recreated = tcl_compiler::var_resolve::resolve_literal_access(
+    let recreated = tcl_binding::var_resolve::resolve_literal_access(
         "a(k)",
         points.after_statement(block, index),
         false,
@@ -202,13 +202,13 @@ fn observed_reads_clobber_callback_world_before_observer_metadata_is_removed() {
         tokens: None,
     });
     cfg.blocks.insert(cfg.entry, entry);
-    let mut context = tcl_compiler::var_resolve::ResolveContext::for_function("::f");
+    let mut context = tcl_binding::var_resolve::ResolveContext::for_function("::f");
     context.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(
         registry.profile().unwrap(),
     ));
     context.define_literal("x", "OLD", registry.facts());
     context.define_literal("unrelated", "KEPT", registry.facts());
-    let traced_read = tcl_compiler::var_resolve::resolve_literal_access(
+    let traced_read = tcl_binding::var_resolve::resolve_literal_access(
         "x",
         &context,
         false,
@@ -217,15 +217,15 @@ fn observed_reads_clobber_callback_world_before_observer_metadata_is_removed() {
     );
     context
         .traced
-        .insert(tcl_compiler::var_resolve::trace_key(&traced_read));
-    let unrelated = tcl_compiler::var_resolve::resolve_literal_access(
+        .insert(tcl_binding::var_resolve::trace_key(&traced_read));
+    let unrelated = tcl_binding::var_resolve::resolve_literal_access(
         "unrelated",
         &context,
         false,
         registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
-    let points = tcl_compiler::variable_bindings::build_point_resolve_contexts_with_entry(
+    let points = tcl_binding::variable_bindings::build_point_resolve_contexts_with_entry(
         &cfg,
         context,
         registry.facts(),
@@ -257,12 +257,11 @@ fn observed_reads_clobber_callback_world_before_observer_metadata_is_removed() {
             .get_mut(&terminator_cfg.entry)
             .unwrap(),
     );
-    let terminator_points =
-        tcl_compiler::variable_bindings::build_point_resolve_contexts_with_entry(
-            &terminator_cfg,
-            points.before_statement(cfg.entry, 0).clone(),
-            registry.facts(),
-        );
+    let terminator_points = tcl_binding::variable_bindings::build_point_resolve_contexts_with_entry(
+        &terminator_cfg,
+        points.before_statement(cfg.entry, 0).clone(),
+        registry.facts(),
+    );
     let terminator_cells =
         build_cell_state_ssa(&terminator_cfg, &terminator_points, registry.facts()).unwrap();
     assert!(matches!(
@@ -409,7 +408,9 @@ fn opaque_native_invocation_reads_then_clobbers_untracked_cells() {
         entry,
         Block {
             name: "entry".into(),
-            statements: vec![tcl_compiler::ir::native_call_for_test(b"opaque \xff")],
+            statements: vec![tcl_binding::command_binding::ir::native_call_for_test(
+                b"opaque \xff",
+            )],
             terminator: None,
         },
     );

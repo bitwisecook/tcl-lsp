@@ -18,6 +18,8 @@
 
 //! Original completed command values govern expression short-circuit order.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
@@ -47,10 +49,10 @@ fn retained_final_normal_result(source: &str, dialect: &str) -> Option<String> {
     let unit = CompilationUnit::build_with_analysis_input_and_source_settings(
         source, options, None, &input, &settings,
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert_eq!(
         unit.ir_module
-            .source_entry
+            .source_entry()
             .execution_name_policy
             .and_then(tcl_syntax::naming::ExecutionNamePolicy::native_recipe)
             .map(tcl_syntax::naming::NamePolicyProtocol::authority),
@@ -59,7 +61,7 @@ fn retained_final_normal_result(source: &str, dialect: &str) -> Option<String> {
     let body = &unit.ir_module.top_level;
     let statement = body.statements.last()?;
     let tokens = body.retained_source_tokens_for_statement(statement)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     assert!(binding.admitted_inline_invocation().is_none());
     assert!(binding.admitted_named_invocation().is_none());
     binding

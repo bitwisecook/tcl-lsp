@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/constructor_execution.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 //
 //
 //
@@ -96,7 +96,7 @@ fn original_constructor_failure_runs_destructor_and_retires_named_object() {
             assert!(missing.proved_target().is_none(), "{profile}: {source}");
             assert_eq!(
                 missing.selected_slot_presence(),
-                tcl_compiler::command_binding::SourceCommandSlotPresence::absent(),
+                tcl_binding::command_binding::SourceCommandSlotPresence::absent(),
                 "{profile}: {source}"
             );
         }

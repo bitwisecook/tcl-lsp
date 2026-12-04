@@ -336,12 +336,12 @@ mod tests {
                     .iter()
                     .enumerate()
                     .filter_map(move |(index, statement)| {
-                        let view = tcl_compiler::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                        let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                         let tokens = view.source_tokens()?;
                         Some((
                             statement.statement.span(),
                             tokens
-                                .variable_accesses
+                                .facts.variable_accesses
                                 .iter()
                                 .map(|access| {
                                     let read = view
@@ -356,7 +356,7 @@ mod tests {
                                         .iter()
                                         .map(|context| {
                                             let place =
-                                                tcl_compiler::var_resolve::resolve_substitution_access(
+                                                tcl_binding::var_resolve::resolve_substitution_access(
                                                     &access.original_spelling,
                                                     context,
                                                     native_registry.facts(),

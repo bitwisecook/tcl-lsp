@@ -23,6 +23,7 @@ use super::super::{
     arg_var_names_with_config, is_sanitiser, parse_command_substitution_with_config, reg_colour,
     transform_colour,
 };
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 pub(in super::super) fn standalone_list_wrapper_head(
@@ -59,7 +60,7 @@ pub(in super::super) fn standalone_list_wrapper_head(
     if plan.fatal_tail.is_some() {
         return None;
     }
-    let invocation = crate::registry_invocation::standalone_written_source_name_roles(
+    let invocation = tcl_binding::registry_invocation::standalone_written_source_name_roles(
         registry,
         &command.words,
         dialect,
@@ -91,7 +92,7 @@ fn single_script_operand(call: &SinkCall<'_>, argument: usize) -> bool {
     else {
         return false;
     };
-    crate::registry_invocation::actual_taint_script_arguments(
+    tcl_binding::registry_invocation::actual_taint_script_arguments(
         call.registry,
         metadata,
         tokens,
@@ -122,7 +123,7 @@ pub(in super::super) fn list_wrapped_arg_command_is_literal(
     for (index, arg) in args.iter().enumerate() {
         let trimmed = arg.trim();
         if let Some(tokens) = call.tokens
-            && tokens.source_binding.is_some()
+            && tokens.facts.source_binding.is_some()
         {
             if !arg_var_names_with_config(arg, config).may_contain(name) {
                 continue;
@@ -144,15 +145,15 @@ pub(in super::super) fn list_wrapped_arg_command_is_literal(
                 .is_some_and(|nested| {
                     !nested.is_empty()
                         && nested.iter().all(|nested| {
-                            crate::registry_invocation::original_compiled_list_head(
+                            tcl_binding::registry_invocation::original_compiled_list_head(
+                            registry, metadata, tokens, nested,
+                        )
+                        .or_else(|| {
+                            tcl_binding::registry_invocation::original_conditional_list_result_head(
                                 registry, metadata, tokens, nested,
                             )
-                            .or_else(|| {
-                                crate::registry_invocation::original_conditional_list_result_head(
-                                    registry, metadata, tokens, nested,
-                                )
-                            })
-                            .is_some()
+                        })
+                        .is_some()
                         })
                 })
             });
@@ -269,10 +270,10 @@ fn retained_wrapper_tokens(
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
-    projection: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    projection: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     context: TaintSourceContext<'_>,
 ) -> Option<Vec<CommandTokens>> {
-    let recovered = crate::registry_invocation::effective_command_words(tokens);
+    let recovered = tcl_binding::registry_invocation::effective_command_words(tokens);
     let effective = projection.or(recovered.as_ref())?;
     let word = effective.words.get(argument.checked_add(1)?)?;
     let mut sources = Vec::new();
@@ -302,8 +303,7 @@ fn retained_wrapper_tokens(
     }
     let config = if context.allows_nominal_metadata() {
         let dialect = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .variable_context
             .invocation_dialect?;
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar)
@@ -315,7 +315,7 @@ fn retained_wrapper_tokens(
         .into_iter()
         .map(|source| {
             let mut nested =
-                crate::word_subst::nested_command_words(spelling, source, config).ok()?;
+                tcl_binding::word_subst::nested_command_words(spelling, source, config).ok()?;
             nested.inherit_nested_bindings(tokens);
             Some(nested)
         })
@@ -327,13 +327,13 @@ fn proved_wrapper_invocations(
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
-    projection: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    projection: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     context: TaintSourceContext<'_>,
-) -> Option<Vec<crate::registry_invocation::ResolvedStatementInvocation>> {
+) -> Option<Vec<tcl_binding::registry_invocation::ResolvedStatementInvocation>> {
     retained_wrapper_tokens(tokens, argument, spelling, projection, context)?
         .iter()
         .map(|nested| {
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 registry,
                 context.metadata,
                 nested,
@@ -347,16 +347,16 @@ fn normal_wrapper_taint_invocations(
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
-    projection: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    projection: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     context: TaintSourceContext<'_>,
-) -> Option<Vec<crate::registry_invocation::NormalTaintInvocation>> {
+) -> Option<Vec<tcl_binding::registry_invocation::NormalTaintInvocation>> {
     retained_wrapper_tokens(tokens, argument, spelling, projection, context)?
         .iter()
         .map(|nested| {
             if context.allows_nominal_metadata() && context.metadata.is_none() {
-                crate::registry_invocation::normal_taint_invocation(registry, None, nested)
+                tcl_binding::registry_invocation::normal_taint_invocation(registry, None, nested)
             } else {
-                crate::registry_invocation::normal_taint_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::normal_taint_invocation_with_metadata_context(
                     registry,
                     context.metadata,
                     nested,
@@ -374,20 +374,20 @@ fn hosted_wrapper_invocations(
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
-    projection: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    projection: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     context: TaintSourceContext<'_>,
 ) -> Option<Vec<(String, Vec<String>)>> {
     context.metadata?;
     let outer = projection
         .is_none()
-        .then(|| crate::registry_invocation::hosted_source_taint_invocation(registry, tokens))
+        .then(|| tcl_binding::registry_invocation::hosted_source_taint_invocation(registry, tokens))
         .flatten();
     let projection = projection.or_else(|| outer.as_ref().map(|outer| &outer.effective));
     retained_wrapper_tokens(tokens, argument, spelling, projection, context)?
         .iter()
         .map(|nested| {
             let hosted =
-                crate::registry_invocation::hosted_source_taint_invocation(registry, nested)?;
+                tcl_binding::registry_invocation::hosted_source_taint_invocation(registry, nested)?;
             // The raw transform condition trusts a word's text only with its
             // written braces, as the statement-level reading does.
             let arguments = nested
@@ -465,7 +465,7 @@ pub(in super::super) fn var_consumed_by_sanitiser(call: &SinkCall<'_>, name: &st
                 return false;
             };
             if let Some(tokens) = call.tokens
-                && tokens.source_binding.is_some()
+                && tokens.facts.source_binding.is_some()
             {
                 let Some(invocations) = normal_wrapper_taint_invocations(
                     registry,
@@ -482,7 +482,7 @@ pub(in super::super) fn var_consumed_by_sanitiser(call: &SinkCall<'_>, name: &st
                 };
                 if !invocations
                     .iter()
-                    .all(crate::registry_invocation::NormalTaintInvocation::is_sanitiser)
+                    .all(tcl_binding::registry_invocation::NormalTaintInvocation::is_sanitiser)
                 {
                     return false;
                 }
@@ -560,7 +560,7 @@ pub(in super::super) fn var_wrapper_colours(
             }
             wrapped = true;
             if let Some(tokens) = tokens
-                && tokens.source_binding.is_some()
+                && tokens.facts.source_binding.is_some()
             {
                 let colour = normal_wrapper_taint_invocations(
                     registry,

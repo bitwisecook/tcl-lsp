@@ -70,7 +70,7 @@ async fn effective_config_labels_come_from_the_resolved_environment() {
             "bundled-pack",
         ),
     ] {
-        *backend.default_dialect.lock().await = dialect.to_owned();
+        *backend.session.dialects.default_dialect.lock().await = dialect.to_owned();
         let config = backend
             .get_effective_config_command(&[])
             .await
@@ -97,7 +97,7 @@ async fn effective_config_labels_come_from_the_resolved_environment() {
         ]
     );
 
-    *backend.default_dialect.lock().await = "klingon".to_owned();
+    *backend.session.dialects.default_dialect.lock().await = "klingon".to_owned();
     let unknown = backend
         .get_effective_config_command(&[])
         .await

@@ -30,10 +30,11 @@ use super::{
     SWITCH_DEFAULT_SLOT, StatementTail, child_path,
 };
 use crate::expr_ast::ExprNode;
-use crate::ir::Script;
-use crate::ir::Statement;
-use crate::ir::SwitchMode;
-use crate::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::SwitchMode;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_registry::SemanticOperationId;
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
@@ -45,14 +46,15 @@ impl FunctionBuilder {
         &mut self,
         value: ExecutableValueId,
         expression: &ExecutableExpr,
-        original_tokens: Option<&crate::ir::CommandTokens>,
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         operand_argument: Option<usize>,
     ) {
         let effect = match expression {
             ExecutableExpr::Condition { expr, base } => original_tokens.and_then(|tokens| {
-                let (config, _) = crate::registry_invocation::original_lowered_expression_syntax(
-                    expr, *base, tokens,
-                )?;
+                let (config, _) =
+                    tcl_binding::registry_invocation::original_lowered_expression_syntax(
+                        expr, *base, tokens,
+                    )?;
                 // A failed variable-reference parse cannot prove the absence of
                 // command substitutions. Keep ordinary configured variables,
                 // including their parsed array-index expressions, on the path.
@@ -64,7 +66,7 @@ impl FunctionBuilder {
             }),
             ExecutableExpr::Operand { text, braced } => original_tokens.and_then(|tokens| {
                 let argument = operand_argument?;
-                crate::registry_invocation::original_argument_command_effect(
+                tcl_binding::registry_invocation::original_argument_command_effect(
                     tokens, argument, text, *braced,
                 )
             }),
@@ -95,7 +97,7 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::ir::CommandTokens>,
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         node: &NodeId,
         block: ExecutableBlockId,
         control: ControlContext,
@@ -308,8 +310,8 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::ir::CommandTokens>,
-        clauses: &[crate::ir::IfClause],
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+        clauses: &[tcl_binding::command_binding::ir::IfClause],
         else_body: Option<&Script>,
         node: &NodeId,
         block: ExecutableBlockId,
@@ -365,7 +367,7 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::ir::CommandTokens>,
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         parts: &LoopParts<'_>,
         node: &NodeId,
         block: ExecutableBlockId,
@@ -438,8 +440,8 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::ir::CommandTokens>,
-        iterators: &[crate::ir::ForeachIterator],
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+        iterators: &[tcl_binding::command_binding::ir::ForeachIterator],
         body: &Script,
         node: &NodeId,
         block: ExecutableBlockId,
@@ -528,7 +530,7 @@ impl FunctionBuilder {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
-        original_tokens: Option<&crate::ir::CommandTokens>,
+        original_tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         parts: &SwitchParts<'_>,
         node: &NodeId,
         block: ExecutableBlockId,
@@ -629,15 +631,12 @@ impl FunctionBuilder {
 fn original_switch_subject_source(
     registry: FactView<'_>,
     statement: &Statement,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     parts: &SwitchParts<'_>,
 ) -> Option<(usize, bool)> {
-    let (command, _) = tokens
-        .source_binding
-        .as_ref()?
-        .original_recorded_command()?;
+    let (command, _) = tokens.source_binding()?.original_recorded_command()?;
     (command.span == statement.span()).then_some(())?;
-    let selected = crate::registry_invocation::original_source_name_roles(registry, tokens)?;
+    let selected = tcl_binding::registry_invocation::original_source_name_roles(registry, tokens)?;
     (selected.facts().operation == SemanticOperationId::StructuredLowering(LoweringHookId::Switch))
         .then_some(())?;
     tokens.words().iter().enumerate().find_map(|(index, word)| {
@@ -668,7 +667,7 @@ struct SwitchParts<'a> {
     pub(in super::super) subject: &'a str,
     subject_braced: bool,
     subject_span: tcl_lexer::Span,
-    arms: &'a [crate::ir::SwitchArm],
+    arms: &'a [tcl_binding::command_binding::ir::SwitchArm],
     default_body: Option<&'a Script>,
     mode: SwitchMode,
     nocase: bool,
@@ -686,7 +685,7 @@ fn next_switch_body(
 fn original_list_iterator_sources(
     registry: FactView<'_>,
     statement: &Statement,
-    iterators: &[crate::ir::ForeachIterator],
+    iterators: &[tcl_binding::command_binding::ir::ForeachIterator],
 ) -> Option<Vec<(Vec<String>, usize)>> {
     let Statement::Foreach {
         raw_tokens: Some(tokens),
@@ -696,12 +695,9 @@ fn original_list_iterator_sources(
     else {
         return None;
     };
-    let (command, _) = tokens
-        .source_binding
-        .as_ref()?
-        .original_recorded_command()?;
+    let (command, _) = tokens.source_binding()?.original_recorded_command()?;
     (command.span == statement.span()).then_some(())?;
-    let source = crate::registry_invocation::original_source_name_roles(registry, tokens)?;
+    let source = tcl_binding::registry_invocation::original_source_name_roles(registry, tokens)?;
     let hook = if *is_lmap {
         LoweringHookId::Lmap
     } else {
@@ -720,7 +716,7 @@ fn original_list_iterator_sources(
         .iter()
         .zip(arguments)
         .map(|(iterator, argument)| {
-            let names = crate::registry_invocation::original_name_role_values(
+            let names = tcl_binding::registry_invocation::original_name_role_values(
                 registry,
                 tokens,
                 argument,

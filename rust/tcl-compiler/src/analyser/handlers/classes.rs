@@ -74,7 +74,7 @@ pub(super) struct ManufacturerLayout {
     pub(super) injected: Vec<InjectedMember>,
     /// `true` when the manufacturer override could not be read, so the
     /// class's superclass list is unknown — see
-    /// [`super::super::types::ClassDef::inheritance_unknown`].
+    /// [`tcl_binding::declarations::ClassDef::inheritance_unknown`].
     pub(super) inheritance_unknown: bool,
 }
 

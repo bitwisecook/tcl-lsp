@@ -28,7 +28,7 @@
     clippy::doc_markdown
 )]
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_compiler::expr_ast::ExprNode;
 
 use super::super::cmd_subst::is_pure_cmd_subst_with_config;
@@ -404,7 +404,7 @@ impl CodegenCtx<'_> {
     pub fn try_emit_jump_table(
         &mut self,
         cfg: &CfgFunction,
-        blk: &tcl_compiler::cfg::Block,
+        blk: &tcl_binding::command_binding::cfg::Block,
         next_block: Option<&str>,
         skip_blocks: &mut std::collections::HashSet<String>,
     ) -> bool {

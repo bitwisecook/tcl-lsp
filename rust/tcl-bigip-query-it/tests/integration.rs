@@ -22,6 +22,8 @@ fn install() {
 
 #[path = "suite/graph.rs"]
 mod graph;
+#[path = "suite/profile_order.rs"]
+mod profile_order;
 #[path = "suite/projection.rs"]
 mod projection;
 #[path = "suite/registry_refs.rs"]

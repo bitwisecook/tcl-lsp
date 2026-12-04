@@ -22,7 +22,7 @@ use super::super::helpers::spans::{line_delete_span, original_statement_rewrite_
 use super::super::{Optimisation, PassContext};
 use super::load_forwarding::cell_is_linked_outside_frame;
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 use tcl_values::lattice::LatticeValue;
@@ -48,12 +48,12 @@ use tcl_values::lattice::LatticeValue;
 fn statement_may_have_untracked_effects(
     stmt: &Statement,
     registry: tcl_registry::facts::FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     traced: &std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
 ) -> bool {
-    use super::super::helpers::expr_simplify::expr_has_command_subst;
     use crate::gvn::is_pure_tokens_with_metadata_context;
+    use tcl_binding::word_subst::expr_has_command_subst;
 
     match stmt {
         Statement::Barrier { .. } | Statement::NativeCall { .. } | Statement::UpFrame { .. } => {
@@ -95,8 +95,8 @@ fn statement_may_have_untracked_effects(
 /// before `$x` in the use word list unless the inlined expression
 /// reads nothing.
 pub(super) fn run_store_to_load_forwarding(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
-    use crate::memory_ssa::compute_aliases_with_metadata_context;
     use std::collections::BTreeSet;
+    use tcl_lowering::memory_ssa::compute_aliases_with_metadata_context;
 
     // Like O102, O127 moves a value across statements. A dynamic or opaque
     // variable name can change either the stored name or a name read by the
@@ -120,7 +120,7 @@ pub(super) fn run_store_to_load_forwarding(ctx: &mut PassContext<'_>, fu: &Funct
         Some(m) => m.aliased_names().into_iter().collect(),
         None => compute_aliases_with_metadata_context(&fu.ssa, registry, Some(context))
             .iter()
-            .flat_map(crate::memory_ssa::AliasSet::names)
+            .flat_map(tcl_lowering::memory_ssa::AliasSet::names)
             .collect(),
     };
     // A name the frame links outside itself (`global`, `variable`, `upvar`)
@@ -129,7 +129,7 @@ pub(super) fn run_store_to_load_forwarding(ctx: &mut PassContext<'_>, fu: &Funct
     // print `traced` for `proc f {} {global x; set x 1; puts $x}` once a write
     // trace on `::x` replaces the value.
     aliased.extend(
-        crate::var_observability::analyse_var_observability_with_metadata_context(
+        tcl_lowering::var_observability::analyse_var_observability_with_metadata_context(
             &fu.cfg,
             registry,
             Some(context),
@@ -202,7 +202,7 @@ struct ForwardEnv<'a> {
     pub(super) ctx: &'a PassContext<'a>,
     fu: &'a FunctionUnit,
     pub(super) registry: tcl_registry::facts::FactView<'a>,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
+    context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
     aliased: &'a std::collections::HashSet<String>,
     traced: &'a std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
@@ -215,9 +215,9 @@ struct ForwardEnv<'a> {
 /// gate list). Returns `None` for any chain that doesn't qualify.
 fn forward_candidate(
     env: &ForwardEnv<'_>,
-    chain: &crate::def_use::DefUseChain,
+    chain: &tcl_lowering::def_use::DefUseChain,
 ) -> Option<(Optimisation, Optimisation)> {
-    use crate::def_use::{DefKind, UseKind};
+    use tcl_lowering::def_use::{DefKind, UseKind};
     let (ctx, fu) = (env.ctx, env.fu);
 
     // Exactly one *non-terminator* use, and it must be a statement operand.
@@ -274,7 +274,7 @@ fn forward_candidate(
         return None;
     };
     let symbol = fu.def_use.symbol(&fu.ssa, chain.key.0)?;
-    let use_source = crate::ssa::SsaSourceView::at_statement(&fu.ssa, def_block, use_idx);
+    let use_source = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, def_block, use_idx);
     let (var_span, has_earlier_effect) = locate_use_var(
         tokens,
         use_source,
@@ -305,7 +305,7 @@ fn forward_candidate(
         return None;
     }
 
-    let def_source = crate::ssa::SsaSourceView::at_statement(&fu.ssa, def_block, def_idx);
+    let def_source = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, def_block, def_idx);
     let def_reads = &ssa_block.statements[def_idx].uses;
     if !forwarded_cells_are_private(env, def_source, symbol, def_reads)
         || cell_is_linked_outside_frame(fu, symbol)
@@ -336,8 +336,8 @@ fn forward_candidate(
 
 fn forwarding_value_consumed(
     env: &ForwardEnv<'_>,
-    chain: &crate::def_use::DefUseChain,
-    use_site: &crate::def_use::UseSite,
+    chain: &tcl_lowering::def_use::DefUseChain,
+    use_site: &tcl_lowering::def_use::UseSite,
     def_idx: usize,
     use_idx: usize,
 ) -> bool {
@@ -376,13 +376,13 @@ fn forwarding_value_consumed(
 /// invocation, which Tcl runs after substituting the forwarded variable.
 fn has_non_endpoint_wildcard_aliasing(
     env: &ForwardEnv<'_>,
-    use_block: crate::cfg::BlockId,
+    use_block: tcl_binding::command_binding::cfg::BlockId,
     use_idx: usize,
 ) -> bool {
     env.fu.ssa.blocks.iter().any(|(&block_id, block)| {
         block.statements.iter().enumerate().any(|(idx, statement)| {
             (block_id != use_block || idx != use_idx)
-                && crate::memory_ssa::statement_has_wildcard_aliasing_with_metadata_context(
+                && tcl_lowering::memory_ssa::statement_has_wildcard_aliasing_with_metadata_context(
                     &statement.statement,
                     env.registry,
                     env.context,
@@ -458,7 +458,7 @@ fn build_forward_edits(
 /// or an `AssignExpr` whose expression contains one.  Literal
 /// assignments are handled by the O100 / O102 paths instead.
 fn is_computed_assignment(stmt: &Statement) -> bool {
-    use super::super::helpers::expr_simplify::expr_has_command_subst;
+    use tcl_binding::word_subst::expr_has_command_subst;
     match stmt {
         Statement::AssignValue { value, .. } => value.contains('['),
         Statement::AssignExpr { expr, .. } => expr_has_command_subst(expr),
@@ -474,11 +474,11 @@ fn is_computed_assignment(stmt: &Statement) -> bool {
 /// carried by `env`.
 fn intervening_is_safe(
     env: &ForwardEnv<'_>,
-    block: &crate::cfg::Block,
-    ssa_block: &crate::ssa::SsaBlock,
+    block: &tcl_binding::command_binding::cfg::Block,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     def_idx: usize,
     use_idx: usize,
-    def_reads: &std::collections::HashMap<crate::ssa::Symbol, crate::ssa::Version>,
+    def_reads: &std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
 ) -> bool {
     for idx in (def_idx + 1)..use_idx {
         let Some(stmt) = block.statements.get(idx) else {
@@ -506,9 +506,9 @@ fn intervening_is_safe(
 /// Verify observer and alias exclusions against the definition's actual cells.
 fn forwarded_cells_are_private(
     env: &ForwardEnv<'_>,
-    source: crate::ssa::SsaSourceView<'_>,
-    defined: crate::ssa::Symbol,
-    reads: &std::collections::HashMap<crate::ssa::Symbol, crate::ssa::Version>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
+    defined: tcl_lowering::ssa::Symbol,
+    reads: &std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
 ) -> bool {
     source.externally_mutable_by(defined, &env.ctx.cross_event_vars, false, env.registry)
         == Some(false)
@@ -524,9 +524,9 @@ fn forwarded_cells_are_private(
 /// Earlier opaque words or observed reads retain an evaluation-order obligation.
 pub(super) fn locate_use_var(
     tokens: &CommandTokens,
-    source: crate::ssa::SsaSourceView<'_>,
-    symbol: crate::ssa::Symbol,
-    version: crate::ssa::Version,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
+    symbol: tcl_lowering::ssa::Symbol,
+    version: tcl_lowering::ssa::Version,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(tcl_lexer::Span, bool)> {

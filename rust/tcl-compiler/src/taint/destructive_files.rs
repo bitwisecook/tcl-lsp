@@ -20,16 +20,16 @@
 
 use super::sink_warnings::{arg_index_span, original_scalar_reference_name};
 use super::{TaintColour, TaintLattice, TaintWarning, ordered_argument_candidates};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::sccp::cfg_order;
-use crate::ssa::{SsaFunction, ValueKey};
-use crate::value_shapes::parse_command_substitution_with_spans_and_config;
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::word_subst::parse_command_substitution_with_spans_and_config;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;

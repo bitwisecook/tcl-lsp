@@ -220,7 +220,7 @@ impl CoercionTaint {
 }
 
 pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
-    source: crate::ssa::SsaSourceView<'_>,
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
     node: &ExprNode,
     base: Option<u32>,
     registry: FactView<'_>,
@@ -353,7 +353,7 @@ pub(super) fn emit_numeric_coercion_warnings<S: std::hash::BuildHasher>(
         // Keep the original word's substitution contract after decoding.
         let effective = call
             .tokens
-            .and_then(crate::registry_invocation::effective_command_words);
+            .and_then(tcl_binding::registry_invocation::effective_command_words);
         if call
             .effective
             .or(effective.as_ref())

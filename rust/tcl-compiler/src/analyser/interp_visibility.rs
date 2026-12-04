@@ -18,9 +18,9 @@
 
 //! Conditional interpreter source visibility, independently of native lookup.
 
-use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_lexer::{NativeWord, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -37,7 +37,7 @@ mod source_loads;
 mod source_schemas;
 
 pub(super) use lambda_bodies::OriginalInterpreterLambdaBody;
-pub use source_loads::OriginalInterpreterSourceLoad;
+pub use source_loads::{OriginalInterpreterSourceLoad, SourceTargetInterpreterLoad};
 
 /// Reporting domain of a positively owned original child-interpreter body.
 /// The complete declaration and input remain retained. This is a source label
@@ -390,7 +390,7 @@ pub struct ConditionalInterpreterVisibilitySubject {
     snapshot: SourceInterpreterVisibilitySnapshot,
     name: SignatureSourceNameInput,
     namespace: Option<SignatureNamespaceScope>,
-    declared_receiver: Option<Arc<crate::command_binding::SourceDeclaredReceiverBodyEntry>>,
+    declared_receiver: Option<Arc<tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry>>,
     source_receiver_declaration: Option<Arc<super::types::OriginalSourceReceiverBodyDeclaration>>,
     slot: ByteCommandSlot,
     words: Vec<NativeWord>,
@@ -417,7 +417,7 @@ impl ConditionalInterpreterVisibilitySubject {
     #[must_use]
     pub fn declared_receiver_body(
         &self,
-    ) -> Option<&crate::command_binding::SourceDeclaredReceiverBodyEntry> {
+    ) -> Option<&tcl_binding::command_binding::SourceDeclaredReceiverBodyEntry> {
         self.declared_receiver.as_deref()
     }
     /// Selected original method-body declaration without a native class or

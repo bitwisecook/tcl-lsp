@@ -93,8 +93,8 @@
 //! path disagree with the literal path right beside it (which every caller
 //! already anchors on its own base).
 
-use crate::analyser::types::{AutoPathEntry, AutoPathForm};
 use std::collections::HashMap;
+use tcl_binding::declarations::{AutoPathEntry, AutoPathForm};
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// Every directory one recorded [`AutoPathEntry`] adds to `auto_path`.
@@ -375,17 +375,15 @@ pub use source_expression::{
 };
 
 mod path_constants;
+pub(crate) use path_constants::extend_path_constant_assignments_from_analysis_commands;
 pub use path_constants::{
-    FoldedPathConstants, PathConstantAssignments, PathConstantImports, PathConstantLookup,
-    PathConstantValue, PathConstantView, PathConstantWrite, constant_path_assignments,
+    ConditionalRegionPathInventory, FoldedPathConstants, PathConstantAssignments,
+    PathConstantImports, PathConstantLookup, PathConstantValue, PathConstantView,
+    PathConstantWrite, SourceCutPathAdvice, constant_path_assignments,
     constant_path_assignments_from_analysis, constant_path_assignments_from_commands,
     constant_path_assignments_in_namespace, constant_path_assignments_with_naming_policy,
     fold_constant_assignments, fold_constant_assignments_with_imports,
     path_source_word_is_available,
-};
-pub(crate) use path_constants::{
-    extend_path_constant_assignments_from_analysis_commands,
-    path_constant_prefix_for_source_analysis,
 };
 
 /// A plain scalar variable word: no substitution markers, no array element.

@@ -18,18 +18,21 @@
 
 //! The exact cells original reads and definitions select, and the namespace cells procedures read and write.
 
-use crate::cfg::BlockId;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Collect every variable name defined anywhere in `cfg`.
 ///
 /// Walks every block and pulls
-/// the `defs` field off each [`crate::ir::Statement`] that has
+/// the `defs` field off each [`tcl_binding::command_binding::ir::Statement`] that has
 /// one (assignments, ``incr``, ``Call`` statements with explicit
 /// defs).  Used for the "did you mean…?" case-mismatch
 /// suggestion in W210 / W211 / W220 messages.
-pub(in super::super) fn collect_defined_vars(cfg: &crate::cfg::Function) -> HashSet<String> {
-    use crate::ir::Statement;
+pub(in super::super) fn collect_defined_vars(
+    cfg: &tcl_binding::command_binding::cfg::Function,
+) -> HashSet<String> {
+    use tcl_binding::command_binding::ir::Statement;
     let mut names: HashSet<String> = HashSet::new();
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
@@ -74,18 +77,20 @@ pub(in super::super) fn original_definition_places(
         return Vec::new();
     };
     let Some(tokens) =
-        crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
     else {
         return Vec::new();
     };
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return Vec::new();
     };
-    let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
-        registry,
-        Some(metadata),
-        tokens,
-    ) else {
+    let Some(normal) =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry,
+            Some(metadata),
+            tokens,
+        )
+    else {
         return Vec::new();
     };
     if normal
@@ -110,12 +115,12 @@ pub(in super::super) fn original_definition_places(
             // successor; an error-only callback supplies no such world.
             binding.normal_variable_continuation().is_some_and(|after| {
                 after.captured_contents_presence(place)
-                    == crate::var_resolve::ContentsPresence::Defined
+                    == tcl_binding::var_resolve::ContentsPresence::Defined
                     && place.cell.as_ref().is_some_and(|cell| {
                         cell.generation != tcl_names::place::CellGeneration::Unknown
                             && after
                                 .generations
-                                .get(&crate::var_resolve::cell_key(place))
+                                .get(&tcl_binding::var_resolve::cell_key(place))
                                 .copied()
                                 .unwrap_or(tcl_names::place::CellGeneration::Incoming)
                                 == cell.generation
@@ -127,16 +132,17 @@ pub(in super::super) fn original_definition_places(
 
 /// Consensus physical cell of the same original read, independently of SSA values.
 pub(in super::super) fn original_read_cell(
-    access: &crate::command_binding::SourceVariableAccess,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_names::variable::VariableCellKey> {
-    if access.context_residual() != crate::command_binding::SourceVariableReadResidual::Closed {
+    if access.context_residual() != tcl_binding::command_binding::SourceVariableReadResidual::Closed
+    {
         return None;
     }
     let mut selected = None;
     for context in access.context_alternatives() {
         let place = access.place_in_context(context, registry);
-        let cell = crate::var_resolve::canonical_place_key(&place)?;
+        let cell = tcl_binding::var_resolve::canonical_place_key(&place)?;
         if selected.as_ref().is_some_and(|previous| previous != &cell) {
             return None;
         }
@@ -148,16 +154,16 @@ pub(in super::super) fn original_read_cell(
 /// Wrong-kind scalar read of an existing array, not an undefined contents read.
 /// Every original physical alternative must retain the same live root kind.
 pub(in super::super) fn original_read_is_live_array_scalar(
-    access: &crate::command_binding::SourceVariableAccess,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    access.context_residual() == crate::command_binding::SourceVariableReadResidual::Closed
+    access.context_residual() == tcl_binding::command_binding::SourceVariableReadResidual::Closed
         && !access.context_alternatives().is_empty()
         && access.context_alternatives().iter().all(|context| {
             let place = access.place_in_context(context, registry);
             place.index.is_none()
                 && context.root_contents_kind(&place)
-                    == Some(crate::var_resolve::RootContentsKind::Array)
+                    == Some(tcl_binding::var_resolve::RootContentsKind::Array)
         })
 }
 
@@ -171,11 +177,11 @@ pub(in super::super) fn original_read_cannot_be_undefined_at_span(
     let mut found = false;
     for (&block, body) in &fu.ssa.blocks {
         for index in (0..body.statements.len()).chain(std::iter::once(usize::MAX)) {
-            let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let original = fu.abs_span(access.source.span);
                 if original.start() <= span.start() && span.end() <= original.end() {
                     found = true;
@@ -192,8 +198,8 @@ pub(in super::super) fn original_read_cannot_be_undefined_at_span(
 }
 
 fn original_read_has_defined_contents(
-    view: crate::ssa::SsaSourceView<'_>,
-    access: &crate::command_binding::SourceVariableAccess,
+    view: tcl_lowering::ssa::SsaSourceView<'_>,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     view.read_contents_presence_alternatives_at(&access.source, &access.original_spelling, registry)
@@ -206,15 +212,15 @@ fn original_read_has_defined_contents(
 pub(in super::super) fn original_read_occurrence_at_span(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
-) -> Option<crate::def_use::StorageValueKey> {
+) -> Option<tcl_lowering::def_use::StorageValueKey> {
     let mut selected = None;
     for (&block, body) in &fu.ssa.blocks {
         for index in (0..body.statements.len()).chain(std::iter::once(usize::MAX)) {
-            let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+            let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let original = fu.abs_span(access.source.span);
                 if original.start() > span.start() || span.end() > original.end() {
                     continue;
@@ -234,15 +240,15 @@ pub(in super::super) fn original_read_occurrence_at_span(
 
 /// Original physical cells read at this operation for one represented SSA slot.
 pub(in super::super) fn original_read_cells_at(
-    fu: &crate::ssa::SsaFunction,
+    fu: &tcl_lowering::ssa::SsaFunction,
     point: (BlockId, usize),
     value_cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
-    crate::ssa::SsaSourceView::at_statement(fu, point.0, point.1)
+    tcl_lowering::ssa::SsaSourceView::at_statement(fu, point.0, point.1)
         .source_tokens()
         .into_iter()
-        .flat_map(|tokens| &tokens.variable_accesses)
+        .flat_map(|tokens| &tokens.facts.variable_accesses)
         .filter(|access| {
             fu.read_reference_at(point.0, point.1, &access.source, &access.original_spelling)
                 .is_some_and(|read| fu.cell_key(read.symbol) == Some(value_cell))
@@ -254,7 +260,7 @@ pub(in super::super) fn original_read_cells_at(
 /// Original root-special-variable key of the exact cell defined here.
 pub(in super::super) fn special_variable_definition(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
@@ -263,9 +269,9 @@ pub(in super::super) fn special_variable_definition(
     original_definition_places(fu, block, index, registry)
         .iter()
         .find_map(|place| {
-            (crate::var_resolve::canonical_binding_value_key(place).as_ref() == Some(cell))
+            (tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref() == Some(cell))
                 .then(|| {
-                    crate::var_resolve::root_namespace_variable_simple_name(place)
+                    tcl_binding::var_resolve::root_namespace_variable_simple_name(place)
                         .map(str::to_owned)
                 })
                 .flatten()
@@ -282,8 +288,8 @@ pub(in super::super) fn special_variable_definition_at_span(
     let metadata = fu.invocation_metadata_context(registry)?;
     fu.cfg.blocks.iter().find_map(|(&block, data)| {
         data.statements.iter().enumerate().find_map(|(index, _)| {
-            let tokens =
-                crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
+            let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                .source_tokens()?;
             let contains = |word: &tcl_source::words::WordExpr| {
                 let original = fu.abs_span(word.source().span);
                 original.start() <= span.start() && span.end() <= original.end()
@@ -293,9 +299,9 @@ pub(in super::super) fn special_variable_definition_at_span(
             if !tokens.words().iter().skip(1).any(contains) {
                 return None;
             }
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             let normal =
-                crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
                     registry,
                     Some(metadata),
                     tokens,
@@ -314,7 +320,7 @@ pub(in super::super) fn special_variable_definition_at_span(
                     let original =
                         fu.abs_span(tokens.words().get(argument.checked_add(1)?)?.source().span);
                     if original.start() <= span.start() && span.end() <= original.end() {
-                        crate::var_resolve::root_namespace_variable_simple_name(&place)
+                        tcl_binding::var_resolve::root_namespace_variable_simple_name(&place)
                             .map(str::to_owned)
                     } else {
                         None
@@ -335,19 +341,20 @@ pub(in super::super) fn globals_written_by_procs(
         .flat_map(|fu| {
             fu.ssa.blocks.iter().flat_map(move |(&block, data)| {
                 (0..data.statements.len()).flat_map(move |index| {
-                    let entered = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
-                        .source_tokens()
-                        .and_then(|tokens| tokens.source_binding.as_ref())
-                        .is_some_and(|binding| {
-                            binding.runtime_reachability()
-                                == crate::command_binding::SourceRuntimeReachability::Reached
-                        });
+                    let entered =
+                        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                            .source_tokens()
+                            .and_then(|tokens| tokens.source_binding())
+                            .is_some_and(|binding| {
+                                binding.runtime_reachability()
+                                == tcl_binding::command_binding::SourceRuntimeReachability::Reached
+                            });
                     entered
                         .then(|| original_definition_places(fu, block, index, registry))
                         .into_iter()
                         .flatten()
                         .filter(tcl_names::place::Place::is_global)
-                        .filter_map(|place| crate::var_resolve::canonical_place_key(&place))
+                        .filter_map(|place| tcl_binding::var_resolve::canonical_place_key(&place))
                 })
             })
         })
@@ -357,7 +364,7 @@ pub(in super::super) fn globals_written_by_procs(
 /// Whether the exact original definition is visible to a retained external read.
 pub(in super::super) fn definition_has_cell_fact(
     fu: &crate::compilation_unit::FunctionUnit,
-    definition: &crate::def_use::DefSite,
+    definition: &tcl_lowering::def_use::DefSite,
     value_cell: &tcl_names::variable::VariableCellKey,
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
     registry: tcl_registry::facts::FactView<'_>,
@@ -371,8 +378,9 @@ pub(in super::super) fn definition_has_cell_fact(
     original_definition_places(fu, block, index, registry)
         .iter()
         .any(|place| {
-            crate::var_resolve::canonical_binding_value_key(place).as_ref() == Some(value_cell)
-                && crate::var_resolve::canonical_place_key(place)
+            tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref()
+                == Some(value_cell)
+                && tcl_binding::var_resolve::canonical_place_key(place)
                     .is_some_and(|cell| facts.contains(&cell))
         })
 }
@@ -386,14 +394,16 @@ pub(in super::super) fn read_has_cell_fact(
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    let view = crate::ssa::SsaSourceView::at_statement(&fu.ssa, point.0, point.1);
+    let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, point.0, point.1);
     let Some(tokens) = view.source_tokens() else {
         return false;
     };
     let mut seen = false;
-    for access in &tokens.variable_accesses {
+    for access in &tokens.facts.variable_accesses {
         let place = access.place_in_context(&access.variable_context, registry);
-        if crate::var_resolve::canonical_binding_value_key(&place).as_ref() != Some(value_cell) {
+        if tcl_binding::var_resolve::canonical_binding_value_key(&place).as_ref()
+            != Some(value_cell)
+        {
             continue;
         }
         seen = true;
@@ -410,27 +420,27 @@ pub(in super::super) fn read_has_cell_fact(
 /// original continuation and read inventory determine whether it is a read.
 pub(in super::super) fn original_argument_use_has_no_read(
     fu: &crate::compilation_unit::FunctionUnit,
-    statement: &crate::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     point: (BlockId, usize),
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    use crate::var_resolve::ContentsPresence;
+    use tcl_binding::var_resolve::ContentsPresence;
     let Some(points) = &fu.ssa.point_contexts else {
         return false;
     };
     let Some(binding) = points
         .source_tokens_at(point.0, point.1)
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
     else {
         return false;
     };
     binding.variable_context.contents_presence.get(cell) == Some(&ContentsPresence::Defined)
         && !points.source_arguments_unknown_at(point.0, point.1, registry)
-        && crate::place_bridge::read_places_at(statement, point.0, point.1, points, registry)
+        && tcl_binding::place_bridge::read_places_at(statement, point.0, point.1, points, registry)
             .iter()
             .all(|place| {
-                crate::var_resolve::canonical_binding_value_key(place)
+                tcl_binding::var_resolve::canonical_binding_value_key(place)
                     .is_some_and(|key| key != *cell)
             })
 }
@@ -446,26 +456,26 @@ pub(in super::super) fn globals_read_by_procs(
         for (&block, data) in &fu.ssa.blocks {
             for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
                 let Some(tokens) =
-                    crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
+                        .source_tokens()
                 else {
                     continue;
                 };
-                cells.extend(tokens.variable_accesses.iter().filter_map(|access| {
+                cells.extend(tokens.facts.variable_accesses.iter().filter_map(|access| {
                     let cell = original_read_cell(access, registry)?;
                     cell.namespace_membership_for_advice()
                         .is_some()
                         .then_some(cell)
                 }));
                 for place in tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.invocation_variable_reads.as_ref())
                     .into_iter()
                     .flat_map(|reads| &reads.native_reads)
                     .map(|read| &read.place)
                 {
                     if place.is_global()
-                        && let Some(key) = crate::var_resolve::canonical_place_key(place)
+                        && let Some(key) = tcl_binding::var_resolve::canonical_place_key(place)
                     {
                         cells.insert(key);
                     }

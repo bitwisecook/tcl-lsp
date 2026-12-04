@@ -21,7 +21,8 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_compiler::ssa_source_view::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -50,7 +51,7 @@ fn unit(
         config,
     );
     let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
+        tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {

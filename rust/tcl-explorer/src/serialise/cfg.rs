@@ -24,10 +24,10 @@ use crate::formatters::{
     format_lattice, format_type, preview, range_dict, stmt_color_class, stmt_summary,
 };
 use serde_json::{Map, Value, json};
-use tcl_compiler::cfg::{Function, Terminator};
-use tcl_compiler::cfg_layout::{build_cfg_edges, ordered_block_names};
-use tcl_compiler::loops::{build_loop_forest, dominates};
+use tcl_binding::command_binding::cfg::{Function, Terminator};
 use tcl_lexer::LineIndex;
+use tcl_lowering::cfg_layout::{build_cfg_edges, ordered_block_names};
+use tcl_lowering::loops::{build_loop_forest, dominates};
 use tcl_syntax::expr::ast::render_expr;
 
 /// Serialise a block terminator.
@@ -160,7 +160,7 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
                 })
                 .collect();
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "entry": entry_name,
                 "blockCount": cfg.blocks.len(),
@@ -175,15 +175,15 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
 /// Per-SSA-value `{version, lattice?, type?}` detail used by the post-SSA
 /// CFG view's `uses`/`defs` maps.
 fn ssa_value_detail(
-    refs: &std::collections::HashMap<tcl_compiler::ssa::Symbol, tcl_compiler::ssa::Version>,
+    refs: &std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
     sccp: &tcl_compiler::sccp::SccpResult,
     types: &std::collections::HashMap<
-        tcl_compiler::ssa::ValueKey,
+        tcl_lowering::ssa::ValueKey,
         tcl_compiler::types::TypeLattice,
     >,
-    ssa: &tcl_compiler::ssa::SsaFunction,
+    ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
-    let mut keys: Vec<(&tcl_compiler::ssa::Symbol, &u32)> = refs.iter().collect();
+    let mut keys: Vec<(&tcl_lowering::ssa::Symbol, &u32)> = refs.iter().collect();
     keys.sort_by(|a, b| {
         ssa.var_name(*a.0)
             .cmp(ssa.var_name(*b.0))
@@ -310,7 +310,7 @@ pub fn serialise_cfg_post_ssa(result: &ExplorerResult, li: &LineIndex, source: &
                 .collect();
 
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "entry": entry_name,
                 "blockCount": cfg.blocks.len(),
@@ -365,7 +365,7 @@ pub fn serialise_dominators(result: &ExplorerResult) -> Value {
                         })
                     })
                     .collect();
-                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entry": ssa.block_name(ssa.entry), "blocks": rows })
+                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entry": ssa.block_name(ssa.entry), "blocks": rows })
             })
             .collect(),
     )
@@ -482,7 +482,7 @@ pub fn serialise_loops(result: &ExplorerResult) -> Value {
                     })
                 })
                 .collect();
-            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "loops": loops })
+            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "loops": loops })
         })
         .collect();
     Value::Array(funcs)

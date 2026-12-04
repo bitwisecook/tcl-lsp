@@ -199,7 +199,7 @@ pub struct ItemBodyKey<'db> {
     /// the key untouched by unrelated renames.
     #[returns(ref)]
     pub fold_ctx: Option<(
-        Arc<tcl_compiler::command_binding::CommandTrustSnapshot>,
+        Arc<tcl_binding::command_binding::CommandTrustSnapshot>,
         Option<String>,
     )>,
     /// The body's enclosing-environment snapshot, several halves in one field

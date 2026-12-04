@@ -19,8 +19,10 @@
 //! Current authored-body syntax for conditional taint diagnostics only.
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::CommandTokens;
-use crate::registry_invocation::OriginalAuthoredSourceBodyScope;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::OriginalAuthoredSourceBodyScope;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
@@ -36,7 +38,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         registry: FactView<'_>,
     ) -> Option<Self> {
         let body = function.body_id?;
-        if !crate::ssa::current_authored_analysis_function(unit, function, registry)
+        if !crate::ssa_source_view::current_authored_analysis_function(unit, function, registry)
             || !function.has_original_semantic_value_owner()
             || !function.ssa.has_current_source_cfg_topology(&function.cfg)
         {
@@ -46,6 +48,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         let procedure = unit.original_procedure_for_body(body)?;
         let card = unit
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .get(&body)?;
         if !card.matches_procedure(&unit.ir_module, procedure)
@@ -96,11 +99,11 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     ) -> Option<&'b OriginalAuthoredSourceBodyScope> {
         let body = self.function.body_id?;
         let module = &self.unit.ir_module;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained
             .owns_original_analysis_attachment(tokens)
             .then_some(())?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || binding.has_original_native_source_command()
@@ -115,6 +118,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         };
         if !scope.matches_module(module)
             || !module
+                .facts
                 .original_authored_declaration_body_units
                 .get(&body)?
                 .owns_original_source_scope(scope)
@@ -125,13 +129,14 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         Some(scope)
     }
 
-    pub(super) fn has_formal(self, ssa: &crate::ssa::SsaFunction, name: &str) -> bool {
+    pub(super) fn has_formal(self, ssa: &tcl_lowering::ssa::SsaFunction, name: &str) -> bool {
         if !std::ptr::eq(ssa, &raw const self.function.ssa) {
             return false;
         }
         self.function.body_id.is_some_and(|body| {
             self.unit
                 .ir_module
+                .facts
                 .original_authored_declaration_body_units
                 .get(&body)
                 .is_some_and(|card| card.parameter_names().any(|formal| formal == name))
@@ -139,10 +144,11 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     }
     pub(super) fn formals(
         self,
-    ) -> Option<crate::registry_invocation::AuthoredProcedureFormalTopology> {
+    ) -> Option<tcl_binding::registry_invocation::AuthoredProcedureFormalTopology> {
         let body = self.function.body_id?;
         let module = &self.unit.ir_module;
         module
+            .facts
             .original_authored_declaration_body_units
             .get(&body)?
             .original_taint_formals(module, self.unit.original_procedure_for_body(body)?)
@@ -152,9 +158,9 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-    ) -> Option<crate::registry_invocation::AuthoredSourceTaintInvocation> {
+    ) -> Option<tcl_binding::registry_invocation::AuthoredSourceTaintInvocation> {
         let scope = self.scope_for_tokens(tokens, registry)?;
-        crate::registry_invocation::AuthoredSourceTaintInvocation::capture_authored_body(
+        tcl_binding::registry_invocation::AuthoredSourceTaintInvocation::capture_authored_body(
             tokens, scope, registry,
         )
     }

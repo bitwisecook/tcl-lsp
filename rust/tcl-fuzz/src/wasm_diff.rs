@@ -50,12 +50,12 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
+use tcl_binding::native_compilation_admission::{
+    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
+};
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_codegen::compile_service::BytecodeCompileService;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::native_compilation_admission::{
-    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
-};
 use tcl_vm::{Code, Vm};
 
 mod host_abi;
@@ -151,6 +151,7 @@ fn native_admission_reason(
     let retained = unit
         .ir_module
         .top_level
+        .facts
         .native_compilation_admission
         .as_ref();
     let provider = retained.is_some_and(|entry| entry.provider_required);
@@ -159,13 +160,14 @@ fn native_admission_reason(
         || unit
             .ir_module
             .top_level
+            .facts
             .native_compilation_failure
             .is_some();
-    let entry = &unit.ir_module.source_entry;
+    let entry = &unit.ir_module.facts.source_entry;
     format!(
         "WASM structured-control subject requires native admission: {kind}; provider_required={provider}; source={source}; failure={failure}; native_entry={}; retained_source={}; source_metadata={}; mode={:?}; frame={:?}",
         entry.native_entry.is_some(),
-        unit.ir_module.retained_source_bindings.is_some(),
+        unit.ir_module.facts.retained_source_bindings.is_some(),
         unit.ir_module.source_metadata_input.is_some(),
         entry.native_compilation.mode,
         entry.native_compilation.frame,
@@ -228,8 +230,8 @@ fn run_wasm(engine: &Engine, src: &str) -> Result<WasmRun, String> {
     store
         .set_fuel(FUEL_BUDGET)
         .map_err(|e| format!("fuel: {e}"))?;
-    let memory =
-        Memory::new(&mut store, MemoryType::new(32, None)).map_err(|e| format!("mem: {e}"))?;
+    let memory_type = MemoryType::new(32, None).map_err(|e| format!("mem type: {e}"))?;
+    let memory = Memory::new(&mut store, memory_type).map_err(|e| format!("mem: {e}"))?;
     store.data_mut().memory = Some(memory);
 
     let mut linker = Linker::new(engine);

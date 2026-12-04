@@ -103,7 +103,7 @@ pub(super) fn native_whole_program_fixture(program: &str) -> NativeWholeProgramF
     // Same whole-program/Direct source contract as common_aot_plan::tests::native_unit;
     // environment_ingress::captured_native_entry_with_owner retains its actual VM too.
     // This AOT driver purpose is independent of the callback's bytecode request.
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

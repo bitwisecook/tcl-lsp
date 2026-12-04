@@ -25,9 +25,9 @@ use super::{
     span_range_json,
 };
 use serde_json::{Map, Value, json};
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Reason, Report, Shown};
+use tcl_ide_model::positions::LspRange;
 use tcl_lexer::SourceMap;
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_policy::{Finding, Reason, Report, Shown};
 
 /// Serialise one shown finding to `{code, severity, message, range,
 /// category, fixes?}` (the `_facade_diagnostic_to_dict` wire shape), at the
@@ -143,7 +143,7 @@ pub(super) fn analyze_with(args: &Value, inputs: &PolicyInputs) -> Value {
     let report = analysed.diagnostics_report();
     let sm = SourceMap::new(&analysed.analysis_text);
     let diagnostics: Vec<Value> = report.shown().map(|d| diag_to_json(&d, &sm)).collect();
-    let symbols: Vec<Value> = tcl_lsp_core::document_symbols::document_symbols_from_analysis(
+    let symbols: Vec<Value> = tcl_ide_symbols::document_symbols::document_symbols_from_analysis(
         &analysed.analysis_text,
         &analysed.findings.analysis,
     )
@@ -301,11 +301,16 @@ pub(super) fn code_actions_from_analysis(args: &Value, analysed: &Analysed) -> V
         .map(Finding::from)
         .collect();
     let report = analysed.actions_report(rewrites);
-    let actions: Vec<Value> = tcl_lsp_core::code_actions::code_actions(
+    let actions: Vec<Value> = tcl_ide_edit::code_actions::code_actions(
         &analysed.analysis_text,
         range,
         Some(&analysed.findings.analysis),
         &report,
+        |source, input| {
+            tcl_compiler::analyser::Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, "tcl")
+        },
     )
     .iter()
         .map(|a| {

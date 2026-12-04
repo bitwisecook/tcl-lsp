@@ -16,349 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Readonly Logical member declarations from the actual completed class walk.
-
-use super::{AnalysisResult, ClassDef, MethodDef};
 use std::sync::Arc;
+use tcl_binding::command_binding::ModuleDefinitionScriptRetention;
+use tcl_binding::declarations::{
+    ClassDef, LogicalSourceClassDeclaration, LogicalSourceMemberDeclaration,
+    LogicalSourceMemberInsertion, LogicalSourceRelationStatement, LogicalSourceSelfSelector,
+    MethodDef,
+};
 use tcl_lexer::SourceImage;
 use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 
-/// A completed Logical class declaration, independent of Native name recipes.
-/// The snapshot supplies source membership only, never dispatch or editing.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LogicalSourceClassDeclaration {
-    image: SourceImage,
-    input: ResolvedAnalysisInput,
-    class: Arc<ClassDef>,
-    body_word: Option<tcl_lexer::NativeWord>,
-    candidate_coordinate: Option<tcl_core_types::ByteCommandSlot>,
-    name_word: Option<tcl_lexer::NativeWord>,
-    relations: Option<Vec<crate::command_binding::LogicalSourceClassRelationProvider>>,
-}
-
-/// One exact side and declaration in the retained Logical class snapshot.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LogicalSourceMemberDeclaration {
-    class: LogicalSourceClassDeclaration,
-    side: MemberSide,
-    method: MethodDef,
-}
-
-/// A written self-selector joined to its actual callable source member body.
-/// This carries conditional source advice, not an entered receiver or MRO entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LogicalSourceSelfSelector {
-    caller: LogicalSourceMemberDeclaration,
-    command_start: u32,
-    selector: tcl_lexer::NativeWord,
-    relations: Vec<
-        LogicalSourceRelationStatement<
-            crate::command_binding::LogicalSourceClassRelationCandidates,
-        >,
-    >,
-}
-impl LogicalSourceSelfSelector {
-    /// Actual retained declaring class and side of the surrounding member body.
-    #[must_use]
-    pub fn caller(&self) -> &LogicalSourceMemberDeclaration {
-        &self.caller
-    }
-    /// Original whole selector operand; no evaluated selector is manufactured.
-    #[must_use]
-    pub fn original_selector(&self) -> &tcl_lexer::NativeWord {
-        &self.selector
-    }
-    /// Actual original relation statements and their unresolved-source debt.
-    /// These supply conditional alternatives, never a loaded relation census.
-    #[must_use]
-    pub fn relations(
-        &self,
-    ) -> &[LogicalSourceRelationStatement<
-        crate::command_binding::LogicalSourceClassRelationCandidates,
-    >] {
-        &self.relations
-    }
-    /// Actual selected original invocation head offset for index membership.
-    #[must_use]
-    pub const fn command_start(&self) -> u32 {
-        self.command_start
-    }
-}
-
-/// One actual Registry relation slot operation with independently selected operands.
-/// The carrier preserves source order and grants no executed member-table effect.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LogicalSourceRelationStatement<T> {
-    relation: tcl_registry::definer::RelationSlot,
-    slot: tcl_registry::definer::SlotSpec,
-    operation: tcl_registry::definer::SlotOp,
-    operands: Vec<T>,
-}
-impl<T> LogicalSourceRelationStatement<T> {
-    /// Actual selected Registry relation family, independently of spelling.
-    #[must_use]
-    pub const fn relation(&self) -> tcl_registry::definer::RelationSlot {
-        self.relation
-    }
-    /// Retained whole-operand selections under this original member statement.
-    #[must_use]
-    pub fn operands(&self) -> &[T] {
-        &self.operands
-    }
-    /// Delegate typed values to the same authored Registry slot operation.
-    pub fn apply_values<V: Clone + PartialEq>(&self, current: &mut Vec<V>, values: &[V]) {
-        self.slot.apply_values(current, self.operation, values);
-    }
-}
-
-/// Original static member-name data and its independently quoted source word.
-/// This readonly suggestion supplies no method dispatch or editing permission.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LogicalSourceMemberInsertion {
-    name: String,
-    word: String,
-}
-impl LogicalSourceMemberInsertion {
-    /// Exact original static name, independent of a display-map key.
-    #[must_use]
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    /// One quoted word under the retained original source grammar.
-    #[must_use]
-    pub fn source_word(&self) -> &str {
-        &self.word
-    }
-}
-
-impl LogicalSourceClassDeclaration {
-    /// Retained original class metadata snapshot; reporting labels do not select it.
-    #[must_use]
-    pub fn metadata(&self) -> &ClassDef {
-        &self.class
-    }
-
-    /// Immutable original image and complete retained input correspondence.
-    /// This supplies no current class, installed member or execution grant.
-    #[must_use]
-    pub fn matches_source(&self, image: &SourceImage, input: &ResolvedAnalysisInput) -> bool {
-        input.has_logical_source_name_context() && self.image == *image && self.input == *input
-    }
-
-    pub(crate) fn capture(
-        image: SourceImage,
-        input: ResolvedAnalysisInput,
-        class: &ClassDef,
-    ) -> Option<Self> {
-        let len = u32::try_from(image.bytes().len()).ok()?;
-        let bounded = |span: tcl_lexer::Span| span.start() < span.end() && span.end() <= len;
-        (input.has_logical_source_name_context()
-            && bounded(class.name_span)
-            && bounded(class.body_span))
-        .then_some(())?;
-        Some(Self {
-            image,
-            input,
-            class: Arc::new(class.clone()),
-            body_word: None,
-            candidate_coordinate: None,
-            name_word: None,
-            relations: None,
-        })
-    }
-
-    fn matches(&self, analysis: &AnalysisResult, class: &ClassDef) -> bool {
-        if !analysis.allows_retained_logical_declaration_advice()
-            || analysis.resolved_input.as_ref() != Some(&self.input)
-            || !analysis.matches_original_source_image(&self.image, self.input.lexer_config())
-            || !analysis
-                .retained_command_realm()
-                .is_some_and(|realm| realm.matches_resolved_analysis_input(&self.input))
-        {
-            return false;
-        }
-        let mut current = class.clone();
-        current
-            .qualified_name
-            .clone_from(&self.class.qualified_name);
-        current == *self.class
-    }
-
-    /// Original body selected by the actual definition-script source factory.
-    /// It supplies syntax without class allocation, member execution or editing.
-    #[must_use]
-    pub fn original_body_word(
-        &self,
-        image: &SourceImage,
-        input: &ResolvedAnalysisInput,
-    ) -> Option<&tcl_lexer::NativeWord> {
-        if image != &self.image || input != &self.input {
-            return None;
-        }
-        let word = self.body_word.as_ref()?;
-        (word.image() == image && word.config().nested() == input.lexer_config().nested())
-            .then_some(word)
-    }
-
-    /// Exact selected original factory Name coordinate for readonly candidates.
-    /// The factory's own original name/body correspondence is independent of
-    /// the Module-issued body syntax facet and supplies no class identity.
-    #[must_use]
-    pub fn source_candidate_coordinate(&self) -> Option<&tcl_core_types::ByteCommandSlot> {
-        self.candidate_coordinate.as_ref()
-    }
-
-    /// Actual naming operand of this retained source factory.
-    #[must_use]
-    pub fn original_name_word(&self) -> Option<&tcl_lexer::NativeWord> {
-        self.name_word.as_ref()
-    }
-
-    /// Exact retained member metadata on the selected source side.
-    #[must_use]
-    pub fn member(
-        &self,
-        side: MemberSide,
-        method: &MethodDef,
-    ) -> Option<LogicalSourceMemberDeclaration> {
-        let members = match side {
-            MemberSide::Instance => &self.class.methods,
-            MemberSide::ClassObject => &self.class.class_methods,
-        };
-        let mut matches = members.values().filter(|candidate| *candidate == method);
-        let selected = matches.next()?;
-        matches
-            .next()
-            .is_none()
-            .then(|| LogicalSourceMemberDeclaration {
-                class: self.clone(),
-                side,
-                method: selected.clone(),
-            })
-    }
-}
-
-impl LogicalSourceMemberDeclaration {
-    /// Registry-selected class-object method declaration visibility in this
-    /// source body. It supplies no runtime receiver, dispatch or completion.
-    #[must_use]
-    pub fn class_object_source_visibility(
-        &self,
-    ) -> Option<tcl_registry::definer::DeclaredMemberVisibility> {
-        use tcl_registry::definer::{
-            CallableRole, DeclaredMemberVisibility, MemberEffect, MemberReceiver, MemberVisibility,
-        };
-        (self.side == MemberSide::ClassObject).then_some(())?;
-        let ledger = &self.class.class.original_members;
-        let row = ledger.logical_declaration_row(
-            self.side,
-            &self.method,
-            &self.class.input,
-            &self.class.image,
-        )?;
-        (row.receiver == MemberReceiver::TypeObject
-            && matches!(
-                row.effect,
-                MemberEffect::Callable {
-                    role: CallableRole::Method,
-                    ..
-                }
-            ))
-        .then_some(())?;
-        let name =
-            tcl_syntax::word_rules::original_static_word_unicode_value(self.original_name_word()?)?;
-        Some(
-            match ledger.logical_visibility_for_side(
-                &name,
-                self.side,
-                &self.class.input,
-                &self.class.image,
-            ) {
-                Some(MemberVisibility::Exported) => DeclaredMemberVisibility::Public,
-                Some(MemberVisibility::Unexported) => DeclaredMemberVisibility::Unexported,
-                None => row.visibility,
-            },
-        )
-    }
-
-    /// Exact retained class snapshot; the completed owner authenticates it.
-    #[must_use]
-    pub const fn class(&self) -> &LogicalSourceClassDeclaration {
-        &self.class
-    }
-    /// Original member side, separate from execution or dispatch.
-    #[must_use]
-    pub const fn side(&self) -> MemberSide {
-        self.side
-    }
-    /// Current snapshot metadata for report geometry only.
-    #[must_use]
-    pub const fn metadata(&self) -> &MethodDef {
-        &self.method
-    }
-    /// Actual whole naming operand from the retained Registry member vector.
-    #[must_use]
-    pub fn original_name_word(&self) -> Option<&tcl_lexer::NativeWord> {
-        self.class.class.original_members.logical_name_operand(
-            self.side,
-            &self.method,
-            &self.class.input,
-            &self.class.image,
-        )
-    }
-    /// Exact selected `ParamList` word from this member's own original vector.
-    #[must_use]
-    pub fn original_parameter_word(&self) -> Option<&tcl_lexer::NativeWord> {
-        self.class.class.original_members.logical_parameter_operand(
-            self.side,
-            &self.method,
-            &self.class.input,
-            &self.class.image,
-        )
-    }
-
-    /// Descriptive formals checked against that exact original `ParamList` by
-    /// the shared unanimous Logical formal owner, never native binding data.
-    #[must_use]
-    pub fn original_source_formals(
-        &self,
-    ) -> Option<Vec<tcl_syntax::formal_params::FormalParameter>> {
-        use crate::signature_scan::formal_count::logical_formals_projection;
-        use tcl_model::procedure::SourceFormalCountOrigin;
-        if self.method.params_computed {
-            return None;
-        }
-        let word = self.original_parameter_word()?;
-        let value = tcl_syntax::word_rules::original_static_word_unicode_value(word)?;
-        let text = std::str::from_utf8(&value).ok()?;
-        let parameters = self
-            .method
-            .params
-            .iter()
-            .map(|parameter| tcl_syntax::formal_params::FormalParameter {
-                name: parameter.name.clone(),
-                default: parameter.default_value.clone(),
-            })
-            .collect::<Vec<_>>();
-        (logical_formals_projection(text, &parameters).origin()
-            == SourceFormalCountOrigin::LogicalSource)
-            .then_some(parameters)
-    }
-
-    /// Exact original body operand from the retained Registry member vector.
-    /// This supplies source syntax, never an entered receiver or method frame.
-    #[must_use]
-    pub fn original_body_word(&self) -> Option<&tcl_lexer::NativeWord> {
-        self.class.class.original_members.logical_body_operand(
-            self.side,
-            &self.method,
-            &self.class.input,
-            &self.class.image,
-        )
-    }
-}
+use super::AnalysisResult;
 
 impl AnalysisResult {
     /// Original source factory/name/relation ownership does not require a CU
@@ -405,7 +74,7 @@ impl AnalysisResult {
     /// The distinct actual Module issuer still owns class-body syntax.
     pub(crate) fn retain_logical_class_body_sources(
         &mut self,
-        module: &crate::ir::Module,
+        module: &tcl_binding::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.retain_logical_class_source_factories(registry);
@@ -521,7 +190,7 @@ impl AnalysisResult {
         }
         let bindings = self.retained_command_realm()?.source_bindings_ref();
         let frame =
-            crate::command_binding::SourceCommandBindings::logical_source_member_frame_at_offset(
+            tcl_binding::command_binding::SourceCommandBindings::logical_source_member_frame_at_offset(
                 bindings, input, image, cursor, config,
             )?;
         if !matches!(
@@ -633,18 +302,18 @@ impl AnalysisResult {
                 continue;
             };
             tcl_syntax::word_rules::original_static_word_unicode_value(selector)?;
-            let mut tokens = crate::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &image.source_map(),
                 config,
                 command.command(),
             );
             realm.stamp_original_tokens(&mut tokens);
             let context =
-                crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                     registry, input,
                 )?;
             let resolved =
-                crate::registry_invocation::logical_structured_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
                     registry,
                     context,
                     &tokens,
@@ -656,14 +325,14 @@ impl AnalysisResult {
             {
                 return None;
             }
-            let body = crate::registry_invocation::source_structure::source_registry_words_at(
+            let body = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
                 source, self, invocation.range.start(),
             ).and_then(|words| match words.source() {
-                crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) =>
+                tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) =>
                     advice.original_definition_member_source_body().cloned(),
                 _ => None,
             }).or_else(|| {
-                crate::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(
+                tcl_binding::registry_invocation::source_structure::source_logical_absolute_command_candidate_at(
                     source, self, invocation.range.start(),
                 ).and_then(|candidate| candidate.original_member_source_body().cloned())
             })?;
@@ -733,9 +402,9 @@ impl AnalysisResult {
     fn logical_relation_providers(
         &self,
         class: &ClassDef,
-        factory: &crate::command_binding::OriginalSourceClassDeclaration,
+        factory: &tcl_binding::command_binding::OriginalSourceClassDeclaration,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<Vec<crate::command_binding::LogicalSourceClassRelationProvider>> {
+    ) -> Option<Vec<tcl_binding::command_binding::LogicalSourceClassRelationProvider>> {
         let input = self.resolved_input.as_ref()?;
         let bindings = self.retained_command_realm()?.source_bindings_ref();
         let statements =
@@ -768,7 +437,7 @@ impl AnalysisResult {
                 .iter()
                 .find(|provider| provider.source_slot() == &slot)
                 && !selected.iter().any(
-                    |selected: &&crate::command_binding::LogicalSourceClassRelationProvider| {
+                    |selected: &&tcl_binding::command_binding::LogicalSourceClassRelationProvider| {
                         selected.source_slot() == &slot
                     },
                 )
@@ -783,14 +452,14 @@ impl AnalysisResult {
         &self,
         class: &ClassDef,
         image: &SourceImage,
-    ) -> Option<crate::command_binding::OriginalSourceClassDeclaration> {
+    ) -> Option<tcl_binding::command_binding::OriginalSourceClassDeclaration> {
         let source = image.try_text().ok()?;
         self.command_invocations.iter().find_map(|invocation| {
             if invocation.range.start() >= class.body_span.start() {
                 return None;
             }
             let factory =
-                crate::registry_invocation::source_structure::source_class_declaration_at(
+                tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                     source,
                     self,
                     invocation.range.start(),
@@ -808,9 +477,9 @@ impl AnalysisResult {
     fn logical_relation_statements<T>(
         &self,
         class: &ClassDef,
-        factory: &crate::command_binding::OriginalSourceClassDeclaration,
+        factory: &tcl_binding::command_binding::OriginalSourceClassDeclaration,
         resolve: impl Fn(
-            &crate::registry_invocation::OriginalSourceScriptBody,
+            &tcl_binding::registry_invocation::OriginalSourceScriptBody,
             &[tcl_lexer::NativeWord],
             &tcl_lexer::NativeWord,
         ) -> Option<T>,
@@ -827,7 +496,7 @@ impl AnalysisResult {
             .original_source_image()?
             .try_text()
             .ok()?;
-        let words = crate::registry_invocation::source_structure::source_registry_words_at(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             source,
             self,
             factory.factory().site().offset,
@@ -888,7 +557,7 @@ impl AnalysisResult {
     ) -> Option<
         Vec<
             LogicalSourceRelationStatement<
-                crate::command_binding::LogicalSourceClassRelationCandidates,
+                tcl_binding::command_binding::LogicalSourceClassRelationCandidates,
             >,
         >,
     > {
@@ -898,7 +567,7 @@ impl AnalysisResult {
         let input = self.resolved_input.as_ref()?;
         let registry = self.resolved_registry()?;
         self.logical_relation_statements(class, &factory, |body, words, operand| {
-            crate::command_binding::SourceCommandBindings::logical_class_relation_candidates(
+            tcl_binding::command_binding::SourceCommandBindings::logical_class_relation_candidates(
                 bindings, body, words, operand, input, registry,
             )
         })
@@ -923,12 +592,12 @@ impl AnalysisResult {
     #[must_use]
     pub fn logical_source_member_for_original_body(
         &self,
-        body: &crate::registry_invocation::OriginalSourceDefinitionMemberScriptBody,
+        body: &tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody,
     ) -> Option<LogicalSourceMemberDeclaration> {
         let input = self.resolved_input.as_ref()?;
         let realm = self.retained_command_realm()?;
         let origin = realm.source_bindings_ref().source_origin()?;
-        let crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(
+        let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(
             parent,
         ) = body.original_parent_body().source_words().source()
         else {
@@ -993,7 +662,7 @@ impl AnalysisResult {
                     if contains(relation.operand())
                         && relation.matches_receiver(self, class)
                         && let Some(
-                            crate::command_binding::LogicalSourceClassRelationTarget::Source(
+                            tcl_binding::command_binding::LogicalSourceClassRelationTarget::Source(
                                 target,
                             ),
                         ) = relation.source_target(self)
@@ -1007,7 +676,7 @@ impl AnalysisResult {
             let source = image.try_text().ok()?;
             for invocation in &self.command_invocations {
                 let Some(call) =
-                    crate::registry_invocation::source_structure::source_constructor_call_at(
+                    tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                         source,
                         self,
                         invocation.range.start(),
@@ -1043,7 +712,7 @@ impl AnalysisResult {
                 return None;
             }
             match provider.source_target(self)? {
-                crate::command_binding::LogicalSourceClassRelationTarget::Source(target) => {
+                tcl_binding::command_binding::LogicalSourceClassRelationTarget::Source(target) => {
                     self.logical_source_class_declaration(target)?;
                     if !selected
                         .iter()
@@ -1052,8 +721,8 @@ impl AnalysisResult {
                         selected.push(target);
                     }
                 }
-                crate::command_binding::LogicalSourceClassRelationTarget::Registry => {}
-                crate::command_binding::LogicalSourceClassRelationTarget::External(_) => {
+                tcl_binding::command_binding::LogicalSourceClassRelationTarget::Registry => {}
+                tcl_binding::command_binding::LogicalSourceClassRelationTarget::External(_) => {
                     return None;
                 }
             }
@@ -1091,10 +760,9 @@ impl AnalysisResult {
     ) -> Option<&LogicalSourceClassDeclaration> {
         self.all_classes
             .values()
-            .chain(
-                self.original_class_declarations()
-                    .map(crate::signature_scan::original_name::SourceDeclarationMetadata::metadata),
-            )
+            .chain(self.original_class_declarations().map(
+                tcl_binding::signature_scan::original_name::SourceDeclarationMetadata::metadata,
+            ))
             .chain(
                 self.logical_class_declarations
                     .iter()

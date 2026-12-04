@@ -21,7 +21,7 @@
 // TclOO class definition extraction.
 mod tcloo_classes {
     use super::super::*;
-    use tcl_compiler::analyser::ClassDef;
+    use tcl_binding::declarations::ClassDef;
 
     fn class(src: &str, qn: &str) -> ClassDef {
         class_in(src, qn, D)
@@ -492,7 +492,7 @@ mod tcloo_classes {
 // tcl-lsp-core; this module is about `collect_oo_links` itself.
 mod oo_link {
     use super::super::*;
-    use tcl_compiler::analyser::ClassDef;
+    use tcl_binding::declarations::ClassDef;
 
     fn class(src: &str, qn: &str) -> ClassDef {
         Analyser::new()

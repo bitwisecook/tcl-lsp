@@ -74,7 +74,7 @@ fn file_entry_does_not_license_unloaded_shadowed_or_unknown_file_reads() {
             "{source}"
         );
     }
-    let absent = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let absent = tcl_binding::command_binding::SourceAnalysisEntry {
         trusted_source_modules: Vec::new(),
         ..entry
     };
@@ -147,9 +147,7 @@ fn supplied_unknown_history_caller_scan_keeps_the_callee_opaque() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let context = std::sync::Arc::new(tcl_compiler::environment_ingress::context_for_profile(
-        profile,
-    ));
+    let context = std::sync::Arc::new(tcl_model::environment_ingress::context_for_profile(profile));
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
@@ -158,8 +156,7 @@ fn supplied_unknown_history_caller_scan_keeps_the_callee_opaque() {
     );
     // Unknown history is an explicit entry; with none supplied the
     // document runs in a fresh interpreter (user decision 2026-10-19T14:20Z).
-    let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
     let source = "proc helper {} {}; $command unknown";
     let evidence = scan_source_call_sites_with_source_input(
         source,

@@ -19,8 +19,8 @@
 //! The proof that a metaclass's unknown-dispatch member creates and names an instance.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::ClassDef;
 use super::{MAX_UNKNOWN_BODY_DEPTH, UserMetaclass};
+use tcl_binding::declarations::ClassDef;
 use tcl_lexer::Span;
 use tcl_model::class_members::MemberSide;
 use tcl_source::segment::SegmentedCommand;
@@ -126,7 +126,7 @@ impl Analyser {
             return false;
         };
         let Some(members) =
-            super::super::super::class_hierarchy::original_metadata::original_definition_members_for_class(
+            tcl_binding::command_binding::class_metadata::original_definition_members_for_class(
                 &self.result,
                 class,
                 MemberSide::Instance,
@@ -180,11 +180,12 @@ impl Analyser {
             if states.is_empty() {
                 break;
             }
-            let words = crate::registry_invocation::source_structure::source_registry_words_at(
-                &self.source,
-                &self.result,
-                seg.argv.first()?.span.start(),
-            )?;
+            let words =
+                tcl_binding::registry_invocation::source_structure::source_registry_words_at(
+                    &self.source,
+                    &self.result,
+                    seg.argv.first()?.span.start(),
+                )?;
             let hook =
                 words.with_source_schema(&context, |schema| schema.semantics.lowering_hook)?;
             if hook == Some(tcl_registry::hooks::LoweringHookId::If) {
@@ -252,14 +253,14 @@ impl Analyser {
         {
             return None;
         }
-        let words = crate::registry_invocation::source_structure::source_registry_words_at(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             &self.source,
             &self.result,
             seg.argv.first()?.span.start(),
         )?;
         if words.origins().len() != seg.argv.len()
             || words.origins().iter().enumerate().any(|(ordinal, origin)| {
-                *origin != crate::registry_invocation::InvocationWordOrigin::Written(ordinal)
+                *origin != tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal)
             })
         {
             return None;
@@ -328,7 +329,7 @@ impl Analyser {
     }
 
     fn original_if_body_branches(
-        words: &crate::registry_invocation::source_structure::OriginalRegistryWords,
+        words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
         clauses: Vec<(Option<usize>, usize)>,
         context: &tcl_registry::model::ContextRegistry,
     ) -> Option<Vec<(Option<usize>, Span)>> {
@@ -384,7 +385,7 @@ impl Analyser {
         written: usize,
     ) -> Option<bool> {
         let context = self.retained_static_source_context()?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &self.cached_source_map(),
             self.file_lexer_config(),
             seg,
@@ -392,11 +393,12 @@ impl Analyser {
         self.head_identities
             .source_bindings_ref()
             .stamp_original_tokens(&mut tokens);
-        let original = crate::registry_invocation::original_expression_operand_advice_for_word(
-            context.commands().facts(),
-            &tokens,
-            written,
-        )?;
+        let original =
+            tcl_binding::registry_invocation::original_expression_operand_advice_for_word(
+                context.commands().facts(),
+                &tokens,
+                written,
+            )?;
         if !original.lookup_closed
             || original.expression.evaluation_nodes().iter().any(|node| {
                 !matches!(
@@ -500,7 +502,7 @@ impl Analyser {
 
     fn method_body_terminates(
         &self,
-        method: &super::super::super::types::MethodDef,
+        method: &tcl_binding::declarations::MethodDef,
     ) -> Option<bool> {
         self.registry.as_deref()?;
         for seg in self.direct_statements_in_span(method.body_span)? {
@@ -561,8 +563,12 @@ impl Analyser {
             {
                 return UnknownBodyEvidence::Nothing;
             }
-            let tokens = crate::ir::CommandTokens::from_segmented(&image.source_map(), config, seg);
-            let original = crate::registry_invocation::original_native_compiler_words(
+            let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                &image.source_map(),
+                config,
+                seg,
+            );
+            let original = tcl_binding::registry_invocation::original_native_compiler_words(
                 image,
                 tokens.words(),
                 seg.span.start(),

@@ -28,7 +28,7 @@ package require p\uD800";
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
     let registry = tcl_registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let scan = tcl_compiler::signature_scan::extract_signatures(source, registry.facts());
+    let scan = tcl_binding::signature_scan::extract_signatures(source, registry.facts());
     assert_eq!(analysis.package_provides.len(), 1);
     assert_eq!(analysis.package_ifneededs.len(), 1);
     assert_eq!(scan.package_provides.len(), 1);

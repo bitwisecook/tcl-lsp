@@ -23,23 +23,26 @@ use super::*;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn environment_kind_setting_reaches_the_notice() {
     let backend = test_backend();
-    assert!(backend.environment_notice.enabled(), "on unless set off");
+    assert!(
+        backend.session.environment_notice.enabled(),
+        "on unless set off"
+    );
     backend
         .apply_global_config(&serde_json::json!({ "notifications": { "environmentKind": false } }))
         .await
         .unwrap();
-    assert!(!backend.environment_notice.enabled());
+    assert!(!backend.session.environment_notice.enabled());
     // A pull that does not carry the key leaves the last value in force.
     backend
         .apply_global_config(&serde_json::json!({}))
         .await
         .unwrap();
-    assert!(!backend.environment_notice.enabled());
+    assert!(!backend.session.environment_notice.enabled());
     backend
         .apply_global_config(&serde_json::json!({ "notifications": { "environmentKind": true } }))
         .await
         .unwrap();
-    assert!(backend.environment_notice.enabled());
+    assert!(backend.session.environment_notice.enabled());
 }
 
 /// A configured session dialect that resolves is kept as written and marks
@@ -56,7 +59,14 @@ async fn a_session_dialect_naming_no_environment_falls_back_with_a_warning() {
         None
     );
     assert_eq!(backend.session_dialect().await, "irules");
-    assert!(*backend.default_dialect_explicit.lock().await);
+    assert!(
+        *backend
+            .session
+            .dialects
+            .default_dialect_explicit
+            .lock()
+            .await
+    );
 
     let warning = backend
         .apply_configured_session_dialect("nonsense")
@@ -67,7 +77,14 @@ async fn a_session_dialect_naming_no_environment_falls_back_with_a_warning() {
         assert!(warning.contains(name), "{name}: {warning}");
     }
     assert_eq!(backend.session_dialect().await, DEFAULT_SESSION_DIALECT);
-    assert!(!*backend.default_dialect_explicit.lock().await);
+    assert!(
+        !*backend
+            .session
+            .dialects
+            .default_dialect_explicit
+            .lock()
+            .await
+    );
 
     assert_eq!(
         backend.apply_configured_session_dialect("nonsense").await,
@@ -94,7 +111,14 @@ async fn a_session_dialect_naming_no_environment_falls_back_with_a_warning() {
             "a blank value is an unset setting: {blank:?}"
         );
         assert_eq!(backend.session_dialect().await, DEFAULT_SESSION_DIALECT);
-        assert!(!*backend.default_dialect_explicit.lock().await);
+        assert!(
+            !*backend
+                .session
+                .dialects
+                .default_dialect_explicit
+                .lock()
+                .await
+        );
     }
 
     assert!(
@@ -153,7 +177,8 @@ async fn folder_dialect_overrides_prefer_initialisation_options() {
     let backend = test_backend();
     let pinned = Uri::from_str("file:///ws/pinned").unwrap();
     let pulled = Uri::from_str("file:///ws/pulled").unwrap();
-    *backend.folder_dialects.lock().await = vec![(pinned.clone(), "tcl9.0".to_owned())];
+    *backend.session.dialects.folder_dialects.lock().await =
+        vec![(pinned.clone(), "tcl9.0".to_owned())];
     *backend.folder_configs.lock().await = vec![
         (
             pinned.clone(),
@@ -187,7 +212,7 @@ async fn folder_dialect_overrides_prefer_initialisation_options() {
 #[tokio::test]
 async fn resolve_folder_dialect_picks_deepest_prefix() {
     let backend = test_backend();
-    *backend.folder_dialects.lock().await = vec![
+    *backend.session.dialects.folder_dialects.lock().await = vec![
         (
             Uri::from_str("file:///workspace/").unwrap(),
             "tcl9.0".to_owned(),
@@ -216,7 +241,7 @@ async fn resolve_folder_dialect_respects_directory_boundary() {
     // match would incorrectly select `file:///workspace/app`'s
     // dialect for a document inside `file:///workspace/app2/`.
     let backend = test_backend();
-    *backend.folder_dialects.lock().await = vec![
+    *backend.session.dialects.folder_dialects.lock().await = vec![
         (
             Uri::from_str("file:///workspace/app").unwrap(),
             "f5-irules".to_owned(),
@@ -267,7 +292,7 @@ fn folder_dialect_for_prefers_deepest_match() {
 #[tokio::test]
 async fn dialect_for_open_falls_back_to_folder_dialect() {
     let backend = test_backend();
-    *backend.folder_dialects.lock().await = vec![(
+    *backend.session.dialects.folder_dialects.lock().await = vec![(
         Uri::from_str("file:///workspace/").unwrap(),
         "f5-irules".to_owned(),
     )];
@@ -306,7 +331,7 @@ async fn dialect_for_open_falls_back_to_folder_dialect() {
 #[tokio::test]
 async fn dialect_for_open_respects_config_default_dialect() {
     let backend = test_backend();
-    *backend.default_dialect.lock().await = "tcl9.0".to_owned();
+    *backend.session.dialects.default_dialect.lock().await = "tcl9.0".to_owned();
     let doc = Uri::from_str("file:///workspace/main.tcl").unwrap();
     assert_eq!(
         backend.dialect_for_open(&doc, "tcl", "").await,

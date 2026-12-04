@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/command_binding/command_mutations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceInvocationBinding;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
 //

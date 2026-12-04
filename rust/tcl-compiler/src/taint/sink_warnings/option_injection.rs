@@ -123,8 +123,8 @@ pub(in super::super) fn arg_index_span(
         | Statement::Barrier {
             tokens: Some(t), ..
         } => {
-            let written = if t.source_binding.is_some() {
-                crate::registry_invocation::effective_command_words(t)?
+            let written = if t.facts.source_binding.is_some() {
+                tcl_binding::registry_invocation::effective_command_words(t)?
                     .written_argument(arg_index)?
             } else {
                 arg_index
@@ -201,7 +201,7 @@ pub(in super::super) fn option_injection_arguments(
     if let Some(context) = call.source.metadata {
         let tokens = call.tokens?;
         let (selected, options) =
-            crate::registry_invocation::conditional_option_arguments_with_metadata_context(
+            tcl_binding::registry_invocation::conditional_option_arguments_with_metadata_context(
                 call.registry,
                 context,
                 tokens,
@@ -255,7 +255,7 @@ pub(in super::super) fn option_injection_arguments(
 /// advice for this diagnostic, with no handler target or dispatch.
 fn hosted_option_injection_arguments(
     call: &SinkCall<'_>,
-    hosted: &crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
+    hosted: &tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata,
 ) -> Option<(String, Vec<usize>)> {
     let context = call.source.metadata?;
     let input = context.source_analysis_input()?;
@@ -272,7 +272,7 @@ fn hosted_option_injection_arguments(
     {
         return None;
     }
-    let words = crate::registry_invocation::source_structure::original_vendor_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::original_vendor_registry_words(
         input.borrowed_context_registry(),
         tokens,
         hosted.clone(),

@@ -19,8 +19,8 @@
 //! Lattice-only statement transfers shared by the SCCP consumers.
 
 use super::set_value;
-use crate::ssa::{Symbol, ValueKey, Version};
 use std::collections::HashMap;
+use tcl_lowering::ssa::{Symbol, ValueKey, Version};
 use tcl_values::lattice::LatticeValue;
 
 #[derive(Clone, Copy)]

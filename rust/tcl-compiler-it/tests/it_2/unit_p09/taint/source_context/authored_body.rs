@@ -18,6 +18,7 @@
 
 mod controls {
     use self::src_scope::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
         pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 
@@ -33,6 +34,7 @@ mod controls {
     fn function(unit: &CompilationUnit) -> &FunctionUnit {
         let body = *unit
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .keys()
             .next()
@@ -45,7 +47,7 @@ mod controls {
         crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
         let unit = fixture(SOURCE, registry);
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
+        assert!(unit.ir_module.source_entry().native_entry.is_none());
         assert!(function(&unit).body_id.is_some());
         let dialect =
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();

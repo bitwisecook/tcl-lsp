@@ -22,17 +22,18 @@ use super::registry_colours::{instance_taints_var_write, source_colour, unique_i
 use super::substitution_taint::{expr_command_taint, expr_yields_boolean};
 use super::word_taint::{word_taint, word_taint_at};
 use super::{TaintColour, TaintCtx, TaintLattice, dialect_to_point, is_sanitiser};
-use crate::cfg::BlockId;
-use crate::ir::{CommandTokens, Statement};
 use crate::rendered_properties::{RenderedProperties, RenderedValueProps};
-use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use std::collections::HashMap;
+use tcl_binding::command_binding::cfg::BlockId;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
 
 /// Classify one runtime argument without re-substituting alias prefix values.
 pub(super) fn positional_argument_taint<S: std::hash::BuildHasher>(
     index: usize,
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
@@ -70,7 +71,7 @@ pub(super) fn positional_argument_taint<S: std::hash::BuildHasher>(
 pub(super) fn interproc_call_taint<S: std::hash::BuildHasher>(
     command: &str,
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
@@ -208,7 +209,17 @@ pub(super) fn evaluate_taint_def_at<S: std::hash::BuildHasher>(
         }
 
         // incr propagates taint from the variable being incremented.
-        Statement::Incr { .. } => var_taint(ssa.var_name(defined_var), uses, taints, ssa),
+        // `incr` reads the place it writes: the symbol, not its display label,
+        // selects the prior value (a linked global's label is not interned).
+        Statement::Incr { .. } => uses.get(&defined_var).map_or_else(
+            || var_taint(ssa.var_name(defined_var), uses, taints, ssa),
+            |&version| {
+                taints
+                    .get(&(defined_var, version))
+                    .copied()
+                    .unwrap_or(TaintLattice::clean())
+            },
+        ),
 
         // This query is made for actual SSA definitions. Successful-handler
         // projections can supply them without adding raw IR `Call::defs`.
@@ -273,17 +284,17 @@ fn selected_source_write_targets_definition(
     // required. An unavailable selected owner cannot borrow an empty result
     // from the other dispatch path to claim that this definition is unwritten.
     let writes = if instance_class.is_some() {
-        crate::ssa::original_instance_option_writes(tokens, metadata, ctx.registry)?
+        tcl_lowering::ssa::original_instance_option_writes(tokens, metadata, ctx.registry)?
     } else {
-        crate::ssa::original_command_taint_option_writes(tokens, metadata, ctx.registry)?
+        tcl_lowering::ssa::original_command_taint_option_writes(tokens, metadata, ctx.registry)?
     };
     if writes.is_empty() {
         return Some(false);
     }
-    let target_span = crate::ssa::SsaSourceView::at_statement(ssa, block, index)
+    let target_span = tcl_lowering::ssa::SsaSourceView::at_statement(ssa, block, index)
         .original_definition_name_with_metadata_context(defined_var, ctx.registry, Some(metadata))?
         .span();
-    let selects_target = |write: &crate::ssa::OriginalLinkedOptionWrite| {
+    let selects_target = |write: &tcl_lowering::ssa::OriginalLinkedOptionWrite| {
         write
             .written_argument
             .checked_add(1)
@@ -295,7 +306,7 @@ fn selected_source_write_targets_definition(
 
 fn call_arguments_taint<S: std::hash::BuildHasher>(
     args: &[String],
-    effective: Option<&crate::registry_invocation::EffectiveCommandWords>,
+    effective: Option<&tcl_binding::registry_invocation::EffectiveCommandWords>,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
@@ -351,12 +362,13 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
         // Preserve ordinary argument taint without granting mitigation.
         return written_arguments_taint(args, tokens, uses, taints, ctx);
     }
-    let resolved = crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
-        ctx.registry,
-        ctx.source.metadata,
-        stmt,
-    );
-    if (tokens.is_some_and(|tokens| tokens.source_binding.is_some())
+    let resolved =
+        tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
+            ctx.registry,
+            ctx.source.metadata,
+            stmt,
+        );
+    if (tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some())
         || !ctx.source.allows_nominal_metadata())
         && resolved.is_none()
     {
@@ -503,8 +515,7 @@ pub(super) fn withdrawn_world_writes<S: std::hash::BuildHasher>(
                 continue;
             };
             let Some(head) = tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .filter(|binding| binding.unknown)
                 .and_then(|binding| binding.withdrawn_world_head.as_deref())
                 .map(tcl_syntax::naming::without_leading_colons)

@@ -1,5 +1,6 @@
 {
- "encoding_system_names": "0 {1 {unknown encoding \"ÿ\"} 1} {}",
+ "encoding_system_names": "0 {1 {unknown encoding \"ÿ\"} NONE 1} {}",
+ "file_channels_inventory_and_patterns": "0 {1 1 0 {stderr stdin stdout} 1 {wrong # args: should be \"file channels ?pattern?\"} 1} {}",
  "public_read_counts_keep_errors_and_cursor": "0 {1 {bad argument \"bad\": should be \"nonewline\"} NONE 0 1 {bad argument \"-1\": should be \"nonewline\"} NONE 0 ab 2} {}",
  "public_seek_errors_keep_conversion_order": "0 {1 {expected integer but got \"bad\"} 0 {} 1 {error during seek on \"CHAN\": invalid argument} {POSIX EINVAL {invalid argument}} 3 {} 2} {}",
  "source_location_of_a_script_error": "0 {1 TWO {TWO\n    while executing\n\"error TWO\"\n    invoked from within\n\"set y [error TWO]\"\n    (file \"FILE\" line 3)\n    invoked from within\n\"source $name\"}} {}",

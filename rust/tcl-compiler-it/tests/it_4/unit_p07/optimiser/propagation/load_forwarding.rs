@@ -161,7 +161,7 @@ fn depth_exhaustion_blocks_dynamic_name_load_forwarding() {
         cu.function("::f")
             .expect("procedure analysed")
             .dynamic_names,
-        tcl_compiler::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT,
+        tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT,
         "the depth cap must fail closed before the optimiser runs"
     );
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
@@ -182,7 +182,7 @@ fn depth_exhaustion_blocks_dynamic_name_load_forwarding() {
 // 8.6/9.0, `set tcl_precision 4; proc helper {} {global tcl_precision;
 // set tcl_precision 17}; helper; puts $tcl_precision` prints `17`, not
 // the `4` a sole-reaching-def fold would give.  See
-// `tcl_compiler::var_observability::scan_module_global_names`.
+// `tcl_lowering::var_observability::scan_module_global_names`.
 #[test]
 fn o102_does_not_forward_top_level_global_reassigned_by_callee() {
     crate::install_surfaces();

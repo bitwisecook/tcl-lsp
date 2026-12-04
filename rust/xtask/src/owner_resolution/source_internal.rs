@@ -29,7 +29,6 @@ mod row_checks;
 
 #[cfg(test)]
 use declarations::{accessible, visibility_scope};
-use declarations::{declaration, visibility_name};
 
 const START: &str = "<!-- owner-resolution-source-manifest -->";
 const END: &str = "<!-- end-owner-resolution-source-manifest -->";
@@ -119,16 +118,25 @@ pub(super) fn validate(root: &Path, markdown: &str) -> (Coverage, Vec<String>) {
     };
     let mut errors = Vec::new();
     let mut cached = BTreeMap::<(PathBuf, Option<(String, String, String)>), CrateModules>::new();
+    let mut foreign = BTreeMap::new();
     for row in rows {
         let checked = (|| {
             let package_root = crate_root(&row.source)?;
             let consumer_root = crate_root(&row.consumer_source)?;
             if consumer_root != package_root {
-                return check_foreign_route(root, &row, &package_root, &consumer_root);
+                let key = (package_root.clone(), consumer_root.clone());
+                let consumer = match foreign.entry(key) {
+                    std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
+                    std::collections::btree_map::Entry::Vacant(entry) => entry.insert(
+                        load_foreign_route(root, &package_root, &consumer_root, &row)?,
+                    ),
+                };
+                return check_foreign_route(consumer, &row);
             }
             let cache_key = (package_root.clone(), CrateModules::direct_self_scope(&row));
             if !cached.contains_key(&cache_key) {
-                let modules = CrateModules::load_for_route(root, &package_root, &row)?;
+                let mut modules = CrateModules::load_for_route(root, &package_root, &row)?;
+                modules.load_alias_dependencies(root, &package_root)?;
                 cached.insert(cache_key.clone(), modules);
             }
             let modules = cached.get(&cache_key).ok_or("missing parsed crate")?;
@@ -168,84 +176,98 @@ pub(super) fn validate(root: &Path, markdown: &str) -> (Coverage, Vec<String>) {
     (coverage, errors)
 }
 
-/// A route whose consumer is another crate: only a `static` call of a plain
-/// `pub fn`, reached through the consumer's declared dependency on the owner
-/// crate and plain `pub` modules or re-exports there.
-fn check_foreign_route(
+fn load_foreign_route(
     root: &Path,
-    row: &Row,
     owner_root: &Path,
     consumer_root: &Path,
-) -> Result<(), String> {
-    if row.route != "static" {
-        return Err("a foreign consumer crate supports only a static route".into());
-    }
+    row: &Row,
+) -> Result<CrateModules, String> {
     let owner = CrateModules::load_with_scope(root, owner_root, [&row.module, "crate"], false)?;
-    if owner.name != row.crate_name {
-        return Err("Cargo package identity differs".into());
-    }
+    let manifest = cargo_manifest(root, owner_root)?;
+    if !root.join(owner_root).join("src/lib.rs").is_file()
+        || manifest
+            .get("lib")
+            .is_some_and(|lib| lib.get("name").is_some() || lib.get("path").is_some())
     {
-        let module = owner
-            .modules
-            .get(&row.module)
-            .ok_or("missing owner module")?;
-        if module.source != Path::new(&row.source) {
-            return Err("registered file does not implement its actual module".into());
-        }
-        let declaration =
-            declaration(&module.file, &row.entry).ok_or("missing owner declaration")?;
-        if declaration.owner_type.is_some()
-            || declaration.signature.is_none()
-            || !matches!(declaration.visibility, syn::Visibility::Public(_))
-            || visibility_name(declaration.visibility) != row.visibility
-            || !super::file_attrs_preserve_routes(&module.file.attrs)
-        {
-            return Err("a foreign route owner must be a plain `pub fn`".into());
-        }
+        return Err("foreign owner must have a conventional library target".into());
+    }
+    if dependency_root(root, consumer_root, &owner.name)?.as_deref() != Some(owner_root) {
+        return Err("consumer crate does not depend on the registered owner crate".into());
     }
     let mut consumer =
         CrateModules::load_with_scope(root, consumer_root, [&row.consumer_module, "crate"], false)?;
-    let module = consumer
+    consumer.externs.insert(owner.name.replace('-', "_"), owner);
+    Ok(consumer)
+}
+
+fn check_foreign_route(consumer: &CrateModules, row: &Row) -> Result<(), String> {
+    let extern_name = row.crate_name.replace('-', "_");
+    let owner = consumer
+        .externs
+        .get(&extern_name)
+        .ok_or("Cargo package identity differs")?;
+    if owner.name != row.crate_name {
+        return Err("Cargo package identity differs".into());
+    }
+    let owner_module = owner
+        .modules
+        .get(&row.module)
+        .ok_or("missing owner module")?;
+    let consumer_module = consumer
         .modules
         .get(&row.consumer_module)
         .ok_or("missing consumer module")?;
-    if module.source != Path::new(&row.consumer_source) {
+    if owner_module.source != Path::new(&row.source)
+        || consumer_module.source != Path::new(&row.consumer_source)
+    {
         return Err("registered file does not implement its actual module".into());
     }
-    if !declares_dependency(root, consumer_root, &owner.name)? {
-        return Err("consumer crate does not depend on the owner crate".into());
-    }
-    let extern_name = owner.name.replace('-', "_");
-    let target = format!("{extern_name}::{}::{}", row.module, row.entry);
-    consumer.externs.insert(extern_name, owner);
-    if !consumer.check_foreign_static_row(row, &target) {
+    if !consumer.check_foreign_row(row, owner, &extern_name) {
         return Err("declaration, visibility or actual consumer route does not resolve".into());
     }
     Ok(())
 }
 
-/// Whether `crate_root`'s manifest names `dependency` as an ordinary,
-/// unrenamed `[dependencies]` entry.
-fn declares_dependency(root: &Path, crate_root: &Path, dependency: &str) -> Result<bool, String> {
-    let cargo = std::fs::read_to_string(root.join(crate_root).join("Cargo.toml"))
+fn cargo_manifest(root: &Path, crate_root: &Path) -> Result<toml::Table, String> {
+    let manifest = std::fs::read_to_string(root.join(crate_root).join("Cargo.toml"))
         .map_err(|error| error.to_string())?;
-    let mut section = "";
-    for raw in cargo.lines() {
-        let line = raw.trim();
-        if line.starts_with('[') {
-            section = line;
-            continue;
-        }
-        if section != "[dependencies]" {
-            continue;
-        }
-        if let Some((key, value)) = line.split_once('=')
-            && key.trim() == dependency
-        {
-            return Ok(!value.contains("package"));
+    toml::from_str(&manifest).map_err(|error| error.to_string())
+}
+
+/// The repository-relative crate root of `crate_root`'s ordinary, unrenamed
+/// `[dependencies]` entry `dependency = { path = "..." }`, if it has one.
+fn dependency_root(
+    root: &Path,
+    crate_root: &Path,
+    dependency: &str,
+) -> Result<Option<PathBuf>, String> {
+    let manifest = cargo_manifest(root, crate_root)?;
+    let Some(dependency) = manifest
+        .get("dependencies")
+        .and_then(|deps| deps.get(dependency))
+    else {
+        return Ok(None);
+    };
+    if dependency.get("package").is_some()
+        || dependency
+            .get("optional")
+            .is_some_and(|value| value.as_bool() != Some(false))
+    {
+        return Ok(None);
+    }
+    let Some(path) = dependency.get("path").and_then(toml::Value::as_str) else {
+        return Ok(None);
+    };
+    let mut resolved = crate_root.to_path_buf();
+    for part in Path::new(path).components() {
+        match part {
+            Component::ParentDir if resolved.pop() => {}
+            Component::Normal(part) => resolved.push(part),
+            Component::CurDir => {}
+            _ => return Err("unsupported dependency path".into()),
         }
     }
-    Ok(false)
+    Ok(Some(resolved))
 }
 
 fn crate_root(source: &str) -> Result<PathBuf, String> {
@@ -273,6 +295,7 @@ struct Declaration<'a> {
     body: Option<&'a syn::Block>,
     owner_type: Option<&'a syn::Path>,
     impl_generics: Option<&'a syn::Generics>,
+    trait_impl: bool,
 }
 
 #[derive(Clone)]
@@ -299,6 +322,7 @@ struct ConsumerReferences<'a> {
     row: &'a Row,
     target: String,
     consumer: Declaration<'a>,
+    foreign: bool,
     locals: BTreeMap<String, TypedReference>,
     shadowed: BTreeSet<String>,
     type_import_shadows: BTreeSet<String>,

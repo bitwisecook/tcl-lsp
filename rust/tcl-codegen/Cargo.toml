@@ -32,11 +32,14 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-ir = { path = "../tcl-ir" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax", features = ["num-bigint"] }

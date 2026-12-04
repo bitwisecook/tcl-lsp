@@ -61,7 +61,7 @@ pub fn spec_import(args: &Value) -> ToolResult {
     let import = import_snapshots(
         &snapshots,
         &SpecImportOptions {
-            dialect: tcl_lsp_core::profile_for_dialect(&dialect),
+            dialect: tcl_catalogue::profile_for_dialect(&dialect),
             package,
             complete_history,
         },

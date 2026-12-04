@@ -25,6 +25,7 @@ use super::super::{
 };
 use super::isolated_scripts::emit_isolated_script_warnings;
 use super::source_reads::{original_scalar_reference_name, reference_root_with_config};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in super::super) struct StaticCommandHead {
@@ -272,7 +273,7 @@ pub(in super::super) fn command_substitutions_in_word<'a>(
 /// A string-only taint projection requires actual captured prefix bytes.
 /// Unknown prefix values retain the conservative unresolved-call path.
 fn retained_static_taint_head(
-    binding: &crate::command_binding::SourceInvocationBinding,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
 ) -> Option<StaticCommandHead> {
     let target = binding
         .proved_execution_target()
@@ -281,7 +282,7 @@ fn retained_static_taint_head(
         .prepended
         .iter()
         .map(|word| match word {
-            crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                 Some(value.clone())
             }
             _ => None,
@@ -306,7 +307,7 @@ pub(in super::super) fn resolve_taint_command_heads(
 ) -> Vec<StaticCommandHead> {
     // The lowered invocation owns the point-specific binding. A matching
     // source spelling cannot restore semantics explicitly declined by it.
-    if let Some(binding) = tokens.and_then(|tokens| tokens.source_binding.as_ref()) {
+    if let Some(binding) = tokens.and_then(|tokens| tokens.source_binding()) {
         return retained_static_taint_head(binding).into_iter().collect();
     }
     let Some(ctx) = ctx else {

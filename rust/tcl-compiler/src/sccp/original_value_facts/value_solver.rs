@@ -29,10 +29,10 @@ use super::{
     BranchFold, MathDependencies, SolvedValueFacts, SolverPurpose, StatementInputs, StoreInputs,
     TerminatorInputs, ValueFactInputs,
 };
-use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::expr_ast::ExprNode;
-use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_lowering::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use tcl_registry::facts::FactView;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::LatticeValue;
@@ -40,7 +40,7 @@ use tcl_values::lattice::LatticeValue;
 fn seed_value_facts(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
     registry: FactView<'_>,
 ) -> (HashMap<ValueKey, LatticeValue>, tcl_dialect::LexerGrammar) {
@@ -48,7 +48,7 @@ fn seed_value_facts(
         ssa.point_contexts.as_ref().map_or_else(
             || ssa.var_symbol(name),
             |points| {
-                crate::var_resolve::canonical_variable_key(
+                tcl_binding::var_resolve::canonical_variable_key(
                     name,
                     points.before_statement(cfg.entry, 0),
                     registry,
@@ -145,7 +145,7 @@ fn solve_value_facts_once(
     let required_math_invocations = MathDependencies::for_parameters(purpose, param_constants);
     let reference_config =
         crate::value_transfer::LatticeDriver::new(trace, folds, policy, escaping)
-            .with_cfg_metadata(&cfg.metadata_context)
+            .with_cfg_metadata(&cfg.facts.metadata_context)
             .source_reference_lexer_config();
     let store_inputs = StoreInputs {
         reference_config,
@@ -247,7 +247,7 @@ fn finish_value_facts(
             reference_config: crate::value_transfer::LatticeDriver::new(
                 trace, folds, policy, escaping,
             )
-            .with_cfg_metadata(&cfg.metadata_context)
+            .with_cfg_metadata(&cfg.facts.metadata_context)
             .source_reference_lexer_config(),
         },
     );
@@ -256,7 +256,7 @@ fn finish_value_facts(
     // metadata. They never borrow execution-SCCP's option values or results.
     let template_plans = if purpose == SolverPurpose::SemanticAnalysis {
         let driver = crate::value_transfer::LatticeDriver::new(trace, folds, policy, escaping)
-            .with_cfg_metadata(&cfg.metadata_context);
+            .with_cfg_metadata(&cfg.facts.metadata_context);
         let mut plans = Vec::new();
         for &id in order {
             if executable_blocks.contains(&id)
@@ -290,7 +290,7 @@ pub(super) fn compatibility_escaping(
         return HashSet::new();
     }
     let metadata = trace.source_metadata_input.and_then(|input| {
-        crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
             trace.registry,
             input,
         )
@@ -300,12 +300,13 @@ pub(super) fn compatibility_escaping(
     let Some(metadata) = metadata else {
         return ssa.var_names().iter().cloned().collect();
     };
-    let mut names = crate::var_observability::analyse_var_observability_with_metadata_context(
-        cfg,
-        trace.registry,
-        Some(metadata),
-    )
-    .escaping_var_names();
+    let mut names =
+        tcl_lowering::var_observability::analyse_var_observability_with_metadata_context(
+            cfg,
+            trace.registry,
+            Some(metadata),
+        )
+        .escaping_var_names();
     names.extend(extra.iter().cloned());
     trace.extend_module_escaping(&mut names);
     names
@@ -313,7 +314,7 @@ pub(super) fn compatibility_escaping(
 
 /// Defer only with the source proof view at the actual condition.
 pub(super) fn branch_deferrable(
-    ssa_block: &crate::ssa::SsaBlock,
+    ssa_block: &tcl_lowering::ssa::SsaBlock,
     condition: &ExprNode,
     values: &HashMap<ValueKey, LatticeValue>,
     ssa: &SsaFunction,

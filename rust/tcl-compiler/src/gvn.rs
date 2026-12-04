@@ -24,8 +24,8 @@
 //! expression was computed at a dominating definition; the new
 //! occurrence can be replaced with the earlier result.
 
-use crate::command_binding::SourceOriginLexical;
 use std::collections::HashMap;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
 
@@ -33,10 +33,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 use tcl_registry::{ResultStability, StateTransitionKnowledge, Traits};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::ir::Statement;
 use crate::side_effects::classify_side_effects;
-use crate::ssa::{SsaFunction, SsaStatement};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::ssa::{SsaFunction, SsaStatement};
 use tcl_model::side_effects::EffectRegion;
 use tcl_source::words::NodeId;
 use tcl_source::words::Provenance;
@@ -235,7 +236,7 @@ impl ScopedValueTable {
 #[must_use]
 pub fn canonicalise_word<S: std::hash::BuildHasher>(
     text: &str,
-    uses: &HashMap<crate::ssa::Symbol, u32, S>,
+    uses: &HashMap<tcl_lowering::ssa::Symbol, u32, S>,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> String {
@@ -305,7 +306,7 @@ fn original_call_key(
 ) -> Option<ExprKey> {
     use tcl_lexer::word_parts::ExecutablePart;
     let tokens = statement.statement.tokens()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let site = binding.invocation_site()?;
     let original = site
@@ -352,7 +353,7 @@ fn original_call_key(
 pub fn build_call_key<S: std::hash::BuildHasher>(
     command: &str,
     args: &[String],
-    uses: &HashMap<crate::ssa::Symbol, u32, S>,
+    uses: &HashMap<tcl_lowering::ssa::Symbol, u32, S>,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> ExprKey {
@@ -464,7 +465,7 @@ fn arg_substitutions_pure(
 /// Same purity classification as [`is_pure_command`] but additionally
 /// returns `false` for any command targeted by an active execution
 /// trace (`trace add execution NAME enter|leave HANDLER`) AND for
-/// every command when [`crate::ir::Module::has_dynamic_trace`] is set.
+/// every command when [`tcl_binding::command_binding::ir::Module::has_dynamic_trace`] is set.
 ///
 /// Calls to a command with an active execution trace are never pure
 /// because the trace body composes side-effects in.
@@ -482,7 +483,7 @@ pub fn is_pure_command_with_traces(
 ) -> bool {
     // This compatibility facade receives an explicitly authored written name;
     // production original-token gates below consume selected descriptor keys.
-    !crate::command_binding::trace_registrations::command_may_be_traced(
+    !tcl_binding::command_binding::trace_registrations::command_may_be_traced(
         traced_commands,
         has_dynamic_trace,
         command,
@@ -494,8 +495,8 @@ pub fn is_pure_command_with_traces(
 /// premises. Missing metadata or child receipts cannot establish pure effects.
 pub(crate) fn is_pure_tokens_with_metadata_context(
     registry: FactView<'_>,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    tokens: &crate::ir::CommandTokens,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     traced_commands: &std::collections::BTreeSet<String>,
     has_dynamic_trace: bool,
 ) -> bool {
@@ -503,7 +504,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
         return false;
     };
     let Some(invocation) =
-        crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
             registry,
             Some(metadata),
             tokens,
@@ -513,7 +514,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     };
     let facts = &invocation.facts;
     if has_dynamic_trace
-        || crate::registry_invocation::original_invocation_has_execution_trace(
+        || tcl_binding::registry_invocation::original_invocation_has_execution_trace(
             registry,
             metadata,
             tokens,
@@ -530,7 +531,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     {
         return false;
     }
-    let Some(calls) = crate::word_subst::checked_lifted_calls(
+    let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(
         tokens,
         tokens.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile())),
     ) else {
@@ -538,7 +539,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     };
     // This shared gate requires every original variable read and nested result
     // to have closed evaluation. It does not promote a nominal pure label.
-    crate::const_subst::ConstSubstCtx {
+    tcl_lowering::const_subst::ConstSubstCtx {
         registry,
         resolution_namespace: "::",
         namespace_context: None,
@@ -550,7 +551,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     }
     .retained_token_arguments_with_metadata_context(
         tokens,
-        crate::const_subst::RetainedCalls::new(&calls)
+        tcl_lowering::const_subst::RetainedCalls::new(&calls)
             .with_traces(traced_commands, has_dynamic_trace),
         metadata,
     )
@@ -925,7 +926,7 @@ fn statement_occurrences_for_gvn(
 ) -> Vec<ExprOccurrence> {
     let legacy_config = || {
         if let Some(tokens) = stmt_ssa.statement.tokens()
-            && let Some(binding) = &tokens.source_binding
+            && let Some(binding) = &tokens.facts.source_binding
         {
             return binding.original_lexer_config_for_tokens(tokens);
         }
@@ -1289,7 +1290,7 @@ pub fn find_redundancies_for_function(
 /// set: `optimiser/elimination.rs`'s `unreachable_blocks` turns it into the
 /// O107 deletion, and O112's constant-condition deletions
 /// (`optimiser/structure_elimination.rs`) are the structured-IR view of the
-/// same constant facts. `crate::loops::build_loop_forest` takes it as a
+/// same constant facts. `tcl_lowering::loops::build_loop_forest` takes it as a
 /// parameter for the same reason.
 ///
 /// Code motion must consult the same fact rather than raw CFG reachability:
@@ -1309,11 +1310,11 @@ fn adopt_executable_blocks<S: std::hash::BuildHasher>(
 /// edge. Walks predecessors starting from `latch`, stopping at
 /// the header.
 ///
-/// Mirrors `crate::loops::natural_loop_blocks` (`loops.rs:98-122`) and now
+/// Mirrors `tcl_lowering::loops::natural_loop_blocks` (`loops.rs:98-122`) and now
 /// takes the same executable set, so the two agree on which blocks a loop
 /// body contains. The bodies stay separate only because the back-edge
 /// search around this one uses `SsaFunction::dominator_intervals` (one O(V)
-/// numbering, O(1) per query) where `crate::loops::dominates`
+/// numbering, O(1) per query) where `tcl_lowering::loops::dominates`
 /// (`loops.rs:64-73`) walks the idom chain per query, which is quadratic.
 fn natural_loop_blocks(
     cfg: &CfgFunction,

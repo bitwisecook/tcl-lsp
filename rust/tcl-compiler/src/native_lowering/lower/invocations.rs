@@ -27,10 +27,13 @@ use super::super::representation::{Representation, proven_int_result};
 use super::super::{CellAccessKind, NativeLoweringDecline, StatementOutcome};
 use super::Lowerer;
 use crate::executable_ir::{GenericInvoke, InvocationResolution};
-use crate::registry_invocation::{
+use crate::types::TypeShape;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::{
     InvocationMetadataContext, resolved_tokens_invocation_with_metadata_context,
 };
-use crate::types::TypeShape;
 use tcl_registry::{CellUpdate, IntrinsicId, NativeLowering};
 use tcl_source::words::WordExpr;
 use tcl_values::references::CellPlace;
@@ -145,12 +148,11 @@ impl Lowerer<'_> {
 
     pub(super) fn original_invocation_metadata<'b>(
         &self,
-        tokens: &'b crate::ir::CommandTokens,
+        tokens: &'b tcl_binding::command_binding::ir::CommandTokens,
     ) -> Option<InvocationMetadataContext<'b>> {
         let input = self.input.module.source_metadata_input.as_ref()?;
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_input(tokens, input, self.input.registry)
     }
 
@@ -172,7 +174,7 @@ impl Lowerer<'_> {
             return None;
         }
         let module = self.input.module;
-        let entry = module.source_entry.native_entry.as_deref()?;
+        let entry = module.source_entry().native_entry.as_deref()?;
         let profile = module.dialect_profile?;
         let dialect = tcl_native_model::InvocationDialect::of_point(entry.execution_point?);
         if entry.frame != tcl_runtime_api::native_compilation::NativeCompilationFrame::Global
@@ -196,7 +198,7 @@ impl Lowerer<'_> {
         }
         let metadata = InvocationMetadataContext::for_module(self.input.registry, module)?;
         (module.original_invocation_source_purpose(self.input.registry, metadata)
-            == Some(crate::command_binding::OriginalInvocationSourcePurpose::Execution))
+            == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution))
         .then_some(())?;
         NativeLowering::Definition.definition_guard_identity(dialect)
     }
@@ -265,19 +267,20 @@ impl Lowerer<'_> {
         let place = if let Some(binding) = &invoke.source_binding {
             let (_, mut tokens) = binding.original_recorded_command()?;
             (tokens.words() == invoke.original_words).then_some(())?;
-            tokens.source_binding = Some(binding.clone());
-            let value = crate::registry_invocation::original_literal_argument_data_for_module(
-                self.input.registry,
-                self.input.module,
-                &tokens,
-                0,
-            )?;
+            tokens.facts.source_binding = Some(binding.clone());
+            let value =
+                tcl_binding::registry_invocation::original_literal_argument_data_for_module(
+                    self.input.registry,
+                    self.input.module,
+                    &tokens,
+                    0,
+                )?;
             name_data_place(&value)?
         } else {
             self.source_absent_model().then_some(())?;
             let word = invoke.original_words.get(1)?;
-            let crate::registry_invocation::EffectiveInvocationWord::Literal(value) =
-                crate::registry_invocation::effective_invocation_word(
+            let tcl_binding::registry_invocation::EffectiveInvocationWord::Literal(value) =
+                tcl_binding::registry_invocation::effective_invocation_word(
                     word,
                     self.lexer_config.escapes,
                     tcl_syntax::word_rules::WordValueRules::from_config(&self.lexer_config),
@@ -322,7 +325,7 @@ impl Lowerer<'_> {
         barrier: BarrierDecision,
     ) {
         if self.input.top_level
-            && self.input.module.source_entry.native_entry.is_some()
+            && self.input.module.source_entry().native_entry.is_some()
             && matches!(place, CellPlace::Named { .. })
             && barrier == BarrierDecision::Kept(BarrierKept::TraceLedgerUnknown)
             && self.boxed_integer_sources.get(&boxed) == Some(&integer)
@@ -432,7 +435,7 @@ fn word_is_literally(word: &WordExpr, recorded: &str) -> bool {
 }
 
 /// Whether a `proc name params body` statement wrote every word out, and wrote
-/// the parameter list and body the surviving [`crate::ir::Procedure`] recorded.
+/// the parameter list and body the surviving [`tcl_binding::command_binding::ir::Procedure`] recorded.
 ///
 /// The condition under which a tier may register a definition itself rather
 /// than leave it to the runtime's own `proc`. `Procedure` records the

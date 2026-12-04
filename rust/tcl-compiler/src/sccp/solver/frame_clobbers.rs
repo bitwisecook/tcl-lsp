@@ -19,11 +19,11 @@
 //! Whole-frame effects on the existence rung: the places a statement, a terminator or a body run in this frame may define or destroy.
 
 use super::Clobber;
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
-use crate::ssa::{SsaFunction, Symbol};
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::{SsaFunction, Symbol};
 use tcl_registry::facts::FactView;
 
 /// The clobber one statement performs: every place for a barrier or a
@@ -36,7 +36,7 @@ pub(super) fn statement_clobber(
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
-    let mut clobber = Clobber::of_names(crate::dynamic_names::statement_barrier_for_cfg(
+    let mut clobber = Clobber::of_names(tcl_binding::dynamic_names::statement_barrier_for_cfg(
         statement,
         (cfg, block, index),
         registry,
@@ -45,13 +45,13 @@ pub(super) fn statement_clobber(
     if matches!(
         statement,
         Statement::Barrier { .. } | Statement::UpFrame { .. }
-    ) || crate::ssa::is_unseen_call_marker(statement)
+    ) || tcl_lowering::ssa::is_unseen_call_marker(statement)
     {
         clobber.all = true;
         return clobber;
     }
     let mut touch = BodyTouch::default();
-    for script in crate::ir_helpers::nested_bodies(statement) {
+    for script in tcl_binding::ir_helpers::nested_bodies(statement) {
         touch.script(script, registry, config, 0);
     }
     touch.statement_words(statement, registry, config, 0);
@@ -70,7 +70,7 @@ pub(super) fn terminator_clobber(
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
-    let mut clobber = Clobber::of_names(crate::dynamic_names::terminator_barrier_for_cfg(
+    let mut clobber = Clobber::of_names(tcl_binding::dynamic_names::terminator_barrier_for_cfg(
         terminator, cfg, registry, config,
     ));
     let mut touch = BodyTouch::default();
@@ -118,7 +118,7 @@ fn touched_symbols(named: &HashSet<String>, ssa: &SsaFunction) -> Vec<Symbol> {
 /// `[lmap v {1} {…}]` run their body here, so the rung clobbers every name
 /// it defines or destroys (#2231's consequence). A
 /// body lowers to the statements the IR builds for it and each is asked
-/// what it defines ([`crate::ssa::defs_of_with_registry`]); a barrier or an
+/// what it defines ([`tcl_lowering::ssa::defs_of_with_registry`]); a barrier or an
 /// up-frame among them, or text nested past the depth cap, touches every
 /// place.
 #[derive(Default)]
@@ -134,17 +134,19 @@ impl BodyTouch {
     /// the substitutions its own words run.
     pub(in super::super) fn script(
         &mut self,
-        script: &crate::ir::Script,
+        script: &tcl_binding::command_binding::ir::Script,
         registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
-        crate::ir::for_each_statement(script, &mut |inner| {
+        tcl_binding::command_binding::ir::for_each_statement(script, &mut |inner| {
             if matches!(inner, Statement::Barrier { .. } | Statement::UpFrame { .. }) {
                 self.all = true;
             }
-            self.names
-                .extend(crate::ssa::defs_of_with_registry(inner, Some(registry)));
+            self.names.extend(tcl_lowering::ssa::defs_of_with_registry(
+                inner,
+                Some(registry),
+            ));
             self.statement_words(inner, registry, config, depth);
         });
     }
@@ -191,7 +193,7 @@ impl BodyTouch {
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
-        for inner in crate::var_refs::command_subst_texts_with_config(text, config) {
+        for inner in tcl_binding::var_refs::command_subst_texts_with_config(text, config) {
             self.substitution(&inner, registry, config, depth + 1);
         }
     }
@@ -205,7 +207,7 @@ impl BodyTouch {
         depth: u32,
     ) {
         let mut commands = Vec::new();
-        crate::ir_helpers::collect_expr_commands(expr, &mut commands);
+        tcl_binding::ir_helpers::collect_expr_commands(expr, &mut commands);
         for text in &commands {
             let trimmed = text.trim();
             let inner = trimmed
@@ -263,7 +265,7 @@ impl BodyTouch {
             ) {
                 touch.all = true;
             }
-            for body in crate::ir_helpers::nested_bodies(statement) {
+            for body in tcl_binding::ir_helpers::nested_bodies(statement) {
                 touch.script(body, registry, config, depth);
             }
             touch.statement_words(statement, registry, config, depth);
@@ -277,8 +279,8 @@ fn lower_substitution(
     script: &str,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
-) -> Box<crate::ir::Module> {
-    Box::new(crate::lowering::lower_to_ir_with_dialect(
+) -> Box<tcl_binding::command_binding::ir::Module> {
+    Box::new(tcl_lowering::lowering::lower_to_ir_with_dialect(
         script,
         registry,
         config,

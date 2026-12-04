@@ -24,13 +24,13 @@ use std::collections::HashMap;
 /// `subst -nocommands {template}` rendered through its plan.
 fn subst_nocommands(template: &str, const_map: &HashMap<String, String>) -> Option<String> {
     let registry = tcl_registry::CommandRegistry::build_default();
-    let plan = tcl_compiler::value_transfer::literal_template_plan(
+    let plan = tcl_binding::command_binding::source_word_plans::literal_template_plan(
         registry.facts(),
         "subst",
         &["-nocommands", template],
-        |index| tcl_compiler::value_transfer::SourceWord::of(None, index == 1),
+        |index| tcl_binding::command_binding::source_word_plans::SourceWord::of(None, index == 1),
     )?;
-    tcl_compiler::subst_nocommands::subst_nocommands(template, &plan, const_map)
+    tcl_lowering::subst_nocommands::subst_nocommands(template, &plan, const_map)
 }
 
 fn map_of(pairs: &[(&str, &str)]) -> HashMap<String, String> {

@@ -19,12 +19,11 @@
 //! Publishing sources to the query database and the workspace index: lock bundles, live buffers and disk files.
 
 use super::diagnostics::DiagSlot;
-use super::documents::DocumentPathAdmission;
 use super::method_families::WorkspaceClassAnalysis;
 use super::tracked_locks::{TrackedMutexGuard, TrackedWriteGuard};
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::path_admission::DocumentPathAdmission;
 use tower_lsp_server::ls_types::Uri;
 
 mod db_sources;
@@ -38,13 +37,14 @@ mod lock_bundles;
 pub(super) use dependency_waits::{LivePublicationRetry, LivePublicationWait};
 pub(super) use disk_files::{AdmittedDiskBatch, DiskPublicationInputs, DiskPublicationOutcome};
 
-#[derive(Clone)]
-pub(super) struct PublishedSourcePath {
-    pub(super) file: tcl_lsp_db::SourceFile,
-    pub(super) admission: Arc<DocumentPathAdmission>,
-}
+pub(super) type PublishedSourcePath =
+    tcl_lsp_session::source_inputs::PublishedSourcePath<DocumentPathAdmission>;
+pub(super) type PublishedSourcePaths =
+    tcl_lsp_session::source_inputs::PublishedSourcePaths<DocumentPathAdmission>;
 
-pub(super) type PublishedSourcePaths = std::sync::Mutex<HashMap<Uri, PublishedSourcePath>>;
+fn project_source_admission(admission: &DocumentPathAdmission) -> (&Uri, Option<&str>) {
+    (admission.uri(), admission.analyser_path())
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct LiveSourceContents<'a> {

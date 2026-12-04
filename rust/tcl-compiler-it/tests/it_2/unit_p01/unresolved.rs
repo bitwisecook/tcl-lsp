@@ -803,7 +803,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
     // (the handler is not implemented), so we exercise the
     // gate by pre-populating ``result.package_requires``
     // and re-running the post-pass directly.
-    use tcl_compiler::signature_scan::types::SignaturePackageRequire;
+    use tcl_binding::signature_scan::types::SignaturePackageRequire;
     use tcl_lexer::Span;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -817,16 +817,16 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
         range: Span::new(0, 24),
         conditional: false,
         control_flow: false,
-        origin: tcl_compiler::signature_scan::types::PackageRequireOrigin::Source,
+        origin: tcl_binding::signature_scan::types::PackageRequireOrigin::Source,
     });
     // Seed an invocation that would otherwise trip W123.
     a.result.command_invocations.push(
-        tcl_compiler::signature_scan::types::SignatureCommandInvocation {
+        tcl_binding::signature_scan::types::SignatureCommandInvocation {
             original_callback_signature_lookup: None,
             original_callback_prefix: None,
             original_lookup: None,
             original_name_input: None,
-            lookup: tcl_compiler::signature_scan::types::SignatureCommandLookup::InvocationHead,
+            lookup: tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead,
             name: "random_cmd".to_string(),
             range: Span::new(25, 35),
             resolved_qualified_name: None,

@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::ir::{Module, Statement};
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::inlining::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
 
@@ -40,7 +41,7 @@ pub(super) fn logical_module_for(
             .authored_name_policy()
             .is_some()
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("actual explicit Logical source input");
     let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
@@ -69,7 +70,7 @@ fn module_for(source: &str) -> Module {
 }
 
 fn module_for_namespace(source: &str, namespace: &str, registry: &CommandRegistry) -> Module {
-    tcl_compiler::lowering::lower_script_module_for_bytecode(
+    tcl_lowering::lowering::lower_script_module_for_bytecode(
         source,
         namespace,
         registry.facts(),
@@ -126,7 +127,7 @@ pub(super) fn has_inline_binding(stmts: &[Statement]) -> bool {
 }
 
 /// Select exactly one issued fixture body by its reporting label.
-fn fixture_id(module: &Module, display: &str) -> tcl_compiler::ir::ProcedureId {
+fn fixture_id(module: &Module, display: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let mut matching = module
         .procedures
         .iter()
@@ -140,7 +141,7 @@ fn fixture_id(module: &Module, display: &str) -> tcl_compiler::ir::ProcedureId {
 /// Every command word of every call in `proc`'s body, nested ones included.
 fn call_heads(module: &Module, proc: &str) -> Vec<String> {
     let mut heads = Vec::new();
-    tcl_compiler::ir::for_each_statement(
+    tcl_binding::command_binding::ir::for_each_statement(
         &module
             .procedures
             .get(&fixture_id(module, proc))
@@ -159,7 +160,7 @@ fn call_heads(module: &Module, proc: &str) -> Vec<String> {
 /// the value)`.
 fn result_stores(module: &Module, proc: &str) -> Vec<(bool, String)> {
     let mut stores = Vec::new();
-    tcl_compiler::ir::for_each_statement(
+    tcl_binding::command_binding::ir::for_each_statement(
         &module
             .procedures
             .get(&fixture_id(module, proc))
@@ -191,7 +192,7 @@ fn spliced(source: &str, callee: &str) -> bool {
 /// The words of every call to `command` in `proc`'s body.
 fn call_words(module: &Module, proc: &str, command: &str) -> Vec<Vec<String>> {
     let mut found = Vec::new();
-    tcl_compiler::ir::for_each_statement(
+    tcl_binding::command_binding::ir::for_each_statement(
         &module
             .procedures
             .get(&fixture_id(module, proc))
@@ -463,7 +464,7 @@ fn executable_pipeline_retains_consumed_user_proc_binding() {
     assert_eq!(requirement.parameters, "");
     assert_eq!(requirement.body, " puts hello ");
 
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&module, true);
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&module, true);
     let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry.facts())
         .expect("original source namespace");
     assert_eq!(
@@ -847,7 +848,7 @@ fn repeated_v3_wrap_preserves_transitive_procedure_bindings_in_asm() {
     // return-as-break wrapper.
     let once = inline_module(module_for(source), registry.facts());
     let module = inline_module(once, registry.facts());
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&module, true);
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&module, true);
     let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry.facts())
         .expect("original source namespace");
     let bindings: Vec<_> = asm
@@ -896,7 +897,7 @@ fn unresolved_native_entry_keeps_structural_calls() {
         let original = CompilationUnit::build_for(source, registry.facts(), false).ir_module;
         assert!(
             original
-                .source_entry
+                .source_entry()
                 .invocation_dialect
                 .is_none_or(|dialect| dialect.core_point.is_none()),
             "the refusal control must keep its unresolved native release"
@@ -987,7 +988,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     assert!(input.has_logical_source_name_context());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
@@ -1011,7 +1012,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
         1,
         "C source grammar alone cannot issue an activation"
     );
-    assert!(original.source_entry.native_entry.is_none());
+    assert!(original.source_entry().native_entry.is_none());
     assert_eq!(
         original.parameter_grammar(),
         Some(tcl_dialect::ParameterGrammar::Tcl)
@@ -1031,7 +1032,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
     };
     for axis in [jim, unknown] {
         let mut refused = original.clone();
-        refused.source_entry.invocation_dialect = Some(axis);
+        refused.facts.source_entry.invocation_dialect = Some(axis);
         assert_ne!(
             refused.parameter_grammar(),
             Some(tcl_dialect::ParameterGrammar::Tcl)
@@ -1638,7 +1639,7 @@ fn original_inlining_eligibility_retains_whole_module_and_selected_frame_context
     // Conditional Logical IR transform only; no Native cell or entry is issued.
     let source = "proc ::p {x} {return $x}; p VALUE; puts after";
     let (context, module) = logical_module_for(source);
-    let inlines = |module: &tcl_compiler::ir::Module| {
+    let inlines = |module: &tcl_binding::command_binding::ir::Module| {
         has_inline_binding(
             &inline_module(module.clone(), context.commands().facts())
                 .top_level
@@ -1670,7 +1671,8 @@ fn original_inlining_eligibility_retains_whole_module_and_selected_frame_context
     assert!(!inlines(&mismatched_names));
     let mut missing_tokens = module.clone();
     let proc = missing_tokens.procedures.get_mut(&p_id).unwrap();
-    proc.body.command_binding_sites = tcl_compiler::ir::CommandBindingSites::default();
+    proc.body.command_binding_sites =
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     let Statement::Return { tokens, .. } = &mut proc.body.statements[0] else {
         panic!("genuine original return fixture");
     };

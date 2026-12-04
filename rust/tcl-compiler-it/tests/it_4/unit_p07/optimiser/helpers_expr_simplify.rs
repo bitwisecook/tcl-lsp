@@ -31,8 +31,8 @@ use tcl_compiler::optimiser::helpers::expr_simplify::*;
 
 /// A rewrite's fold inputs with no module mutations and no dialect.
 fn folds() -> BuiltinFoldInputs<'static> {
-    static TRUSTED: std::sync::LazyLock<tcl_compiler::command_binding::ModuleCommandMutations> =
-        std::sync::LazyLock::new(tcl_compiler::command_binding::ModuleCommandMutations::default);
+    static TRUSTED: std::sync::LazyLock<tcl_binding::command_binding::ModuleCommandMutations> =
+        std::sync::LazyLock::new(tcl_binding::command_binding::ModuleCommandMutations::default);
     BuiltinFoldInputs {
         source_metadata_input: None,
         registry: tcl_registry::default_registry().facts(),

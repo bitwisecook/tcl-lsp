@@ -51,8 +51,9 @@ use std::collections::{BTreeMap, HashSet};
 
 use tcl_registry::{ArgRole, Traits};
 
-use crate::ir::{Module, Script, Statement};
 use crate::var_escape::types::ProcEscapeSummary;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// Cap on the indexed-locals array.  Must match the runtime side's
 /// locals-array capacity; bumping the runtime side should bump this
@@ -74,22 +75,22 @@ fn typed_local_slot_name<'a>(
     };
     let tokens = script.retained_source_tokens_for_statement(statement);
     if let Some(tokens) = tokens {
-        let binding = tokens.source_binding.as_ref().ok_or(())?;
+        let binding = tokens.source_binding().ok_or(())?;
         let registry = binding.retained_registry_for_tokens(tokens).ok_or(())?;
         let metadata = binding
             .original_source_metadata_for_advice(tokens, registry)
             .map_err(|_| ())?;
         let normal =
-            crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
             .ok_or(())?;
         let selected =
-            crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
             .or_else(|| {
-                crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+                tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                     registry, metadata, tokens,
                 )
             })
@@ -103,20 +104,23 @@ fn typed_local_slot_name<'a>(
         let word = selected.effective.words.get(argument + 1).ok_or(())?;
         if !matches!(
             selected.effective.origins.get(argument + 1),
-            Some(crate::registry_invocation::InvocationWordOrigin::Written(_))
-        ) || crate::registry_invocation::compiled_local_name_word(word)
-            != crate::registry_invocation::CompiledLocalNameWord::Direct
+            Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(_))
+        ) || tcl_binding::registry_invocation::compiled_local_name_word(word)
+            != tcl_binding::registry_invocation::CompiledLocalNameWord::Direct
             || name.contains('\0')
         {
             return Err(());
         }
         let (original, unknown) =
-            crate::registry_invocation::original_assignment_name_operand(registry, tokens, name)
-                .ok_or(())?;
+            tcl_binding::registry_invocation::original_assignment_name_operand(
+                registry, tokens, name,
+            )
+            .ok_or(())?;
         if unknown
             || normal.argument_literal(normal.argument_offset()).as_deref()
                 != Some(original.as_str())
-            || binding.variable_context.frame_kind != crate::var_resolve::VariableFrameKind::Local
+            || binding.variable_context.frame_kind
+                != tcl_binding::var_resolve::VariableFrameKind::Local
         {
             return Err(());
         }
@@ -138,7 +142,9 @@ fn typed_local_slot_name<'a>(
     {
         return Err(());
     }
-    if crate::ir_helpers::structural_variable_write_projection(statement).opaque_variable_frame {
+    if tcl_binding::ir_helpers::structural_variable_write_projection(statement)
+        .opaque_variable_frame
+    {
         return Err(());
     }
     // Unattributed IR retains only the common, unambiguous scalar shape.
@@ -170,7 +176,7 @@ fn proc_is_slot_eligible(summary: &ProcEscapeSummary) -> bool {
 /// Depth cap for [`walk_statements`]'s recursion over nested `if`/`for`/
 /// `while`/`foreach`/`catch`/`try`/`switch`/`Block`/`UpFrame` bodies.
 /// Transitively bounded via `MAX_LOWER_NEST_DEPTH`
-/// (every `Script` this walk sees was built by `crate::lowering`, which
+/// (every `Script` this walk sees was built by `tcl_lowering::lowering`, which
 /// already caps its own construction at 256), capped here independently
 /// for defence-in-depth and consistency with every other full-tree walker
 /// in this crate.
@@ -275,20 +281,20 @@ fn call_disables_slots(
     let Some(tokens) = script.retained_source_tokens_for_statement(statement) else {
         return true;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return true;
     };
     let Some(registry) = binding.retained_registry_for_tokens(tokens) else {
         return true;
     };
-    if binding.variable_context.frame_kind != crate::var_resolve::VariableFrameKind::Local {
+    if binding.variable_context.frame_kind != tcl_binding::var_resolve::VariableFrameKind::Local {
         return true;
     }
     let Ok(metadata) = binding.original_source_metadata_for_advice(tokens, registry) else {
         return true;
     };
     let Some(normal) =
-        crate::registry_invocation::normal_representation_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )
     else {
@@ -298,11 +304,11 @@ fn call_disables_slots(
         return true;
     }
     let Some(invocation) =
-        crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
             registry, metadata, tokens,
         )
         .or_else(|| {
-            crate::registry_invocation::resolved_handler_invocation_with_metadata_context(
+            tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
         })
@@ -327,7 +333,7 @@ fn call_disables_slots(
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
                 registry,
-                metadata.map(crate::registry_invocation::InvocationMetadataContext::context),
+                metadata.map(tcl_binding::registry_invocation::InvocationMetadataContext::context),
                 words,
                 realm,
             )
@@ -474,8 +480,8 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::Script;
     use crate::var_escape::types::EscapeFlags;
+    use tcl_binding::command_binding::ir::Script;
     use tcl_lexer::Span;
 
     fn empty_script() -> Script {
@@ -523,7 +529,7 @@ mod tests {
     #[test]
     fn deeply_nested_if_survives_walk_statements() {
         use crate::expr_ast::ExprNode;
-        use crate::ir::IfClause;
+        use tcl_binding::command_binding::ir::IfClause;
 
         const DEPTH: usize = 2000;
         let mut body = script_with(vec![assign_const("leaf", "1")]);

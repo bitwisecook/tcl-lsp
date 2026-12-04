@@ -34,7 +34,8 @@ use super::source_warnings::{
     find_setter_constraint_warnings_for_module_function,
 };
 use super::{TaintLattice, TaintReplayAnalysis, TaintWarning, TaintWarningReport};
-use crate::ssa::{SsaFunction, ValueKey};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_lowering::ssa::{SsaFunction, ValueKey};
 
 /// Conservatively force every taint value touching a module-traced variable
 /// to fully tainted — the "unknown taint" fix for `trace add variable` /
@@ -58,8 +59,8 @@ use crate::ssa::{SsaFunction, ValueKey};
 /// reference) — always clean, silently dropping any taint `x` carried
 /// *before* the trace was installed.
 ///
-/// Uses [`crate::ir::Module::traced_variables`] /
-/// [`crate::ir::Module::has_dynamic_variable_trace`] — the same
+/// Uses [`tcl_binding::command_binding::ir::Module::traced_variables`] /
+/// [`tcl_binding::command_binding::ir::Module::has_dynamic_variable_trace`] — the same
 /// flow-insensitive, whole-module over-approximation (the same "traced
 /// anywhere ⇒ traced everywhere, for the module's lifetime" rule already
 /// applied to the optimiser's constant-fold trust gate via
@@ -134,7 +135,7 @@ pub fn taint_warning_report_for_cu(
 
 fn setter_constraint_warnings_for_unit_function(
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -166,7 +167,7 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
     // docs/design/analysis/name-resolution-proofs/retained-positioned-command-realm.md
     // Missing original ownership is terminal for this whole-unit query.
     let Some(identities) =
-        crate::realm::document_realm_bindings_for_module(&cu.ir_module, registry)
+        tcl_binding::realm::document_realm_bindings_for_module(&cu.ir_module, registry)
     else {
         out.replays = TaintReplayAnalysis::unavailable();
         return out;
@@ -212,8 +213,8 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
         // source-warning utilities. Missing or withdrawn supplied input keeps
         // its retained tag and cannot reopen catalogue compatibility. These
         // warnings do not supply Native handler, read or filesystem authority.
-        let standalone_warnings = cu.ir_module.source_entry.metadata_context.is_standalone()
-            && fu.cfg.metadata_context.is_standalone()
+        let standalone_warnings = cu.ir_module.source_entry().metadata_context.is_standalone()
+            && fu.cfg.facts.metadata_context.is_standalone()
             && cu.ir_module.source_metadata_input.is_none()
             && fu.source_metadata_input().is_none();
         out.warnings

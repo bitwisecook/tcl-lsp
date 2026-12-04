@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/expression_rewrite.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::math_function_binding::ExpressionMathBindings;
 use tcl_compiler::expression_rewrite::*;
-use tcl_compiler::math_function_binding::ExpressionMathBindings;
 use tcl_values::expr::TclValue;
 use tcl_values::expr::{Env, FoldPolicy};
 
@@ -43,7 +43,9 @@ fn witness(
         .statements
         .iter()
         .find_map(|statement| match statement {
-            tcl_compiler::ir::Statement::AssignExpr { name, span, .. } if name == "result" => {
+            tcl_binding::command_binding::ir::Statement::AssignExpr { name, span, .. }
+                if name == "result" =>
+            {
                 Some(*span)
             }
             _ => None,
@@ -162,7 +164,8 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
         registry.profile().unwrap(),
     );
     let statement = &unit.ir_module.top_level.statements[0];
-    let tcl_compiler::ir::Statement::AssignExpr { expr, span, .. } = statement else {
+    let tcl_binding::command_binding::ir::Statement::AssignExpr { expr, span, .. } = statement
+    else {
         panic!("original retained expression");
     };
     let bindings = ExpressionMathBindings::for_module_statement(&unit.ir_module, *span).unwrap();
@@ -234,7 +237,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
         .statements
         .iter()
         .find_map(|statement| match statement {
-            tcl_compiler::ir::Statement::AssignExpr {
+            tcl_binding::command_binding::ir::Statement::AssignExpr {
                 name, expr, span, ..
             } if name == "result" => Some((expr, *span)),
             _ => None,
@@ -256,6 +259,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
             .filter_map(|statement| {
                 statement.tokens().map(|tokens| {
                     tokens
+                        .facts
                         .variable_accesses
                         .iter()
                         .map(|access| (access.source.span, access.original_spelling.as_str()))
