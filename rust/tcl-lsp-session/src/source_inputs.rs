@@ -28,6 +28,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_db::{SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::CommandRegistry;
 use tcl_registry::model::OverlayMiss;
 
 use crate::db_state::DbState;
