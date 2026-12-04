@@ -2250,9 +2250,8 @@ file; this call falls through to the 'unknown' handler."
     /// argument, checks the SSA type lattice to determine whether
     /// the value is genuinely a channel.  Two failure modes:
     ///
-    /// - **`$var` reference** with `TypeKind::Known` and a non-
-    ///   `TclType::Channel` type — emits "passed as channel … has
-    ///   type X, not CHANNEL".
+    /// - **`$var` reference** with `TypeKind::Known` and a non-channel
+    ///   type, unless its value names a standard channel.
     /// - **String literal** that isn't `stdin` / `stdout` /
     ///   `stderr` and contains no substitutions — emits
     ///   "String literal 'X' used as channel argument".
@@ -2267,8 +2266,6 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use crate::ir::Statement;
         use tcl_registry::ArgRole;
-
-        const STANDARD_CHANNELS: &[&str] = &["stdout", "stderr", "stdin"];
 
         for block in fu.ssa.blocks.values() {
             for ssa_stmt in &block.statements {
@@ -2319,10 +2316,7 @@ file; this call falls through to the 'unknown' handler."
                             continue;
                         };
                         let key: crate::ssa::ValueKey = (sym, version);
-                        let Some(var_type) = fu.types.get(&key) else {
-                            continue;
-                        };
-                        let Some(type_label) = non_channel_union_label(var_type) else {
+                        let Some(type_label) = non_channel_value_label(fu, key) else {
                             continue;
                         };
                         let message = format!(
@@ -3219,13 +3213,24 @@ fn word_references_param(body: &str, param: &str) -> bool {
     false
 }
 
-/// Must-policy over a channel argument's type union: `Some(label)` when
-/// EVERY member is a non-channel — whatever path ran, the value cannot be a
-/// channel — with the members rendered `"INT | STRING"` for the message. A
-/// union with any Channel member, or an Unknown / Overdefined node, returns
-/// `None`: some path may be fine.
-fn non_channel_union_label(var_type: &crate::types::TypeLattice) -> Option<String> {
+const STANDARD_CHANNELS: &[&str] = &["stdout", "stderr", "stdin"];
+
+/// A constant standard channel name is valid even when its type is a string.
+/// Otherwise label a known type union when every member is a non-channel.
+fn non_channel_value_label(
+    fu: &crate::compilation_unit::FunctionUnit,
+    key: crate::ssa::ValueKey,
+) -> Option<String> {
+    use crate::analyses::{ConstValue, LatticeValue};
     use crate::types::{TypeKind, TypeShape};
+    if matches!(
+        fu.sccp.values.get(&key),
+        Some(LatticeValue::Const(ConstValue::String(value)))
+            if STANDARD_CHANNELS.contains(&value.as_str())
+    ) {
+        return None;
+    }
+    let var_type = fu.types.get(&key)?;
     if !matches!(var_type.kind(), TypeKind::Known | TypeKind::Shimmered) {
         return None;
     }

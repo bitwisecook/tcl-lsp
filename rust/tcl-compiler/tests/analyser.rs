@@ -812,6 +812,15 @@ mod diagnostics {
         }
     }
 
+    #[test]
+    fn w126_accepts_a_standard_channel_name_held_in_a_variable() {
+        let source = "proc p {} {set h stdout; puts $h hello}\np\n";
+        assert!(!fires(source, D, "W126"), "{:?}", codes(source, D));
+
+        let invalid = "proc p {} {set h not_a_channel; puts $h hello}\np\n";
+        assert!(fires(invalid, D, "W126"), "{:?}", codes(invalid, D));
+    }
+
     // Builtin arity (E001/E002/E003), all tclsh-observable `wrong # args`.
 
     #[test]
