@@ -122,7 +122,10 @@ fn instance_method_at_cursor_extracts_a_self_receiver_head_with_brackets_intact(
 fn instance_method_at_cursor_still_rejects_a_malformed_bracket_head() {
     let source = "x] bark\n";
     let analysis = analyse(source, LexerConfig::default());
-    assert!(tcl_ide_nav::definition::definition(source, 0, 4, &analysis).is_empty());
+    assert_eq!(
+        tcl_ide_nav::definition::definition(source, 0, 4, &analysis),
+        [] as [tcl_ide_model::positions::LspRange; 0]
+    );
 }
 
 // Method names with non-identifier characters.

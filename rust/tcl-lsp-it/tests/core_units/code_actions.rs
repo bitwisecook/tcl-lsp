@@ -87,11 +87,11 @@ fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
     );
 
     for (source, analysis) in [(source, None), ("# Stale document\n", Some(&analysis))] {
-        assert!(
+        assert_eq!(
             code_actions(source, range, analysis, &report, |_, _| {
                 panic!("a request without current analysis cannot request a rename continuation")
-            })
-            .is_empty()
+            }),
+            [] as [tcl_ide_edit::CodeAction; 0]
         );
     }
 }
