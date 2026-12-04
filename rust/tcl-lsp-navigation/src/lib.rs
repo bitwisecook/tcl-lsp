@@ -18,6 +18,8 @@
 
 //! Navigation computation over captured Tcl source and analysis.
 
+// Blocking providers retain the compiler's nested source-evidence graph.
+#![recursion_limit = "256"]
 #![forbid(unsafe_code)]
 
 pub mod code_actions;
