@@ -33,6 +33,8 @@
 // Long linear fail-closed guard chains and scenario tests; splitting them is
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
+use tcl_lsp_diagnostics::DiagnosticUnavailable;
+use tcl_lsp_diagnostics::workspace_diagnostic_sources as diagnostic_sources;
 use tcl_lsp_session::client_sink;
 use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
@@ -40,13 +42,11 @@ use tcl_lsp_session::token_state::TokenState;
 use tcl_session::config_ini;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
-mod workspace_diagnostic_sources;
-use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
 mod package_source;
 mod rewrite_wire;
 mod studio_source;
-use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
+use current_diagnostics::DiagnosticPass;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
@@ -166,6 +166,8 @@ use tower_lsp_server::ls_types::{
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
+type WorkspaceDiagnosticSources =
+    diagnostic_sources::WorkspaceDiagnosticSources<OrphanCommandDependencies>;
 
 mod analysis;
 mod code_actions;

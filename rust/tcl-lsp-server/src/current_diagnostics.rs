@@ -20,9 +20,9 @@
 use tcl_lsp_session::db_state::DatabaseRevision;
 
 use super::{
-    Arc, Backend, DiagSlot, DocumentPathAdmission, DocumentPublication, DocumentState, HashMap,
-    Mutex, PublishedSourcePath, PullDiagEntry, Uri, WorkspaceDiagnosticSources, is_apl_source,
-    jsonrpc,
+    Arc, Backend, DiagSlot, DiagnosticUnavailable, DocumentPathAdmission, DocumentPublication,
+    DocumentState, HashMap, Mutex, PublishedSourcePath, PullDiagEntry, Uri,
+    WorkspaceDiagnosticSources, is_apl_source, jsonrpc,
 };
 use serde::{Deserialize, Serialize};
 
@@ -53,18 +53,6 @@ pub(super) struct DiagnosticPass {
     /// APL): its report is the F5 model report, which reads no Tcl analysis
     /// input and applies the byte-integrity abstention itself.
     f5_model: bool,
-}
-
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) enum DiagnosticUnavailable {
-    Pending,
-    Stale,
-    Context,
-    ProviderError,
-    Cancelled,
-    Unsupported,
-    NotOpen,
 }
 
 #[derive(Clone, Copy, Serialize)]

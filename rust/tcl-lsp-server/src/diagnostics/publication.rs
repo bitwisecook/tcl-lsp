@@ -28,10 +28,8 @@ use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
-use crate::DocumentState;
-use crate::current_diagnostics::DiagnosticUnavailable;
 use crate::tracked_locks::TrackedRwLock;
-use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
+use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources};
 
 use super::consumers::{
     IndexedDiagnosticFacts, OrphanCommandDependencies, WorkspaceCommandQueries,
