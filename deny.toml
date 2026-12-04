@@ -140,10 +140,10 @@ deny = [
         "tcl-diagram", "tcl-diagram-it", "tcl-explorer", "tcl-fuzz", "tcl-ide-assist",
         "tcl-ide-diagnostics", "tcl-ide-edit", "tcl-ide-f5", "tcl-ide-format", "tcl-ide-model",
         "tcl-ide-names", "tcl-ide-nav", "tcl-ide-symbols", "tcl-ide-tokens", "tcl-ide-views",
-        "tcl-ide-workspace", "tcl-irules", "tcl-irules-it", "tcl-lowering", "tcl-lsp-db",
-        "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session",
-        "tcl-lsp-workspace", "tcl-mcp", "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it",
-        "tcl-vm-it", "xtask"
+        "tcl-ide-workspace", "tcl-irules", "tcl-irules-it", "tcl-lowering", "tcl-lsp-commands",
+        "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server",
+        "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp", "tcl-spec-studio", "tcl-spectcl",
+        "tcl-spectcl-it", "tcl-vm-it", "xtask"
     ] },
     { name = "tcl-bytecode", wrappers = [
         "tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-debugger",
@@ -278,15 +278,15 @@ deny = [
         "tcl-cli", "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-server-it", "tcl-mcp"
     ] },
     { name = "tcl-ide-edit", wrappers = [
-        "tcl-cli", "tcl-cli-support", "tcl-ide-f5", "tcl-lsp-diagnostics", "tcl-lsp-it",
-        "tcl-lsp-server", "tcl-mcp"
+        "tcl-cli", "tcl-cli-support", "tcl-ide-f5", "tcl-lsp-commands", "tcl-lsp-diagnostics",
+        "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server", "tcl-mcp"
     ] },
     { name = "tcl-ide-f5", wrappers = [
         "tcl-lsp-db-it", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server"
     ] },
     { name = "tcl-ide-format", wrappers = [
-        "bigip-query-wasm", "f5-cli", "tcl-cli", "tcl-cli-support", "tcl-ide-edit", "tcl-lsp-it",
-        "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio"
+        "bigip-query-wasm", "f5-cli", "tcl-cli", "tcl-cli-support", "tcl-ide-edit",
+        "tcl-lsp-commands", "tcl-lsp-it", "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio"
     ] },
     { name = "tcl-ide-model", wrappers = [
         "tcl-cli-support", "tcl-ide-assist", "tcl-ide-diagnostics", "tcl-ide-edit", "tcl-ide-f5",
@@ -300,7 +300,8 @@ deny = [
         "tcl-lsp-navigation", "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio"
     ] },
     { name = "tcl-ide-nav", wrappers = [
-        "tcl-cli-support", "tcl-ide-edit", "tcl-lsp-it", "tcl-lsp-server", "tcl-mcp"
+        "tcl-cli-support", "tcl-ide-edit", "tcl-lsp-commands", "tcl-lsp-it", "tcl-lsp-server",
+        "tcl-mcp"
     ] },
     { name = "tcl-ide-sslictcl", wrappers = [
         "tcl-cli", "tcl-ide-diagnostics-fixtures", "tcl-lsp-diagnostics", "tcl-lsp-it",

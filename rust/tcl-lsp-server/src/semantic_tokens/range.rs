@@ -151,8 +151,8 @@ impl Backend {
         // (`pending = None`) and the orphaned read detaches but self-cancels on the
         // same `Project`-input bump.
         let handles = match (
-            self.db_compilation_unit_handle(uri).await,
-            self.db_file_analysis_handle(uri).await,
+            self.session.db_compilation_unit_handle(uri).await,
+            self.session.db_file_analysis_handle(uri).await,
         ) {
             (Some(cu), Some(analysis)) => Some((cu, analysis)),
             _ => None,

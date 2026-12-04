@@ -131,6 +131,31 @@ impl Backend {
         changed
     }
 
+    /// Recheck the saved Studio images while holding the pack publication lock.
+    async fn publish_pack_set_with_current_studio_sources(
+        &self,
+        studio_sources: &mut StudioSources,
+        studio_snapshot: &StudioSourceSnapshot,
+        loaded: &Arc<tcl_spectcl::PackSet>,
+        seq: u64,
+    ) -> DocumentSourceResult<(bool, Option<tcl_spectcl::PackSetRegistration>)> {
+        let mut registration = None;
+        let mut guard = self.session.packs.published.lock().await;
+        let changed = studio_snapshot
+            .with_current_saved_sources(self.session.store.as_ref(), || {
+                Self::publish_pack_set_locked(
+                    &mut guard,
+                    studio_sources,
+                    studio_snapshot,
+                    loaded,
+                    seq,
+                    &mut registration,
+                )
+            })
+            .map_err(DocumentSourceUnavailable::from)?;
+        Ok((changed, registration))
+    }
+
     async fn install_reload_pack_overlays(
         &self,
         packs: &Arc<tcl_spectcl::PackSet>,
@@ -387,23 +412,15 @@ impl Backend {
         }
         // What publishing the set did to the live environment registry, when
         // it was published — `None` when this reload changed nothing.
-        let mut registration: Option<tcl_spectcl::PackSetRegistration> = None;
         let loaded = Arc::new(loaded);
-        let changed = {
-            let mut guard = pack_state.published.lock().await;
-            studio_snapshot
-                .with_current_saved_sources(self.session.store.as_ref(), || {
-                    Self::publish_pack_set_locked(
-                        &mut guard,
-                        &mut studio_sources,
-                        &studio_snapshot,
-                        &loaded,
-                        seq,
-                        &mut registration,
-                    )
-                })
-                .map_err(DocumentSourceUnavailable::from)?
-        };
+        let (changed, registration) = self
+            .publish_pack_set_with_current_studio_sources(
+                &mut studio_sources,
+                &studio_snapshot,
+                &loaded,
+                seq,
+            )
+            .await?;
 
         let packs = self.spec_packs().await;
         let std::ops::ControlFlow::Continue(overlays) =

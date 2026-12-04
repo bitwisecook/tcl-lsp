@@ -399,6 +399,8 @@ tracked factory hover inputs, semantic-token convergence state, and the
 bounded fresh and structure-only analysis cache with sidecar currency.
 It also owns the live publication commit gate, progress notifications,
 invalidation epochs and per-URI currency guards.
+The session supplies tracked class factories and cross-file call sites to
+uncached analysis, and supplies namespace exports from the workspace index.
 Workspace state retains discovered Tcl installations, configured library
 paths and the scan budget.
 It also owns the dialect defaults, explicit settings and overrides, and
@@ -419,17 +421,23 @@ bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The workspace crate also owns the external pack and
 pack-extension registrations and the Studio source lease, admission,
-publication snapshot and confirmation. The diagnostics crate folds diagnostic policy layers,
+publication snapshot and confirmation. It projects loaded pack details and
+extension advertisements from the host's settled snapshot. The diagnostics crate folds diagnostic policy layers,
 captures and revalidates its workspace source inputs, assembles and renders
 reports, formats optimiser rewrite groups, schedules workers and coalesces
-outbound messages. It also issues pull result IDs and renders document and
-workspace pull replies from the currently admitted reports. The navigation
+outbound messages. It also issues pull result IDs, renders document and
+workspace pull replies from the currently admitted reports, and bounds
+closed-file badge retention. The navigation
 crate answers snapshot and conditional factory hover, projects captured
 source-view definitions and references, computes folding and outlines, and
-formats navigation responses and full, range and delta semantic tokens.
+formats navigation responses, code actions and full, range and delta semantic
+tokens. The host checks the action's source and workspace currency before
+returning the response.
 The commands crate owns typed execute-command routing,
 Tk and Explorer request validation, INI export rendering, registry queries,
 diagnostic minimisation, and BIG-IP, XC, Explorer and diagram computation.
+It also computes and renders minify, optimise and unminify results. The
+server retains source admission, policy resolution and transform receipts.
 Source and version checks still surround those calls. The F5 adapter owns
 model validation, object references and document links.
 The server schedules Studio reloads and diagnostics, checks reload currency

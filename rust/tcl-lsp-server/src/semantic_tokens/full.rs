@@ -210,7 +210,7 @@ impl Backend {
         // below `tcl-spectcl`, so it can look up an installed overlay but must
         // never manufacture one without the pack contents.
         let _registry_generation = self.registry_for_dialect(&doc.dialect).await;
-        let Some(mut enriched) = self.db_semantic_tokens(uri).await else {
+        let Some(mut enriched) = self.session.db_semantic_tokens(uri).await else {
             let analysis = self
                 .fresh_analysis_for(uri, Arc::clone(&doc.text), doc.dialect.clone())
                 .await?;

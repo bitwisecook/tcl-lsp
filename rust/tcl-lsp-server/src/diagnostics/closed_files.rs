@@ -27,19 +27,6 @@ use crate::Backend;
 use super::run::run_diagnostics_core;
 use super::{DiagCurrency, DiagJob};
 
-/// How many **closed** files keep a server-side diagnostics badge record
-/// (`pull_diag_cache` + `closed_diag_gen`) before the least-recently-published
-/// one is evicted.
-///
-/// A closed workspace file keeps its Problems badge, so without a bound,
-/// browsing a large tree would retain a full `Vec<Diagnostic>` for every file
-/// the editor ever opened, for the process's life.  Every entry is re-derivable
-/// from disk, so evicting the oldest costs nothing but a recompute on reopen.
-/// Sized well above a realistic "recently visited" working set (`VS Code`'s own
-/// Problems view is the consumer) yet far below the thousands of files a
-/// workspace walk touches.
-pub(in super::super) const CLOSED_DIAG_BADGE_CAP: usize = 512;
-
 impl Backend {
     /// Compute and publish a **closed** workspace file's diagnostics from its
     /// on-disk contents, so a file that was opened and had its editor tab
@@ -105,7 +92,7 @@ impl Backend {
         .await;
         // Bump this URI's closed-run generation and capture it, so a newer close
         // / watched-change refresh supersedes this run at publish time.
-        let generation = self.next_closed_diag_generation(uri).await;
+        let generation = self.closed_diagnostic_badges.next_generation(uri).await;
         let inputs = self
             .diag_inputs(
                 uri,
@@ -146,18 +133,6 @@ impl Backend {
         self.record_closed_diag_badge(uri).await;
     }
 
-    /// Bump and return `uri`'s closed-file diagnostics generation. Each
-    /// closed run captures the value this returns; the publish-time currency
-    /// guard ([`DeliveryCtx::is_current`]) drops any run whose captured
-    /// generation is no longer the latest, so an older run finishing after a
-    /// newer one cannot republish stale diagnostics.
-    async fn next_closed_diag_generation(&self, uri: &Uri) -> u64 {
-        let mut gens = self.closed_diag_gen.lock().await;
-        let slot = gens.entry(uri.clone()).or_insert(0);
-        *slot = slot.wrapping_add(1);
-        *slot
-    }
-
     /// Clear any previously-published diagnostics for a closed URI that no longer
     /// has an on-disk source (untitled / deleted), and drop its pull-cache entry.
     /// Guarded on the document still being closed, so a `did_open` racing in
@@ -175,42 +150,20 @@ impl Backend {
             // Commit the clear, pull-cache removal and generation retirement in
             // one document-ordered critical section. The publisher performs the
             // client I/O after this guard is released.
-            self.pull_diag_cache.lock().await.remove(uri);
-            self.closed_diag_gen.lock().await.remove(uri);
+            self.closed_diagnostic_badges
+                .clear_cached_badge(uri, &self.pull_diag_cache)
+                .await;
             self.diagnostic_publisher
                 .enqueue(uri.clone(), Vec::new(), None, false, false)
         };
         let _ = receipt.await;
-        // …and its place in the closed-badge recency list, so a cleared URI does
-        // not count against [`CLOSED_DIAG_BADGE_CAP`].
-        self.closed_diag_order
-            .lock()
-            .await
-            .retain(|queued| queued != uri);
+        self.closed_diagnostic_badges.forget_recency(uri).await;
     }
 
-    /// Record that `uri` now carries a **closed**-file badge and evict the
-    /// oldest closed badges beyond [`CLOSED_DIAG_BADGE_CAP`].
-    ///
-    /// Open documents are never queued here, so they are never evicted.  An
-    /// evicted URI only loses the server's *record* of its badge — the client
-    /// keeps the diagnostics it was last sent, and reopening the file (or a
-    /// watched-file change) recomputes them from disk — so the closed-file
-    /// badge survives; what stops growing is the per-URI `Vec<Diagnostic>` the
-    /// server would otherwise hold for every file the user ever opened.
+    /// Record a closed-file badge and retire over-capacity records that are
+    /// still closed. The client retains the diagnostics it was last sent.
     pub(in super::super) async fn record_closed_diag_badge(&self, uri: &Uri) {
-        let evicted: Vec<Uri> = {
-            let mut order = self.closed_diag_order.lock().await;
-            order.retain(|queued| queued != uri);
-            order.push_back(uri.clone());
-            let mut evicted = Vec::new();
-            while order.len() > CLOSED_DIAG_BADGE_CAP {
-                if let Some(oldest) = order.pop_front() {
-                    evicted.push(oldest);
-                }
-            }
-            evicted
-        };
+        let evicted = self.closed_diagnostic_badges.mark_recent(uri).await;
         if evicted.is_empty() {
             return;
         }
@@ -219,17 +172,11 @@ impl Backend {
             .documents
             .lock("record_closed_diag_badge")
             .await;
-        let mut cache = self.pull_diag_cache.lock().await;
-        let mut gens = self.closed_diag_gen.lock().await;
-        for uri in &evicted {
-            if docs.contains_key(uri) {
-                continue;
-            }
-            cache.remove(uri);
-            // Same lifetime as the cache entry — the generation only orders
-            // runs for a URI the server is still tracking.
-            gens.remove(uri);
-        }
+        self.closed_diagnostic_badges
+            .evict(&evicted, &self.pull_diag_cache, |uri| {
+                docs.contains_key(uri)
+            })
+            .await;
     }
 
     /// Refresh the diagnostics of every **closed** file that currently carries a

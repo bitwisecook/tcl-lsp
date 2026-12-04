@@ -54,11 +54,8 @@ items = [
     "struct:FreshAnalysisSeed",
     "struct:FreshAnalysisDriver..impl:FreshAnalysisDriver",
     "impl:Backend::published_class_factories",
-    "impl:Backend::class_factories_for..impl:Backend::cross_file_evidence_for",
     "impl:Backend::sync_db_config",
-    "impl:Backend::db_document_symbols..impl:Backend::cached_analysis",
     "impl:Backend::analysis_for..impl:Backend::fresh_index_seed_is_current",
-    "impl:Backend::export_snapshot",
     "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
     "fn:default_analyser_config",
 ]
@@ -250,14 +247,12 @@ items = [
 
 [[module]]
 name = "code_actions"
-doc = "Code actions: the report the lightbulb reads and the lift of its actions."
+doc = "Code action source admission, reports and publication."
 items = [
     "struct:CodeActionReportInputs..fn:push_context_code_actions",
     "struct:CodeActionWorkerInputs",
     "impl:Backend::code_action_source_for_range..impl:Backend::build_document_code_actions",
     "impl:Backend::code_action_attempt",
-    "fn:lift_context_diagnostics..fn:attach_source_action_data",
-    "fn:action_command_to_lsp",
 ]
 
 [[module]]

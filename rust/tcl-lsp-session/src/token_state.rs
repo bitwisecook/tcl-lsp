@@ -78,3 +78,18 @@ pub struct TokenState {
     /// [`crate::token_refresh::ConvergenceGuard`].
     pub(crate) semantic_tokens_convergence: ConvergenceInFlight,
 }
+
+impl TokenState {
+    /// Borrow the token maps cleared by document retirement. A running
+    /// convergence claim releases itself when its continuation finishes.
+    #[must_use]
+    pub fn retirement_caches(&self) -> (&SemanticTokensCache, &EnrichedRefreshAsked) {
+        let Self {
+            last_semantic_tokens,
+            semantic_tokens_refresh_asked,
+            semantic_tokens_convergence: _,
+            semantic_tokens_refresh_pending: _,
+        } = self;
+        (last_semantic_tokens, semantic_tokens_refresh_asked)
+    }
+}

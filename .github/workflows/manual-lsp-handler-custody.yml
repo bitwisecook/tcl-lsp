@@ -8,11 +8,14 @@ on:
       - deny.toml
       - rust/tcl-lsp-commands/src/document_views.rs
       - rust/tcl-lsp-commands/src/minimize_diagnostic.rs
+      - rust/tcl-lsp-commands/src/source_transforms.rs
+      - rust/tcl-lsp-diagnostics/src/closed_badges.rs
       - rust/tcl-lsp-diagnostics/src/pull.rs
       - rust/tcl-lsp-diagnostics/src/workspace_diagnostic_sources.rs
       - rust/tcl-lsp-documents/src/file_rename_publication_custody.rs
       - rust/tcl-lsp-documents/src/path_admission.rs
       - rust/tcl-lsp-navigation/src/document_features.rs
+      - rust/tcl-lsp-navigation/src/code_actions.rs
       - rust/tcl-lsp-session/src/db_state.rs
       - rust/tcl-lsp-session/src/dialect_state.rs
       - rust/tcl-lsp-session/src/fresh_analysis_cache.rs
@@ -20,8 +23,10 @@ on:
       - rust/tcl-lsp-session/src/setting_parsers.rs
       - rust/tcl-lsp-session/src/source_inputs.rs
       - rust/tcl-lsp-session/src/token_refresh.rs
+      - rust/tcl-lsp-session/src/token_state.rs
       - rust/tcl-lsp-session/src/workspace_state.rs
       - rust/tcl-lsp-workspace/src/pack_registrations.rs
+      - rust/tcl-lsp-workspace/src/pack_configuration.rs
       - rust/tcl-lsp-workspace/src/studio_source.rs
       - rust/xtask/src/semantic_ownership/source.rs
       - rust/xtask/src/util.rs
@@ -117,6 +122,10 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --lib tests::diagnostics::scheduling \
             2>&1 | tee "$RUNNER_TEMP/handler-test/diagnostic-scheduling.log"
+          cargo test --locked -p tcl-lsp-server --lib tests::diagnostics::closed_files \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/closed-diagnostic-delivery.log"
+          cargo test --locked -p tcl-lsp-diagnostics --test closed_badges \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/closed-badges.log"
       - name: Check the workspace handler's source paths
         if: always()
         run: |
@@ -131,6 +140,15 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-navigation --test responses \
             2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-responses.log"
+          cargo test --locked -p tcl-lsp-navigation --test code_actions \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/navigation-code-actions.log"
+      - name: Check pack extension advertisements through the client
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-server --test e2e claimed_extensions \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/pack-claimed-extensions.log"
       - name: Check semantic-token refresh through the client
         if: always()
         run: |
@@ -152,6 +170,13 @@ jobs:
           source scripts/dev/agent-build-env.sh
           cargo test --locked -p tcl-lsp-server --lib tests::source_publication \
             2>&1 | tee "$RUNNER_TEMP/handler-test/source-publication.log"
+      - name: Check source transform command responses
+        if: always()
+        run: |
+          set -euo pipefail
+          source scripts/dev/agent-build-env.sh
+          cargo test --locked -p tcl-lsp-commands --test source_transforms \
+            2>&1 | tee "$RUNNER_TEMP/handler-test/source-transforms.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

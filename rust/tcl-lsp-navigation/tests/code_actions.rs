@@ -16,9 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Code actions: the published report, action commands and dialect actions.
+//! Commands and their arguments in public LSP code action responses.
 
-use super::*;
+use ls_types::{CodeActionOrCommand, Command};
+use tcl_ide_edit::{ActionCommand, ActionKind, CodeAction};
+use tcl_lsp_navigation::code_actions::{lift_bigip_code_actions, lift_versioned_code_actions};
+
+fn projected_command(actions: Vec<CodeActionOrCommand>) -> Command {
+    let [action]: [CodeActionOrCommand; 1] = actions.try_into().expect("exactly one response");
+    let CodeActionOrCommand::CodeAction(action) = action else {
+        panic!("expected the response to contain a code action");
+    };
+    action.command.expect("the action offers a command")
+}
 
 #[test]
 fn action_command_forwards_string_args_for_bigip_rename_partition() {
@@ -26,12 +36,19 @@ fn action_command_forwards_string_args_for_bigip_rename_partition() {
     // with `string_args = [uri, partition]`.  The server conversion must
     // forward those — dropping `string_args` left the rename action
     // argument-less and the client could not run it.
-    let cmd = tcl_ide_edit::ActionCommand {
+    let cmd = ActionCommand {
         command: "tclLsp.renamePartition".to_string(),
         args: Vec::new(),
         string_args: vec!["file:///c.conf".to_string(), "MyPartition".to_string()],
     };
-    let lsp = action_command_to_lsp("Rename partition".to_string(), cmd);
+    let uri = "file:///c.conf".parse().unwrap();
+    let action = CodeAction::new(
+        "Rename partition".into(),
+        Vec::new(),
+        ActionKind::Refactor,
+        Some(cmd),
+    );
+    let lsp = projected_command(lift_bigip_code_actions(vec![action], &uri, None));
     assert_eq!(lsp.command, "tclLsp.renamePartition");
     assert_eq!(
         lsp.arguments,
@@ -45,12 +62,14 @@ fn action_command_forwards_string_args_for_bigip_rename_partition() {
 #[test]
 fn action_command_forwards_string_args_for_editor_rename() {
     // `editor.action.rename` carries just `[uri]`.
-    let cmd = tcl_ide_edit::ActionCommand {
+    let cmd = ActionCommand {
         command: "editor.action.rename".to_string(),
         args: Vec::new(),
         string_args: vec!["file:///c.conf".to_string()],
     };
-    let lsp = action_command_to_lsp("Rename".to_string(), cmd);
+    let uri = "file:///c.conf".parse().unwrap();
+    let action = CodeAction::new("Rename".into(), Vec::new(), ActionKind::Refactor, Some(cmd));
+    let lsp = projected_command(lift_bigip_code_actions(vec![action], &uri, None));
     assert_eq!(
         lsp.arguments,
         Some(vec![serde_json::json!("file:///c.conf")]),
@@ -63,12 +82,25 @@ fn action_command_preserves_integer_position_args() {
     // integer position args `[line, start, end]` and no string args —
     // the existing behaviour must be unchanged by the string_args
     // forwarding (the ints stay JSON numbers, in order).
-    let cmd = tcl_ide_edit::ActionCommand {
+    let cmd = ActionCommand {
         command: "tclLsp.renameSymbolAtPosition".to_string(),
         args: vec![0, 4, 11],
         string_args: Vec::new(),
     };
-    let lsp = action_command_to_lsp("Rename symbol".to_string(), cmd);
+    let uri = "file:///c.tcl".parse().unwrap();
+    let action = CodeAction::new(
+        "Rename symbol".into(),
+        Vec::new(),
+        ActionKind::RefactorExtract,
+        Some(cmd),
+    );
+    let lsp = projected_command(lift_versioned_code_actions(
+        vec![action],
+        &uri,
+        1,
+        "set x 1",
+        None,
+    ));
     assert_eq!(
         lsp.arguments,
         Some(vec![

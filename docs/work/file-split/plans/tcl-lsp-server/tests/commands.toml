@@ -1,13 +1,6 @@
 # Second level of `tests.toml`. The facade is the module list.
+# Unminify response tests are in `rust/tcl-lsp-commands/tests/source_transforms.rs`.
 file = "rust/tcl-lsp-server/src/tests/commands.rs"
-
-[[module]]
-name = "source_transforms"
-doc = "Minify, optimise and unminify."
-items = [
-    "fn:minify_document_command_returns_source_and_handles_missing_doc..fn:unminify_error_command_echoes_original_and_flags_change",
-    "fn:minify_document_command_returns_minified_source..fn:unminify_error_command_translates_names",
-]
 
 [[module]]
 name = "document_views"

@@ -23,10 +23,23 @@ use std::sync::Arc;
 use ls_types::Uri;
 use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 
+use crate::Session;
 use crate::db_state::{DbState, SidecarRevision};
+use crate::fresh_analysis_cache::FreshAnalysisCache;
 use crate::tracked_locks::cancellable_catch;
 
 impl DbState {
+    /// Retain the tracked cross-file call-site evidence for an uncached
+    /// compilation. Without a tracked file, there is no workspace evidence.
+    pub async fn cross_file_evidence_for(
+        &self,
+        uri: &Uri,
+    ) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
+        let db = self.db.lock().await;
+        let files = self.db_files.lock().await;
+        files.get(uri)?.external_call_sites(&*db).clone()
+    }
+
     /// Read callback signature advice for the supplied current source and analysis.
     pub async fn project_callback_diagnostics(
         &self,
@@ -260,5 +273,54 @@ impl DbState {
             .ok()
             .filter(|_| sidecar_revision.is_published_current())
         }))
+    }
+}
+
+impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
+    /// Start the tracked analysis after capturing the current sidecar revision.
+    pub async fn db_file_analysis_handle(
+        &self,
+        uri: &Uri,
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>> {
+        let revision = self.published_sidecar_revision()?;
+        self.database.db_file_analysis_handle(uri, revision).await
+    }
+
+    /// Start the tracked compilation unit after capturing the current sidecar revision.
+    pub async fn db_compilation_unit_handle(
+        &self,
+        uri: &Uri,
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>>
+    {
+        let revision = self.published_sidecar_revision()?;
+        self.database
+            .db_compilation_unit_handle(uri, revision)
+            .await
+    }
+
+    /// Start the indexed semantic-token read with its current sidecar revision.
+    pub async fn db_semantic_tokens(
+        &self,
+        uri: &Uri,
+    ) -> Option<crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>> {
+        let revision = self.published_sidecar_revision()?;
+        self.database.db_semantic_tokens(uri, revision).await
+    }
+
+    /// Read the memoised `AnalysisResult` for `uri` from the query database, if
+    /// the document has a `SourceFile` input.  Returns the shared `Arc` so the
+    /// caller can move a refcounted handle into a `spawn_blocking` worker (and
+    /// deref it there) rather than paying an O(file) deep copy per feature
+    /// request.  `None` when there is no input (the caller analyses fresh) or a
+    /// concurrent edit cancelled the read.
+    pub async fn cached_analysis(
+        &self,
+        uri: &Uri,
+    ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
+        self.db_file_analysis_handle(uri)
+            .await?
+            .await
+            .ok()
+            .flatten()
     }
 }

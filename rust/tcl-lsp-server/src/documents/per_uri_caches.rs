@@ -38,9 +38,9 @@ struct PerUriCaches<'a> {
     pub(in super::super) autoloaded_library_uris: &'a Arc<Mutex<HashSet<String>>>,
     /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
     pub(in super::super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
-    /// [`crate::TokenState::last_semantic_tokens`].
+    /// [`tcl_lsp_session::token_state::TokenState::last_semantic_tokens`].
     pub(in super::super) last_semantic_tokens: &'a SemanticTokensCache,
-    /// [`crate::TokenState::semantic_tokens_refresh_asked`].
+    /// [`tcl_lsp_session::token_state::TokenState::semantic_tokens_refresh_asked`].
     pub(in super::super) semantic_tokens_refresh_asked: &'a EnrichedRefreshAsked,
     /// [`crate::BackendState::workspace_class_analyses`].
     pub(in super::super) workspace_class_analyses:
@@ -137,8 +137,8 @@ impl Backend {
     ///   ([`Self::evict_diag_slot`] — a slot a worker is draining is that
     ///   worker's liveness record and must survive), `db_files` /
     ///   `db_tombstones` / `db_project_members` ([`Self::db_remove_source`] retires the salsa handle
-    ///   rather than dropping it), `pull_diag_cache` / `closed_diag_gen` /
-    ///   `closed_diag_order` ([`Self::clear_closed_diagnostics`], which must also
+    ///   rather than dropping it), `pull_diag_cache` / `closed_diagnostic_badges`
+    ///   ([`Self::clear_closed_diagnostics`], which must also
     ///   publish the empty diagnostic set), `semantic_tokens_convergence` (a
     ///   claim released by [`ConvergenceGuard`] on drop), and `workspace_index`
     ///   (URI-keyed, but the cross-document index — removed under its own write
@@ -153,11 +153,13 @@ impl Backend {
     ///   inputs, and workspace-wide caches: everything else.
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
         Self::classify_per_uri_caches(self.state.as_ref());
+        let (last_semantic_tokens, semantic_tokens_refresh_asked) =
+            self.state.session.tokens.retirement_caches();
         PerUriCaches {
             autoloaded_library_uris: &self.state.session.workspace.autoloaded_library_uris,
             rehomed_source_seeds: &self.state.session.workspace.rehomed_source_seeds,
-            last_semantic_tokens: &self.state.session.tokens.last_semantic_tokens,
-            semantic_tokens_refresh_asked: &self.state.session.tokens.semantic_tokens_refresh_asked,
+            last_semantic_tokens,
+            semantic_tokens_refresh_asked,
             workspace_class_analyses: &self.state.workspace_class_analyses,
         }
     }
@@ -173,8 +175,7 @@ impl Backend {
             original_declaration_registry: _,
             source_path_admissions: _,
             pull_diag_cache: _,
-            closed_diag_gen: _,
-            closed_diag_order: _,
+            closed_diagnostic_badges: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
@@ -240,13 +241,8 @@ impl Backend {
                     workspace_scan_ready: _,
                     class_factory_generation: _,
                 },
-            tokens:
-                crate::TokenState {
-                    last_semantic_tokens: _,
-                    semantic_tokens_refresh_asked: _,
-                    semantic_tokens_convergence: _,
-                    semantic_tokens_refresh_pending: _,
-                },
+            // The session classifies token fields in TokenState::retirement_caches.
+            tokens: _,
             database:
                 crate::DbState {
                     // Retired by the database's publication path.

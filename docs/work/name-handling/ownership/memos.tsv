@@ -120,11 +120,14 @@ rust/tcl-lib-irules/src/policy.rs	analysis-memo	ROWS:LazyLock	-	1
 rust/tcl-lsp-server/src/current_diagnostics.rs	analysis-memo	DiagnosticPass:Mutex	-	1
 rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	analysis-memo	ProposalAnalysisKeepalive:Mutex	-	2
 rust/tcl-lsp-server/src/diagnostics.rs	analysis-memo	AnalyserPathInputs:Mutex	-	2
-rust/tcl-lsp-server/src/diagnostics.rs	analysis-memo	DiagInputs:Mutex	-	5
+rust/tcl-lsp-server/src/diagnostics.rs	analysis-memo	DiagInputs:Mutex	-	4
 rust/tcl-lsp-diagnostics/src/admission.rs	analysis-memo	SHARED:LazyLock	-	1
+rust/tcl-lsp-diagnostics/src/closed_badges.rs	analysis-memo	ClosedDiagnosticBadges:Mutex	-	1
+rust/tcl-lsp-diagnostics/src/closed_badges.rs	analysis-memo	clear_cached_badge:Mutex	-	1
+rust/tcl-lsp-diagnostics/src/closed_badges.rs	analysis-memo	evict:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/consumers.rs	analysis-memo	OrphanCommandDependencies:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/consumers.rs	analysis-memo	add_entry_point_diagnostic_consumers:Mutex	-	1
-rust/tcl-lsp-server/src/diagnostics/delivery.rs	analysis-memo	DeliveryCtx:Mutex	-	3
+rust/tcl-lsp-server/src/diagnostics/delivery.rs	analysis-memo	DeliveryCtx:Mutex	-	2
 rust/tcl-lsp-server/src/diagnostics/publication.rs	analysis-memo	DiagnosticPublicationCommit:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/publication.rs	analysis-memo	publish_diagnostics_result_with_sources:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/publisher.rs	analysis-memo	DiagnosticPublisher:Mutex	-	1
@@ -138,7 +141,7 @@ rust/tcl-lsp-session/src/edit_order.rs	analysis-memo	EditOrder:Mutex	-	1
 rust/tcl-lsp-server/src/documents/per_uri_caches.rs	analysis-memo	PerUriCaches:Mutex	-	2
 rust/tcl-lsp-session/src/document_store.rs	analysis-memo	DocumentStore:Mutex	-	1
 rust/tcl-lsp-session/src/environment_notice.rs	analysis-memo	EnvironmentNotice:Mutex	-	1
-rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	8
+rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	7
 rust/tcl-lsp-session/src/live_publication.rs	analysis-memo	LivePublication:Mutex	-	1
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:OnceLock	-	1
 rust/tcl-lsp-documents/src/provider_source.rs	analysis-memo	ConfiguredProviderSources:Mutex	-	1

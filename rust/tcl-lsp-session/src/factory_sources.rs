@@ -26,8 +26,10 @@ use salsa::plumbing::AsId as _;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_db::{AnalyserConfig, Project, SourceFile};
+use tcl_model::class_factories::ClassFactoryIndex;
 
 use crate::db_state::{DatabaseRevision, DbState};
+use crate::workspace_state::WorkspaceState;
 
 /// Bound the workspace and proposal class-factory convergence loops.
 ///
@@ -66,6 +68,14 @@ pub struct FactoryHoverAnalysis {
 }
 
 impl DbState {
+    /// Clone the class-factory inputs used by this tracked document for an
+    /// independent analysis worker. Acquire the database before its file map.
+    pub async fn class_factories_for(&self, uri: &Uri) -> Option<Arc<ClassFactoryIndex>> {
+        let db = self.db.lock().await;
+        let files = self.db_files.lock().await;
+        files.get(uri)?.workspace_class_factories(&*db).clone()
+    }
+
     /// Whether a tracked caller names workspace factory metadata.
     pub async fn has_workspace_factory_inputs(&self, uri: &Uri) -> bool {
         let db = self.db.lock().await;
@@ -185,5 +195,22 @@ impl DbState {
         .await
         .ok()
         .flatten()
+    }
+}
+
+impl WorkspaceState {
+    /// Capture the workspace factory index for a fresh analysis, including
+    /// pending and untitled documents that lack their own tracked file.
+    pub async fn published_class_factories_for_fresh_analysis(
+        &self,
+        database: &DbState,
+    ) -> (u64, Option<Arc<ClassFactoryIndex>>) {
+        let generation = self.class_factory_generation.read().await;
+        let db = database.db.lock().await;
+        let files = database.db_files.lock().await;
+        (
+            *generation,
+            crate::source_inputs::published_class_factories(&db, files.values().copied()),
+        )
     }
 }

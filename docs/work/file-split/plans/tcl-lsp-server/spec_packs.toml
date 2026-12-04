@@ -25,7 +25,8 @@ items = [
     "fn:whole_line_range",
 ]
 
+# Pack summary and extension rows are projected in rust/tcl-lsp-workspace/src/pack_configuration.rs.
 [[module]]
 name = "reports"
-doc = "What `getEffectiveConfig` reports about the configured and discovered packs."
-items = ["impl:Backend::spec_pack_report..impl:Backend::pack_file_extension_rows"]
+doc = "Pack report snapshots and validation of the settled configuration."
+items = ["impl:Backend::spec_pack_report..impl:Backend::pack_file_extension_report"]

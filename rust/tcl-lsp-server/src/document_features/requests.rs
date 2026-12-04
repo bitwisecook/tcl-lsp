@@ -395,7 +395,7 @@ impl Backend {
         // The parameter labels name the reached proc's parameters, so the
         // hint provider needs the same whole-program export view definition
         // and hover use — a `-force` shadow changes which proc that is.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let hints = crate::rt::spawn_blocking(move || {
             core_inlay_hints::inlay_hints_in_program(
