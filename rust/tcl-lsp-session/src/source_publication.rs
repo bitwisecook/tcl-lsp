@@ -92,7 +92,7 @@ impl<'a> SourcePublicationLocks<'a> {
             published_paths,
             project_admission,
         );
-        let config = (*self.global_config, &self.folder_configs);
+        let config = (*self.global_config, self.folder_configs.as_slice());
         sync_db_project_membership_with_configurations(
             &mut self.db,
             &self.files,
