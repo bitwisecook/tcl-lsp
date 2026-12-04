@@ -16,32 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Standalone selection range compatibility for the current analysis hosts.
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_dialect::DialectProfile;
+use tcl_ide_symbols::selection_range::SelectionRange;
+use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::ingress::{
+    profile_for_dialect, registry_for_dialect_profile, static_context_for_profile,
+};
 
-use tcl_compiler::analyser::AnalysisResult;
-
-pub use tcl_ide_symbols::selection_range::SelectionRange;
-
-/// Compute the selection-range chain for a position.
-///
-/// The returned vector lists every link in the chain ordered
-/// innermost first.  Parent links are wired so each child's
-/// `parent_index` points to the next outward link in the
-/// chain.  The server is responsible for materialising the
-/// recursive `ls_types::SelectionRange` tree from
-/// this flat representation.
-///
-/// Chain order (each link strictly contains the next):
-///
-/// 1. Word at cursor — when the cursor sits on an identifier.
-/// 2. Segmented command — when distinct from the enclosing line.
-/// 3. Enclosing line.
-/// 4. Enclosing proc / class bodies — one link per containing
-///    body, innermost first.  Only present when `analysis`
-///    is `Some`.
-/// 5. Entire document.
-#[must_use]
-pub fn selection_range(
+pub(super) fn selection_range(
     source: &str,
     line: u32,
     character: u32,
@@ -54,27 +38,32 @@ pub fn selection_range(
         analysis,
         analysis
             .and_then(AnalysisResult::resolved_profile)
-            .unwrap_or_else(|| crate::profile_for_dialect("tcl9.0")),
+            .unwrap_or_else(|| profile_for_dialect("tcl9.0")),
     )
 }
 
-/// Compute selection ranges using the supplied analysis, or analyse a
-/// standalone document under its selected dialect first.
-#[must_use]
-pub fn selection_range_for_dialect(
+pub(super) fn selection_range_for_dialect(
     source: &str,
     line: u32,
     character: u32,
     analysis: Option<&AnalysisResult>,
-    dialect: &'static tcl_dialect::DialectProfile,
+    dialect: &'static DialectProfile,
 ) -> Vec<SelectionRange> {
     let owned_analysis = analysis.is_none().then(|| {
-        crate::standalone_analysis::analyse_document(
-            source,
+        let registry = registry_for_dialect_profile(dialect);
+        let generation = static_context_for_profile(dialect);
+        let context = std::sync::Arc::new(
+            generation.with_command_store(registry.facts().snapshot().shared_registry()),
+        );
+        let input = ResolvedAnalysisInput::new(
             dialect,
-            crate::registry_for_dialect_profile(dialect).facts(),
-            tcl_lexer::LexerConfig::for_profile(Some(dialect)),
-        )
+            dialect,
+            context,
+            LexerConfig::for_profile(Some(dialect)),
+        );
+        Analyser::new()
+            .with_resolved_input(input)
+            .analyse(source, dialect.name)
     });
     tcl_ide_symbols::selection_range::selection_range_for_dialect(
         source,

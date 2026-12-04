@@ -36,6 +36,7 @@ tcl-values = { path = "../tcl-values" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-source = { path = "../tcl-source" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 # Loads workspace packs from SpecTcl text, installs their overlays and
 # publishes their hook plans as the server does; it sits beside
 # `tcl-lsp-db`, so these tests live here rather than in `tcl-lsp-db`, where

@@ -18,9 +18,8 @@
 
 //! Pure Rust LSP feature providers for tcl-lsp.
 //!
-//! This crate owns the algorithmic LSP feature surface — folding,
-//! document symbols, hover, diagnostic projection, completion,
-//! references, rename, and semantic tokens. It
+//! This crate provides LSP features and compatibility entry points,
+//! including hover, diagnostic projection, rename, and semantic tokens. It
 //! contains no `pyo3` dependency and no binding-compat shims; the
 //! binding crate wraps these providers for its callers, and
 //! the `tcl-lsp-server` binary links against this crate
@@ -50,20 +49,14 @@ pub mod definition;
 pub mod diagnostic_report;
 pub(crate) use tcl_ide_model::dispatch_regions;
 pub use tcl_ide_model::document_floor;
-pub mod document_links;
-pub mod document_symbols;
 pub(crate) use tcl_ide_model::executable_regions;
 pub use tcl_ide_model::expr_context;
 pub mod file_ops;
-pub mod folding;
 pub mod graphs;
 pub mod hover;
 pub use tcl_ide_model::inert_text;
-pub use tcl_ide_nav::implementation;
-pub mod inlay_hints;
-pub mod irules_context;
-pub mod linked_editing_range;
 pub use tcl_ide_names::math_function_symbol;
+pub use tcl_ide_nav::implementation;
 pub mod method_symbol;
 pub mod minify;
 pub use tcl_ide_names::namespace_import;
@@ -93,9 +86,7 @@ pub mod refactor;
 pub mod references;
 pub mod rename;
 pub mod rename_safety;
-pub mod selection_range;
 pub mod semantic_tokens;
-pub mod signature_help;
 pub use tcl_ide_assist::snippets;
 pub mod source_graph;
 pub use source_structure::{

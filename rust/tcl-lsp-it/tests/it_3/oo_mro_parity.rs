@@ -52,6 +52,10 @@ use tcl_ide_nav::references::references;
 use tcl_lsp_core::definition::{LspRange, definition};
 use tcl_registry::CommandRegistry;
 
+#[path = "../core_units/fixtures/document_symbols.rs"]
+mod document_symbols_fixture;
+use document_symbols_fixture::document_symbols;
+
 const D: &str = "tcl9.0";
 
 fn analyse(source: &str) -> AnalysisResult {
@@ -442,7 +446,7 @@ fn outline_members(source: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     walk(
         "",
-        &tcl_lsp_core::document_symbols::document_symbols(
+        &document_symbols(
             source,
             tcl_registry::model::ingress::resolve_environment(D).analyser_profile(),
         ),

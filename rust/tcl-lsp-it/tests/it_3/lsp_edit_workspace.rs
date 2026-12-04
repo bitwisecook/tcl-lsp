@@ -889,7 +889,11 @@ fn style_orchestrator_honours_line_suppression_for_line_codes() {
 // binds to the one proc, and the sites it keeps apart are calls Tcl resolves
 // to a *different* proc.
 
-use tcl_lsp_core::linked_editing_range::{WORD_PATTERN, linked_editing_ranges};
+use tcl_ide_nav::linked_editing_range::WORD_PATTERN;
+
+#[path = "../core_units/fixtures/linked_editing_range.rs"]
+mod linked_editing_range_fixture;
+use linked_editing_range_fixture::linked_editing_ranges;
 
 #[test]
 fn linked_editing_links_namespace_relative_self_call() {

@@ -40,9 +40,11 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_ide_model::format_template::{FormatOperand, FormatTemplate};
 use tcl_ide_model::original_invocation::{
-    OriginalRegistryWords as OriginalHintWords, schema_format_arguments, source_registry_words,
+    OriginalRegistryWords as OriginalHintWords, schema_format_arguments, source_compilation_unit,
+    source_registry_words,
 };
 use tcl_ide_model::positions::LspRange;
+use tcl_ide_names::call_resolution::{CallResolution, program_forced_import_abstains};
 use tcl_lexer::LineIndex;
 use tcl_model::scope::ScopeKind;
 use tcl_registry::TclType;
@@ -77,21 +79,66 @@ pub struct InlayHint {
     pub padding_left: bool,
 }
 
-/// Compute inlay hints for `range` from the supplied document analysis.
+/// Compute inlay hints for `range` using the supplied document analysis.
 ///
-/// Supply a compilation unit for the same source and retained analysis input
-/// to request inferred type and format specifier hints. Parameter hints use
-/// declaration and registry facts from the analysis. `call_is_shadowed` gives
-/// the host's whole-program import decision at a command head's byte offset.
+/// The analysis supplies the retained profile and registry for both hint
+/// families. Missing analysis returns an empty vector. The `dialect` and
+/// `registry` request arguments are accepted for compatibility.
+///
+/// `type_hints` enables inferred variable types and format-string specifiers.
+/// `parameter_hints` enables call-site parameter names.
 #[must_use]
 pub fn inlay_hints(
     source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
     range: LspRange,
-    analysis: &AnalysisResult,
-    unit: Option<&CompilationUnit>,
+    analysis: Option<&AnalysisResult>,
+    registry: Option<FactView<'_>>,
+    type_hints: bool,
     parameter_hints: bool,
-    call_is_shadowed: impl Fn(u32) -> bool,
 ) -> Vec<InlayHint> {
+    inlay_hints_in_program(
+        source,
+        dialect,
+        range,
+        analysis,
+        CallResolution {
+            registry,
+            program: None,
+        },
+        type_hints,
+        parameter_hints,
+    )
+}
+
+/// Compute inlay hints with the caller's whole-program export view.
+///
+/// The export view suppresses local parameter hints at calls shadowed by
+/// forced imports, including imports that depend on an export in another file.
+#[must_use]
+pub fn inlay_hints_in_program(
+    source: &str,
+    _dialect: &'static tcl_dialect::DialectProfile,
+    range: LspRange,
+    analysis: Option<&AnalysisResult>,
+    resolution: CallResolution<'_>,
+    type_hints: bool,
+    parameter_hints: bool,
+) -> Vec<InlayHint> {
+    let Some(analysis) = analysis else {
+        return Vec::new();
+    };
+    let unit = if type_hints {
+        let Some(registry) = analysis.resolved_registry() else {
+            return Vec::new();
+        };
+        let Some(unit) = source_compilation_unit(source, analysis, registry) else {
+            return Vec::new();
+        };
+        Some(unit)
+    } else {
+        None
+    };
     if unit.is_none() && !parameter_hints {
         return Vec::new();
     }
@@ -104,7 +151,7 @@ pub fn inlay_hints(
     let line_index = LineIndex::new(source);
     let mut out = Vec::new();
 
-    if let Some(cu) = unit
+    if let Some(cu) = unit.as_ref()
         && let Some((image, config)) =
             tcl_compiler::source_graph::current_analysis(source, analysis)
         && cu.ir_module.source == image
@@ -132,7 +179,7 @@ pub fn inlay_hints(
         collect_parameter_hints(
             source,
             analysis,
-            call_is_shadowed,
+            |offset| program_forced_import_abstains(analysis, resolution.program, offset),
             config,
             range,
             &line_index,
@@ -612,7 +659,7 @@ struct FormatHintContext<'a> {
 }
 
 /// Collect format-string specifier hints for the whole document. `cu` is the
-/// same [`CompilationUnit`] the caller built for the type hints: a
+/// same [`CompilationUnit`] built for the type hints: a
 /// format word with no literal content of its own falls back to the
 /// lattice's proven value for it, read off `cu`.
 fn collect_format_string_hints(

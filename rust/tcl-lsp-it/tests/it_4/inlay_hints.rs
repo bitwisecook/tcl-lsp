@@ -26,8 +26,8 @@
 //! call-site labels `a:`/`b:` land on the right argument columns.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_ide_assist::inlay_hints::{InlayHint, InlayHintKind, inlay_hints};
 use tcl_ide_model::positions::LspRange;
-use tcl_lsp_core::inlay_hints::{InlayHint, InlayHintKind, inlay_hints};
 use tcl_registry::model::ingress::static_context_for;
 
 const FULL: LspRange = LspRange {

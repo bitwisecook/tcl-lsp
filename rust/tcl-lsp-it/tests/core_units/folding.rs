@@ -14,9 +14,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_symbols::folding::{
+    FoldKind, FoldingRange, folding_ranges_with_analysis, normalise_overlaps,
+};
 use tcl_lexer::LexerConfig;
-pub use tcl_lsp_core::folding::*;
 use tcl_registry::CommandRegistry;
+
+#[path = "fixtures/folding.rs"]
+mod folding_fixture;
+use folding_fixture::folding_ranges;
 
 mod tests {
     use std::collections::HashSet;

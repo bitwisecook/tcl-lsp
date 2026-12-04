@@ -16,9 +16,42 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::irules_context::{
-    EventHandlerFacts, find_enclosing_when_event, scan_file_events,
-};
+use tcl_compiler::analyser::Analyser;
+use tcl_dialect::DialectProfile;
+use tcl_ide_assist::irules_context::EventHandlerFacts;
+use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::ingress::context_for_profile;
+
+fn event_facts(source: &str, profile: &'static DialectProfile) -> EventHandlerFacts {
+    let facts = if profile.is_irules() {
+        let input = ResolvedAnalysisInput::new(
+            profile,
+            profile,
+            context_for_profile(profile),
+            LexerConfig::for_file_grammar(profile.grammar),
+        );
+        let analysis = Analyser::new()
+            .with_resolved_input(input)
+            .analyse(source, profile.name);
+        EventHandlerFacts::from_analysis(source, &analysis)
+    } else {
+        None
+    };
+    facts.unwrap_or_else(|| EventHandlerFacts::empty(source))
+}
+
+fn find_enclosing_when_event(
+    source: &str,
+    line: u32,
+    profile: &'static DialectProfile,
+) -> Option<String> {
+    event_facts(source, profile).enclosing_event(line)
+}
+
+fn scan_file_events(source: &str, profile: &'static DialectProfile) -> Vec<String> {
+    event_facts(source, profile).file_events()
+}
 
 const D: &str = "f5-irules";
 
@@ -29,11 +62,9 @@ fn original_event_compatibility_constructor_uses_current_source_cards() {
     // docs/design/analysis/name-resolution-proofs/original-snippet-source-context.md
     let profile = tcl_registry::model::ingress::resolve_environment(D).analyser_profile();
     let source = "when HTTP_REQUEST {pool selected}";
-    let retained = EventHandlerFacts::new(source, profile);
-    let fresh = EventHandlerFacts::for_profile(source, profile);
-    assert_eq!(retained.file_events(), ["HTTP_REQUEST"]);
-    assert_eq!(fresh.file_events(), retained.file_events());
-    assert_eq!(fresh.enclosing_event(0), Some("HTTP_REQUEST".into()));
+    let facts = event_facts(source, profile);
+    assert_eq!(facts.file_events(), ["HTTP_REQUEST"]);
+    assert_eq!(facts.enclosing_event(0), Some("HTTP_REQUEST".into()));
 }
 
 #[test]
@@ -346,7 +377,7 @@ fn deeply_nested_bodies_survive_when_scanning() {
 #[test]
 fn one_fact_inventory_serves_context_and_file_events() {
     super::install_surfaces();
-    let facts = EventHandlerFacts::for_profile(
+    let facts = event_facts(
         "when HTTP_REQUEST { set x 1 }",
         tcl_dialect::DialectProfile::irules(),
     );
@@ -358,13 +389,13 @@ fn one_fact_inventory_serves_context_and_file_events() {
 fn canonical_irules_profile_and_aliases_build_event_facts() {
     super::install_surfaces();
     for dialect in ["f5-irules", "irules", "tcl-irule"] {
-        let facts = EventHandlerFacts::new(
+        let facts = event_facts(
             "when HTTP_REQUEST {}",
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         );
         assert_eq!(facts.file_events(), ["HTTP_REQUEST"], "{dialect}");
     }
-    let tcl = EventHandlerFacts::new(
+    let tcl = event_facts(
         "when HTTP_REQUEST {}",
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );

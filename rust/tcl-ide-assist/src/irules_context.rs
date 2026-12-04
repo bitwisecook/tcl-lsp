@@ -22,8 +22,7 @@
 //! `enclosing_event` supplies the `current_event` top-level guard (event
 //! templates only offer outside any `when` block) and `file_events` supplies
 //! `file_events` (event templates decline when their event is already
-//! declared). The compatibility helpers below each construct a short-lived
-//! inventory, while callers that need both facts reuse one inventory.
+//! declared). Callers that need both facts reuse one inventory.
 //!
 //! Two deliberate design choices, both documented here:
 //!
@@ -42,9 +41,9 @@ use tcl_lexer::LineIndex;
 
 /// One request-local inventory of current source event-handler boundaries.
 ///
-/// Compatibility constructors create one complete analysis; retained-analysis
-/// callers reuse its source cards and script regions. These facts supply
-/// authoring context, independently of event execution or reachability.
+/// The inventory uses the supplied analysis's source cards and script
+/// regions. It supplies authoring context independently of event execution
+/// or reachability.
 pub struct EventHandlerFacts {
     handlers: Vec<(String, tcl_lexer::Span)>,
     line_index: LineIndex,

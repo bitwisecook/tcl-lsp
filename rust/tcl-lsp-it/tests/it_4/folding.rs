@@ -26,8 +26,12 @@
 //! while are real commands whose braced bodies span the folded lines (verified
 //! via tclsh: each snippet below is a complete, runnable Tcl script).
 
-use tcl_lsp_core::folding::{FoldKind, FoldingRange, folding_ranges};
+use tcl_ide_symbols::folding::{FoldKind, FoldingRange};
 use tcl_registry::model::ingress::static_context_for;
+
+#[path = "../core_units/fixtures/folding.rs"]
+mod folding_fixture;
+use folding_fixture::folding_ranges;
 
 fn folds(source: &str) -> Vec<FoldingRange> {
     let registry = static_context_for("tcl8.6").commands();

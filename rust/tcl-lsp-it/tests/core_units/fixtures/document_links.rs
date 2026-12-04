@@ -16,9 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Standalone document-link requests with an explicit analysis owner.
-
-pub use tcl_ide_nav::document_links::{DocumentLink, LinkContext, document_links_from_analysis};
+use tcl_compiler::analyser::Analyser;
+use tcl_dialect::DialectProfile;
+use tcl_ide_nav::document_links::{DocumentLink, LinkContext, document_links_from_analysis};
+use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::model::ingress::context_for_profile;
 
 /// Compute document links for a document.
 ///
@@ -26,28 +29,20 @@ pub use tcl_ide_nav::document_links::{DocumentLink, LinkContext, document_links_
 /// resolve relative paths.  Typically the document's enclosing
 /// directory.  When `None`, only absolute paths produce links.
 ///
-/// `~/...` paths expand against `$HOME`; the helper reads
-/// the env var at call-time so server tests can stub it (see
-/// `document_links_with_home`).
-#[must_use]
-pub fn document_links(
+/// `~/...` paths expand against `$HOME`.
+pub(super) fn document_links(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    dialect: &'static DialectProfile,
     workspace_root: Option<&str>,
 ) -> Vec<DocumentLink> {
     let home = std::env::var("HOME").ok();
     document_links_with_home(source, dialect, workspace_root, home.as_deref())
 }
 
-/// Same as [`document_links`] but lets callers pass an
-/// explicit `home` directory string (for testability under
-/// `#![forbid(unsafe_code)]`, where we can't mutate
-/// `std::env`).  Production callers should use the
-/// zero-argument [`document_links`].
-#[must_use]
-pub fn document_links_with_home(
+/// Supply a home directory explicitly for deterministic path resolution.
+pub(super) fn document_links_with_home(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    dialect: &'static DialectProfile,
     workspace_root: Option<&str>,
     home: Option<&str>,
 ) -> Vec<DocumentLink> {
@@ -63,23 +58,19 @@ pub fn document_links_with_home(
     )
 }
 
-/// Fresh-source compatibility entry point. Retain the supplied profile and
-/// its actual Registry context before delegating to the analysis-based owner.
-#[must_use]
-pub fn document_links_in_context(
+pub(super) fn document_links_in_context(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    dialect: &'static DialectProfile,
     ctx: &LinkContext<'_>,
 ) -> Vec<DocumentLink> {
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
-    let generation = tcl_registry::model::ingress::context_for_profile(dialect);
-    let input = tcl_model::input::ResolvedAnalysisInput::new(
+    let input = ResolvedAnalysisInput::new(
         dialect,
         dialect,
-        generation,
-        tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
+        context_for_profile(dialect),
+        LexerConfig::for_file_grammar(dialect.grammar),
     );
-    analyser = analyser.with_resolved_input(input);
-    let analysis = analyser.analyse(source, dialect.name);
+    let analysis = Analyser::new()
+        .with_resolved_input(input)
+        .analyse(source, dialect.name);
     document_links_from_analysis(source, &analysis, ctx)
 }

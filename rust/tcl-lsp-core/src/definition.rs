@@ -27,9 +27,7 @@ pub use tcl_ide_names::call_resolution::{
     CallResolution, ProgramExports, command_head_and_namespace_at, forced_import_shadows_call,
     indirection_pending_at, program_forced_import_abstains,
 };
-pub(crate) use tcl_ide_names::call_resolution::{
-    resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
-};
+pub(crate) use tcl_ide_names::call_resolution::{resolve_class_target_at, resolve_proc_target_at};
 pub use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 pub(crate) use tcl_ide_names::method_receivers::{
     enclosing_class_at, lattice_singleton_class, original_instance_method_at_cursor,

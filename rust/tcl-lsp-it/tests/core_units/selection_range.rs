@@ -17,7 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::selection_range::{SelectionRange, selection_range};
+use tcl_ide_symbols::selection_range::SelectionRange;
+
+#[path = "fixtures/selection_range.rs"]
+mod selection_range_fixture;
+use selection_range_fixture::selection_range;
 
 #[test]
 fn original_selection_uses_retained_bodies_and_declines_stale_body_roles() {
@@ -42,10 +46,7 @@ fn selection_range_chain_grows_outward() {
     super::install_surfaces();
     let src = "set x 1\nputs hi\n";
     let ranges = selection_range(src, 0, 5, None);
-    assert_ne!(
-        ranges,
-        [] as [tcl_lsp_core::selection_range::SelectionRange; 0]
-    );
+    assert_ne!(ranges, [] as [SelectionRange; 0]);
     // Innermost should be the word `1` (or `x` if cursor was earlier).
     let inner = &ranges[0];
     assert_eq!(inner.range.start_line, 0);

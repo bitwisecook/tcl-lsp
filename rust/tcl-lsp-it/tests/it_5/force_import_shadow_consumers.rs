@@ -200,7 +200,7 @@ fn definition_follows_the_shadow() {
 fn inlay_hints_label_the_reached_proc_not_the_shadowed_local() {
     crate::common::install_surfaces();
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::inlay_hints::inlay_hints_in_program(
+        tcl_ide_assist::inlay_hints::inlay_hints_in_program(
             MAIN,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             WHOLE_FILE,
@@ -242,7 +242,7 @@ fn inlay_hints_label_the_reached_proc_not_the_shadowed_local() {
 fn signature_help_describes_the_reached_proc_not_the_shadowed_local() {
     crate::common::install_surfaces();
     let (shadowed, unshadowed) = both_directions(|analysis, exports| {
-        tcl_lsp_core::signature_help::signature_help_in_program(
+        tcl_ide_assist::signature_help::signature_help_in_program(
             MAIN,
             call_line(),
             8,
@@ -400,7 +400,7 @@ fn without_a_workspace_view_every_provider_keeps_the_document_only_answer() {
     // `MAIN` holds an export record for `::src` (of `other`) but none for
     // `helper`, which the document-only rule reads as "not exported" — so the
     // import binds nothing and the local definition stands.
-    let sig = tcl_lsp_core::signature_help::signature_help_in_program(
+    let sig = tcl_ide_assist::signature_help::signature_help_in_program(
         MAIN,
         call_line(),
         8,
@@ -414,7 +414,7 @@ fn without_a_workspace_view_every_provider_keeps_the_document_only_answer() {
         sig.signatures[0].label
     );
 
-    let hints: Vec<String> = tcl_lsp_core::inlay_hints::inlay_hints_in_program(
+    let hints: Vec<String> = tcl_ide_assist::inlay_hints::inlay_hints_in_program(
         MAIN,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         WHOLE_FILE,
@@ -452,14 +452,14 @@ fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
     let doc_only = CallResolution::document_only().with_registry(reg().facts());
 
     assert_eq!(
-        tcl_lsp_core::signature_help::signature_help(
+        tcl_ide_assist::signature_help::signature_help(
             MAIN,
             call_line(),
             8,
             &analysis,
             Some(reg().facts())
         ),
-        tcl_lsp_core::signature_help::signature_help_in_program(
+        tcl_ide_assist::signature_help::signature_help_in_program(
             MAIN,
             call_line(),
             8,
@@ -470,7 +470,7 @@ fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
     );
 
     assert_eq!(
-        tcl_lsp_core::inlay_hints::inlay_hints(
+        tcl_ide_assist::inlay_hints::inlay_hints(
             MAIN,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             WHOLE_FILE,
@@ -479,7 +479,7 @@ fn the_legacy_entry_points_still_equal_the_document_only_program_view() {
             true,
             true,
         ),
-        tcl_lsp_core::inlay_hints::inlay_hints_in_program(
+        tcl_ide_assist::inlay_hints::inlay_hints_in_program(
             MAIN,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             WHOLE_FILE,

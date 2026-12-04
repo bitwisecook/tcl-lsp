@@ -17,8 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_nav::linked_editing_range::WORD_PATTERN;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
-use tcl_lsp_core::linked_editing_range::{WORD_PATTERN, linked_editing_ranges};
+
+#[path = "fixtures/linked_editing_range.rs"]
+mod linked_editing_range_fixture;
+use linked_editing_range_fixture::linked_editing_ranges;
 
 fn byte_offset_at(index: &LineIndex, source: &str, line: u32, character: u32) -> u32 {
     index.offset_at_utf16(line, Utf16Col::new(character), source)

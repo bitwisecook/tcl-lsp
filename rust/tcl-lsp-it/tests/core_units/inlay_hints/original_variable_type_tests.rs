@@ -65,18 +65,18 @@ fn original_type_hints_match_exact_ssa_cells_without_reporting_variable_maps() {
     ));
     assert_eq!(
         self::hints(&format!("{source}# changed elsewhere"), &analysis),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     let mut missing = analysis.clone();
     missing.resolved_input = None;
     assert_eq!(
         self::hints(source, &missing),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     analysis.original_variable_symbols.clear();
     assert_eq!(
         self::hints(source, &analysis),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 

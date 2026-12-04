@@ -115,7 +115,7 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
                 input.unit_profile(),
                 context.commands().facts()
             ),
-            [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+            [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
         );
         analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
@@ -132,7 +132,7 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
                 input.unit_profile(),
                 context.commands().facts()
             ),
-            [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+            [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
         );
     }
 }
@@ -328,19 +328,19 @@ fn logical_procedure_parameter_hints_keep_unknown_formals_and_source_currency_te
             profile,
             registry
         ),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     let mut changed = original.clone();
     changed.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
     assert_eq!(
         hints(source, &changed, profile, registry),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     changed = original.clone();
     changed.resolved_input = None;
     assert_eq!(
         hints(source, &changed, profile, registry),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 
@@ -375,7 +375,7 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
                 input.unit_profile(),
                 context.commands().facts()
             ),
-            [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+            [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
         );
         analysis.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
@@ -392,7 +392,7 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
                 input.unit_profile(),
                 context.commands().facts()
             ),
-            [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+            [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
         );
     }
 }
@@ -486,7 +486,7 @@ fn original_hint_metadata_keeps_the_generation_after_reporting_maps_are_cleared(
     );
     assert_eq!(
         hints("format {%x} 3", &analysis, profile, registry.facts()),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 
     let input = analysis.resolved_input.as_ref().unwrap();
@@ -502,7 +502,7 @@ fn original_hint_metadata_keeps_the_generation_after_reporting_maps_are_cleared(
     analysis.resolved_input = Some(foreign);
     assert_eq!(
         hints(source, &analysis, profile, registry.facts()),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 
@@ -536,7 +536,7 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
     );
     assert_eq!(
         hints(&format!("{source} "), &analysis, profile, registry),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     let config = analysis.body_lexer_config.unwrap();
     let mut different = config;
@@ -549,7 +549,7 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
             profile,
             tcl_catalogue::registry_for_dialect("tcl8.6").facts()
         ),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 
@@ -716,7 +716,7 @@ fn logical_type_hints_keep_constructed_colon_scopes_and_original_source() {
             true,
             false,
         ),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
     assert_eq!(
         inlay_hints(
@@ -728,7 +728,7 @@ fn logical_type_hints_keep_constructed_colon_scopes_and_original_source() {
             true,
             false,
         ),
-        [] as [tcl_lsp_core::inlay_hints::InlayHint; 0]
+        [] as [tcl_ide_assist::inlay_hints::InlayHint; 0]
     );
 }
 #[test]
