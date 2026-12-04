@@ -180,6 +180,22 @@ impl DocumentReadiness {
 }
 
 impl<Dependencies> DocumentState<Dependencies> {
+    /// Materialise a closed snapshot from one admitted read. Retain the saved
+    /// bytes and decoding evidence before normalising line ends for analysis.
+    #[must_use]
+    pub fn from_saved_source(
+        text: String,
+        dialect: String,
+        bytes: Vec<u8>,
+        decode_report: tcl_source_store::source_decode::DecodeReport,
+        admission: Arc<DocumentPathAdmission>,
+    ) -> Self {
+        let mut document = Self::new(text, dialect).with_path_admission(admission);
+        document.decode_report = Some(decode_report);
+        document.saved_source_bytes = Some(bytes.into());
+        document.normalised_for_analysis()
+    }
+
     /// Create a closed-source snapshot with an index matching its decoded text.
     #[must_use]
     pub fn new(text: String, dialect: String) -> Self {

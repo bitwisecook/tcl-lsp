@@ -426,3 +426,9 @@ Workspace discovery state in the session retains the cached Tcl
 installations, configured library paths and whole-session scan budget.
 The `getEffectiveConfig` command checks the default 2,000-file budget,
 layered overrides and invalid settings through the LSP contract.
+
+Ordinary document reads and closed workspace-symbol reads share the same
+admitted-byte reader. The documents owner classifies absent paths and
+constructs the closed snapshot with the actual saved bytes, decoding report
+and normalised analysis text. Both hosts recheck the selected path before
+publishing a snapshot.

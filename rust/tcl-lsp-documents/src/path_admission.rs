@@ -27,6 +27,23 @@ use ls_types::Uri;
 use tcl_source_store as vfs;
 use tcl_source_store::file_uri::FileUriPathUnavailable;
 
+/// Classify a failed read of a selected path as absence when the file is
+/// missing or the selected path names a directory. The caller still checks
+/// the path admission before publishing a negative answer.
+#[must_use]
+pub fn source_read_is_absent(
+    store: &dyn vfs::SourceStore,
+    path: &Path,
+    cause: &std::io::Error,
+) -> bool {
+    matches!(
+        cause.kind(),
+        std::io::ErrorKind::NotFound
+            | std::io::ErrorKind::NotADirectory
+            | std::io::ErrorKind::IsADirectory
+    ) || store.metadata(path).is_ok_and(|metadata| metadata.is_dir)
+}
+
 /// A refusal to admit a document path or use a previously admitted path.
 #[derive(Debug, Clone)]
 pub enum DocumentPathUnavailable {

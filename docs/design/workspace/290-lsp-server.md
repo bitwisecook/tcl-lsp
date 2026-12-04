@@ -407,8 +407,8 @@ It reads and normalises editor payloads before the host applies them. The
 shared session handles INI configuration layers and precedence.
 
 The documents crate owns open-buffer state, ordered UTF-16 edit batches,
-checked path admission, canonical file URIs, store-backed publication guards
-and bounded transform receipts. The workspace crate owns candidate discovery,
+checked path admission, canonical file URIs, store-backed publication guards,
+saved snapshot construction and bounded transform receipts. The workspace crate owns candidate discovery,
 bounded scans, package indexing and search paths, source-graph path resolution,
 watched-file event classification, and SpecTcl pack discovery, loading and
 overlay installation. The diagnostics crate folds diagnostic policy layers,
