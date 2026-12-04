@@ -69,6 +69,7 @@ impl Backend {
         &self,
         params: SemanticTokensRangeParams,
     ) -> jsonrpc::Result<Option<SemanticTokensRangeResult>> {
+        let session = &self.session;
         // Gate on the same `semanticTokens` toggle as `full` / `full_delta`, so
         // disabling semantic tokens also silences viewport (range) requests —
         // otherwise range-request clients keep rendering highlights the user
@@ -98,7 +99,7 @@ impl Backend {
             // and an observer waiting on the marker must not be left waiting for
             // a decision that will never be made.
             log_range_convergence_settled(
-                self.session.client.as_ref(),
+                session.client.as_ref(),
                 params.text_document.uri.as_str(),
                 false,
                 RangeSettleOutcome::NoAnalysis,
@@ -170,7 +171,7 @@ impl Backend {
             // only to ask for the same workspace-wide refresh the pending one
             // will already ask for.
             if let Some(guard) =
-                ConvergenceGuard::claim(&self.session.tokens.semantic_tokens_convergence, uri)
+                ConvergenceGuard::claim(&session.tokens.semantic_tokens_convergence, uri)
             {
                 self.spawn_range_convergence(
                     RangeConvergenceInputs {
@@ -188,7 +189,7 @@ impl Backend {
                 // *this* request's decision would wait for a line that never
                 // comes.
                 log_range_convergence_settled(
-                    self.session.client.as_ref(),
+                    session.client.as_ref(),
                     uri.as_str(),
                     false,
                     RangeSettleOutcome::Coalesced,
@@ -204,7 +205,7 @@ impl Backend {
             let (refreshed, outcome) =
                 self.inline_range_settlement(served_enriched, had_analysis_handles);
             log_range_convergence_settled(
-                self.session.client.as_ref(),
+                session.client.as_ref(),
                 uri.as_str(),
                 refreshed,
                 outcome,

@@ -41,6 +41,7 @@ impl Backend {
         &self,
         targets: Vec<OriginalIndexedSourceLocation>,
     ) -> DocumentSourceResult<Vec<(OriginalIndexedSourceLocation, Location)>> {
+        let session = &self.session;
         let epoch = self.diag_inputs_epoch();
         let mut documents = HashMap::new();
         for target in &targets {
@@ -72,11 +73,11 @@ impl Backend {
             let Some(admission) = source.document.path_admission.as_ref() else {
                 return Ok(Vec::new());
             };
-            admission.check_for(&source.uri, self.session.store.as_ref())?;
+            admission.check_for(&source.uri, session.store.as_ref())?;
             let Some(path) = admission.path().map(Path::to_path_buf) else {
                 return Ok(Vec::new());
             };
-            let store = Arc::clone(&self.session.store);
+            let store = Arc::clone(&session.store);
             let Ok(Ok(bytes)) = crate::rt::spawn_blocking(move || store.read(&path)).await else {
                 return Ok(Vec::new());
             };
@@ -89,10 +90,9 @@ impl Backend {
             }
             saved.push((Arc::clone(admission), bytes));
         }
-        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let _inputs = session.database.analyser_inputs_gate.read().await;
         let _rehoming = self.rehoming_gate.lock().await;
-        let current = self
-            .session
+        let current = session
             .documents
             .lock("original_indexed_location_publish")
             .await;
@@ -108,7 +108,7 @@ impl Backend {
             let Some(admission) = source.document.path_admission.as_ref() else {
                 return Ok(Vec::new());
             };
-            admission.check_for(&source.uri, self.session.store.as_ref())?;
+            admission.check_for(&source.uri, session.store.as_ref())?;
         }
         let selected = saved
             .iter()
@@ -117,7 +117,7 @@ impl Backend {
         let mut result = Vec::new();
         DocumentPathAdmission::with_current_saved_sources(
             &selected,
-            self.session.store.as_ref(),
+            session.store.as_ref(),
             || {
                 let mut seen = HashSet::new();
                 result = targets

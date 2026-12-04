@@ -111,7 +111,7 @@ async fn the_watchdog_step_nudges_only_a_wedged_store() {
         !unpark_watchdog_step(&store, &handle, &mut log),
         "a stale waiter behind a holder must not be nudged",
     );
-    assert!(log.is_empty());
+    assert_eq!(log, [] as [u8; 0]);
     drop(held);
 
     let nudges_before = UNPARK_NUDGES.load(std::sync::atomic::Ordering::Relaxed);

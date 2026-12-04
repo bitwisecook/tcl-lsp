@@ -142,17 +142,17 @@ impl Backend {
     ) {
         match wait {
             FileRenamePublicationWait::Inputs => {
-                drop(self.session.database.analyser_inputs_gate.read().await)
+                drop(self.session.database.analyser_inputs_gate.read().await);
             }
             FileRenamePublicationWait::Factory => {
-                drop(self.session.workspace.class_factory_generation.read().await)
+                drop(self.session.workspace.class_factory_generation.read().await);
             }
             FileRenamePublicationWait::Documents => drop(self.session.documents.lock(site).await),
             FileRenamePublicationWait::IndexRead => {
-                drop(self.session.workspace.workspace_index.read().await)
+                drop(self.session.workspace.workspace_index.read().await);
             }
             FileRenamePublicationWait::IndexWrite => {
-                drop(self.session.workspace.workspace_index.write().await)
+                drop(self.session.workspace.workspace_index.write().await);
             }
         }
         crate::rt::yield_now().await;

@@ -302,7 +302,7 @@ impl Backend {
             LivePublicationWait::Database => drop(self.session.database.db.lock().await),
             LivePublicationWait::Files => drop(self.session.database.db_files.lock().await),
             LivePublicationWait::Tombstones => {
-                drop(self.session.database.db_tombstones.lock().await)
+                drop(self.session.database.db_tombstones.lock().await);
             }
             LivePublicationWait::ProjectMembers => {
                 drop(self.session.database.db_project_members.lock().await);
@@ -310,13 +310,13 @@ impl Backend {
             LivePublicationWait::Project => drop(self.session.database.db_project.lock().await),
             LivePublicationWait::GlobalConfig => drop(self.session.database.db_config.lock().await),
             LivePublicationWait::FolderConfigs => {
-                drop(self.session.database.folder_db_configs.lock().await)
+                drop(self.session.database.folder_db_configs.lock().await);
             }
             LivePublicationWait::SalsaSnapshots => {
                 crate::rt::sleep(std::time::Duration::from_millis(1)).await;
             }
             LivePublicationWait::WorkspaceIndex => {
-                drop(self.session.workspace.workspace_index.write().await)
+                drop(self.session.workspace.workspace_index.write().await);
             }
             LivePublicationWait::DiagnosticsSlots => drop(self.diag_slots.lock().await),
             LivePublicationWait::SemanticTokens => {

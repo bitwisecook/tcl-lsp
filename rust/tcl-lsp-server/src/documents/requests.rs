@@ -178,6 +178,7 @@ impl Backend {
     }
 
     pub(crate) async fn serve_did_change(&self, params: DidChangeTextDocumentParams) {
+        let session = &self.session;
         // Incremental sync: each content change is either a full-document
         // replacement (`range == None`) or a ranged edit applied to the
         // current text. Apply them in order. (The re-analysis below is
@@ -186,21 +187,19 @@ impl Backend {
         // Apply document-sync mutations in arrival order (see `EditOrder`) —
         // otherwise two rapid incremental edits splice out of order and corrupt
         // the buffer. The ticket must be drawn before the first await.
-        let ticket = self
-            .session
+        let ticket = session
             .edit_order
             .take_ticket("didChange", &params.text_document.uri);
-        let turn = self.session.edit_order.wait_turn(ticket).await;
+        let turn = session.edit_order.wait_turn(ticket).await;
         let uri = params.text_document.uri.clone();
         if params.content_changes.is_empty() {
             return;
         }
-        let path_admission = match DocumentPathAdmission::capture(&uri, self.session.store.as_ref())
-        {
+        let path_admission = match DocumentPathAdmission::capture(&uri, session.store.as_ref()) {
             Ok(admission) => Arc::new(admission),
             Err(error) => {
                 drop(turn);
-                self.session
+                session
                     .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
@@ -211,7 +210,7 @@ impl Backend {
         let changed = {
             // Phase marker — see `EditTurn::at`.
             turn.at("did_change: documents.lock");
-            let mut docs = self.session.documents.lock("did_change").await;
+            let mut docs = session.documents.lock("did_change").await;
             // tower-lsp-server 0.23 dispatches notification handlers
             // concurrently (`buffer_unordered(4)`), so a `didChange` can be
             // processed before its `didOpen` or after its `didClose`. Only
@@ -226,11 +225,11 @@ impl Backend {
                 return;
             };
             if let Some(retained) = &entry.path_admission
-                && let Err(error) = retained.check_for(&uri, self.session.store.as_ref())
+                && let Err(error) = retained.check_for(&uri, session.store.as_ref())
             {
                 drop(docs);
                 drop(turn);
-                self.session
+                session
                     .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
@@ -242,7 +241,7 @@ impl Backend {
                 .unwrap_or_else(|| Arc::clone(&path_admission));
             DocumentPathAdmission::with_current(
                 &[retained.as_ref()],
-                self.session.store.as_ref(),
+                session.store.as_ref(),
                 || {
                     Self::apply_document_content_changes(
                         entry,
@@ -257,7 +256,7 @@ impl Backend {
             Ok(changed) => changed,
             Err(error) => {
                 drop(turn);
-                self.session
+                session
                     .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
@@ -278,7 +277,7 @@ impl Backend {
         {
             Ok(value) => value,
             Err(error) => {
-                self.session
+                session
                     .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
@@ -307,7 +306,7 @@ impl Backend {
             {
                 Ok(value) => value,
                 Err(error) => {
-                    self.session
+                    session
                         .client
                         .log_message(MessageType::WARNING, error.to_string())
                         .await;

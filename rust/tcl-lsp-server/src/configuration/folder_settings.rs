@@ -52,8 +52,9 @@ impl Backend {
     /// on every save, which would otherwise allocate a fresh config input per
     /// save for a folder toggling an override.
     pub(in super::super) async fn apply_folder_configs(&self, parsed: Vec<(Uri, FolderConfig)>) {
+        let session = &self.session;
         use salsa::Setter as _;
-        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = session.database.analyser_inputs_gate.write().await;
         {
             let global_disabled = self.sorted_global_disabled_diagnostics().await;
             let global_mode = *self.non_ascii_mode.lock().await;
@@ -68,14 +69,9 @@ impl Backend {
             // Packs are a workspace fact, never a per-folder one, so every
             // folder handle carries the same key the global config does.
             let pack_key = self.spec_packs().await.key;
-            let mut db = self.session.database.db.lock().await;
-            let mut handles = self.session.database.folder_db_configs.lock().await;
-            let mut tombstones = self
-                .session
-                .database
-                .folder_db_config_tombstones
-                .lock()
-                .await;
+            let mut db = session.database.db.lock().await;
+            let mut handles = session.database.folder_db_configs.lock().await;
+            let mut tombstones = session.database.folder_db_config_tombstones.lock().await;
             // Every live handle starts out claimed-back; whatever is still here
             // when the loop ends belongs to a folder that no longer needs one and
             // is retired below.
@@ -155,10 +151,10 @@ impl Backend {
                 tombstones.insert(folder, handle);
             }
             *handles = next;
-            let files = self.session.database.db_files.lock().await;
-            let members = self.session.database.db_project_members.lock().await;
-            let mut project = self.session.database.db_project.lock().await;
-            let global_config = *self.session.database.db_config.lock().await;
+            let files = session.database.db_files.lock().await;
+            let members = session.database.db_project_members.lock().await;
+            let mut project = session.database.db_project.lock().await;
+            let global_config = *session.database.db_config.lock().await;
             Self::sync_db_project_with_configurations(
                 &mut db,
                 &files,
