@@ -27,7 +27,6 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
-use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_navigation::code_actions::{
     CodeActionPlanInputs, lift_bigip_code_actions, lift_context_diagnostics, plan_code_actions,
