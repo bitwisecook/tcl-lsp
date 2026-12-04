@@ -499,6 +499,36 @@ fn compaction_still_rewrites_unbraced_formal_references() {
 }
 
 #[test]
+fn aggressive_compacts_braced_reads_after_folding_writes() {
+    for (name, first, second) in [("משתנה", "A", "B"), ("v_🏳0🌈️_end", "first", "second")]
+    {
+        let source = format!(
+            "proc p {{}} {{\n set {{{name}}} {first}\n append {{{name}}} {second}\n puts ${{{name}}}\n}}\np\n"
+        );
+        let result = agg(&source, false);
+        let written_name = result
+            .symbol_map
+            .variables
+            .values()
+            .find_map(|scope| scope.get(name))
+            .map_or(name, String::as_str);
+        assert!(
+            result.source.contains(&format!("puts ${written_name}"))
+                || result.source.contains(&format!("puts ${{{written_name}}}")),
+            "{}",
+            result.source,
+        );
+    }
+}
+
+#[test]
+fn compact_updates_both_braced_declarations_and_redefinitions() {
+    let source = "proc p {} {set {longname} first; set {longname} last; puts ${longname}}; p";
+    let output = compact(source, false).0;
+    assert_eq!(output, "proc p {} {set {a} first;set {a} last;puts $a};p");
+}
+
+#[test]
 fn jim_minification_preserves_a_variadic_formal_before_the_end() {
     let source = "proc leading {args tail} {list $args $tail}\nputs [leading x y z]";
     let (output, _) = minify_tcl_compact(
@@ -766,7 +796,12 @@ fn expr_minification_preserves_braced_unicode_variables() {
     let expected = "set {متغير} yes;puts [expr {${متغير} eq \"yes\"}]";
     assert_eq!(min(source), expected);
     assert_eq!(compact(source, false).0, expected);
-    assert_eq!(compact(source, true).0, expected);
+    // #2669 makes both sites eligible for isolated compaction. Tcl 8.6,
+    // Tcl 9.0 and Jim print 1 for both the original and the renamed script.
+    assert_eq!(
+        compact(source, true).0,
+        "set {a} yes;puts [expr {${a} eq \"yes\"}]"
+    );
 }
 
 #[test]

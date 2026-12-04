@@ -1478,32 +1478,22 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             if short.len() >= var_name.len() {
                 continue;
             }
-            let is_param = param_names.contains(var_name.as_str());
-
-            // Definition site (non-params only — param defs point at
-            // the proc-name token).
-            if !is_param {
-                let r = var_def.definition_span;
-                if slice(source, r) == *var_name {
-                    out.edits
-                        .push((r.start() as usize, var_name.len(), short.clone()));
-                }
-            }
-            // Reference sites.  A reference is either a `$var` read (skip
-            // the `$`) or a **bare name word** — a re-definition (`set x 2`
-            // twice), a registry `VarRead`/`VarWrite`-role argument
-            // (`unset x`, `lappend x …`, `catch {…} x`).  Bare sites must
-            // be rewritten in lock-step: renaming the declaration and the
-            // `$` reads while leaving `set x 2` / `unset x` spelled with
-            // the old name silently splits one variable into two:
-            // `set v 1;set v 2;return $v` then returns 1.
-            rename_compacted_references(
-                source,
-                &var_def.references,
-                var_name,
-                &short,
-                is_param,
-                out.edits,
+            // Rename the declaration, substitutions and later name words
+            // together. A partially rewritten variable would split the cell.
+            let declaration =
+                (!param_names.contains(var_name.as_str())).then_some(var_def.definition_span);
+            let Some(offsets) = declaration
+                .into_iter()
+                .chain(var_def.references.iter().copied())
+                .map(|span| compacted_variable_name_offset(source, span, var_name))
+                .collect::<Option<Vec<_>>>()
+            else {
+                continue;
+            };
+            out.edits.extend(
+                offsets
+                    .into_iter()
+                    .map(|offset| (offset, var_name.len(), short.clone())),
             );
             var_map.insert(var_name.clone(), short);
         }
@@ -1526,38 +1516,24 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
     }
 }
 
-fn rename_compacted_references(
-    source: &str,
-    references: &[Span],
-    name: &str,
-    short: &str,
-    is_param: bool,
-    edits: &mut Vec<Edit>,
-) {
-    for &reference in references {
-        let text = slice(source, reference);
-        let start = reference.start() as usize;
-        let offset = match text.strip_prefix('$') {
-            Some(rest) if rest == name => Some(start + 1),
-            Some(_) if is_param => braced_reference_name_offset(source, reference, name),
-            None if text == name => Some(start),
-            _ => None,
-        };
-        if let Some(offset) = offset {
-            edits.push((offset, name.len(), short.to_owned()));
+/// Find the literal name within a scalar name word or substitution. Leave
+/// delimiters in place so adjacent literal text still parses the same way.
+fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Option<usize> {
+    let written = slice(source, tcl_lexer::word_span_at(source, span));
+    let start = span.start() as usize;
+    if written == name {
+        return Some(start);
+    }
+    for (opening, closing) in [("${", "}"), ("$", ""), ("{", "}"), ("\"", "\"")] {
+        if written
+            .strip_prefix(opening)
+            .and_then(|inner| inner.strip_suffix(closing))
+            == Some(name)
+        {
+            return Some(start + opening.len());
         }
     }
-}
-
-/// A braced substitution contains the name verbatim. Edit its interior so
-/// any literal text adjacent to the reference still starts after the brace.
-fn braced_reference_name_offset(source: &str, span: Span, name: &str) -> Option<usize> {
-    let written = slice(source, tcl_lexer::word_span_at(source, span));
-    (written
-        .strip_prefix("${")
-        .and_then(|inner| inner.strip_suffix('}'))
-        == Some(name))
-    .then_some(span.start() as usize + 2)
+    None
 }
 
 /// Variable names that are the bare target of a read-modify-write
