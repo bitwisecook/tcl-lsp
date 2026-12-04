@@ -684,6 +684,27 @@ fn references_reach_a_namespace_code_list_wrapped_callback() {
     );
 }
 
+/// The same wrapper in a *script* slot — `after` and `fileevent` evaluate
+/// their argument as a script, which runs `::namespace inscope ::demo
+/// Tracer` (tclsh 8.6.18 / 9.0.4 both dispatch `::demo::Tracer`) (#2610).
+#[test]
+fn references_reach_a_namespace_code_callback_in_a_script_slot() {
+    for slot in ["after 10", "fileevent stdin readable"] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        lsp.open_ready(
+            &uri,
+            &format!(
+                "namespace eval ::demo {{\n    proc Tracer {{args}} {{ }}\n    proc Setup {{}} {{\n        {slot} [namespace code [list Tracer]]\n        {slot} [namespace code Tracer]\n    }}\n}}\n"
+            ),
+        );
+        let lines: Vec<i64> = start_lines(&lsp.references(&uri, 1, 10, true))
+            .into_iter()
+            .collect();
+        assert_eq!(lines, vec![1, 3, 4], "{slot}");
+    }
+}
+
 /// A `my
 /// methodName` call written inside a `switch` arm body is a genuine,
 /// statically-known call site (tclsh 9.0/8.6-verified) — the real corpus

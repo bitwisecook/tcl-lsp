@@ -319,7 +319,9 @@ impl Analyser {
             // evaluates exactly one deterministic command. Walk it, so its
             // declarations and reads stop being invisible.
             // Everything else keeps the opaque-barrier behaviour.
-            self.analyse_list_quoted_body(body_tok, body_text, scope_path);
+            if !self.analyse_list_quoted_body(body_tok, body_text, scope_path) {
+                self.record_wrapped_body_head(body_tok, body_text, scope_path);
+            }
             return;
         }
         self.body_depth += 1;
@@ -532,6 +534,40 @@ impl Analyser {
         self.record_arg_var_reads(&cmd, scope_path);
         self.body_depth -= 1;
         true
+    }
+
+    /// Record the command a script argument **wrapped** by a
+    /// [`tcl_registry::Traits::WRAPS_COMMAND_PREFIX`] command reaches —
+    /// `after 10 [namespace code [list work a]]`, `fileevent $chan readable
+    /// [namespace code work]` (#2610).
+    ///
+    /// `namespace code script` returns `::namespace inscope NS script`, and
+    /// evaluating that as a script runs `script` in `NS` — the namespace the
+    /// wrapper was built in, which is the one `scope_path` already resolves
+    /// against.  The head is found by the same unwrap the command-prefix
+    /// path uses (`extract_wrapped_prefix_head`), so the two slot kinds
+    /// cannot disagree about which shapes resolve; a braced wrapped script is
+    /// left to that helper's own guard (the analyser already walks it, and a
+    /// second record would double-count the reference).
+    ///
+    /// Only the head is recorded: the wrapped script runs in a namespace
+    /// frame, not the enclosing one, so dispatching its words here (as
+    /// [`Self::analyse_list_quoted_body`] does) would declare variables in
+    /// the wrong frame.  A script slot appends nothing, so the call's
+    /// argument count is exactly the words baked into the wrapped prefix.
+    fn record_wrapped_body_head(&mut self, body_tok: Token, body_text: &str, scope_path: &[usize]) {
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let Some((head, span, baked)) =
+            crate::signature_scan::command_prefix::extract_wrapped_prefix_head(
+                registry, body_tok, body_text,
+            )
+        else {
+            return;
+        };
+        let resolved = self.resolve_command_qualified_name(&head, scope_path);
+        self.push_command_reference(head, span, resolved, Some(baked));
     }
 
     /// Returns `true` when `cmd_name` is hidden in the enclosing safe

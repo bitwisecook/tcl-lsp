@@ -141,3 +141,35 @@ expect = ["self method make#1+12", "] make#1+2", "] make#2+2"]
 op = "definition"
 at = "] make#2+2"
 expect = ["self method make#1+12"]
+
+[[case]]
+name = "namespace-code-script-slots"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+namespace eval ::demo {
+    proc Tracer {args} { lappend ::hits $args }
+    proc Setup {} {
+        after 0 [namespace code [list Tracer a]]
+        after 0 [namespace code Tracer]
+        after 0 [namespace code {Tracer b}]
+    }
+}
+::demo::Setup
+after 10 {set ::done 1}
+vwait ::done
+puts $::hits
+'''
+
+[[case.lsp]]
+op = "references"
+at = "proc Tracer#1+5"
+expect = ["proc Tracer#1+5", "list Tracer#1+5", "code Tracer#1+5", "{Tracer b#1+1"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "proc Tracer#1+5"
+expect_title = "3 references"
+expect_agree = true
