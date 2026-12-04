@@ -3791,3 +3791,19 @@ fn issue_2619_keep_a_store_observed_through_a_same_frame_alias() {
     let other_frame = "proc p {} {set x 1; upvar 1 x y; puts $y}";
     assert!(analyser_codes(other_frame, TCL).contains(&"W211".to_owned()));
 }
+
+#[test]
+fn issue_2620_keep_an_element_assignment_to_a_scalar_base() {
+    let source = "proc p {} {\n set x 0\n set x(k) 1\n return ok\n}\nputs [catch p msg]\nputs $msg";
+    let rewritten = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(rewritten.contains("set x(k) 1"), "{rewritten}");
+
+    let scalar_parameter = "proc p {x} {set x(k) 1; return ok}; puts [catch {p 0}]";
+    assert_c_tcl_round_trip(scalar_parameter, &optimised(scalar_parameter, TCL));
+
+    let actual_array = "proc p {} {set x(k) 1; set x(k) 2; puts $x(k)}; p";
+    let rewritten = optimised(actual_array, TCL);
+    assert_c_tcl_round_trip(actual_array, &rewritten);
+    assert!(!rewritten.contains("set x(k) 1"), "{rewritten}");
+}

@@ -476,9 +476,8 @@ pub struct EdgeRefinement {
 
 impl SccpResult {
     /// The existence fact the statement at `index` of `block` finds at
-    /// `symbol`'s place, when the statement reads it and the run computed
-    /// existence; `None` is unavailable, which is neither bound nor
-    /// unbound.
+    /// `symbol`'s place, when the run computed existence for that input
+    /// or synthetic array write. `None` is neither bound nor unbound.
     #[must_use]
     pub fn existence_before(
         &self,
@@ -1534,7 +1533,9 @@ impl ExistenceAt<'_> {
         let Ok(index) = u32::try_from(index) else {
             return;
         };
-        for &symbol in stmt_ssa.uses.keys() {
+        // An element write implicitly checks its base even though SSA
+        // represents that base as a synthetic definition rather than a use.
+        for &symbol in stmt_ssa.uses.keys().chain(&stmt_ssa.may_defs) {
             let fact = driver.existence_now(symbol).unwrap_or(Existence::Pending);
             self.run.reads.insert((self.block, index, symbol), fact);
         }
