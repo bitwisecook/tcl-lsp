@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod analysis_cooperation;
+pub mod client_sink;
 pub mod document_path;
 pub mod path_glob;
 pub mod positions;

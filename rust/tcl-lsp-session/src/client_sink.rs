@@ -30,10 +30,10 @@ use ls_types::{
 };
 use serde_json::Value;
 
-pub(crate) type ClientFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-pub(crate) type ClientResult<T> = Result<T, ClientError>;
+pub type ClientFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+pub type ClientResult<T> = Result<T, ClientError>;
 
-pub(crate) enum Refresh {
+pub enum Refresh {
     SemanticTokens,
     FoldingRanges,
     CodeLens,
@@ -41,7 +41,7 @@ pub(crate) enum Refresh {
 }
 
 /// A reply error from the editor or a failure to complete the request.
-pub(crate) struct ClientError {
+pub struct ClientError {
     code: i64,
     description: &'static str,
     message: Cow<'static, str>,
@@ -49,7 +49,7 @@ pub(crate) struct ClientError {
 }
 
 impl ClientError {
-    pub(crate) const fn new(
+    pub const fn new(
         code: i64,
         description: &'static str,
         message: Cow<'static, str>,
@@ -84,7 +84,7 @@ impl std::error::Error for ClientError {}
 
 /// Outbound operations complete on the caller's task. Notifications can wait
 /// for send capacity, and dropping a request future drops the local wait.
-pub(crate) trait ClientSink: Send + Sync {
+pub trait ClientSink: Send + Sync {
     fn publish_diagnostics(
         &self,
         uri: Uri,
@@ -124,11 +124,11 @@ pub(crate) trait ClientSink: Send + Sync {
     fn apply_edit(&self, edit: WorkspaceEdit) -> ClientFuture<'_, ClientResult<bool>>;
 }
 
-pub(crate) const CLIENT_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+pub const CLIENT_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Let a handler finish even if the editor exits without sending a reply.
 /// Dropping this wait leaves routing for any late reply with the transport.
-pub(crate) async fn bounded_client_request<T>(
+pub async fn bounded_client_request<T>(
     request: impl Future<Output = ClientResult<T>>,
 ) -> ClientResult<T> {
     match crate::rt::timeout(CLIENT_REQUEST_TIMEOUT, request).await {

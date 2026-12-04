@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 ls-types = "0.0.6"
+serde_json = "1"
 salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-ide-model = { path = "../tcl-ide-model" }

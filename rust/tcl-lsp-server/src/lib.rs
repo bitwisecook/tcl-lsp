@@ -34,7 +34,7 @@
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
 use tcl_session::config_ini;
-mod client_sink;
+use tcl_lsp_session::client_sink;
 mod current_diagnostics;
 mod diagnostic_read_cancellation;
 mod workspace_diagnostic_sources;
