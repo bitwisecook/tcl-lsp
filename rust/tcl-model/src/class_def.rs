@@ -135,11 +135,11 @@ pub struct ClassDef<R: ClassReceipts> {
     /// walks disagreeing about the metaclass, and the record abstained down
     /// to no factory and no superclasses.
     pub metaclass_provenance: MetaclassProvenance,
-    /// Direct superclasses in declaration order.  Each entry
-    /// is a fully-qualified class name with leading ``::``.
+    /// Direct superclasses in declaration order, each as written; resolve
+    /// one to a class key through [`Self::relation_lookups`].
     pub superclasses: Vec<String>,
-    /// Class-level mixins in declaration order.  Same naming
-    /// convention as `superclasses`.
+    /// Class-level mixins in declaration order, each as written, like
+    /// `superclasses`.
     pub mixins: Vec<String>,
     /// Instance methods keyed by simple name.
     pub methods: HashMap<String, MethodDef<R>>,

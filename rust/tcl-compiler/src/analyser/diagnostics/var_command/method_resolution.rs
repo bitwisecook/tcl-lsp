@@ -244,8 +244,9 @@ impl Analyser {
     /// missing.  Three independent reasons, all "the tables are a lower
     /// bound", never "this method does not exist":
     ///
-    /// * a superclass **or mixin** outside the local class index (the
-    ///   `TclOO` bases in [`OO_BASE`] excepted) — `TclOO` mixins contribute
+    /// * a superclass **or mixin**, of the class or of any ancestor, that
+    ///   resolves outside the local class index (the `TclOO` bases in
+    ///   [`OO_BASE`] excepted) — `TclOO` mixins contribute
     ///   to the MRO exactly as superclasses do, so an unresolvable name in
     ///   either list hides an unknown set of inherited methods;
     /// * [`ClassDef::inheritance_unknown`] — manufactured by a user
@@ -270,13 +271,32 @@ impl Analyser {
         // { method $m … }`) is the same judgement one level in: the recorded
         // member tables are a lower bound, so a method that is absent from
         // them is not thereby missing from the class.
-        cd.inheritance_unknown
-            || cd.member_set_incomplete
-            || cd
-                .superclasses
-                .iter()
-                .chain(&cd.mixins)
-                .any(|s| !self.result.all_classes.contains_key(s) && !OO_BASE.contains(&s.as_str()))
+        //
+        // Every ancestor is held to the same tests, so an indexed superclass
+        // that itself extends an unindexed class still abstains.
+        let classes = &self.result.all_classes;
+        let mut visited = std::collections::HashSet::from([cd.qualified_name.as_str()]);
+        let mut pending = vec![(cd.qualified_name.as_str(), cd)];
+        while let Some((qname, class)) = pending.pop() {
+            if class.inheritance_unknown || class.member_set_incomplete {
+                return true;
+            }
+            for written in class.superclasses.iter().chain(&class.mixins) {
+                if OO_BASE.contains(&written.strip_prefix("::").unwrap_or(written)) {
+                    continue;
+                }
+                let Some((key, ancestor)) = super::super::class_hierarchy::resolved_relation(
+                    qname, class, written, classes,
+                )
+                .and_then(|key| classes.get_key_value(&key)) else {
+                    return true;
+                };
+                if visited.insert(key.as_str()) {
+                    pending.push((key.as_str(), ancestor));
+                }
+            }
+        }
+        false
     }
 }
 
