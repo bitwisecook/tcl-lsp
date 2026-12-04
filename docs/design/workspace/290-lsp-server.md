@@ -556,8 +556,9 @@ diagnostic queries. It owns each worker's database snapshot and its
 cancellation evidence. The host schedules those passes and handles
 reporting and settlement. Diagnostics renders the overlay miss message.
 
-Workspace checks the retained Logical reporting context used by navigation
-and diagnostics and holds the Logical source-candidate evidence. Diagnostics
+Session checks the retained Logical reporting context used by navigation
+and diagnostics. Navigation selects a candidate under the current workspace
+index read. Workspace holds the Logical source-candidate evidence. Diagnostics
 owns cross-file arity reports and W123 refinement for workspace declarations
 and package providers. Push and pull use the same functions. The host still
 admits the report against the captured source, workspace and package evidence.

@@ -23,8 +23,8 @@ declaration while an unresolved-call diagnostic remains valid.
 compatibility domain. Its shared input classifier also recognises retained
 hosted policies and contexts when the occurrence inventory is empty; changing
 a reporting label cannot enable the Logical branch. In that branch,
-`tcl-lsp-workspace::command_resolution` checks the retained reporting context
-for both surfaces. Navigation uses `settle_call_against_workspace` to select
+`tcl-lsp-session::source_inputs` checks the retained reporting context
+for both surfaces. Navigation uses `workspace_calls::settle_call_against_workspace` to select
 its reporting candidate. The diagnostics path uses the settled source
 candidates from Workspace to refine W123 and arity diagnostics in
 `tcl-lsp-diagnostics::command_refinement`.

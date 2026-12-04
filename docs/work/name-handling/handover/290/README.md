@@ -1156,9 +1156,10 @@ follow-on.
 
 ## Cross-file command diagnostics on 4 December 2026
 
-Workspace owns the retained Logical reporting context and its
-per-invocation lookup for workspace navigation. Its settled source
-candidates carry the command-header read horizon and arity ranges.
+Session checks the retained Logical reporting context. Navigation owns the
+per-invocation selection over the host's current workspace index read.
+Workspace's settled source candidates carry the command-header read horizon
+and arity ranges.
 Diagnostics owns cross-file arity reports (E002, E003 and E005) and W123
 refinement with workspace and package evidence. The push and pull paths
 call the same checks. The host continues to check the source candidates

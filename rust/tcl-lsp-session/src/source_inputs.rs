@@ -343,3 +343,26 @@ pub fn defined_original_commands_from_analysis(
     }
     procedures
 }
+
+/// Borrow the complete checked Logical reporting owner. Immutable structural
+/// store currency is separate from its retained availability and lexer; a
+/// nominal profile supplies neither original input nor Native source advice.
+#[must_use]
+pub fn workspace_reporting_context<'a>(
+    analysis: &'a AnalysisResult,
+    registry: &CommandRegistry,
+) -> Option<&'a tcl_registry::model::ContextRegistry> {
+    if !analysis.allows_lexical_declaration_advice() {
+        return None;
+    }
+    let input = analysis.resolved_input.as_ref()?;
+    let context = input.borrowed_context_registry();
+    let image = analysis.retained_command_realm()?.original_source_image()?;
+    let config = analysis.body_lexer_config?;
+    if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key()
+        || !analysis.matches_original_source_image(image, config)
+    {
+        return None;
+    }
+    Some(context)
+}

@@ -24,10 +24,9 @@ use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
+use tcl_lsp_navigation::workspace_calls::settle_call_against_workspace;
 use tcl_lsp_session::positions::line_col_to_byte_offset;
-use tcl_lsp_workspace::command_resolution::{
-    settle_call_against_workspace, workspace_reporting_context,
-};
+use tcl_lsp_session::source_inputs::workspace_reporting_context;
 use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
 
 use crate::Backend;
@@ -226,7 +225,7 @@ impl Backend {
             }
             let exports = index.export_snapshot();
             if let Some(cand) = settle_call_against_workspace(
-                &index,
+                |candidate, builtin| index.workspace_command_exists_for_call(candidate, builtin),
                 analysis,
                 &registry,
                 uri.as_str(),

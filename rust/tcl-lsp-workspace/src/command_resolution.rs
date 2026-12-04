@@ -22,71 +22,8 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::source_inputs::workspace_reporting_context;
 use tcl_registry::CommandRegistry;
-
-/// Borrow the complete checked Logical reporting owner. Immutable structural
-/// store currency is separate from its retained availability and lexer; a
-/// nominal profile supplies neither original input nor Native source advice.
-#[must_use]
-pub fn workspace_reporting_context<'a>(
-    analysis: &'a AnalysisResult,
-    registry: &CommandRegistry,
-) -> Option<&'a tcl_registry::model::ContextRegistry> {
-    if !analysis.allows_lexical_declaration_advice() {
-        return None;
-    }
-    let input = analysis.resolved_input.as_ref()?;
-    let context = input.borrowed_context_registry();
-    let image = analysis.retained_command_realm()?.original_source_image()?;
-    let config = analysis.body_lexer_config?;
-    if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key()
-        || !analysis.matches_original_source_image(image, config)
-    {
-        return None;
-    }
-    Some(context)
-}
-
-/// Existing workspace-symbol selection uses its complete source-owned
-/// reporting context and checked source graph. W123 diagnostic settlement
-/// below uses the stronger typed candidate request instead.
-#[must_use]
-pub fn settle_call_against_workspace<'a>(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-    inv: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
-    exports: &dyn tcl_ide_names::namespace_import::NamespaceExportOracle,
-    call_off: u32,
-) -> Option<&'a str> {
-    let context = workspace_reporting_context(analysis, registry)?;
-    if tcl_ide_names::call_resolution::forced_import_shadows_call(
-        analysis,
-        tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
-            tcl_ide_names::call_resolution::ProgramExports {
-                uri,
-                oracle: exports,
-            },
-        ),
-        &inv.name,
-        &inv.resolution_candidates,
-        call_off,
-    ) {
-        return None;
-    }
-    inv.resolution_candidates
-        .iter()
-        .map(String::as_str)
-        .find(|candidate| {
-            let has_builtin = context.resolve_command(candidate).is_some();
-            if tcl_ide_names::call_resolution::indirection_pending_at(analysis, candidate, call_off)
-            {
-                return false;
-            }
-            index.workspace_command_exists_for_call(candidate, has_builtin)
-        })
-}
 
 /// Workspace command-header read horizon returned by the actual diagnostic
 /// producers. `NoRead` says only that those producers made no command-header
