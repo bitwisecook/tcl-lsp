@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use crate::package_source::PackageResolver;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
+use tcl_lsp_workspace::{WorkspaceScanTaskWindow, collect_tcl_files};
 use tokio::sync::Semaphore;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{MessageType, Uri};
@@ -36,8 +37,8 @@ use super::project_inputs::{
     sync_workspace_declared_commands, sync_workspace_source_modules,
     sync_workspace_subclass_methods,
 };
-use super::scan_batches::{WorkspaceScanCandidate, WorkspaceScanTaskWindow};
-use super::source_files::{WORKSPACE_SCAN_DIR_CAP, collect_tcl_files};
+use super::scan_batches::WorkspaceScanCandidate;
+use super::source_files::WORKSPACE_SCAN_DIR_CAP;
 use super::{
     ClassFactorySync, EvidenceHandles, PublishedWorkspaceScanBatch, ScanAnalysisInputs,
     WorkspaceScanWorker,
