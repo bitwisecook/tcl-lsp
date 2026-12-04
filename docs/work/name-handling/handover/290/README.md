@@ -428,6 +428,14 @@ were added (593 and 561) and one failure cleared. Against `ebb828fc8`,
 the diagnostic exclusion and workspace pack optimisation cases passed, with
 zero further failures. The local workspace-symbol case in item 597 passed.
 
+The hosted native server run at the same revision recorded 236 passes and
+42 failing names. Compared with the local result, both item 601 cases
+failed again. The namespace-collision refusal and Tk workspace pack
+diagnostic failures are items 604 and 605. The range/full semantic-token
+failure also occurred at the pre-290 baseline. The paired file rename
+case from item 593 passed on this hosted run.
+[Hosted server job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842412)
+
 The complete hosted Core comparison at `99d5c1c0` recorded 4,222 passes and
 1,017 failing names. The ordinary run hit item 598's stack overflow. A full
 `core_units` retry with a 16 MiB stack supplied the completed results for
