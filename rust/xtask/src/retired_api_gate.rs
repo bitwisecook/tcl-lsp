@@ -452,6 +452,12 @@ const RETIRED: &[RetiredPattern] = &[
         needle: "accepts_analyser_source_settings",
         outside_registry_only: false,
     },
+    // Item 279: binding names no unit module. The unit-taking receiver class
+    // query lives with the collection sources in `object_types`.
+    RetiredPattern {
+        needle: "source_structure::original_project_receiver_class_in_unit",
+        outside_registry_only: false,
+    },
     RetiredPattern {
         needle: "tcl_compiler::analyser::ResolvedAnalysisInput",
         outside_registry_only: false,

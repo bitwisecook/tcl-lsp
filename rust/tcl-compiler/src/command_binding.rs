@@ -241,6 +241,8 @@ pub(crate) use original_literal_argv_rewrite::{
 pub(crate) mod argument_slots;
 mod diagnostic_advice;
 mod expression_operand_advice;
+mod fixpoint;
+pub use fixpoint::{ProvedOperands, ProvedValue, with_proved_operands};
 mod source_may_writes;
 pub(crate) mod source_word_plans;
 pub(crate) use diagnostic_advice::DiagnosticReadAdvice;
