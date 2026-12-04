@@ -935,6 +935,16 @@ and against `2e1941cd` it adds four and clears three. Items 601, 616
 and 628 cover the three names that also differ from the same-revision
 local run. [Hosted Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582986/artifacts/15873881703)
 
+At `26b0e1ca`, the hosted Server suite also finished at 239 passing and
+41 failing cases. It adds five names and clears one against `1a63110b`,
+and adds three and clears two against `2e1941cd`. Items 556/561, 593, 601
+and 629 cover all additions. The focused protocol archive reproduces
+the three findings in items 619–621. At `3208ef7f`, Core retains its
+4,223 passing cases and the same 1,017 failing names.
+[Post-merge Server archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/artifacts/15876877790)
+· [Post-merge protocol archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47378282771/artifacts/15871554195)
+· [Corrected Core archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47391243111/artifacts/15875751883)
+
 The exact `31ff956e` WASI release passed 27 unit cases and all 12
 exit-with-EOF repetitions. The framed session loaded the supplied
 SpecTcl hook, answered the edited buffer and reached item 587.
@@ -944,3 +954,8 @@ editor run passed both diagnostics checks and reproduced the two
 cross-file timeouts in item 588.
 [WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47376582989/artifacts/15872746310)
 · [Post-merge browser archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47390797227/artifacts/15873055855)
+
+The warning-denying `269b88e5` WASI release also built, passed all 27
+unit cases and 12 exit-with-EOF repetitions, and reached the same item
+587 assertion after the warm SpecTcl hook answered the edit.
+[Post-merge WASI archive](https://github.com/bitwisecook/tcl-lsp/actions/runs/47390797227/artifacts/15877190236)
