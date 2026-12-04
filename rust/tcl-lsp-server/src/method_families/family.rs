@@ -147,7 +147,7 @@ impl Backend {
         // class-side member table, which no reanalysis of *this* document can
         // produce — a pure consumer never mentions the class's body.  Handing
         // the index in lets the classmethod arm ask the one tier that knows.
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         Ok(core_rename::method_target_with_access_in_workspace(
             source,
             pos.line,
@@ -249,7 +249,7 @@ impl Backend {
         method: &str,
         is_classmethod: bool,
     ) -> MethodFamily {
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let definers = index.method_override_family(seed_class, method);
         let inheritors = index.method_inheritor_classes(seed_class, method);
         let classmethod_cmd_names = Self::classmethod_dispatch_names(

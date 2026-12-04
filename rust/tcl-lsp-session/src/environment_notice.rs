@@ -32,9 +32,8 @@
 //! otherwise. *Learn more* opens the KCS note (`window/showDocument`, or the
 //! URL on the log channel when the client cannot show a document); *Don't
 //! show again* is recorded as one empty marker file per environment under the
-//! per-user state directory
-//! ([`tcl_ide_workspace::tcl_install::user_notices_dir`]), so the choice follows
-//! the user across editors. A marker is created, never rewritten, so two
+//! per-user state directory supplied by the host, so the choice follows the
+//! user across editors. A marker is created, never rewritten, so two
 //! servers recording different dismissals share no write.
 //!
 //! This is the one scoped exception to the silence `config-precedence.md`
@@ -47,20 +46,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use ls_types::{MessageActionItem, MessageType, ShowDocumentParams, Uri};
 use tcl_dialect::model::{EnvironmentDefinition, EnvironmentKind, Provenance};
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::{MessageActionItem, MessageType, ShowDocumentParams, Uri};
 
+use crate::client_sink::{ClientSink, bounded_client_request};
 use crate::vfs::SourceStore;
 
 /// The KCS note *Learn more* opens.
-pub(crate) const LEARN_MORE_URL: &str = "https://github.com/bitwisecook/tcl-lsp/blob/rust/docs/kcs/features/kcs-feature-tool-environments.md";
+const LEARN_MORE_URL: &str = "https://github.com/bitwisecook/tcl-lsp/blob/rust/docs/kcs/features/kcs-feature-tool-environments.md";
 
 /// The action that opens [`LEARN_MORE_URL`].
-pub(crate) const LEARN_MORE: &str = "Learn more";
+const LEARN_MORE: &str = "Learn more";
 
 /// The action that records the dismissal.
-pub(crate) const DONT_SHOW_AGAIN: &str = "Don't show again";
+const DONT_SHOW_AGAIN: &str = "Don't show again";
 
 /// The subdirectory of the notices directory that holds this notice's markers:
 /// one empty file per dismissed environment, named for its id.
@@ -80,7 +79,7 @@ const CONFIG_SETTLE_WAIT: Duration = Duration::from_secs(30);
 /// (kind `Packages`) that ships in a bundled pack. `tk` is `Packages` but
 /// built in, and a user- or workspace-pack environment is the user's own, so
 /// neither has anything to be told.
-pub(crate) fn qualifies(definition: &EnvironmentDefinition) -> bool {
+fn qualifies(definition: &EnvironmentDefinition) -> bool {
     definition.kind == EnvironmentKind::Packages && definition.provenance == Provenance::BundledPack
 }
 
@@ -95,7 +94,7 @@ pub(crate) fn qualifies(definition: &EnvironmentDefinition) -> bool {
 /// [`EnvironmentDefinition::core_label`] and
 /// [`EnvironmentDefinition::ambient_packages`], the same two the description
 /// every picker shows is made of.
-pub(crate) fn notice_text(definition: &EnvironmentDefinition) -> String {
+fn notice_text(definition: &EnvironmentDefinition) -> String {
     let release = definition.core_label().unwrap_or_else(|| "Tcl".to_owned());
     let packages: Vec<&str> = definition.ambient_packages().collect();
     let plus = match packages.as_slice() {
@@ -127,7 +126,7 @@ struct Seen {
 /// Held in an `Arc` by the backend so the task that presents the notice owns
 /// its state and never borrows the backend across an await on the client.
 #[derive(Debug)]
-pub(crate) struct EnvironmentNotice {
+pub struct EnvironmentNotice {
     /// The directory holding one marker file per dismissed environment; `None`
     /// when the platform has no home for it, in which case a dismissal lasts
     /// for the session only.
@@ -163,12 +162,6 @@ impl EnvironmentNotice {
         }
     }
 
-    /// State with nowhere to persist: dismissals last for the session.
-    #[cfg(test)]
-    pub(crate) fn in_memory() -> Self {
-        Self::new(None, Vec::new())
-    }
-
     /// Read the dismissals from the marker directory under `notices_dir` once,
     /// at start-up: each file in it is a dismissed environment id.
     ///
@@ -176,7 +169,10 @@ impl EnvironmentNotice {
     /// (bad permissions, not a directory) also dismisses nothing and leaves
     /// one warning for [`Self::take_load_warning`]; the directory is never an
     /// error the session depends on.
-    pub(crate) fn load(store: &dyn SourceStore, notices_dir: Option<PathBuf>) -> Self {
+    ///
+    /// If `notices_dir` is `None`, dismissals last for the session.
+    #[must_use]
+    pub fn load(store: &dyn SourceStore, notices_dir: Option<PathBuf>) -> Self {
         let Some(markers) = notices_dir.map(|dir| dir.join(ENVIRONMENT_KIND_DIRECTORY)) else {
             return Self::new(None, Vec::new());
         };
@@ -209,7 +205,7 @@ impl EnvironmentNotice {
     }
 
     /// The warning [`Self::load`] left, handed out once.
-    pub(crate) fn take_load_warning(&self) -> Option<String> {
+    pub fn take_load_warning(&self) -> Option<String> {
         self.load_warning
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -217,31 +213,33 @@ impl EnvironmentNotice {
     }
 
     /// Record what the client can render, from its `initialize` capabilities.
-    pub(crate) fn set_client_capabilities(&self, message_action_items: bool, show_document: bool) {
+    pub fn set_client_capabilities(&self, message_action_items: bool, show_document: bool) {
         self.message_action_items
             .store(message_action_items, Ordering::Relaxed);
         self.show_document.store(show_document, Ordering::Relaxed);
     }
 
     /// Apply `tclLsp.notifications.environmentKind`.
-    pub(crate) fn set_enabled(&self, enabled: bool) {
+    pub fn set_enabled(&self, enabled: bool) {
         self.enabled.store(enabled, Ordering::Relaxed);
     }
 
     /// Whether `tclLsp.notifications.environmentKind` allows the notice.
-    pub(crate) fn enabled(&self) -> bool {
+    #[must_use]
+    pub fn enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
     }
 
     /// Release notices that were waiting on the first configuration pull.
-    pub(crate) fn mark_config_settled(&self) {
+    pub fn mark_config_settled(&self) {
         self.config_settled.send_replace(true);
     }
 
     /// Whether a document resolved to `definition` still needs the notice
     /// considered: it qualifies, and neither the user nor this session has
     /// dealt with it. The cheap check the open path makes before spawning.
-    pub(crate) fn wants(&self, definition: &EnvironmentDefinition) -> bool {
+    #[must_use]
+    pub fn wants(&self, definition: &EnvironmentDefinition) -> bool {
         if !qualifies(definition) {
             return false;
         }
@@ -270,12 +268,12 @@ impl EnvironmentNotice {
         let _ = crate::rt::timeout(CONFIG_SETTLE_WAIT, settled.wait_for(|done| *done)).await;
     }
 
-    /// Show the notice for `definition` if the setting allows it and this
-    /// session has not shown it yet. Runs as its own task: it awaits the
-    /// client, and nothing it holds is a document or analyser lock.
-    pub(crate) async fn offer(
+    /// Show the notice for a definition selected by [`Self::wants`] if the
+    /// setting allows it and this session has not shown it yet. Runs as its own
+    /// task so it can await the client without document or analyser locks.
+    pub async fn offer(
         self: Arc<Self>,
-        client: Client,
+        client: Arc<dyn ClientSink>,
         definition: Arc<EnvironmentDefinition>,
     ) {
         self.wait_for_config().await;
@@ -299,19 +297,23 @@ impl EnvironmentNotice {
             .show_message_request(MessageType::INFO, text, Some(actions))
             .await;
         match reply {
-            Ok(Some(chosen)) if chosen.title == LEARN_MORE => self.learn_more(&client).await,
-            Ok(Some(chosen)) if chosen.title == DONT_SHOW_AGAIN => self.dismiss(&client, id).await,
+            Ok(Some(chosen)) if chosen.title == LEARN_MORE => {
+                self.learn_more(client.as_ref()).await;
+            }
+            Ok(Some(chosen)) if chosen.title == DONT_SHOW_AGAIN => {
+                self.dismiss(client.as_ref(), id).await;
+            }
             _ => {}
         }
     }
 
     /// Open the KCS note: an external `window/showDocument` when the client can
     /// show one, otherwise (or when it declines) the URL on the log channel.
-    async fn learn_more(&self, client: &Client) {
+    async fn learn_more(&self, client: &dyn ClientSink) {
         if self.show_document.load(Ordering::Relaxed)
             && let Ok(uri) = LEARN_MORE_URL.parse::<Uri>()
         {
-            let shown = crate::bounded_client_request(client.show_document(ShowDocumentParams {
+            let shown = bounded_client_request(client.show_document(ShowDocumentParams {
                 uri,
                 external: Some(true),
                 take_focus: None,
@@ -333,7 +335,7 @@ impl EnvironmentNotice {
     /// Record the dismissal in memory at once and on disk off the async
     /// thread; a failed write leaves one warning and the dismissal in force
     /// for the rest of the session.
-    async fn dismiss(self: &Arc<Self>, client: &Client, id: &str) {
+    async fn dismiss(self: &Arc<Self>, client: &dyn ClientSink, id: &str) {
         {
             let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
             if !seen.dismissed.iter().any(|known| known == id) {
@@ -406,6 +408,3 @@ fn is_marker_name(id: &str) -> bool {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
-
-#[cfg(test)]
-mod tests;

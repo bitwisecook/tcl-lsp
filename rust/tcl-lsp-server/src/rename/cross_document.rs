@@ -54,7 +54,7 @@ impl Backend {
             .resolved_symbol_index_snapshot_for_binding(uri, source, analysis, pos)
             .await?;
         let intents = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if symbols.iter().any(|q| index.rename_blocked(q)) {
                 return Ok(true);
             }
@@ -98,6 +98,7 @@ impl Backend {
         // The commit below would put a buffer that is kept out of the index
         // (an orphan or a view) back into it.
         if self
+            .session
             .documents
             .lock("workspace_resolved_rename")
             .await
@@ -122,7 +123,7 @@ impl Backend {
         // before reading it, so the current document's edits are deterministic
         // rather than dependent on scan timing.
         {
-            let mut index = self.workspace_index.write().await;
+            let mut index = self.session.workspace.workspace_index.write().await;
             // This focused consumer replacement is an intentional input to
             // the workspace-resolved plan. Admit it only if no unrelated index
             // or receipt mutation occurred since planning began, then bind the
@@ -137,7 +138,7 @@ impl Backend {
             source_plan.inventory_revision = index.source_inventory_revision();
         }
         let intents = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             // Every identity of a multi-seeded declaration must accept the
             // rename (no collision, no unwritable indirect dispatch) — a
             // partial multi-symbol edit would leave the views inconsistent,

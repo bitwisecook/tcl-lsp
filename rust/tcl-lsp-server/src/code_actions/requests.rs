@@ -42,7 +42,7 @@ impl Backend {
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
         if !analysis.allows_lexical_declaration_advice() {
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let lenses = core_code_lens::code_lenses(
                 &doc.text,
                 Some(&analysis),

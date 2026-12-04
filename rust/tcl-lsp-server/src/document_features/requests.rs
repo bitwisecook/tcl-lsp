@@ -25,8 +25,8 @@ use crate::{
     DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeParams,
     InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams, Position, Range, TextEdit, Uri,
     core_bigip, core_completion, core_document_links, core_formatting, core_inlay_hints,
-    core_symbols, formatter_config_from, jsonrpc, lift_bigip_range, lift_completion_item,
-    lift_document_symbol, lift_folding_range, lift_lsp_range, position_within_line,
+    core_symbols, formatter_config_from, jsonrpc, lift_completion_item, lift_document_symbol,
+    lift_folding_range, lift_lsp_range, position_within_line,
 };
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
@@ -72,7 +72,12 @@ impl Backend {
                     message: format!("folding worker panicked: {err}").into(),
                     data: None,
                 })?
-        } else if let Some(ranges) = self.db_folding_ranges(&params.text_document.uri).await {
+        } else if let Some(ranges) = self
+            .session
+            .database
+            .db_folding_ranges(&params.text_document.uri)
+            .await
+        {
             // Served from the salsa query graph (memoised); avoids a fresh
             // segmenter/registry walk on every request.
             ranges
@@ -157,7 +162,11 @@ impl Backend {
                     message: format!("document_symbol worker panicked: {err}").into(),
                     data: None,
                 })?
-            } else if let Some(symbols) = self.db_document_symbols(&params.text_document.uri).await
+            } else if let Some(symbols) = self
+                .session
+                .database
+                .db_document_symbols(&params.text_document.uri)
+                .await
             {
                 // Served from the salsa query graph (memoised; reuses the
                 // tracked file_analysis instead of re-running projection).
@@ -212,7 +221,7 @@ impl Backend {
         // handle in and take the read lock inside the blocking
         // closure: the heavy walk holds a shared read lock, letting
         // other readers proceed concurrently while only writers wait.
-        let workspace_index = Arc::clone(&self.workspace_index);
+        let workspace_index = Arc::clone(&self.session.workspace.workspace_index);
         // Pure-CPU work; spawn_blocking off the LSP event loop.
         let items = crate::rt::spawn_blocking(move || {
             let workspace = workspace_index.blocking_read();
@@ -261,7 +270,7 @@ impl Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             let text = doc.text.clone();
             let bigip_links =
-                crate::rt::spawn_blocking(move || tcl_bigip::links::document_links(&text))
+                crate::rt::spawn_blocking(move || tcl_ide_f5::bigip::document_links(&text))
                     .await
                     .map_err(|err| jsonrpc::Error {
                         code: jsonrpc::ErrorCode::InternalError,
@@ -275,7 +284,7 @@ impl Backend {
             let lifted = bigip_links
                 .into_iter()
                 .map(|l| DocumentLink {
-                    range: lift_bigip_range(l.range),
+                    range: crate::protocol::lift_lsp_range(l.range),
                     // Resolved → a `uri#L<1-based-line>` fragment the editor
                     // navigates to; unresolved → no target (hover-only).
                     target: l
@@ -308,7 +317,7 @@ impl Backend {
         // a value an ancestor document assigns resolves exactly as the same
         // line resolves for navigation.
         let imported = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index.imported_path_constants_for(uri.as_str())
         };
         // Pure-CPU segmentation on a worker so a parser panic is contained

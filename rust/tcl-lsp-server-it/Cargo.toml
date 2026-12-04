@@ -36,6 +36,7 @@ tower-lsp-server = "0.23"
 serde_json = "1"
 
 [dev-dependencies]
+tcl-session = { path = "../tcl-session" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }

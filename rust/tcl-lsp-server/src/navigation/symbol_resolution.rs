@@ -106,7 +106,7 @@ impl Backend {
         // index's procedure whose name token is the one under the cursor, so
         // the index names it — every runtime identity of a multi-seeded one.
         let indexed_procedures: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut found: Vec<String> = index
                 .live_procs()
                 .filter(|proc| proc.uri == uri.as_str() && covers(proc.name_span))
@@ -137,6 +137,8 @@ impl Backend {
                 .find(|invocation| covers(invocation.range))
         {
             names = self
+                .session
+                .workspace
                 .workspace_index
                 .read()
                 .await
@@ -188,6 +190,8 @@ impl Backend {
         let offset_u32 = u32::try_from(offset).unwrap_or(u32::MAX);
 
         if let Some(names) = self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -210,7 +214,7 @@ impl Backend {
             return Ok(WorkspaceSymbolSelection::Miss);
         };
         {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             // Pack-aware: a call site settled against the workspace index must
             // see the same command universe hover and diagnostics do.
             let registry = self.registry_for_dialect(&analysis.dialect).await;

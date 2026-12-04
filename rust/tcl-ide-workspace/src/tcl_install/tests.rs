@@ -16,8 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Unit tests for Tcl-installation discovery and `libraryPaths` config
-//! parsing.
+//! Unit tests for Tcl-installation discovery and notice state paths.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -143,119 +142,6 @@ fn module_paths_keep_release_and_environment_precedence() {
 }
 
 #[test]
-fn library_paths_from_ini_multiline_and_comma_forms() {
-    // Newline list with configparser indented continuation, [global] section.
-    let global = "[global]\n\
-                  libraryPaths =\n\
-                  \x20   /opt/tcl-extras/lib\n\
-                  \x20   /home/me/tcl-stubs\n\
-                  \n\
-                  [features]\n\
-                  hover = true\n";
-    assert_eq!(
-        library_paths_from_ini(global, "global"),
-        vec!["/opt/tcl-extras/lib", "/home/me/tcl-stubs"]
-    );
-    // The [project] section is not the [global] one.
-    assert_eq!(
-        library_paths_from_ini(global, "project"),
-        [] as [std::string::String; 0]
-    );
-
-    // One-line comma form.
-    let project = "[project]\nlibraryPaths = /a/lib, /b/lib\n";
-    assert_eq!(
-        library_paths_from_ini(project, "project"),
-        vec!["/a/lib", "/b/lib"]
-    );
-
-    // Inline single path.
-    let one = "[global]\nlibraryPaths = /only/one\n";
-    assert_eq!(library_paths_from_ini(one, "global"), vec!["/only/one"]);
-
-    // Absent key.
-    assert_eq!(
-        library_paths_from_ini("[global]\ndialect = tcl9.0\n", "global"),
-        [] as [std::string::String; 0]
-    );
-}
-
-#[test]
-fn config_path_precedence_is_platform_native() {
-    use std::ffi::OsStr;
-    // XDG_CONFIG_HOME wins on every platform.
-    assert_eq!(
-        config_path_for(
-            Some(OsStr::new("/x/xdg")),
-            None,
-            Some(OsStr::new("/home/me")),
-            false,
-            false,
-            false,
-        ),
-        Some(PathBuf::from("/x/xdg/tcl-lsp/config.ini"))
-    );
-    // Linux/BSD/WSL → ~/.config.
-    assert_eq!(
-        config_path_for(
-            None,
-            None,
-            Some(OsStr::new("/home/me")),
-            false,
-            false,
-            false
-        ),
-        Some(PathBuf::from("/home/me/.config/tcl-lsp/config.ini"))
-    );
-    // macOS → ~/Library/Application Support.
-    assert_eq!(
-        config_path_for(
-            None,
-            None,
-            Some(OsStr::new("/Users/me")),
-            false,
-            true,
-            false
-        ),
-        Some(PathBuf::from(
-            "/Users/me/Library/Application Support/tcl-lsp/config.ini"
-        ))
-    );
-    // Windows → %APPDATA% (build the expected via `join` so the path
-    // separator matches the test host).
-    let appdata = r"C:\Users\me\AppData\Roaming";
-    assert_eq!(
-        config_path_for(None, Some(OsStr::new(appdata)), None, true, false, false),
-        Some(PathBuf::from(appdata).join("tcl-lsp").join("config.ini"))
-    );
-    // Windows under MSYS2 / Cygwin (`MSYSTEM` set) → XDG `~/.config`, NOT
-    // %APPDATA% — even when APPDATA is present.
-    assert_eq!(
-        config_path_for(
-            None,
-            Some(OsStr::new(appdata)),
-            Some(OsStr::new("/home/me")),
-            true,
-            false,
-            true,
-        ),
-        Some(PathBuf::from("/home/me/.config/tcl-lsp/config.ini"))
-    );
-    // Empty XDG is ignored (falls through to HOME).
-    assert_eq!(
-        config_path_for(
-            Some(OsStr::new("")),
-            None,
-            Some(OsStr::new("/home/me")),
-            false,
-            false,
-            false,
-        ),
-        Some(PathBuf::from("/home/me/.config/tcl-lsp/config.ini"))
-    );
-}
-
-#[test]
 fn notices_dir_precedence_is_platform_native() {
     use std::ffi::OsStr;
     // XDG_STATE_HOME wins on every platform, ahead of the platform default.
@@ -332,15 +218,6 @@ fn notices_dir_precedence_is_platform_native() {
 }
 
 #[test]
-fn project_config_path_is_dot_tcl_lsp_ini() {
-    let root = Path::new("/ws/project");
-    assert_eq!(
-        project_config_path(root),
-        PathBuf::from("/ws/project/.tcl-lsp.ini")
-    );
-}
-
-#[test]
 fn discovery_list_data_preserves_literal_paths_and_refuses_release_ambiguity() {
     assert_eq!(
         tcllibpath_value_dirs(
@@ -368,48 +245,5 @@ fn discovery_list_data_preserves_literal_paths_and_refuses_release_ambiguity() {
     assert_eq!(
         tcllibpath_value_dirs(" \t\n"),
         [] as [std::path::PathBuf; 0]
-    );
-}
-
-#[test]
-fn library_paths_share_effective_ini_continuation_and_opaque_data() {
-    let content = "[global]\nlibraryPaths =\n    C:\\Tcl Libraries\\lib\n    /opt/a=b/lib\n    # ignored comment\n    ; ignored comment\n    scheme:opaque=value\n\n    /last path\ndialect = tcl9.0\n";
-    let paths = library_paths_from_ini(content, "global");
-    assert_eq!(
-        paths,
-        vec![
-            "C:\\Tcl Libraries\\lib",
-            "/opt/a=b/lib",
-            "scheme:opaque=value",
-            "/last path"
-        ]
-    );
-    let settings = crate::config_ini::settings_from_ini(content, crate::config_ini::Layer::Global);
-    assert_eq!(settings["libraryPaths"], serde_json::json!(paths));
-    assert_eq!(settings["dialect"], "tcl9.0");
-}
-
-#[test]
-fn library_paths_keep_shared_section_key_and_single_line_rules() {
-    let content = "libraryPaths = /outside\n[other]\nlibraryPaths = /other\n[ global ]\nlibraryPathsExtra = /wrong-key\nlibraryPaths: /first, /second\nlibraryPaths = /duplicate-key\n[global]\nlibraryPaths = /duplicate-section\n[project]\nlibraryPaths = /project with spaces\n";
-    assert_eq!(
-        library_paths_from_ini(content, "global"),
-        vec!["/first", "/second"]
-    );
-    assert_eq!(
-        library_paths_from_ini(content, "project"),
-        vec!["/project with spaces"]
-    );
-    assert_eq!(library_paths_from_ini(content, "other"), vec!["/other"]);
-    assert_eq!(
-        library_paths_from_ini(content, "absent"),
-        [] as [std::string::String; 0]
-    );
-    assert_eq!(
-        library_paths_from_ini(
-            "[global]\n# libraryPaths = /comment\nlibraryPathsExtra = /wrong\n",
-            "global"
-        ),
-        [] as [std::string::String; 0]
     );
 }

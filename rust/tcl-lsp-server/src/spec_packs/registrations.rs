@@ -27,8 +27,8 @@ use tower_lsp_server::ls_types::{
 };
 
 use crate::Backend;
+use crate::client_sink::bounded_client_request;
 use crate::documents::canonical_file_uri;
-use crate::protocol::bounded_client_request;
 
 impl Backend {
     /// Bring the registrations and the index into line with the extensions
@@ -93,7 +93,7 @@ impl Backend {
                 (WILL_RENAME_ID, WILL_RENAME_METHOD),
                 (DID_RENAME_ID, DID_RENAME_METHOD),
             ] {
-                let _ = bounded_client_request(self.client.unregister_capability(vec![
+                let _ = bounded_client_request(self.session.client.unregister_capability(vec![
                     Unregistration {
                         id: id.to_owned(),
                         method: method.to_owned(),
@@ -106,7 +106,7 @@ impl Backend {
         let watch_globs = match watch_globs {
             Ok(patterns) => patterns,
             Err(reason) => {
-                self.client.log_message(MessageType::WARNING,
+                self.session.client.log_message(MessageType::WARNING,
                     format!("pack extensions cannot be represented as exact editor globs: {reason:?}")).await;
                 // The source-extension identity changed even though client glob
                 // registration was refused. Keep the independent index rescan.
@@ -171,12 +171,13 @@ impl Backend {
         }
 
         if let Err(err) =
-            bounded_client_request(self.client.register_capability(registrations)).await
+            bounded_client_request(self.session.client.register_capability(registrations)).await
         {
             // Same contract as every other dynamic registration here: a client
             // that cannot honour one declines it, and the server keeps working
             // with whatever the startup scan seeded.
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::LOG,
                     format!("pack-extension registration declined by client: {err}"),
@@ -283,7 +284,7 @@ impl Backend {
             // Unregister before registering: the id is the same, and a client
             // that already holds it would otherwise be left with both sets.
             if !current.is_empty() {
-                let _ = bounded_client_request(self.client.unregister_capability(vec![
+                let _ = bounded_client_request(self.session.client.unregister_capability(vec![
                     Unregistration {
                         id: REGISTRATION_ID.to_owned(),
                         method: METHOD.to_owned(),
@@ -307,7 +308,8 @@ impl Backend {
             .client_supports_relative_watch_patterns
             .load(std::sync::atomic::Ordering::Relaxed)
         {
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::LOG,
                     format!(
@@ -332,9 +334,11 @@ impl Backend {
             .ok(),
         };
         if let Err(err) =
-            bounded_client_request(self.client.register_capability(vec![registration])).await
+            bounded_client_request(self.session.client.register_capability(vec![registration]))
+                .await
         {
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::LOG,
                     format!("external spec-pack watcher registration declined by client: {err}"),

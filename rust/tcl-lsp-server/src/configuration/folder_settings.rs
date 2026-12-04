@@ -18,10 +18,10 @@
 
 //! One workspace folder's overrides: their shape, their parse and their application.
 
-use std::collections::HashMap;
 use std::path::Path;
 
 use tcl_ide_f5::ilx_navigation as core_ilx;
+use tcl_lsp_session::analyser_inputs::{AnalyserConfigValues, ResourceAnalyserInputs};
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
@@ -39,21 +39,21 @@ impl Backend {
     /// whose *resolved* analyser inputs — the sorted skip, the non-ASCII mode,
     /// the extra commands, the generic variable patterns, the package
     /// provides, the BIG-IP version or the targets — differs from the
-    /// session's; every other folder shares [`crate::BackendState::db_config`] and its
+    /// session's; every other folder shares [`crate::DbState::db_config`] and its
     /// memo, so a document under it is analysed once per revision for
     /// diagnostics and symbols alike.  Existing handles are reused across
     /// re-pulls so the salsa store does not accumulate dead config inputs.
     ///
     /// A folder that stops overriding anything — or leaves the workspace — has
-    /// its handle *retired* into [`crate::BackendState::folder_db_config_tombstones`] with
+    /// its handle *retired* into [`crate::DbState::folder_db_config_tombstones`] with
     /// its payload cleared, not dropped, and a folder that starts overriding
     /// again revives the retired handle.  Salsa never frees an input, so
     /// dropping one leaks it: `.tcl-lsp.ini` re-pulls the whole layered config
     /// on every save, which would otherwise allocate a fresh config input per
     /// save for a folder toggling an override.
     pub(in super::super) async fn apply_folder_configs(&self, parsed: Vec<(Uri, FolderConfig)>) {
-        use salsa::Setter as _;
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let session = &self.session;
+        let analyser_inputs_guard = session.database.analyser_inputs_gate.write().await;
         {
             let global_disabled = self.sorted_global_disabled_diagnostics().await;
             let global_mode = *self.non_ascii_mode.lock().await;
@@ -68,100 +68,26 @@ impl Backend {
             // Packs are a workspace fact, never a per-folder one, so every
             // folder handle carries the same key the global config does.
             let pack_key = self.spec_packs().await.key;
-            let mut db = self.db.lock().await;
-            let mut handles = self.folder_db_configs.lock().await;
-            let mut tombstones = self.folder_db_config_tombstones.lock().await;
-            // Every live handle starts out claimed-back; whatever is still here
-            // when the loop ends belongs to a folder that no longer needs one and
-            // is retired below.
-            let mut reclaimable: HashMap<Uri, tcl_lsp_db::AnalyserConfig> =
-                handles.drain(..).collect();
-            let mut next: Vec<(Uri, tcl_lsp_db::AnalyserConfig)> = Vec::new();
-            for (folder, fc) in &parsed {
-                let mut disabled: Vec<String> = match &fc.disabled_diagnostics {
-                    Some(d) => d.iter().cloned().collect(),
-                    None => global_disabled.clone(),
-                };
-                disabled.sort();
-                let mode = fc.non_ascii_mode.unwrap_or(global_mode);
-                let extra = fc
-                    .extra_commands
-                    .clone()
-                    .unwrap_or_else(|| global_extra.clone());
-                let generic = match &fc.generic_variable_patterns {
-                    FolderGenericPatterns::Inherit => global_generic.clone(),
-                    FolderGenericPatterns::BuiltinDefaults => None,
-                    FolderGenericPatterns::Replace(list) => Some(list.clone()),
-                };
-                let provides = fc
-                    .package_provides
-                    .clone()
-                    .unwrap_or_else(|| global_provides.clone());
-                let bigip = match &fc.bigip_version {
-                    BigipVersionSetting::Present(v) => v.clone(),
-                    BigipVersionSetting::Absent => global_bigip.clone(),
-                };
-                let targets = fc
-                    .declared_targets
-                    .clone()
-                    .unwrap_or_else(|| global_targets.clone());
-                // A handle is only needed when a resolved input differs from
-                // the session's: a folder that configures the session's own
-                // values — every configured folder carries its own skip — reads
-                // the session's handle and shares its memo.
-                if disabled == global_disabled
-                    && mode == global_mode
-                    && extra == global_extra
-                    && generic == global_generic
-                    && provides == global_provides
-                    && bigip == global_bigip
-                    && targets == global_targets
-                {
-                    continue;
-                }
-                // The folder's own live handle first, then its retired one, and
-                // only then a fresh input.
-                let handle = if let Some(handle) = reclaimable
-                    .remove(folder)
-                    .or_else(|| tombstones.remove(folder))
-                {
-                    handle.set_disabled_diagnostics(&mut *db).to(disabled);
-                    handle.set_non_ascii_mode(&mut *db).to(mode);
-                    handle.set_extra_commands(&mut *db).to(extra);
-                    handle.set_generic_variable_patterns(&mut *db).to(generic);
-                    handle.set_spec_pack_key(&mut *db).to(pack_key);
-                    handle.set_package_provides(&mut *db).to(provides);
-                    handle.set_bigip_version(&mut *db).to(bigip);
-                    handle.set_targets(&mut *db).to(targets);
-                    handle
-                } else {
-                    tcl_lsp_db::AnalyserConfig::new(
-                        &*db, disabled, mode, extra, generic, bigip, pack_key, targets, provides,
-                    )
-                };
-                handle.set_script_encoding(&mut *db).to(encoding);
-                next.push((folder.clone(), handle));
-            }
-            for (folder, handle) in reclaimable {
-                // Release the payload before retiring, so a folder that toggles
-                // an override off does not keep its old code lists (and the
-                // memos keyed on them) alive until it is toggled back on.
-                Self::clear_retired_folder_configuration(&mut db, handle);
-                tombstones.insert(folder, handle);
-            }
-            *handles = next;
-            let files = self.db_files.lock().await;
-            let members = self.db_project_members.lock().await;
-            let mut project = self.db_project.lock().await;
-            let global_config = *self.db_config.lock().await;
-            Self::sync_db_project_with_configurations(
-                &mut db,
-                &files,
-                &members,
-                &mut project,
-                global_config,
-                &handles,
-            );
+            let global = AnalyserConfigValues {
+                disabled_diagnostics: global_disabled,
+                non_ascii_mode: global_mode,
+                extra_commands: global_extra,
+                generic_variable_patterns: global_generic,
+                resource: ResourceAnalyserInputs {
+                    package_provides: global_provides,
+                    bigip_version: global_bigip,
+                    declared_targets: global_targets,
+                    script_encoding: encoding,
+                },
+            };
+            let configurations = parsed.iter().filter_map(|(folder, config)| {
+                let resolved = folder_analyser_config(config, &global);
+                (resolved != global).then(|| (folder.clone(), resolved))
+            });
+            session
+                .database
+                .replace_folder_configurations(configurations, pack_key)
+                .await;
         }
         *self.folder_configs.lock().await = parsed;
         // The folder chain is what every per-URI knob in `diag_inputs` resolves
@@ -182,19 +108,44 @@ impl Backend {
         global_disabled.sort();
         global_disabled
     }
+}
 
-    fn clear_retired_folder_configuration(
-        db: &mut tcl_lsp_db::TclDatabase,
-        handle: tcl_lsp_db::AnalyserConfig,
-    ) {
-        use salsa::Setter as _;
-        handle.set_disabled_diagnostics(db).to(Vec::new());
-        handle.set_extra_commands(db).to(Vec::new());
-        handle.set_generic_variable_patterns(db).to(None);
-        handle.set_package_provides(db).to(Vec::new());
-        handle.set_targets(db).to(Vec::new());
-        handle.set_bigip_version(db).to(None);
-        handle.set_targets(db).to(Vec::new());
+fn folder_analyser_config(
+    config: &FolderConfig,
+    global: &AnalyserConfigValues,
+) -> AnalyserConfigValues {
+    let mut disabled_diagnostics = config.disabled_diagnostics.as_ref().map_or_else(
+        || global.disabled_diagnostics.clone(),
+        |disabled| disabled.iter().cloned().collect(),
+    );
+    disabled_diagnostics.sort();
+    AnalyserConfigValues {
+        disabled_diagnostics,
+        non_ascii_mode: config.non_ascii_mode.unwrap_or(global.non_ascii_mode),
+        extra_commands: config
+            .extra_commands
+            .clone()
+            .unwrap_or_else(|| global.extra_commands.clone()),
+        generic_variable_patterns: match &config.generic_variable_patterns {
+            FolderGenericPatterns::Inherit => global.generic_variable_patterns.clone(),
+            FolderGenericPatterns::BuiltinDefaults => None,
+            FolderGenericPatterns::Replace(list) => Some(list.clone()),
+        },
+        resource: ResourceAnalyserInputs {
+            package_provides: config
+                .package_provides
+                .clone()
+                .unwrap_or_else(|| global.resource.package_provides.clone()),
+            bigip_version: match &config.bigip_version {
+                BigipVersionSetting::Present(version) => version.clone(),
+                BigipVersionSetting::Absent => global.resource.bigip_version.clone(),
+            },
+            declared_targets: config
+                .declared_targets
+                .clone()
+                .unwrap_or_else(|| global.resource.declared_targets.clone()),
+            script_encoding: global.resource.script_encoding,
+        },
     }
 }
 

@@ -70,8 +70,8 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         files.get(uri)?.workspace_class_factories(&*db).clone()
     }
 
@@ -89,9 +89,9 @@ impl Backend {
         u64,
         Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) {
-        let generation = self.class_factory_generation.read().await;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         (*generation, Self::published_class_factories(&db, &files))
     }
 
@@ -112,8 +112,8 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         files.get(uri)?.external_call_sites(&*db).clone()
     }
 
@@ -127,6 +127,11 @@ impl Backend {
     pub(super) async fn export_snapshot(
         &self,
     ) -> Arc<core_workspace_index::NamespaceExportSnapshot> {
-        self.workspace_index.read().await.export_snapshot()
+        self.session
+            .workspace
+            .workspace_index
+            .read()
+            .await
+            .export_snapshot()
     }
 }

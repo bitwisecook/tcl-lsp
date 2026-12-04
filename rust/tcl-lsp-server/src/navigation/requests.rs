@@ -28,7 +28,7 @@ use crate::{
     Location, OriginalIndexedSourceLocation, Range, ReferenceParams, SelectionRange,
     SelectionRangeParams, SignatureHelp, SignatureHelpParams, TypeHierarchyItem,
     TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri,
-    core_declaration, core_hover, core_implementation, core_linked_editing_range, core_references,
+    core_declaration, core_implementation, core_linked_editing_range, core_references,
     core_selection_range, core_sig, core_type_definition, core_type_hierarchy, dedup_locations,
     implementation_inventory, jsonrpc, lift_hover, lift_lsp_range, lift_signature_help,
     materialise_selection_range, position_is_command_head, position_within_line,
@@ -498,7 +498,7 @@ impl Backend {
             .await?;
         if !analysis.allows_lexical_declaration_advice() {
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -572,7 +572,7 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -652,7 +652,7 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -1015,26 +1015,25 @@ impl Backend {
         let exports = self.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
-            core_hover::hover_in_program(
+            tcl_lsp_navigation::hover_in_document(
                 &text,
-                pos.line,
-                pos.character,
+                pos,
                 &analysis_worker,
-                Some(registry.facts()),
                 hover_profile,
-                Some(tcl_ide_names::call_resolution::ProgramExports {
-                    uri: &uri_key,
-                    oracle: exports.as_ref(),
-                }),
+                CallResolution {
+                    registry: Some(registry.facts()),
+                    program: Some(ProgramExports {
+                        uri: &uri_key,
+                        oracle: exports.as_ref(),
+                    }),
+                },
+                member_route_declined,
             )
         })
         .await
         .map_err(|err| Self::hover_worker_error(&err))?;
-        if let Some(hover) = result {
-            return Ok(Some(lift_hover(hover)));
-        }
-        if member_route_declined {
-            return Ok(None);
+        if let ControlFlow::Break(hover) = result {
+            return Ok(hover.map(lift_hover));
         }
         self.hover_workspace_fallback(&uri, &doc, &analysis, pos, on_command_head)
             .await

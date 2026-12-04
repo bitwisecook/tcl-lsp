@@ -21,6 +21,7 @@
 use std::collections::HashMap;
 use std::str::FromStr;
 
+use tcl_lsp_commands::bigip_rules::{self, RuleBodyEditError};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
     DocumentChanges, OneOf, OptionalVersionedTextDocumentIdentifier, Position, Range,
@@ -30,32 +31,6 @@ use tower_lsp_server::ls_types::{
 use crate::{Backend, DocumentState};
 
 impl Backend {
-    /// One `ltm rule` / `gtm rule` stanza, as the editors model it.
-    ///
-    /// The offsets are byte offsets into the configuration document as the
-    /// server read it at `documentVersion` (null when the server holds no
-    /// client version). The whole object is the receipt a client returns to
-    /// `tcl-lsp.writeRuleBack`: the server rejoins the stanza by its header,
-    /// path and original body there, so the client never does offset
-    /// arithmetic of its own.
-    fn rule_info(
-        rule: &tcl_bigip::rule_extract::EmbeddedRule,
-        uri: &str,
-        version: Option<i32>,
-    ) -> serde_json::Value {
-        serde_json::json!({
-            "name": rule.name,
-            "fullPath": rule.full_path,
-            "header": rule.header,
-            "body": rule.body,
-            "bodyStartOffset": rule.body_start_offset,
-            "bodyEndOffset": rule.body_end_offset,
-            "uri": uri,
-            "documentVersion": version,
-            "blockStartLine": rule.range.start.line,
-        })
-    }
-
     /// The byte offset a client's cursor names in `doc`.
     ///
     /// A bare number is the legacy byte offset, kept for existing callers. An
@@ -118,13 +93,10 @@ impl Backend {
         let Some(doc) = self.read_local_document(&uri).await? else {
             return Ok(None);
         };
-        let rules = tcl_bigip::rule_extract::find_embedded_rules(&doc.text);
-        let uri_owned = uri_str.to_owned();
-        Ok(Some(serde_json::Value::Array(
-            rules
-                .iter()
-                .map(|r| Self::rule_info(r, &uri_owned, doc.version))
-                .collect(),
+        Ok(Some(bigip_rules::list_rules(
+            &doc.text,
+            uri_str,
+            doc.version,
         )))
     }
 
@@ -156,10 +128,12 @@ impl Backend {
             Ok(offset) => offset,
             Err(reason) => return Ok(Some(serde_json::json!({ "unavailable": reason }))),
         };
-        Ok(
-            tcl_bigip::rule_extract::find_rule_at_offset(&doc.text, offset)
-                .map(|rule| Self::rule_info(&rule, uri_str, doc.version)),
-        )
+        Ok(bigip_rules::extract_rule(
+            &doc.text,
+            offset,
+            uri_str,
+            doc.version,
+        ))
     }
 
     /// Handle `tcl-lsp.writeRuleBack`: put an edited rule body back into its
@@ -253,22 +227,20 @@ impl Backend {
         let Some(doc) = self.read_local_document(&uri).await? else {
             return refuse("notOpen");
         };
-        let Some(rule) = Self::rejoin_rule(&doc.text, header, full_path, original) else {
-            return refuse("stale");
-        };
-        let updated = tcl_bigip::rule_extract::replace_rule_body(&doc.text, &rule, new_body);
-        let Some(after) = Self::rejoin_rule(&updated, header, full_path, new_body)
-            .filter(|after| after.body_start_offset == rule.body_start_offset)
-        else {
-            return refuse("body");
+        let edit = match bigip_rules::prepare_rule_body_edit(
+            &doc.text, header, full_path, original, new_body,
+        ) {
+            Ok(edit) => edit,
+            Err(RuleBodyEditError::Stale) => return refuse("stale"),
+            Err(RuleBodyEditError::InvalidBody) => return refuse("body"),
         };
         let version = doc.version;
         if !self
             .apply_rule_body_edit(
                 uri,
                 &doc,
-                rule.body_start_offset,
-                rule.body_end_offset,
+                edit.body_range.start,
+                edit.body_range.end,
                 new_body,
                 version,
             )
@@ -278,23 +250,8 @@ impl Backend {
         }
         Ok(Some(serde_json::json!({
             "applied": true,
-            "rule": Self::rule_info(&after, uri_str, None),
+            "rule": edit.receipt(uri_str),
         })))
-    }
-
-    /// The one rule stanza in `source` with this header and path whose body
-    /// is still `body`; `None` when there is not exactly one.
-    fn rejoin_rule(
-        source: &str,
-        header: &str,
-        full_path: &str,
-        body: &str,
-    ) -> Option<tcl_bigip::rule_extract::EmbeddedRule> {
-        let mut matching = tcl_bigip::rule_extract::find_embedded_rules(source)
-            .into_iter()
-            .filter(|rule| rule.header == header && rule.full_path == full_path);
-        let rule = matching.next()?;
-        (matching.next().is_none() && rule.body == body).then_some(rule)
     }
 
     /// Ask the client to replace `[start, end)` of `doc` with `body`. With a
@@ -342,9 +299,10 @@ impl Backend {
                 ..WorkspaceEdit::default()
             }
         };
-        self.client
+        self.session
+            .client
             .apply_edit(workspace_edit)
             .await
-            .is_ok_and(|response| response.applied)
+            .unwrap_or(false)
     }
 }

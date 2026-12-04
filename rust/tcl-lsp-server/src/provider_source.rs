@@ -19,11 +19,12 @@
 //! Each package implementation keeps its own configured source owner.
 
 use super::{
-    Analyser, AnalysisResult, Arc, Backend, DocumentPathAdmission, FolderConfig, HashMap, HashSet,
-    Mutex, NonAsciiMode, PackageResolver, Path, PathBuf, PublishedSourcePath, PublishedSourcePaths,
+    Analyser, AnalysisResult, Arc, Backend, FolderConfig, HashMap, HashSet, Mutex, NonAsciiMode,
+    PackageResolver, Path, PathBuf, PublishedSourcePath, PublishedSourcePaths,
     ResourceAnalyserInputs, RwLock, TrackedMutex, Uri, longest_folder_match,
     merged_folder_dialect_overrides, session_dialect_from, vfs,
 };
+use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 
@@ -363,7 +364,7 @@ impl ProviderCaptureInputs<'_> {
             paths
                 .into_iter()
                 .filter_map(|path| {
-                    let uri = crate::canonical_file_uri(&path)?;
+                    let uri = canonical_file_uri(&path)?;
                     let config = longest_folder_match(&folders, &uri)
                         .copied()
                         .unwrap_or(global);

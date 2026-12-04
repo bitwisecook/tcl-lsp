@@ -265,7 +265,7 @@ impl Row {
     /// A layer written as an INI file — `[diagnostics]` per-code keys and
     /// `exclude`, `[diagnosticSeverity]`, `[optimiser]`, `[shimmer]`,
     /// `[features]` — for the CLI's `config.ini` / `.tcl-lsp.ini`, which
-    /// `tcl_ide_workspace::config_ini::settings_from_ini` reads back as the same layer.
+    /// `tcl_session::config_ini::settings_from_ini` reads back as the same layer.
     #[must_use]
     pub fn ini(json: Option<&str>) -> String {
         let layer = Self::layer(json);
@@ -1504,7 +1504,7 @@ mod tests {
 
     #[test]
     fn a_layer_round_trips_through_its_ini_file() {
-        use tcl_ide_workspace::config_ini::{Layer, settings_from_ini};
+        use tcl_session::config_ini::{Layer, settings_from_ini};
         for row in ROWS {
             for json in [row.global, row.slot, row.project] {
                 let layer = Row::layer(json);

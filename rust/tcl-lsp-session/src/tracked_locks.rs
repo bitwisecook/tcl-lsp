@@ -18,11 +18,11 @@
 
 //! Locks with holder and waiter attribution for the query database and the workspace index, and the census of live database snapshots.
 
+use ls_types::Uri;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::{Mutex, RwLock};
-use tower_lsp_server::ls_types::Uri;
 
 /// [`salsa::Cancelled::catch`] for a read on a tracked database clone that
 /// also stops *inside* a long query.
@@ -34,7 +34,7 @@ use tower_lsp_server::ls_types::Uri;
 /// `Cancelled::Local`; Salsa never memoises a query that unwound. The token is
 /// read without Salsa's "local cancellation disabled" bit, which only cycle
 /// recovery sets; `tcl-lsp-db` declares no cycle-recovering query.
-pub(super) fn cancellable_catch<T>(
+pub fn cancellable_catch<T>(
     db: &tcl_lsp_db::TclDatabase,
     read: impl FnOnce() -> T,
 ) -> Result<T, salsa::Cancelled> {
@@ -62,7 +62,7 @@ pub(super) fn cancellable_catch<T>(
 /// [`cancellable_catch`], the next compiler checkpoint), exactly as a Salsa
 /// write cancels readers; every reader already treats `salsa::Cancelled` as
 /// "the revision moved on".
-pub(super) trait SnapshotCancellation {
+pub trait SnapshotCancellation {
     fn snapshot_cancellation(&self) -> Option<salsa::CancellationToken> {
         None
     }
@@ -74,9 +74,9 @@ impl SnapshotCancellation for tcl_lsp_db::TclDatabase {
     }
 }
 
-impl SnapshotCancellation for HashMap<Uri, tcl_lsp_db::SourceFile> {}
+impl<S: std::hash::BuildHasher> SnapshotCancellation for HashMap<Uri, tcl_lsp_db::SourceFile, S> {}
 
-pub(super) type CensusEntry = (
+type CensusEntry = (
     &'static str,
     crate::rt::Instant,
     Option<salsa::CancellationToken>,
@@ -89,7 +89,7 @@ pub(super) type CensusEntry = (
 ///
 /// Salsa grants `&mut` on the database through `Storage::cancel_others`, which
 /// parks on a condvar until every *other* `DatabaseImpl` clone has been
-/// dropped. Reaching that while holding the [`EditOrder`] turn would let one
+/// dropped. Reaching that while holding the `EditOrder` turn would let one
 /// slow-to-drop snapshot stop the whole server, so live publication is deferred
 /// past the turn and additionally requires its database's census to be empty
 /// before entering a setter.
@@ -113,11 +113,11 @@ pub(super) type CensusEntry = (
 /// not measurable. Free functions already receive the tracked mutex, so they
 /// automatically register with the correct database's census.
 #[derive(Default)]
-pub(super) struct SnapshotCensus {
-    pub(super) live: std::sync::Mutex<HashMap<u64, CensusEntry>>,
-    pub(super) next_id: std::sync::atomic::AtomicU64,
-    pub(super) publication_intent: std::sync::atomic::AtomicUsize,
-    pub(super) publication_advanced: tokio::sync::Notify,
+struct SnapshotCensus {
+    live: std::sync::Mutex<HashMap<u64, CensusEntry>>,
+    next_id: std::sync::atomic::AtomicU64,
+    publication_intent: std::sync::atomic::AtomicUsize,
+    publication_advanced: tokio::sync::Notify,
 }
 
 /// One publisher's ownership of the intent to drain request snapshots before
@@ -129,8 +129,8 @@ pub(super) struct SnapshotCensus {
 /// while new readers neither extend the snapshot census nor replenish the fair
 /// mutex queue ahead of the writer. Dropping the guard releases every reader
 /// queued behind the live publication.
-pub(super) struct SnapshotDrainGuard {
-    pub(super) census: Arc<SnapshotCensus>,
+pub struct SnapshotDrainGuard {
+    census: Arc<SnapshotCensus>,
 }
 
 impl Drop for SnapshotDrainGuard {
@@ -147,15 +147,15 @@ impl Drop for SnapshotDrainGuard {
 }
 
 /// What the census can say about the snapshots outstanding right now.
-pub(super) struct SnapshotReport {
-    pub(super) outstanding: usize,
+pub struct SnapshotReport {
+    pub outstanding: usize,
     /// The site and age of the longest-lived one — the one a blocked
     /// `cancel_others` is really waiting for.
-    pub(super) oldest: Option<(&'static str, std::time::Duration)>,
+    pub oldest: Option<(&'static str, std::time::Duration)>,
 }
 
 impl SnapshotCensus {
-    pub(super) fn begin_publication(self: &Arc<Self>) -> SnapshotDrainGuard {
+    fn begin_publication(self: &Arc<Self>) -> SnapshotDrainGuard {
         self.publication_intent
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
         // New readers are now refused; the outstanding ones read a revision
@@ -175,7 +175,7 @@ impl SnapshotCensus {
         }
     }
 
-    pub(super) fn try_track<T: SnapshotCancellation>(
+    fn try_track<T: SnapshotCancellation>(
         self: &Arc<Self>,
         value: T,
         site: &'static str,
@@ -195,7 +195,7 @@ impl SnapshotCensus {
     /// Generic only so the destructor ordering can be proved with a drop probe;
     /// production calls this through [`TrackedMutex::snapshot`] with
     /// `TclDatabase`.
-    pub(super) fn track<T: SnapshotCancellation>(
+    fn track<T: SnapshotCancellation>(
         self: &Arc<Self>,
         value: T,
         site: &'static str,
@@ -221,14 +221,14 @@ impl SnapshotCensus {
         }
     }
 
-    pub(super) fn retire(&self, id: u64) {
+    fn retire(&self, id: u64) {
         self.live
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .remove(&id);
     }
 
-    pub(super) fn report(&self) -> SnapshotReport {
+    fn report(&self) -> SnapshotReport {
         let live = self
             .live
             .lock()
@@ -256,15 +256,15 @@ impl SnapshotCensus {
 ///
 /// Derefs to the database, so a call site reads `&*snapshot` rather than
 /// `&snapshot` and is otherwise unchanged. Move it into the worker it was
-/// cloned for and let it drop there — see [`Backend::db_set_source`] for what
+/// cloned for and let it drop there — see `db_set_source` for what
 /// holding one across an unrelated `await` costs.
-pub(super) struct DbSnapshot<T = tcl_lsp_db::TclDatabase> {
+pub struct DbSnapshot<T = tcl_lsp_db::TclDatabase> {
     // `Option` lets `Drop` destroy the value explicitly before retiring its
     // census entry. Rust otherwise runs `Drop::drop` before dropping fields,
     // which would leave a false-zero window while the Salsa clone still lives.
-    pub(super) db: Option<T>,
-    pub(super) census: Arc<SnapshotCensus>,
-    pub(super) id: u64,
+    db: Option<T>,
+    census: Arc<SnapshotCensus>,
+    id: u64,
 }
 
 impl<T> std::ops::Deref for DbSnapshot<T> {
@@ -295,31 +295,31 @@ impl<T> Drop for DbSnapshot<T> {
 /// publication cannot acquire `db` or `db_files`, the stall line can name the
 /// current (or last) holder and the oldest queued waiter instead of merely
 /// reporting that `try_lock` failed.
-pub(super) struct TrackedMutex<T> {
-    pub(super) value: Mutex<T>,
-    pub(super) name: &'static str,
-    pub(super) tracking: std::sync::Mutex<TrackedMutexState>,
-    pub(super) snapshots: Arc<SnapshotCensus>,
+pub struct TrackedMutex<T> {
+    value: Mutex<T>,
+    name: &'static str,
+    tracking: std::sync::Mutex<TrackedMutexState>,
+    snapshots: Arc<SnapshotCensus>,
 }
 
 #[derive(Default)]
-pub(super) struct TrackedMutexState {
-    pub(super) next_id: u64,
-    pub(super) holder: Option<TrackedMutexActor>,
+struct TrackedMutexState {
+    next_id: u64,
+    holder: Option<TrackedMutexActor>,
     last_holder: Option<TrackedMutexActor>,
-    pub(super) waiters: HashMap<u64, TrackedMutexActor>,
+    waiters: HashMap<u64, TrackedMutexActor>,
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct TrackedMutexActor {
-    pub(super) id: u64,
-    pub(super) site: &'static std::panic::Location<'static>,
-    pub(super) since: crate::rt::Instant,
+struct TrackedMutexActor {
+    id: u64,
+    site: &'static std::panic::Location<'static>,
+    since: crate::rt::Instant,
 }
 
 struct TrackedMutexWaiter<'a> {
-    pub(super) tracking: &'a std::sync::Mutex<TrackedMutexState>,
-    pub(super) id: u64,
+    tracking: &'a std::sync::Mutex<TrackedMutexState>,
+    id: u64,
 }
 
 impl Drop for TrackedMutexWaiter<'_> {
@@ -332,9 +332,9 @@ impl Drop for TrackedMutexWaiter<'_> {
     }
 }
 
-pub(super) struct TrackedMutexGuard<'a, T> {
-    pub(super) value: tokio::sync::MutexGuard<'a, T>,
-    pub(super) tracking: &'a std::sync::Mutex<TrackedMutexState>,
+pub struct TrackedMutexGuard<'a, T> {
+    value: tokio::sync::MutexGuard<'a, T>,
+    tracking: &'a std::sync::Mutex<TrackedMutexState>,
     holder_id: u64,
 }
 
@@ -368,7 +368,8 @@ impl<T> Drop for TrackedMutexGuard<'_, T> {
 }
 
 impl<T> TrackedMutex<T> {
-    pub(super) fn new(name: &'static str, value: T) -> Self {
+    #[must_use]
+    pub fn new(name: &'static str, value: T) -> Self {
         Self {
             value: Mutex::new(value),
             name,
@@ -380,7 +381,7 @@ impl<T> TrackedMutex<T> {
     /// Clone the protected value and register the clone before releasing the
     /// mutex. A setter holding this mutex can therefore trust a zero census:
     /// no new snapshot can appear until that setter releases it.
-    pub(super) async fn snapshot(&self, site: &'static str) -> DbSnapshot<T>
+    pub async fn snapshot(&self, site: &'static str) -> DbSnapshot<T>
     where
         T: Clone + SnapshotCancellation,
     {
@@ -410,23 +411,31 @@ impl<T> TrackedMutex<T> {
 
     /// Register a clone while the caller already holds this mutex, or decline
     /// it when a live publisher is draining the finite pre-existing set.
-    pub(super) fn snapshot_from(&self, value: &T, site: &'static str) -> Option<DbSnapshot<T>>
+    #[must_use]
+    pub fn snapshot_from(&self, value: &T, site: &'static str) -> Option<DbSnapshot<T>>
     where
         T: Clone + SnapshotCancellation,
     {
         self.snapshots.try_track(value.clone(), site).ok()
     }
 
-    pub(super) fn begin_snapshot_drain(&self) -> SnapshotDrainGuard {
+    #[must_use]
+    pub fn begin_snapshot_drain(&self) -> SnapshotDrainGuard {
         self.snapshots.begin_publication()
     }
 
-    pub(super) fn snapshot_report(&self) -> SnapshotReport {
+    #[must_use]
+    pub fn snapshot_report(&self) -> SnapshotReport {
         self.snapshots.report()
     }
 
+    /// Register for progress before trying to take a publication-bound snapshot.
+    pub fn publication_advanced(&self) -> tokio::sync::futures::Notified<'_> {
+        self.snapshots.publication_advanced.notified()
+    }
+
     #[track_caller]
-    pub(super) fn lock(&self) -> impl Future<Output = TrackedMutexGuard<'_, T>> {
+    pub fn lock(&self) -> impl Future<Output = TrackedMutexGuard<'_, T>> {
         let site = std::panic::Location::caller();
         async move {
             if let Ok(value) = self.value.try_lock() {
@@ -459,7 +468,7 @@ impl<T> TrackedMutex<T> {
     }
 
     #[track_caller]
-    pub(super) fn try_lock(&self) -> Result<TrackedMutexGuard<'_, T>, tokio::sync::TryLockError> {
+    pub fn try_lock(&self) -> Result<TrackedMutexGuard<'_, T>, tokio::sync::TryLockError> {
         let site = std::panic::Location::caller();
         self.value
             .try_lock()
@@ -489,7 +498,8 @@ impl<T> TrackedMutex<T> {
         }
     }
 
-    pub(super) fn contention(&self) -> String {
+    #[must_use]
+    pub fn contention(&self) -> String {
         let tracking = self
             .tracking
             .lock()
@@ -544,31 +554,33 @@ impl<T> TrackedMutex<T> {
 /// every queued acquire with the access it wants. A holder's identity is the
 /// call site (`#[track_caller]`, as [`TrackedMutex`] does) plus a phase label
 /// it can set through [`TrackedReadGuard::retag`] / [`TrackedWriteGuard::retag`],
-/// the same phase clock [`DocumentsHolder`] carries.
-pub(super) struct TrackedRwLock<T> {
-    pub(super) value: RwLock<T>,
-    pub(super) name: &'static str,
-    pub(super) tracking: std::sync::Mutex<TrackedRwLockState>,
+/// the same phase clock as the document map.
+///
+/// [`DocumentStore`]: crate::document_store::DocumentStore
+pub struct TrackedRwLock<T> {
+    value: RwLock<T>,
+    name: &'static str,
+    tracking: std::sync::Mutex<TrackedRwLockState>,
 }
 
 #[derive(Default)]
-pub(super) struct TrackedRwLockState {
-    pub(super) next_id: u64,
-    pub(super) writer: Option<RwLockActor>,
+struct TrackedRwLockState {
+    next_id: u64,
+    writer: Option<RwLockActor>,
     readers: HashMap<u64, RwLockActor>,
     last_writer: Option<ReleasedRwLockActor>,
     last_reader: Option<ReleasedRwLockActor>,
-    pub(super) waiters: HashMap<u64, (RwLockAccess, RwLockActor)>,
+    waiters: HashMap<u64, (RwLockAccess, RwLockActor)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum RwLockAccess {
+enum RwLockAccess {
     Read,
     Write,
 }
 
 impl RwLockAccess {
-    pub(super) const fn label(self) -> &'static str {
+    const fn label(self) -> &'static str {
         match self {
             Self::Read => "read",
             Self::Write => "write",
@@ -578,20 +590,20 @@ impl RwLockAccess {
 
 /// One live holder or queued waiter of a [`TrackedRwLock`].
 #[derive(Clone, Copy)]
-pub(super) struct RwLockActor {
-    pub(super) id: u64,
-    pub(super) site: &'static std::panic::Location<'static>,
+struct RwLockActor {
+    id: u64,
+    site: &'static std::panic::Location<'static>,
     /// The step the holder is at, set by `retag`; `None` until the first one.
-    pub(super) phase: Option<&'static str>,
+    phase: Option<&'static str>,
     /// When the guard was acquired (or the waiter queued). Never reset by a
     /// retag, so the age is the whole hold's.
-    pub(super) since: crate::rt::Instant,
+    since: crate::rt::Instant,
     /// When `phase` was last set — the age of the current step.
-    pub(super) phase_since: crate::rt::Instant,
+    phase_since: crate::rt::Instant,
 }
 
 impl RwLockActor {
-    pub(super) fn new(id: u64, site: &'static std::panic::Location<'static>) -> Self {
+    fn new(id: u64, site: &'static std::panic::Location<'static>) -> Self {
         let now = crate::rt::Instant::now();
         Self {
             id,
@@ -603,7 +615,7 @@ impl RwLockActor {
     }
 
     /// `site` plus the phase label, when one has been set.
-    pub(super) fn describe(&self) -> String {
+    fn describe(&self) -> String {
         match self.phase {
             Some(phase) => format!("{} `{phase}`", self.site),
             None => self.site.to_string(),
@@ -613,14 +625,14 @@ impl RwLockActor {
 
 /// A released holder, kept so a free lock can still say who had it last.
 #[derive(Clone, Copy)]
-pub(super) struct ReleasedRwLockActor {
+struct ReleasedRwLockActor {
     actor: RwLockActor,
-    pub(super) released: crate::rt::Instant,
+    released: crate::rt::Instant,
 }
 
 struct TrackedRwLockWaiter<'a> {
-    pub(super) tracking: &'a std::sync::Mutex<TrackedRwLockState>,
-    pub(super) id: u64,
+    tracking: &'a std::sync::Mutex<TrackedRwLockState>,
+    id: u64,
 }
 
 impl Drop for TrackedRwLockWaiter<'_> {
@@ -633,25 +645,10 @@ impl Drop for TrackedRwLockWaiter<'_> {
     }
 }
 
-pub(super) struct TrackedReadGuard<'a, T> {
-    pub(super) value: tokio::sync::RwLockReadGuard<'a, T>,
-    pub(super) tracking: &'a std::sync::Mutex<TrackedRwLockState>,
-    pub(super) id: u64,
-}
-
-#[cfg(test)]
-impl<T> TrackedReadGuard<'_, T> {
-    /// Name the step this reader is at, without releasing it.
-    pub(super) fn retag(&self, phase: &'static str) {
-        let mut tracking = self
-            .tracking
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(actor) = tracking.readers.get_mut(&self.id) {
-            actor.phase = Some(phase);
-            actor.phase_since = crate::rt::Instant::now();
-        }
-    }
+pub struct TrackedReadGuard<'a, T> {
+    value: tokio::sync::RwLockReadGuard<'a, T>,
+    tracking: &'a std::sync::Mutex<TrackedRwLockState>,
+    id: u64,
 }
 
 impl<T> std::ops::Deref for TrackedReadGuard<'_, T> {
@@ -677,20 +674,20 @@ impl<T> Drop for TrackedReadGuard<'_, T> {
     }
 }
 
-pub(super) struct TrackedWriteGuard<'a, T> {
-    pub(super) value: tokio::sync::RwLockWriteGuard<'a, T>,
-    pub(super) tracking: &'a std::sync::Mutex<TrackedRwLockState>,
-    pub(super) id: u64,
+pub struct TrackedWriteGuard<'a, T> {
+    value: tokio::sync::RwLockWriteGuard<'a, T>,
+    tracking: &'a std::sync::Mutex<TrackedRwLockState>,
+    id: u64,
 }
 
 impl<T> TrackedWriteGuard<'_, T> {
     /// Name the step this writer is at, without releasing it.
     ///
     /// The hold's `since` is deliberately left alone, exactly as
-    /// [`DocumentsGuard::retag`] leaves the map's: the report's age is the age
+    /// `DocumentsGuard::retag` leaves the map's: the report's age is the age
     /// of the whole hold, and the phase clock says how long *this* step has
     /// taken.
-    pub(super) fn retag(&self, phase: &'static str) {
+    pub fn retag(&self, phase: &'static str) {
         let mut tracking = self
             .tracking
             .lock()
@@ -732,7 +729,8 @@ impl<T> Drop for TrackedWriteGuard<'_, T> {
 }
 
 impl<T> TrackedRwLock<T> {
-    pub(super) fn new(name: &'static str, value: T) -> Self {
+    #[must_use]
+    pub fn new(name: &'static str, value: T) -> Self {
         Self {
             value: RwLock::new(value),
             name,
@@ -740,13 +738,13 @@ impl<T> TrackedRwLock<T> {
         }
     }
 
-    pub(super) fn tracking(&self) -> std::sync::MutexGuard<'_, TrackedRwLockState> {
+    fn tracking(&self) -> std::sync::MutexGuard<'_, TrackedRwLockState> {
         self.tracking
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    pub(super) fn next_id(tracking: &mut TrackedRwLockState) -> u64 {
+    fn next_id(tracking: &mut TrackedRwLockState) -> u64 {
         let id = tracking.next_id;
         tracking.next_id = tracking.next_id.wrapping_add(1);
         id
@@ -802,7 +800,7 @@ impl<T> TrackedRwLock<T> {
     /// bare lock's `read` is. The uncontended path records nothing but the
     /// holder; a waiter is registered only when the acquire has to park.
     #[track_caller]
-    pub(super) fn read(&self) -> impl Future<Output = TrackedReadGuard<'_, T>> {
+    pub fn read(&self) -> impl Future<Output = TrackedReadGuard<'_, T>> {
         let site = std::panic::Location::caller();
         async move {
             if let Ok(value) = self.value.try_read() {
@@ -817,7 +815,7 @@ impl<T> TrackedRwLock<T> {
 
     /// Exclusive access, with the same fair queue as the bare lock's `write`.
     #[track_caller]
-    pub(super) fn write(&self) -> impl Future<Output = TrackedWriteGuard<'_, T>> {
+    pub fn write(&self) -> impl Future<Output = TrackedWriteGuard<'_, T>> {
         let site = std::panic::Location::caller();
         async move {
             if let Ok(value) = self.value.try_write() {
@@ -832,7 +830,7 @@ impl<T> TrackedRwLock<T> {
 
     /// Nonblocking shared access with the same holder attribution as `read`.
     #[track_caller]
-    pub(super) fn try_read(&self) -> Result<TrackedReadGuard<'_, T>, tokio::sync::TryLockError> {
+    pub fn try_read(&self) -> Result<TrackedReadGuard<'_, T>, tokio::sync::TryLockError> {
         let site = std::panic::Location::caller();
         self.value
             .try_read()
@@ -841,7 +839,8 @@ impl<T> TrackedRwLock<T> {
 
     /// Shared access from a blocking worker thread, never from a task.
     #[track_caller]
-    pub(super) fn blocking_read(&self) -> TrackedReadGuard<'_, T> {
+    #[must_use]
+    pub fn blocking_read(&self) -> TrackedReadGuard<'_, T> {
         let site = std::panic::Location::caller();
         if let Ok(value) = self.value.try_read() {
             return self.record_reader(value, site);
@@ -853,7 +852,7 @@ impl<T> TrackedRwLock<T> {
     }
 
     #[track_caller]
-    pub(super) fn try_write(&self) -> Result<TrackedWriteGuard<'_, T>, tokio::sync::TryLockError> {
+    pub fn try_write(&self) -> Result<TrackedWriteGuard<'_, T>, tokio::sync::TryLockError> {
         let site = std::panic::Location::caller();
         self.value
             .try_write()
@@ -862,7 +861,8 @@ impl<T> TrackedRwLock<T> {
 
     /// The stall line's clause for this lock: who holds it (or held it last),
     /// at which step, for how long, and who is queued behind them.
-    pub(super) fn contention(&self) -> String {
+    #[must_use]
+    pub fn contention(&self) -> String {
         let now = crate::rt::Instant::now();
         let tracking = self.tracking();
         let age = |since: crate::rt::Instant| now.duration_since(since).as_secs_f64();

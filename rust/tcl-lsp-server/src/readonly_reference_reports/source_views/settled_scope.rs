@@ -213,7 +213,7 @@ impl Backend {
         let Ok(table) = self.original_source_views.try_lock() else {
             return false;
         };
-        let Ok(index) = self.workspace_index.try_read() else {
+        let Ok(index) = self.session.workspace.workspace_index.try_read() else {
             return false;
         };
         table.current_revision() == Some(settlement.revision)
@@ -336,7 +336,7 @@ impl Backend {
             |_, ()| {
                 let _publication = self.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
-                let index = self.workspace_index.try_read().ok()?;
+                let index = self.session.workspace.workspace_index.try_read().ok()?;
                 (revision.is_none_or(|revision| table.current_revision() == Some(revision)) && views.iter().all(|view| {
                     table.contains_actual(view) && table.parent_chain_is_live(&view.draft)
                         && view.is_indexed(&index)

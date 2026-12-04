@@ -306,8 +306,14 @@ rust/tcl-lib-ticklecharts
 rust/tcl-lsp-it
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it
+rust/tcl-lsp-commands
+rust/tcl-lsp-diagnostics
+rust/tcl-lsp-documents
+rust/tcl-lsp-navigation
 rust/tcl-lsp-server
 rust/tcl-lsp-server-it
+rust/tcl-lsp-session
+rust/tcl-lsp-workspace
 rust/tcl-mcp
 rust/tcl-names
 rust/tcl-native-model
@@ -320,6 +326,7 @@ rust/tcl-registry
 rust/tcl-registry-it
 rust/tcl-runtime-api
 rust/tcl-sandbox
+rust/tcl-session
 rust/tcl-source
 rust/tcl-source-store
 rust/tcl-spec-hooks

@@ -162,8 +162,8 @@ impl Backend {
         // turn off ([`PolicyLayers::reported_disabled`]).
         let (disabled_sorted, mode) = if let Some(uri) = &parsed_uri {
             let layers = self.resolved_policy_layers(uri).await;
-            let config = self.resolved_db_config(uri).await;
-            let db = self.db.lock().await;
+            let config = self.session.database.resolved_db_config(uri).await;
+            let db = self.session.database.db.lock().await;
             (
                 layers.reported_disabled(config.disabled_diagnostics(&*db)),
                 config.non_ascii_mode(&*db),
@@ -208,7 +208,7 @@ impl Backend {
             "workspace_scan_max_files": workspace_scan_max_files,
             // Session-wide: whether the tool-environment explanation may be
             // shown (`tclLsp.notifications.environmentKind`).
-            "notifications_environment_kind": self.environment_notice.enabled(),
+            "notifications_environment_kind": self.session.environment_notice.enabled(),
             "spec_packs": spec_packs,
             "spec_packs_loaded": spec_packs_loaded,
             "spec_pack_publication": spec_pack_publication,
@@ -233,9 +233,9 @@ impl Backend {
         let contents = self.render_config_ini().await;
         let result = path.parent().map_or_else(
             || Err(std::io::Error::other("no config directory")),
-            |parent| self.store.create_dir_all(parent),
+            |parent| self.session.store.create_dir_all(parent),
         );
-        match result.and_then(|()| self.store.write(&path, contents.as_bytes())) {
+        match result.and_then(|()| self.session.store.write(&path, contents.as_bytes())) {
             // The rendered text comes back with the path. On a host whose
             // store is in memory there is no file for the user to open, so the
             // contents are the only useful half of the answer; natively it is

@@ -153,7 +153,7 @@ impl Backend {
             .collect::<Vec<_>>();
         {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .original_namespace_occurrences(symbol, uri.as_str())
@@ -220,7 +220,7 @@ impl Backend {
             .collect::<Vec<_>>();
         {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .original_namespace_occurrences(symbol, uri.as_str())
@@ -303,7 +303,7 @@ impl Backend {
         // the lock is held so the (possibly disk-reading) text lookups below
         // happen outside it.
         let descendants: Vec<(String, tcl_compiler::analyser::types::NamespaceRef)> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .namespace_declarations_qualified(cell, "")
@@ -379,7 +379,7 @@ impl Backend {
         let rehoming_guard = self.rehomed_index_guard().await?;
         let local = core_namespace_symbol::namespace_facts(analysis, cell);
         let facts = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut merged = local;
             let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
             for row in index
@@ -435,7 +435,7 @@ impl Backend {
                 .map(|span| (uri.as_str().to_owned(), span))
                 .collect();
         {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             targets.extend(
                 index
                     .namespace_refs_of(cell, "")

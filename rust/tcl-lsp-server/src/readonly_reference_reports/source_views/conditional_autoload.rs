@@ -122,9 +122,9 @@ impl Backend {
         }
         // Join actual configured-index discovery, as the ordinary library
         // request does, before retaining its resolver generation.
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         let (files, request_files, revision) = {
-            let resolver = self.package_resolver.read().await;
+            let resolver = self.session.workspace.package_resolver.read().await;
             let mut files = Vec::new();
             let mut request_files = Vec::new();
             for request in requests {
@@ -159,7 +159,7 @@ impl Backend {
             &providers,
             |views| {
                 Self::same_original_source_view_inventory(owners, views).then_some(())?;
-                let resolver = self.package_resolver.try_read().ok()?;
+                let resolver = self.session.workspace.package_resolver.try_read().ok()?;
                 (resolver.revision() == revision).then_some(())?;
                 let (publications, ancestors) = Self::original_source_view_labels(views)?;
                 let inventory =

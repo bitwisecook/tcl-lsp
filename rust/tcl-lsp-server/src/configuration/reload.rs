@@ -18,7 +18,7 @@
 
 //! The configuration pull and the coalesced reload a `didChangeConfiguration` burst runs.
 
-use tcl_ide_workspace::{config_ini, tcl_install as core_tcl_install};
+use tcl_session::config_ini;
 use tower_lsp_server::ls_types::{ConfigurationItem, MessageType, Uri};
 
 use super::folder_settings::parse_folder_config;
@@ -26,8 +26,8 @@ use super::folder_settings::signature_help_disabled_commands;
 use super::setting_parsers::{collapse_inlay_alias, normalize_config_payload, read_ini_layer};
 use super::{FolderConfig, PolicyLayers};
 use crate::Backend;
+use crate::client_sink::{CLIENT_REQUEST_TIMEOUT, Refresh, bounded_client_request};
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{CLIENT_REQUEST_TIMEOUT, FoldingRangeRefreshRequest, bounded_client_request};
 use crate::spec_packs::ReloadTrigger;
 use crate::uri_norm::DocumentPath as _;
 
@@ -69,7 +69,7 @@ impl Backend {
         // Whatever the client answered, the setting that decides whether a
         // notice may be shown is applied as far as it will be, so a notice
         // waiting on the first pull can decide.
-        self.environment_notice.mark_config_settled();
+        self.session.environment_notice.mark_config_settled();
         // Both applies can move a document's dialect: `apply_global_config`
         // rewrites the session `default_dialect`, and `apply_folder_configs`
         // replaces the per-folder `tclLsp.dialect` map.  Every already-open
@@ -107,7 +107,12 @@ impl Backend {
         &self,
         items: Vec<ConfigurationItem>,
     ) -> Result<Vec<serde_json::Value>, ()> {
-        match crate::rt::timeout(CLIENT_REQUEST_TIMEOUT, self.client.configuration(items)).await {
+        match crate::rt::timeout(
+            CLIENT_REQUEST_TIMEOUT,
+            self.session.client.configuration(items),
+        )
+        .await
+        {
             Ok(Ok(values)) => Ok(values),
             Ok(Err(_)) => Err(()),
             Err(_elapsed) => {
@@ -117,7 +122,10 @@ impl Backend {
                     CLIENT_REQUEST_TIMEOUT.as_secs()
                 );
                 eprintln!("{message}");
-                self.client.log_message(MessageType::WARNING, message).await;
+                self.session
+                    .client
+                    .log_message(MessageType::WARNING, message)
+                    .await;
                 Err(())
             }
         }
@@ -151,8 +159,8 @@ impl Backend {
         // and the project `.tcl-lsp.ini` `[project]` (highest), applying the
         // documented precedence and merge rules.
         let global_ini = read_ini_layer(
-            self.store.as_ref(),
-            core_tcl_install::user_config_path(),
+            self.session.store.as_ref(),
+            config_ini::user_config_path(),
             config_ini::Layer::Global,
         );
         let folders = self.workspace_folder_urls().await;
@@ -160,11 +168,11 @@ impl Backend {
         // story for a single-root workspace; per-folder applies below refine
         // the analyser knobs for multi-root).
         let primary_project = read_ini_layer(
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             folders
                 .first()
                 .and_then(|f| f.document_path().map(std::borrow::Cow::into_owned))
-                .map(|root| core_tcl_install::project_config_path(&root)),
+                .map(|root| config_ini::project_config_path(&root)),
             config_ini::Layer::Project,
         );
         // Collapse the legacy `features.inlayHints` alias to `inlayTypeHints`
@@ -205,17 +213,15 @@ impl Backend {
                     .zip(values)
                     .filter_map(|(folder, editor_cfg)| {
                         let project = read_ini_layer(
-                            self.store.as_ref(),
+                            self.session.store.as_ref(),
                             folder
                                 .document_path()
                                 .map(std::borrow::Cow::into_owned)
-                                .map(|root| core_tcl_install::project_config_path(&root)),
+                                .map(|root| config_ini::project_config_path(&root)),
                             config_ini::Layer::Project,
                         );
-                        let merged = config_ini::merge_settings(
-                            &config_ini::merge_settings(&global_ini, &editor_cfg),
-                            &project,
-                        );
+                        let (_, merged) =
+                            config_ini::merge_settings_stack(&global_ini, &editor_cfg, &project);
                         parse_folder_config(&merged).map(|mut fc| {
                             let layers = PolicyLayers {
                                 global: global_ini.clone(),
@@ -258,8 +264,8 @@ impl Backend {
         &self,
         layers: &PolicyLayers,
     ) -> DocumentSourceResult<()> {
-        let global_editor = config_ini::merge_settings(&layers.global, &layers.editor);
-        let merged = config_ini::merge_settings(&global_editor, &layers.project);
+        let (global_editor, merged) =
+            config_ini::merge_settings_stack(&layers.global, &layers.editor, &layers.project);
         *self.policy_layers.lock().await = layers.clone();
         self.apply_global_config_with_signature_fallback(&merged, &global_editor)
             .await?;
@@ -389,11 +395,9 @@ impl Backend {
         // `features.folding` off) would otherwise leave stale folding ranges /
         // code lenses on screen.  Ask the client to refresh them.  Best-effort:
         // a client without refresh support rejects the request, which is
-        // harmless.  `foldingRange/refresh` (LSP 3.18) is not in ls-types, so it
-        // is sent through a locally-defined request type.
-        let _ = bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-            .await;
-        let _ = bounded_client_request(self.client.code_lens_refresh()).await;
+        // harmless.
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::CodeLens)).await;
 
         Ok(())
     }

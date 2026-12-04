@@ -55,6 +55,7 @@ async fn backend_holding(row: &Row, layers: &PolicyLayers) -> (Backend, Uri, Str
     let mut doc = DocumentState::new(text.clone(), row.dialect.to_owned());
     doc.decode_report = decode;
     backend
+        .session
         .documents
         .lock("truth-table")
         .await

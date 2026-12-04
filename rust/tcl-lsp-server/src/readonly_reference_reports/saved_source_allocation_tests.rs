@@ -30,7 +30,7 @@ async fn saved_images_share_only_the_original_admission_and_byte_allocations() {
         "/factory-source-image-allocations.tcl",
         b"proc p {} {}\n".to_vec(),
     );
-    backend.state_mut_for_test().store = store;
+    backend.state_mut_for_test().session.store = store;
     let first = backend.read_document(&uri).await.unwrap().unwrap();
     let shared_first = first.clone();
     let independent = backend.read_document(&uri).await.unwrap().unwrap();

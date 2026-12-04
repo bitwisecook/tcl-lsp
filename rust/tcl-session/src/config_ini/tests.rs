@@ -18,9 +18,13 @@
 
 //! Unit tests for INI config-file parsing and layer merging.
 
-use super::*;
+use super::{
+    Layer, PROJECT_CONFIG_FILENAME, config_path_for, invocation_layer, library_paths_from_ini,
+    merge_settings, merge_settings_stack, project_config_path, project_layer_at, project_layer_for,
+    project_root_for, settings_from_ini,
+};
 use serde_json::json;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn global_section_top_level_keys() {
@@ -157,24 +161,25 @@ impl Drop for ScratchDir {
     }
 }
 
-/// Only a missing file is an absent layer; a file that exists but cannot be
-/// read is an error the caller reports, never a silent "no layer".
 #[test]
 fn only_a_missing_file_is_an_absent_layer() {
     let dir = ScratchDir::new("absent");
-    let missing = dir.0.join("config.ini");
-    assert!(matches!(read_layer_file(&missing, Layer::Global), Ok(None)));
+    let root = dir.0.canonicalize().expect("canonical");
+    let document = root.join("a.tcl");
+    let config = project_config_path(&root);
+    assert_eq!(project_layer_at(&root), None);
+    assert_ne!(project_root_for(&document).as_deref(), Some(root.as_path()));
 
-    std::fs::write(&missing, "[diagnostics]\ndisabled = W210\n").expect("write");
-    let read = read_layer_file(&missing, Layer::Global).expect("readable");
-    assert_eq!(read, Some(json!({ "diagnostics": { "W210": false } })));
+    std::fs::write(&config, "[diagnostics]\ndisabled = W210\n").expect("write");
+    assert_eq!(
+        project_layer_at(&root),
+        Some(json!({ "diagnostics": { "W210": false } }))
+    );
 
-    let shaped_like_a_directory = dir.0.join("dir.ini");
-    std::fs::create_dir_all(&shaped_like_a_directory).expect("dir");
-    let err = read_layer_file(&shaped_like_a_directory, Layer::Global)
-        .expect_err("a directory is not an absent file");
-    assert_ne!(err.kind(), std::io::ErrorKind::NotFound);
-    assert_eq!(read_layer(&shaped_like_a_directory, Layer::Global), None);
+    std::fs::remove_file(&config).expect("remove file");
+    std::fs::create_dir(&config).expect("directory at the config path");
+    assert_eq!(project_root_for(&document).as_deref(), Some(root.as_path()));
+    assert_eq!(project_layer_at(&root), None);
 }
 
 /// A `.tcl-lsp.ini` that exists but cannot be read ends the project walk:
@@ -184,12 +189,12 @@ fn only_a_missing_file_is_an_absent_layer() {
 fn an_unreadable_project_file_ends_the_walk() {
     let dir = ScratchDir::new("walk");
     std::fs::write(
-        dir.0.join(crate::tcl_install::PROJECT_CONFIG_FILENAME),
+        dir.0.join(PROJECT_CONFIG_FILENAME),
         "[diagnostics]\ndisabled = W112\n",
     )
     .expect("outer project file");
     let inner = dir.0.join("inner");
-    std::fs::create_dir_all(inner.join(crate::tcl_install::PROJECT_CONFIG_FILENAME))
+    std::fs::create_dir_all(inner.join(PROJECT_CONFIG_FILENAME))
         .expect("a directory named like the project file");
     let file = inner.join("a.tcl");
     std::fs::write(&file, "puts ok\n").expect("document");
@@ -421,17 +426,17 @@ fn workspace_scan_project_ini_beats_the_editor_layer() {
     let global = settings_from_ini("[workspaceScan]\nmax_files = 100\n", Layer::Global);
     let editor = json!({ "workspaceScan": { "maxFiles": 500 } });
     let project = settings_from_ini("[workspaceScan]\nmax_files = 9000\n", Layer::Project);
-    let merged = merge_settings(&merge_settings(&global, &editor), &project);
+    let (_, merged) = merge_settings_stack(&global, &editor, &project);
     assert_eq!(
         merged["workspaceScan"]["maxFiles"],
         json!(9000),
         "project .tcl-lsp.ini wins over the editor value: {merged}"
     );
     // With no project file the editor layer wins over the global config.ini.
-    let no_project = merge_settings(&merge_settings(&global, &editor), &json!({}));
+    let (_, no_project) = merge_settings_stack(&global, &editor, &json!({}));
     assert_eq!(no_project["workspaceScan"]["maxFiles"], json!(500));
     // With neither, the global config.ini is what applies.
-    let global_only = merge_settings(&merge_settings(&global, &json!({})), &json!({}));
+    let (_, global_only) = merge_settings_stack(&global, &json!({}), &json!({}));
     assert_eq!(global_only["workspaceScan"]["maxFiles"], json!(100));
 }
 
@@ -559,7 +564,11 @@ fn merge_precedence_global_then_editor_then_project() {
     let global = json!({"dialect": "tcl8.5", "optimiser": {"enabled": true}});
     let editor = json!({"dialect": "tcl8.6"});
     let project = json!({"dialect": "tcl9.0", "optimiser": {"profile": "full"}});
-    let merged = merge_settings(&merge_settings(&global, &editor), &project);
+    let (without_project, merged) = merge_settings_stack(&global, &editor, &project);
+    assert_eq!(
+        without_project,
+        json!({"dialect": "tcl8.6", "optimiser": {"enabled": true}})
+    );
     assert_eq!(merged["dialect"], json!("tcl9.0"), "project wins");
     assert_eq!(
         merged["optimiser"]["enabled"],
@@ -570,6 +579,21 @@ fn merge_precedence_global_then_editor_then_project() {
         merged["optimiser"]["profile"],
         json!("full"),
         "project adds"
+    );
+
+    let invocation = invocation_layer(&["W210"], &["W242"], "diagnostics");
+    let (without_project, merged) = merge_settings_stack(
+        &json!({"diagnostics": {"W210": true, "W242": false, "W120": false}}),
+        &invocation,
+        &json!({"diagnostics": {"W242": false}}),
+    );
+    assert_eq!(
+        without_project["diagnostics"],
+        json!({"W210": false, "W242": true, "W120": false})
+    );
+    assert_eq!(
+        merged["diagnostics"],
+        json!({"W210": false, "W242": false, "W120": false})
     );
 }
 
@@ -620,5 +644,170 @@ fn iruleslx_sections_are_absent_when_unconfigured_or_empty() {
     assert_eq!(
         settings_from_ini("[iruleslx.rules]\np = x\n", Layer::Project)["iruleslx"]["rules"],
         json!({"p": ["x"]})
+    );
+}
+
+#[test]
+fn library_paths_from_ini_multiline_and_comma_forms() {
+    // Newline list with configparser indented continuation, [global] section.
+    let global = "[global]\n\
+                  libraryPaths =\n\
+                  \x20   /opt/tcl-extras/lib\n\
+                  \x20   /home/me/tcl-stubs\n\
+                  \n\
+                  [features]\n\
+                  hover = true\n";
+    assert_eq!(
+        library_paths_from_ini(global, "global"),
+        vec!["/opt/tcl-extras/lib", "/home/me/tcl-stubs"]
+    );
+    // The [project] section is not the [global] one.
+    assert_eq!(
+        library_paths_from_ini(global, "project"),
+        [] as [std::string::String; 0]
+    );
+
+    // One-line comma form.
+    let project = "[project]\nlibraryPaths = /a/lib, /b/lib\n";
+    assert_eq!(
+        library_paths_from_ini(project, "project"),
+        vec!["/a/lib", "/b/lib"]
+    );
+
+    // Inline single path.
+    let one = "[global]\nlibraryPaths = /only/one\n";
+    assert_eq!(library_paths_from_ini(one, "global"), vec!["/only/one"]);
+
+    // Absent key.
+    assert_eq!(
+        library_paths_from_ini("[global]\ndialect = tcl9.0\n", "global"),
+        [] as [std::string::String; 0]
+    );
+}
+
+#[test]
+fn config_path_precedence_is_platform_native() {
+    use std::ffi::OsStr;
+    // XDG_CONFIG_HOME wins on every platform.
+    assert_eq!(
+        config_path_for(
+            Some(OsStr::new("/x/xdg")),
+            None,
+            Some(OsStr::new("/home/me")),
+            false,
+            false,
+            false,
+        ),
+        Some(PathBuf::from("/x/xdg/tcl-lsp/config.ini"))
+    );
+    // Linux/BSD/WSL → ~/.config.
+    assert_eq!(
+        config_path_for(
+            None,
+            None,
+            Some(OsStr::new("/home/me")),
+            false,
+            false,
+            false
+        ),
+        Some(PathBuf::from("/home/me/.config/tcl-lsp/config.ini"))
+    );
+    // macOS → ~/Library/Application Support.
+    assert_eq!(
+        config_path_for(
+            None,
+            None,
+            Some(OsStr::new("/Users/me")),
+            false,
+            true,
+            false
+        ),
+        Some(PathBuf::from(
+            "/Users/me/Library/Application Support/tcl-lsp/config.ini"
+        ))
+    );
+    // Windows → %APPDATA% (build the expected via `join` so the path
+    // separator matches the test host).
+    let appdata = r"C:\Users\me\AppData\Roaming";
+    assert_eq!(
+        config_path_for(None, Some(OsStr::new(appdata)), None, true, false, false),
+        Some(PathBuf::from(appdata).join("tcl-lsp").join("config.ini"))
+    );
+    // Windows under MSYS2 / Cygwin (`MSYSTEM` set) → XDG `~/.config`, NOT
+    // %APPDATA% — even when APPDATA is present.
+    assert_eq!(
+        config_path_for(
+            None,
+            Some(OsStr::new(appdata)),
+            Some(OsStr::new("/home/me")),
+            true,
+            false,
+            true,
+        ),
+        Some(PathBuf::from("/home/me/.config/tcl-lsp/config.ini"))
+    );
+    // Empty XDG is ignored (falls through to HOME).
+    assert_eq!(
+        config_path_for(
+            Some(OsStr::new("")),
+            None,
+            Some(OsStr::new("/home/me")),
+            false,
+            false,
+            false,
+        ),
+        Some(PathBuf::from("/home/me/.config/tcl-lsp/config.ini"))
+    );
+}
+
+#[test]
+fn project_config_path_is_dot_tcl_lsp_ini() {
+    let root = Path::new("/ws/project");
+    assert_eq!(
+        project_config_path(root),
+        PathBuf::from("/ws/project/.tcl-lsp.ini")
+    );
+}
+
+#[test]
+fn library_paths_share_effective_ini_continuation_and_opaque_data() {
+    let content = "[global]\nlibraryPaths =\n    C:\\Tcl Libraries\\lib\n    /opt/a=b/lib\n    # ignored comment\n    ; ignored comment\n    scheme:opaque=value\n\n    /last path\ndialect = tcl9.0\n";
+    let paths = library_paths_from_ini(content, "global");
+    assert_eq!(
+        paths,
+        vec![
+            "C:\\Tcl Libraries\\lib",
+            "/opt/a=b/lib",
+            "scheme:opaque=value",
+            "/last path"
+        ]
+    );
+    let settings = settings_from_ini(content, Layer::Global);
+    assert_eq!(settings["libraryPaths"], serde_json::json!(paths));
+    assert_eq!(settings["dialect"], "tcl9.0");
+}
+
+#[test]
+fn library_paths_keep_shared_section_key_and_single_line_rules() {
+    let content = "libraryPaths = /outside\n[other]\nlibraryPaths = /other\n[ global ]\nlibraryPathsExtra = /wrong-key\nlibraryPaths: /first, /second\nlibraryPaths = /duplicate-key\n[global]\nlibraryPaths = /duplicate-section\n[project]\nlibraryPaths = /project with spaces\n";
+    assert_eq!(
+        library_paths_from_ini(content, "global"),
+        vec!["/first", "/second"]
+    );
+    assert_eq!(
+        library_paths_from_ini(content, "project"),
+        vec!["/project with spaces"]
+    );
+    assert_eq!(library_paths_from_ini(content, "other"), vec!["/other"]);
+    assert_eq!(
+        library_paths_from_ini(content, "absent"),
+        [] as [std::string::String; 0]
+    );
+    assert_eq!(
+        library_paths_from_ini(
+            "[global]\n# libraryPaths = /comment\nlibraryPathsExtra = /wrong\n",
+            "global"
+        ),
+        [] as [std::string::String; 0]
     );
 }

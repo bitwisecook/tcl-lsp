@@ -90,7 +90,7 @@ impl Backend {
             .capture_logical_declaration_targets(&call, targets)
             .await?;
         self.with_current_declaration_sources(caller, selected, epoch, |uri, document, _, span| {
-            let resolver = self.package_resolver.try_read().ok()?;
+            let resolver = self.session.workspace.package_resolver.try_read().ok()?;
             if resolver_revision.is_some_and(|revision| resolver.revision() != revision) {
                 return None;
             }
@@ -155,7 +155,7 @@ impl Backend {
         };
         let selected = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let Some(request) = index.logical_variable_location_for_occurrence(
                 caller.0.as_str(),
                 &caller.1.text,
@@ -235,7 +235,7 @@ impl Backend {
         };
         let (request, locations, parents) = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let Some(request) = index.logical_namespace_location_at(
                 caller.0.as_str(),
                 &caller.1.text,
@@ -331,7 +331,7 @@ impl Backend {
         }
         let selected = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if let Some(selected) = index.logical_class_member_targets_at(
                 caller.0.as_str(),
                 &caller.1.text,
@@ -487,7 +487,7 @@ impl Backend {
         offset: u32,
     ) -> DocumentSourceResult<Option<LogicalIndexedDefinitionTargets>> {
         let _rehoming = self.rehomed_index_guard().await?;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let Some(call) = index.logical_command_call_at(uri.as_str(), source, analysis, offset)
         else {
             return Ok(None);

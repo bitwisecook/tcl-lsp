@@ -90,7 +90,7 @@ impl Backend {
             path,
             text: &doc.text,
         };
-        let ctx = core_ilx::IlxContext::new(registry.facts(), self.store.as_ref())
+        let ctx = core_ilx::IlxContext::new(registry.facts(), self.session.store.as_ref())
             .with_analysis(&analysis)
             .with_open_documents(&open)
             .with_plugins(&plugins);
@@ -153,7 +153,7 @@ impl Backend {
             path: &path,
             text: &doc.text,
         };
-        let store = self.store.as_ref();
+        let store = self.session.store.as_ref();
         let mut open = self.open_document_texts().await;
         // Which end of the relation the cursor is on decides which dialect's
         // registry reads the *rule* files — and which declarations apply — so
@@ -301,7 +301,7 @@ impl Backend {
         let mut open = self.open_document_texts().await;
         if !core_ilx::is_extension_entry(
             &path,
-            core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
+            core_ilx::IlxFiles::new(self.session.store.as_ref()).with_open_documents(&open),
         ) {
             return None;
         }
@@ -320,7 +320,8 @@ impl Backend {
             core_ilx::IlxContext {
                 registry: registry.facts(),
                 analysis: None,
-                files: core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
+                files: core_ilx::IlxFiles::new(self.session.store.as_ref())
+                    .with_open_documents(&open),
                 plugins: &plugins,
             },
         );
@@ -328,7 +329,7 @@ impl Backend {
         let ctx = core_ilx::IlxContext {
             registry: registry.facts(),
             analysis: None,
-            files: core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
+            files: core_ilx::IlxFiles::new(self.session.store.as_ref()).with_open_documents(&open),
             plugins: &plugins,
         };
         let mut found = core_ilx::references_from_registration(document, ctx, &registration);
@@ -418,7 +419,7 @@ impl Backend {
         let mut rules = Vec::new();
         let mut texts = HashMap::new();
         {
-            let docs = self.documents.lock("open_document_texts").await;
+            let docs = self.session.documents.lock("open_document_texts").await;
             texts.reserve(docs.len());
             for (uri, doc) in docs.iter() {
                 let Some(path) = uri.document_path() else {
