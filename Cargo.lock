@@ -7585,8 +7585,10 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-ide-assist",
+ "tcl-ide-f5",
  "tcl-ide-model",
  "tcl-ide-names",
+ "tcl-ide-symbols",
  "tcl-lexer",
  "tcl-lsp-session",
 ]

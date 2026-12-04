@@ -19,8 +19,10 @@
 //! LSP response shapes produced by navigation.
 
 use ls_types::{DocumentSymbolResponse, FoldingRangeKind, Position, SymbolKind};
+use tcl_ide_model::positions::LspRange;
 use tcl_ide_symbols::document_symbols::{self as core_symbols, SymbolKind as CoreSymbolKind};
 use tcl_ide_symbols::folding::{FoldKind, FoldingRange};
+use tcl_ide_symbols::selection_range::SelectionRange;
 use tcl_lsp_navigation::document_features::{document_symbol_response, folding_response};
 use tcl_lsp_navigation::responses::materialise_selection_range;
 
@@ -194,4 +196,18 @@ fn materialise_selection_range_none_falls_back_to_cursor() {
     // the handler substitutes a degenerate range at the cursor so the
     // position is never dropped.
     assert!(materialise_selection_range(&[]).is_none());
+}
+
+#[test]
+fn materialise_selection_range_refuses_an_unknown_parent() {
+    let chain = [SelectionRange {
+        range: LspRange {
+            start_line: 0,
+            start_character: 0,
+            end_line: 0,
+            end_character: 1,
+        },
+        parent_index: Some(1),
+    }];
+    assert!(materialise_selection_range(&chain).is_none());
 }

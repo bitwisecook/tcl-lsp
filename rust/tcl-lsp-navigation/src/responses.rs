@@ -81,9 +81,7 @@ pub fn lift_completion_item(item: CoreCompletionItem, line: u32) -> CompletionIt
 /// pointing at its parent index; the LSP wire shape recurses
 /// outward via `parent: Option<Box<SelectionRange>>`.
 ///
-/// # Panics
-///
-/// Panics if a parent index falls outside the supplied chain.
+/// An empty chain or an invalid parent index yields no selection range.
 #[must_use]
 pub fn materialise_selection_range(
     chain: &[core_selection_range::SelectionRange],
@@ -97,12 +95,13 @@ pub fn materialise_selection_range(
     // Process in reverse (outermost first) so each link's
     // parent — at a higher index — is already populated.
     for (i, link) in chain.iter().enumerate().rev() {
-        let parent_box = link
-            .parent_index
-            .and_then(|p| wrapped[p].clone().map(Box::new));
+        let parent = match link.parent_index {
+            Some(parent) => Some(Box::new(wrapped.get(parent)?.as_ref()?.clone())),
+            None => None,
+        };
         wrapped[i] = Some(SelectionRange {
             range: lift_lsp_range(link.range),
-            parent: parent_box,
+            parent,
         });
     }
     wrapped.into_iter().next().flatten()
