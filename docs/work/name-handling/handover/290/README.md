@@ -531,3 +531,17 @@ original source views. The transport retains source admission, fallback
 and the final source and index checks before it returns locations. It
 supplies the partial definition groups lazily, preserving the original
 order of checks.
+
+On 4 December 2026, workspace Clippy passed with warnings denied at
+`e71623e9d`, and all 50 `make xtask-gates` checks passed with no newly
+failing gates. The crate-layer generator left `deny.toml` byte-identical
+with 359 crates, 320 generated bans and 48 exceptions. The checkpoint
+is on `work`. Its native integration comparison uses pinned Tclsh and
+Jim plus both runtimes built from the checkpoint.
+
+The workspace crate now constructs and updates the external SpecTcl and
+pack-extension watchers. The host provides the current capability and
+canonical URI adapter under the existing reload guard. The session owns
+the 50 ms semantic-token refresh scheduler, duplicate refresh suppression
+and per-URI convergence claims. The server still computes token data and
+checks whether the result can be published.

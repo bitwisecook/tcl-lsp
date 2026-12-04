@@ -85,8 +85,7 @@ impl SemanticTokensRefreshReason {
 /// Every reason that rode along is named, `+`-joined in declaration order, so
 /// the marker never attributes a coalesced fire to whichever ask happened to
 /// win the race to schedule it. An empty set cannot reach the marker (a fire is
-/// only scheduled by an ask), but is rendered rather than asserted on: a
-/// diagnostic line must never be the thing that panics the server.
+/// only scheduled by an ask). Release builds can still render an empty set.
 fn describe_refresh_reasons(bits: u8) -> String {
     let named: Vec<&str> = [
         SemanticTokensRefreshReason::Convergence,
@@ -96,6 +95,7 @@ fn describe_refresh_reasons(bits: u8) -> String {
     .filter(|reason| bits & reason.bit() != 0)
     .map(SemanticTokensRefreshReason::label)
     .collect();
+    debug_assert!(!named.is_empty(), "a scheduled refresh has a reason");
     if named.is_empty() {
         return "none".to_owned();
     }
@@ -384,15 +384,5 @@ impl TokenState {
     /// gets at most one ask per distinct stream.
     pub async fn rearm_enriched_refresh(&self, uri: &Uri) {
         self.semantic_tokens_refresh_asked.lock().await.remove(uri);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::describe_refresh_reasons;
-
-    #[test]
-    fn empty_refresh_reason_set_renders_as_none() {
-        assert_eq!(describe_refresh_reasons(0), "none");
     }
 }

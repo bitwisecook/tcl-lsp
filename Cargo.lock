@@ -7694,6 +7694,7 @@ name = "tcl-lsp-workspace"
 version = "0.1.0"
 dependencies = [
  "ls-types",
+ "serde_json",
  "tcl-binding",
  "tcl-compiler",
  "tcl-dialect",

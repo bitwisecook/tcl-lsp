@@ -22,7 +22,11 @@ use std::future::{Future, ready};
 use std::time::Duration;
 
 use futures_util::{SinkExt as _, StreamExt as _};
-use ls_types::{InitializeParams, InitializeResult};
+use ls_types::{
+    DidOpenTextDocumentParams, InitializeParams, InitializeResult, PartialResultParams,
+    SemanticTokensDeltaParams, SemanticTokensFullDeltaResult, SemanticTokensParams,
+    SemanticTokensResult, TextDocumentIdentifier, TextDocumentItem, WorkDoneProgressParams,
+};
 use serde_json::{Value, json};
 use tcl_lsp_session::token_refresh::{
     EnrichedDelivery, SemanticTokensRefreshReason, refresh_if_coalesced,
@@ -86,10 +90,8 @@ async fn expect_refresh(socket: &mut ClientSocket, reasons: &str) {
         .unwrap();
 }
 
-/// Direct unit coverage of `SemanticTokensRefreshCtx::deliver_if_changed`
-/// — the detached continuation's only logic. It must never write the
-/// shared cache (only a served `full`/`full/delta` response does that),
-/// regardless of whether the landed result matches what is cached.
+/// Detached refreshes leave the last served token stream available as a
+/// `semanticTokens/full/delta` baseline.
 #[tokio::test]
 async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
     let backend = test_backend();
@@ -99,73 +101,84 @@ async fn semantic_tokens_refresh_ctx_never_mutates_the_cache() {
         .tokens
         .refresh_context(&backend.session.client);
 
-    // No cache entry yet: "changed" (there is nothing to match), but still
-    // must not write the cache itself.
+    let detached = [0, 0, 1, 0, 0];
     assert_eq!(
-        ctx.deliver_if_changed(&uri, &[1, 2, 3]).await,
+        ctx.deliver_if_changed(&uri, &detached).await,
         EnrichedDelivery::RefreshRequested,
         "a missing served entry must request a refresh",
     );
-    assert!(
-        backend
-            .session
-            .tokens
-            .last_semantic_tokens
-            .lock()
-            .await
-            .get(&uri)
-            .is_none(),
-        "deliver_if_changed must never write the semantic-tokens cache",
+    assert_eq!(
+        ctx.deliver_if_changed(&uri, &detached).await,
+        EnrichedDelivery::RefreshSuppressed,
+        "the first detached computation did not serve tokens",
     );
 
-    // Seed a cache entry as if a coarse response had just been served,
-    // then land an enriched result that matches it exactly.
     backend
-        .session
-        .tokens
-        .last_semantic_tokens
-        .lock()
+        .did_open(DidOpenTextDocumentParams {
+            text_document: TextDocumentItem::new(
+                uri.clone(),
+                "tcl".to_owned(),
+                1,
+                "set value 1\n".to_owned(),
+            ),
+        })
+        .await;
+    let document = TextDocumentIdentifier { uri: uri.clone() };
+    let Some(SemanticTokensResult::Tokens(served)) = backend
+        .semantic_tokens_full(SemanticTokensParams {
+            text_document: document.clone(),
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        })
         .await
-        .insert(uri.clone(), ("coarse-result-id".to_owned(), vec![1, 2, 3]));
+        .expect("full tokens request succeeds")
+    else {
+        panic!("the opened document must serve full tokens");
+    };
+    let packed = served
+        .data
+        .iter()
+        .flat_map(|token| {
+            [
+                token.delta_line,
+                token.delta_start,
+                token.length,
+                token.token_type,
+                token.token_modifiers_bitset,
+            ]
+        })
+        .collect::<Vec<_>>();
     assert_eq!(
-        ctx.deliver_if_changed(&uri, &[1, 2, 3]).await,
+        ctx.deliver_if_changed(&uri, &packed).await,
         EnrichedDelivery::ComparedEqual,
         "a matching detached stream must be reported distinctly",
     );
-    assert_eq!(
-        backend
-            .session
-            .tokens
-            .last_semantic_tokens
-            .lock()
-            .await
-            .get(&uri)
-            .cloned(),
-        Some(("coarse-result-id".to_owned(), vec![1, 2, 3])),
-        "an unchanged landed result must leave the served cache entry \
-             exactly as it was",
-    );
 
-    // A landed result that differs from what was served: still must not
-    // overwrite the cache — only the next served response does that.
+    let mut changed = packed.clone();
+    changed.extend_from_slice(&[1, 0, 1, 0, 0]);
     assert_eq!(
-        ctx.deliver_if_changed(&uri, &[9, 9, 9]).await,
+        ctx.deliver_if_changed(&uri, &changed).await,
         EnrichedDelivery::RefreshRequested,
         "a changed stream must report its refresh request",
     );
     assert_eq!(
-        backend
-            .session
-            .tokens
-            .last_semantic_tokens
-            .lock()
-            .await
-            .get(&uri)
-            .cloned(),
-        Some(("coarse-result-id".to_owned(), vec![1, 2, 3])),
-        "deliver_if_changed must not overwrite the cache even when the \
-             landed result differs from what was served",
+        ctx.deliver_if_changed(&uri, &packed).await,
+        EnrichedDelivery::ComparedEqual,
+        "a detached computation must leave the served stream in place",
     );
+    let delta = backend
+        .semantic_tokens_full_delta(SemanticTokensDeltaParams {
+            text_document: document,
+            previous_result_id: served.result_id.expect("full tokens have a result id"),
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        })
+        .await
+        .expect("delta tokens request succeeds");
+    assert!(matches!(
+        delta,
+        Some(SemanticTokensFullDeltaResult::TokensDelta(_))
+    ));
 }
 
 /// The converge → refresh → re-request cycle must terminate.
