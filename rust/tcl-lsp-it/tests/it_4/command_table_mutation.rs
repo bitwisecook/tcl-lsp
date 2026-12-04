@@ -70,8 +70,9 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::definition::definition;
 use tcl_ide_nav::references::references;
-use tcl_lsp_core::definition::{LspRange, definition};
 
 fn analyse(source: &str) -> AnalysisResult {
     let mut a = Analyser::new();

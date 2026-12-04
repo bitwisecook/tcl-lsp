@@ -89,11 +89,12 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::declaration::declaration;
+use tcl_ide_nav::definition::definition;
 use tcl_ide_nav::implementation::implementation;
 use tcl_ide_nav::type_definition::type_definition;
 use tcl_ide_nav::type_hierarchy::{TypeHierarchyItem, prepare as prepare_type_hierarchy};
-use tcl_lsp_core::definition::{LspRange, definition};
 use tcl_registry::CommandRegistry;
 
 /// Build an analysis exactly the way the existing port files do.

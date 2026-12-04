@@ -548,9 +548,10 @@ oo::class create widget {
 mod bindings {
     use tcl_compiler::analyser::AnalysisResult;
     use tcl_ide_assist::hover::hover;
+    use tcl_ide_model::positions::LspRange;
+    use tcl_ide_nav::definition::definition;
     use tcl_ide_nav::references::references;
     use tcl_lexer::{LineIndex, Span, Utf16Col};
-    use tcl_lsp_core::definition::{LspRange, definition};
 
     fn byte_spans(source: &str, index: &LineIndex, ranges: Vec<LspRange>) -> Vec<Span> {
         ranges

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_lsp_core::{profile_for_dialect, registry_for_dialect_profile};
+use tcl_catalogue::{profile_for_dialect, registry_for_dialect_profile};
 
 /// The `tk` ingress leg.
 ///

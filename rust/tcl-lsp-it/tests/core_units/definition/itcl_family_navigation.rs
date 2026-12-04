@@ -18,8 +18,8 @@
 
 use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 use tcl_lib_itcl::ITCL_GRAMMAR;
-use tcl_lsp_core::definition::itcl_class_proc_target_at;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 use tcl_registry::definer::{DefinerFamily, DefinitionBodyGrammar};

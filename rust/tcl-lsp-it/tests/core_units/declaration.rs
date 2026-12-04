@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_nav::declaration::declaration;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
-use tcl_lsp_core::definition::{LspRange, span_to_range};
 use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str) -> AnalysisResult {

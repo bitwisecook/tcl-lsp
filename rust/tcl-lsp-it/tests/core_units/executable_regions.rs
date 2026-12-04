@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lsp_core::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
+use tcl_ide_model::source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
 
 #[test]
 fn checked_potential_source_retains_complete_nested_and_empty_inventories() {

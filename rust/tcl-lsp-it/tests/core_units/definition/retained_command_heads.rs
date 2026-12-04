@@ -17,8 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_names::call_resolution::command_head_and_namespace_at;
+use tcl_ide_nav::definition::definition;
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::definition::{LspRange, command_head_and_namespace_at, definition};
 
 fn logical_procedure_navigation_analysis(source: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

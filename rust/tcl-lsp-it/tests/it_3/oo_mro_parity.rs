@@ -48,8 +48,9 @@
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::hover::hover;
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_nav::definition::definition;
 use tcl_ide_nav::references::references;
-use tcl_lsp_core::definition::{LspRange, definition};
 use tcl_registry::CommandRegistry;
 
 #[path = "../core_units/fixtures/document_symbols.rs"]

@@ -21,9 +21,10 @@
 //! visibility, result, purity and nominal completion candidates.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::{LspRange, span_to_range};
+use tcl_ide_nav::definition::definition;
 use tcl_ide_nav::references::references;
 use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::definition::{LspRange, definition, span_to_range};
 
 fn analyse(source: &str) -> AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")

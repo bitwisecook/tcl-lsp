@@ -306,8 +306,9 @@ mod retained_procedure_definitions;
 
 mod counted_class_navigation {
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_ide_model::positions::{LspRange, span_to_range};
+    use tcl_ide_nav::definition::definition;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::definition::{LspRange, definition, span_to_range};
 
     fn analyse(source: &str) -> AnalysisResult {
         Analyser::new().analyse(source, "tcl8.6")
@@ -406,8 +407,9 @@ mod variable_navigation;
 mod next_dispatch_context {
     use std::sync::Arc;
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_ide_model::positions::{LspRange, span_to_range};
+    use tcl_ide_nav::definition::definition;
     use tcl_lexer::LineIndex;
-    use tcl_lsp_core::definition::{LspRange, definition, span_to_range};
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn analyse(source: &str, environment: &str) -> AnalysisResult {

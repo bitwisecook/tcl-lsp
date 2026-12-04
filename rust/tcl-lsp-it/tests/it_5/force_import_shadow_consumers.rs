@@ -56,8 +56,9 @@
 //! same cursor.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_ide_model::positions::LspRange;
+use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 use tcl_ide_workspace::workspace_index::{NamespaceExportSnapshot, WorkspaceIndex};
-use tcl_lsp_core::definition::{CallResolution, LspRange, ProgramExports};
 use tcl_registry::CommandRegistry;
 
 /// The analyser's diagnostics as a report that shows every one of them — a

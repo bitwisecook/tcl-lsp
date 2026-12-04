@@ -594,7 +594,7 @@ mod itcl_class_proc_dispatch {
         // body) the class proc wins, even though `::Factory::make` exists.
         for (line, character) in [(4, 37), (5, 39)] {
             assert_eq!(
-                tcl_lsp_core::definition::itcl_class_proc_target_at(
+                tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at(
                     src,
                     tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
                     line,
@@ -616,7 +616,7 @@ mod itcl_class_proc_dispatch {
         }
         // From the global namespace the ordinary proc wins (oracle rows D/E).
         assert_eq!(
-            tcl_lsp_core::definition::itcl_class_proc_target_at(
+            tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
                 8,
