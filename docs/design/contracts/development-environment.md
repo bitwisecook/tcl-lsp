@@ -36,7 +36,11 @@ names are the executable truth.
 `.claude/hooks/session-start.sh` runs only where `CLAUDE_CODE_REMOTE=true`
 (a no-op on laptops) and prepares the container before the agent takes
 instructions — no manual `apt install` or `curl` step is ever required. It is
-idempotent; a warm container re-runs it in seconds.
+idempotent; a warm container re-runs it in seconds. Its progress goes to
+`tmp/session-start.log`; its stdout is one JSON report, whose `systemMessage`
+shows the user every failed step (a checksum mismatch, say) and whose
+`additionalContext` tells the agent. `SESSION_START_STEPS="install_wasmtime"`
+re-runs only the named steps.
 
 | Provided | Version | Where |
 |---|---|---|
@@ -63,8 +67,9 @@ upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
 | Node.js minimum | `.github/workflows/ci.yml` `node-version`; `NODE_MIN_MAJOR` in `ensure-test-deps.sh` |
 | Corepack | `COREPACK_VERSION` in `ensure-test-deps.sh`; the `npm install -g corepack@…` steps in `.github/workflows/ci.yml` |
 | Tcl / Tk patchlevels and source tags | `rust/tcl-dialect/data/reference-toolchains.tsv` (the fetch skill, host installer, and `tcl docker` source-build layers consume it) |
-| Wasmtime, Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
-| Wasmtime, wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
+| Wasmtime CLI release and tarball SHA-256s (remote and laptop) | `scripts/dev/wasmtime-release.sh`, keyed by asset name; record each hash's source beside it |
+| Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
+| wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
 | Rust dependencies, including standalone WASM/VM/editor/Python crates | every tracked `Cargo.lock`; manifests beside each lockfile |
 | npm dependencies and npm CLI | the three application `package.json` / `package-lock.json` pairs |
 | Python lint/typecheck/test tooling | `Makefile` `RUFF_VERSION`, `TY_VERSION`, `PYRIGHT_VERSION`, `PYTEST_VERSION` |
