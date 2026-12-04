@@ -165,3 +165,10 @@ Against `2e1941cd`, the cap timeout and
 The subsequent `work` merge includes the concurrent item 279 compiler
 changes. The checks above ran before that merge. The final server split
 and host verification remain open.
+
+The separate database corpus test was rerun in its supported bounded
+slices after the unbounded run hit the memory limit. In the exact
+`bcb0736c` executable, the first six slices exposed a fresh/incremental
+diagnostic difference on the Tcllib Clay fixture and a variable offset
+assertion in the lexer. Item 585 records both failures and the remaining
+base comparison. The normal integration counts above are unchanged.
