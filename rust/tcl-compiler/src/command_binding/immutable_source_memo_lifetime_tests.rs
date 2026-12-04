@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use super::source_origin::SourceOriginProjection;
 use super::*;
 
 #[test]
