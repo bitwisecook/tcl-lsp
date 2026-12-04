@@ -413,10 +413,20 @@ fingerprint against the editor's raw bytes and each validation refusal.
 The native database integration targets at `99d5c1c0` completed with 164
 passes and 47 failing names. The failing set matches `2e1941cd`, `1a63110b`
 and `ebb828fc8` exactly. The three inherited corpus opt-ins are tracked in
-items 585, 590 and 596. Core and server comparisons are still running at
-that revision with the same pinned interpreters and Tcllib corpus. The
+items 585, 590 and 596. Core verification continues at that revision with
+the same pinned interpreters and Tcllib corpus. The
 hosted database run produced the same counts and exact failing names.
 [Hosted database job](https://github.com/bitwisecook/tcl-lsp/actions/runs/47318278767/job/144990842495)
+
+The full local server integration comparison at `99d5c1c0` covered all 44
+targets and recorded 240 passes and 38 failing names. Against `2e1941cd`,
+`documents_public::unrelated_file_rename_preserves_other_workspace_source_symbols`
+was added (568) and three failures cleared. Against `1a63110b`,
+`documents_public::renaming_a_source_pair_drops_old_paths_from_public_symbols`
+and `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+were added (593 and 561) and one failure cleared. Against `ebb828fc8`,
+the diagnostic exclusion and workspace pack optimisation cases passed, with
+zero further failures. The local workspace-symbol case in item 597 passed.
 
 Server handlers call the original registry lookups directly. The only
 remaining catalogue call in the server source is the native executable's
