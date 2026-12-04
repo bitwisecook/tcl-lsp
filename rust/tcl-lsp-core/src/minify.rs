@@ -136,6 +136,7 @@ use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
+use tcl_dialect::model::{Family, SurfaceQuery, surface_nearness};
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
 use tcl_registry::abbrev::{KeywordTable, PrefixMatching};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -1781,6 +1782,7 @@ fn abbreviate_keywords(
     let mut edits: Vec<Edit> = Vec::new();
     let mut stack: Vec<(String, u32)> = vec![(source.to_owned(), 0)];
     let later = later_core_registries(dialect);
+    let surface = crate::document_context_for_profile(dialect).authoring_query();
     while let Some((text, base)) = stack.pop() {
         let sm = SourceMap::new(&text);
         let Ok(tokens) =
@@ -1806,6 +1808,7 @@ fn abbreviate_keywords(
                 AbbrevSite {
                     base,
                     identities: &identities,
+                    surface,
                 },
                 &mut edits,
             );
@@ -1831,6 +1834,7 @@ struct AbbrevSite<'a> {
     base: u32,
     /// The document's proven command-identity facts.
     identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    surface: SurfaceQuery<'a>,
 }
 
 /// One word of a command, with the token it came from.
@@ -1904,7 +1908,11 @@ fn abbreviate_command(
     site: AbbrevSite<'_>,
     edits: &mut Vec<Edit>,
 ) {
-    let AbbrevSite { base, identities } = site;
+    let AbbrevSite {
+        base,
+        identities,
+        surface,
+    } = site;
     let Some(head) = words.first() else { return };
     if head.dynamic || head.kind != TokenType::Esc {
         return;
@@ -1920,6 +1928,18 @@ fn abbreviate_command(
     let Some(spec) = registry.get(head_name) else {
         return;
     };
+    // Jim inherits Tcl's command shape. Generating a prefix for Jim needs
+    // a table authored for its own dispatch, which varies across releases.
+    if surface
+        .core
+        .nearest()
+        .is_some_and(|(family, _)| family == Family::Jim)
+        && spec
+            .surface
+            .is_some_and(|rows| surface_nearness(rows, &surface) != Some(0))
+    {
+        return;
+    }
     let args = &words[1..];
     let mut subcommand: Option<&'static str> = None;
     let mut start = 0usize;

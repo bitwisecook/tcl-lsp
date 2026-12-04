@@ -721,6 +721,25 @@ fn expr_minification_still_compacts_operator_whitespace() {
 // Ensemble-subcommand abbreviation.
 
 #[test]
+fn jim_aggressive_preserves_full_dictionary_keywords() {
+    let update = "proc p {} {set longdict {x 1 y 2}; dict update longdict x longval {incr longval}; puts $longdict}; p";
+    let with = "proc p {} {set longdict {a 1 b 2}; dict with longdict {incr a}; puts $longdict}; p";
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    for (source, keyword) in [(update, "dict update "), (with, "dict with ")] {
+        // Jim inherits the C Tcl registry entries for these commands.
+        let output = minify_tcl_aggressive(source, jim, false, reg());
+        assert!(output.source.contains(keyword), "{}", output.source);
+    }
+}
+
+#[test]
+fn tcl_aggressive_still_shortens_dictionary_keywords() {
+    let source = "proc p {} {set longdict {x 1 y 2}; dict update longdict x longval {incr longval}; puts $longdict}; p";
+    let output = agg(source, false);
+    assert!(output.source.contains("dict up "), "{}", output.source);
+}
+
+#[test]
 fn clock_subcommand_abbreviated_in_irules_dialect() {
     // The `clock` ensemble table is abbreviated for fixed-ensemble surface:
     // `clock seconds` -> `clock se`, `clock format` -> `clock f`.
