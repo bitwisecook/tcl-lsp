@@ -24,6 +24,11 @@ proc ::release_fact_frame {} {
 ::release_fact_frame
 puts "scan-int-narrow\t[scan ffffffff %x]"
 puts "scan-int-wide\t[scan 1ffffffff %x]"
+puts "scan-binary\t[expr {![catch {scan 101 %b}]}]"
+puts "scan-bignum\t[expr {![catch {scan 123 %lld}]}]"
+set code [catch {scan 123 %llu} result]
+puts "scan-unsigned-bignum\t$code [expr {$code ? $::errorCode : $result}]"
+puts "scan-upper-l\t[scan 18446744073709551616 %Ld]"
 puts "clock-add\t[expr {![catch {clock add 0 1 day -gmt 1}]}]"
 puts "clock-add-unit-prefix\t[expr {![catch {clock add 0 1 d -gmt 1}]}]"
 puts "clock-format-ez\t[clock format 0 -format %Ez -gmt 1]"

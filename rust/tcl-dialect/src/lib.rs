@@ -49,8 +49,8 @@ mod arithmetic;
 pub mod build_info;
 mod command_grammar;
 pub use command_grammar::{
-    BinaryFormats, BinaryGrammar, ClockFormatGrammar, ClockFreeScan, ClockGrammar, ClockOptionNoun, ClockUnits,
-    ScanGrammar, ScanIntWidth,
+    BinaryFormats, BinaryGrammar, ClockFormatGrammar, ClockFreeScan, ClockGrammar, ClockOptionNoun,
+    ClockUnits, ScanConversions, ScanGrammar, ScanIntWidth,
 };
 mod expr_number;
 mod grammar;

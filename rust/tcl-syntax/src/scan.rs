@@ -237,6 +237,10 @@ pub struct ConversionSpan {
 pub fn conversion_spans(value: &str, profile: &tcl_dialect::DialectProfile) -> Vec<ConversionSpan> {
     use tcl_dialect::{TclVersion, model::Family};
     let version = profile.runtime_version();
+    // Without a release, only what every release accepts: 8.4's grammar.
+    let conversions = version.map_or(tcl_dialect::ScanConversions::Tcl84, |version| {
+        version.release_policy().scan.conversions
+    });
     let jim = profile.runtime_core_family() == Some(Family::Jim);
     // Counted and NUL-terminated template readers can diverge after this point.
     let value = value.split_once('\0').map_or(value, |(prefix, _)| prefix);
@@ -259,19 +263,12 @@ pub fn conversion_spans(value: &str, profile: &tcl_dialect::DialectProfile) -> V
         }
         let size = offsets[parts.size]..offsets[parts.verb];
         let admitted = match &value[size.clone()] {
-            "j" | "q" | "z" | "t" => version >= Some(TclVersion::V9_0),
-            "ll" => {
-                version >= Some(TclVersion::V8_5)
-                    && (spec.verb != 'u' || version >= Some(TclVersion::V9_0))
-            }
+            "" => true,
             "l" | "L" if spec.verb == 'u' => version.is_some(),
             "h" if spec.verb == '[' => version.is_some(),
-            _ => true,
-        } && match spec.verb {
-            'b' => version >= Some(TclVersion::V8_6),
-            'E' | 'G' | 'X' => version >= Some(TclVersion::V8_5),
-            _ => true,
-        };
+            "ll" if spec.verb == 'u' => conversions.accepts_unsigned_bignum(),
+            written => conversions.accepts_size(written),
+        } && conversions.accepts_verb(spec.verb);
         if !admitted
             || spec.xpg_index == Some(0)
             || spec.width.is_some_and(|w| {

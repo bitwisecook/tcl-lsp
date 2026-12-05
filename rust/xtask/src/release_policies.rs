@@ -52,6 +52,10 @@ const OBSERVATIONS: &[&str] = &[
     "compiled-array-base-reservation",
     "scan-int-narrow",
     "scan-int-wide",
+    "scan-binary",
+    "scan-bignum",
+    "scan-unsigned-bignum",
+    "scan-upper-l",
     "clock-add",
     "clock-add-unit-prefix",
     "clock-format-ez",
@@ -311,6 +315,18 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
         ("-1", "2147483647") => "Saturate32",
         _ => bail!("unmodelled scan integer width"),
     };
+    let conversions = match (
+        boolean(rows, "scan-binary")?,
+        boolean(rows, "scan-bignum")?,
+        value(rows, "scan-unsigned-bignum")?,
+        value(rows, "scan-upper-l")?,
+    ) {
+        (false, false, "1 NONE", "9223372036854775807") => "Tcl84",
+        (false, true, "1 NONE", "9223372036854775807") => "Tcl85",
+        (true, true, "1 TCL FORMAT BADUNSIGNED", "9223372036854775807") => "Tcl86",
+        (true, true, "0 123", "18446744073709551616") => "Tcl9",
+        _ => bail!("unmodelled scan conversions"),
+    };
     let units = match (
         boolean(rows, "clock-add")?,
         boolean(rows, "clock-add-unit-prefix")?,
@@ -347,7 +363,7 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
     };
     writeln!(
         text,
-        "scan: crate::ScanGrammar {{ int_width: crate::ScanIntWidth::{int_width} }}, \
+        "scan: crate::ScanGrammar {{ int_width: crate::ScanIntWidth::{int_width}, conversions: crate::ScanConversions::{conversions} }}, \
          clock: crate::ClockGrammar {{ units: crate::ClockUnits::{units}, format: crate::ClockFormatGrammar::{format}, option_noun: crate::ClockOptionNoun::{option_noun}, free_scan: crate::ClockFreeScan::{free_scan} }}, \
          binary: crate::BinaryGrammar {{ formats: crate::BinaryFormats::{formats} }},"
     )?;

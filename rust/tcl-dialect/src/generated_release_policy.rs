@@ -17,6 +17,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         },
         scan: crate::ScanGrammar {
             int_width: crate::ScanIntWidth::Wrap32Narrow,
+            conversions: crate::ScanConversions::Tcl84,
         },
         clock: crate::ClockGrammar {
             units: crate::ClockUnits::None,
@@ -45,6 +46,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         },
         scan: crate::ScanGrammar {
             int_width: crate::ScanIntWidth::Full,
+            conversions: crate::ScanConversions::Tcl85,
         },
         clock: crate::ClockGrammar {
             units: crate::ClockUnits::Tcl8,
@@ -73,6 +75,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         },
         scan: crate::ScanGrammar {
             int_width: crate::ScanIntWidth::Full,
+            conversions: crate::ScanConversions::Tcl86,
         },
         clock: crate::ClockGrammar {
             units: crate::ClockUnits::Tcl8,
@@ -101,6 +104,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         },
         scan: crate::ScanGrammar {
             int_width: crate::ScanIntWidth::Saturate32,
+            conversions: crate::ScanConversions::Tcl9,
         },
         clock: crate::ClockGrammar {
             units: crate::ClockUnits::Tcl9,
@@ -129,6 +133,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         },
         scan: crate::ScanGrammar {
             int_width: crate::ScanIntWidth::Saturate32,
+            conversions: crate::ScanConversions::Tcl9,
         },
         clock: crate::ClockGrammar {
             units: crate::ClockUnits::Tcl9,

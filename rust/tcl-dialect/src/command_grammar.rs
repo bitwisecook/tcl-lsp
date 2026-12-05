@@ -16,7 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Per-release grammars of the command kernels: `scan`'s integer width,
+//! Per-release grammars of the command kernels: `scan`'s integer width and
+//! conversions,
 //! `clock`'s surface, and `binary`'s field set.
 //!
 //! Each axis value is a closed enum implemented natively by its kernel in
@@ -43,11 +44,80 @@ pub enum ScanIntWidth {
     Saturate32,
 }
 
+/// The conversion characters and size modifiers `scan` accepts, and how its
+/// format validation words a refusal (`ValidateFormat`, `tclScan.c`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ScanConversions {
+    /// Tcl 8.4: `d e f g i o u x c n s [`, and `l`, `L` or `h` as one `long`
+    /// size, so `%lld` is refused at its second `l`; a size on `c n s [` is
+    /// an `'l' modifier`.
+    Tcl84,
+    /// Tcl 8.5: adds `E G X` and the `ll` bignum size, but refuses `%llu`;
+    /// `L` is still `long`.
+    Tcl85,
+    /// Tcl 8.6: adds `b`, and every refusal carries a `TCL FORMAT` error code.
+    Tcl86,
+    /// Tcl 9.x: adds the `z t j q` sizes, accepts `%llu`, and `L` is a bignum.
+    #[default]
+    Tcl9,
+}
+
+impl ScanConversions {
+    /// Whether `verb` is a conversion character of this grammar.
+    #[must_use]
+    pub const fn accepts_verb(self, verb: char) -> bool {
+        match verb {
+            'd' | 'e' | 'f' | 'g' | 'i' | 'o' | 'u' | 'x' | 'c' | 'n' | 's' | '[' => true,
+            'E' | 'G' | 'X' => !matches!(self, Self::Tcl84),
+            'b' => matches!(self, Self::Tcl86 | Self::Tcl9),
+            _ => false,
+        }
+    }
+
+    /// Whether `size`, as written, is a size modifier of this grammar.
+    #[must_use]
+    pub fn accepts_size(self, size: &str) -> bool {
+        match size {
+            "h" | "l" | "L" => true,
+            "ll" => !matches!(self, Self::Tcl84),
+            "z" | "t" | "j" | "q" => matches!(self, Self::Tcl9),
+            _ => false,
+        }
+    }
+
+    /// Whether `L` asks for a bignum rather than a `long`.
+    #[must_use]
+    pub const fn upper_l_is_big(self) -> bool {
+        matches!(self, Self::Tcl9)
+    }
+
+    /// Whether `%llu` passes validation.
+    #[must_use]
+    pub const fn accepts_unsigned_bignum(self) -> bool {
+        matches!(self, Self::Tcl9)
+    }
+
+    /// Whether a refusal carries a `TCL FORMAT` error code.
+    #[must_use]
+    pub const fn has_error_codes(self) -> bool {
+        matches!(self, Self::Tcl86 | Self::Tcl9)
+    }
+
+    /// Whether a size on `%c`, `%n`, `%s` or `%[` is refused as an `'l'
+    /// modifier` rather than a `field size modifier`.
+    #[must_use]
+    pub const fn names_l_modifier(self) -> bool {
+        matches!(self, Self::Tcl84)
+    }
+}
+
 /// `scan`'s grammar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct ScanGrammar {
     /// Integer conversion width.
     pub int_width: ScanIntWidth,
+    /// Accepted conversions and sizes.
+    pub conversions: ScanConversions,
 }
 
 /// `clock add`'s unit words.
@@ -186,6 +256,12 @@ mod tests {
         assert_eq!(width(TclVersion::V8_6), ScanIntWidth::Full);
         assert_eq!(width(TclVersion::V9_0), ScanIntWidth::Saturate32);
         assert_eq!(width(TclVersion::V9_1), ScanIntWidth::Saturate32);
+        let conversions = |version: TclVersion| version.release_policy().scan.conversions;
+        assert_eq!(conversions(TclVersion::V8_4), ScanConversions::Tcl84);
+        assert_eq!(conversions(TclVersion::V8_5), ScanConversions::Tcl85);
+        assert_eq!(conversions(TclVersion::V8_6), ScanConversions::Tcl86);
+        assert_eq!(conversions(TclVersion::V9_0), ScanConversions::Tcl9);
+        assert_eq!(conversions(TclVersion::V9_1), ScanConversions::Tcl9);
         let clock = |version: TclVersion| version.release_policy().clock;
         assert_eq!(
             clock(TclVersion::V8_4),
