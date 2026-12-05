@@ -739,6 +739,13 @@ pub struct ObjectMemberState {
     /// the anchor a consumer resolves to a variable binding, exactly as
     /// [`ObjectMethodDef::objdefine_offset`] is resolved.
     pub anchor_offset: u32,
+    /// Byte offset of the receiver word of **every** `oo::objdefine` call
+    /// folded into this binding, in walk order — including blocks that
+    /// declare nothing (`oo::objdefine solo deletemethod m`,
+    /// `… filter m`).  Consumers locate each call from it to find the
+    /// definition words (`filter`, `deletemethod`, `renamemethod`,
+    /// `forward … my m`) that name a per-object method.
+    pub block_offsets: Vec<u32>,
     /// True when any contributing block ran under a conditional: the
     /// cross-block table is then not order-provable, and the per-object
     /// W315 abstains rather than judge retractions against it.

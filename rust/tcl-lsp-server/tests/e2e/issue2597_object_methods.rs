@@ -122,3 +122,40 @@ fn per_object_method_references_lens_rename_and_symbols_2597() {
         assert_eq!(before, after, "behaviour unchanged under tclsh {version}");
     }
 }
+
+/// PR #2683 review: the object's own `filter` and `deletemethod` words name
+/// the per-object method.  References and the lens count them, and the
+/// rename rewrites them — left behind, the filter stops firing and the
+/// `deletemethod` errors `method trace does not exist` (tclsh 8.6 / 9.0).
+const FILTERED: &str = "oo::object create solo\noo::objdefine solo { method trace {} {puts TRACE; next}; method hi {} {puts hi}; filter trace }\nsolo hi\noo::objdefine solo deletemethod trace\nsolo hi\n";
+
+#[test]
+fn per_object_filter_and_deletemethod_words_rename_with_the_method_2683() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, FILTERED);
+
+    let refs = lsp.references(&uri, 1, 29, false);
+    assert_eq!(
+        start_lines(&refs).into_iter().collect::<Vec<_>>(),
+        vec![1, 3],
+        "{refs:?}"
+    );
+    assert_eq!(refs.as_array().map_or(0, Vec::len), 2, "{refs:?}");
+
+    let result = lsp.rename(&uri, 1, 29, "tr");
+    let edits = rename_edits(&result).get(&uri).cloned().unwrap_or_default();
+    assert_eq!(edits.len(), 3, "{edits:?}");
+    let renamed = apply(FILTERED, &edits);
+    assert!(
+        renamed.contains("method tr {}")
+            && renamed.contains("filter tr }")
+            && renamed.contains("deletemethod tr\n"),
+        "{renamed}"
+    );
+    for version in ["8.6", "9.0"] {
+        let before = tclsh(version, FILTERED);
+        let after = tclsh(version, &renamed);
+        assert_eq!(before, after, "behaviour unchanged under tclsh {version}");
+    }
+}

@@ -1850,9 +1850,13 @@ fn prepare_object_method_rename(
 ///
 /// `Ok(None)` means the cursor names no per-object method.  A rename is
 /// refused — rather than emitted partially — when the new name is already a
-/// method of the same object (it would replace that member), or when the
-/// object's own definition blocks `export` / `unexport` the old name, words
-/// that name the method and are not call sites this edit set rewrites.
+/// method of the same object (it would replace that member), when the
+/// object's own definition blocks `export` / `unexport` the old name, or when
+/// one of the object's `oo::objdefine` calls lies where the definition-word
+/// scan cannot reach it.  The object's other definition words that name the
+/// method — `filter m`, `deletemethod m`, `renamemethod m …`,
+/// `forward f my m` — are rewritten with it (#2683): left behind, the filter
+/// is silently disabled and `deletemethod` errors `method m does not exist`.
 fn rename_object_method(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -1866,7 +1870,11 @@ fn rename_object_method(
     else {
         return Ok(None);
     };
-    let (decls, calls) = crate::references::object_method_spans(source, dialect, analysis, &target);
+    let crate::references::ObjectMethodSpans {
+        decls,
+        calls,
+        unlocated_block,
+    } = crate::references::object_method_spans_checked(source, dialect, analysis, &target);
     let refuse = |reason: String| {
         crate::rename_safety::RenameRefusal::at(reason, source, line_index, decls.first().copied())
     };
@@ -1894,6 +1902,13 @@ fn rename_object_method(
         return Err(refuse(format!(
             "the object `{key}` exports or unexports `{method}` in an `oo::objdefine` block; \
              that word names the method and would be left behind"
+        )));
+    }
+    if unlocated_block {
+        return Err(refuse(format!(
+            "the object `{key}` has an `oo::objdefine` call this rename cannot locate; a \
+             `filter`, `deletemethod`, `renamemethod` or `forward` word there may name \
+             `{method}` and would be left behind"
         )));
     }
     let mut edits: Vec<TextEdit> = decls

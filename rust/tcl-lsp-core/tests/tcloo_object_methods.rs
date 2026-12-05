@@ -387,3 +387,129 @@ fn loop_defined_method_is_reached_by_every_object_command_2597() {
         );
     }
 }
+
+/// 0-based `(line, col)` of the `nth` (1-based) `needle`, `offset` bytes in.
+fn at(src: &str, needle: &str, nth: usize, offset: usize) -> (u32, u32) {
+    let start = src
+        .match_indices(needle)
+        .nth(nth - 1)
+        .unwrap_or_else(|| panic!("no occurrence {nth} of {needle:?}"))
+        .0
+        + offset;
+    let line = src[..start].matches('\n').count();
+    let col = start - src[..start].rfind('\n').map_or(0, |nl| nl + 1);
+    (
+        u32::try_from(line).expect("line"),
+        u32::try_from(col).expect("col"),
+    )
+}
+
+/// The PR #2683 review repro: a per-object `filter` names the method, and a
+/// later `deletemethod` retracts it.  Under tclsh 8.6.18 / 9.0.4 `solo hi`
+/// prints `TRACE` then `hi`, and the `deletemethod` succeeds; renaming only
+/// the declaration silently disables the filter and makes `deletemethod`
+/// error (`method trace does not exist`).
+const FILTERED: &str = "oo::object create solo\n\
+oo::objdefine solo { method trace {} {puts TRACE; next}; method hi {} {puts hi}; filter trace }\n\
+solo hi\n\
+oo::objdefine solo deletemethod trace\n\
+solo hi\n";
+
+#[test]
+fn object_definition_words_are_references_of_a_per_object_method_2683() {
+    let (dl, dc) = at(FILTERED, "method trace", 1, 7);
+    for dialect in DIALECTS {
+        assert_eq!(
+            refs(FILTERED, dialect, dl, dc),
+            vec![
+                (dl, dc),
+                at(FILTERED, "filter trace", 1, 7),
+                at(FILTERED, "deletemethod trace", 1, 13),
+            ],
+            "{dialect}"
+        );
+    }
+}
+
+#[test]
+fn rename_rewrites_filter_and_deletemethod_words_2683() {
+    let (dl, dc) = at(FILTERED, "method trace", 1, 7);
+    for dialect in DIALECTS {
+        let out = renamed(FILTERED, dialect, dl, dc, "tr").expect("edits");
+        assert_eq!(
+            out,
+            FILTERED
+                .replace("trace", "tr")
+                .replace("puts tr", "puts TRACE"),
+            "{dialect}"
+        );
+    }
+}
+
+/// The single-call forms — `oo::objdefine solo filter m`, `renamemethod m …`
+/// (old-name word only) and `forward f my m` — name the method too.  The
+/// same words on another object (`other`) are a different method and stay.
+/// tclsh 8.6.18 / 9.0.4 run the original and the renamed program alike.
+const SPREAD: &str = "oo::object create solo\n\
+oo::object create other\n\
+oo::objdefine solo method trace {args} {puts TRACE; next {*}$args}\n\
+oo::objdefine solo method hi {} {puts hi}\n\
+oo::objdefine solo forward fw my trace\n\
+oo::objdefine other method trace {args} {puts OTHER; next {*}$args}\n\
+oo::objdefine other method hi {} {puts ohi}\n\
+oo::objdefine other filter trace\n\
+oo::objdefine solo filter trace\n\
+solo hi\n\
+other hi\n\
+oo::objdefine solo renamemethod trace trace2\n\
+oo::objdefine solo filter\n\
+oo::objdefine solo deletemethod trace2\n";
+
+#[test]
+fn single_call_definition_words_are_references_2683() {
+    let (dl, dc) = at(SPREAD, "method trace", 1, 7);
+    for dialect in DIALECTS {
+        assert_eq!(
+            refs(SPREAD, dialect, dl, dc),
+            vec![
+                (dl, dc),
+                at(SPREAD, "my trace", 1, 3),
+                at(SPREAD, "filter trace", 2, 7),
+                at(SPREAD, "renamemethod trace", 1, 13),
+            ],
+            "{dialect}"
+        );
+        let out = renamed(SPREAD, dialect, dl, dc, "tr").expect("edits");
+        assert!(
+            out.contains("solo method tr {args}")
+                && out.contains("forward fw my tr\n")
+                && out.contains("solo filter tr\n")
+                && out.contains("renamemethod tr trace2\n"),
+            "{dialect}:\n{out}"
+        );
+        // `other`'s method and filter are untouched.
+        assert!(
+            out.contains("other method trace {args}") && out.contains("other filter trace\n"),
+            "{dialect}:\n{out}"
+        );
+        assert_eq!(
+            out.matches("tr ").count() + out.matches("tr\n").count(),
+            4,
+            "{out}"
+        );
+    }
+}
+
+/// A block the reference scan cannot reach — here an `oo::objdefine` inside
+/// a class's method body — may hold a word naming the method, so the rename
+/// is refused rather than emitted partially.
+#[test]
+fn rename_refuses_when_an_object_definition_block_is_out_of_reach_2683() {
+    let src = "oo::object create solo\n\
+oo::objdefine solo method trace {args} {next {*}$args}\n\
+oo::class create K {\n    method arm {} { oo::objdefine solo filter trace }\n}\n";
+    let (dl, dc) = at(src, "method trace", 1, 7);
+    for dialect in DIALECTS {
+        assert_eq!(renamed(src, dialect, dl, dc, "tr"), None, "{dialect}");
+    }
+}

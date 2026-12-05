@@ -92,9 +92,20 @@ fn same_binding(
     record: &ObjectMethodDef,
     other: &ObjectMethodDef,
 ) -> bool {
+    same_binding_at(analysis, source, key, record, other.objdefine_offset)
+}
+
+/// [`same_binding`] against an `oo::objdefine` receiver written at `offset`.
+fn same_binding_at(
+    analysis: &AnalysisResult,
+    source: &str,
+    key: &str,
+    record: &ObjectMethodDef,
+    offset: u32,
+) -> bool {
     !key_is_variable(source, key, record)
         || crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset)
-            == crate::definition::variable_scope_extent(analysis, key, other.objdefine_offset)
+            == crate::definition::variable_scope_extent(analysis, key, offset)
 }
 
 /// Every declaration record filed under `key` (sorted keys, source order) —
@@ -195,17 +206,50 @@ fn own_method_called_through_my(
 }
 
 /// The declaration spans and call-site spans of `target` — the one scan the
-/// references, lens and rename providers share.
+/// references, lens and rename providers share.  The call sites include the
+/// object's own definition words that name the method (`filter m`,
+/// `deletemethod m`, `renamemethod m …`, `forward f my m`, `export m`).
 pub(crate) fn object_method_spans(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
     target: &ObjectMethodTarget,
 ) -> (Vec<Span>, Vec<Span>) {
+    let spans = object_method_spans_checked(source, dialect, analysis, target);
+    (spans.decls, spans.calls)
+}
+
+/// [`object_method_spans`], plus whether every `oo::objdefine` block of the
+/// object was located.
+pub(crate) struct ObjectMethodSpans {
+    /// The declaration name spans.
+    pub(crate) decls: Vec<Span>,
+    /// Call sites and definition words naming the method.
+    pub(crate) calls: Vec<Span>,
+    /// An `oo::objdefine` block of the object that the definition-word scan
+    /// could not reach — it may name the method in a word no edit covers.
+    pub(crate) unlocated_block: bool,
+}
+
+/// See [`ObjectMethodSpans`].
+pub(crate) fn object_method_spans_checked(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    target: &ObjectMethodTarget,
+) -> ObjectMethodSpans {
     let mut decls: Vec<Span> = Vec::new();
     let mut calls: Vec<Span> = Vec::new();
     let mut seen_calls: FxHashSet<(u32, u32)> = FxHashSet::default();
+    let mut unlocated_block = false;
     for (key, record) in &target.members {
+        let (words, unlocated) = definition_word_sites(source, dialect, analysis, key, record);
+        unlocated_block |= unlocated;
+        for span in words {
+            if seen_calls.insert((span.start(), span.end())) {
+                calls.push(span);
+            }
+        }
         let siblings: Vec<&ObjectMethodDef> = analysis
             .object_methods
             .get(key)
@@ -238,7 +282,39 @@ pub(crate) fn object_method_spans(
     decls.sort_by_key(|span| span.start());
     calls.retain(|span| !decls.contains(span));
     calls.sort_by_key(|span| span.start());
-    (decls, calls)
+    ObjectMethodSpans {
+        decls,
+        calls,
+        unlocated_block,
+    }
+}
+
+/// The definition words naming `record`'s method in every `oo::objdefine`
+/// block of its binding (#2683), and whether any of those blocks went
+/// unlocated.  The analyser files each block's receiver offset on the
+/// binding's [`tcl_compiler::analyser::types::ObjectMemberState`], so a block
+/// that declares nothing (`oo::objdefine solo deletemethod m`) is found too.
+fn definition_word_sites(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    key: &str,
+    record: &ObjectMethodDef,
+) -> (Vec<Span>, bool) {
+    let blocks: FxHashSet<u32> = analysis
+        .object_member_state
+        .get(key)
+        .into_iter()
+        .flatten()
+        .filter(|state| same_binding_at(analysis, source, key, record, state.anchor_offset))
+        .flat_map(|state| state.block_offsets.iter().copied())
+        .collect();
+    if blocks.is_empty() {
+        return (Vec::new(), false);
+    }
+    let (spans, located) =
+        super::object_member_reference_spans(source, dialect, &blocks, &record.def.name);
+    (spans, !blocks.is_subset(&located))
 }
 
 /// Every `RECEIVER m` / `$o m` dispatch in the document that reaches the

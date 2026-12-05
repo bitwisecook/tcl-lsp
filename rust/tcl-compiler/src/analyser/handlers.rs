@@ -5846,6 +5846,9 @@ impl Analyser {
             }
             let state = self.objdefine_binding_state_mut(key, frame, objdefine_offset);
             state.methods.clone_from(&object_class.methods);
+            if !state.block_offsets.contains(&objdefine_offset) {
+                state.block_offsets.push(objdefine_offset);
+            }
             for name in &object_class.exports {
                 state.exports.insert(name.clone());
                 state.unexports.remove(name);

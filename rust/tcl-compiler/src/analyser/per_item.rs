@@ -1682,6 +1682,17 @@ fn rebase_scope(s: &mut super::types::Scope, d: u32) {
     }
 }
 
+fn rebase_object_member_state(st: &mut super::types::ObjectMemberState, d: u32) {
+    st.anchor_offset += d;
+    for off in &mut st.block_offsets {
+        *off += d;
+    }
+    for m in st.methods.values_mut() {
+        m.name_span = shift(m.name_span, d);
+        m.body_span = shift(m.body_span, d);
+    }
+}
+
 /// Shift every span in an offset-0 body fragment to the body's real position
 /// (`d` bytes; suppressed-line keys by `line_delta` lines).  E2 (offset-shift
 /// invariance) guarantees this reproduces an in-place walk exactly.
@@ -1750,14 +1761,8 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
             om.def.body_span = shift(om.def.body_span, d);
         }
     }
-    for states in r.object_member_state.values_mut() {
-        for st in states {
-            st.anchor_offset += d;
-            for m in st.methods.values_mut() {
-                m.name_span = shift(m.name_span, d);
-                m.body_span = shift(m.body_span, d);
-            }
-        }
+    for st in r.object_member_state.values_mut().flatten() {
+        rebase_object_member_state(st, d);
     }
     for x in &mut r.auto_path_entries {
         x.range = shift(x.range, d);

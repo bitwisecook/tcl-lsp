@@ -5699,6 +5699,25 @@ mod tests {
     }
 
     #[test]
+    fn every_objdefine_block_of_a_binding_records_its_receiver_offset() {
+        // PR #2683: a block that declares nothing (`deletemethod`, `filter`)
+        // still names the per-object method, so the binding keeps every
+        // block's receiver offset, in walk order, for the LSP to locate.
+        let src = "oo::object create solo\n\
+             oo::objdefine solo { method m {} { next } ; filter m }\n\
+             oo::objdefine solo deletemethod m\n";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "tcl9.0");
+        let states = r.object_member_state.get("solo").expect("state recorded");
+        assert_eq!(states.len(), 1, "{states:?}");
+        let expect: Vec<u32> = src
+            .match_indices("objdefine solo")
+            .map(|(at, _)| u32::try_from(at + "objdefine ".len()).expect("offset"))
+            .collect();
+        assert_eq!(states[0].block_offsets, expect, "{states:?}");
+    }
+
+    #[test]
     fn per_object_cross_block_retraction_folds_and_stays_silent() {
         // The cross-block hazard that kept W315 out of `oo::objdefine`:
         // a second block retracting what the first declared
