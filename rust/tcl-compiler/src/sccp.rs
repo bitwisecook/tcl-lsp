@@ -8454,11 +8454,17 @@ p
         let cu = crate::compilation_unit::CompilationUnit::build_for(preserved, &registry, false);
         let f = cu.function("::p").expect("analysed");
         let x = f.ssa.var_symbol("x").expect("x");
+        // #2654: tclsh 8.6.18 and 9.0.4 both return `0 1` for
+        // `list $r $x`. The skipped increment creates no new SSA definition.
         assert_eq!(
-            f.sccp.preserved.get(&(x, 2)),
-            Some(&1),
-            "the call leaves `x` as it was where no write ran"
+            *f.ssa.blocks[&f.ssa.entry]
+                .exit_versions
+                .get(&x)
+                .expect("x at exit"),
+            1,
+            "the call leaves the original definition of x in force"
         );
+        assert_eq!(last_values(preserved, "::p", &["x"]), [int(1)]);
     }
 
     /// The writes a word's own command makes are the command's, ahead of its
@@ -8588,11 +8594,20 @@ p
             "proc p {} {set r [expr {[incr x] + 1}]; return $x}\n",
             &["x"],
         );
-        // A place no statement reads or defines ahead of the call has no value
-        // to keep where the expression leaves it alone.
-        widened(
+        // #2654: tclsh 8.6.18 and 9.0.4 both return `0 0` for
+        // `list $r [info exists y]`. The skipped store defines no place.
+        let skipped = crate::compilation_unit::CompilationUnit::build_for(
             "proc p {} {set r [expr {0 && [set y 3]}]; return 1}\n",
-            &["y"],
+            &CommandRegistry::build_default(),
+            false,
+        );
+        assert!(
+            skipped
+                .function("::p")
+                .expect("analysed")
+                .ssa
+                .var_symbol("y")
+                .is_none()
         );
         // A module that defines `expr` runs its own.
         for source in [

@@ -905,7 +905,7 @@ impl FunctionUnit {
             return Self::trivial_guarded(name, cfg);
         }
         let ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, Some(params));
-        let def_use = build_def_use_chains(&ssa, Some(&cfg), config);
+        let def_use = build_def_use_chains(&ssa, Some((&cfg, registry)), config);
         // The registry carries its dialect profile's fold policy: the octal
         // rule, which fixes how a bare leading-zero literal (`08`, `010`) is
         // read when SCCP folds `==`/`!=` — octal in the 8.x runtimes (tcl8.x /

@@ -4,14 +4,13 @@
 
 Def-use chains link each SSA variable definition to all statements that
 read (use) it.  They are built in two passes over the SSA function
-after SSA construction by `build_def_use_chains(&ssa, Some(&cfg))`
+after SSA construction by `build_def_use_chains(&ssa, Some((&cfg, registry)), config)`
 (`rust/tcl-compiler/src/def_use.rs`), and stored as `FunctionUnit::def_use`,
 an `Arc<DefUseResult>` shared rather than deep-copied because the result is
 span-free and therefore survives offset rebasing untouched.
 
-The CFG argument is optional and carries the terminator reads — branch
-conditions and `return` values — that the SSA function itself does not
-record.  Passing `None` yields chains without them.
+The optional CFG and registry let the builder recover branch-condition and
+`return` reads under the document's lexer and expression rules.
 
 ## Data Structure
 
@@ -97,6 +96,15 @@ A braced `return` value (`return {$y}`) is `Quoted` on both the statement
 and the terminator read — `terminator_read_vars` reads
 `Terminator::Return`'s `braced` flag to decide.  tclsh-proof (8.6.14):
 `proc f {} { return {$y} }; puts [f]` prints `$y` with `y` undefined.
+
+### Expression operands
+
+Expression reads and substitution effects follow evaluation order. A known
+condition excludes the skipped operand of `&&` or `||`, or the skipped arm
+of `?:`. For a condition of unknown value both outcomes remain possible.
+W210 uses the result of a preceding existence query where it proves a name
+bound when an operand runs. Reads under that proof still count for liveness.
+Any eager substitution of the same name remains a separate read.
 
 ### Collapsed bodies keep their classification
 

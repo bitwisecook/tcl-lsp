@@ -420,9 +420,10 @@ fn loop_header_names(
 pub(super) fn observed_phis(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    config: tcl_lexer::LexerConfig,
+    registry: &tcl_registry::CommandRegistry,
 ) -> HashSet<ValueKey> {
-    let chains = crate::def_use::build_def_use_chains(ssa, Some(cfg), config).chains;
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let chains = crate::def_use::build_def_use_chains(ssa, Some((cfg, registry)), config).chains;
     let phi_keys: Vec<ValueKey> = ssa
         .blocks
         .values()
@@ -763,11 +764,7 @@ pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
         destructure: &destructure,
         array_syms: &array_syms,
         scope_aliases: &scope_aliases,
-        observed: &observed_phis(
-            cfg,
-            ssa,
-            tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        ),
+        observed: &observed_phis(cfg, ssa, registry),
     };
 
     for block_id in cfg_order(cfg) {

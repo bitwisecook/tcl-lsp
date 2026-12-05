@@ -1686,6 +1686,7 @@ file; this call falls through to the 'unknown' handler."
             // Skip the existence-query word itself and reads in the region
             // an enclosing `[info exists X]` guard proves `X` bound.
             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
+                || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
                 || fu
                     .cfg
                     .block_id(&use_site.block)
@@ -1804,6 +1805,162 @@ file; this call falls through to the 'unknown' handler."
         }
     }
 
+    fn expression_guards_use(
+        &self,
+        stmt: Option<&crate::ir::Statement>,
+        terminator: Option<&crate::cfg::Terminator>,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        use crate::cfg::Terminator;
+        use crate::ir::Statement;
+        use crate::tcl_expr_eval::{ConditionReading, FoldPolicy};
+        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+
+        let expr = match stmt {
+            Some(
+                Statement::ExprEval { expr, .. }
+                | Statement::AssignExpr { expr, .. }
+                | Statement::Return {
+                    expr: Some(expr), ..
+                },
+            ) => expr,
+            None => match terminator {
+                Some(Terminator::Branch { condition, .. }) => condition,
+                Some(Terminator::Return {
+                    expr: Some(expr), ..
+                }) => expr,
+                _ => return false,
+            },
+            Some(stmt) => return self.nested_expressions_guard_use(stmt, name, span),
+        };
+        let registry = self
+            .registry
+            .as_deref()
+            .unwrap_or_else(|| tcl_registry::default_registry());
+        let config = self.lexer_config();
+        let trusted =
+            |head: &str| self.head_identities.resolve(head, span.start()).spec_name() == head;
+        let reading = ConditionReading {
+            registry,
+            config,
+            policy: FoldPolicy::from_registry(registry),
+            trusted: &trusted,
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            config,
+        );
+        if let Some(Statement::AssignExpr {
+            name: target,
+            name_braced: false,
+            ..
+        }) = stmt
+            && scanner.scan_word(target, registry).contains(name)
+        {
+            return false;
+        }
+        scanner.expression_guards_read(expr, name, reading)
+    }
+
+    fn nested_expressions_guard_use(
+        &self,
+        stmt: &crate::ir::Statement,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        use crate::ir::Statement;
+        use crate::tcl_expr_eval::{ConditionReading, FoldPolicy};
+        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let config = self.lexer_config();
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            config,
+        );
+        let tokens = match stmt {
+            Statement::Call {
+                command,
+                canonical_command,
+                args,
+                tokens,
+                defs,
+                ..
+            } => {
+                let lookup = canonical_command.as_deref().unwrap_or(command);
+                let args_ref: Vec<&str> = args.iter().map(String::as_str).collect();
+                let by_name = registry.arg_indices_for_role(
+                    lookup,
+                    &args_ref,
+                    tcl_registry::ArgRole::VarRead,
+                );
+                if defs.iter().any(|place| place == name)
+                    || by_name.into_iter().any(|idx| {
+                        args.get(idx).is_some_and(|argument| {
+                            scanner.canonical_name_braced(
+                                argument,
+                                tokens
+                                    .as_ref()
+                                    .is_some_and(|t| t.arg_is_braced_literal(idx)),
+                            ) == name
+                        })
+                    })
+                    || scanner.scan_word(command, registry).contains(name)
+                    || args
+                        .iter()
+                        .any(|word| scanner.scan_word(word, registry).contains(name))
+                {
+                    return false;
+                }
+                tokens.as_ref()
+            }
+            Statement::AssignValue {
+                name: target,
+                name_braced,
+                value,
+                tokens,
+                ..
+            } => {
+                if (!*name_braced && scanner.scan_word(target, registry).contains(name))
+                    || scanner.scan_word(value, registry).contains(name)
+                {
+                    return false;
+                }
+                tokens.as_ref()
+            }
+            _ => return false,
+        };
+        let trusted =
+            |head: &str| self.head_identities.resolve(head, span.start()).spec_name() == head;
+        let reading = ConditionReading {
+            registry,
+            config,
+            policy: FoldPolicy::from_registry(registry),
+            trusted: &trusted,
+        };
+        let mut guarded = false;
+        for (head, expr) in crate::ssa::nested_word_expressions(tokens, registry, config) {
+            if !scanner.scan_expression(&expr, registry).contains(name) {
+                continue;
+            }
+            if !trusted(&head) || !scanner.expression_guards_read(&expr, name, reading) {
+                return false;
+            }
+            guarded = true;
+        }
+        guarded
+    }
+
     /// W210 on `return $v` reads where `v`'s reaching version can be
     /// undefined on some executable path (phi-from-undef / `unset`-killed).
     /// Companion to [`Self::emit_read_before_set_diagnostics`]; see its
@@ -1893,11 +2050,13 @@ file; this call falls through to the 'unknown' handler."
                 reads.extend(scanner.scan_word(v, registry));
             }
             if let Some(e) = expr {
-                reads.extend(crate::var_refs::vars_in_expr(e, self.grammar()));
+                reads.extend(scanner.scan_expression(e, registry));
             }
 
             for name in reads {
-                if reported.contains(&name) {
+                if reported.contains(&name)
+                    || self.expression_guards_use(None, cfg_block.terminator.as_ref(), &name, span)
+                {
                     continue;
                 }
                 let ver = fu

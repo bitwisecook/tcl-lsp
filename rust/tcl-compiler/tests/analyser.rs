@@ -854,6 +854,53 @@ mod diagnostics {
         }
     }
 
+    #[test]
+    fn w210_respects_expression_evaluation_order() {
+        let sources = [
+            ("puts [expr {1 || $missing}]", false),
+            ("puts [expr {0 && $missing}]", false),
+            ("puts [expr {0 ? $missing : 7}]", false),
+            ("puts [expr {1 ? 7 : [set missing]}]", false),
+            ("expr {0 && $missing}", false),
+            ("set value [expr {0 && $missing}]; puts $value", false),
+            ("if {0 && $missing} {puts reached}", false),
+            ("expr {![info exists missing] || $missing > 0}", false),
+            ("expr {[info exists missing] ? $missing : 0}", false),
+            ("puts [expr {[info exists missing] && $missing > 0}]", false),
+            (
+                "return [expr {[info exists missing] ? $missing : 0}]",
+                false,
+            ),
+            ("puts [expr 0 && {$missing}]", false),
+            (
+                "if {[info exists missing] && $missing > 0} {puts $missing}",
+                false,
+            ),
+            ("puts [expr \"0 && $missing\"]", true),
+            ("if \"0 && $missing\" {puts reached}", true),
+            ("puts [expr {1 && $missing}]", true),
+            ("puts [expr {1 && [expr {$missing}]}]", true),
+            ("puts [expr {0 ? 7 : [set missing]}]", true),
+            ("puts [expr {0 && $missing}] $missing", true),
+            (
+                "list [expr {[info exists missing] && $missing}] $missing",
+                true,
+            ),
+            ("puts [expr {0 && [set missing 1]}]; puts $missing", true),
+            ("if {0 && [set missing 1]} {}; puts $missing", true),
+            (
+                "if {[info exists missing] || $missing > 0} {puts $missing}",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in sources {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
     // Builtin arity (E001/E002/E003), all tclsh-observable `wrong # args`.
 
     #[test]
