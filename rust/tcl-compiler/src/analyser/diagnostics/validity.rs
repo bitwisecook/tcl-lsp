@@ -3121,6 +3121,33 @@ impl Analyser {
         }
     }
 
+    fn expanded_user_call_arity(
+        &self,
+        words: &ArityWords<'_>,
+        source_map: &tcl_lexer::SourceMap<'_>,
+    ) -> Option<(usize, tcl_lexer::Span)> {
+        let last = *words.arg_tokens.last()?;
+        let start = words.cmd_tok.span.start();
+        let end = widen_token_end_in(source_map, last);
+        let command = self.source.get(start as usize..end as usize)?;
+        let config = self.lexer_config();
+        let commands =
+            crate::segmenter::segment_commands_with_offset_and_config(command, start, config);
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        if command.is_partial || command.execution_span(&self.source).end() != end {
+            return None;
+        }
+        let markers = command.expand_word.as_deref()?.get(1..)?;
+        if command.args() != words.args || markers != words.arg_expand {
+            return None;
+        }
+        let tokens = crate::ir::CommandTokens::from_segmented(source_map, config, command);
+        let args = crate::registry_invocation::expanded_command_arguments(&tokens, &config)?;
+        Some((args.len(), tcl_lexer::Span::new(start, end)))
+    }
+
     /// Queue a same-file user-call arity candidate for every command
     /// invocation, independent of whether it also resolves to a
     /// registry signature — [`Self::flush_arity_diagnostics`] resolves
@@ -3166,6 +3193,9 @@ impl Analyser {
         );
         // Argument-word spans for the flush-time E003 surplus anchor —
         // omitted under `{*}` expansion, where the surplus run is ambiguous.
+        let expanded = positional_any_expand
+            .then(|| self.expanded_user_call_arity(words, &source_map))
+            .flatten();
         let arg_spans: Vec<tcl_lexer::Span> = if positional_any_expand {
             Vec::new()
         } else {
@@ -3179,9 +3209,9 @@ impl Analyser {
             ns: self.command_resolution_namespace(scope_path),
             enforce_order: !self.scope_path_in_proc_body(scope_path),
             call_off: cmd_tok.span.start(),
-            full_span,
-            nargs_min,
-            positional_any_expand,
+            full_span: expanded.map_or(full_span, |(_, span)| span),
+            nargs_min: expanded.map_or(nargs_min, |(count, _)| count),
+            positional_any_expand: positional_any_expand && expanded.is_none(),
             arg_spans,
             head_end: widen_token_end_in(&source_map, cmd_tok),
         });

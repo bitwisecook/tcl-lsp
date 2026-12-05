@@ -3832,6 +3832,46 @@ fn irules_arity_accepts_documented_pool_log_and_class_iteration_forms() {
 }
 
 #[test]
+fn procedure_arity_counts_literal_expansion_elements() {
+    let proc = "proc p {a b} {puts \"$a $b\"}\n";
+    let calls = [
+        ("p {*}{a}", Some("E002")),
+        ("p {*}{a b c}", Some("E003")),
+        ("p {*}{a b}", None),
+        ("p {*}{a} b", None),
+        ("p {*}{}", Some("E002")),
+        ("p {*}{} a b", None),
+        ("p a {*}{b c}", Some("E003")),
+        ("p a", Some("E002")),
+        ("p a b c", Some("E003")),
+        ("p {*}$dynamic", None),
+    ];
+    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for (command, code) in calls {
+            let source = format!("{proc}{command}\n");
+            let found = Analyser::new().analyse(&source, dialect).diagnostics;
+            let relevant = found
+                .iter()
+                .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003));
+            assert_eq!(
+                relevant
+                    .clone()
+                    .map(|d| d.code.as_str())
+                    .collect::<Vec<_>>(),
+                code.into_iter().collect::<Vec<_>>(),
+                "{dialect}: {command}"
+            );
+            if command.contains("{*}") {
+                assert!(
+                    relevant.into_iter().all(|d| d.fixes.is_empty()),
+                    "{dialect}: {command}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn e003_fires_for_same_file_proc_call_too_many_args() {
     // The reported bug: a same-file call to a 7-parameter proc with 8
     // arguments produced no diagnostic at all. `arg8` inside the body
