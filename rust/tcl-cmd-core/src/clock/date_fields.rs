@@ -261,6 +261,18 @@ fn c86_year_week_day(fields: &mut C86Date, changeover: i32) -> C86CalendarResult
     Ok(())
 }
 
+/// `GetGregorianEraYearDay`, `GetMonthDay` and `GetYearWeekDay` over one Julian day.
+pub(super) fn c86_date_from_jday(jday: i32, changeover: i32) -> C86CalendarResult<C86Date> {
+    let mut date = C86Date {
+        jday,
+        ..Default::default()
+    };
+    c86_era_year_day(&mut date, changeover)?;
+    c86_month_day(&mut date)?;
+    c86_year_week_day(&mut date, changeover)?;
+    Ok(date)
+}
+
 /// Numeric calendar fields only; supplies no getters, objects, host timezone or admission.
 pub fn c86_calendar_fields(
     seconds: i64,
@@ -291,13 +303,8 @@ fn calendar_fields(
             .and_then(|floored| floored.checked_add(2_440_588))
             .ok_or_else(c86_calendar_unavailable)?
     };
-    let mut date = C86Date {
-        jday: i32::try_from(jday).map_err(|_| c86_calendar_unavailable())?,
-        ..Default::default()
-    };
-    c86_era_year_day(&mut date, changeover)?;
-    c86_month_day(&mut date)?;
-    c86_year_week_day(&mut date, changeover)?;
+    let jday = i32::try_from(jday).map_err(|_| c86_calendar_unavailable())?;
+    let date = c86_date_from_jday(jday, changeover)?;
     Ok(C86CalendarFields {
         seconds,
         local_seconds,
