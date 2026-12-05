@@ -22,9 +22,8 @@
 //! namespace (a method's object namespace, a namespaced proc, a `namespace
 //! eval`); `create` with a relative name resolves against the current
 //! namespace, and with an absolute name does not. Every vector runs in the
-//! bytecode VM and, when installed, real `tclsh8.6` / `tclsh9.0` / `tclsh9.1`
-//! (`TCL_LSP_TCLSH86` / `TCL_LSP_TCLSH90` / `TCL_LSP_TCLSH91` override the
-//! binary). Object counters differ between engines, so each script prints
+//! bytecode VM and in the pinned C Tcl 8.6 / 9.0 / 9.1 oracles
+//! (`tcl_test_support::witness_tclsh`). Object counters differ between engines, so each script prints
 //! names through `shape`, which rewrites every `::oo::Obj<digits>` to
 //! `::oo::ObjN`.
 
@@ -35,6 +34,7 @@ use tcl_compiler::cfg_builder::build_cfg_codegen;
 use tcl_compiler::codegen::codegen_module;
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_compiler::lowering::lower_to_ir;
+use tcl_dialect::TclVersion;
 use tcl_registry::CommandRegistry;
 use tcl_vm::Vm;
 
@@ -84,37 +84,6 @@ fn vm_output(src: &str) -> String {
         completion.result.to_str()
     );
     out
-}
-
-/// Run `src` under a real tclsh, or `None` when that binary isn't available.
-fn tclsh_output(bin_env: &str, names: &[&str], src: &str) -> Option<String> {
-    use std::io::Write as _;
-    let mut candidates: Vec<String> = Vec::new();
-    if let Ok(explicit) = std::env::var(bin_env) {
-        candidates.push(explicit);
-    }
-    candidates.extend(names.iter().map(ToString::to_string));
-    for name in candidates {
-        let Ok(mut child) = std::process::Command::new(&name)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-        else {
-            continue;
-        };
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(src.as_bytes())
-            .expect("write");
-        let out = child.wait_with_output().expect("run");
-        if out.status.success() {
-            return Some(String::from_utf8_lossy(&out.stdout).trim().to_string());
-        }
-    }
-    None
 }
 
 struct Vector {
@@ -196,24 +165,19 @@ fn vm_matches_the_pinned_object_naming_vectors() {
     }
 }
 
-/// Every vector's `want` is what real tclsh prints. Skips per-binary when not
-/// installed.
+/// Every vector's `want` is what the pinned C Tcl oracles print.
 #[test]
 fn vectors_match_real_tclsh() {
-    let mut ran = 0;
-    for v in VECTORS {
-        for (env, names) in [
-            ("TCL_LSP_TCLSH86", &["tclsh8.6"][..]),
-            ("TCL_LSP_TCLSH90", &["tclsh9.0"][..]),
-            ("TCL_LSP_TCLSH91", &["tclsh9.1"][..]),
-        ] {
-            if let Some(got) = tclsh_output(env, names, &script(v.body)) {
-                assert_eq!(got, v.want, "[{env}] {}", v.name);
-                ran += 1;
-            }
+    for release in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        let Some(tclsh) = tcl_test_support::witness_tclsh(release) else {
+            continue;
+        };
+        for v in VECTORS {
+            let got = tcl_test_support::run_script(&tclsh.path, script(v.body).as_bytes())
+                .expect("run tclsh")
+                .strict_text()
+                .unwrap_or_else(|e| panic!("[{}] {}: {e}", tclsh.patchlevel, v.name));
+            assert_eq!(got, v.want, "[{}] {}", tclsh.patchlevel, v.name);
         }
-    }
-    if ran == 0 {
-        eprintln!("skipping: no tclsh8.6, tclsh9.0 or tclsh9.1 found");
     }
 }
