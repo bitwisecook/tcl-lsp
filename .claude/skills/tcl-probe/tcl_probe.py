@@ -76,7 +76,11 @@ SKIP_DIRS = {
     "benches",
     "examples",
 }
-TCLSH_DIR = Path(os.environ.get("TCL_PROBE_TCLSH_DIR", "/root/.local/bin"))
+TCLSH_DIR = Path(
+    os.environ.get("TCL_PROBE_TCLSH_DIR")
+    or os.environ.get("TCL_LSP_TCL_BIN_DIR")
+    or Path.home() / ".local" / "bin"
+)
 #: Dialects a stock tclsh can act as an oracle for. `auto` (no --dialect)
 #: falls back to tcl8.6, the CLI's own default.
 ORACLE_VERSIONS = {
@@ -889,8 +893,15 @@ class LspSession:
 
     def __exit__(self, *exc: object) -> None:
         if self.client is not None:
-            with contextlib.suppress(Exception):
-                self.client.shutdown()
+            with contextlib.suppress(
+                OSError, RuntimeError, TimeoutError, subprocess.TimeoutExpired
+            ):
+                self.client.send_request("shutdown", None, timeout=2)
+                self.client.send_notification("exit")
+                self.client.process.wait(timeout=2)
+            if self.client.process and self.client.process.poll() is None:
+                with contextlib.suppress(Exception):
+                    self.client.shutdown()
 
     def _fail(self, message: str) -> NoReturn:
         tail = "\n".join(self.client.get_stderr_lines()[-15:]) if self.client else ""
@@ -908,9 +919,20 @@ class LspSession:
         if proc is None or proc.poll() is not None:
             self._fail(f"server died during {during}")
 
-    def open(self, path: Path) -> str:
-        mod = _load_lsp_client()
-        uri, text = mod.open_document(self.client, str(path))
+    def open(self, path: Path, language_id: str = "tcl") -> str:
+        uri = path.resolve().as_uri()
+        text = path.read_bytes().decode("utf-8")
+        self.client.send_notification(
+            "textDocument/didOpen",
+            {
+                "textDocument": {
+                    "uri": uri,
+                    "languageId": language_id,
+                    "version": 1,
+                    "text": text,
+                }
+            },
+        )
         self.texts[uri] = text
         self._alive(f"didOpen {path}")
         return uri
@@ -1116,6 +1138,91 @@ def op_rename(session: LspSession, uri: str, pos: dict, new_name: str) -> dict:
     }
 
 
+def apply_document_edit(text: str, uri: str, encoding: str, edit: dict) -> str:
+    """Apply one document's LSP edits in memory, rejecting unsupported edits."""
+    if "documentChanges" in edit:
+        changes = edit["documentChanges"]
+        if len(changes) != 1 or changes[0].get("textDocument", {}).get("uri") != uri:
+            raise ProbeError("the action does not exclusively edit the opened document")
+        edits = changes[0]["edits"]
+    else:
+        changes = edit.get("changes", {})
+        if set(changes) != {uri}:
+            raise ProbeError("the action does not exclusively edit the opened document")
+        edits = changes[uri]
+
+    lines = lines_of(text)
+    starts = line_starts(text)
+
+    def offset(pos: dict) -> int:
+        line, column = pos["line"], pos["character"]
+        if not 0 <= line < len(lines) or column < 0:
+            raise ProbeError(f"edit position outside the document (0-based): {pos}")
+        index = unit_to_cp(lines[line], column, encoding)
+        if units(lines[line][:index], encoding) != column:
+            raise ProbeError(
+                f"edit position outside a character boundary (0-based): {pos}"
+            )
+        return starts[line] + index
+
+    spans = [
+        (offset(e["range"]["start"]), offset(e["range"]["end"]), e["newText"])
+        for e in edits
+    ]
+    # Reverse application order preserves the offsets and the original order
+    # of insertions at the same position.
+    spans.sort(key=lambda span: (span[0], span[1]))
+    previous_start = len(text)
+    for start, end, new_text in reversed(spans):
+        if start > end or end > previous_start:
+            raise ProbeError("the action contains overlapping or reversed edits")
+        text = text[:start] + new_text + text[end:]
+        previous_start = start
+    return text
+
+
+def op_code_action(
+    session: LspSession, uri: str, selection: dict, apply_title: str | None = None
+) -> dict:
+    """Request code actions and optionally preview the edit matching a title prefix."""
+    diagnostics = session.diagnostics_for(uri).get("diagnostics", [])
+    actions = (
+        session.request(
+            "textDocument/codeAction",
+            {
+                "textDocument": {"uri": uri},
+                "range": selection,
+                "context": {"diagnostics": diagnostics},
+            },
+        )
+        or []
+    )
+    if not isinstance(actions, list):
+        raise ProbeError("textDocument/codeAction did not return an array or null")
+    result = {"count": len(actions), "actions": actions, "range0": selection}
+    if apply_title is None:
+        return result
+    matching = [action for action in actions if action["title"].startswith(apply_title)]
+    if not matching:
+        return {**result, "status": "NOT_OFFERED", "transformed_source": None}
+    if len(matching) != 1:
+        raise ProbeError(
+            f"ambiguous action prefix {apply_title!r}: {[a['title'] for a in matching]}"
+        )
+    action = matching[0]
+    if "disabled" not in action and "edit" not in action and "data" in action:
+        action = session.request("codeAction/resolve", action)
+    result["selected_action"] = action
+    if "disabled" in action:
+        return {**result, "status": "DISABLED", "transformed_source": None}
+    if "edit" not in action:
+        raise ProbeError(f"action {action['title']!r} did not return a workspace edit")
+    transformed = apply_document_edit(
+        session.text_for(uri), uri, session.encoding, action["edit"]
+    )
+    return {**result, "status": "APPLIED", "transformed_source": transformed}
+
+
 def op_completion(session: LspSession, uri: str, pos: dict) -> dict:
     result = session.request("textDocument/completion", _tdpos(uri, pos))
     incomplete = False
@@ -1316,7 +1423,16 @@ def render_lsp(op: str, result: dict) -> str:
     out: list[str] = []
     if "status" in result:
         out.append(f"status   {result['status']}")
-    if op == "references":
+    if op == "code-action":
+        for action in result["actions"]:
+            reason = action.get("disabled", {}).get("reason")
+            disabled = f" (disabled: {reason})" if reason else ""
+            out.append(f"{action.get('kind', 'command')}  {action['title']}{disabled}")
+        if result.get("transformed_source") is not None:
+            out.extend(("", result["transformed_source"]))
+        if not result["actions"]:
+            out.append("0 code actions")
+    elif op == "references":
         if result["status"] == "NOT_ON_SYMBOL?":
             out.append(
                 "         empty — not even the declaration: the cursor is probably "
@@ -2217,7 +2333,7 @@ def cmd_lsp(args: argparse.Namespace) -> int:
     with LspSession(server_dir, server_bin, args.scan_timeout) as session:
         for extra in args.also_open:
             session.open(Path(extra).resolve())
-        uri = session.open(path)
+        uri = session.open(path, args.language_id)
         text = session.texts[uri]
         pos: dict[str, Any] | None = None
         if args.at:
@@ -2226,9 +2342,29 @@ def cmd_lsp(args: argparse.Namespace) -> int:
             pos = {"line0": int(args.pos[0]), "col0": int(args.pos[1])}
         if pos is not None:
             pos["word"] = word_at(text, pos["line0"], pos["col0"], session.encoding)
-        result = run_lsp_op(
-            session, args.op, uri, pos, args.new_name, settle=args.settle
-        )
+        if args.op == "code-action":
+            if pos is None:
+                raise ProbeError(
+                    "code-action needs a position: LINE0 COL0 or --at NEEDLE"
+                )
+            start = _tdpos(uri, pos)["position"]
+            end = start
+            if args.select:
+                if not args.at:
+                    raise ProbeError("--select needs --at NEEDLE")
+                last = locate(text, args.at, args.nth, len(args.at), session.encoding)
+                end = _tdpos(uri, last)["position"]
+            if args.end is not None:
+                if args.select:
+                    raise ProbeError("give --select or --end, not both")
+                end = dict(zip(("line", "character"), args.end, strict=True))
+            result = op_code_action(
+                session, uri, {"start": start, "end": end}, args.apply
+            )
+        else:
+            result = run_lsp_op(
+                session, args.op, uri, pos, args.new_name, settle=args.settle
+            )
         encoding = session.encoding
     payload = {
         "tool": f"tcl-probe lsp {args.op}",
@@ -2346,7 +2482,7 @@ def build_parser() -> argparse.ArgumentParser:
     lsp = sub.add_parser(
         "lsp", parents=[common, lsp_common], help="one LSP request, normalised"
     )
-    lsp.add_argument("op", choices=LSP_OPS)
+    lsp.add_argument("op", choices=(*LSP_OPS, "code-action"))
     lsp.add_argument("file")
     lsp.add_argument("pos", nargs="*", metavar="LINE0 COL0", help="0-based position")
     lsp.add_argument("--at", help="locate the position by this text (0-based result)")
@@ -2355,6 +2491,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--offset", type=int, default=0, help="code points into the --at needle"
     )
     lsp.add_argument("--new-name", help="rename target")
+    lsp.add_argument("--language-id", default="tcl", help="LSP didOpen language ID")
+    lsp.add_argument(
+        "--select", action="store_true", help="code-action: select the --at needle"
+    )
+    lsp.add_argument(
+        "--end",
+        nargs=2,
+        type=int,
+        metavar=("LINE0", "COL0"),
+        help="code-action: end of selection (0-based)",
+    )
+    lsp.add_argument(
+        "--apply",
+        metavar="TITLE_PREFIX",
+        help="code-action: preview the matching edit in memory",
+    )
     lsp.add_argument(
         "--server-dir", help="workspace root (default: the file's directory)"
     )
@@ -2383,7 +2535,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except ProbeError as exc:
+    except (ProbeError, RuntimeError) as exc:
         print(f"tcl-probe: error: {exc}", file=sys.stderr)
         return 2
 
