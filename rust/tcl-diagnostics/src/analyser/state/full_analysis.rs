@@ -239,6 +239,7 @@ impl Analyser {
         self.retain_original_comment_suppressions(source);
         self.record_original_formal_variables();
         Self::trace_analysis_phase(phase_start, source.len(), "retained-inventory");
+        self.whole_document_site_rules = true;
         self.prepare_source_walk_indexes(source);
         let known_commands: HashSet<&str> = self.recovery_known_commands.iter().collect();
         let mut commands = tcl_source::segment::segment_commands_with_recovery_and_config(

@@ -173,6 +173,7 @@ impl Analyser {
             probe_skip_duplicate_fallback: false,
             took_fast_path: false,
             per_item_fallback: None,
+            whole_document_site_rules: false,
             site_rule_memo: Default::default(),
             deferred_class_creations: Vec::new(),
         }

@@ -875,6 +875,7 @@ impl Analyser {
             source: &self.source,
             body_depth: self.body_depth,
             in_procedure: self.scope_path_in_proc_body(site.scope_path),
+            whole_document: self.whole_document_site_rules,
             suppressed: false,
             generation: &generation,
             bindings: &self.head_identities,

@@ -149,6 +149,8 @@ pub struct SiteContext<'a> {
     pub body_depth: u32,
     /// Whether a procedure body owns the site.
     pub in_procedure: bool,
+    /// Whether this walk supplies whole-document evidence to site rules.
+    pub whole_document: bool,
     /// Whether an enclosing site suppressed this rule's advisory.
     pub suppressed: bool,
     /// The attested command generation.

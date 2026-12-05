@@ -12,7 +12,9 @@ define the source ownership and acceptance checks.
 - `tcl_irules::analyser` registers the set for hosts that accept iRules. The
   rules check the resolved analyser profile. Whole-unit compiler findings
   keep their source evidence and the LSP database passes through the site's
-  configured generic variable patterns.
+  configured generic variable patterns. Whole-document profile hints keep
+  the full-walk evidence boundary while incremental walks start with a
+  fresh rule memo.
 - Compiler findings carry a library-owned payload in the generic envelope.
   The IDE adapter validates the typed iRules payload and projects its existing
   JSON fields.
@@ -24,7 +26,11 @@ rules. The integration suite is still named `tcl-compiler-it`.
 
 ## Checks
 
-The required acceptance checks are pending. Five pinned C Tcl builds
+The required acceptance checks are pending. The starting CLI reproduced all
+15 iRules outputs in the repository’s item 283 archive byte for byte.
+[Archived comparisons](../crate-split-comparisons/README.md)
+
+Five pinned C Tcl builds
 (8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0) and Jim 0.84-15-g2f8e155 agree
 on the loop advisory's witness. Starting at 1 and decrementing by 2 yields
 −1, which satisfies the nonzero condition and fails the positive condition.

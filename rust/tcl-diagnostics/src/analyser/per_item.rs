@@ -507,6 +507,8 @@ impl Analyser {
     ) -> Vec<tcl_source::segment::SegmentedCommand> {
         use std::collections::HashSet;
 
+        self.whole_document_site_rules = false;
+        self.site_rule_memo.get_mut().clear();
         let retained = self.retain_walk_source(source);
         let source: &str = &retained;
         let tk_ambient = self.resolve_walk_environment(dialect);

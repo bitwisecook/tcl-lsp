@@ -54,6 +54,7 @@ impl Analyser {
         let source: &str = &retained;
         self.original_static_source_names.clear();
 
+        self.whole_document_site_rules = false;
         self.site_rule_memo.get_mut().clear();
         let tk_ambient = self.resolve_walk_environment(dialect);
         if let Some(result) = self.unavailable_analysis_result(dialect) {
@@ -161,6 +162,7 @@ impl Analyser {
         let source: &str = &retained;
         self.original_static_source_names.clear();
 
+        self.whole_document_site_rules = false;
         self.site_rule_memo.get_mut().clear();
         let tk_ambient = self.resolve_walk_environment(dialect);
         if let Some(result) = self.unavailable_analysis_result(dialect) {

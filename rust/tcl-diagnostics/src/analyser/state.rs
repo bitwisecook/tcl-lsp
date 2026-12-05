@@ -1013,6 +1013,8 @@ pub struct Analyser {
     /// the latency question; this answers "why?", which is the only actionable
     /// one.  The two are always set together.
     pub per_item_fallback: Option<super::per_item::PerItemFallback>,
+    /// Whether this walk prepares whole-document facts for site rules.
+    pub(super) whole_document_site_rules: bool,
     /// Rule-owned facts scoped to the current source walk.
     pub(super) site_rule_memo: std::cell::RefCell<crate::rules::SiteMemo>,
     /// Creation calls the walk could not classify because their head was not

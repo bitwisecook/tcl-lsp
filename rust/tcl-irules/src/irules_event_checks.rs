@@ -230,18 +230,24 @@ impl EventCheck<'_, '_> {
             // Legal — only an informational profile hint may fire.  Namespace
             // profiles (`HTTP::respond` ⇒ HTTP) take precedence over the
             // command's own `event_requires.profiles`.
-            let file_profiles = self.site.memo(|| {
-                FileProfiles(
-                    tcl_registry::profiles::compute_file_profiles_with_registry_and_head_resolver(
-                        self.site.source,
-                        events,
-                        profiles,
-                        self.site.generation.commands(),
-                        self.site.bindings,
-                    ),
-                )
+            let profiles_in_source = self.site.whole_document.then(|| {
+                self.site.memo(|| {
+                    FileProfiles(
+                        tcl_registry::profiles::compute_file_profiles_with_registry_and_head_resolver(
+                            self.site.source,
+                            events,
+                            profiles,
+                            self.site.generation.commands(),
+                            self.site.bindings,
+                        ),
+                    )
+                })
             });
-            let file_profiles: Vec<&str> = file_profiles.0.iter().map(String::as_str).collect();
+            let file_profiles: Vec<&str> = profiles_in_source
+                .as_deref()
+                .into_iter()
+                .flat_map(|profiles| profiles.0.iter().map(String::as_str))
+                .collect();
             let hint = (!requirements.matched_form)
                 .then(|| {
                     profiles.namespace_for_command_spec(spec).and_then(|ns| {
