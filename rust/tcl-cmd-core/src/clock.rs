@@ -27,7 +27,7 @@
 //!
 //! Implemented: `seconds`/`milliseconds`/`microseconds`/`clicks`, `format` (the
 //! civil-date specifiers), `add` (count/unit arithmetic incl. calendar
-//! months/years), and `scan -format` (the inverse — parse an input per a format).
+//! months/years), and `scan -format` (Tcl 9's C scanner, in `scan9`).
 //! Free-form `clock scan` (natural-language dates) is not yet supported. Mirrors
 //! C's `clock.tcl` ensemble. The civil↔days conversions are Howard Hinnant's
 //! branch-free algorithms (valid for the full proleptic Gregorian range); they
@@ -729,199 +729,18 @@ where
         };
         return Ok(ops.new_int(freescan9::scan(&input, &options, locale)?));
     };
-    let base = args.base;
-    let base_local = base
-        .checked_add(i64::from(zone.offset_at(base)))
-        .ok_or_else(overflow)?;
-    let base_civil = Civil::from_secs(base_local);
-    let fields = parse_with_format(&input, &fmt)?;
-    if let Some(epoch) = fields.epoch {
-        return Ok(ops.new_int(epoch));
-    }
-    let year = fields.year.unwrap_or(base_civil.year);
-    let month = fields.month.unwrap_or(base_civil.month);
-    let day = fields.day.unwrap_or(base_civil.day);
-    // C's `ClockValidDate`, on by default: without it an out-of-range month
-    // or day rolls over into the next (`days_from_civil` is linear in both).
-    if args.validate {
-        if !(1..=12).contains(&month) {
-            return Err(invalid_input("month"));
-        }
-        if day == 0 || day > days_in_month(year, month) {
-            return Err(invalid_input("day"));
-        }
-    }
-    let hour = fields.hour.unwrap_or(0);
-    let min = fields.min.unwrap_or(0);
-    let sec = fields.sec.unwrap_or(0);
-    // `year` (hence `days_from_civil`) and the `%H`/`%M`/`%S` fields all come from
-    // the input string, so compose the local epoch in i128 to avoid a wrap at the
-    // wide boundary, then range-check it before mapping it back to UTC.
-    let local_i128 = i128::from(days_from_civil(year, month, day)) * 86_400
-        + i128::from(hour) * 3600
-        + i128::from(min) * 60
-        + i128::from(sec);
-    let local = i64::try_from(local_i128).map_err(|_| overflow())?;
-    let resolved = zone.to_utc(local)?;
-    // Tcl 9's C `clock scan` refuses a validated local time inside a DST gap;
-    // 8.5 and 8.6 move it past the gap.
-    if resolved.in_gap && args.validate && units == ClockUnits::Tcl9 {
-        return Err(CmdError::with_error_code(
-            "unable to convert input string: invalid time (does not exist in this time-zone)",
-            "CLOCK invInpStr out-of-time",
-        ));
-    }
-    Ok(ops.new_int(resolved.utc))
-}
-
-/// `unable to convert input string: invalid <field>`, C's `ClockValidDate`
-/// refusal (`CLOCK invInpStr <field>`).
-fn invalid_input(field: &str) -> CmdError {
-    CmdError::with_error_code(
-        format!("unable to convert input string: invalid {field}"),
-        tcl_syntax::list::join_list(["CLOCK", "invInpStr", field]),
+    scan9::scan_format(
+        &input,
+        &fmt,
+        scan9::ScanRequest {
+            base: args.base,
+            validate: args.validate,
+            zone,
+            refuse_gap: units == ClockUnits::Tcl9,
+            clock,
+        },
     )
-}
-
-/// The date/time fields a `-format` scan extracted (each `None` if its specifier
-/// was absent). `epoch` (from `%s`) short-circuits everything else.
-#[derive(Default, Debug)]
-struct ScanFields {
-    year: Option<i64>,
-    month: Option<u32>,
-    day: Option<u32>,
-    hour: Option<i64>,
-    min: Option<i64>,
-    sec: Option<i64>,
-    epoch: Option<i64>,
-}
-
-/// `input string does not match supplied format` — the scan mismatch error.
-fn no_match() -> CmdError {
-    CmdError::with_error_code(
-        "input string does not match supplied format",
-        "CLOCK badInputString",
-    )
-}
-
-/// Read up to `max` decimal digits (at least one) from `inb` at `*ip`.
-///
-/// `max` is as large as 19 (the `%s` epoch field), so the accumulator can leave
-/// the wide range on attacker input (e.g. nineteen `9`s); fold the digits with
-/// `checked_*` and surface the clean overflow error tclsh would, never wrapping.
-fn read_uint(inb: &[u8], ip: &mut usize, max: usize) -> Result<i64, CmdError> {
-    let start = *ip;
-    let mut val: i64 = 0;
-    while *ip < inb.len() && *ip - start < max && inb[*ip].is_ascii_digit() {
-        val = val
-            .checked_mul(10)
-            .and_then(|v| v.checked_add(i64::from(inb[*ip] - b'0')))
-            .ok_or_else(|| {
-                CmdError::with_error_code(
-                    "integer value too large to represent",
-                    "CLOCK dateTooLarge",
-                )
-            })?;
-        *ip += 1;
-    }
-    if *ip == start {
-        return Err(no_match());
-    }
-    Ok(val)
-}
-
-/// Read an alphabetic month name (full or 3-letter abbreviation) → 1-12.
-fn read_month_name(inb: &[u8], ip: &mut usize) -> Result<u32, CmdError> {
-    let start = *ip;
-    while *ip < inb.len() && inb[*ip].is_ascii_alphabetic() {
-        *ip += 1;
-    }
-    let name = core::str::from_utf8(&inb[start..*ip]).map_err(|_| no_match())?;
-    if name.is_empty() {
-        return Err(no_match());
-    }
-    for (idx, m) in MONTHS.iter().enumerate() {
-        if m.eq_ignore_ascii_case(name) || m[..3].eq_ignore_ascii_case(name) {
-            return Ok(idx as u32 + 1);
-        }
-    }
-    Err(no_match())
-}
-
-/// Parse `input` against the strftime-style `fmt`, extracting the date/time
-/// fields. A literal char must match; a numeric specifier reads its digits; an
-/// unrecognised value (e.g. month 13) is `unable to convert input string`.
-fn parse_with_format(input: &str, fmt: &str) -> Result<ScanFields, CmdError> {
-    let inb = input.as_bytes();
-    let mut ip = 0;
-    let mut f = ScanFields::default();
-    let mut chars = fmt.chars();
-    while let Some(fc) = chars.next() {
-        if fc != '%' {
-            // A literal format byte must match the input (a space matches a space).
-            let mut buf = [0u8; 4];
-            for b in fc.encode_utf8(&mut buf).as_bytes() {
-                if inb.get(ip) != Some(b) {
-                    return Err(no_match());
-                }
-                ip += 1;
-            }
-            continue;
-        }
-        let Some(mut spec) = chars.next() else {
-            return Err(no_match());
-        };
-        if matches!(spec, 'E' | 'O') {
-            let Some(modified) = chars.next() else {
-                return Err(no_match());
-            };
-            if !modified.is_ascii() || !is_specifier(modified as u8) {
-                return Err(no_match());
-            }
-            spec = modified;
-        }
-        match spec {
-            'Y' => f.year = Some(read_uint(inb, &mut ip, 4)?),
-            'y' => {
-                let yy = read_uint(inb, &mut ip, 2)?;
-                f.year = Some(if yy < 69 { 2000 + yy } else { 1900 + yy });
-            }
-            'm' => f.month = Some(read_uint(inb, &mut ip, 2)? as u32),
-            'b' | 'B' | 'h' => f.month = Some(read_month_name(inb, &mut ip)?),
-            'd' | 'e' => f.day = Some(read_uint(inb, &mut ip, 2)? as u32),
-            'H' | 'k' | 'I' | 'l' => f.hour = Some(read_uint(inb, &mut ip, 2)?),
-            'M' => f.min = Some(read_uint(inb, &mut ip, 2)?),
-            'S' => f.sec = Some(read_uint(inb, &mut ip, 2)?),
-            's' => {
-                let neg = inb.get(ip) == Some(&b'-');
-                if neg {
-                    ip += 1;
-                }
-                let v = read_uint(inb, &mut ip, 19)?;
-                f.epoch = Some(if neg { -v } else { v });
-            }
-            't' | 'n' => {
-                while inb.get(ip).is_some_and(u8::is_ascii_whitespace) {
-                    ip += 1;
-                }
-            }
-            '%' => {
-                if inb.get(ip) != Some(&b'%') {
-                    return Err(no_match());
-                }
-                ip += 1;
-            }
-            _ => return Err(no_match()),
-        }
-    }
-    // The format must consume the whole input (trailing whitespace excepted).
-    while inb.get(ip).is_some_and(u8::is_ascii_whitespace) {
-        ip += 1;
-    }
-    if ip != inb.len() {
-        return Err(no_match());
-    }
-    Ok(f)
+    .map(|seconds| ops.new_int(seconds))
 }
 
 // civil date
@@ -1038,6 +857,7 @@ fn hour12(hour: i64) -> i64 {
 mod conversions;
 use conversions::{composite, modifies};
 mod format9;
+mod scan9;
 mod zone;
 use zone::{Reading, Zone};
 
@@ -1292,38 +1112,6 @@ mod tests {
     }
 
     #[test]
-    fn scan_with_format_parses_fields() {
-        // Full date+time round-trips `format` (UTC).
-        let f = parse_with_format("2023-11-14 22:13:20", "%Y-%m-%d %H:%M:%S").unwrap();
-        assert_eq!((f.year, f.month, f.day), (Some(2023), Some(11), Some(14)));
-        assert_eq!((f.hour, f.min, f.sec), (Some(22), Some(13), Some(20)));
-        let f = parse_with_format("2023 20", "%EY %OS").unwrap();
-        assert_eq!((f.year, f.sec), (Some(2023), Some(20)));
-        // Month name + the day defaults handled at the `scan` layer.
-        let f = parse_with_format("Nov 14 2023", "%b %d %Y").unwrap();
-        assert_eq!((f.year, f.month, f.day), (Some(2023), Some(11), Some(14)));
-        // %s short-circuits to an absolute epoch.
-        assert_eq!(
-            parse_with_format("1700000000", "%s").unwrap().epoch,
-            Some(1_700_000_000)
-        );
-        // A month past 12 is left for the validation step; a mismatch or an
-        // unknown month name is `CLOCK badInputString`.
-        assert_eq!(
-            parse_with_format("2023-13-01", "%Y-%m-%d").unwrap().month,
-            Some(13)
-        );
-        for (input, fmt) in [("xyz", "%Y"), ("Foo", "%b")] {
-            let err = parse_with_format(input, fmt).unwrap_err();
-            assert_eq!(
-                err.message().unwrap(),
-                "input string does not match supplied format"
-            );
-            assert_eq!(err.error_code().unwrap(), Some("CLOCK badInputString"));
-        }
-    }
-
-    #[test]
     fn specifiers_include_complete_locale_modifiers() {
         assert_eq!(
             specifiers("%EY %OS %E"),
@@ -1441,22 +1229,6 @@ mod tests {
         assert_eq!(weekdays_offs(4, -1), -1);
         assert_eq!(weekdays_offs(7, 1), 1);
         assert_eq!(weekdays_offs(5, 1), 3);
-    }
-
-    #[test]
-    fn read_uint_overflow_is_a_clean_error() {
-        // A 19-digit `%s` epoch beyond the wide range must not wrap the i64
-        // accumulator — `read_uint` returns the clean overflow error.
-        let mut ip = 0;
-        let err = read_uint(b"9999999999999999999", &mut ip, 19).unwrap_err();
-        assert_eq!(
-            err.message().unwrap(),
-            "integer value too large to represent"
-        );
-        assert_eq!(err.error_code().unwrap(), Some("CLOCK dateTooLarge"));
-        // In-range values still parse.
-        let mut ip = 0;
-        assert_eq!(read_uint(b"2023", &mut ip, 4).unwrap(), 2023);
     }
 }
 
